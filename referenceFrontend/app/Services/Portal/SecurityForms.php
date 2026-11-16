@@ -5,41 +5,41 @@ declare(strict_types=1);
 namespace App\Services\Portal;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\BeginFreshProofRequest;
-use App\ApiClient\BegunFreshProof;
+use App\ApiClient\BeginReauthenticationRequest;
+use App\ApiClient\BegunReauthentication;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
-use App\Services\Admin\FreshProofs;
+use App\Services\Admin\Reauthentications;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
-use App\Support\Portal\ProofAnswer;
+use App\Support\Portal\ReauthenticationAnswer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Session\Store;
 
 /**
  * What the portal's forms that change how a person signs in share (docs/design.md POR-16, SEC-59,
- * D200): the change of password and the change of sign-in address each ask their fresh proof on their own
- * page, so nothing is kept while the proof waits. The page begins the proof for its operation when it is
- * drawn, and its one post gives the proof, where the form answered one, and then makes the change. A
+ * D200): the change of password and the change of sign-in address each ask their reauthentication on their own
+ * page, so nothing is kept while the reauthentication waits. The page begins the reauthentication for its operation when it is
+ * drawn, and its one post gives the reauthentication, where the form answered one, and then makes the change. A
  * refusal goes back to the page in the server's words, with each field it names marked, and with nothing
  * that was typed put back but what the caller names, never a secret.
  *
- * A proof given here gives the browser's session a new id, destroying the entry under the old one, as the
- * dialog's does ({@see FreshProofs::newSessionId()}). Where the proof was given and the change is then
- * refused, as for a new password too short, the proof still counts for the change for a few minutes, so
- * the page drawn next asks none again: it says so, and its post sends the change alone ({@see proofGiven()}).
+ * A reauthentication given here gives the browser's session a new id, destroying the entry under the old one, as the
+ * dialog's does ({@see Reauthentications::newSessionId()}). Where the reauthentication was given and the change is then
+ * refused, as for a new password too short, the reauthentication still counts for the change for a few minutes, so
+ * the page drawn next asks none again: it says so, and its post sends the change alone ({@see reauthenticated()}).
  */
 final readonly class SecurityForms
 {
-    /** The flashed key that names the operation whose proof was given on the post before. */
-    public const string GIVEN_KEY = 'portal.securityProofGiven';
+    /** The flashed key that names the operation whose reauthentication was given on the post before. */
+    public const string GIVEN_KEY = 'portal.securityReauthenticationGiven';
 
     /**
      * @param  ApiClient  $api  The API.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show, logging the developer's message.
      * @param  AdminFeedback  $feedback  Where the refusal or the sentence is kept for the next page.
-     * @param  Store  $session  The browser's session, given a new id at a proof.
+     * @param  Store  $session  The browser's session, given a new id at a reauthentication.
      */
     public function __construct(
         private ApiClient $api,
@@ -49,49 +49,49 @@ final readonly class SecurityForms
     ) {}
 
     /**
-     * Begin the proof a change asks, for the page that makes it. Asked again while that proof waits, the
-     * server answers the same proof with a new passkey challenge.
+     * Begin the reauthentication a change asks, for the page that makes it. Asked again while that reauthentication waits, the
+     * server answers the same reauthentication with a new passkey challenge.
      *
-     * @param  string  $operationId  The operation the proof is for.
+     * @param  string  $operationId  The operation the reauthentication is for.
      * @param  string  $personId  The person, the one record the operation names.
      */
-    public function begin(string $operationId, string $personId): BegunFreshProof|Refusal
+    public function begin(string $operationId, string $personId): BegunReauthentication|Refusal
     {
-        return $this->api->beginFreshProof(new BeginFreshProofRequest($operationId, ['personId' => $personId]));
+        return $this->api->beginReauthentication(new BeginReauthenticationRequest($operationId, ['personId' => $personId]));
     }
 
     /**
-     * Give the proof the form answered, if it answered one. Given, the browser's session has a new id at
-     * once, and the page drawn next is told the proof for the operation was given.
+     * Give the reauthentication the form answered, if it answered one. Given, the browser's session has a new id at
+     * once, and the page drawn next is told the reauthentication for the operation was given.
      *
      * @param  Request  $request  The form.
-     * @param  string  $operationId  The operation the proof is for.
+     * @param  string  $operationId  The operation the reauthentication is for.
      * @return ?ShownRefusal Null where it was given, or where the form answered none; otherwise the
      *                       server's refusal, with each field it names as the page names it.
      */
     public function prove(Request $request, string $operationId): ?ShownRefusal
     {
-        $answer = ProofAnswer::fromForm($request);
+        $answer = ReauthenticationAnswer::fromForm($request);
         if ($answer === null) {
             return null;
         }
-        $given = $this->api->giveFreshProof($answer->proofId, $answer->request());
+        $given = $this->api->answerReauthentication($answer->reauthenticationId, $answer->request());
         if ($given instanceof Refusal) {
-            return $answer->onThePage($this->refusals->forPerson($given, 'giveFreshProof'));
+            return $answer->onThePage($this->refusals->forPerson($given, 'answerReauthentication'));
         }
         $this->session->flash(self::GIVEN_KEY, $operationId);
-        FreshProofs::newSessionId($this->session);
+        Reauthentications::newSessionId($this->session);
 
         return null;
     }
 
     /**
-     * Whether the post before gave the proof for an operation, whose change was then refused: the proof
+     * Whether the post before gave the reauthentication for an operation, whose change was then refused: the reauthentication
      * still counts, so the page asks none again.
      *
      * @param  string  $operationId  The operation.
      */
-    public function proofGiven(string $operationId): bool
+    public function reauthenticated(string $operationId): bool
     {
         return $this->session->get(self::GIVEN_KEY) === $operationId;
     }

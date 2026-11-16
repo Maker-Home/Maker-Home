@@ -20,7 +20,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /admin/sessions/personalTokens`: make a personal token for one's own scripts
- * (`makePersonalToken`, docs/design.md API-18, D188), which asks for a fresh proof each time. The token is
+ * (`makePersonalToken`, docs/design.md API-18, D188), which asks for a reauthentication each time. The token is
  * shown on the page that answers this request and on no other: it is never put in the session, a log
  * line or a later page.
  */

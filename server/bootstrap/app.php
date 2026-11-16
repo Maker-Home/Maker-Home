@@ -25,8 +25,8 @@
  * allowed, so nobody who may not make the call can hold a target over its number, and read as sent, since
  * the input is checked next), the input, for an
  * operation refused without an idempotency key the refusal of a call that carries none, a repeat that
- * has a kept answer (answered with it, under the idempotency key), the fresh proof, one transaction (which claims a
- * proof given each time as its first statement and keeps a new answer to an idempotency key), unless
+ * has a kept answer (answered with it, under the idempotency key), the reauthentication, one transaction (which claims a
+ * reauthentication given each time as its first statement and keeps a new answer to an idempotency key), unless
  * the operation keeps its own, and the operation's own declarations of its refusals and status. The answer
  * itself is written where Laravel turns the controller's return value into a response
  * (App\Support\Api\AnswerWriter). Laravel's own exceptions leave in the same envelope.
@@ -37,10 +37,10 @@ declare(strict_types=1);
 use App\Http\Middleware\AnswerOrigins;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckConnection;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckInput;
 use App\Http\Middleware\CheckKeyNetwork;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckRecordPermission;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\CountTarget;
@@ -124,7 +124,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             CheckInput::class,
             RequireIdempotencyKey::class,
             KeepIdempotency::class,
-            CheckFreshProof::class,
+            CheckReauthentication::class,
             WrapInTransaction::class,
             KeepsOwnTransactions::class,
             DeclareRefusals::class,

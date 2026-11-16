@@ -6,8 +6,8 @@ namespace Tests\Feature\Integrations;
 
 use App\Contracts\ActorContext;
 use App\Contracts\CallerIdentifier;
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
@@ -32,14 +32,14 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\ScriptedCallerIdentifier;
-use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\PluginScript;
 use Tests\Support\Integrations\TestPluginFolders;
 
 /**
  * The base of the integrations and incoming webhooks tests: callers named by bearer token, the parts' own
- * permission fake, fresh proofs given, plugin folders of each test's own beside the tiny plugin of the
+ * permission fake, reauthentications given, plugin folders of each test's own beside the tiny plugin of the
  * test support folder, and the script every scripted plugin reads. Plugins are named for each test,
  * since the run's tables keep what every earlier test made.
  */
@@ -49,7 +49,7 @@ abstract class IntegrationsTestCase extends ApiTestCase
 
     protected IntegrationsPermissions $permissions;
 
-    protected ScriptedFreshProofs $proofs;
+    protected ScriptedReauthentications $reauthentications;
 
     protected PublicIdGenerator $ids;
 
@@ -63,13 +63,13 @@ abstract class IntegrationsTestCase extends ApiTestCase
         parent::setUp();
         $this->callers = new ScriptedCallerIdentifier;
         $this->permissions = new IntegrationsPermissions;
-        $this->proofs = new ScriptedFreshProofs;
-        $this->proofs->given = true;
+        $this->reauthentications = new ScriptedReauthentications;
+        $this->reauthentications->given = true;
         $this->script = new PluginScript;
         $this->folders = new TestPluginFolders;
         $this->app->instance(CallerIdentifier::class, $this->callers);
         $this->app->instance(PermissionAnswer::class, $this->permissions);
-        $this->app->instance(FreshProofVerifier::class, $this->proofs);
+        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
         $this->app->instance(PluginScript::class, $this->script);
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $this->readFolders();

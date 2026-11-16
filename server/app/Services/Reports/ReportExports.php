@@ -34,7 +34,7 @@ use Illuminate\Support\Collection;
  * A download is a run's rows as the caller may see them, written as a CSV file and kept a short time
  * with its export (the purpose `reportExport`, encrypted), then answered as an attachment. Of a report
  * that holds personal data it needs the permission to export personal data, which its operation
- * declares with a proof each time; of any other, the permission to run it. A key's pull of a personal
+ * declares with a reauthentication each time; of any other, the permission to run it. A key's pull of a personal
  * report's result is an export too, as is a schedule's run for the holders of a role, which names the
  * schedule, its day and its maker, and is recorded once for one schedule and day.
  *

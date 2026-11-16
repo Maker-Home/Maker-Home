@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignIn;
 
-use App\Contracts\SignIn\FreshProofs;
+use App\Contracts\SignIn\Reauthentications;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Models\People\Person;
 use App\Models\SignIn\Client;
-use App\Models\SignIn\FreshProof as FreshProofRecord;
+use App\Models\SignIn\Reauthentication as ReauthenticationRecord;
 use App\Models\SignIn\SignInSession;
 use Illuminate\Support\Facades\DB;
 
@@ -17,23 +17,23 @@ use Illuminate\Support\Facades\DB;
  * The operations listPersonalTokens, makePersonalToken and revokePersonalToken (docs/design.md API-18,
  * D128, R52, PRM-14): a member makes a token for their own scripts, sees it once, lists and revokes it.
  * It carries the personal token's scope alone, so it reaches no operation outside that scope and none of
- * the member's roles, and it ends when the setting says. Making one asks a standing proof (SEC-59).
+ * the member's roles, and it ends when the setting says. Making one asks a standing reauthentication (SEC-59).
  * Another person's are answered as not found.
  */
 final class PersonalTokenOperationsTest extends SignInTestCase
 {
-    public function test_making_a_token_asks_a_standing_proof_that_covers_the_next_one_for_its_time(): void
+    public function test_making_a_token_asks_a_standing_reauthentication_that_covers_the_next_one_for_its_time(): void
     {
         $signedIn = $this->callers->signedIn();
         $path = '/api/v1/people/'.$signedIn['person']->public_id.'/personalTokens';
 
-        $this->callOperation('POST', $path, ['name' => 'Unproven script'], $signedIn['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->callOperation('POST', $path, ['name' => 'Unproven script'], $signedIn['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->prove($signedIn);
         $this->callOperation('POST', $path, ['name' => 'Proven script'], $signedIn['headers'])->assertStatus(201);
         $this->callOperation('POST', $path, ['name' => 'Second script'], $signedIn['headers'])->assertStatus(201);
 
         $names = array_column((array) $this->callOperation('GET', $path, headers: $signedIn['headers'])->json('items'), 'name');
-        $this->assertEqualsCanonicalizing(['Proven script', 'Second script'], $names, 'The proof stands for the second, and nothing was made without it.');
+        $this->assertEqualsCanonicalizing(['Proven script', 'Second script'], $names, 'The reauthentication stands for the second, and nothing was made without it.');
     }
 
     public function test_a_member_makes_a_token_shown_once_that_works_with_its_own_scope_and_end(): void
@@ -149,23 +149,23 @@ final class PersonalTokenOperationsTest extends SignInTestCase
     }
 
     /**
-     * Ask for a fresh proof to make one of the caller's own personal tokens, and give it as the sign-in
+     * Ask for a reauthentication to make one of the caller's own personal tokens, and give it as the sign-in
      * page would.
      *
      * @param  array{person: Person, session: SignInSession, client: Client, headers: array<string, string>}  $caller  The caller.
      */
     private function prove(array $caller): void
     {
-        $asked = $this->callOperation('POST', '/api/v1/freshProofRequests', [
+        $asked = $this->callOperation('POST', '/api/v1/reauthenticationRequests', [
             'operationId' => 'makePersonalToken',
             'pathParameters' => (object) ['personId' => $caller['person']->public_id],
             'returnAddress' => $caller['client']->redirect_uris[0],
             'state' => 'state-of-the-sample-client',
         ], $caller['headers']);
         $asked->assertStatus(201);
-        $proofs = $this->app->make(FreshProofs::class);
-        $proof = $proofs->awaiting((string) $asked->json('id'), $caller['session']);
-        $this->assertNotNull($proof);
-        $this->assertInstanceOf(FreshProofRecord::class, $proofs->give($proof, $caller['session'], SignInFactor::AuthenticatorCode));
+        $reauthentications = $this->app->make(Reauthentications::class);
+        $reauthentication = $reauthentications->awaiting((string) $asked->json('id'), $caller['session']);
+        $this->assertNotNull($reauthentication);
+        $this->assertInstanceOf(ReauthenticationRecord::class, $reauthentications->give($reauthentication, $caller['session'], SignInFactor::AuthenticatorCode));
     }
 }

@@ -44,7 +44,7 @@ enum WorkingTable: string
     case LogEntries = 'log_entries';
     case BackupRuns = 'backup_runs';
     case SignInSessionUses = 'sign_in_session_uses';
-    case FreshProofUses = 'fresh_proof_uses';
+    case ReauthenticationUses = 'reauthentication_uses';
     case MembershipAnnouncements = 'membership_announcements';
     case RoleGrantUses = 'role_grant_uses';
     case RoleEndAnnouncements = 'role_end_announcements';
@@ -130,7 +130,7 @@ enum WorkingTable: string
             self::LogEntries => 'The stored log an admin searches (LOG-4).',
             self::BackupRuns => 'The record of each backup run and restore test (OPS-36).',
             self::SignInSessionUses => 'When each sign-in session was last used, stamped on every call (SEC-21).',
-            self::FreshProofUses => 'The claim that a fresh proof given for one call has been used by it (SEC-59).',
+            self::ReauthenticationUses => 'The claim that a reauthentication given for one call has been used by it (SEC-59).',
             self::MembershipAnnouncements => 'Which change of standing was announced for which membership on which day, so each is announced once (MEM-6).',
             self::RoleGrantUses => 'When each given role last allowed something, stamped at most once an hour (PRM-8).',
             self::RoleEndAnnouncements => 'Which ended holdings of a role were announced, so each end is announced once (section 6.3).',

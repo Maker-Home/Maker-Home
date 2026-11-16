@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\LinkImportedRecordRequest;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\ProofFor;
+use App\Support\Admin\ReauthenticationFor;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
  * here by hand (docs/design.md MIG-3, MIG-25), by `linkImportedRecord`. It is sent only from the confirm
  * that named the person ({@see ConfirmImportLink}), which the person reached by finding them
  * ({@see FindPersonToLink}), so no typed id is ever sent. The form names the source and the record as the
- * run listed them. The operation asks for a fresh proof each time, for that person, so the dialog that
+ * run listed them. The operation asks for a reauthentication each time, for that person, so the dialog that
  * confirms it is you asks it, and its one answer sends the form. Done or refused, the browser goes back to
  * the run's page, a refusal in the API's words.
  */
@@ -26,7 +26,7 @@ final readonly class LinkImportedRecord
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenAnswers  $answers  Settles the call, with the dialog for a proof.
+     * @param  IntegrationScreenAnswers  $answers  Settles the call, with the dialog for a reauthentication.
      * @param  UrlGenerator  $urls  The run's page.
      */
     public function __construct(
@@ -55,7 +55,7 @@ final readonly class LinkImportedRecord
             'linkImportedRecord',
             $page,
             'The record is linked to the person. The next import updates their details from it.',
-            new ProofFor(['personId' => $personId], $request),
+            new ReauthenticationFor(['personId' => $personId], $request),
         );
     }
 }

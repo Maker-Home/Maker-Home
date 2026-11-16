@@ -15,12 +15,12 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class Search
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'listSearchGroups' => [
             'permission' => 'system.search.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => true,
             'namesPerson' => false,
@@ -30,7 +30,7 @@ final class Search
         'listSearchResults' => [
             'permission' => 'system.search.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => true,
             'namesPerson' => false,
@@ -40,7 +40,7 @@ final class Search
         'readSearchState' => [
             'permission' => 'system.search.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -50,7 +50,7 @@ final class Search
         'startSearchRebuild' => [
             'permission' => 'system.search.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

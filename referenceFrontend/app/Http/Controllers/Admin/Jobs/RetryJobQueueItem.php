@@ -37,7 +37,7 @@ final readonly class RetryJobQueueItem implements ProvenAction
     /**
      * Try it again.
      *
-     * @param  Request  $request  The form, which is offered again after a fresh proof.
+     * @param  Request  $request  The form, which is offered again after a reauthentication.
      * @param  string  $jobQueueItemId  The item's id, from the path.
      */
     public function __invoke(Request $request, string $jobQueueItemId): RedirectResponse

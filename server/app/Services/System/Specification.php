@@ -13,7 +13,7 @@ use App\Services\Contract\ContractFiles;
  * code declares.
  *
  * @phpstan-type Field array{name: string, type: string, required: bool, description: string}
- * @phpstan-type Operation array{method: string, path: string, operationId: string, summary: string, description: string, permission: string, rateLimitClass: string, freshProof: string, scopes: string, parameters: list<Field>, requestFields: list<Field>, answerFields: list<Field>, statuses: list<array{status: string, description: string, refusals: string}>}
+ * @phpstan-type Operation array{method: string, path: string, operationId: string, summary: string, description: string, permission: string, rateLimitClass: string, reauthentication: string, scopes: string, parameters: list<Field>, requestFields: list<Field>, answerFields: list<Field>, statuses: list<array{status: string, description: string, refusals: string}>}
  */
 final readonly class Specification
 {
@@ -80,7 +80,7 @@ final readonly class Specification
                     'description' => self::textOf($operation['description'] ?? null),
                     'permission' => self::textOf($operation['x-permission'] ?? null),
                     'rateLimitClass' => self::textOf($operation['x-rateLimitClass'] ?? null),
-                    'freshProof' => self::textOf($operation['x-freshProof'] ?? null),
+                    'reauthentication' => self::textOf($operation['x-reauthentication'] ?? null),
                     'scopes' => $scopes === [] ? 'none' : implode(', ', $scopes),
                     'parameters' => self::parameters($contract, [...self::listOf($item['parameters'] ?? null), ...self::listOf($operation['parameters'] ?? null)]),
                     'requestFields' => self::fields($contract, self::bodySchema($operation['requestBody'] ?? null, $contract)),

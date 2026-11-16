@@ -16,12 +16,12 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class Roles
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'changeGivenRole' => [
             'permission' => 'system.globalAdmin',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -32,7 +32,7 @@ final class Roles
         'changeRole' => [
             'permission' => 'system.globalAdmin',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -42,7 +42,7 @@ final class Roles
         'createRole' => [
             'permission' => 'system.globalAdmin',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -53,7 +53,7 @@ final class Roles
         'endGivenRole' => [
             'permission' => 'system.globalAdmin',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -64,7 +64,7 @@ final class Roles
         'giveRole' => [
             'permission' => 'system.globalAdmin',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -76,7 +76,7 @@ final class Roles
         'listGivenRoles' => [
             'permission' => 'system.role.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -86,7 +86,7 @@ final class Roles
         'listPermissionHolders' => [
             'permission' => 'system.role.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -96,7 +96,7 @@ final class Roles
         'listPermissions' => [
             'permission' => 'system.role.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -106,7 +106,7 @@ final class Roles
         'listPersonPermissions' => [
             'permission' => 'system.role.view',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -117,7 +117,7 @@ final class Roles
         'listRoles' => [
             'permission' => 'system.role.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -127,7 +127,7 @@ final class Roles
         'readRole' => [
             'permission' => 'system.role.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -137,7 +137,7 @@ final class Roles
         'retireRole' => [
             'permission' => 'system.globalAdmin',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

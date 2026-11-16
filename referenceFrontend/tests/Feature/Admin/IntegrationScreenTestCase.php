@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\ApiTransport;
 use App\ApiClient\PermissionKey;
 use App\Contracts\RandomSource;
-use App\Services\Admin\FreshProofs;
+use App\Services\Admin\Reauthentications;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
@@ -132,25 +132,25 @@ abstract class IntegrationScreenTestCase extends TestCase
     }
 
     /**
-     * An answer that asks for a fresh proof.
+     * An answer that asks for a reauthentication.
      *
      * @return array<string, mixed>
      */
-    protected static function freshProofNeeded(): array
+    protected static function reauthenticationNeeded(): array
     {
-        return self::refusal('freshProofNeeded', 'This needs you to prove it is you again.');
+        return self::refusal('reauthenticationNeeded', 'This needs you to prove it is you again.');
     }
 
-    /** The id of the proof the API begins. */
-    protected const string PROOF_ID = 'FreshProofRequestId001';
+    /** The id of the reauthentication the API begins. */
+    protected const string REAUTHENTICATION_ID = 'FreshProofRequestId001';
 
     /**
-     * Script the API's answer to beginning a fresh proof for the dialog, and to giving it.
+     * Script the API's answer to beginning a reauthentication for the dialog, and to giving it.
      */
-    protected function proofAddressAnswered(): void
+    protected function reauthenticationAddressAnswered(): void
     {
-        $this->api->answer('POST', '/api/v1/frontendProofs', 200, [
-            'id' => self::PROOF_ID,
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, [
+            'id' => self::REAUTHENTICATION_ID,
             'action' => 'Change a plugin.',
             'records' => [],
             'ways' => ['authenticatorCode', 'recoveryCode'],
@@ -159,7 +159,7 @@ abstract class IntegrationScreenTestCase extends TestCase
             'elsewhere' => false,
             'expiresAt' => self::at('+10 minutes'),
         ]);
-        $this->api->answer('POST', '/api/v1/frontendProofs/'.self::PROOF_ID.'/answers', 204);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.self::REAUTHENTICATION_ID.'/answers', 204);
     }
 
     /**
@@ -168,8 +168,8 @@ abstract class IntegrationScreenTestCase extends TestCase
      */
     protected function askedState(): string
     {
-        $dialog = session(FreshProofs::DIALOG_KEY);
-        $waiting = session(FreshProofs::SESSION_KEY);
+        $dialog = session(Reauthentications::DIALOG_KEY);
+        $waiting = session(Reauthentications::SESSION_KEY);
         $state = is_array($dialog) ? ($dialog['state'] ?? null) : (is_array($waiting) ? array_key_last($waiting) : null);
         self::assertIsString($state, 'A dialog was drawn.');
 
@@ -177,26 +177,26 @@ abstract class IntegrationScreenTestCase extends TestCase
     }
 
     /**
-     * Answer, with a code, the dialog drawn over a page that only reads: the proof is given at `/confirm`.
+     * Answer, with a code, the dialog drawn over a page that only reads: the reauthentication is given at `/confirm`.
      *
      * @return TestResponse<Response> The answer, which leads back to the page.
      */
     protected function confirmThePage(): TestResponse
     {
-        return $this->post(FreshProofs::PAGE_ANSWER_PATH, [FreshProofs::STATE_FIELD => $this->askedState(), FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456']);
+        return $this->post(Reauthentications::PAGE_ANSWER_PATH, [Reauthentications::STATE_FIELD => $this->askedState(), Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456']);
     }
 
     /**
-     * Answer the dialog drawn last with a code, at the form's own address: the proof is given and the
+     * Answer the dialog drawn last with a code, at the form's own address: the reauthentication is given and the
      * form sent again in that one request.
      *
      * @param  string  $method  The form's method.
      * @param  string  $action  The form's address.
      * @return TestResponse<Response> The answer to the dialog's answer, which sent the form.
      */
-    protected function sendAgainAfterTheProof(string $method, string $action): TestResponse
+    protected function sendAgainAfterTheReauthentication(string $method, string $action): TestResponse
     {
-        return $this->call($method, $action, [FreshProofs::STATE_FIELD => $this->askedState(), FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456']);
+        return $this->call($method, $action, [Reauthentications::STATE_FIELD => $this->askedState(), Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456']);
     }
 
     /**

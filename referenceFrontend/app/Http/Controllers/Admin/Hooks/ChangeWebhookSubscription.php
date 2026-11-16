@@ -14,7 +14,7 @@ use App\ApiClient\WebhookSubscription;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\ProofFor;
+use App\Support\Admin\ReauthenticationFor;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -24,7 +24,7 @@ use Illuminate\Http\Response;
 
 /**
  * Sends a subscription's changed form (docs/design.md INT-8, R70), by `changeWebhookSubscription`, which
- * asks for a fresh proof each time. Only what the person changed is sent: the form carries the address,
+ * asks for a reauthentication each time. Only what the person changed is sent: the form carries the address,
  * the hooks and the personal-data tick as the page drew them (`drawn[...]`), and each is sent only where
  * what was sent differs from that, never because another admin changed the subscription since the page
  * was drawn. A field the form drew no value for is compared with the subscription as it stands. A new
@@ -36,7 +36,7 @@ final readonly class ChangeWebhookSubscription
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenAnswers  $answers  Settles a refusal or a fresh proof.
+     * @param  IntegrationScreenAnswers  $answers  Settles a refusal or a reauthentication.
      * @param  AdminFeedback  $feedback  What the page says.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The pages' addresses.
@@ -82,7 +82,7 @@ final readonly class ChangeWebhookSubscription
             $this->feedback,
             $this->views,
             $this->urls,
-            new ProofFor(['webhookSubscriptionId' => $webhookSubscriptionId], $request),
+            new ReauthenticationFor(['webhookSubscriptionId' => $webhookSubscriptionId], $request),
             ['address' => $address, 'hooks' => $hookNames, 'carriesPersonalData' => $carriesPersonalData ? '1' : '0'],
         );
     }
@@ -135,7 +135,7 @@ final readonly class ChangeWebhookSubscription
 
     /**
      * The page for the operation's answer: a new secret shown once, the change said, or the browser
-     * sent back with the refusal or to give the fresh proof.
+     * sent back with the refusal or to give the reauthentication.
      *
      * @param  ChangedWebhookSubscription|Refusal  $answer  The answer.
      * @param  string  $webhookSubscriptionId  The subscription's id.
@@ -143,14 +143,14 @@ final readonly class ChangeWebhookSubscription
      * @param  AdminFeedback  $feedback  What the page says.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The pages' addresses.
-     * @param  ?ProofFor  $proof  The record and the form, for a fresh proof the API asks for.
+     * @param  ?ReauthenticationFor  $reauthentication  The record and the form, for a reauthentication the API asks for.
      * @param  array<string, string|list<string>>  $typed  What was typed and ticked, to fill the form again after a refusal.
      */
-    public static function answer(ChangedWebhookSubscription|Refusal $answer, string $webhookSubscriptionId, IntegrationScreenAnswers $answers, AdminFeedback $feedback, Factory $views, UrlGenerator $urls, ?ProofFor $proof, array $typed = []): View|RedirectResponse
+    public static function answer(ChangedWebhookSubscription|Refusal $answer, string $webhookSubscriptionId, IntegrationScreenAnswers $answers, AdminFeedback $feedback, Factory $views, UrlGenerator $urls, ?ReauthenticationFor $reauthentication, array $typed = []): View|RedirectResponse
     {
         $page = $urls->route('admin.webhooks.show', ['webhookSubscriptionId' => $webhookSubscriptionId]);
         if ($answer instanceof Refusal) {
-            return $answers->settle($answer, 'changeWebhookSubscription', $page, '', $proof, $typed);
+            return $answers->settle($answer, 'changeWebhookSubscription', $page, '', $reauthentication, $typed);
         }
         if ($answer->signingSecret !== null) {
             return $views->make('admin.hooks.secret', [

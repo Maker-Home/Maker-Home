@@ -25,7 +25,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $page->assertSee('href="http://localhost/portal/security/password"', false)->assertSee('Change your password');
         $page->assertSee('href="http://localhost/portal/security/signInAddress"', false)->assertSee('Change your sign-in email');
         $page->assertSee('Sign-in email')->assertSee('href="http://localhost/portal/security/secondFactors"', false);
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendProofs'), 'Reading asks no proof.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendReauthentications'), 'Reading asks no reauthentication.');
     }
 
     public function test_a_person_whose_password_signs_nobody_in_is_offered_to_set_one(): void

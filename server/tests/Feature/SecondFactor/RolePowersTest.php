@@ -56,7 +56,7 @@ final class RolePowersTest extends SecondFactorTestCase
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(200);
     }
 
-    public function test_powers_lapse_after_the_idle_time_even_with_no_call_since_the_proof_and_return_when_it_is_proven_again(): void
+    public function test_powers_lapse_after_the_idle_time_even_with_no_call_since_the_reauthentication_and_return_when_it_is_proven_again(): void
     {
         $admin = $this->people->withSignIn();
         $this->giveRole($admin);
@@ -111,7 +111,7 @@ final class RolePowersTest extends SecondFactorTestCase
         $this->assertFalse($powers->areLive(new Caller(CredentialType::Token, $admin->publicId(), $this->ids->next(), [TokenScope::Everything])));
     }
 
-    public function test_a_proof_counts_only_for_a_person_who_has_a_second_factor_set_up(): void
+    public function test_a_reauthentication_counts_only_for_a_person_who_has_a_second_factor_set_up(): void
     {
         $admin = $this->people->withSignIn();
         $this->giveRole($admin);

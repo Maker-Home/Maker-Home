@@ -23,10 +23,10 @@ use App\Services\PaymentReports\PaymentReportTaker;
 use App\Services\PaymentReports\RefundedTerms;
 use App\Services\PaymentReports\RefundOrderPathResolver;
 use App\Services\PaymentReports\RefundOrders;
-use App\Services\PaymentReports\RefundProofWords;
+use App\Services\PaymentReports\RefundReauthenticationWords;
 use App\Services\PaymentReports\RefundSettling;
 use App\Services\PaymentReports\RefundWorker;
-use App\Services\SignInPages\FreshProofWords;
+use App\Services\SignInPages\ReauthenticationWords;
 use App\Support\Api\Caller;
 use App\Support\Api\PathRecords;
 use App\Support\Integrations\InstalledPlugin;
@@ -48,7 +48,7 @@ use Illuminate\Support\ServiceProvider;
  * reader of the terms given back with the paid-through day moved back, which standing asks
  * ({@see TermsGivenBack}); declares
  * how long a refund order can be confirmed in; resolves `refundOrderId` and `disputeId`; declares the
- * treasurer's queue of disputes; gives the fresh proof's page the words of a refund order, its amount and
+ * treasurer's queue of disputes; gives the reauthentication's page the words of a refund order, its amount and
  * its payer, to a person who may confirm it and be given its payer alone (SEC-59, SEC-10); keeps a plugin
  * with a refund under way from being switched off; moves a merged admin's references; and schedules the
  * jobs that settle refunds waiting on a plugin and take kept reports again.
@@ -72,7 +72,7 @@ final class PaymentReportsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, the path parameters, the queue, the words of a proof, the dependents, the
+     * Declare the settings, the path parameters, the queue, the words of a reauthentication, the dependents, the
      * holder of references to people, and the jobs' schedule.
      */
     public function boot(): void
@@ -88,8 +88,8 @@ final class PaymentReportsServiceProvider extends ServiceProvider
 
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::Disputes, 'Disputes', [QueueKey::Disputes->startingRole()], fn (): QueueReader => $this->app->make(DisputesQueue::class)));
 
-        $this->app->afterResolving(FreshProofWords::class, function (FreshProofWords $words): void {
-            $words->describe('refundOrderId', fn (string $orderId, Caller $caller): ?string => $this->app->make(RefundProofWords::class)->words($orderId, $caller));
+        $this->app->afterResolving(ReauthenticationWords::class, function (ReauthenticationWords $words): void {
+            $words->describe('refundOrderId', fn (string $orderId, Caller $caller): ?string => $this->app->make(RefundReauthenticationWords::class)->words($orderId, $caller));
         });
 
         // A plugin with a refund confirmed and not yet settled is not switched off under it (PAY-50, R150).

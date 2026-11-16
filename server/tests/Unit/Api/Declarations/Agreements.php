@@ -16,12 +16,12 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class Agreements
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'changeAgreement' => [
             'permission' => 'members.agreement.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -31,7 +31,7 @@ final class Agreements
         'createAgreement' => [
             'permission' => 'members.agreement.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -42,7 +42,7 @@ final class Agreements
         'listAgreements' => [
             'permission' => 'public',
             'rateLimitClass' => 'publicReading',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => [],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -52,7 +52,7 @@ final class Agreements
         'listPersonAgreements' => [
             'permission' => 'members.agreement.view',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything', 'personalToken'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -63,7 +63,7 @@ final class Agreements
         'publishAgreementVersion' => [
             'permission' => 'members.agreement.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -74,7 +74,7 @@ final class Agreements
         'readAgreementVersion' => [
             'permission' => 'public',
             'rateLimitClass' => 'publicReading',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => [],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -84,7 +84,7 @@ final class Agreements
         'signAgreement' => [
             'permission' => 'members.agreement.sign',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything', 'handOver'],
             'ownRecords' => false,
             'namesPerson' => true,

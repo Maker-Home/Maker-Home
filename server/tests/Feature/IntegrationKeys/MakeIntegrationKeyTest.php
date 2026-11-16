@@ -197,8 +197,8 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
         $this->callOperation('POST', '/api/v1/integrationKeys', $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('POST', '/api/v1/integrationKeys', $body, $member['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', '/api/v1/integrationKeys', $body, $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->proofs->given = false;
-        $this->callOperation('POST', '/api/v1/integrationKeys', $body, $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
-        $this->assertSame('recent', $this->proofs->asked[0][0]->value);
+        $this->reauthentications->given = false;
+        $this->callOperation('POST', '/api/v1/integrationKeys', $body, $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->assertSame('recent', $this->reauthentications->asked[0][0]->value);
     }
 }

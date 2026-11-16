@@ -79,6 +79,10 @@ use PhpParser\ParserFactory;
  * - `typeWord`: no line holds the old word for a type ({@see TypeWordAllowlist::WORD}), in any case,
  *   where {@see TypeWordAllowlist} does not allow it: the word is type. The migrations, lock files, the
  *   documents, the reader and what was written under the old word on purpose are not read for it.
+ * - `reauthenticationWord`: no line holds the old word for a reauthentication
+ *   ({@see ReauthenticationWordAllowlist::WORD}), in any case, where {@see ReauthenticationWordAllowlist}
+ *   does not allow it: a person proving again who they are is a reauthentication. The migrations, lock
+ *   files, the documents, the reader, the plugins and what names the old word on purpose are not read for it.
  * - `databaseDriver`: nothing under the server's `app/` or `plugins/` but the audit path's own services
  *   (`app/Services/Audit/`) reaches the database driver: no `getPdo()`, `getRawPdo()`, `getReadPdo()`,
  *   `getRawReadPdo()`, `setPdo()` or `setReadPdo()`, no `new PDO`, `PDO::connect()` or `Pdo\Pgsql`, and no
@@ -325,6 +329,7 @@ final class StandardsChecker
         $quotedValues = $productFree && (! str_ends_with($relative, '.php') || str_ends_with($relative, '.blade.php'));
         $readsOldWord = OldWordAllowlist::reads($relative);
         $readsTypeWord = TypeWordAllowlist::reads($relative);
+        $readsReauthenticationWord = ReauthenticationWordAllowlist::reads($relative);
         foreach (preg_split('/\R/', $text) ?: [] as $line) {
             $lineNumber++;
             if ($quotedValues && preg_match_all('/(["\'`])([^"\'`\r\n]{1,64})\1/', $line, $quoted) > 0) {
@@ -352,6 +357,9 @@ final class StandardsChecker
             }
             if ($readsTypeWord && TypeWordAllowlist::holdsTheOldWord($line)) {
                 $findings[] = new Finding($relative, 'line '.$lineNumber, 'typeWord', 'the old word for a type, which is no word of this project: type');
+            }
+            if ($readsReauthenticationWord && ReauthenticationWordAllowlist::holdsTheOldWord($line)) {
+                $findings[] = new Finding($relative, 'line '.$lineNumber, 'reauthenticationWord', 'the old word for a reauthentication, which is no word of this project: reauthentication');
             }
             if (str_starts_with($relative, 'referenceFrontend/') && preg_match('#(\.\./)+server\b|/makerhome/server\b#', $line) === 1) {
                 $findings[] = new Finding($relative, 'line '.$lineNumber, 'frontendReachesServer', 'a path into server/');

@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * The operations on discount codes (docs/design.md PAY-17, R187): listDiscountCodes and readDiscountCode
  * under the permission to view them, createDiscountCode and changeDiscountCode under the permission to
- * manage them, and releaseDiscountCodeClaim under the permission to manage them with a recent proof, each
+ * manage them, and releaseDiscountCodeClaim under the permission to manage them with a recent reauthentication, each
  * answered as it declares, refusing a field it does not declare and an id it does not know. What a code
  * takes off is never changed; it can be ended at once and is never begun again; its uses are counted from
  * its claims that count, and read with them.
@@ -247,7 +247,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $this->callOperation('GET', $path, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
-    public function test_an_admin_releases_a_claim_with_a_recent_proof_and_its_use_is_free_again(): void
+    public function test_an_admin_releases_a_claim_with_a_recent_reauthentication_and_its_use_is_free_again(): void
     {
         $code = $this->pricing->shareCode(usesAllowed: 1);
         $payer = $this->people->person();
@@ -259,9 +259,9 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $path = '/api/v1/discountCodeClaims/'.$claim->public_id.'/release';
 
         $this->callOperation('POST', $path, headers: $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->proofs->given = false;
-        $this->callOperation('POST', $path, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
-        $this->proofs->given = true;
+        $this->reauthentications->given = false;
+        $this->callOperation('POST', $path, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->reauthentications->given = true;
         $this->callOperation('POST', '/api/v1/discountCodeClaims/'.$this->unknownId()->value.'/release', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('POST', $path, ['reason' => 'Stuck'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         $this->assertNull($this->stored(DiscountRedemption::class)->whereKey($claim->id)->firstOrFail()->released_at);

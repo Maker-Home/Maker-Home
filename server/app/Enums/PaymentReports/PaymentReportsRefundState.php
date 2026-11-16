@@ -6,7 +6,7 @@ namespace App\Enums\PaymentReports;
 
 /**
  * Where an order to give money of a payment back stands (docs/design.md PAY-10, SEC-59, PAY-16): waiting
- * for the confirmation the fresh proof is given for, then carried out at the payment company that took the
+ * for the confirmation the reauthentication is given for, then carried out at the payment company that took the
  * payment, as a charge is. Whether one nobody confirmed has lapsed is worked out from its age when it is
  * read, and never stored: the answer says `lapsed` in its place.
  */

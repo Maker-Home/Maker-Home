@@ -104,9 +104,9 @@ enum TokenScope: string
     }
 
     /**
-     * Whether a token of this scope can come with a fresh proof.
+     * Whether a token of this scope can come with a reauthentication.
      */
-    public function canGiveFreshProof(): bool
+    public function canReauthenticate(): bool
     {
         return match ($this) {
             self::Everything => true,

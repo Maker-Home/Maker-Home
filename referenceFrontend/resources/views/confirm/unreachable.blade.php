@@ -1,6 +1,6 @@
 {{--
     An answer of the dialog given while the member system could not say who is signed in
-    (App\Services\Admin\FreshProofs::answer()). Nothing was sent, and what the person asked still waits.
+    (App\Services\Admin\Reauthentications::answer()). Nothing was sent, and what the person asked still waits.
     It is drawn in the face of the address it was sent to.
 --}}
 @php($face = \App\Support\Admin\Face::of(request()->getPathInfo()))

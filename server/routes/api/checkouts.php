@@ -15,9 +15,9 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Checkouts\CompleteCheckout;
@@ -29,8 +29,8 @@ use App\Http\Controllers\Api\Checkouts\RetryCheckout;
 use App\Http\Controllers\Api\Checkouts\SavePaymentMethod;
 use App\Http\Controllers\Api\Checkouts\StartCheckout;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
@@ -45,19 +45,19 @@ $beginning = [RefusalCode::ReturnAddressRefused, RefusalCode::ChallengeNeeded, R
 Route::get('/paymentPlugins', [ListPaymentPlugins::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);
 Route::get('/paymentPlugins/{pluginId}/checkoutScript', [ReadPaymentPluginCheckoutScript::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);
 Route::post('/checkouts', [StartCheckout::class, '__invoke'])->middleware([
     CheckPermission::ownRecords(Permission::MoneyInvoicePay),
     RateLimit::using(RateLimitClass::Checkout),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PayLink, TokenScope::HandOver),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::MethodAlreadySaved, RefusalCode::CurrencyRefused, RefusalCode::InChargeElsewhere, RefusalCode::NothingOwed, ...$beginning),
     KeepIdempotency::class,
@@ -68,7 +68,7 @@ Route::post('/checkouts', [StartCheckout::class, '__invoke'])->middleware([
 Route::post('/checkouts/{checkoutId}/completions', [CompleteCheckout::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::Checkout),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::PluginNotOffered, RefusalCode::CurrencyRefused, RefusalCode::InChargeElsewhere),
     KeepIdempotency::class,
@@ -79,13 +79,13 @@ Route::post('/checkouts/{checkoutId}/completions', [CompleteCheckout::class, '__
 Route::get('/checkouts/{checkoutId}', [ReadCheckout::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);
 Route::post('/checkouts/{checkoutId}/retries', [RetryCheckout::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::Checkout),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::NotFailed, RefusalCode::NothingOwed, ...$beginning),
     KeepIdempotency::class,
@@ -96,7 +96,7 @@ Route::post('/people/{personId}/paymentMethodSaves', [SavePaymentMethod::class, 
     CheckPermission::namingPerson(Permission::MoneyPaymentMethodChange),
     // Its callers are always signed in, so each is counted as the person, never by the address (CH-25).
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::HandOver),
     DeclareRefusals::using(RefusalCode::MethodAlreadySaved, ...$beginning),
     KeepIdempotency::class,
@@ -107,7 +107,7 @@ Route::post('/people/{personId}/paymentMethodSaves', [SavePaymentMethod::class, 
 Route::post('/people/{personId}/paymentMethodReplacements', [ReplacePaymentMethod::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MoneyPaymentMethodChange),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::Recent),
+    CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(...$beginning),
     KeepIdempotency::class,

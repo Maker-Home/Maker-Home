@@ -123,7 +123,7 @@ final class PagesLayerTest extends SignInPagesTestCase
         }
 
         $this->assertSame([303, 303, 429], $answers, 'The person\'s own browser is counted on its own.');
-        $this->assertCount(2, $this->notifier->to(SignInPagesNotices::SECURITY_PROOF_LINK, $this->addressOf($person)));
+        $this->assertCount(2, $this->notifier->to(SignInPagesNotices::SECURITY_REAUTHENTICATION_LINK, $this->addressOf($person)));
     }
 
     public function test_the_message_that_confirms_a_new_address_carries_no_name_the_person_chose(): void

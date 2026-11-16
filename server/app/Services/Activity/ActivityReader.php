@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Activity;
 
 use App\Contracts\Activity\ActivitySource;
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Activity\ActivityType;
-use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Reauthentication;
 use App\Models\People\Person;
 use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityEntry;
@@ -30,7 +30,7 @@ use Psr\Log\LoggerInterface;
  * stored.
  *
  * Each type has its own gate. A source is asked only where the caller holds its permission for this
- * person; otherwise it gives no line and its type is not offered. A source that asks a proof is asked
+ * person; otherwise it gives no line and its type is not offered. A source that asks a reauthentication is asked
  * only once the caller has given a recent one, which this class asks the verifier itself, once a call
  * and only where such a type is asked for; without it the type is offered, gives no line and is named
  * as waiting.
@@ -48,7 +48,7 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class ActivityReader
 {
-    /** The operation that reads the list, for the proof a source asks. */
+    /** The operation that reads the list, for the reauthentication a source asks. */
     public const string OPERATION_ID = 'listPersonActivity';
 
     /** How a moment is written into the cursor: with its microseconds and its offset. */
@@ -60,7 +60,7 @@ final readonly class ActivityReader
     /**
      * @param  ActivitySources  $sources  Every type and its source.
      * @param  PermissionAnswer  $permissions  Whether the caller holds a type's permission for the person.
-     * @param  FreshProofVerifier  $proofs  Whether the caller has given a recent proof.
+     * @param  ReauthenticationVerifier  $reauthentications  Whether the caller has given a recent reauthentication.
      * @param  CursorPager  $cursors  Seals and opens the cursor.
      * @param  ConnectionInterface  $database  The connection each source is asked under a savepoint of.
      * @param  LoggerInterface  $log  Where a source's fault is written.
@@ -68,7 +68,7 @@ final readonly class ActivityReader
     public function __construct(
         private ActivitySources $sources,
         private PermissionAnswer $permissions,
-        private FreshProofVerifier $proofs,
+        private ReauthenticationVerifier $reauthentications,
         private CursorPager $cursors,
         private ConnectionInterface $database,
         private LoggerInterface $log,
@@ -106,8 +106,8 @@ final readonly class ActivityReader
             if ($types !== null && ! in_array($type, $types, true)) {
                 continue;
             }
-            if ($source->asksProof()) {
-                $proven ??= $this->proofs->hasProof($caller, FreshProof::Recent, self::OPERATION_ID, [$person->public_id]);
+            if ($source->asksReauthentication()) {
+                $proven ??= $this->reauthentications->hasReauthentication($caller, Reauthentication::Recent, self::OPERATION_ID, [$person->public_id]);
                 if (! $proven) {
                     $waiting[] = $type;
 

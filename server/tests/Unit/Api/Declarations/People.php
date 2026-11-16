@@ -13,17 +13,17 @@ use Tests\Unit\Api\RouteWalkTest;
  * always, and says the classes of its path's person it asks (`pathPersonClasses`), its answer status,
  * `firstParty`, `ownTransactions`, `rateLimitTarget` and `idempotencyKeyRequired` only where they hold:
  * one it leaves out reads as the walk's default. A read that takes includes holds each under
- * `includable`, by name: its permission, fresh proof, scopes, largest number of statements, and for a
+ * `includable`, by name: its permission, reauthentication, scopes, largest number of statements, and for a
  * list its size and the operation that goes on from it.
  */
 final class People
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool, includable?: array<string, array{permission: string, freshProof: string, scopes: list<string>, statements: int, size?: int, continuedBy?: string}>}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool, includable?: array<string, array{permission: string, reauthentication: string, scopes: list<string>, statements: int, size?: int, continuedBy?: string}>}> */
     public const array OPERATIONS = [
         'addGuardian' => [
             'permission' => 'members.guardian.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -34,7 +34,7 @@ final class People
         'changePersonDateOfBirth' => [
             'permission' => 'members.person.correct',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -45,7 +45,7 @@ final class People
         'changePersonName' => [
             'permission' => 'members.person.correct',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -56,7 +56,7 @@ final class People
         'createPerson' => [
             'permission' => 'members.person.create',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -67,7 +67,7 @@ final class People
         'listPeople' => [
             'permission' => 'members.person.list',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -77,7 +77,7 @@ final class People
         'listPossibleDuplicates' => [
             'permission' => 'members.person.list',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -88,7 +88,7 @@ final class People
         'mergePeople' => [
             'permission' => 'members.person.merge',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -99,7 +99,7 @@ final class People
         'mergePeopleWithSignIn' => [
             'permission' => 'members.person.mergeWithSignIn',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -110,7 +110,7 @@ final class People
         'readHousehold' => [
             'permission' => 'members.membership.view',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything', 'personalToken'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -120,7 +120,7 @@ final class People
         'readPerson' => [
             'permission' => 'members.person.view',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything', 'personalToken'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -128,14 +128,14 @@ final class People
             'idempotencyKey' => false,
             'refusals' => [],
             'includable' => [
-                'messages' => ['permission' => 'messages.record.view', 'freshProof' => 'none', 'scopes' => ['everything', 'personalToken'], 'statements' => 1, 'size' => 10, 'continuedBy' => 'listPersonMessages'],
-                'agreements' => ['permission' => 'members.agreement.view', 'freshProof' => 'none', 'scopes' => ['everything', 'personalToken'], 'statements' => 5, 'size' => 50, 'continuedBy' => 'listPersonAgreements'],
+                'messages' => ['permission' => 'messages.record.view', 'reauthentication' => 'none', 'scopes' => ['everything', 'personalToken'], 'statements' => 1, 'size' => 10, 'continuedBy' => 'listPersonMessages'],
+                'agreements' => ['permission' => 'members.agreement.view', 'reauthentication' => 'none', 'scopes' => ['everything', 'personalToken'], 'statements' => 5, 'size' => 50, 'continuedBy' => 'listPersonAgreements'],
             ],
         ],
         'readPersonNeighbors' => [
             'permission' => 'members.person.list',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -146,7 +146,7 @@ final class People
         'reinstatePerson' => [
             'permission' => 'members.person.suspend',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -157,7 +157,7 @@ final class People
         'removeGuardian' => [
             'permission' => 'members.guardian.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -168,7 +168,7 @@ final class People
         'suspendPerson' => [
             'permission' => 'members.person.suspend',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -179,7 +179,7 @@ final class People
         'changePerson' => [
             'permission' => 'members.person.update',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything', 'personalToken'],
             'ownRecords' => false,
             'namesPerson' => true,

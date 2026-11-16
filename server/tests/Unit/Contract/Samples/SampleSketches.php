@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Contract\Samples;
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
@@ -52,13 +52,13 @@ final class SampleSketches
             $routes[] = Routes::get('/sketches', ListSketches::class)->middleware([
                 CheckPermission::ownRecords(Permission::MembersSignInOwn),
                 RateLimit::using(RateLimitClass::Admin),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),
             ]);
             $routes[] = Routes::post('/sketches', MakeSketch::class)->middleware([
                 CheckPermission::using(Permission::MembersPersonCreate),
                 RateLimit::using(RateLimitClass::Admin),
-                CheckFreshProof::using(FreshProof::Recent),
+                CheckReauthentication::using(Reauthentication::Recent),
                 CheckScope::using(TokenScope::Everything),
                 KeepIdempotency::class,
                 DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::TakenByAnother, RefusalCode::RoleHolder),
@@ -67,27 +67,27 @@ final class SampleSketches
             $routes[] = Routes::get('/sketches/{sketchId}', ReadSketch::class)->middleware([
                 CheckPermission::using(Permission::MembersPersonView),
                 RateLimit::using(RateLimitClass::SignedInMember),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
             ]);
             $routes[] = Routes::delete('/sketches/{sketchId}', RemoveSketch::class)->middleware([
                 CheckPermission::using(Permission::MembersPersonUpdate),
                 RateLimit::using(RateLimitClass::Admin),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),
                 DeclareRefusals::using(RefusalCode::TakenByAnother),
             ]);
             $routes[] = Routes::post('/sketchNotices', ReceiveSketchNotice::class)->middleware([
                 CheckPermission::public(),
                 RateLimit::using(RateLimitClass::IncomingNotification),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::none(),
                 DeclareRefusals::using(RefusalCode::NoCredential),
             ]);
             $routes[] = Routes::get('/sketchTypes/{sketchType}', ReadSketchType::class)->middleware([
                 CheckPermission::public(),
                 RateLimit::using(RateLimitClass::PublicReading),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::none(),
             ]);
         });

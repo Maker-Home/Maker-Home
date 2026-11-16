@@ -6,7 +6,6 @@ namespace App\Services\Contract;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\CountedBy;
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\HookName;
@@ -14,6 +13,7 @@ use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
@@ -56,7 +56,7 @@ final readonly class CatalogueBlock
         Relationship::class,
         Permission::class,
         RateLimitClass::class,
-        FreshProof::class,
+        Reauthentication::class,
         TokenScope::class,
         VisibilityClass::class,
         QueueKey::class,
@@ -158,10 +158,10 @@ final readonly class CatalogueBlock
                 'countedBy' => array_map(static fn (CountedBy $counted): string => $counted->value, $class->countedBy()),
                 'limits' => self::LIMITS,
             ]),
-            'freshProof' => fn (): array => $this->meanings(FreshProof::class),
+            'reauthentication' => fn (): array => $this->meanings(Reauthentication::class),
             'scopes' => fn (): array => $this->each(TokenScope::class, static fn (TokenScope $scope): array => [
                 'carriesRoles' => $scope->carriesRoles(),
-                'canGiveFreshProof' => $scope->canGiveFreshProof(),
+                'canReauthenticate' => $scope->canReauthenticate(),
                 'reachesOthers' => $scope->reachesOthers(),
                 'issuedForOneRecord' => $scope->issuedForOneRecord(),
             ]),

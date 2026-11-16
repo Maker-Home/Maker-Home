@@ -6,7 +6,7 @@ namespace App\Services\Includes;
 
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Includes\RecordIncludeName;
-use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Reauthentication;
 use App\Support\Api\PageRequest;
 use Illuminate\Container\Attributes\Singleton;
 
@@ -17,7 +17,7 @@ use Illuminate\Container\Attributes\Singleton;
  *
  * A part adds a closure that makes its include, so nothing an include depends on is built at boot in
  * every process: it is made the first time its read is asked, and once. An include declares itself
- * whole or is refused when it is made: under the name it was added with, with a proof of none or a
+ * whole or is refused when it is made: under the name it was added with, with a reauthentication of none or a
  * recent one, and as a list, with the operation that continues it and a size from 1 to 200, or as an
  * object, with its resource class, and never both.
  *
@@ -104,8 +104,8 @@ final class RecordIncludes
         if ($include->name() !== $name) {
             throw new \LogicException("The include added as {$name->value} of {$read} gives {$include->name()->value}.");
         }
-        if ($include->proof() === FreshProof::Each) {
-            throw new \LogicException("The include {$name->value} of {$read} asks a proof for each call, which the layer claims before the read runs; an include asks none or a recent one.");
+        if ($include->reauthentication() === Reauthentication::Each) {
+            throw new \LogicException("The include {$name->value} of {$read} asks a reauthentication for each call, which the layer claims before the read runs; an include asks none or a recent one.");
         }
         if (($include->continuedBy() === null) === ($include->resource() === null)) {
             throw new \LogicException("The include {$name->value} of {$read} is a list, with the operation that continues it, or an object, with its resource class, and not both or neither.");

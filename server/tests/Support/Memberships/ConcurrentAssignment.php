@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace Tests\Support\Memberships;
 
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\NamedLock;
+use App\Contracts\ReauthenticationVerifier;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
-use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\Api\ScriptedReauthentications;
 
 /**
  * A process of its own that sends one assignMembership at the same moment as another, for the tests of
  * things sent together (docs/design.md API-4, R228): it boots the application afresh against the run's
- * database, with a recent fresh proof given, says `ready` on a line of its own and waits at the gate, a
+ * database, with a recent reauthentication given, says `ready` on a line of its own and waits at the gate, a
  * session lock the test holds, then sends the call through the HTTP kernel with the caller's real token
  * and the idempotency key, and prints the status it was answered with, a space, and the answer's body.
  */
@@ -47,9 +47,9 @@ final class ConcurrentAssignment
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
         $app->make(ConsoleKernel::class)->bootstrap();
-        $proofs = new ScriptedFreshProofs;
-        $proofs->given = true;
-        $app->instance(FreshProofVerifier::class, $proofs);
+        $reauthentications = new ScriptedReauthentications;
+        $reauthentications->given = true;
+        $app->instance(ReauthenticationVerifier::class, $reauthentications);
         $server = ['REMOTE_ADDR' => (string) ($given['address'] ?? ''), 'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
         foreach ($given['headers'] as $name => $value) {
             $server['HTTP_'.strtoupper(str_replace('-', '_', (string) $name))] = (string) $value;

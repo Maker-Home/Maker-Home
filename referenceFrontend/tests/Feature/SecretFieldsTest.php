@@ -35,7 +35,7 @@ final class SecretFieldsTest extends TestCase
         $this->assertStringNotContainsString(self::LINK_SECRET, $this->storedEntry());
     }
 
-    public function test_the_address_of_a_proofs_links_landing_is_not_kept_in_the_session(): void
+    public function test_the_address_of_a_reauthentications_links_landing_is_not_kept_in_the_session(): void
     {
         $this->get('/confirm/link?secret='.self::LINK_SECRET);
 

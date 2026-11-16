@@ -13,13 +13,13 @@ use Tests\Support\MemoryLogger;
 /**
  * The base of the tests of the portal's pages for a person's own password and sign-in address
  * (App\Http\Controllers\Portal\SignInSecurity): a member signed in, the answers of `readSignInSecurity`
- * and `beginFreshProof` as the contract gives them, the log kept in memory, and the reads that show a
+ * and `beginReauthentication` as the contract gives them, the log kept in memory, and the reads that show a
  * secret sent on was kept nowhere: not in the session's entry as stored, the log or a page.
  */
 abstract class SignInSecurityTestCase extends PortalTestCase
 {
-    /** The proof's id `beginFreshProof` answers. */
-    protected string $proofId;
+    /** The reauthentication's id `beginReauthentication` answers. */
+    protected string $reauthenticationId;
 
     /** The log the frontend writes to. */
     protected MemoryLogger $log;
@@ -28,7 +28,7 @@ abstract class SignInSecurityTestCase extends PortalTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->proofId = A::id('waitingProof');
+        $this->reauthenticationId = A::id('waitingReauthentication');
         $this->log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $this->log);
     }
@@ -51,25 +51,25 @@ abstract class SignInSecurityTestCase extends PortalTestCase
     }
 
     /**
-     * Script the proof the page begins.
+     * Script the reauthentication the page begins.
      *
      * @param  list<string>  $ways  The ways it offers.
      * @param  array<string, mixed>  $fields  Fields of the answer in place of the defaults.
      */
-    protected function scriptProof(array $ways = ['authenticatorCode', 'recoveryCode'], array $fields = []): void
+    protected function scriptReauthentication(array $ways = ['authenticatorCode', 'recoveryCode'], array $fields = []): void
     {
-        $this->api->answer('POST', '/api/v1/frontendProofs', 200, self::begunProof($this->proofId, $ways, $fields));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, self::begunReauthentication($this->reauthenticationId, $ways, $fields));
     }
 
     /**
-     * A proof begun, as `beginFreshProof` answers it.
+     * A reauthentication begun, as `beginReauthentication` answers it.
      *
      * @param  string  $id  Its id.
      * @param  list<string>  $ways  The ways it offers.
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
      * @return array<string, mixed>
      */
-    protected static function begunProof(string $id, array $ways, array $fields = []): array
+    protected static function begunReauthentication(string $id, array $ways, array $fields = []): array
     {
         return [
             'id' => $id,

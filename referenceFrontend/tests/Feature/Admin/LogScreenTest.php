@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
-use App\Services\Admin\FreshProofs;
+use App\Services\Admin\Reauthentications;
 
 /**
  * The stored log's screen (docs/design.md LOG-4, SEC-59) through the whole frontend, the API answering
- * as the contract describes listLogEntries, which asks for a recent fresh proof.
+ * as the contract describes listLogEntries, which asks for a recent reauthentication.
  */
 final class LogScreenTest extends SystemScreenTestCase
 {
@@ -84,29 +84,29 @@ final class LogScreenTest extends SystemScreenTestCase
             ->assertSee('<a class="btn btn-outline-secondary" href="http://localhost/admin/log">Show every line</a>', false);
     }
 
-    public function test_reading_without_a_recent_proof_draws_the_dialog_and_opens_the_same_search_again_once_it_is_given(): void
+    public function test_reading_without_a_recent_reauthentication_draws_the_dialog_and_opens_the_same_search_again_once_it_is_given(): void
     {
         $this->signInHolding(PermissionKey::SystemLogView);
         $this->organizationIn();
-        $this->freshProofNeededFor('GET', '/api/v1/logEntries');
+        $this->reauthenticationNeededFor('GET', '/api/v1/logEntries');
 
         $this->get('/admin/log?level=error')->assertStatus(403)->assertSee('data-testid="confirmDialog"', false);
 
-        $asked = self::bodyOf($this->sent('POST', '/api/v1/frontendProofs')[0]);
+        $asked = self::bodyOf($this->sent('POST', '/api/v1/frontendReauthentications')[0]);
         $this->assertSame('listLogEntries', $asked['operationId']);
         $this->assertSame([], $asked['pathParameters']);
 
-        $this->comeBackFromTheProofPage()->assertRedirect('http://localhost/admin/log?level=error');
-        $this->assertEmpty(session(FreshProofs::SESSION_KEY));
+        $this->comeBackFromTheReauthenticationPage()->assertRedirect('http://localhost/admin/log?level=error');
+        $this->assertEmpty(session(Reauthentications::SESSION_KEY));
         $this->assertCount(1, $this->sent('GET', '/api/v1/logEntries'), 'The page is opened again by the browser, not by the return.');
     }
 
-    public function test_a_page_whose_proof_cannot_be_begun_for_want_of_a_sign_in_ends_it_keeps_the_page_with_its_query_and_opens_it_again_after(): void
+    public function test_a_page_whose_reauthentication_cannot_be_begun_for_want_of_a_sign_in_ends_it_keeps_the_page_with_its_query_and_opens_it_again_after(): void
     {
         $this->signInHolding(PermissionKey::SystemLogView);
         $this->organizationIn();
-        $this->refuse('GET', '/api/v1/logEntries', 403, 'freshProofNeeded', 'Please prove it is you again before doing this.');
-        $this->refuse('POST', '/api/v1/frontendProofs', 401, 'signInNeeded', 'Sign in again to carry on.');
+        $this->refuse('GET', '/api/v1/logEntries', 403, 'reauthenticationNeeded', 'Please prove it is you again before doing this.');
+        $this->refuse('POST', '/api/v1/frontendReauthentications', 401, 'signInNeeded', 'Sign in again to carry on.');
         $this->answer('POST', '/api/v1/frontendSignIns/signOuts', 204);
         $this->answer('DELETE', '/api/v1/people/'.self::PERSON_ID.'/signInSessions/Session000000000000000001', 204);
 
@@ -115,11 +115,11 @@ final class LogScreenTest extends SystemScreenTestCase
         $refused->assertStatus(303);
         $this->assertSame('/signIn?returnTo=%2Fconfirm%2Fagain', $refused->headers->get('Location'));
         $this->assertCount(1, $this->sent('POST', '/api/v1/frontendSignIns/signOuts'), 'The frontend\'s sign-in was ended.');
-        $this->assertSame(['GET', '/admin/log', ['level' => 'error']], [session(FreshProofs::AFTER_SIGN_IN_KEY.'.method'), session(FreshProofs::AFTER_SIGN_IN_KEY.'.path'), session(FreshProofs::AFTER_SIGN_IN_KEY.'.input')]);
+        $this->assertSame(['GET', '/admin/log', ['level' => 'error']], [session(Reauthentications::AFTER_SIGN_IN_KEY.'.method'), session(Reauthentications::AFTER_SIGN_IN_KEY.'.path'), session(Reauthentications::AFTER_SIGN_IN_KEY.'.input')]);
 
         $this->signInHolding(PermissionKey::SystemLogView);
         $this->get('/confirm/again')->assertRedirect('/admin/log?level=error');
-        $this->assertNull(session(FreshProofs::AFTER_SIGN_IN_KEY));
+        $this->assertNull(session(Reauthentications::AFTER_SIGN_IN_KEY));
     }
 
     public function test_a_person_the_api_refuses_sees_its_words_and_no_menu_entry(): void

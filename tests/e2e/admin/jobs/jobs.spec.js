@@ -1,11 +1,11 @@
 // The jobs screens (docs/design.md OPS-12, section 5.5, SEC-59), driven as an admin does: the schedule,
-// a job put on it from the modal over the list through the fresh proof and taken off it after its "are
+// a job put on it from the modal over the list through the reauthentication and taken off it after its "are
 // you sure", a job run once now from the form's own page, the runs and the job queue.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { giveFreshProof, signInAsAdmin } from '../adminSession.js';
+import { answerReauthentication, signInAsAdmin } from '../adminSession.js';
 
 /** The admin these screens are for: a system admin, as mh admin add makes one. */
 const AS_SYSTEM_ADMIN = { fixture: 'systemScreens', method: 'admin' };
@@ -26,7 +26,7 @@ test('every page of the jobs screens opens and passes the checks', async ({ page
     await expect(page.locator(`[data-testid="scheduledJob"][data-job="${JOB}"]`).first()).toBeVisible();
 });
 
-test('a job is scheduled through the fresh proof, listed, and removed after the confirm', async ({ page, request }) => {
+test('a job is scheduled through the reauthentication, listed, and removed after the confirm', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, { ...AS_SYSTEM_ADMIN, path: '/admin/jobs' });
     const before = await page.locator(`[data-testid="scheduledJob"][data-job="${JOB}"]`).count();
 
@@ -38,7 +38,7 @@ test('a job is scheduled through the fresh proof, listed, and removed after the 
     await modal.getByLabel('Every hour', { exact: true }).check();
     await modal.getByRole('button', { name: 'Schedule it' }).click();
     await expect(modal).toBeHidden();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('done')).toHaveText(`The job ${JOB} is scheduled.`);
     const rows = page.locator(`[data-testid="scheduledJob"][data-job="${JOB}"]`);
@@ -58,7 +58,7 @@ test('a job run once now is said to run in the background and its runs can be li
 
     await page.getByLabel('Once, now').check();
     await page.getByRole('button', { name: 'Schedule it' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
     await expect(page.getByTestId('done')).toHaveText(`The job ${JOB} will run now, in the background.`);
 
     await page.goto(`/admin/jobs/runs?job=${JOB}`);

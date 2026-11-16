@@ -31,7 +31,7 @@ use App\Support\Services\ServiceTake;
  * any other. The answer is the holding and its charge, or none.
  *
  * A person who does not exist, or whom the caller may not be given, is `unknownReference`, exactly as one
- * not on file, before anything is written (R129, SEC-10). It asks a recent proof, and is refused without
+ * not on file, before anything is written (R129, SEC-10). It asks a recent reauthentication, and is refused without
  * an `Idempotency-Key` (API-4).
  */
 final readonly class AssignService

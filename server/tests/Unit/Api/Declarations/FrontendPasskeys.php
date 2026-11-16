@@ -14,12 +14,12 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class FrontendPasskeys
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'beginPasskeySetUp' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'each',
+            'reauthentication' => 'each',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -32,7 +32,7 @@ final class FrontendPasskeys
         'registerPasskey' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signIn',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -46,7 +46,7 @@ final class FrontendPasskeys
         'removePasskey' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'each',
+            'reauthentication' => 'each',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

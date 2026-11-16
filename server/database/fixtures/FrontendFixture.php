@@ -29,7 +29,7 @@ use App\Support\SignIn\FrontendReturnAddresses;
  * operations with it, since its text is in the repository.
  *
  * The client is registered with the two addresses a frontend sends a browser back to on the server's
- * pages: its sign-in's return and, on the same host, its fresh proof's return (SEC-59,
+ * pages: its sign-in's return and, on the same host, its reauthentication's return (SEC-59,
  * {@see FrontendReturnAddresses}), as `mh client add --frontend-key` registers a real frontend.
  *
  * Built through the client service and the key service, each in the one way they take an id, a secret or
@@ -78,8 +78,8 @@ final readonly class FrontendFixture
     /** The address the development frontend's sign-in comes back to, through the development web server. */
     public const string DEVELOPMENT_RETURN_ADDRESS = 'https://frontend.localhost:8191/signIn/return';
 
-    /** The path on a frontend a fresh proof comes back to, on the host its sign-in comes back to. */
-    public const string FRESH_PROOF_RETURN_PATH = FrontendReturnAddresses::FRESH_PROOF_PATH;
+    /** The path on a frontend a reauthentication comes back to, on the host its sign-in comes back to. */
+    public const string REAUTHENTICATION_RETURN_PATH = FrontendReturnAddresses::REAUTHENTICATION_PATH;
 
     /** The name the frontend's client and key are given. */
     private const string NAME = 'Reference frontend';
@@ -140,10 +140,10 @@ final readonly class FrontendFixture
      * @param  string  $clientId  Its client id, a public id.
      * @param  string  $clientSecret  Its client secret.
      * @param  string  $frontendKey  Its integration key's text.
-     * @param  string  $returnAddress  The exact address its sign-in comes back to; its fresh proof comes
-     *                                 back to {@see self::FRESH_PROOF_RETURN_PATH} on the same host.
+     * @param  string  $returnAddress  The exact address its sign-in comes back to; its reauthentication comes
+     *                                 back to {@see self::REAUTHENTICATION_RETURN_PATH} on the same host.
      * @param  list<string>  $otherReturnAddresses  Other addresses its sign-in comes back to, each with its
-     *                                              own host's fresh proof return.
+     *                                              own host's reauthentication return.
      * @param  ?Person  $maker  Who a new key is recorded as made by; null for a sample person of its own.
      * @return array{client: Client, integrationKey: IntegrationKey}
      *
@@ -157,7 +157,7 @@ final readonly class FrontendFixture
         if ($id instanceof Refusal || $text === null) {
             throw new \InvalidArgumentException('A frontend is registered with a client id the shape of a public id and a key the shape of a key.');
         }
-        $returnAddresses = FrontendReturnAddresses::withFreshProofs([$returnAddress, ...$otherReturnAddresses]);
+        $returnAddresses = FrontendReturnAddresses::withReauthentications([$returnAddress, ...$otherReturnAddresses]);
         $client = $this->clients->registerKnown($id, $clientSecret, self::NAME, $returnAddresses)->client;
         $missing = array_values(array_diff($returnAddresses, $client->redirect_uris));
         if ($missing !== []) {
@@ -187,16 +187,16 @@ final readonly class FrontendFixture
     }
 
     /**
-     * The address a frontend's fresh proof comes back to: the fresh proof's path on the host of its
+     * The address a frontend's reauthentication comes back to: the reauthentication's path on the host of its
      * sign-in's return address.
      *
      * @param  string  $returnAddress  The address its sign-in comes back to.
      *
      * @throws \InvalidArgumentException When it is not an absolute address.
      */
-    public static function freshProofReturnAddress(string $returnAddress): string
+    public static function reauthenticationReturnAddress(string $returnAddress): string
     {
-        return FrontendReturnAddresses::freshProof($returnAddress);
+        return FrontendReturnAddresses::reauthentication($returnAddress);
     }
 
     /**

@@ -154,7 +154,7 @@ final class LinksToOneAddressTest extends SignInPagesTestCase
         }
 
         $this->assertSame([303, 303, 429], $answers);
-        $this->assertCount(2, $this->notifier->to(SignInPagesNotices::SECURITY_PROOF_LINK, $this->addressOf($person)));
+        $this->assertCount(2, $this->notifier->to(SignInPagesNotices::SECURITY_REAUTHENTICATION_LINK, $this->addressOf($person)));
         $this->travel(1)->days();
         $this->travel(1)->seconds();
         $this->assertSame(303, $this->browse('POST', '/signIn/security/link', ['change' => 'password'])->getStatusCode(), 'The next day it may ask again.');

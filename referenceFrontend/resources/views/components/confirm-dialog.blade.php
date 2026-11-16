@@ -12,23 +12,23 @@
 @props(['dialog'])
 @php
     $state = $dialog->state;
-    $secondFactor = $dialog->type === \App\Support\Admin\ProofType::SecondFactor;
+    $secondFactor = $dialog->type === \App\Support\Admin\ReauthenticationType::SecondFactor;
     $title = $secondFactor ? 'Give your second factor' : 'Confirm it is you';
-    $ways = \App\ApiClient\ProofWay::class;
+    $ways = \App\ApiClient\AuthenticationWay::class;
     $codeWays = [
         'authenticatorCode' => ['region' => 'With a code from your authenticator app', 'label' => 'The code your app shows now', 'mode' => 'numeric', 'complete' => 'one-time-code'],
         'recoveryCode' => ['region' => 'With a recovery code', 'label' => 'Recovery code', 'mode' => 'text', 'complete' => 'off'],
         'password' => ['region' => 'With your password', 'label' => 'Password', 'mode' => null, 'complete' => 'current-password'],
     ];
 @endphp
-<dialog open class="mh-confirm" id="{{ \App\Services\Admin\FreshProofs::DIALOG_ID }}" data-mh-confirm data-testid="confirmDialog" aria-labelledby="confirmTitle">
+<dialog open class="mh-confirm" id="{{ \App\Services\Admin\Reauthentications::DIALOG_ID }}" data-mh-confirm data-testid="confirmDialog" aria-labelledby="confirmTitle">
     <div class="modal-content">
         <div class="modal-header">
             <h2 class="modal-title" id="confirmTitle">{{ $title }}</h2>
         </div>
         <div class="modal-body">
             @if ($dialog->action !== null)
-                <p data-testid="proof-action">{{ $dialog->action }}</p>
+                <p data-testid="reauthentication-action">{{ $dialog->action }}</p>
                 @if ($dialog->records !== [])
                     <ul>
                         @foreach ($dialog->records as $record)
@@ -37,7 +37,7 @@
                     </ul>
                 @endif
             @else
-                <p data-testid="proof-action">Your role's powers have lapsed after a while without use. Give your second factor to bring them back, and what you asked is done.</p>
+                <p data-testid="reauthentication-action">Your role's powers have lapsed after a while without use. Give your second factor to bring them back, and what you asked is done.</p>
             @endif
 
             @if ($dialog->error !== null)
@@ -62,17 +62,17 @@
                                 @if ($dialog->method !== 'POST')
                                     @method($dialog->method)
                                 @endif
-                                <input type="hidden" name="{{ \App\Services\Admin\FreshProofs::STATE_FIELD }}" value="{{ $state }}">
-                                <input type="hidden" name="{{ \App\Services\Admin\FreshProofs::WAY_FIELD }}" value="{{ $way }}">
+                                <input type="hidden" name="{{ \App\Services\Admin\Reauthentications::STATE_FIELD }}" value="{{ $state }}">
+                                <input type="hidden" name="{{ \App\Services\Admin\Reauthentications::WAY_FIELD }}" value="{{ $way }}">
                                 @if ($dialog->passwordInUse)
                                     <div class="mb-2">
                                         <label class="form-label" for="confirmInUse-{{ $way }}">Password in use</label>
-                                        <input class="form-control" type="password" id="confirmInUse-{{ $way }}" name="{{ \App\Services\Admin\FreshProofs::PASSWORD_IN_USE_FIELD }}" autocomplete="current-password" required>
+                                        <input class="form-control" type="password" id="confirmInUse-{{ $way }}" name="{{ \App\Services\Admin\Reauthentications::PASSWORD_IN_USE_FIELD }}" autocomplete="current-password" required>
                                     </div>
                                 @endif
                                 <div class="mb-2">
                                     <label class="form-label" for="confirmAnswer-{{ $way }}">{{ $words['label'] }}</label>
-                                    <input class="form-control" type="{{ $way === 'password' ? 'password' : 'text' }}" id="confirmAnswer-{{ $way }}" name="{{ \App\Services\Admin\FreshProofs::ANSWER_FIELD }}" autocomplete="{{ $words['complete'] }}" @if ($words['mode'] !== null) inputmode="{{ $words['mode'] }}" @endif required>
+                                    <input class="form-control" type="{{ $way === 'password' ? 'password' : 'text' }}" id="confirmAnswer-{{ $way }}" name="{{ \App\Services\Admin\Reauthentications::ANSWER_FIELD }}" autocomplete="{{ $words['complete'] }}" @if ($words['mode'] !== null) inputmode="{{ $words['mode'] }}" @endif required>
                                 </div>
                                 <button type="submit" class="btn btn-primary">Confirm</button>
                             </form>
@@ -91,13 +91,13 @@
                             @if ($dialog->method !== 'POST')
                                 @method($dialog->method)
                             @endif
-                            <input type="hidden" name="{{ \App\Services\Admin\FreshProofs::STATE_FIELD }}" value="{{ $state }}">
-                            <input type="hidden" name="{{ \App\Services\Admin\FreshProofs::WAY_FIELD }}" value="passkeyOrSecurityKey">
-                            <input type="hidden" name="{{ \App\Services\Admin\FreshProofs::ANSWER_FIELD }}" value="">
+                            <input type="hidden" name="{{ \App\Services\Admin\Reauthentications::STATE_FIELD }}" value="{{ $state }}">
+                            <input type="hidden" name="{{ \App\Services\Admin\Reauthentications::WAY_FIELD }}" value="passkeyOrSecurityKey">
+                            <input type="hidden" name="{{ \App\Services\Admin\Reauthentications::ANSWER_FIELD }}" value="">
                             @if ($dialog->passwordInUse)
                                 <div class="mb-2">
                                     <label class="form-label" for="confirmInUse-passkey">Password in use</label>
-                                    <input class="form-control" type="password" id="confirmInUse-passkey" name="{{ \App\Services\Admin\FreshProofs::PASSWORD_IN_USE_FIELD }}" autocomplete="current-password" required>
+                                    <input class="form-control" type="password" id="confirmInUse-passkey" name="{{ \App\Services\Admin\Reauthentications::PASSWORD_IN_USE_FIELD }}" autocomplete="current-password" required>
                                 </div>
                             @endif
                             <p class="text-danger" data-mh-passkey-problem hidden></p>
@@ -109,14 +109,14 @@
                 @endif
 
                 @php
-                    $linkFor = $dialog->offers($ways::EmailedLink) && ! $dialog->passwordInUse ? app(\App\Services\Admin\FreshProofs::class)->waitingUnder($state) : null;
+                    $linkFor = $dialog->offers($ways::EmailedLink) && ! $dialog->passwordInUse ? app(\App\Services\Admin\Reauthentications::class)->waitingUnder($state) : null;
                 @endphp
-                @if ($linkFor !== null && $linkFor->proofId !== null)
+                @if ($linkFor !== null && $linkFor->reauthenticationId !== null)
                     <section class="mb-3" aria-labelledby="confirmRegion-link">
                         <h3 class="h4" id="confirmRegion-link">With a link sent to your email</h3>
                         <form method="post" action="{{ route('confirmLink.request', [], false) }}">
                             @csrf
-                            <input type="hidden" name="{{ \App\Http\Controllers\ConfirmLink\RequestProofLink::PROOF_FIELD }}" value="{{ $linkFor->proofId }}">
+                            <input type="hidden" name="{{ \App\Http\Controllers\ConfirmLink\RequestReauthenticationLink::REAUTHENTICATION_FIELD }}" value="{{ $linkFor->reauthenticationId }}">
                             <button type="submit" class="btn btn-secondary">Email me a link</button>
                         </form>
                     </section>

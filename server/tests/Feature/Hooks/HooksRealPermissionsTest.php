@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Hooks;
 
 use App\Contracts\ActorContext;
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Hooks\HostResolver;
 use App\Contracts\Hooks\OutboundHttp;
+use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
@@ -35,7 +35,7 @@ use Illuminate\Support\Once;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
-use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Hooks\FakeOutboundHttp;
 use Tests\Support\Hooks\FixedHostResolver;
@@ -43,7 +43,7 @@ use Tests\Support\Hooks\FixedHostResolver;
 /**
  * The hooks part's operations on the real permission function (docs/design.md PRM-11, INT-8): callers
  * signed in through the sign-in part's fixture, each given a real role through the permissions part's
- * services, and integration keys made through their own operation. Only fresh proofs are given by the
+ * services, and integration keys made through their own operation. Only reauthentications are given by the
  * test, the call out is faked and host names resolve as the test says.
  */
 final class HooksRealPermissionsTest extends ApiTestCase
@@ -69,9 +69,9 @@ final class HooksRealPermissionsTest extends ApiTestCase
         if (! $keys->exist()) {
             $keys->make();
         }
-        $proofs = new ScriptedFreshProofs;
-        $proofs->given = true;
-        $this->app->instance(FreshProofVerifier::class, $proofs);
+        $reauthentications = new ScriptedReauthentications;
+        $reauthentications->given = true;
+        $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
         $this->app->instance(HostResolver::class, new FixedHostResolver(['listener.example.org' => ['93.184.215.14']]));
         $this->calls = new FakeOutboundHttp;
         $this->app->instance(OutboundHttp::class, $this->calls);

@@ -11,7 +11,7 @@ use App\ApiClient\HookName;
 use App\ApiClient\Refusal;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\ProofFor;
+use App\Support\Admin\ReauthenticationFor;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -20,14 +20,14 @@ use Illuminate\Http\Request;
 
 /**
  * Sends the new subscription's form (docs/design.md INT-8, SEC-59), by `addWebhookSubscription`, which
- * asks for a fresh proof each time. Its answer carries the signing secret, shown on the page this once
+ * asks for a reauthentication each time. Its answer carries the signing secret, shown on the page this once
  * and never kept: the page is drawn in answer to the form, and is not stored along the way.
  */
 final readonly class AddWebhookSubscription
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenAnswers  $answers  Settles a refusal or a fresh proof.
+     * @param  IntegrationScreenAnswers  $answers  Settles a refusal or a reauthentication.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
@@ -54,7 +54,7 @@ final readonly class AddWebhookSubscription
             $this->answers,
             $this->views,
             $this->urls,
-            new ProofFor([], $request),
+            new ReauthenticationFor([], $request),
             ['address' => $address, 'hooks' => $hookNames, 'carriesPersonalData' => $carriesPersonalData ? '1' : '0'],
         );
     }
@@ -76,16 +76,16 @@ final readonly class AddWebhookSubscription
 
     /**
      * The page for the operation's answer: the secret shown once, or the browser sent back with the
-     * refusal, or sent to give the fresh proof.
+     * refusal, or sent to give the reauthentication.
      *
      * @param  AddedWebhookSubscription|Refusal  $answer  The answer.
      * @param  IntegrationScreenAnswers  $answers  Settles a refusal.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The pages' addresses.
-     * @param  ?ProofFor  $proof  The record and the form, for a fresh proof the API asks for.
+     * @param  ?ReauthenticationFor  $reauthentication  The record and the form, for a reauthentication the API asks for.
      * @param  array<string, string|list<string>>  $typed  What was typed and ticked, to fill the form again.
      */
-    public static function answer(AddedWebhookSubscription|Refusal $answer, IntegrationScreenAnswers $answers, Factory $views, UrlGenerator $urls, ?ProofFor $proof, array $typed): View|RedirectResponse
+    public static function answer(AddedWebhookSubscription|Refusal $answer, IntegrationScreenAnswers $answers, Factory $views, UrlGenerator $urls, ?ReauthenticationFor $reauthentication, array $typed): View|RedirectResponse
     {
         if ($answer instanceof AddedWebhookSubscription) {
             return $views->make('admin.hooks.secret', [
@@ -95,6 +95,6 @@ final readonly class AddWebhookSubscription
             ]);
         }
 
-        return $answers->settle($answer, 'addWebhookSubscription', $urls->route('admin.webhooks.new'), '', $proof, $typed);
+        return $answers->settle($answer, 'addWebhookSubscription', $urls->route('admin.webhooks.new'), '', $reauthentication, $typed);
     }
 }

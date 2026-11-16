@@ -24,8 +24,8 @@ use Illuminate\Http\Response;
  * (docs/design.md PRM-7, W-88 step 4): the role as it is stored beside the change the form sends, area by
  * area, the name, and each permission that stands apart added or taken away, and who the change reaches,
  * the first page of the role's holders whatever page the role's own page was on, saying when more hold it.
- * Its one form sends the change as it was typed to `changeRole` (ChangeRole), which asks for the fresh
- * proof. Nothing is saved here. A form that does not hold a level for each area goes back to the role's
+ * Its one form sends the change as it was typed to `changeRole` (ChangeRole), which asks for the
+ * reauthentication. Nothing is saved here. A form that does not hold a level for each area goes back to the role's
  * page with the fault marked, and an answer the page cannot read is shown as the refusal `unexpected`.
  */
 final readonly class ReviewRoleChange

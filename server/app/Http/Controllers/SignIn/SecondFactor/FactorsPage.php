@@ -14,7 +14,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SecondFactorPages\AuthenticatorSetUpFlows;
 use App\Services\SecondFactorPages\PasskeySetUpFlows;
-use App\Services\SignInPages\SecurityProofs;
+use App\Services\SignInPages\SecurityReauthentications;
 use App\Services\SignInPages\SignIns;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\AgainReturn;
@@ -36,10 +36,10 @@ use Psr\Clock\ClockInterface;
  * OPS-31): where a signed-in person sets up an authenticator app or a passkey or security key, removes
  * one, and makes new recovery codes. A browser that is not signed in is sent to sign in first.
  *
- * Each change asks for a fresh proof, each time: a person who has no second factor types the password in
- * use with the change, or presses an emailed link for it in this browser ({@see SecurityProofs}); one who has a second factor gives it on the step's page first, and then makes the
+ * Each change asks for a reauthentication, each time: a person who has no second factor types the password in
+ * use with the change, or presses an emailed link for it in this browser ({@see SecurityReauthentications}); one who has a second factor gives it on the step's page first, and then makes the
  * change. Setting a factor up goes on, in the same browser, to the page that sets it up, with no second
- * proof. Each change is told to the person through the security notices, by the hook the second factor
+ * reauthentication. Each change is told to the person through the security notices, by the hook the second factor
  * part announces. A person who holds a role and has no second factor is told that their role's powers
  * start once one is set up; removing the last one leaves those powers off until another is.
  *
@@ -59,7 +59,7 @@ final readonly class FactorsPage extends SignInPageController
      * @param  SignIns  $signIns  The browser's sign-in.
      * @param  SecondFactorService  $factors  The person's second factors.
      * @param  SecondFactorStep  $step  The step before a change, for a person who has a second factor.
-     * @param  SecurityProofs  $proofs  Whether the browser has proven for the change, by password or emailed link.
+     * @param  SecurityReauthentications  $reauthentications  Whether the browser has proven for the change, by password or emailed link.
      * @param  ClockInterface  $clock  The time now.
      * @param  IntegrationKeyService  $keys  Whether a first-party frontend's marked key works.
      * @param  PasskeySetUpFlows  $passkeys  Notes a passkey's set-up, as the first-party operations do.
@@ -71,7 +71,7 @@ final readonly class FactorsPage extends SignInPageController
         private SignIns $signIns,
         private SecondFactorService $factors,
         private SecondFactorStep $step,
-        private SecurityProofs $proofs,
+        private SecurityReauthentications $reauthentications,
         private ClockInterface $clock,
         private IntegrationKeyService $keys,
         private PasskeySetUpFlows $passkeys,
@@ -100,7 +100,7 @@ final readonly class FactorsPage extends SignInPageController
             'unusedRecoveryCodes' => $setUp ? $this->factors->unusedRecoveryCodes($person) : 0,
             'setUp' => $setUp,
             'forRole' => $this->step->forSetUp($person) !== null,
-            'linkProven' => $this->proofs->linkWaits($request, $session, SecurityChange::SecondFactor),
+            'linkProven' => $this->reauthentications->linkWaits($request, $session, SecurityChange::SecondFactor),
             'passkeyHereOnly' => $this->keys->anyMarkedKeyLive(),
         ]);
     }
@@ -116,7 +116,7 @@ final readonly class FactorsPage extends SignInPageController
         if ($session === null) {
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
-        $refused = $this->proofRefusal($form, $session);
+        $refused = $this->reauthenticationRefusal($form, $session);
         if ($refused !== null) {
             return $refused;
         }
@@ -138,7 +138,7 @@ final readonly class FactorsPage extends SignInPageController
         if ($session === null) {
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
-        $refused = $this->proofRefusal($form, $session);
+        $refused = $this->reauthenticationRefusal($form, $session);
         if ($refused !== null) {
             return $refused;
         }
@@ -164,7 +164,7 @@ final readonly class FactorsPage extends SignInPageController
         if ($none !== null) {
             return $this->backTo(SecondFactorPagesAddresses::FACTORS, ['recoveryCodes' => $none->message]);
         }
-        $refused = $this->proofRefusal($form, $session);
+        $refused = $this->reauthenticationRefusal($form, $session);
         if ($refused !== null) {
             return $refused;
         }
@@ -236,7 +236,7 @@ final readonly class FactorsPage extends SignInPageController
         if ($authenticator === null) {
             return $this->removedAlready($form, $session, $authenticatorId);
         }
-        $refused = $this->proofRefusal($form, $session);
+        $refused = $this->reauthenticationRefusal($form, $session);
         if ($refused !== null) {
             return $refused;
         }
@@ -261,7 +261,7 @@ final readonly class FactorsPage extends SignInPageController
         if ($passkey === null) {
             return $this->removedAlready($form, $session, $passkeyId);
         }
-        $refused = $this->proofRefusal($form, $session);
+        $refused = $this->reauthenticationRefusal($form, $session);
         if ($refused !== null) {
             return $refused;
         }
@@ -320,7 +320,7 @@ final readonly class FactorsPage extends SignInPageController
      * @param  SignInSession  $session  The browser's sign-in session.
      * @return ?RedirectResponse Where to send the browser instead; null to go on.
      */
-    private function proofRefusal(ChangeFactorRequest $form, SignInSession $session): ?RedirectResponse
+    private function reauthenticationRefusal(ChangeFactorRequest $form, SignInSession $session): ?RedirectResponse
     {
         $step = $this->step->forChange($session, '/'.$form->path());
         if ($step !== null) {
@@ -330,12 +330,12 @@ final readonly class FactorsPage extends SignInPageController
         if ($this->factors->isSetUp($person)) {
             return null;
         }
-        $checked = $this->proofs->check($form, $session, SecurityChange::SecondFactor, $form->currentPassword());
+        $checked = $this->reauthentications->check($form, $session, SecurityChange::SecondFactor, $form->currentPassword());
         if ($checked === PasswordCheck::TooShort) {
             return $this->tooShort(SecondFactorPagesAddresses::FACTORS, 'currentPassword');
         }
         if ($checked === PasswordCheck::Held) {
-            return $this->backTo(SecondFactorPagesAddresses::FACTORS, ['currentPassword' => $this->proofs->heldWords($form, $session)]);
+            return $this->backTo(SecondFactorPagesAddresses::FACTORS, ['currentPassword' => $this->reauthentications->heldWords($form, $session)]);
         }
 
         return $checked === PasswordCheck::Right ? null : $this->backTo(SecondFactorPagesAddresses::FACTORS, ['currentPassword' => self::WRONG]);

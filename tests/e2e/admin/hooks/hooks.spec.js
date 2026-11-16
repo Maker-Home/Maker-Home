@@ -1,12 +1,12 @@
 // The hooks and webhooks screens, driven as an admin does (docs/design.md ADM-5, INT-8, OPS-13): a
-// subscription added with the fresh proof given and its signing secret shown once, one changed with
+// subscription added with the reauthentication given and its signing secret shown once, one changed with
 // what was not touched kept, one opened and removed behind its "are you sure", and the two logs opened. Every page passes the shared checks under the
 // console watch.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { expect, expectErrorStatus, test } from '../../helpers/watch.js';
-import { giveFreshProof, giveFreshProofToRead, signInAsAdmin } from '../adminSession.js';
+import { answerReauthentication, answerReauthenticationToRead, signInAsAdmin } from '../adminSession.js';
 
 /** The admin these screens are for: a system admin. */
 const AS_ADMIN = { fixture: 'integrationScreens', method: 'admin' };
@@ -18,7 +18,7 @@ test.afterEach(async ({ request }) => {
     await runFixture(request, 'setting', 'set', { name: PRIVATE_HOSTS, value: [] });
 });
 
-test('adding a subscription asks for a fresh proof and shows its signing secret once', async ({ page, request }) => {
+test('adding a subscription asks for a reauthentication and shows its signing secret once', async ({ page, request }) => {
     // A name under .localhost is the machine itself, and nothing listens on port 9, so the address
     // passes the API's check once its host is named as allowed and no delivery leaves the machine.
     const host = `hooks-added-${Date.now().toString(36)}.localhost`;
@@ -30,7 +30,7 @@ test('adding a subscription asks for a fresh proof and shows its signing secret 
     await page.getByLabel('Web address', { exact: true }).fill(address);
     await page.getByLabel('Person created', { exact: true }).check();
     await page.getByRole('button', { name: 'Add the webhook' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
 
     const secret = page.getByTestId('signingSecret');
     await expect(secret).toBeVisible();
@@ -56,7 +56,7 @@ test('a subscription is removed behind its confirm and leaves the list', async (
     await expect(page.getByRole('link', { name: made.address })).toHaveCount(0);
 });
 
-test('a subscription changed through the fresh proof keeps what was not touched', async ({ page, request }) => {
+test('a subscription changed through the reauthentication keeps what was not touched', async ({ page, request }) => {
     const made = await runFixture(request, 'integrationScreens', 'subscription');
     const admin = await signInAsAdmin(page, request, AS_ADMIN);
     await openPage(page, '/admin/webhooks');
@@ -65,7 +65,7 @@ test('a subscription changed through the fresh proof keeps what was not touched'
 
     await page.getByLabel('Membership lapsed', { exact: true }).check();
     await page.getByRole('button', { name: 'Save the webhook' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('notice')).toHaveText('The webhook was saved.');
     await openPage(page, subscriptionPage);
@@ -75,13 +75,13 @@ test('a subscription changed through the fresh proof keeps what was not touched'
     await expect(page.getByTestId('signingSecret')).toHaveCount(0);
 });
 
-test('the delivery log and the incoming log open after a recent proof', async ({ page, request }) => {
+test('the delivery log and the incoming log open after a recent reauthentication', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, AS_ADMIN);
 
-    // Until the proof is given the API refuses the log, and the page answers with that status under the dialog.
+    // Until the reauthentication is given the API refuses the log, and the page answers with that status under the dialog.
     expectErrorStatus(page, '/admin/webhookDeliveries', 403);
     await page.goto('/admin/webhookDeliveries');
-    await giveFreshProofToRead(page, admin);
+    await answerReauthenticationToRead(page, admin);
     await expect(page.getByRole('heading', { name: 'Webhook deliveries' })).toBeVisible();
     await openPage(page, '/admin/webhookDeliveries');
 

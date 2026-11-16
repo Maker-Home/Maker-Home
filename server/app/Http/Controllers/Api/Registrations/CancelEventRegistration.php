@@ -19,7 +19,7 @@ use App\Support\Refusal;
 /**
  * Cancel a registration for an event (docs/design.md EVT-7, PAY-10): its seat is let go at once, what is
  * still owed for it is voided, and the share of what was paid that the event's terms give now is ordered
- * back to the card it came from, with no fresh proof: everything until the cancel deadline before the
+ * back to the card it came from, with no reauthentication: everything until the cancel deadline before the
  * event starts, and the event's share after it. A person cancels their own, or their child's, until the
  * event starts; an admin who manages events cancels any at any time, and gives back the same share, and
  * orders any more as a refund of its own. The answer says what is given back. A registration canceled

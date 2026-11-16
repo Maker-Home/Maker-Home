@@ -1,12 +1,12 @@
 // The settings screens (docs/design.md OPS-9, OPS-16, SEC-59, R133), driven as an admin does: the list,
-// one setting, a value changed through the fresh proof, then put back, a setting put back to its default
+// one setting, a value changed through the reauthentication, then put back, a setting put back to its default
 // behind its confirm that shows the default, its history found in the audit trail by its key, a value
 // kept hidden whose empty field keeps it, and a structured value replaced whole.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { giveFreshProof, signInAsAdmin } from '../adminSession.js';
+import { answerReauthentication, signInAsAdmin } from '../adminSession.js';
 
 /** The admin these screens are for: a system admin, as mh admin add makes one. */
 const AS_SYSTEM_ADMIN = { fixture: 'systemScreens', method: 'admin' };
@@ -31,16 +31,16 @@ test.afterEach(async ({ request }) => {
 });
 
 /**
- * Set the setting through its page, giving the fresh proof, and wait for the page to say so.
+ * Set the setting through its page, giving the reauthentication, and wait for the page to say so.
  *
  * @param {import('@playwright/test').Page} page The page.
- * @param {{ authenticatorSecret: string, recoveryCodes: string[] }} admin Who gives the proof.
+ * @param {{ authenticatorSecret: string, recoveryCodes: string[] }} admin Who gives the reauthentication.
  * @param {string} value The value typed.
  */
 async function setThrough(page, admin, value) {
     await page.getByLabel('New value').fill(value);
     await page.getByRole('button', { name: 'Save the value' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
     await expect(page.getByTestId('done')).toHaveText(`The setting ${SETTING} is saved.`);
 }
 
@@ -57,7 +57,7 @@ test('the settings list the organization and every setting, and open one', async
     await openPage(page, `/admin/settings/${SETTING}`);
 });
 
-test('a value is changed through the fresh proof, shown changed, and put back', async ({ page, request }) => {
+test('a value is changed through the reauthentication, shown changed, and put back', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, { ...AS_SYSTEM_ADMIN, path: `/admin/settings/${SETTING}` });
     const before = await page.getByLabel('New value').inputValue();
     const changed = String(Number(before) + 1);
@@ -77,7 +77,7 @@ test('a value the API refuses is marked on its field in the API\'s words', async
 
     await page.getByLabel('New value').fill('-5');
     await page.getByRole('button', { name: 'Save the value' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('refusal')).toBeVisible();
     await expect(page.getByLabel('New value')).toHaveValue('-5');
@@ -85,7 +85,7 @@ test('a value the API refuses is marked on its field in the API\'s words', async
     await expect(page.getByTestId('settingNow')).toContainText(before);
 });
 
-test('a setting is put back to its default behind its confirm and through the fresh proof', async ({ page, request }) => {
+test('a setting is put back to its default behind its confirm and through the reauthentication', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, { ...AS_SYSTEM_ADMIN, path: `/admin/settings/${SETTING}` });
     const before = await page.getByLabel('New value').inputValue();
     const wasSet = (await page.getByTestId('settingInUse').textContent()).includes('Changed from the default');
@@ -95,7 +95,7 @@ test('a setting is put back to its default behind its confirm and through the fr
     const confirm = page.getByRole('dialog', { name: `Reset ${NAME} to its default?` });
     await expect(confirm).toContainText('The current value is removed and the setting uses its default.');
     await confirm.getByRole('button', { name: 'Reset to default' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('done')).toHaveText(`The setting ${SETTING} is back to its default.`);
     await expect(page.getByTestId('settingInUse')).toHaveText('No, the default is used');
@@ -151,7 +151,7 @@ test('a setting shows its default beside its value and in the confirm, and its h
     } else {
         await page.getByTestId('unsetConfirm').locator('summary').click();
         await page.getByRole('dialog', { name: `Reset ${NAME} to its default?` }).getByRole('button', { name: 'Reset to default' }).click();
-        await giveFreshProof(page, admin);
+        await answerReauthentication(page, admin);
         await expect(page.getByTestId('done')).toHaveText(`The setting ${SETTING} is back to its default.`);
     }
 });
@@ -165,7 +165,7 @@ test('a value saved hidden is never shown, its field left empty keeps it, and re
     await page.getByLabel('New value').fill(hiddenValue);
     await page.getByTestId('secretConfirm').locator('summary').click();
     await page.getByRole('dialog', { name: `Save ${TEXT_NAME} as a hidden value?` }).getByRole('button', { name: 'Save as a hidden value' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('done')).toHaveText(`The setting ${TEXT} is saved.`);
     await expect(page.getByTestId('settingNow')).toContainText('Hidden value, set');
@@ -179,24 +179,24 @@ test('a value saved hidden is never shown, its field left empty keeps it, and re
 
     await page.getByTestId('unsetConfirm').locator('summary').click();
     await page.getByRole('dialog', { name: `Reset ${TEXT_NAME} to its default?` }).getByRole('button', { name: 'Reset to default' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
     await expect(page.getByTestId('done')).toHaveText(`The setting ${TEXT} is back to its default.`);
     await expect(page.getByTestId('settingNow')).not.toContainText('Hidden value');
     if (wasSet) {
         await page.getByLabel('New value').fill(before);
         await page.getByRole('button', { name: 'Save the value' }).click();
-        await giveFreshProof(page, admin);
+        await answerReauthentication(page, admin);
         await expect(page.getByTestId('done')).toHaveText(`The setting ${TEXT} is saved.`);
     }
 });
 
-test('a structured setting is replaced whole through the fresh proof and read back as it was saved', async ({ page, request }) => {
+test('a structured setting is replaced whole through the reauthentication and read back as it was saved', async ({ page, request }) => {
     const host = `settings-${Date.now().toString(36)}.localhost`;
     const admin = await signInAsAdmin(page, request, { ...AS_SYSTEM_ADMIN, path: `/admin/settings/${STRUCTURED}` });
 
     await page.getByLabel('The whole value').fill(JSON.stringify([host]));
     await page.getByRole('button', { name: 'Save the value' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('done')).toHaveText(`The setting ${STRUCTURED} is saved.`);
     await expect(page.getByTestId('settingNow')).toContainText(host);

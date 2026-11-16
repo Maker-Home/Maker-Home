@@ -64,12 +64,12 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', '/signIn/secondFactor/again')), 'The way back is used up.');
     }
 
-    public function test_a_frontends_address_as_it_builds_it_is_taken_and_the_browser_goes_back_to_its_fresh_proof_return(): void
+    public function test_a_frontends_address_as_it_builds_it_is_taken_and_the_browser_goes_back_to_its_reauthentication_return(): void
     {
         $made = $this->withAuthenticator();
         $this->signInWithCode($made);
-        $frontend = $this->app->make(ClientService::class)->register('Sample frontend', FrontendReturnAddresses::withFreshProofs(['https://frontend.example.org/signIn/return']))->client;
-        $returnAddress = 'https://frontend.example.org'.FrontendReturnAddresses::FRESH_PROOF_PATH;
+        $frontend = $this->app->make(ClientService::class)->register('Sample frontend', FrontendReturnAddresses::withReauthentications(['https://frontend.example.org/signIn/return']))->client;
+        $returnAddress = 'https://frontend.example.org'.FrontendReturnAddresses::REAUTHENTICATION_PATH;
         // As the reference frontend writes it: its client id, its one return address and a state of 24 random bytes, RFC 3986.
         $state = 'Ab-Cd_Ef0123456789GhIjKlMnOpQrSt';
         $address = '/signIn/secondFactor/again?'.http_build_query(['client' => $frontend->public_id, 'returnAddress' => $returnAddress, 'state' => $state], '', '&', PHP_QUERY_RFC3986);
@@ -200,9 +200,9 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $this->assertSame($expected, (string) $first->headers->get('Location'));
         $this->assertSame($expected, (string) $second->headers->get('Location'), 'The second press goes where the first did.');
         $this->assertSame([], $this->log->messages('warning'), 'Nothing was checked again, refused or counted.');
-        $proof = DB::table('audit_entries')->where('record_public_id', $session->public_id)->where('action', 'updated')->orderByDesc('sequence')->first(['actor_type', 'actor_person_id', 'sign_in_session_id']);
-        $this->assertNotNull($proof);
-        $this->assertSame(['person', $made['person']->public_id, $session->public_id], [$proof->actor_type, $proof->actor_person_id, $proof->sign_in_session_id], 'The proof recorded at the step is the person\'s, naming the session.');
+        $reauthentication = DB::table('audit_entries')->where('record_public_id', $session->public_id)->where('action', 'updated')->orderByDesc('sequence')->first(['actor_type', 'actor_person_id', 'sign_in_session_id']);
+        $this->assertNotNull($reauthentication);
+        $this->assertSame(['person', $made['person']->public_id, $session->public_id], [$reauthentication->actor_type, $reauthentication->actor_person_id, $reauthentication->sign_in_session_id], 'The reauthentication recorded at the step is the person\'s, naming the session.');
     }
 
     public function test_on_a_developers_machine_the_sample_admin_brings_the_powers_back_with_the_password_and_elsewhere_is_sent_to_set_up(): void

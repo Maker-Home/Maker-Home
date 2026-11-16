@@ -29,7 +29,7 @@ final readonly class CompleteCheckout
 {
     /**
      * @param  Checkouts  $checkouts  Completes it.
-     * @param  CheckoutCallers  $callers  The proof of its secret.
+     * @param  CheckoutCallers  $callers  The reauthentication of its secret.
      */
     public function __construct(
         private Checkouts $checkouts,

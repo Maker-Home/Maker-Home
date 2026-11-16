@@ -21,11 +21,11 @@ use Symfony\Component\HttpFoundation\Response;
  * Who acts on a sign-in page (docs/design.md AUD-1, AUD-3, AUD-4, API-13), with the request id and the
  * connection's address.
  *
- * On a page a signed-in person uses as themselves (the security pages, signing out, giving a fresh proof
+ * On a page a signed-in person uses as themselves (the security pages, signing out, giving a reauthentication
  * by password or by its emailed link and the step for either, the step before a change, the step where
- * the second factor is given again, and pressing a security proof's link), where the browser is signed in to a
+ * the second factor is given again, and pressing a security reauthentication's link), where the browser is signed in to a
  * live sign-in session, the person of that session acts, naming it: a password changed, an address
- * change asked, a sign-out or a proof given is theirs in the trail. Everywhere else, where nobody has
+ * change asked, a sign-out or a reauthentication given is theirs in the trail. Everywhere else, where nobody has
  * signed in yet or a link is acting for its person, the system acts at that page, each record naming the
  * person it is about. A sign-in page is not an operation, and no credential comes with it.
  */
@@ -35,7 +35,7 @@ final readonly class ActOnSignInPage
     public const string CAUSE = 'signInPage';
 
     /** The pages a signed-in person uses as themselves. */
-    private const array PERSON_PAGES = ['signIn/security', 'signIn/security/*', 'signIn/signOut', 'signIn/freshProof/*', 'signIn/freshProofLink', 'signIn/securityLink', 'signIn/secondFactor/proof/*', 'signIn/secondFactor/change', 'signIn/secondFactor/change/*', 'signIn/secondFactor/again', 'signIn/secondFactor/again/*'];
+    private const array PERSON_PAGES = ['signIn/security', 'signIn/security/*', 'signIn/signOut', 'signIn/reauthentication/*', 'signIn/reauthenticationLink', 'signIn/securityLink', 'signIn/secondFactor/reauthentication/*', 'signIn/secondFactor/change', 'signIn/secondFactor/change/*', 'signIn/secondFactor/again', 'signIn/secondFactor/again/*'];
 
     /**
      * @param  ActorContext  $actors  Who is acting.

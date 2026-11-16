@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Contract;
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
 use App\Http\Requests\ApiRequest;
@@ -33,7 +33,7 @@ use Tests\Unit\Contract\Samples\Sketches\SignInSketch;
  * What the contract and the generated client carry for signing in on a first-party frontend
  * (docs/design.md API-1, API-13, LOG-3, R269, D200): a secret input is marked in the contract and is a
  * sensitive parameter of the client, the headers the transport states are never a method's arguments, a
- * first-party method says so and hands its transport the markers, and the client holds the fresh proof of
+ * first-party method says so and hands its transport the markers, and the client holds the reauthentication of
  * every operation. The first-party mark of an operation is written into the sample contract here as the
  * contract writes it, `x-firstParty`.
  */
@@ -115,25 +115,25 @@ final class FirstPartyClientTest extends TestCase
         ], $result, 'A key-only call carries both markers, a first-party call with a token the first, any other none; a secret body is hidden in a trace.');
     }
 
-    public function test_the_client_holds_the_fresh_proof_of_every_operation(): void
+    public function test_the_client_holds_the_reauthentication_of_every_operation(): void
     {
-        $result = $this->runScript($this->proofsScript($this->written($this->contract())));
+        $result = $this->runScript($this->reauthenticationsScript($this->written($this->contract())));
 
         $this->assertSame(['makeSketch' => 'recent', 'removeSketch' => 'none', 'signInSketch' => 'none', 'unknown' => 'OutOfBoundsException'], $result);
 
-        $committed = $this->app->make(ClientGenerator::class)->files(ContractFiles::read($this->app->make(ContractFiles::class)->contractPath()))['OperationProofs.php'];
-        $this->assertStringContainsString("        'changeOwnPassword' => FreshProof::Each,", $committed);
-        $this->assertStringContainsString("        'assignMembership' => FreshProof::Recent,", $committed);
-        $this->assertStringContainsString("        'listPeople' => FreshProof::None,", $committed);
+        $committed = $this->app->make(ClientGenerator::class)->files(ContractFiles::read($this->app->make(ContractFiles::class)->contractPath()))['OperationReauthentications.php'];
+        $this->assertStringContainsString("        'changeOwnPassword' => Reauthentication::Each,", $committed);
+        $this->assertStringContainsString("        'assignMembership' => Reauthentication::Recent,", $committed);
+        $this->assertStringContainsString("        'listPeople' => Reauthentication::None,", $committed);
     }
 
-    public function test_a_proof_the_catalogue_does_not_hold_stops_the_client(): void
+    public function test_a_reauthentication_the_catalogue_does_not_hold_stops_the_client(): void
     {
         $contract = $this->contract();
-        $contract['paths']['/api/v1/sketches']['post']['x-freshProof'] = 'sometimes';
+        $contract['paths']['/api/v1/sketches']['post']['x-reauthentication'] = 'sometimes';
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage("makeSketch: the fresh proof sometimes is not in the contract's catalogue freshProof.");
+        $this->expectExceptionMessage("makeSketch: the reauthentication sometimes is not in the contract's catalogue reauthentication.");
         $this->app->make(ClientGenerator::class)->files($contract);
     }
 
@@ -173,7 +173,7 @@ final class FirstPartyClientTest extends TestCase
             $routes[] = Routes::post('/sketchSignIns', SignInSketch::class)->middleware([
                 CheckPermission::public(),
                 RateLimit::using(RateLimitClass::SignIn),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::none(),
                 AnswerStatus::using(204),
                 OperationDeclarations::FIRST_PARTY_ONLY,
@@ -361,27 +361,27 @@ PHP;
     }
 
     /**
-     * A script that asks the generated table for the proof of three operations and of one the contract
+     * A script that asks the generated table for the reauthentication of three operations and of one the contract
      * does not hold, and prints the answers.
      *
      * @param  string  $folder  The client's folder.
      */
-    private function proofsScript(string $folder): string
+    private function reauthenticationsScript(string $folder): string
     {
         return $this->opening($folder).<<<'PHP'
-use App\ApiClient\OperationProofs;
+use App\ApiClient\OperationReauthentications;
 
 $unknown = '';
 try {
-    OperationProofs::of('makeNothing');
+    OperationReauthentications::of('makeNothing');
 } catch (OutOfBoundsException $failure) {
     $unknown = get_class($failure);
 }
 
 echo json_encode([
-    'makeSketch' => OperationProofs::of('makeSketch')->value,
-    'removeSketch' => OperationProofs::of('removeSketch')->value,
-    'signInSketch' => OperationProofs::of('signInSketch')->value,
+    'makeSketch' => OperationReauthentications::of('makeSketch')->value,
+    'removeSketch' => OperationReauthentications::of('removeSketch')->value,
+    'signInSketch' => OperationReauthentications::of('signInSketch')->value,
     'unknown' => $unknown,
 ]);
 

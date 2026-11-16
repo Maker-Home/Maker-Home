@@ -19,7 +19,7 @@ use App\Support\Refusal;
  * already invoiced keeps the class it was priced in.
  *
  * The tax table is kept by the treasurer's role alone: `money.taxTable.manage` is for a person only
- * (PRM-14), and each change asks for a fresh proof.
+ * (PRM-14), and each change asks for a reauthentication.
  */
 final readonly class SetLineTypeTaxClass
 {

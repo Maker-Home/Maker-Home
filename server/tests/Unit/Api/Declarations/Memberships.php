@@ -16,12 +16,12 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class Memberships
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'assignMembership' => [
             'permission' => 'members.membership.assign',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -32,7 +32,7 @@ final class Memberships
         'changePlan' => [
             'permission' => 'money.plan.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -42,7 +42,7 @@ final class Memberships
         'createPlan' => [
             'permission' => 'money.plan.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -53,7 +53,7 @@ final class Memberships
         'endMembership' => [
             'permission' => 'members.membership.assign',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -64,7 +64,7 @@ final class Memberships
         'listMemberships' => [
             'permission' => 'members.membership.list',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -74,7 +74,7 @@ final class Memberships
         'listPersonMemberships' => [
             'permission' => 'members.membership.view',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything', 'personalToken'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -85,7 +85,7 @@ final class Memberships
         'listPlans' => [
             'permission' => 'members.plan.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -95,7 +95,7 @@ final class Memberships
         'readMembership' => [
             'permission' => 'members.membership.view',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything', 'personalToken'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -106,7 +106,7 @@ final class Memberships
         'readMembershipNeighbors' => [
             'permission' => 'members.membership.list',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -117,7 +117,7 @@ final class Memberships
         'readPlan' => [
             'permission' => 'members.plan.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

@@ -9,9 +9,9 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Messages\AnswerPhoneConfirmation;
@@ -31,8 +31,8 @@ use App\Http\Controllers\Api\Messages\TieChatAccount;
 use App\Http\Controllers\Api\Messages\UntieChatAccount;
 use App\Http\Controllers\Api\Messages\WithdrawTextConsent;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\CountTarget;
 use App\Http\Middleware\DeclareRefusals;
@@ -45,33 +45,33 @@ use Illuminate\Support\Facades\Route;
 Route::get('/notifications', [ListNotifications::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesNotificationView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/notifications/{notificationKey}', [ReadNotification::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesNotificationView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::patch('/notifications/{notificationKey}', [ChangeNotification::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesNotificationManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Recent),
+    CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::WordingDropsParameter),
 ]);
 Route::post('/notifications/{notificationKey}/previews', [PreviewNotification::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesNotificationManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::WordingDropsParameter),
 ]);
 Route::post('/notifications/{notificationKey}/tests', [SendNotificationTest::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesNotificationManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
     DeclareRefusals::using(RefusalCode::NoWorkingChannel, RefusalCode::Unavailable),
@@ -80,26 +80,26 @@ Route::post('/notifications/{notificationKey}/tests', [SendNotificationTest::cla
 Route::get('/people/{personId}/messages', [ListPersonMessages::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MessagesRecordView),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
 ]);
 Route::get('/chatTransports', [ListChatTransports::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesChatAccountTie),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::put('/people/{personId}/chatAccounts/{pluginId}', [TieChatAccount::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesChatAccountTie),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::ChatAccountTaken, RefusalCode::ChatTransportWindingDown),
 ]);
 Route::delete('/people/{personId}/chatAccounts/{pluginId}', [UntieChatAccount::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MessagesChatAccountTie),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 // What a person chose for each notification, and their consent to texts. A person whose details the
@@ -107,26 +107,26 @@ Route::delete('/people/{personId}/chatAccounts/{pluginId}', [UntieChatAccount::c
 Route::get('/people/{personId}/notificationPreferences', [ListPersonNotificationPreferences::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MessagesPreferenceView),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
 ]);
 Route::put('/people/{personId}/notificationPreferences/{notificationKey}', [ChangePersonNotificationPreference::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesPreferenceChange),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
     DeclareRefusals::using(RefusalCode::ChannelNeeded, RefusalCode::ConsentNeeded),
 ]);
 Route::get('/people/{personId}/textConsent', [ReadPersonTextConsent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesPreferenceView),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
 ]);
 Route::put('/people/{personId}/textConsent', [GiveTextConsent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesTextConsentGive),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     // A hand-over gives no consent to texts: consent is not one of the forms of ADM-10 (SEC-33).
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::PhoneNotConfirmed, RefusalCode::ConsentWordingChanged),
@@ -134,7 +134,7 @@ Route::put('/people/{personId}/textConsent', [GiveTextConsent::class, '__invoke'
 Route::delete('/people/{personId}/textConsent', [WithdrawTextConsent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesTextConsentWithdraw),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 // Confirming a person's phone number by a code texted to it, which the person asks for and types back
@@ -143,7 +143,7 @@ Route::delete('/people/{personId}/textConsent', [WithdrawTextConsent::class, '__
 Route::post('/people/{personId}/phoneConfirmations', [BeginPhoneConfirmation::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesTextConsentGive),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::HandOver),
     CountTarget::pathRecord('personId'),
     KeepIdempotency::class,
@@ -153,7 +153,7 @@ Route::post('/people/{personId}/phoneConfirmations', [BeginPhoneConfirmation::cl
 Route::post('/people/{personId}/phoneConfirmations/answers', [AnswerPhoneConfirmation::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesTextConsentGive),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::HandOver),
     CountTarget::pathRecord('personId'),
     FirstPartyOnly::class,

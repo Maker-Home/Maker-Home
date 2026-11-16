@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Includes;
 
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Includes\RecordIncludeName;
 use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\FreshProof;
+use App\Contracts\ReauthenticationVerifier;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Middleware\CheckScope;
 use App\Support\Api\Caller;
@@ -21,13 +21,13 @@ use Psr\Log\LoggerInterface;
 /**
  * The one class that gives a record's includes (docs/design.md API-25, R578, R579, PRM-11): a read's
  * controller hands it the caller, the record and the names asked for, and asks no include's permission,
- * scope or proof itself.
+ * scope or reauthentication itself.
  *
  * For every include of the read, in the order of its enum: the one permission function is asked for its
  * permission on the record. Held, it goes on. Held by a role whose powers are not live, it may be given
  * and waits on the second factor. Otherwise it is left out of everything. A person's token that holds
  * none of its scopes leaves it out too; a key alone consults no scope. It may then be given, and one not
- * named stops there. One that asks a recent proof waits for it where the caller has not given one for
+ * named stops there. One that asks a recent reauthentication waits for it where the caller has not given one for
  * the read and the record, which is asked once a call. The rest are given.
  *
  * An include reads and never writes, and that is held: each is asked under a savepoint inside the
@@ -40,14 +40,14 @@ final readonly class IncludeReader
     /**
      * @param  RecordIncludes  $includes  Every read's includes.
      * @param  PermissionAnswer  $permissions  Whether the caller holds an include's permission for the record.
-     * @param  FreshProofVerifier  $proofs  Whether the caller has given a recent proof.
+     * @param  ReauthenticationVerifier  $reauthentications  Whether the caller has given a recent reauthentication.
      * @param  ConnectionInterface  $database  The connection each include is asked under a savepoint of.
      * @param  LoggerInterface  $log  Where an include's fault is written.
      */
     public function __construct(
         private RecordIncludes $includes,
         private PermissionAnswer $permissions,
-        private FreshProofVerifier $proofs,
+        private ReauthenticationVerifier $reauthentications,
         private ConnectionInterface $database,
         private LoggerInterface $log,
     ) {}
@@ -89,8 +89,8 @@ final readonly class IncludeReader
             if (! in_array($name, $named, true)) {
                 continue;
             }
-            if ($include->proof() === FreshProof::Recent) {
-                $proven ??= $this->proofs->hasProof($caller, FreshProof::Recent, $read, [$recordId->value]);
+            if ($include->reauthentication() === Reauthentication::Recent) {
+                $proven ??= $this->reauthentications->hasReauthentication($caller, Reauthentication::Recent, $read, [$recordId->value]);
                 if (! $proven) {
                     $waiting[] = $name;
 

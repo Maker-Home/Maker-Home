@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
-use App\Services\Admin\FreshProofs;
+use App\Services\Admin\Reauthentications;
 
 /**
  * The actions of a person's page beyond the record's own forms (docs/design.md ADM-2, MEM-21, SLK-2,
- * MIG-29, AUD-7, MSG-8): a sign-in address given after a photo ID is checked, through a fresh proof; a
+ * MIG-29, AUD-7, MSG-8): a sign-in address given after a photo ID is checked, through a reauthentication; a
  * chat account tied and untied by hand; the person brought up to date from the import source; the
  * ways to the record's history and to the actions on other screens; and which messages were an admin's test.
  * Each is offered only to a person the API says may use it, and each refusal is shown in the API's words.
@@ -22,13 +22,13 @@ final class PersonPageTest extends AdminTestCase
 
     private const string TRANSPORT = 'ChatChatChatChatChat01';
 
-    public function test_an_admin_gives_a_sign_in_address_through_a_fresh_proof_with_one_idempotency_key(): void
+    public function test_an_admin_gives_a_sign_in_address_through_a_reauthentication_with_one_idempotency_key(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersSignInAddressChangeForAnother);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendProofs', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Give a sign-in address.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
-        $this->api->answer('POST', '/api/v1/frontendProofs/ProofProofProofProof01/answers', 204);
+        $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Give a sign-in address.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
         $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 202);
 
         $page = $this->get(self::PAGE)->assertOk();
@@ -36,40 +36,40 @@ final class PersonPageTest extends AdminTestCase
         $key = $found[1] ?? '';
         $this->from(self::PAGE)->post(self::PAGE.'/signInAddress', ['newAddress' => 'given@example.org', 'idTypeSeen' => 'Driver license', 'idempotencyKey' => $key])
             ->assertRedirect(self::PAGE);
-        $asked = $this->api->callsTo('POST', '/api/v1/frontendProofs')[0]['body'];
+        $asked = $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body'];
         $this->assertSame(['operationId' => 'changeSignInAddressForPerson', 'pathParameters' => ['personId' => self::OTHER]], $asked);
         $drawn = $this->get(self::PAGE)->assertOk()->assertSee('data-testid="confirmDialog"', false)->assertSee('Give a sign-in address.');
-        $this->assertSame(1, preg_match('/name="'.FreshProofs::STATE_FIELD.'" value="([A-Za-z0-9_-]+)"/', (string) $drawn->getContent(), $state));
+        $this->assertSame(1, preg_match('/name="'.Reauthentications::STATE_FIELD.'" value="([A-Za-z0-9_-]+)"/', (string) $drawn->getContent(), $state));
         $this->assertStringNotContainsString('value="given@example.org"', (string) $drawn->getContent(), 'What was typed is not put back into the page under the dialog.');
-        $this->post(self::PAGE.'/signInAddress', [FreshProofs::STATE_FIELD => $state[1] ?? '', FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456'])
+        $this->post(self::PAGE.'/signInAddress', [Reauthentications::STATE_FIELD => $state[1] ?? '', Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
             ->assertSessionHas('admin.done', 'If the new email address can be used, a message was sent to it. The sign-in email changes once the person confirms it from that message.');
 
         $calls = $this->api->callsTo('POST', self::PERSON.'/signInAddressChanges');
         $this->assertCount(2, $calls);
         $this->assertSame(['newAddress' => 'given@example.org', 'idTypeSeen' => 'Driver license'], $calls[1]['body']);
         $this->assertSame($key, $calls[0]['headers']['Idempotency-Key']);
-        $this->assertSame($key, $calls[1]['headers']['Idempotency-Key'], 'The sending after the proof carries the same key.');
+        $this->assertSame($key, $calls[1]['headers']['Idempotency-Key'], 'The sending after the reauthentication carries the same key.');
         $page->assertSee('data-testid="signInAddressForm"', false)->assertSee('Type of photo ID checked')->assertSee('Set up their sign-in');
         self::assertEveryFormCarriesTheToken($page);
         self::assertNothingInline($page);
         $this->assertSame('no-store, private', $page->headers->get('Cache-Control'));
     }
 
-    public function test_a_sign_in_address_the_api_refuses_after_the_proof_comes_back_beside_the_form_in_its_words(): void
+    public function test_a_sign_in_address_the_api_refuses_after_the_reauthentication_comes_back_beside_the_form_in_its_words(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersSignInAddressChangeForAnother);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'old@example.org']));
-        $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendProofs', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Give a sign-in address.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
-        $this->api->answer('POST', '/api/v1/frontendProofs/ProofProofProofProof01/answers', 204);
+        $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Give a sign-in address.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
         $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 403, self::refusal('roleHolder', 'For a person who holds a role, a system admin changes the sign-in address.'));
 
         $this->get(self::PAGE)->assertOk();
         $this->from(self::PAGE)->post(self::PAGE.'/signInAddress', ['newAddress' => 'new@example.org', 'idTypeSeen' => 'Passport', 'idempotencyKey' => str_repeat('ab', 16)])
             ->assertRedirect(self::PAGE);
-        $state = session(FreshProofs::DIALOG_KEY.'.state');
+        $state = session(Reauthentications::DIALOG_KEY.'.state');
         $this->assertIsString($state);
-        $this->post(self::PAGE.'/signInAddress', [FreshProofs::STATE_FIELD => $state, FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456'])->assertRedirect('http://localhost'.self::PAGE);
+        $this->post(self::PAGE.'/signInAddress', [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])->assertRedirect('http://localhost'.self::PAGE);
 
         $page = $this->get(self::PAGE)->assertOk();
         $page->assertSee('For a person who holds a role, a system admin changes the sign-in address.')->assertSee('data-code="roleHolder"', false);
@@ -360,21 +360,21 @@ final class PersonPageTest extends AdminTestCase
         self::assertNothingInline($page);
     }
 
-    public function test_a_second_factor_reset_refused_after_its_proof_is_shown_on_the_persons_page_in_the_apis_words(): void
+    public function test_a_second_factor_reset_refused_after_its_reauthentication_is_shown_on_the_persons_page_in_the_apis_words(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersSecondFactorReset);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'signs@example.org', 'secondFactorSetUp' => true]));
         $reset = self::PERSON.'/secondFactorResets';
-        $this->api->answer('POST', $reset, 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendProofs', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Reset a second factor.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
-        $this->api->answer('POST', '/api/v1/frontendProofs/ProofProofProofProof01/answers', 204);
+        $this->api->answer('POST', $reset, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Reset a second factor.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
         $this->api->answer('POST', $reset, 409, self::refusal('noSecondFactor', 'This person has no second factor to reset.'));
         $action = '/admin/sessions/secondFactorResets/'.self::OTHER;
 
         $this->from(self::PAGE)->post($action)->assertStatus(303);
-        $state = session(FreshProofs::DIALOG_KEY.'.state');
+        $state = session(Reauthentications::DIALOG_KEY.'.state');
         $this->assertIsString($state, 'The dialog was drawn.');
-        $this->from(self::PAGE)->post($action, [FreshProofs::STATE_FIELD => $state, FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456'])->assertStatus(302);
+        $this->from(self::PAGE)->post($action, [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])->assertStatus(302);
         $page = $this->get(self::PAGE)->assertOk();
 
         $this->assertCount(2, $this->api->callsTo('POST', $reset));

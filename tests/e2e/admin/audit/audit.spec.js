@@ -5,7 +5,7 @@
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { expect, expectErrorStatus, test } from '../../helpers/watch.js';
-import { giveFreshProof, signInAsAdmin } from '../adminSession.js';
+import { answerReauthentication, signInAsAdmin } from '../adminSession.js';
 
 /** The admin these screens are for: a system admin, as mh admin add makes one. */
 const AS_SYSTEM_ADMIN = { fixture: 'systemScreens', method: 'admin' };
@@ -28,7 +28,7 @@ test('a change an admin made is found in the trail by who made it', async ({ pag
     before = await page.getByLabel('New value').inputValue();
     await page.getByLabel('New value').fill(String(Number(before) + 1));
     await page.getByRole('button', { name: 'Save the value' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
     await expect(page.getByTestId('done')).toHaveText(`The setting ${SETTING} is saved.`);
 
     await openPage(page, '/admin/audit');

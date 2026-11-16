@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Contract;
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
 use App\Services\Contract\CatalogueBlock;
@@ -95,10 +95,10 @@ final class ContractDeclaresNothingGuessedTest extends TestCase
     public function test_a_declaration_the_layer_does_not_know_stops_it(): void
     {
         $route = Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->get('/badDeclarations', ReturnsArray::class)
-            ->middleware([CheckPermission::public(), RateLimit::using(RateLimitClass::PublicReading), CheckScope::none(), CheckFreshProof::class.':soon']);
+            ->middleware([CheckPermission::public(), RateLimit::using(RateLimitClass::PublicReading), CheckScope::none(), CheckReauthentication::class.':soon']);
 
         $this->assertSame(
-            ['returnsArray (GET /api/v1/badDeclarations): The operation at api/v1/badDeclarations does not declare itself whole: names the fresh proof \'soon\', which is not in the catalogue'],
+            ['returnsArray (GET /api/v1/badDeclarations): The operation at api/v1/badDeclarations does not declare itself whole: names the reauthentication \'soon\', which is not in the catalogue'],
             $this->problems([$route]),
         );
     }
@@ -157,7 +157,7 @@ final class ContractDeclaresNothingGuessedTest extends TestCase
         $route = Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->{$method}($path, $controller)->middleware([
             CheckPermission::using(Permission::MembersPersonView),
             RateLimit::using(RateLimitClass::Admin),
-            CheckFreshProof::using(FreshProof::None),
+            CheckReauthentication::using(Reauthentication::None),
             CheckScope::using(TokenScope::Everything),
             ...$more,
         ]);

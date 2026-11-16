@@ -47,10 +47,10 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Reports sent on a schedule (docs/design.md REP-5, REP-7, SLK-10): made and removed by an admin who
- * manages schedules, each with a proof, and sent for each day one is due by {@see sendDue()}.
+ * manages schedules, each with a reauthentication, and sent for each day one is due by {@see sendDue()}.
  *
  * A schedule is made with the parameters and the group of the saved view it names, copied then, so it
- * sends what was confirmed with a proof whatever is done to the view later. A schedule to a role is an
+ * sends what was confirmed with a reauthentication whatever is done to the view later. A schedule to a role is an
  * export path for a report that holds personal data, so its maker needs the permission to export
  * personal data as well as the report's own (REP-7). A shared place it posts to is at an installed
  * message transport that carries chat to a shared place.

@@ -6,7 +6,7 @@ namespace App\Http\Controllers\SignIn\SecondFactor;
 
 use App\ApiClient\AnswerSecondFactorStepRequest;
 use App\ApiClient\ApiClient;
-use App\ApiClient\ProofWay;
+use App\ApiClient\AuthenticationWay;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SecondFactorStepType;
@@ -57,7 +57,7 @@ final readonly class AnswerSecondFactorStep
         if ($step === null) {
             throw new NotFoundHttpException;
         }
-        $way = ProofWay::tryFrom(FormInput::text($request, 'way'));
+        $way = AuthenticationWay::tryFrom(FormInput::text($request, 'way'));
         if ($way === null) {
             return $this->page->draw($request, $step);
         }

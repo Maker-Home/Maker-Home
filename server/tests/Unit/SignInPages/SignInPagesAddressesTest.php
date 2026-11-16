@@ -32,7 +32,7 @@ final class SignInPagesAddressesTest extends TestCase
 
         $this->assertSame('https://frontend.example.org:8443/signIn/link', $landing);
         $this->assertSame('https://frontend.example.org:8443/signIn/link?secret='.self::SECRET, SignInPagesAddresses::landedAt($link, $landing));
-        $this->assertSame('https://frontend.example.org/confirm/link', SignInPagesAddresses::frontendLanding('https://frontend.example.org', SignInPagesAddresses::FRONTEND_PROOF_LINK));
+        $this->assertSame('https://frontend.example.org/confirm/link', SignInPagesAddresses::frontendLanding('https://frontend.example.org', SignInPagesAddresses::FRONTEND_REAUTHENTICATION_LINK));
     }
 
     /**

@@ -6,17 +6,17 @@ namespace Tests\Feature\FrontendSecurity;
 
 use App\Contracts\ActorContext;
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\SignIn\FreshProofs;
+use App\Contracts\SignIn\Reauthentications;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
-use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignInPages\Passwords;
-use App\Services\SignInPages\ProofGiving;
+use App\Services\SignInPages\Reauthenticating;
 use App\Support\Api\AddressFacts;
 use App\Support\SignIn\CurrentAccessToken;
-use App\Support\SignInPages\ProofOutcome;
+use App\Support\SignInPages\ReauthenticationOutcome;
 use App\Support\SignInPages\SignInPagesQueue;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -32,9 +32,9 @@ use Tests\Support\SignInPages\RecordingNotifier;
 /**
  * The base of the frontendSecurity tag's tests: a person signed in through a first-party frontend of the
  * test's own, so each call carries the frontend's marked key, the address it states, its own address, the
- * browser's handle and the person's token, as the frontend's security pages will send them. A fresh proof
+ * browser's handle and the person's token, as the frontend's security pages will send them. A reauthentication
  * is asked as that frontend asks it, with no address to come back to, and given either by the sign-in
- * part's own record of it or through the proof flow the frontend's dialog calls.
+ * part's own record of it or through the reauthentication flow the frontend's dialog calls.
  */
 abstract class FrontendSecurityTestCase extends FirstPartyTestCase
 {
@@ -110,7 +110,7 @@ abstract class FrontendSecurityTestCase extends FirstPartyTestCase
     }
 
     /**
-     * The headers of the same browser under another handle, such as the new one a proof by password gives.
+     * The headers of the same browser under another handle, such as the new one a reauthentication by password gives.
      *
      * @param  array{headers: array<string, string>}  $browser  The browser as signed in.
      * @param  string  $handle  The handle to state.
@@ -135,49 +135,49 @@ abstract class FrontendSecurityTestCase extends FirstPartyTestCase
     }
 
     /**
-     * Ask a fresh proof for one of the tag's operations on a person's record, as the frontend's dialog asks
+     * Ask a reauthentication for one of the tag's operations on a person's record, as the frontend's dialog asks
      * it: with no address to come back to and no state.
      *
      * @param  SignInSession  $session  The session the browser is signed in to, which the token names.
      * @param  string  $operationId  The operation.
      * @param  Person  $person  The person the path names.
      */
-    protected function askProof(SignInSession $session, string $operationId, Person $person): FreshProof
+    protected function askReauthentication(SignInSession $session, string $operationId, Person $person): Reauthentication
     {
         $now = CarbonImmutable::now();
         $token = new CurrentAccessToken('a-token-of-the-test', null, [TokenScope::Everything], $now, $now->addHour(), $session);
-        $proof = $this->app->make(FreshProofs::class)->request($token, $operationId, ['personId' => $person->public_id]);
-        $this->assertInstanceOf(FreshProof::class, $proof);
+        $reauthentication = $this->app->make(Reauthentications::class)->request($token, $operationId, ['personId' => $person->public_id]);
+        $this->assertInstanceOf(Reauthentication::class, $reauthentication);
 
-        return $proof;
+        return $reauthentication;
     }
 
     /**
-     * Ask a fresh proof and record it given with a second factor, as the sign-in part records one.
+     * Ask a reauthentication and record it given with a second factor, as the sign-in part records one.
      *
      * @param  SignInSession  $session  The session the browser is signed in to.
      * @param  string  $operationId  The operation.
      * @param  Person  $person  The person the path names.
      */
-    protected function proven(SignInSession $session, string $operationId, Person $person): FreshProof
+    protected function proven(SignInSession $session, string $operationId, Person $person): Reauthentication
     {
-        $proofs = $this->app->make(FreshProofs::class);
-        $proof = $this->askProof($session, $operationId, $person);
-        $this->assertInstanceOf(FreshProof::class, $proofs->give($proof, $session, SignInFactor::AuthenticatorCode));
+        $reauthentications = $this->app->make(Reauthentications::class);
+        $reauthentication = $this->askReauthentication($session, $operationId, $person);
+        $this->assertInstanceOf(Reauthentication::class, $reauthentications->give($reauthentication, $session, SignInFactor::AuthenticatorCode));
 
-        return $proof;
+        return $reauthentication;
     }
 
     /**
-     * Give a proof by password through the proof flow, as the frontend's dialog gives it on a call through
+     * Give a reauthentication by password through the reauthentication flow, as the frontend's dialog gives it on a call through
      * the frontend, in the browser the handle names: the handle the browser has afterwards.
      *
      * @param  string  $handle  The browser's handle.
-     * @param  FreshProof  $proof  The proof.
+     * @param  Reauthentication  $reauthentication  The reauthentication.
      * @param  string  $password  The password typed, which is the password in use.
-     * @return array{0: ProofOutcome, 1: string}
+     * @return array{0: ReauthenticationOutcome, 1: string}
      */
-    protected function giveByPassword(string $handle, FreshProof $proof, string $password): array
+    protected function giveByPassword(string $handle, Reauthentication $reauthentication, string $password): array
     {
         Once::flush();
         $this->app->make('session')->forgetDrivers();
@@ -187,12 +187,12 @@ abstract class FrontendSecurityTestCase extends FirstPartyTestCase
         $store = $this->app->make('session.store');
         $store->setId($handle);
         $store->start();
-        $request = Request::create('/api/v1/frontendProofs/'.$proof->public_id.'/answers', 'POST', server: ['REMOTE_ADDR' => '203.0.113.40']);
+        $request = Request::create('/api/v1/frontendReauthentications/'.$reauthentication->public_id.'/answers', 'POST', server: ['REMOTE_ADDR' => '203.0.113.40']);
         $request->setLaravelSession($store);
-        $request->attributes->set(ProofGiving::FIRST_PARTY_ORIGIN, $this->frontend->origin);
+        $request->attributes->set(Reauthenticating::FIRST_PARTY_ORIGIN, $this->frontend->origin);
         (new AddressFacts('203.0.113.40'))->keepOn($request);
         $this->app->instance('request', $request);
-        $outcome = $this->app->make(ProofGiving::class)->byPassword($request, $proof->public_id, $password);
+        $outcome = $this->app->make(Reauthenticating::class)->byPassword($request, $reauthentication->public_id, $password);
         $store->save();
 
         return [$outcome, $store->getId()];

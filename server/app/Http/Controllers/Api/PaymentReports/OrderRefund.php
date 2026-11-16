@@ -15,7 +15,7 @@ use App\Support\Refusal;
 /**
  * Order a refund of a payment (docs/design.md PAY-10, PAY-50): what goes back in all, why, and what goes
  * back of each line where the admin chooses. Nothing moves: the money goes back through the payment company
- * that took the payment once the order is confirmed, by a second call that asks for a fresh proof naming the
+ * that took the payment once the order is confirmed, by a second call that asks for a reauthentication naming the
  * amount and the person (SEC-59). An order nobody confirms lapses after the setting
  * `paymentReportsRefundOrderDays`. A payment that the import brought is given back through its payment
  * company's plugin where it carries the company's id for its charge (D217). The admin answers whether the

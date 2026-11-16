@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn;
 
-use App\Services\SignInPages\PasswordProofs;
+use App\Services\SignInPages\PasswordChecks;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
@@ -73,6 +73,6 @@ abstract readonly class SignInPageController
      */
     protected function tooShort(string $address, string $field, array $kept = []): RedirectResponse
     {
-        return $this->backTo($address, [$field => PasswordProofs::TOO_SHORT], $kept)->with(self::TOO_SHORT_KEY, true);
+        return $this->backTo($address, [$field => PasswordChecks::TOO_SHORT], $kept)->with(self::TOO_SHORT_KEY, true);
     }
 }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendPasskeys;
 
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\People\SecondFactorStates;
+use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SecondFactor\SecondFactorChecks;
 use App\Enums\Catalogue\HookName;
 use App\Models\People\Person;
@@ -22,7 +22,7 @@ use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\FirstParty\FirstPartyTestCase;
-use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\MemoryLogger;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 use Tests\Support\SecondFactor\StoredValueSearch;
@@ -30,12 +30,12 @@ use Tests\Support\SecondFactor\StoredValueSearch;
 /**
  * The base of the integration tests of the tag `frontendPasskeys`: its operations through the whole
  * kernel, called through a first-party frontend of the test's own with a marked key, the person's token and
- * the browser's handle, as the frontend calls them. Fresh proofs are given unless a test takes them back,
+ * the browser's handle, as the frontend calls them. Reauthentications are given unless a test takes them back,
  * hooks are recorded and the log is kept in memory.
  */
 abstract class FrontendPasskeysTestCase extends FirstPartyTestCase
 {
-    protected ScriptedFreshProofs $proofs;
+    protected ScriptedReauthentications $reauthentications;
 
     protected MemoryLogger $log;
 
@@ -63,9 +63,9 @@ abstract class FrontendPasskeysTestCase extends FirstPartyTestCase
         foreach ([SecondFactorService::class, SecondFactorStates::class, SecondFactorCheckService::class, SecondFactorChecks::class, WrongAnswers::class] as $holds) {
             $this->app->forgetInstance($holds);
         }
-        $this->proofs = new ScriptedFreshProofs;
-        $this->proofs->given = true;
-        $this->app->instance(FreshProofVerifier::class, $this->proofs);
+        $this->reauthentications = new ScriptedReauthentications;
+        $this->reauthentications->given = true;
+        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
         $this->factors = $this->app->make(SecondFactorService::class);
         foreach (self::LEAK_TABLES as $table) {
             $this->before[$table] = (int) DB::table($table)->max('id');

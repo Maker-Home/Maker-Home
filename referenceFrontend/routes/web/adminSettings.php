@@ -3,7 +3,7 @@
 /*
  * The admin screens for the system's settings (docs/design.md OPS-9, OPS-16, R133): the list, one
  * setting, the two ways to change it and the way to put it back to its default. Under /admin, behind the sign-in door; the menu entry and the actions that
- * wait for a fresh proof are App\Providers\AdminSettingsServiceProvider's.
+ * wait for a reauthentication are App\Providers\AdminSettingsServiceProvider's.
  */
 
 declare(strict_types=1);

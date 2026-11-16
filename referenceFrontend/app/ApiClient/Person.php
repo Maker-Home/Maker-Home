@@ -48,7 +48,7 @@ final readonly class Person
      * @param  LedgerBalance|null  $balance  What they owe, what of it is overdue and what they have in credit, added up from the ledger when read (PAY-5, PAY-32). Worked out only for a caller who sees their money.
      * @param  PersonIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
      * @param  list<PersonInclude|string>|null  $includable  Every include this caller may be given for this person, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
-     * @param  list<PersonInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a fresh proof (R579). Given only by a read that sent `include`.
+     * @param  list<PersonInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
      */
     public function __construct(
         public string $id,

@@ -1,5 +1,5 @@
 // The admin screens for integration keys, driven as an admin does (docs/design.md API-22, PRM-12, API-17):
-// making a key in a modal over the list, which closes for the fresh proof, with the key's value shown
+// making a key in a modal over the list, which closes for the reauthentication, with the key's value shown
 // once on a whole page and on no later page; changing it in a modal over its page; replacing it with a
 // new value shown once, and revoking it, each from an "are you sure" box; a key's state and what it holds
 // now; this site's own key, whose page and boxes say that replacing or revoking it stops the site; the
@@ -9,9 +9,9 @@ import { checkAccessibility } from '../../helpers/accessibility.js';
 import { runFixture } from '../../helpers/fixtures.js';
 import { NARROWEST } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { giveFreshProof, openAdminPage, signInAsAdmin } from '../adminSession.js';
+import { answerReauthentication, openAdminPage, signInAsAdmin } from '../adminSession.js';
 
-test('a key is made in a modal, which closes for the fresh proof, and its value is shown once on a page of its own', async ({ page, request }) => {
+test('a key is made in a modal, which closes for the reauthentication, and its value is shown once on a page of its own', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, { path: '/admin/keys' });
     const name = `Door reader ${Date.now()}`;
     const modal = page.getByTestId('modalDialog');
@@ -25,7 +25,7 @@ test('a key is made in a modal, which closes for the fresh proof, and its value 
     await modal.getByRole('button', { name: 'Make the key' }).click();
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await expect(modal).toBeHidden();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('shownOnce')).toBeVisible();
     await expect(modal).toBeHidden();
@@ -55,18 +55,18 @@ test('a key is changed in a modal, replaced with a value shown once, and revoked
     await page.getByTestId('replaceKey').locator('summary').click();
     await expect(modal).toBeVisible();
     await modal.getByRole('button', { name: 'Replace' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
     await expect(page.getByTestId('shownOnce')).toBeVisible();
     await expect(page.getByLabel('The key')).toHaveValue(/^mhk_/);
 
     await openAdminPage(page, `/admin/keys/${key.publicId}`);
     await page.getByTestId('revokeKey').locator('summary').click();
     await modal.getByRole('button', { name: 'Revoke' }).click();
-    // Revoking asks for a recent proof, and the replacement just gave one; a slower run is asked again,
+    // Revoking asks for a recent reauthentication, and the replacement just gave one; a slower run is asked again,
     // with the dialog drawn over the key as it stood.
     await expect(page.getByTestId('confirmDialog').or(page.getByTestId('keyState').filter({ hasText: 'Revoked' }))).toBeVisible();
     if ((await page.getByTestId('confirmDialog').count()) > 0) {
-        await giveFreshProof(page, admin);
+        await answerReauthentication(page, admin);
     }
     await expect(page.getByTestId('keyFacts')).toContainText('Revoked');
     await expect(page.getByTestId('keyState')).toContainText('Revoked');

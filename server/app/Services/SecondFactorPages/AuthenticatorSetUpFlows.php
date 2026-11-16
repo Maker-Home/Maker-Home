@@ -21,7 +21,7 @@ use Psr\Clock\ClockInterface;
  * An authenticator app set up, on the server's own pages and through a first-party frontend alike
  * (docs/design.md SEC-2, SEC-59, R128, R270, API-13): the one home of its steps, which the pages' factors
  * and app pages and the operations beginAuthenticatorSetUp and confirmAuthenticatorSetUp all call. It is
- * begun once the proof for it was given, and confirmed in the same browser, for the same sign-in session,
+ * begun once the reauthentication for it was given, and confirmed in the same browser, for the same sign-in session,
  * while the set-up waits there ({@see WaitingSetUp}).
  *
  * Beginning makes the app's new secret and notes it in the browser's session with whether the person had
@@ -112,7 +112,7 @@ final readonly class AuthenticatorSetUpFlows
             return AuthenticatorSetUpOutcome::notWaiting(self::notWaiting(self::NOT_WAITING), SecondFactorPagesAddresses::FACTORS, null);
         }
         $setUp = $this->factors->setUpAuthenticator($session->signedInPerson(), $name, $waiting->secret, $code, $session, $hadSecondFactor);
-        if ($setUp instanceof Refusal && $setUp->code === RefusalCode::FreshProofNeeded) {
+        if ($setUp instanceof Refusal && $setUp->code === RefusalCode::ReauthenticationNeeded) {
             WaitingSetUp::forget($browser);
 
             return AuthenticatorSetUpOutcome::factorFirst(self::notWaiting(self::BEGUN_WITHOUT_FACTOR));

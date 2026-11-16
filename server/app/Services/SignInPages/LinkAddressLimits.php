@@ -31,8 +31,8 @@ use Psr\Clock\ClockInterface;
  * with no way to sign in. That link is counted by its source alone, never by the address. The same one
  * link an interval goes past a frontend's key's own number ({@see takeLastWay()}).
  *
- * A link a signed-in browser asks for its person's own sign-in address (a fresh proof's, a security
- * proof's) is held to a day's number of its own, a setting, kept under the browser's mark and that
+ * A link a signed-in browser asks for its person's own sign-in address (a reauthentication's, a security
+ * reauthentication's) is held to a day's number of its own, a setting, kept under the browser's mark and that
  * address, so one signed-in browser cannot mail its address all day, and nobody outside can spend it.
  *
  * Asked before anything is counted ({@see over()}, {@see overOwn()}) and counted once the call goes on

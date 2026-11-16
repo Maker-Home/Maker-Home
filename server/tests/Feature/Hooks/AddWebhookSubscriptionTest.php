@@ -131,7 +131,7 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
         $this->callOperation('POST', '/api/v1/webhookSubscriptions', $body, $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', '/api/v1/webhookSubscriptions', $body, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('POST', '/api/v1/webhookSubscriptions', $body, ['Authorization' => 'Bearer key-'.$keyId->value])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->proofs->given = false;
-        $this->callOperation('POST', '/api/v1/webhookSubscriptions', $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->reauthentications->given = false;
+        $this->callOperation('POST', '/api/v1/webhookSubscriptions', $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
     }
 }

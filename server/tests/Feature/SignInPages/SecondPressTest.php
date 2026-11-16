@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignInPages;
 
-use App\Contracts\SignIn\FreshProofs;
+use App\Contracts\SignIn\Reauthentications;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\SignInAddressChange;
-use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\Reauthentication;
 use App\Models\SignInPages\SignInLink;
 use App\Services\SignInPages\KnownBrowsers;
 use App\Services\SignInPages\Passwords;
@@ -21,7 +21,7 @@ use Illuminate\Support\Str;
  * A link pressed twice (docs/design.md SEC-20, R96): a second press from the same browser within a few
  * seconds, whether it arrives with the browser session the first press came with (the two interleaved)
  * or with the one the first press gave (the two in turn), is answered as the first was and does nothing
- * again: a sign-in keeps the browser signed in to the session the first press started, a proof's link
+ * again: a sign-in keeps the browser signed in to the session the first press started, a reauthentication's link
  * goes back to the client, a confirmation says it is done. From another browser session, or later, a
  * used link does not work.
  */
@@ -78,25 +78,25 @@ final class SecondPressTest extends SignInPagesTestCase
         $this->browse('GET', '/signIn/security')->assertStatus(200);
     }
 
-    public function test_a_proof_link_pressed_twice_goes_back_to_the_client_and_gives_the_proof_once(): void
+    public function test_a_reauthentication_link_pressed_twice_goes_back_to_the_client_and_gives_the_reauthentication_once(): void
     {
         $signedIn = $this->browserSignedIn();
-        $proofId = $this->proofAskedFor($this->browserToken($signedIn['session']));
-        $this->browse('POST', '/signIn/freshProof/'.$proofId.'/link');
-        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::FRESH_PROOF_LINK, $this->addressOf($signedIn['person'])));
+        $reauthenticationId = $this->reauthenticationAskedFor($this->browserToken($signedIn['session']));
+        $this->browse('POST', '/signIn/reauthentication/'.$reauthenticationId.'/link');
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::REAUTHENTICATION_LINK, $this->addressOf($signedIn['person'])));
         $opened = $this->cookie;
 
-        $first = $this->browse('POST', '/signIn/freshProofLink');
-        $givenAt = (new FreshProof)->newQuery()->where('public_id', $proofId)->firstOrFail()->given_at;
-        $inTurn = $this->browse('POST', '/signIn/freshProofLink');
+        $first = $this->browse('POST', '/signIn/reauthenticationLink');
+        $givenAt = (new Reauthentication)->newQuery()->where('public_id', $reauthenticationId)->firstOrFail()->given_at;
+        $inTurn = $this->browse('POST', '/signIn/reauthenticationLink');
         $this->cookie = $opened;
-        $interleaved = $this->browse('POST', '/signIn/freshProofLink');
+        $interleaved = $this->browse('POST', '/signIn/reauthenticationLink');
 
         foreach ([$first, $inTurn, $interleaved] as $answer) {
             $this->assertStringEndsWith('/signedIn?state=state-of-the-sample-client', (string) $answer->headers->get('Location'));
         }
         $this->assertNotNull($givenAt);
-        $this->assertEquals($givenAt, (new FreshProof)->newQuery()->where('public_id', $proofId)->firstOrFail()->given_at, 'The proof was given once.');
+        $this->assertEquals($givenAt, (new Reauthentication)->newQuery()->where('public_id', $reauthenticationId)->firstOrFail()->given_at, 'The reauthentication was given once.');
     }
 
     public function test_a_confirming_link_pressed_twice_confirms_once_and_says_so_both_times(): void
@@ -126,13 +126,13 @@ final class SecondPressTest extends SignInPagesTestCase
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/confirmAddress')));
     }
 
-    public function test_a_security_proof_link_pressed_twice_goes_back_to_the_security_page_both_times(): void
+    public function test_a_security_reauthentication_link_pressed_twice_goes_back_to_the_security_page_both_times(): void
     {
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $this->signInWithPassword($this->addressOf($person));
         $this->browse('POST', '/signIn/security/link', ['change' => 'password']);
-        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::SECURITY_PROOF_LINK, $this->addressOf($person)));
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::SECURITY_REAUTHENTICATION_LINK, $this->addressOf($person)));
 
         $first = $this->pathOf($this->browse('POST', '/signIn/securityLink'));
         $second = $this->pathOf($this->browse('POST', '/signIn/securityLink'));
@@ -177,18 +177,18 @@ final class SecondPressTest extends SignInPagesTestCase
         $this->browse('GET', '/signIn/security')->assertStatus(200);
     }
 
-    public function test_a_proof_press_that_loses_the_claim_to_a_crossing_press_goes_back_to_the_client(): void
+    public function test_a_reauthentication_press_that_loses_the_claim_to_a_crossing_press_goes_back_to_the_client(): void
     {
         $signedIn = $this->browserSignedIn();
-        $proofId = $this->proofAskedFor($this->browserToken($signedIn['session']));
-        $this->browse('POST', '/signIn/freshProof/'.$proofId.'/link');
-        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::FRESH_PROOF_LINK, $this->addressOf($signedIn['person'])));
-        $this->crossedBy(function () use ($proofId, $signedIn): void {
-            $proof = (new FreshProof)->newQuery()->where('public_id', $proofId)->firstOrFail();
-            $this->assertInstanceOf(FreshProof::class, $this->app->make(FreshProofs::class)->give($proof, $signedIn['session'], SignInFactor::EmailedLink));
+        $reauthenticationId = $this->reauthenticationAskedFor($this->browserToken($signedIn['session']));
+        $this->browse('POST', '/signIn/reauthentication/'.$reauthenticationId.'/link');
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::REAUTHENTICATION_LINK, $this->addressOf($signedIn['person'])));
+        $this->crossedBy(function () use ($reauthenticationId, $signedIn): void {
+            $reauthentication = (new Reauthentication)->newQuery()->where('public_id', $reauthenticationId)->firstOrFail();
+            $this->assertInstanceOf(Reauthentication::class, $this->app->make(Reauthentications::class)->give($reauthentication, $signedIn['session'], SignInFactor::EmailedLink));
         });
 
-        $answer = $this->browse('POST', '/signIn/freshProofLink');
+        $answer = $this->browse('POST', '/signIn/reauthenticationLink');
         $this->assertStringEndsWith('/signedIn?state=state-of-the-sample-client', (string) $answer->headers->get('Location'));
     }
 
@@ -227,13 +227,13 @@ final class SecondPressTest extends SignInPagesTestCase
         $this->assertSame('/signIn/addressUndone', $this->pathOf($this->browse('POST', '/signIn/undoAddress')));
     }
 
-    public function test_a_security_proof_press_that_loses_the_claim_to_a_crossing_press_goes_to_the_change(): void
+    public function test_a_security_reauthentication_press_that_loses_the_claim_to_a_crossing_press_goes_to_the_change(): void
     {
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $this->signInWithPassword($this->addressOf($person));
         $this->browse('POST', '/signIn/security/link', ['change' => 'password']);
-        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::SECURITY_PROOF_LINK, $this->addressOf($person)));
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::SECURITY_REAUTHENTICATION_LINK, $this->addressOf($person)));
         $this->crossedBy(static function (): void {});
 
         $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/securityLink')));

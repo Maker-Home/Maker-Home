@@ -6,16 +6,16 @@
  * charge read until it is settled, a stuck charge settled by hand, and saved methods handed over between
  * payment companies. Loaded under /api/v1 in the api group.
  *
- * payInvoiceWithSavedMethod declares no fresh proof on its route, because the payer paying their own
+ * payInvoiceWithSavedMethod declares no reauthentication on its route, because the payer paying their own
  * invoice is asked for none; an admin who charges it for the payer is asked for a recent one by the
- * operation itself, which answers `freshProofNeeded` as the layer's step would (D197, SEC-59).
+ * operation itself, which answers `reauthenticationNeeded` as the layer's step would (D197, SEC-59).
  */
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Payments\ListPersonPaymentMethods;
@@ -25,8 +25,8 @@ use App\Http\Controllers\Api\Payments\RecordHandedOverMethods;
 use App\Http\Controllers\Api\Payments\RemovePaymentMethod;
 use App\Http\Controllers\Api\Payments\SettleChargeByHand;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
@@ -38,22 +38,22 @@ use Illuminate\Support\Facades\Route;
 Route::get('/people/{personId}/paymentMethods', [ListPersonPaymentMethods::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MoneyPaymentMethodView),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
 ]);
 Route::delete('/people/{personId}/paymentMethods/{paymentMethodId}', [RemovePaymentMethod::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MoneyPaymentMethodChange),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::Recent),
+    CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/invoices/{invoiceId}/savedMethodCharges', [PayInvoiceWithSavedMethod::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyInvoicePay),
     // Its callers are always signed in, so each is counted as the person, never by the address (SEC-7).
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::FreshProofNeeded, RefusalCode::CurrencyRefused, RefusalCode::NothingOwed, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere),
+    DeclareRefusals::using(RefusalCode::ReauthenticationNeeded, RefusalCode::CurrencyRefused, RefusalCode::NothingOwed, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere),
     KeepIdempotency::class,
     // A repeat sent without a key would charge the saved method twice (PAY-16).
     RequireIdempotencyKey::class,
@@ -62,13 +62,13 @@ Route::post('/invoices/{invoiceId}/savedMethodCharges', [PayInvoiceWithSavedMeth
 Route::get('/charges/{chargeId}', [ReadCharge::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPaymentView),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
 ]);
 Route::post('/charges/{chargeId}/handSettlements', [SettleChargeByHand::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyChargeSettleByHand),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckReauthentication::using(Reauthentication::Each),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::ChargeNotStuck),
     KeepIdempotency::class,
@@ -78,7 +78,7 @@ Route::post('/charges/{chargeId}/handSettlements', [SettleChargeByHand::class, '
 Route::post('/paymentPlugins/{pluginId}/handedOverMethods', [RecordHandedOverMethods::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneySwitchManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Recent),
+    CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::PluginNotOffered),
     AnswerStatus::using(202),

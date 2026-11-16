@@ -21,14 +21,14 @@ use Illuminate\Support\Facades\DB;
  */
 final class PaymentRelationshipsTest extends PaymentsTestCase
 {
-    public function test_a_household_s_payer_never_charges_another_adult_s_saved_method_even_with_a_recent_proof(): void
+    public function test_a_household_s_payer_never_charges_another_adult_s_saved_method_even_with_a_recent_reauthentication(): void
     {
         $plugin = $this->fakePlugin();
         ['payer' => $payer, 'adult' => $adult] = $this->people->household();
         $method = $this->savedFake($adult, $plugin);
         $invoice = $this->ledgerRows->invoice($adult, [2500]);
         [, $as] = $this->signedIn(person: $payer);
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $before = $this->left();
 
         $this->callOperation('POST', $this->charging($invoice), null, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
@@ -61,7 +61,7 @@ final class PaymentRelationshipsTest extends PaymentsTestCase
         [$method, $invoice, $charge] = $this->recordsOf($payer, $plugin);
         $unpaid = $this->ledgerRows->invoice($payer, [700]);
         [, $as] = $this->signedIn(person: $adult);
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $before = $this->left();
 
         $this->callOperation('GET', $this->methodsOf($payer), headers: $as)->assertStatus(200)->assertJsonPath('items.0.id', $method->public_id);
@@ -81,7 +81,7 @@ final class PaymentRelationshipsTest extends PaymentsTestCase
         [$method, , $charge] = $this->recordsOf($payer, $plugin);
         $unpaid = $this->ledgerRows->invoice($payer, [700]);
         [, $as] = $this->signedIn(person: $minor);
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $before = $this->left();
 
         $this->callOperation('GET', $this->methodsOf($payer), headers: $as)->assertStatus(404);
@@ -100,7 +100,7 @@ final class PaymentRelationshipsTest extends PaymentsTestCase
         [$method, , $charge] = $this->recordsOf($minor, $plugin);
         $unpaid = $this->ledgerRows->invoice($minor, [700]);
         [, $as] = $this->signedIn(person: $guardian);
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $before = $this->left();
 
         $this->callOperation('GET', $this->methodsOf($minor), headers: $as)->assertStatus(404);

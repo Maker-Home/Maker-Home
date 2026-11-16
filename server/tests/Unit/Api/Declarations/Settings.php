@@ -15,12 +15,12 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class Settings
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'listSettings' => [
             'permission' => 'system.setting.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -30,7 +30,7 @@ final class Settings
         'changeSetting' => [
             'permission' => 'system.setting.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -40,7 +40,7 @@ final class Settings
         'readSetting' => [
             'permission' => 'system.setting.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -50,7 +50,7 @@ final class Settings
         'setSetting' => [
             'permission' => 'system.setting.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -60,7 +60,7 @@ final class Settings
         'clearSetting' => [
             'permission' => 'system.setting.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

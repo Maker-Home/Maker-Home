@@ -12,15 +12,15 @@ use App\Services\SignInPages\SignIns;
 /**
  * Change your password (docs/design.md SEC-20, SEC-21, SEC-59, R94, R99). A person changes their own,
  * as the server's own security page changes it, and the first sentence alone is what a person reads in
- * the frontend's dialog that confirms it is them. The new password is judged before the fresh proof is looked at, and a
- * password refused is `malformed` naming `password`, with the proof left to be used. The change asks a
- * fresh proof each time, and for a person who has a password the proof is given only with the password in
+ * the frontend's dialog that confirms it is them. The new password is judged before the reauthentication is looked at, and a
+ * password refused is `malformed` naming `password`, with the reauthentication left to be used. The change asks a
+ * reauthentication each time, and for a person who has a password the reauthentication is given only with the password in
  * use beside it, so a signed-in browser and a recovery code never stand in for a password.
  *
  * The new password ends every other browser's sign-in session of the person and keeps this one, uses up
  * their unused links, and, where they had a password, announces `password.changed`, which tells them. Only
  * the person themselves changes it, from the browser signed in to the session their token names; any other
- * person's id is answered as not found by the layer, before the input or the proof is looked at.
+ * person's id is answered as not found by the layer, before the input or the reauthentication is looked at.
  */
 final readonly class ChangeOwnPassword
 {

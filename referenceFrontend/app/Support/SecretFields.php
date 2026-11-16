@@ -93,7 +93,7 @@ final class SecretFields
     }
 
     /**
-     * Whether a request is one that is never kept while a proof waits (SEC-19): a form whose fields
+     * Whether a request is one that is never kept while a reauthentication waits (SEC-19): a form whose fields
      * carry a sign-in secret, a field of one of those names that is not its flag ({@see FLAGS}), or a
      * request whose address carries a link's secret.
      *

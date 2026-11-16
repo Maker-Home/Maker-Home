@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\CallerIdentifier;
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\Search\SearchSource;
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\FreshProofs;
+use App\Contracts\SignIn\Reauthentications;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\SearchGroup;
@@ -30,10 +30,10 @@ use App\Services\SignIn\ClientPathResolver;
 use App\Services\SignIn\ClientSearchSource;
 use App\Services\SignIn\ClientService;
 use App\Services\SignIn\FingerprintClientRepository;
-use App\Services\SignIn\FreshProofService;
 use App\Services\SignIn\PassportCallerIdentifier;
 use App\Services\SignIn\PersonalTokenPathResolver;
 use App\Services\SignIn\PersonalTokenService;
+use App\Services\SignIn\ReauthenticationService;
 use App\Services\SignIn\ReuseRefusingAuthCodeRepository;
 use App\Services\SignIn\ReuseRefusingRefreshTokenRepository;
 use App\Services\SignIn\SigningKeys;
@@ -52,7 +52,7 @@ use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\SettingChecks;
 use App\Support\SignIn\NoConsentScreen;
 use App\Support\SignIn\PassportWithoutCommands;
-use App\Support\SignIn\PendingProofUses;
+use App\Support\SignIn\PendingReauthenticationUses;
 use App\Support\SignIn\SignInPageAddresses;
 use App\Support\SignIn\SignInSettings;
 use App\Support\SignIn\TokenAddressCall;
@@ -81,8 +81,8 @@ use League\OAuth2\Server\ResourceServer;
 
 /**
  * The sign-in part (docs/design.md section 5.3, API-13 to API-18, API-24, SSO-12 to SSO-18, SEC-21,
- * SEC-59, D167): Passport, used narrowly, under it the sign-in sessions, the caller identifier, fresh
- * proofs, personal tokens and the registered clients.
+ * SEC-59, D167): Passport, used narrowly, under it the sign-in sessions, the caller identifier,
+ * reauthentications, personal tokens and the registered clients.
  *
  * Passport is set up here and nowhere else. Its own routes are off, and two are registered with this
  * project's middleware, outside the API's group and under OAuth's own names: `GET /oauth/authorize`,
@@ -101,7 +101,7 @@ use League\OAuth2\Server\ResourceServer;
  * Passport's service provider is registered here, without its console commands
  * ({@see PassportWithoutCommands}).
  *
- * The part binds the caller identifier and the fresh-proof records the API layer stands on, resolves
+ * The part binds the caller identifier and the reauthentication records the API layer stands on, resolves
  * `signInSessionId`, `personalTokenId` and `clientId`, registers its holder for a merge and its sealed
  * signing pair as a store the master key's replacement walks, declares its settings, and registers its listeners for a suspension and a changed sign-in address
  * ({@see EndSessionsOnSuspension}, {@see EndSessionsOnSignInAddressChange}).
@@ -134,11 +134,11 @@ final class SignInServiceProvider extends ServiceProvider
 
         $this->app->singleton(SignInSessions::class, SignInSessionService::class);
         $this->app->singleton(SignInSessionService::class);
-        $this->app->singleton(PendingProofUses::class);
+        $this->app->singleton(PendingReauthenticationUses::class);
         $this->app->singleton(TokenAddressCall::class);
-        $this->app->singleton(FreshProofService::class);
-        $this->app->singleton(FreshProofs::class, FreshProofService::class);
-        $this->app->singleton(FreshProofVerifier::class, FreshProofService::class);
+        $this->app->singleton(ReauthenticationService::class);
+        $this->app->singleton(Reauthentications::class, ReauthenticationService::class);
+        $this->app->singleton(ReauthenticationVerifier::class, ReauthenticationService::class);
         $this->app->singleton(CallerIdentifier::class, PassportCallerIdentifier::class);
         $this->app->singleton(ClientService::class);
         $this->app->singleton(PersonalTokenService::class);
@@ -153,7 +153,7 @@ final class SignInServiceProvider extends ServiceProvider
     /**
      * Declare the settings, give Passport its scopes, lifetimes, keys and user provider, register the two
      * OAuth addresses, resolve the part's path parameters, schedule the daily purge of the library's rows,
-     * and forget a fresh proof named for a call that ended without claiming it.
+     * and forget a reauthentication named for a call that ended without claiming it.
      */
     public function boot(): void
     {
@@ -187,9 +187,9 @@ final class SignInServiceProvider extends ServiceProvider
             $schedule->job(PurgeOAuthRows::class)->daily();
         });
 
-        // A proof named for a call that never reached its transaction is not carried to the next call.
+        // A reauthentication named for a call that never reached its transaction is not carried to the next call.
         Event::listen(RequestHandled::class, function (): void {
-            $this->app->make(FreshProofService::class)->forgetPending();
+            $this->app->make(ReauthenticationService::class)->forgetPending();
         });
     }
 

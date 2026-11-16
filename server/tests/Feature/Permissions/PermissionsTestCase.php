@@ -6,10 +6,10 @@ namespace Tests\Feature\Permissions;
 
 use App\Contracts\ActorContext;
 use App\Contracts\CallerIdentifier;
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\NamedLock;
 use App\Contracts\Permissions\SystemAdmins;
+use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
@@ -49,14 +49,14 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\RecordingHookAnnouncer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
-use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Permissions\CrossingRolesLock;
 use Tests\Support\StaticSettings;
 
 /**
  * The base of the permissions part's tests: the real permission function over real people and roles,
- * callers named by bearer token, fresh proofs given unless a test takes them back, hooks recorded,
+ * callers named by bearer token, reauthentications given unless a test takes them back, hooks recorded,
  * every setting at its default, and the people fixture.
  *
  * Setup that writes records runs as a person acting, outside any request, through {@see asSomeone()}.
@@ -68,7 +68,7 @@ abstract class PermissionsTestCase extends ApiTestCase
 {
     protected ScriptedCallerIdentifier $callers;
 
-    protected ScriptedFreshProofs $proofs;
+    protected ScriptedReauthentications $reauthentications;
 
     protected PersonFixture $fixture;
 
@@ -81,10 +81,10 @@ abstract class PermissionsTestCase extends ApiTestCase
     {
         parent::setUp();
         $this->callers = new ScriptedCallerIdentifier;
-        $this->proofs = new ScriptedFreshProofs;
-        $this->proofs->given = true;
+        $this->reauthentications = new ScriptedReauthentications;
+        $this->reauthentications->given = true;
         $this->app->instance(CallerIdentifier::class, $this->callers);
-        $this->app->instance(FreshProofVerifier::class, $this->proofs);
+        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
         $this->app->instance(HookAnnouncer::class, new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class)));
         $values = [];
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {

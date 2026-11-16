@@ -18,7 +18,7 @@ final class ListScheduledJobsTest extends JobsTestCase
     {
         [$adminId, $as] = $this->person();
         $this->permissions->hold($adminId, Permission::SystemJobView, Permission::SystemJobSchedule);
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $id = (string) $this->callOperation('POST', '/api/v1/scheduledJobs', [
             'job' => 'testing.recordThing', 'schedule' => 'morning', 'parameters' => ['name' => $this->ownName('listed')],
         ], $as)->assertStatus(201)->json('id');
@@ -55,7 +55,7 @@ final class ListScheduledJobsTest extends JobsTestCase
     {
         [$adminId, $as] = $this->person();
         $this->permissions->hold($adminId, Permission::SystemJobView, Permission::SystemJobSchedule);
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $this->callOperation('POST', '/api/v1/scheduledJobs', ['job' => 'scheduling.purgeRuns', 'schedule' => 'morning'], $as)->assertStatus(201);
 
         $paged = [];

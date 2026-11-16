@@ -94,9 +94,9 @@ final class AnswerSchemaCheckTest extends TestCase
             $this->check('DELETE api/v1/sketches/{sketchId}', 422, $this->refusal('malformed')),
         );
         $this->assertSame(
-            ['listSketches (GET /api/v1/sketches) refused with freshProofNeeded under 403, which its contract does not name there'],
-            $this->check('GET api/v1/sketches', 403, $this->refusal('freshProofNeeded')),
-            'It asks for no fresh proof.',
+            ['listSketches (GET /api/v1/sketches) refused with reauthenticationNeeded under 403, which its contract does not name there'],
+            $this->check('GET api/v1/sketches', 403, $this->refusal('reauthenticationNeeded')),
+            'It asks for no reauthentication.',
         );
         $this->assertSame(
             ['listSketches (GET /api/v1/sketches) refused with notFound under 404, which its contract does not name there'],

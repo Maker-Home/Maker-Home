@@ -36,8 +36,8 @@ use App\Support\Refusal;
  * token pays its case's, and an admin pays one for its payer, recorded under the admin. They are all of
  * one payer. A signed-in payer paying their own invoice is never challenged or paused by the checkout
  * guard; every other start is asked. Where the method entered is saved, a pay link's token saves it in
- * place of the saved one with no proof (D130); any other caller saves it only for a payer with none, and
- * is refused `methodAlreadySaved` otherwise, to replace it with replacePaymentMethod and its proof. How
+ * place of the saved one with no reauthentication (D130); any other caller saves it only for a payer with none, and
+ * is refused `methodAlreadySaved` otherwise, to replace it with replacePaymentMethod and its reauthentication. How
  * the caller reaches the invoice is the permission function's own answer, never read from the token.
  * It is refused without an `Idempotency-Key`.
  */
@@ -104,7 +104,7 @@ final readonly class StartCheckout
         if ($request->saveMethod()) {
             $throughLink = ! $own && in_array(Relationship::ScopeSubject, $reached, true);
             if (! $throughLink && $this->methods->savedFor($payer) !== null) {
-                return new Refusal(RefusalCode::MethodAlreadySaved, 'A payment method is saved already. Replace it instead.', 'The payer has a saved method: replace it with replacePaymentMethod, which asks a fresh proof (PAY-46).');
+                return new Refusal(RefusalCode::MethodAlreadySaved, 'A payment method is saved already. Replace it instead.', 'The payer has a saved method: replace it with replacePaymentMethod, which asks a reauthentication (PAY-46).');
             }
             $saving = $throughLink ? CheckoutMethodSaving::Replace : CheckoutMethodSaving::Save;
         }

@@ -10,9 +10,9 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Imports\LinkImportedRecord;
@@ -25,8 +25,8 @@ use App\Http\Controllers\Api\Imports\SettleGoneImportRecord;
 use App\Http\Controllers\Api\Imports\StartImportRun;
 use App\Http\Controllers\Api\Imports\UnlinkImportedRecord;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
@@ -35,13 +35,13 @@ use Illuminate\Support\Facades\Route;
 Route::get('/importRuns', [ListImportRuns::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemImportView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/importRuns', [StartImportRun::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemImportRun),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::RunInProgress, RefusalCode::UnknownReference),
     AnswerStatus::using(202),
@@ -49,19 +49,19 @@ Route::post('/importRuns', [StartImportRun::class, '__invoke'])->middleware([
 Route::get('/importRuns/{importRunId}', [ReadImportRun::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemImportView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/importRuns/{importRunId}/unplacedRecords', [ListUnplacedRecords::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemImportView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/people/{personId}/importRefreshes', [RefreshPersonFromImport::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersPersonRefresh),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::RunInProgress),
     AnswerStatus::using(202),
@@ -69,7 +69,7 @@ Route::post('/people/{personId}/importRefreshes', [RefreshPersonFromImport::clas
 Route::post('/people/{personId}/importLinks', [LinkImportedRecord::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::SystemImportRun),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Recent),
+    CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RunInProgress, RefusalCode::Unavailable),
     AnswerStatus::using(201),
@@ -77,20 +77,20 @@ Route::post('/people/{personId}/importLinks', [LinkImportedRecord::class, '__inv
 Route::get('/people/{personId}/importRefreshes/{importRunId}', [ReadPersonImportRefresh::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersPersonRefresh),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::delete('/people/{personId}/importLinks/{pluginId}', [UnlinkImportedRecord::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemImportRun),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Recent),
+    CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::RunInProgress, RefusalCode::Unavailable),
 ]);
 Route::post('/importSettlements', [SettleGoneImportRecord::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemImportRun),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Recent),
+    CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RunInProgress, RefusalCode::InChargeElsewhere, RefusalCode::StillDependedOn, RefusalCode::Unavailable),
 ]);

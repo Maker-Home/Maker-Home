@@ -10,7 +10,7 @@ use App\ApiClient\Omitted;
 use App\ApiClient\SettleGoneImportRecordRequest;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\ProofFor;
+use App\Support\Admin\ReauthenticationFor;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
  * gives (docs/design.md MIG-3, R117), by `settleGoneImportRecord`, from its row on the run's page behind a
  * confirm that says what follows: the record is listed and counted no more, and for a membership, where a
  * last day is given, each of its spans that reads later is corrected to it. A last day left empty changes
- * nothing of the membership. The operation asks for a fresh proof each time. Done or refused, the browser
+ * nothing of the membership. The operation asks for a reauthentication each time. Done or refused, the browser
  * goes back to the run's page, a refusal in the API's words with the day typed put back on the row.
  */
 final readonly class SettleGoneImportRecord
@@ -31,7 +31,7 @@ final readonly class SettleGoneImportRecord
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenAnswers  $answers  Settles the call, with the dialog for a proof.
+     * @param  IntegrationScreenAnswers  $answers  Settles the call, with the dialog for a reauthentication.
      * @param  UrlGenerator  $urls  The run's page.
      */
     public function __construct(
@@ -70,7 +70,7 @@ final readonly class SettleGoneImportRecord
             'settleGoneImportRecord',
             $page,
             'The record is marked as dealt with. It is off the list and out of the counts.',
-            new ProofFor([], $request),
+            new ReauthenticationFor([], $request),
             $typed,
         );
     }

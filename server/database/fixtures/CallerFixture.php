@@ -46,8 +46,8 @@ use Psr\Container\ContainerInterface;
  * them in: the password begins the sign-in, a code the app makes is checked for the person through the
  * same checks the pages call, and the step after the first factor starts the session with both factors
  * ({@see SecondFactorStep::finishSignIn()}), so no session ever stands on the password alone for them.
- * Proving again in a live session goes through the same checks, which record the proof on it. An app's
- * code is good once, so each proof uses the code of a time step the fixture has not used for that app,
+ * Proving again in a live session goes through the same checks, which record the reauthentication on it. An app's
+ * code is good once, so each reauthentication uses the code of a time step the fixture has not used for that app,
  * the next one at the latest, which the checker still accepts; past that, or once the app is gone, a new
  * app is set up. No code the fixture sends is ever a wrong one, and a right one clears the count, so
  * nothing counts against the person's limit. A check runs outside any transaction, so neither does the

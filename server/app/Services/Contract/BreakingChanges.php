@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Contract;
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Contract\BreakingType;
 use App\Http\Middleware\CheckPermission;
 use App\Support\Contract\BreakingChange;
@@ -18,7 +18,7 @@ use App\Support\Contract\BreakingChange;
  * field or an answer field removed; a type or format changed, a map's values among them; an input made
  * required; a field every answer carried made optional; a value removed from a list of allowed values,
  * or a key from one of the catalogues of `x-catalogues` (a refusal code, a permission, a scope, a queue
- * and the rest), which callers send and switch on; the permission, a scope, the fresh proof, the
+ * and the rest), which callers send and switch on; the permission, a scope, the reauthentication, the
  * credentials taken or a field's visibility made stricter, an operation that acted on the caller's
  * own records alone (`x-ownRecords`) no longer doing so, and one made to answer a person the caller may
  * not see as not found, or to ask more of that person (`x-namesPerson`); a status no longer answered, or a header of an answer no longer
@@ -31,7 +31,7 @@ use App\Support\Contract\BreakingChange;
  * relationship taken from a permission or from a visibility class, a permission made for a person only
  * or one that reads personal data, no longer held in good standing or one whose holding may be limited
  * to another type of record, a visibility class seen with another permission, a scope that no
- * longer carries roles or can no longer give a fresh proof, a rate limit class counted by more, a
+ * longer carries roles or can no longer give a reauthentication, a rate limit class counted by more, a
  * refusal code answered with another status, a relationship made to reach only a person under 18, a hook
  * moved to another area); and a sign-in page or a security scheme removed, or its address, a query name,
  * what it returns to or what it returns changed. A sign-in page's address and what it returns to are
@@ -44,7 +44,7 @@ use App\Support\Contract\BreakingChange;
  * a break.
  *
  * A read's includes (`x-includable`) break a client when one is removed, its type or the operation that
- * goes on from it changes, its permission changes, a scope is taken from it, its proof is made stricter
+ * goes on from it changes, its permission changes, a scope is taken from it, its reauthentication is made stricter
  * or its size smaller; one added, a size grown, a scope added or what it costs changed does not. The
  * pattern of the query field `include` is not compared, since every include added changes it.
  */
@@ -173,7 +173,7 @@ final readonly class BreakingChanges
                     ],
                     'scopes' => [
                         ...$this->turnedOff($where.'.carriesRoles', $was['carriesRoles'] ?? false, $is['carriesRoles'] ?? false),
-                        ...$this->turnedOff($where.'.canGiveFreshProof', $was['canGiveFreshProof'] ?? false, $is['canGiveFreshProof'] ?? false),
+                        ...$this->turnedOff($where.'.canReauthenticate', $was['canReauthenticate'] ?? false, $is['canReauthenticate'] ?? false),
                     ],
                     'rateLimitClasses' => $this->lost($where.'.countedBy', $was['countedBy'] ?? [], $is['countedBy'] ?? [], true),
                     'relationships' => $this->turnedOn($where.'.onlyUnder18', $was['onlyUnder18'] ?? false, $is['onlyUnder18'] ?? false),
@@ -569,10 +569,10 @@ final readonly class BreakingChanges
         if (array_diff($naming, $named) !== [] && ! $public) {
             $changes[] = $this->change(BreakingType::Stricter, $label, 'x-namesPerson', $named, $naming);
         }
-        $proof = self::proofRank($is['x-freshProof']);
-        $wasProof = self::proofRank($was['x-freshProof']);
-        if ($proof === null || $wasProof === null || $proof > $wasProof) {
-            $changes[] = $this->change($proof === null || $wasProof === null ? BreakingType::TypeChanged : BreakingType::Stricter, $label, 'x-freshProof', $was['x-freshProof'], $is['x-freshProof']);
+        $reauthentication = self::reauthenticationRank($is['x-reauthentication']);
+        $wasReauthentication = self::reauthenticationRank($was['x-reauthentication']);
+        if ($reauthentication === null || $wasReauthentication === null || $reauthentication > $wasReauthentication) {
+            $changes[] = $this->change($reauthentication === null || $wasReauthentication === null ? BreakingType::TypeChanged : BreakingType::Stricter, $label, 'x-reauthentication', $was['x-reauthentication'], $is['x-reauthentication']);
         }
 
         return [...$changes, ...$this->includes($label, is_array($was['x-includable'] ?? null) ? $was['x-includable'] : [], is_array($is['x-includable'] ?? null) ? $is['x-includable'] : [])];
@@ -580,7 +580,7 @@ final readonly class BreakingChanges
 
     /**
      * What a read's includes ask of a caller (R578): an include removed, its type or the operation that
-     * goes on from it changed, its permission changed, a scope taken away, its proof made stricter, or
+     * goes on from it changed, its permission changed, a scope taken away, its reauthentication made stricter, or
      * its size made smaller breaks a client. One added, a size grown, a scope added or what it costs
      * changed does not.
      *
@@ -616,10 +616,10 @@ final readonly class BreakingChanges
             if (array_diff($scopes, $kept) !== []) {
                 $changes[] = $this->change(BreakingType::Stricter, $label, $where.'.scopes', $scopes, $kept);
             }
-            $proof = self::proofRank($after['freshProof'] ?? null);
-            $wasProof = self::proofRank($before['freshProof'] ?? null);
-            if ($proof === null || $wasProof === null || $proof > $wasProof) {
-                $changes[] = $this->change($proof === null || $wasProof === null ? BreakingType::TypeChanged : BreakingType::Stricter, $label, $where.'.freshProof', self::scalar($before['freshProof'] ?? null), self::scalar($after['freshProof'] ?? null));
+            $reauthentication = self::reauthenticationRank($after['reauthentication'] ?? null);
+            $wasReauthentication = self::reauthenticationRank($before['reauthentication'] ?? null);
+            if ($reauthentication === null || $wasReauthentication === null || $reauthentication > $wasReauthentication) {
+                $changes[] = $this->change($reauthentication === null || $wasReauthentication === null ? BreakingType::TypeChanged : BreakingType::Stricter, $label, $where.'.reauthentication', self::scalar($before['reauthentication'] ?? null), self::scalar($after['reauthentication'] ?? null));
             }
             $size = $before['size'] ?? null;
             $newSize = $after['size'] ?? null;
@@ -642,17 +642,17 @@ final readonly class BreakingChanges
     }
 
     /**
-     * How much a fresh proof asks of a caller; null for a value outside the catalogue, which is judged a
+     * How much a reauthentication asks of a caller; null for a value outside the catalogue, which is judged a
      * break rather than ranked by accident.
      *
-     * @param  array<mixed>|scalar|null  $value  The operation's `x-freshProof`.
+     * @param  array<mixed>|scalar|null  $value  The operation's `x-reauthentication`.
      */
-    private static function proofRank(mixed $value): ?int
+    private static function reauthenticationRank(mixed $value): ?int
     {
-        return match (is_string($value) ? FreshProof::tryFrom($value) : null) {
-            FreshProof::None => 0,
-            FreshProof::Recent => 1,
-            FreshProof::Each => 2,
+        return match (is_string($value) ? Reauthentication::tryFrom($value) : null) {
+            Reauthentication::None => 0,
+            Reauthentication::Recent => 1,
+            Reauthentication::Each => 2,
             null => null,
         };
     }

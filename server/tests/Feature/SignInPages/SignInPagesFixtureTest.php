@@ -16,8 +16,8 @@ use Database\Fixtures\SignInPagesFixture;
  * a link it makes opens the page of its type and works once; another type is refused. A link handed back
  * where it lands on a frontend carries the same working secret at the frontend's path; a system admin it
  * makes without a second factor holds the role; a person whose own address it changed signs in with the
- * new one, and a further change of their own waits for the undo. A proof's link is in the frontend
- * proof's tests, beside the dialog that asks one.
+ * new one, and a further change of their own waits for the undo. A reauthentication's link is in the frontend
+ * reauthentication's tests, beside the dialog that asks one.
  */
 final class SignInPagesFixtureTest extends SignInPagesTestCase
 {
@@ -33,7 +33,7 @@ final class SignInPagesFixtureTest extends SignInPagesTestCase
         $this->assertSame('/signIn/newPassword', $this->pathOf($this->browse('GET', $fixture->link($withoutPassword['address'], 'setUp'))));
         $this->assertSame('/signIn/emailedLink', $this->pathOf($this->browse('GET', $fixture->link($withoutPassword['address']))));
         $this->expectException(\InvalidArgumentException::class);
-        $fixture->link($withoutPassword['address'], 'freshProof');
+        $fixture->link($withoutPassword['address'], 'reauthentication');
     }
 
     public function test_a_link_handed_back_where_it_lands_on_a_frontend_carries_the_same_working_secret(): void

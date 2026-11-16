@@ -21,7 +21,7 @@ use App\Support\Refusal;
  * tied at it. A plugin that does not fit is handed to nothing, so none of these is asked of it, but for
  * one that does not fit only because an update waits, which closing and history only accept. Two changes
  * of state go one after the other. Its first change makes its record, so enabling it is in the audit
- * trail. The operation asks for a standing proof.
+ * trail. The operation asks for a standing reauthentication.
  */
 final readonly class ChangePluginState
 {

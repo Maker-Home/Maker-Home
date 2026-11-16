@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Home\ShowHome;
-use App\Services\Admin\FreshProofs;
+use App\Services\Admin\Reauthentications;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -146,16 +146,16 @@ abstract class SystemScreenTestCase extends TestCase
     }
 
     /**
-     * Script the API's answer that the operation needs a fresh proof, the proof begun for the dialog,
-     * and the proof given.
+     * Script the API's answer that the operation needs a reauthentication, the reauthentication begun for the dialog,
+     * and the reauthentication given.
      *
      * @param  string  $method  The operation's method.
      * @param  string  $path  The operation's path.
      */
-    protected function freshProofNeededFor(string $method, string $path): void
+    protected function reauthenticationNeededFor(string $method, string $path): void
     {
-        $this->refuse($method, $path, 403, 'freshProofNeeded', 'Please prove it is you again before doing this.');
-        $this->answer('POST', '/api/v1/frontendProofs', 200, [
+        $this->refuse($method, $path, 403, 'reauthenticationNeeded', 'Please prove it is you again before doing this.');
+        $this->answer('POST', '/api/v1/frontendReauthentications', 200, [
             'id' => 'Proof0000000000000000001',
             'action' => 'Change a setting.',
             'records' => [],
@@ -165,41 +165,41 @@ abstract class SystemScreenTestCase extends TestCase
             'elsewhere' => false,
             'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 300),
         ]);
-        $this->answer('POST', '/api/v1/frontendProofs/Proof0000000000000000001/answers', 204);
+        $this->answer('POST', '/api/v1/frontendReauthentications/Proof0000000000000000001/answers', 204);
     }
 
     /**
-     * Answer the dialog that was drawn last with a code, for a page that only reads: the proof is given
+     * Answer the dialog that was drawn last with a code, for a page that only reads: the reauthentication is given
      * at `/confirm`, and the answer is the way back to the page.
      *
      * @return TestResponse<Response> The answer to the dialog's answer.
      */
-    protected function comeBackFromTheProofPage(): TestResponse
+    protected function comeBackFromTheReauthenticationPage(): TestResponse
     {
-        $waiting = session(FreshProofs::SESSION_KEY);
+        $waiting = session(Reauthentications::SESSION_KEY);
         $this->assertIsArray($waiting, 'A page waits for its dialog.');
         $state = array_key_last($waiting);
         $this->assertIsString($state);
         $this->assertSame('GET', $waiting[$state]['method'] ?? null, 'What waits is a page, whose dialog answers at /confirm.');
 
-        return $this->post(FreshProofs::PAGE_ANSWER_PATH, [FreshProofs::STATE_FIELD => $state, FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456']);
+        return $this->post(Reauthentications::PAGE_ANSWER_PATH, [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456']);
     }
 
     /**
-     * Answer the dialog that was drawn last with a code, at the form's own address: the proof is given
+     * Answer the dialog that was drawn last with a code, at the form's own address: the reauthentication is given
      * and the form sent again in that one request.
      *
      * @param  string  $action  The form's address.
      * @param  string  $method  The form's method.
      * @return TestResponse<Response> The answer to the dialog's answer, which sent the form.
      */
-    protected function sendAgainAfterTheProof(string $action, string $method = 'POST'): TestResponse
+    protected function sendAgainAfterTheReauthentication(string $action, string $method = 'POST'): TestResponse
     {
-        $dialog = session(FreshProofs::DIALOG_KEY);
+        $dialog = session(Reauthentications::DIALOG_KEY);
         $this->assertIsArray($dialog, 'A dialog was drawn.');
         $this->assertSame($action, $dialog['sendTo'], 'The dialog\'s answer goes to the form\'s own address.');
 
-        return $this->call($method, $action, [FreshProofs::STATE_FIELD => $dialog['state'], FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456']);
+        return $this->call($method, $action, [Reauthentications::STATE_FIELD => $dialog['state'], Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456']);
     }
 
     /**

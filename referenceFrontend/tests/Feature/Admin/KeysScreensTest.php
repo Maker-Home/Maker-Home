@@ -199,14 +199,14 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page->assertSee('min="60" max="31536000"', false)->assertSee('maxlength="100"', false)->assertDontSee('min="1"', false);
     }
 
-    public function test_making_a_key_asks_for_a_proof_and_shows_its_value_once_and_keeps_it_nowhere(): void
+    public function test_making_a_key_asks_for_a_reauthentication_and_shows_its_value_once_and_keeps_it_nowhere(): void
     {
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
         $input = ['name' => 'Door reader', 'permissions' => ['system.role.view'], 'expiresAt' => '', 'heartbeatIntervalSeconds' => '300'];
 
-        $answer = $this->sendThroughFreshProof('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET], '/admin/keys/new', 'POST', '/admin/keys', $input, 'makeIntegrationKey', []);
+        $answer = $this->sendThroughReauthentication('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET], '/admin/keys/new', 'POST', '/admin/keys', $input, 'makeIntegrationKey', []);
 
         self::assertAdminPage($answer, 201);
         $answer->assertSee('value="'.self::SECRET.'"', false)->assertSee('shown this once');
@@ -324,12 +324,12 @@ final class KeysScreensTest extends AdminScreenTestCase
         $this->assertSame(['name' => 'Front door', 'heartbeatIntervalSeconds' => null], $this->api->callsTo('PATCH', '/api/v1/integrationKeys/'.$keyId)[0]['body']);
     }
 
-    public function test_revoking_a_key_asks_for_a_proof_when_the_api_wants_one(): void
+    public function test_revoking_a_key_asks_for_a_reauthentication_when_the_api_wants_one(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
         $keyId = A::id('door');
 
-        $answer = $this->sendThroughFreshProof('DELETE', '/api/v1/integrationKeys/'.$keyId, 204, null, '/admin/keys/'.$keyId, 'DELETE', '/admin/keys/'.$keyId, [], 'revokeIntegrationKey', ['integrationKeyId' => $keyId]);
+        $answer = $this->sendThroughReauthentication('DELETE', '/api/v1/integrationKeys/'.$keyId, 204, null, '/admin/keys/'.$keyId, 'DELETE', '/admin/keys/'.$keyId, [], 'revokeIntegrationKey', ['integrationKeyId' => $keyId]);
 
         $answer->assertRedirect('/admin/keys/'.$keyId)->assertSessionHas(AdminFeedback::DONE, 'The key was revoked. It no longer works.');
     }
@@ -339,7 +339,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
         $keyId = A::id('door');
 
-        $answer = $this->sendThroughFreshProof('POST', '/api/v1/integrationKeys/'.$keyId.'/replacements', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET], '/admin/keys/'.$keyId, 'POST', '/admin/keys/'.$keyId.'/replacements', [], 'replaceIntegrationKey', ['integrationKeyId' => $keyId]);
+        $answer = $this->sendThroughReauthentication('POST', '/api/v1/integrationKeys/'.$keyId.'/replacements', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET], '/admin/keys/'.$keyId, 'POST', '/admin/keys/'.$keyId.'/replacements', [], 'replaceIntegrationKey', ['integrationKeyId' => $keyId]);
 
         self::assertAdminPage($answer, 201);
         $answer->assertSee('The key was replaced')->assertSee('value="'.self::SECRET.'"', false);

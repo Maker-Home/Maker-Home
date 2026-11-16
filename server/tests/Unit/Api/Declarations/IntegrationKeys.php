@@ -15,12 +15,12 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class IntegrationKeys
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'changeIntegrationKey' => [
             'permission' => 'system.integrationKey.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -30,7 +30,7 @@ final class IntegrationKeys
         'listIntegrationKeys' => [
             'permission' => 'system.integrationKey.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -40,7 +40,7 @@ final class IntegrationKeys
         'makeIntegrationKey' => [
             'permission' => 'system.integrationKey.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -51,7 +51,7 @@ final class IntegrationKeys
         'readCurrentIntegrationKey' => [
             'permission' => 'public',
             'rateLimitClass' => 'integration',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => [],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -62,7 +62,7 @@ final class IntegrationKeys
         'readIntegrationKey' => [
             'permission' => 'system.integrationKey.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -72,7 +72,7 @@ final class IntegrationKeys
         'replaceIntegrationKey' => [
             'permission' => 'system.integrationKey.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -83,7 +83,7 @@ final class IntegrationKeys
         'revokeIntegrationKey' => [
             'permission' => 'system.integrationKey.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

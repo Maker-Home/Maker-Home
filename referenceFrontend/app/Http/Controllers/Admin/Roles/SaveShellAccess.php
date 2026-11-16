@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 /**
  * `PUT /admin/roles/shellAccess`: save who has a shell on the server, the ticks the report changed sent
  * as a patch of the setting `shellAccessPersonIds` (`changeSetting`, docs/design.md PRM-8, R244), which
- * asks for a fresh proof each time and is audited as every setting is. A person ticked is added, a person
+ * asks for a reauthentication each time and is audited as every setting is. A person ticked is added, a person
  * unticked is taken off, and a person whose tick did not change is not named.
  */
 final readonly class SaveShellAccess

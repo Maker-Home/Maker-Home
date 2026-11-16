@@ -1,11 +1,11 @@
 // The notifications screens, driven as an admin does (docs/design.md NTF-1, MSG-2, D201): the catalogue,
-// one notification's long version previewed without saving, its wording saved through the fresh proof and
+// one notification's long version previewed without saving, its wording saved through the reauthentication and
 // read back, and a test of a version asked for. Every page passes the shared
 // checks under the console watch.
 
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { giveFreshProof, signInAsAdmin } from '../adminSession.js';
+import { answerReauthentication, signInAsAdmin } from '../adminSession.js';
 
 /** The admin these screens are for: a system admin. */
 const AS_ADMIN = { fixture: 'integrationScreens', method: 'admin' };
@@ -28,7 +28,7 @@ test('the catalogue opens and a notification previews wording that is not saved'
     await expect(page.getByRole('textbox', { name: 'Message' }).first()).toHaveValue(saved);
 });
 
-test('wording saved through the fresh proof is read back, and put back as it was', async ({ page, request }) => {
+test('wording saved through the reauthentication is read back, and put back as it was', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, AS_ADMIN);
     await openPage(page, '/admin/notifications');
     await page.getByTestId('notification').first().getByRole('link').click();
@@ -39,7 +39,7 @@ test('wording saved through the fresh proof is read back, and put back as it was
 
     await body.fill(changed);
     await page.getByRole('button', { name: 'Save the text' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('notice')).toHaveText('The notification was saved.');
     await openPage(page, notificationPage);
@@ -49,7 +49,7 @@ test('wording saved through the fresh proof is read back, and put back as it was
     await page.getByRole('button', { name: 'Save the text' }).click();
     await expect(page.getByTestId('confirmDialog').or(page.getByTestId('notice'))).toBeVisible();
     if (await page.getByTestId('confirmDialog').isVisible()) {
-        await giveFreshProof(page, admin);
+        await answerReauthentication(page, admin);
     }
     await expect(page.getByTestId('notice')).toHaveText('The notification was saved.');
     await page.goto(notificationPage);

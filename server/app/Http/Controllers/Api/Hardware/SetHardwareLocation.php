@@ -16,7 +16,7 @@ use App\Support\Refusal;
 /**
  * Locate a piece of hardware at a tool or an area (docs/design.md HW-5, SEC-59), in place of where it
  * was: what its key reaches follows it, and the key itself is not touched. An admin presses Move on the
- * Hardware page. It asks a recent proof, and the permission both for the piece as it stands, which is the
+ * Hardware page. It asks a recent reauthentication, and the permission both for the piece as it stands, which is the
  * place it leaves, and for the place it goes to, so a shop steward moves hardware only within their own
  * shop. At most eight pieces are located at one place. A retired piece takes no move.
  */

@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Route as RouteFacade;
  * ({@see OperationDeclarations}). A file named `frontend*.php` is loaded under the first-party
  * declaration, as {@see OperationDeclarations::routeFileMiddleware()} says. Only a GET of one record takes
  * `include`, and a list include is continued by a list under its read's path with the include's own
- * permission, proof and scopes.
+ * permission, reauthentication and scopes.
  *
  * It also holds a census of the operations about a person (R129, SEC-10, R255): an operation whose
  * controller is given a person, or a record of one person, for a parameter of its path names that person,
@@ -121,7 +121,7 @@ final readonly class RouteWalk
     /**
      * What is wrong with the includes of the reads among some routes (R577, R578): only a GET of one
      * record takes `include`, and a list include is continued by a list under its read's path that asks
-     * the same permission, proof and scopes as the include.
+     * the same permission, reauthentication and scopes as the include.
      *
      * @param  OperationDeclarations  $operations  The reader of declarations.
      * @param  list<Route>  $routes  The routes.
@@ -164,8 +164,8 @@ final readonly class RouteWalk
                 $listScopes = array_map(static fn (TokenScope $scope): string => $scope->value, $list->scopes);
                 sort($scopes);
                 sort($listScopes);
-                if ($list->permission !== $include->permission() || $list->freshProof !== $include->proof() || $scopes !== $listScopes) {
-                    $findings[] = "{$id}: its include {$name} asks another permission, proof or scopes than {$continuedBy}, which continues it";
+                if ($list->permission !== $include->permission() || $list->reauthentication !== $include->reauthentication() || $scopes !== $listScopes) {
+                    $findings[] = "{$id}: its include {$name} asks another permission, reauthentication or scopes than {$continuedBy}, which continues it";
                 }
             }
         }

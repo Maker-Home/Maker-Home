@@ -15,12 +15,12 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class System
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'readBackupStatus' => [
             'permission' => 'system.backup.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -30,7 +30,7 @@ final class System
         'readHealth' => [
             'permission' => 'public',
             'rateLimitClass' => 'publicReading',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => [],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -40,7 +40,7 @@ final class System
         'readOrganization' => [
             'permission' => 'public',
             'rateLimitClass' => 'publicReading',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => [],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -50,7 +50,7 @@ final class System
         'readSpecification' => [
             'permission' => 'public',
             'rateLimitClass' => 'publicReading',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => [],
             'ownRecords' => false,
             'namesPerson' => false,

@@ -1,5 +1,5 @@
 // The Hardware page, driven as an admin does (docs/design.md D38, R586, R576): adding a reader in a modal
-// over the page, which closes for the fresh proof, with its set-up code shown once on a whole page, as text and as a QR picture; the
+// over the page, which closes for the reauthentication, with its set-up code shown once on a whole page, as text and as a QR picture; the
 // reader on the list, not set up, with Set up offered; a viewer offered nothing that changes a piece; the
 // page at 360 pixels with nothing scrolling sideways; and with script off, the form a page of its own.
 //
@@ -8,7 +8,7 @@
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { NARROWEST } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { giveFreshProof, openAdminPage, ownWord, signInAsAdmin } from '../adminSession.js';
+import { answerReauthentication, openAdminPage, ownWord, signInAsAdmin } from '../adminSession.js';
 
 /** The admin who keeps the hardware: a role at manage in access alone, as a shop steward's is. */
 const AS_KEEPER = { fixture: 'adminHardwareScreens', method: 'admin', path: '/admin/hardware' };
@@ -16,7 +16,7 @@ const AS_KEEPER = { fixture: 'adminHardwareScreens', method: 'admin', path: '/ad
 /** The admin who only reads the hardware: a role at view in access alone. */
 const AS_VIEWER = { fixture: 'adminHardwareScreens', method: 'viewer', path: '/admin/hardware' };
 
-test('a reader is added in a modal, which closes for the fresh proof, and its set-up code is shown once', async ({ page, request }) => {
+test('a reader is added in a modal, which closes for the reauthentication, and its set-up code is shown once', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, AS_KEEPER);
     const name = ownWord('Aa reader ');
     const modal = page.getByTestId('modalDialog');
@@ -31,7 +31,7 @@ test('a reader is added in a modal, which closes for the fresh proof, and its se
     await expect(modal.getByRole('radio', { name: 'Reader' })).toBeChecked();
     await modal.getByRole('button', { name: 'Add it' }).click();
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('shownOnce')).toBeVisible();
     const code = await page.getByTestId('setUpCode').inputValue();

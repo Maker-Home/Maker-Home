@@ -247,7 +247,7 @@ abstract class ReportsTestCase extends MembershipsTestCase
 
     /**
      * The headers of a person signed in again, who has just given a second factor: a session's powers
-     * lapse once the proof is old.
+     * lapse once the reauthentication is old.
      *
      * @param  Person  $person  The person.
      * @return array<string, string>

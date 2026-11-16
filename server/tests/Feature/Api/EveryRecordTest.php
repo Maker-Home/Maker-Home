@@ -7,15 +7,15 @@ namespace Tests\Feature\Api;
 use App\Contracts\ActorContext;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\PeopleSets\PeopleSetKey;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
 use App\Models\Pages\Page;
@@ -161,7 +161,7 @@ final class EveryRecordTest extends ApiTestCase
             $routes[] = Routes::get('/samplePages', ReadSampleStatus::class)->middleware([
                 CheckPermission::ownRecords(Permission::MessagesPageRead),
                 RateLimit::using(RateLimitClass::SignedInMember),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),
             ]);
         });

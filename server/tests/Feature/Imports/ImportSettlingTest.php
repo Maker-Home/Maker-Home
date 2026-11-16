@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\PersonRecords;
+use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
@@ -21,12 +21,12 @@ use App\Support\Imports\UnplacedEntry;
 use App\Support\People\NewPerson;
 use App\Support\Refusal;
 use App\Support\Settings\SettingChecks;
-use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\Api\ScriptedReauthentications;
 
 /**
  * Settling what a run could not place (docs/design.md MIG-3, MEM-14, R90, W-71, rulings 8 of the gap
  * rulings): a record of a person not placed is linked to a person by hand, through the whole API layer,
- * with a fresh proof each time, and the run's answer then says it is settled; a person made who looks
+ * with a reauthentication each time, and the run's answer then says it is settled; a person made who looks
  * like someone on record, a membership whose standing differs, and a record the source no longer gives
  * are each listed by the person here they are about, and the last ends nothing; and the source's plan id
  * is named for a plan no plan here is mapped to, whose entry the setting refuses.
@@ -101,10 +101,10 @@ final class ImportSettlingTest extends ImportsTestCase
         $this->assertSame($missing->getContent(), $notTheirs->getContent(), 'Another person\'s id is answered as one that names nothing.');
         $this->assertSame($links + 1, $this->rows('import_links'), 'Only the one link was made.');
 
-        $proofs = new ScriptedFreshProofs;
-        $this->app->instance(FreshProofVerifier::class, $proofs);
+        $reauthentications = new ScriptedReauthentications;
+        $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
         $this->callOperation('POST', '/api/v1/people/'.$second->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'k3'], $as)
-            ->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+            ->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         [, $without] = $this->signedIn();
         [$memberId, $personal] = $this->signedIn([Permission::SystemImportRun], TokenScope::PersonalToken);
         $this->permissions->reach($memberId, $second->public_id);

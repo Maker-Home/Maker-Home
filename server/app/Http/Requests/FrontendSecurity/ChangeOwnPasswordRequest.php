@@ -13,8 +13,8 @@ use Illuminate\Contracts\Validation\Validator;
 
 /**
  * The input of changing one's own password (docs/design.md SEC-20, R99): the new password, a secret. It is
- * judged here, before the fresh proof is looked at, by the one judge of a password chosen, so a password
- * refused uses up no proof.
+ * judged here, before the reauthentication is looked at, by the one judge of a password chosen, so a password
+ * refused uses up no reauthentication.
  */
 #[SecretInput('password')]
 #[Describes('The new password. It has at least the least length the person\'s sign-in security answers and is not one that has been made public; any characters will do.', field: 'password', checkedBeyondRules: true)]

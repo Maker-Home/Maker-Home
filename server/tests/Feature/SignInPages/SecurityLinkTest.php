@@ -83,7 +83,7 @@ final class SecurityLinkTest extends SignInPagesTestCase
     {
         $person = $this->signedInByLink();
         $this->browse('POST', '/signIn/security/link', ['change' => 'password']);
-        $link = $this->linkSentTo(SignInPagesNotices::SECURITY_PROOF_LINK, $this->addressOf($person));
+        $link = $this->linkSentTo(SignInPagesNotices::SECURITY_REAUTHENTICATION_LINK, $this->addressOf($person));
         [$own, $ownAddress] = [$this->cookie, $this->browserAddress];
 
         $this->cookie = null;
@@ -124,7 +124,7 @@ final class SecurityLinkTest extends SignInPagesTestCase
         $this->assertSame('/signIn/security/secondFactor', $this->pathOf($this->browse('POST', '/signIn/security/secondFactor/authenticator')), 'With no password and no link, nothing begins.');
 
         $this->browse('POST', '/signIn/security/link', ['change' => 'secondFactor']);
-        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::SECURITY_PROOF_LINK, $this->addressOf($person)));
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::SECURITY_REAUTHENTICATION_LINK, $this->addressOf($person)));
         $this->browse('GET', '/signIn/securityLink')->assertSee('change your second factor');
         $this->assertSame('/signIn/security/secondFactor', $this->pathOf($this->browse('POST', '/signIn/securityLink')));
         $this->browse('GET', '/signIn/security/secondFactor')->assertSee('The link you opened confirms it is you');
@@ -132,7 +132,7 @@ final class SecurityLinkTest extends SignInPagesTestCase
         $this->assertSame('/signIn/security/secondFactor/authenticator', $this->pathOf($this->browse('POST', '/signIn/security/secondFactor/authenticator')));
     }
 
-    public function test_the_mark_lasts_only_the_time_of_a_fresh_proof(): void
+    public function test_the_mark_lasts_only_the_time_of_a_reauthentication(): void
     {
         $person = $this->signedInByLink();
         $this->pressSecurityLink($person, 'password');
@@ -189,10 +189,10 @@ final class SecurityLinkTest extends SignInPagesTestCase
     private function pressSecurityLink(Person $person, string $change): void
     {
         $this->browse('POST', '/signIn/security/link', ['change' => $change]);
-        $link = $this->linkSentTo(SignInPagesNotices::SECURITY_PROOF_LINK, $this->addressOf($person));
+        $link = $this->linkSentTo(SignInPagesNotices::SECURITY_REAUTHENTICATION_LINK, $this->addressOf($person));
         $this->assertSame('/signIn/securityLink', $this->pathOf($this->browse('GET', $link)));
         $this->browse('GET', '/signIn/securityLink')->assertStatus(200)->assertSee($change === 'password' ? 'change your password' : 'change your sign-in address');
         $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/securityLink')));
-        $this->assertNotNull((new SignInLink)->newQuery()->where('person_id', $person->id)->where('type', 'securityProof')->orderByDesc('id')->firstOrFail()->used_at);
+        $this->assertNotNull((new SignInLink)->newQuery()->where('person_id', $person->id)->where('type', 'securityReauthentication')->orderByDesc('id')->firstOrFail()->used_at);
     }
 }

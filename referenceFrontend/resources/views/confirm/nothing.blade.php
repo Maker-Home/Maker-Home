@@ -1,5 +1,5 @@
 {{--
-    An answer of the dialog that nothing waits for (App\Services\Admin\FreshProofs::answer()): what it
+    An answer of the dialog that nothing waits for (App\Services\Admin\Reauthentications::answer()): what it
     confirmed was cancelled, has run out, was asked in another browser, or belongs to someone else. It is
     drawn in the face of the address it was sent to, with that face's way home.
 --}}

@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/settings/{settingKey}/patch`: change the named parts of a structured setting in place and
- * leave the rest as it is (changeSetting, docs/design.md OPS-16), which asks for a fresh proof each time
+ * leave the rest as it is (changeSetting, docs/design.md OPS-16), which asks for a reauthentication each time
  * (SEC-59). The parts are typed as a JSON object, a part set to null removing it; the server checks the
  * result against the setting's own definition. The object is sent as typed, objects kept apart from lists,
  * so a part set to `{}` stays an object and an object keyed by numbers is not made a list. What is not a
@@ -28,7 +28,7 @@ final readonly class ChangeSetting implements ProvenAction
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  SystemScreenAnswers  $answers  Sends the browser on, through a fresh proof when one is needed.
+     * @param  SystemScreenAnswers  $answers  Sends the browser on, through a reauthentication when one is needed.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  UrlGenerator  $urls  The setting's page.
      */

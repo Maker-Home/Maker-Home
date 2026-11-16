@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\System;
 
 use App\Contracts\CallerIdentifier;
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
@@ -25,11 +25,11 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\ScriptedCallerIdentifier;
-use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\Api\ScriptedReauthentications;
 
 /**
  * The base of the settings, system and audit operations' tests: callers named by bearer token, the
- * parts' own permission fake, fresh proofs the test gives, and settings declared under names of each
+ * parts' own permission fake, reauthentications the test gives, and settings declared under names of each
  * test's own, since the run's settings table keeps what every earlier test stored.
  */
 abstract class SystemTestCase extends ApiTestCase
@@ -38,7 +38,7 @@ abstract class SystemTestCase extends ApiTestCase
 
     protected SystemPermissions $permissions;
 
-    protected ScriptedFreshProofs $proofs;
+    protected ScriptedReauthentications $reauthentications;
 
     protected PublicIdGenerator $ids;
 
@@ -48,11 +48,11 @@ abstract class SystemTestCase extends ApiTestCase
         parent::setUp();
         $this->callers = new ScriptedCallerIdentifier;
         $this->permissions = new SystemPermissions;
-        $this->proofs = new ScriptedFreshProofs;
-        $this->proofs->given = true;
+        $this->reauthentications = new ScriptedReauthentications;
+        $this->reauthentications->given = true;
         $this->app->instance(CallerIdentifier::class, $this->callers);
         $this->app->instance(PermissionAnswer::class, $this->permissions);
-        $this->app->instance(FreshProofVerifier::class, $this->proofs);
+        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
         $this->ids = $this->app->make(PublicIdGenerator::class);
     }
 

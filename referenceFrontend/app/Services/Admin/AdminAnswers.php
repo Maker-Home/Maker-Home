@@ -20,8 +20,8 @@ use Illuminate\Routing\Redirector;
  * A page whose operation was refused shows the refusal in the API's own words, in the admin layout,
  * under a status that fits it. An action that was refused goes back to its form with the refusal and
  * the fields as they were typed, so each field at fault is marked on its field; an action that needs a
- * fresh proof or the second factor again goes back to its page with the dialog that confirms it is you
- * ({@see FreshProofs::roundTrip()}). An action that was done goes on to the page it names, with a
+ * reauthentication or the second factor again goes back to its page with the dialog that confirms it is you
+ * ({@see Reauthentications::roundTrip()}). An action that was done goes on to the page it names, with a
  * sentence that says so. What is shown once, a secret the API made, is never handed through here: a
  * screen draws it in the answer to the action itself.
  */
@@ -30,14 +30,14 @@ final readonly class AdminAnswers
     /**
      * @param  Factory  $views  Blade.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what a person sees.
-     * @param  FreshProofs  $proofs  The dialog that confirms it is you.
+     * @param  Reauthentications  $reauthentications  The dialog that confirms it is you.
      * @param  Redirector  $redirect  Sends the browser on.
      * @param  AdminFeedback  $feedback  Where the sentence or the refusal is kept for the next page.
      */
     public function __construct(
         private Factory $views,
         private RefusalsForPeople $refusals,
-        private FreshProofs $proofs,
+        private Reauthentications $reauthentications,
         private Redirector $redirect,
         private AdminFeedback $feedback,
     ) {}
@@ -66,17 +66,17 @@ final readonly class AdminAnswers
     }
 
     /**
-     * An action that was refused: back to its page with the dialog when the API asks for a fresh proof
+     * An action that was refused: back to its page with the dialog when the API asks for a reauthentication
      * or the second factor again, and otherwise back to the form with the refusal.
      *
      * @param  Refusal  $refusal  The API's refusal.
      * @param  string  $operationId  The operation that refused.
-     * @param  array<string, string>  $pathParameters  Its path parameters, by name, which a proof names.
+     * @param  array<string, string>  $pathParameters  Its path parameters, by name, which a reauthentication names.
      * @param  Request  $request  The form the person sent.
      */
     public function actionRefused(Refusal $refusal, string $operationId, array $pathParameters, Request $request): RedirectResponse
     {
-        $next = $this->proofs->roundTrip($this->refusals->forPerson($refusal, $operationId), $operationId, $pathParameters, $request);
+        $next = $this->reauthentications->roundTrip($this->refusals->forPerson($refusal, $operationId), $operationId, $pathParameters, $request);
 
         return $next instanceof RedirectResponse ? $next : $this->back($next, $request);
     }
@@ -92,7 +92,7 @@ final readonly class AdminAnswers
     {
         $input = $request->request->all();
         unset($input['_token'], $input['_method']);
-        $from = FreshProofs::resumedFrom($request);
+        $from = Reauthentications::resumedFrom($request);
 
         $this->feedback->refused($refusal);
 
@@ -124,7 +124,7 @@ final readonly class AdminAnswers
         return match ($refusal->knownCode()) {
             RefusalCode::Malformed => 400,
             RefusalCode::NoCredential => 401,
-            RefusalCode::PermissionMissing, RefusalCode::ScopeExcludes, RefusalCode::SecondFactorNeeded, RefusalCode::FreshProofNeeded, RefusalCode::AddressBlocked => 403,
+            RefusalCode::PermissionMissing, RefusalCode::ScopeExcludes, RefusalCode::SecondFactorNeeded, RefusalCode::ReauthenticationNeeded, RefusalCode::AddressBlocked => 403,
             RefusalCode::NotFound => 404,
             RefusalCode::OverLimit => 429,
             RefusalCode::Unavailable => 503,

@@ -50,7 +50,7 @@ use Illuminate\Support\Facades\DB;
  * from past its life is dropped unsent; a method the checkout saves becomes the saved one; each outcome
  * is noted to the checkout guard and a paid one tells its purpose; a checkout begun whose transaction
  * rolls back leaves no row; and a pay link's token pays its own case's invoice and no other of the payer's,
- * the method entered replacing the saved one with no proof and another open case of the payer retried on
+ * the method entered replacing the saved one with no reauthentication and another open case of the payer retried on
  * it, while the guard's pause holds it back and never the signed-in payer.
  */
 final class CheckoutFlowsTest extends CheckoutsTestCase

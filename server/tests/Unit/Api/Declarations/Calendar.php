@@ -15,12 +15,12 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class Calendar
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'listEvents' => [
             'permission' => 'public',
             'rateLimitClass' => 'publicReading',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => [],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -30,7 +30,7 @@ final class Calendar
         'readEvent' => [
             'permission' => 'public',
             'rateLimitClass' => 'publicReading',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => [],
             'ownRecords' => false,
             'namesPerson' => false,

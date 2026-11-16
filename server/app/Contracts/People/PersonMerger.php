@@ -16,7 +16,7 @@ use App\Support\Refusal;
  * found by no lookup again. Both histories stay. Exactly one sign-in survives: where either has one the
  * caller names whose is kept, and the other stops being a sign-in address. `person.merged` is
  * announced. The record kept takes from the merged one a date of birth, a postal address and an
- * emergency contact it lacks itself (R74). Which operation may merge, and the fresh proof a merge with
+ * emergency contact it lacks itself (R74). Which operation may merge, and the reauthentication a merge with
  * a sign-in asks, are the operation's; that nobody merges their own record, and that a merge moving a
  * role belongs to a holder of the global admin permission (PRM-7), are answered here, for the caller
  * handed in.

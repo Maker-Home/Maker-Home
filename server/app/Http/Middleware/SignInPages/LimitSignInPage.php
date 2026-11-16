@@ -35,8 +35,8 @@ use Symfony\Component\HttpFoundation\Response;
  * A counted page that takes a password is held too, by {@see WrongPasswords}, for a short wait after
  * too many wrong ones, and never longer.
  *
- * A signed-in page that emails a link to the person's own sign-in address (a fresh proof's link, a
- * security proof's link) is counted by the browser's sign-in session, which only that person's
+ * A signed-in page that emails a link to the person's own sign-in address (a reauthentication's link, a
+ * security reauthentication's link) is counted by the browser's sign-in session, which only that person's
  * signed-in browser can spend, and held to a day's number kept under the browser's mark and that address
  * ({@see LinkAddressLimits::overOwn()}): never by the address alone, which anyone who knows it could
  * spend from outside and so keep the owner from proving anything (SEC-63).

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Api;
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Middleware\AnswerOrigins;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
 use App\Support\Api\OperationDeclarations;
@@ -29,7 +29,7 @@ final class AnswerOriginsTest extends TestCase
 {
     public function test_a_public_operation_is_readable_by_any_origin_and_a_first_party_one_by_none(): void
     {
-        $public = [CheckPermission::public(), RateLimit::using(RateLimitClass::SignIn), CheckFreshProof::using(FreshProof::None), CheckScope::none()];
+        $public = [CheckPermission::public(), RateLimit::using(RateLimitClass::SignIn), CheckReauthentication::using(Reauthentication::None), CheckScope::none()];
 
         $this->assertSame('*', $this->answer($public)->headers->get(AnswerOrigins::HEADER));
         $this->assertNull($this->answer([...$public, OperationDeclarations::FIRST_PARTY_ONLY])->headers->get(AnswerOrigins::HEADER));
@@ -38,7 +38,7 @@ final class AnswerOriginsTest extends TestCase
 
     public function test_a_first_party_operation_beside_the_persons_token_is_readable_by_no_origin(): void
     {
-        $signedIn = [CheckPermission::using(Permission::MembersSignInOwn), RateLimit::using(RateLimitClass::SignIn), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything), OperationDeclarations::FIRST_PARTY_ONLY];
+        $signedIn = [CheckPermission::using(Permission::MembersSignInOwn), RateLimit::using(RateLimitClass::SignIn), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything), OperationDeclarations::FIRST_PARTY_ONLY];
 
         $this->assertNull($this->answer($signedIn, alreadySaid: '*')->headers->get(AnswerOrigins::HEADER));
     }

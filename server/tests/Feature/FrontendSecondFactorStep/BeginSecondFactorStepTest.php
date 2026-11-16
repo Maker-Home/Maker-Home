@@ -144,7 +144,7 @@ final class BeginSecondFactorStepTest extends FrontendSecondFactorStepTestCase
         $handle = $this->passwordGiven($made['person']);
 
         $extra = $this->callOperation('POST', self::BEGIN, ['step' => 'signIn', 'person' => 'someone'], $this->frontend->headers($handle));
-        $unknown = $this->callOperation('POST', self::BEGIN, ['step' => 'proof'], $this->frontend->headers($handle));
+        $unknown = $this->callOperation('POST', self::BEGIN, ['step' => 'reauthentication'], $this->frontend->headers($handle));
 
         $extra->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->assertArrayHasKey('person', (array) $extra->json('error.fields'));

@@ -41,8 +41,8 @@ final class SignInSettingsTest extends TestCase
         $this->assertSame(12 * 3600, $defaults[SignInSettings::ROLE_POWERS_SECONDS], 'About twelve hours after the second factor (R27).');
         $this->assertSame(3600, $defaults[SignInSettings::ROLE_POWERS_IDLE_SECONDS], 'An hour idle (D247).');
         $this->assertSame(30 * 86_400, $defaults[SignInSettings::IDLE_SECONDS], 'A sign-in session in use lasts for weeks, and a website is not cut shorter than a week (SEC-21).');
-        $this->assertSame(3600, $defaults[SignInSettings::FRESH_PROOF_SECONDS], 'A proof stands for an hour (R423).');
-        $this->assertSame(300, $defaults[SignInSettings::ONE_CALL_PROOF_SECONDS], 'A proof for one call is used within minutes and never stands (R424).');
+        $this->assertSame(3600, $defaults[SignInSettings::REAUTHENTICATION_SECONDS], 'A reauthentication stands for an hour (R423).');
+        $this->assertSame(300, $defaults[SignInSettings::ONE_CALL_REAUTHENTICATION_SECONDS], 'A reauthentication for one call is used within minutes and never stands (R424).');
         $this->assertGreaterThan($defaults[SignInSettings::TOKEN_SECONDS], $defaults[SignInSettings::IDLE_SECONDS], 'A renewal value outlives the token it renews.');
         $this->assertGreaterThanOrEqual($defaults[SignInSettings::IDLE_SECONDS], $defaults[SignInSettings::GREATEST_AGE_SECONDS]);
     }
@@ -52,7 +52,7 @@ final class SignInSettingsTest extends TestCase
         $checks = SignInSettings::checks();
 
         $this->assertIsString($checks[SignInSettings::TOKEN_SECONDS](0));
-        $this->assertIsString($checks[SignInSettings::FRESH_PROOF_SECONDS]('300'));
-        $this->assertNull($checks[SignInSettings::FRESH_PROOF_SECONDS](300));
+        $this->assertIsString($checks[SignInSettings::REAUTHENTICATION_SECONDS]('300'));
+        $this->assertNull($checks[SignInSettings::REAUTHENTICATION_SECONDS](300));
     }
 }

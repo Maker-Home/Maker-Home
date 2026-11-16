@@ -74,7 +74,7 @@ test('a new person pressed twice is sent once and made once', async ({ page, req
     await expect(page.getByTestId('people').getByRole('link', { name })).toHaveCount(1);
 });
 
-test('an assignment pressed twice, and its proof confirmed twice, assigns one membership', async ({ page, request }) => {
+test('an assignment pressed twice, and its reauthentication confirmed twice, assigns one membership', async ({ page, request }) => {
     const person = await runFixture(request, 'adminScreens', 'personNamed', { name: ownWord('Assigned') });
     const plan = await runFixture(request, 'adminScreens', 'plan');
     const admin = await signInAsAdmin(page, request, AS_ADMIN);

@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * endMembership (docs/design.md MEM-11, MEM-6, section 6.3): whoever may assign a membership ends an
- * assigned one early, at once or from a later day, with the fresh proof an assignment asks for and a
+ * assigned one early, at once or from a later day, with the reauthentication an assignment asks for and a
  * reason only admins read; the end is announced as `membership.ended` once, by the operation when it
  * comes true at once and by the daily job when its day comes. Standing follows from the end day and is
  * never stored.
@@ -47,7 +47,7 @@ final class EndMembershipTest extends MembershipsTestCase
         $response->assertJsonPath('id', $membership->public_id)->assertJsonPath('standing', 'ended')
             ->assertJsonPath('endsOn', $this->fixture->day(-1))->assertJsonPath('paidThrough', $this->fixture->day(-1))->assertJsonPath('assignment.endReason', 'Assigned to the wrong person.')
             ->assertJsonPath('assignment.reason', 'Sample assignment.');
-        $this->assertSame([['fresh' => 'recent', 'operation' => 'endMembership']], array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->proofs->asked));
+        $this->assertSame([['fresh' => 'recent', 'operation' => 'endMembership']], array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->reauthentications->asked));
         $entry = DB::table('audit_entries')->where('record_type', 'membership')->where('record_public_id', $membership->public_id)->where('action', 'updated')->sole();
         $this->assertSame([$admin->public_id, 'endMembership'], [$entry->actor_person_id, $entry->operation_id]);
         $ended = $this->announced(HookName::MembershipEnded, $membership->public_id);
@@ -133,7 +133,7 @@ final class EndMembershipTest extends MembershipsTestCase
         $this->assertNull($this->endsOn($imported));
     }
 
-    public function test_ending_needs_the_permission_a_fresh_proof_a_reason_and_no_undeclared_field_and_another_person_s_is_not_found(): void
+    public function test_ending_needs_the_permission_a_reauthentication_a_reason_and_no_undeclared_field_and_another_person_s_is_not_found(): void
     {
         [$admin, $as] = $this->signedIn(self::ADMIN);
         $membership = $this->assigned($admin, null);
@@ -149,8 +149,8 @@ final class EndMembershipTest extends MembershipsTestCase
         $this->callOperation('PUT', $path, ['reason' => 'Personal.'], $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('PUT', $path, [], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         $this->callOperation('PUT', $path, ['reason' => 'Extra.', 'refund' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['refund']]]);
-        $this->proofs->given = false;
-        $this->callOperation('PUT', $path, ['reason' => 'No proof.'], $as)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->reauthentications->given = false;
+        $this->callOperation('PUT', $path, ['reason' => 'No reauthentication.'], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertNull($this->endsOn($membership));
         $this->assertSame([], $this->announced(HookName::MembershipEnded, $membership->public_id));

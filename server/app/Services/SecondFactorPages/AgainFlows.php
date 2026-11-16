@@ -10,7 +10,7 @@ use App\Contracts\SecondFactor\SecondFactorChecks;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\FrontendSignIn\ProofWay;
+use App\Enums\FrontendSignIn\AuthenticationWay;
 use App\Enums\SecondFactor\SecondFactorType;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignInPages\PasswordCheck;
@@ -18,8 +18,8 @@ use App\Models\SignIn\SignInSession;
 use App\Services\SecondFactor\WrongAnswers;
 use App\Services\SignIn\ClientService;
 use App\Services\SignInPages\DevelopmentSignIns;
-use App\Services\SignInPages\PasswordProofs;
-use App\Services\SignInPages\ProofGiving;
+use App\Services\SignInPages\PasswordChecks;
+use App\Services\SignInPages\Reauthenticating;
 use App\Services\SignInPages\SignIns;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -44,7 +44,7 @@ use Psr\Clock\ClockInterface;
  * state, kept in the browser's session ({@see AgainReturn}), and that way back is the page's gate: with
  * none waiting nothing is asked or proven, and once given the browser goes back by it. A call through a
  * first-party frontend (the request carries the frontend's address under
- * {@see ProofGiving::FIRST_PARTY_ORIGIN}) has no way back, and nothing gates it but the sign-in.
+ * {@see Reauthenticating::FIRST_PARTY_ORIGIN}) has no way back, and nothing gates it but the sign-in.
  *
  * A right answer is recorded on the browser's sign-in session by the check, as on every step, and a
  * wrong one counted on that session's count (R98); a right one pressed twice within seconds is one answer
@@ -69,7 +69,7 @@ final readonly class AgainFlows
      * @param  SignIns  $signIns  The session the browser is signed in to.
      * @param  ClientService  $clients  The registered clients.
      * @param  DevelopmentSignIns  $development  Whether the person is the sample admin, here.
-     * @param  PasswordProofs  $passwords  Checks the sample admin's password, counting guesses.
+     * @param  PasswordChecks  $passwords  Checks the sample admin's password, counting guesses.
      * @param  SignInAddresses  $signInAddresses  What a wrong password counts against.
      * @param  SignInSessions  $sessions  Records the development sign-in again.
      * @param  ClockInterface  $clock  The time now.
@@ -83,7 +83,7 @@ final readonly class AgainFlows
         private SignIns $signIns,
         private ClientService $clients,
         private DevelopmentSignIns $development,
-        private PasswordProofs $passwords,
+        private PasswordChecks $passwords,
         private SignInAddresses $signInAddresses,
         private SignInSessions $sessions,
         private ClockInterface $clock,
@@ -133,7 +133,7 @@ final readonly class AgainFlows
         }
         $person = $gate[0]->signedInPerson();
         if ($this->development->isSampleAdminHere($person)) {
-            return AgainOutcome::ask([ProofWay::Password]);
+            return AgainOutcome::ask([AuthenticationWay::Password]);
         }
         if (! $this->factors->isSetUp($person)) {
             $setUp = $this->setUp->forSetUp($person);
@@ -145,7 +145,7 @@ final readonly class AgainFlows
             return AgainOutcome::nothingAsked($this->takeWayBack($request, $gate[0]));
         }
 
-        return AgainOutcome::ask(array_map(static fn (SecondFactorType $way): ProofWay => ProofWay::from($way->value), $this->checks->waysFor($person)));
+        return AgainOutcome::ask(array_map(static fn (SecondFactorType $way): AuthenticationWay => AuthenticationWay::from($way->value), $this->checks->waysFor($person)));
     }
 
     /**
@@ -266,7 +266,7 @@ final readonly class AgainFlows
      */
     private function isFirstParty(Request $request): bool
     {
-        return $request->attributes->has(ProofGiving::FIRST_PARTY_ORIGIN);
+        return $request->attributes->has(Reauthenticating::FIRST_PARTY_ORIGIN);
     }
 
     /**

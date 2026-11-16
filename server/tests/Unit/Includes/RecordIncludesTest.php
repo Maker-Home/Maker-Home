@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit\Includes;
 
 use App\Contracts\Includes\RecordInclude;
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Reauthentication;
 use App\Services\Includes\RecordIncludes;
 use Tests\Support\Includes\SampleInclude;
 use Tests\Support\Includes\SampleIncludedObject;
@@ -62,7 +62,7 @@ final class RecordIncludesTest extends TestCase
         $give = static fn (): object => new \stdClass;
         $mistakes = [
             'made under another name' => [new SampleRecordInclude(SampleInclude::Second, Permission::MembersPersonList, $give), 'The include added as first of listPeople gives second.'],
-            'a proof for each call' => [new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonList, $give, proof: FreshProof::Each), 'asks a proof for each call'],
+            'a reauthentication for each call' => [new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonList, $give, reauthentication: Reauthentication::Each), 'asks a reauthentication for each call'],
             'both a list and an object' => [new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonList, $give, resource: SampleIncludedObject::class), 'and not both or neither'],
             'neither a list nor an object' => [new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonList, $give, continuedBy: null, size: null), 'and not both or neither'],
             'a list with no size' => [new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonList, $give, size: null), 'declares a size from 1 to 200'],

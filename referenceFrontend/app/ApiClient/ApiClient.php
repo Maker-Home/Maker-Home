@@ -124,25 +124,6 @@ final readonly class ApiClient
     }
 
     /**
-     * Ask for a fresh proof for one operation.
-     *
-     * `POST /api/v1/freshProofRequests`, permission members.signIn.own.
-     *
-     * @param  RequestFreshProofRequest  $body  What the operation takes.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function requestFreshProof(RequestFreshProofRequest $body): FreshProofRequest|Refusal
-    {
-        $response = $this->transport->send('POST', '/api/v1/freshProofRequests', [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return FreshProofRequest::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Ask again for the link that confirms the address a person's messages go to.
      *
      * `POST /api/v1/people/{personId}/emailConfirmationLinks`, permission members.person.update.
@@ -343,6 +324,25 @@ final readonly class ApiClient
         }
 
         return true;
+    }
+
+    /**
+     * Ask for a reauthentication for one operation.
+     *
+     * `POST /api/v1/reauthenticationRequests`, permission members.signIn.own.
+     *
+     * @param  RequestReauthenticationRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function requestReauthentication(RequestReauthenticationRequest $body): ReauthenticationRequest|Refusal
+    {
+        $response = $this->transport->send('POST', '/api/v1/reauthenticationRequests', [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ReauthenticationRequest::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -576,81 +576,81 @@ final readonly class ApiClient
     }
 
     /**
-     * Begin a fresh proof in a first-party frontend's dialog.
+     * Begin a reauthentication in a first-party frontend's dialog.
      *
-     * `POST /api/v1/frontendProofs`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `POST /api/v1/frontendReauthentications`, first-party only, with the frontend's marked key, permission members.signIn.own.
      *
-     * @param  BeginFreshProofRequest  $body  What the operation takes.
+     * @param  BeginReauthenticationRequest  $body  What the operation takes.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function beginFreshProof(BeginFreshProofRequest $body): BegunFreshProof|Refusal
+    public function beginReauthentication(BeginReauthenticationRequest $body): BegunReauthentication|Refusal
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $response = $this->transport->send('POST', '/api/v1/frontendProofs', [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', '/api/v1/frontendReauthentications', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return BegunFreshProof::fromArray(Decode::asObject($response->object()));
+        return BegunReauthentication::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Give a fresh proof by pressing the emailed link this browser opened.
+     * Give a reauthentication by pressing the emailed link this browser opened.
      *
-     * `POST /api/v1/frontendProofs/linkPresses`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `POST /api/v1/frontendReauthentications/linkPresses`, first-party only, with the frontend's marked key, permission members.signIn.own.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function giveFreshProofByLink(): GivenFreshProof|Refusal
+    public function answerReauthenticationByLink(): AnsweredReauthentication|Refusal
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $response = $this->transport->send('POST', '/api/v1/frontendProofs/linkPresses', [], null, $headers);
+        $response = $this->transport->send('POST', '/api/v1/frontendReauthentications/linkPresses', [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return GivenFreshProof::fromArray(Decode::asObject($response->object()));
+        return AnsweredReauthentication::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Open a fresh proof's emailed link, as the frontend's landing page passes its secret on.
+     * Open a reauthentication's emailed link, as the frontend's landing page passes its secret on.
      *
-     * `POST /api/v1/frontendProofs/openedLinks`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `POST /api/v1/frontendReauthentications/openedLinks`, first-party only, with the frontend's marked key, permission members.signIn.own.
      *
-     * @param  OpenFreshProofLinkRequest  $body  What the operation takes.
+     * @param  OpenReauthenticationLinkRequest  $body  What the operation takes.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function openFreshProofLink(#[\SensitiveParameter] OpenFreshProofLinkRequest $body): OpenedFreshProofLink|Refusal
+    public function openReauthenticationLink(#[\SensitiveParameter] OpenReauthenticationLinkRequest $body): OpenedReauthenticationLink|Refusal
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $response = $this->transport->send('POST', '/api/v1/frontendProofs/openedLinks', [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', '/api/v1/frontendReauthentications/openedLinks', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return OpenedFreshProofLink::fromArray(Decode::asObject($response->object()));
+        return OpenedReauthenticationLink::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Give a fresh proof in a first-party frontend's dialog.
+     * Give a reauthentication in a first-party frontend's dialog.
      *
-     * `POST /api/v1/frontendProofs/{freshProofId}/answers`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `POST /api/v1/frontendReauthentications/{reauthenticationId}/answers`, first-party only, with the frontend's marked key, permission members.signIn.own.
      *
-     * @param  string  $freshProofId  The fresh proof's id.
-     * @param  GiveFreshProofRequest  $body  What the operation takes.
+     * @param  string  $reauthenticationId  The reauthentication's id.
+     * @param  AnswerReauthenticationRequest  $body  What the operation takes.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function giveFreshProof(string $freshProofId, #[\SensitiveParameter] GiveFreshProofRequest $body): true|Refusal
+    public function answerReauthentication(string $reauthenticationId, #[\SensitiveParameter] AnswerReauthenticationRequest $body): true|Refusal
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $response = $this->transport->send('POST', strtr('/api/v1/frontendProofs/{freshProofId}/answers', ['{freshProofId}' => rawurlencode((string) $freshProofId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/frontendReauthentications/{reauthenticationId}/answers', ['{reauthenticationId}' => rawurlencode((string) $reauthenticationId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -659,19 +659,19 @@ final readonly class ApiClient
     }
 
     /**
-     * Send a new emailed link that gives a fresh proof, for a person who has no second factor.
+     * Send a new emailed link that gives a reauthentication, for a person who has no second factor.
      *
-     * `POST /api/v1/frontendProofs/{freshProofId}/links`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `POST /api/v1/frontendReauthentications/{reauthenticationId}/links`, first-party only, with the frontend's marked key, permission members.signIn.own.
      *
-     * @param  string  $freshProofId  The fresh proof's id.
+     * @param  string  $reauthenticationId  The reauthentication's id.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function sendFreshProofLink(string $freshProofId): true|Refusal
+    public function sendReauthenticationLink(string $reauthenticationId): true|Refusal
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $response = $this->transport->send('POST', strtr('/api/v1/frontendProofs/{freshProofId}/links', ['{freshProofId}' => rawurlencode((string) $freshProofId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/frontendReauthentications/{reauthenticationId}/links', ['{reauthenticationId}' => rawurlencode((string) $reauthenticationId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -682,7 +682,7 @@ final readonly class ApiClient
     /**
      * Give the second factor again on a first-party frontend.
      *
-     * `POST /api/v1/frontendProofs/secondFactorAgainAnswers`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `POST /api/v1/frontendReauthentications/secondFactorAgainAnswers`, first-party only, with the frontend's marked key, permission members.signIn.own.
      *
      * @param  GiveSecondFactorAgainRequest  $body  What the operation takes.
      *
@@ -692,7 +692,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $response = $this->transport->send('POST', '/api/v1/frontendProofs/secondFactorAgainAnswers', [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', '/api/v1/frontendReauthentications/secondFactorAgainAnswers', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -703,7 +703,7 @@ final readonly class ApiClient
     /**
      * Begin giving the second factor again on a first-party frontend.
      *
-     * `POST /api/v1/frontendProofs/secondFactorAgainSteps`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `POST /api/v1/frontendReauthentications/secondFactorAgainSteps`, first-party only, with the frontend's marked key, permission members.signIn.own.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
@@ -711,7 +711,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $response = $this->transport->send('POST', '/api/v1/frontendProofs/secondFactorAgainSteps', [], null, $headers);
+        $response = $this->transport->send('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -2176,7 +2176,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change a notification's long version, its short version or both, and the shared places it is posted to, with a recent fresh proof.
+     * Change a notification's long version, its short version or both, and the shared places it is posted to, with a recent reauthentication.
      *
      * `PATCH /api/v1/notifications/{notificationKey}`, permission messages.notification.manage.
      *
@@ -2506,7 +2506,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Make an integration key, behind a fresh proof each time.
+     * Make an integration key, behind a reauthentication each time.
      *
      * `POST /api/v1/integrationKeys`, permission system.integrationKey.manage.
      *
@@ -2600,7 +2600,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Replace an integration key, behind a standing proof.
+     * Replace an integration key, behind a standing reauthentication.
      *
      * `POST /api/v1/integrationKeys/{integrationKeyId}/replacements`, permission system.integrationKey.manage.
      *
@@ -2924,7 +2924,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read one outgoing webhook delivery, with what was sent, behind a recent fresh proof, since a subscription that carries personal data sent it.
+     * Read one outgoing webhook delivery, with what was sent, behind a recent reauthentication, since a subscription that carries personal data sent it.
      *
      * `GET /api/v1/webhookDeliveries/{webhookDeliveryId}`, permission system.webhookDelivery.view.
      *
@@ -2998,7 +2998,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Subscribe an outside address to chosen hooks, behind a standing proof.
+     * Subscribe an outside address to chosen hooks, behind a standing reauthentication.
      *
      * `POST /api/v1/webhookSubscriptions`, permission system.webhookSubscription.manage.
      *
@@ -3036,7 +3036,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change an outgoing webhook subscription, behind a fresh proof each time.
+     * Change an outgoing webhook subscription, behind a reauthentication each time.
      *
      * `PATCH /api/v1/webhookSubscriptions/{webhookSubscriptionId}`, permission system.webhookSubscription.manage.
      *
@@ -3703,7 +3703,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Settle a record linked here that the source no longer gives, with a standing proof.
+     * Settle a record linked here that the source no longer gives, with a standing reauthentication.
      *
      * `POST /api/v1/importSettlements`, permission system.import.run.
      *
@@ -3722,7 +3722,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Link a source's record that a run could not place to a person by hand, with a standing proof, since the source is then in charge of that person's details as a run's link makes it (MIG-25, SEC-59).
+     * Link a source's record that a run could not place to a person by hand, with a standing reauthentication, since the source is then in charge of that person's details as a run's link makes it (MIG-25, SEC-59).
      *
      * `POST /api/v1/people/{personId}/importLinks`, permission system.import.run.
      *
@@ -3742,7 +3742,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Undo a link of a source's record to a person made by mistake, with a standing proof.
+     * Undo a link of a source's record to a person made by mistake, with a standing reauthentication.
      *
      * `DELETE /api/v1/people/{personId}/importLinks/{pluginId}`, permission system.import.run.
      *
@@ -6104,7 +6104,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Schedule a report, or a saved view of it, to be sent daily, weekly or monthly, to the holders of a role, worked out each time it is sent, or to a shared place, with a proof each time.
+     * Schedule a report, or a saved view of it, to be sent daily, weekly or monthly, to the holders of a role, worked out each time it is sent, or to a shared place, with a reauthentication each time.
      *
      * `POST /api/v1/reportSchedules`, permission reports.schedule.manage.
      *
@@ -7179,7 +7179,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Make a printed code for a person, behind a fresh proof each time.
+     * Make a printed code for a person, behind a reauthentication each time.
      *
      * `POST /api/v1/people/{personId}/printedCodes`, permission access.printedCode.manage.
      *

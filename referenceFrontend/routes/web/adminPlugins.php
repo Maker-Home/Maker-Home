@@ -3,7 +3,7 @@
 /*
  * The admin screens for plugins (docs/design.md ADM-4, INT-2 to INT-6, INT-11, INT-15), under
  * /admin/plugins behind the sign-in door. Whether the person may use them is the API's answer.
- * A form that changes a setting or the state is offered to send again after a fresh proof.
+ * A form that changes a setting or the state is offered to send again after a reauthentication.
  */
 
 declare(strict_types=1);

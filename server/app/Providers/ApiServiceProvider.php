@@ -6,7 +6,6 @@ namespace App\Providers;
 
 use App\Contracts\CallerAddress;
 use App\Contracts\CallerIdentifier;
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\PermissionAnswer;
@@ -14,6 +13,7 @@ use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\PathPersons;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Contracts\RateLimits\TargetLimit;
+use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\RequestTimeLimit;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\SettingType;
@@ -29,9 +29,9 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\ExceptionAnswers;
 use App\Support\Api\KeyOnlyCallerIdentifier;
 use App\Support\Api\NoFieldsShownByRole;
-use App\Support\Api\NoFreshProofs;
 use App\Support\Api\NoIntegrationKeys;
 use App\Support\Api\NoPathPersons;
+use App\Support\Api\NoReauthentications;
 use App\Support\Api\NoRefusedCredentialLimit;
 use App\Support\Api\NoRequestTimeLimit;
 use App\Support\Api\NoTargetLimit;
@@ -60,7 +60,7 @@ use Illuminate\Support\ServiceProvider;
  * The seams the layer stands on belong to later parts, and each is bound here only when no part has
  * bound it already, to a stand-in that refuses or answers plainly: no person's token and no key is
  * known, nobody holds a permission and no field of a person is shown, the address is the connection's,
- * no fresh proof has been given, a hook cannot be announced, and neither a refused credential nor a target is counted. A part binds its own with `singleton`
+ * no reauthentication has been given, a hook cannot be announced, and neither a refused credential nor a target is counted. A part binds its own with `singleton`
  * in its own service provider. So does a named limiter: each rate limit class counts nothing until the
  * rate limits part defines it.
  */
@@ -87,7 +87,7 @@ final class ApiServiceProvider extends ServiceProvider
         $this->app->singletonIf(FieldsShownByRole::class, NoFieldsShownByRole::class);
         $this->app->singletonIf(PathPersons::class, NoPathPersons::class);
         $this->app->singletonIf(CallerAddress::class, ConnectionOnlyCallerAddress::class);
-        $this->app->singletonIf(FreshProofVerifier::class, NoFreshProofs::class);
+        $this->app->singletonIf(ReauthenticationVerifier::class, NoReauthentications::class);
         $this->app->singletonIf(HookAnnouncer::class, RefusingHookAnnouncer::class);
         $this->app->singletonIf(RefusedCredentialLimit::class, NoRefusedCredentialLimit::class);
         $this->app->singletonIf(TargetLimit::class, NoTargetLimit::class);

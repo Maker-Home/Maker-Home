@@ -21,7 +21,7 @@ final class ContractAnswersTest extends TestCase
         $this->assertNull(ContractAnswers::problem('GET', '/api/v1/settings/organization.name', 200, self::SETTING));
         $this->assertNull(ContractAnswers::problem('DELETE', '/api/v1/settings/organization.name', 204, ''));
         $this->assertNull(ContractAnswers::problem('PUT', '/api/v1/settings/organization.name', 400, self::refusal('malformed')));
-        $this->assertNull(ContractAnswers::problem('PUT', '/api/v1/settings/organization.name', 403, self::refusal('freshProofNeeded')));
+        $this->assertNull(ContractAnswers::problem('PUT', '/api/v1/settings/organization.name', 403, self::refusal('reauthenticationNeeded')));
         $this->assertNull(ContractAnswers::problem('GET', '/api/v1/settings', 200, '{"items":['.self::SETTING.'],"nextCursor":null}'));
     }
 

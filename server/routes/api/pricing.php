@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Pricing\AddTaxRate;
@@ -25,8 +25,8 @@ use App\Http\Controllers\Api\Pricing\ReleaseDiscountCodeClaim;
 use App\Http\Controllers\Api\Pricing\SetLineTypeTaxClass;
 use App\Http\Controllers\Api\Pricing\SetServiceTaxClass;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
@@ -35,47 +35,47 @@ use Illuminate\Support\Facades\Route;
 Route::get('/taxTable', [ReadTaxTable::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyTaxTableView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::put('/taxClasses/{taxClassKey}', [ChangeTaxClass::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyTaxTableManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Recent),
+    CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::TaxRateNeeded),
 ]);
 Route::put('/lineTypes/{lineType}/taxClass', [SetLineTypeTaxClass::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyTaxTableManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Recent),
+    CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
 Route::put('/services/{serviceId}/taxClass', [SetServiceTaxClass::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyTaxTableManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Recent),
+    CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
 Route::post('/taxClasses/{taxClassKey}/taxes', [AddTaxRate::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyTaxTableManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Recent),
+    CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     AnswerStatus::using(201),
 ]);
 Route::get('/discountCodes', [ListDiscountCodes::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyDiscountCodeView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/discountCodes', [CreateDiscountCode::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyDiscountCodeManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::UnknownReference, RefusalCode::CodeTaken),
     AnswerStatus::using(201),
@@ -83,32 +83,32 @@ Route::post('/discountCodes', [CreateDiscountCode::class, '__invoke'])->middlewa
 Route::get('/discountCodes/{discountCodeId}', [ReadDiscountCode::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyDiscountCodeView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/discountCodes/{discountCodeId}/claims', [ListDiscountCodeClaims::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyDiscountCodeView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::patch('/discountCodes/{discountCodeId}', [ChangeDiscountCode::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyDiscountCodeManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
 Route::post('/discountCodeClaims/{discountCodeClaimId}/release', [ReleaseDiscountCodeClaim::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyDiscountCodeManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Recent),
+    CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/priceQuotes', [QuotePrice::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicWriting),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::CodeRefused, RefusalCode::CurrencyRefused, RefusalCode::PriceUnavailable),
 ]);

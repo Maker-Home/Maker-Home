@@ -8,12 +8,12 @@ use App\Contracts\ActorContext;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\Capabilities\DeliveryReport;
 use App\Contracts\Capabilities\DeliveryReports;
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\Notifications\NotificationReason;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
@@ -59,7 +59,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\RecordingHookAnnouncer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
-use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\MemoryLogger;
@@ -70,7 +70,7 @@ use Tests\Support\StaticSettings;
 /**
  * The base of the notifications part's integration and operation tests: a person acting, hooks
  * recorded, every setting at its default as values a test can change, callers named by bearer token,
- * the part's own permission fake, fresh proofs given, a log kept in memory, and message transports
+ * the part's own permission fake, reauthentications given, a log kept in memory, and message transports
  * placed as plugin folders of the test's own, found and guarded by the real registry and keeping what
  * they carry in one outbox. Only the test's own folders are read, so no other test's transport is used.
  */
@@ -86,7 +86,7 @@ abstract class NotificationsTestCase extends ApiTestCase
 
     protected NotificationsPermissions $permissions;
 
-    protected ScriptedFreshProofs $proofs;
+    protected ScriptedReauthentications $reauthentications;
 
     protected PublicIdGenerator $ids;
 
@@ -114,11 +114,11 @@ abstract class NotificationsTestCase extends ApiTestCase
         $this->app->instance(SettingsReader::class, $this->settings);
         $this->callers = new ScriptedCallerIdentifier;
         $this->permissions = new NotificationsPermissions;
-        $this->proofs = new ScriptedFreshProofs;
-        $this->proofs->given = true;
+        $this->reauthentications = new ScriptedReauthentications;
+        $this->reauthentications->given = true;
         $this->app->instance(CallerIdentifier::class, $this->callers);
         $this->app->instance(PermissionAnswer::class, $this->permissions);
-        $this->app->instance(FreshProofVerifier::class, $this->proofs);
+        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
         $this->log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $this->log);
         $this->outbox = new TransportOutbox;

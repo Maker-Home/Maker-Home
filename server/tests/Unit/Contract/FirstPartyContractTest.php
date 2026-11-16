@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Contract;
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
 use App\Services\Contract\ContractFiles;
@@ -92,7 +92,7 @@ final class FirstPartyContractTest extends TestCase
         $tags = array_keys(ContractFrame::TAGS);
         $at = (int) array_search('signIn', $tags, true);
 
-        $this->assertSame(['frontendSignIn', 'frontendSignInLinks', 'frontendSecondFactorStep', 'frontendProof', 'frontendSecondFactorAgain', 'frontendSecurity', 'frontendAuthenticators', 'frontendPasskeys'], array_slice($tags, $at + 1, 8));
+        $this->assertSame(['frontendSignIn', 'frontendSignInLinks', 'frontendSecondFactorStep', 'frontendReauthentication', 'frontendSecondFactorAgain', 'frontendSecurity', 'frontendAuthenticators', 'frontendPasskeys'], array_slice($tags, $at + 1, 8));
     }
 
     /**
@@ -120,7 +120,7 @@ final class FirstPartyContractTest extends TestCase
             $routes[] = Routes::post('/sampleSignIns', SignInWithSample::class)->middleware([
                 CheckPermission::public(),
                 RateLimit::using(RateLimitClass::SignIn),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::none(),
                 OperationDeclarations::FIRST_PARTY_ONLY,
                 OperationDeclarations::KEEPS_OWN_TRANSACTIONS,
@@ -128,7 +128,7 @@ final class FirstPartyContractTest extends TestCase
             $routes[] = Routes::put('/sampleSecrets', ChangeSampleSecret::class)->middleware([
                 CheckPermission::using(Permission::MembersSignInOwn),
                 RateLimit::using(RateLimitClass::SignedInMember),
-                CheckFreshProof::using(FreshProof::Each),
+                CheckReauthentication::using(Reauthentication::Each),
                 CheckScope::using(TokenScope::Everything),
                 OperationDeclarations::FIRST_PARTY_ONLY,
                 AnswerStatus::using(204),
@@ -136,7 +136,7 @@ final class FirstPartyContractTest extends TestCase
             $routes[] = Routes::get('/sampleStatus', ReadSampleStatus::class)->middleware([
                 CheckPermission::public(),
                 RateLimit::using(RateLimitClass::PublicReading),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::none(),
             ]);
         });

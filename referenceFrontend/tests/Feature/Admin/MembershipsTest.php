@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
-use App\Services\Admin\FreshProofs;
+use App\Services\Admin\Reauthentications;
 
 /**
  * Plans listed, made and changed, and memberships listed, read and assigned (docs/design.md MEM-3,
@@ -142,14 +142,14 @@ final class MembershipsTest extends AdminTestCase
         $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertSee('Volunteer')->assertDontSee('data-testid="assignmentReason"', false)->assertDontSee('managed in the system you are importing from');
     }
 
-    public function test_assigning_a_membership_asks_for_a_recent_proof_then_sends_what_was_entered_under_one_idempotency_key(): void
+    public function test_assigning_a_membership_asks_for_a_recent_reauthentication_then_sends_what_was_entered_under_one_idempotency_key(): void
     {
         $this->holding(PermissionKey::MembersMembershipAssign);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['name' => 'To Assign']));
         $this->api->answer('GET', '/api/v1/plans', 200, self::page([self::plan(self::PLAN)]));
-        $this->api->answer('POST', '/api/v1/memberships', 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendProofs', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
-        $this->api->answer('POST', '/api/v1/frontendProofs/ProofProofProofProof01/answers', 204);
+        $this->api->answer('POST', '/api/v1/memberships', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
         $this->api->answer('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
 
         $form = $this->get('/admin/people/'.self::OTHER.'/memberships/new')->assertOk();
@@ -163,13 +163,13 @@ final class MembershipsTest extends AdminTestCase
         $form->assertSee('<legend class="form-label required">Type</legend>', false);
         self::assertEveryFormCarriesTheToken($form);
         self::assertNothingInline($form);
-        $proof = $this->api->callsTo('POST', '/api/v1/frontendProofs')[0]['body'];
-        $this->assertIsArray($proof);
-        $this->assertSame('assignMembership', $proof['operationId']);
-        $this->assertSame([], $proof['pathParameters']);
+        $reauthentication = $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body'];
+        $this->assertIsArray($reauthentication);
+        $this->assertSame('assignMembership', $reauthentication['operationId']);
+        $this->assertSame([], $reauthentication['pathParameters']);
         $sent = $this->api->callsTo('POST', '/api/v1/memberships');
         $this->assertSame(['personId' => self::OTHER, 'planId' => self::PLAN, 'type' => 'sponsored', 'reason' => 'A sponsor pays for a year.', 'endsOn' => null], $sent[1]['body']);
-        $this->assertSame([$found[1] ?? '', $found[1] ?? ''], [$sent[0]['headers']['Idempotency-Key'], $sent[1]['headers']['Idempotency-Key']], 'The sending after the proof carries the same key.');
+        $this->assertSame([$found[1] ?? '', $found[1] ?? ''], [$sent[0]['headers']['Idempotency-Key'], $sent[1]['headers']['Idempotency-Key']], 'The sending after the reauthentication carries the same key.');
     }
 
     public function test_after_an_assignment_whose_outcome_is_not_known_the_form_keeps_its_key_and_otherwise_draws_a_new_one(): void
@@ -207,14 +207,14 @@ final class MembershipsTest extends AdminTestCase
         $this->assertSame($sent, $this->api->callsTo('POST', '/api/v1/memberships')[0]['headers']['Idempotency-Key'] ?? null);
     }
 
-    public function test_an_assigned_membership_is_ended_through_a_recent_proof_with_its_reason_and_last_day(): void
+    public function test_an_assigned_membership_is_ended_through_a_recent_reauthentication_with_its_reason_and_last_day(): void
     {
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipAssign);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['assignment' => ['type' => 'volunteer', 'reason' => 'Assigned twice by a slip.', 'assignedByPersonId' => self::ME, 'endReason' => null]]));
-        $this->api->answer('PUT', $path.'/end', 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendProofs', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
-        $this->api->answer('POST', '/api/v1/frontendProofs/ProofProofProofProof01/answers', 204);
+        $this->api->answer('PUT', $path.'/end', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
         $this->api->answer('PUT', $path.'/end', 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('-1 day')]));
         $entered = ['reason' => 'The second of two.', 'endsOn' => ''];
 
@@ -226,9 +226,9 @@ final class MembershipsTest extends AdminTestCase
         $page->assertSee('data-testid="endForm"', false)->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/end"', false);
         self::assertEveryFormCarriesTheToken($page);
         self::assertNothingInline($page);
-        $proof = $this->api->callsTo('POST', '/api/v1/frontendProofs')[0]['body'];
-        $this->assertIsArray($proof);
-        $this->assertSame(['endMembership', ['membershipId' => self::MEMBERSHIP]], [$proof['operationId'], $proof['pathParameters']]);
+        $reauthentication = $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body'];
+        $this->assertIsArray($reauthentication);
+        $this->assertSame(['endMembership', ['membershipId' => self::MEMBERSHIP]], [$reauthentication['operationId'], $reauthentication['pathParameters']]);
         $this->assertSame(['reason' => 'The second of two.'], $this->api->callsTo('PUT', $path.'/end')[1]['body'], 'Left empty, the last day is not sent: it ends at once.');
     }
 
@@ -284,14 +284,14 @@ final class MembershipsTest extends AdminTestCase
         $page->assertSee('data-testid="lastBroughtAt"', false)->assertSee(self::shown('-6 hours'));
     }
 
-    public function test_the_assign_form_carries_one_idempotency_key_through_the_proof_and_a_sending_again(): void
+    public function test_the_assign_form_carries_one_idempotency_key_through_the_reauthentication_and_a_sending_again(): void
     {
         $this->holding(PermissionKey::MembersMembershipAssign);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['name' => 'To Assign']));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan(self::PLAN)]));
-        $this->api->answer('POST', '/api/v1/memberships', 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendProofs', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
-        $this->api->answer('POST', '/api/v1/frontendProofs/ProofProofProofProof01/answers', 204);
+        $this->api->answer('POST', '/api/v1/memberships', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
         $this->api->answer('POST', '/api/v1/memberships', 503, self::refusal('unavailable', 'The system cannot answer just now.'));
         $this->api->answer('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
 
@@ -308,7 +308,7 @@ final class MembershipsTest extends AdminTestCase
         $again->assertSee('name="idempotencyKey" value="'.$key.'"', false);
         $fresh->assertDontSee('value="'.$key.'"', false);
         $keys = array_map(static fn (array $call): mixed => $call['headers']['Idempotency-Key'] ?? null, $this->api->callsTo('POST', '/api/v1/memberships'));
-        $this->assertSame([$key, $key, $key], $keys, 'One key, from the first sending through the proof to the sending again after an answer that did not arrive.');
+        $this->assertSame([$key, $key, $key], $keys, 'One key, from the first sending through the reauthentication to the sending again after an answer that did not arrive.');
     }
 
     public function test_a_type_not_in_the_list_is_marked_and_a_refused_person_is_the_apis_refusal(): void
@@ -480,9 +480,9 @@ final class MembershipsTest extends AdminTestCase
      */
     private function confirmed(): array
     {
-        $state = session(FreshProofs::DIALOG_KEY.'.state');
+        $state = session(Reauthentications::DIALOG_KEY.'.state');
         $this->assertIsString($state, 'The dialog was drawn.');
 
-        return [FreshProofs::STATE_FIELD => $state, FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456'];
+        return [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'];
     }
 }

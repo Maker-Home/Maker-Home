@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Support\FirstParty;
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepsOwnTransactions;
@@ -61,14 +61,14 @@ final class FirstPartySampleOperations
             Route::post('/frontendSamples/passOns', PassOnSample::class)->middleware([
                 CheckPermission::public(),
                 RateLimit::using(RateLimitClass::SignIn),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::none(),
                 DeclareRefusals::using(RefusalCode::PermissionMissing),
             ]);
             Route::post('/frontendSamples/ownTransactions', PassOnOwnTransactionsSample::class)->middleware([
                 CheckPermission::public(),
                 RateLimit::using(RateLimitClass::SignIn),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::none(),
                 DeclareRefusals::using(RefusalCode::PermissionMissing),
                 KeepsOwnTransactions::class,
@@ -76,28 +76,28 @@ final class FirstPartySampleOperations
             Route::post('/frontendSamples/nothings', LeaveNothingSample::class)->middleware([
                 CheckPermission::public(),
                 RateLimit::using(RateLimitClass::SignIn),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::none(),
                 DeclareRefusals::using(RefusalCode::PermissionMissing),
             ]);
             Route::post('/frontendSamples/keptRefusals', KeepAndRefuseSample::class)->middleware([
                 CheckPermission::public(),
                 RateLimit::using(RateLimitClass::SignIn),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::none(),
                 DeclareRefusals::using(RefusalCode::PermissionMissing, RefusalCode::SignInNeeded),
             ]);
             Route::post('/frontendSamples/lockProbes', LockProbeSample::class)->middleware([
                 CheckPermission::public(),
                 RateLimit::using(RateLimitClass::SignIn),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::none(),
                 DeclareRefusals::using(RefusalCode::PermissionMissing),
             ]);
             Route::get('/frontendSamples/own', ReadOwnSample::class)->middleware([
                 CheckPermission::ownRecords(Permission::MembersSignInOwn),
                 RateLimit::using(RateLimitClass::SignedInMember),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),
                 DeclareRefusals::using(RefusalCode::SignInNeeded),
             ]);

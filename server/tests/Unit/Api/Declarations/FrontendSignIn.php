@@ -14,12 +14,12 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class FrontendSignIn
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'issueSignInCode' => [
             'permission' => 'public',
             'rateLimitClass' => 'signInStep',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => [],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -31,7 +31,7 @@ final class FrontendSignIn
         'signInWithPassword' => [
             'permission' => 'public',
             'rateLimitClass' => 'signIn',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => [],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -43,7 +43,7 @@ final class FrontendSignIn
         'signOutFrontendBrowser' => [
             'permission' => 'public',
             'rateLimitClass' => 'signIn',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => [],
             'ownRecords' => false,
             'namesPerson' => false,

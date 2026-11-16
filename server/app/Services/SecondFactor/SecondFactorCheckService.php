@@ -32,9 +32,9 @@ use Webauthn\PublicKeyCredentialRequestOptions;
  * the library keeps the authenticator's counter. A recovery code is used up under its row's lock. The
  * count, the code's claim and the ceremony's claim are written before any transaction opens, so none is
  * undone by a rollback; a check therefore refuses to run inside an open transaction, and opens its own for
- * what it records: the passkey's counter, the recovery code's use, and for a session the proof
+ * what it records: the passkey's counter, the recovery code's use, and for a session the reauthentication
  * ({@see SignInSessions::prove()}). One made for a person whose sign-in no session holds yet records no
- * proof. A passkey's answer to a challenge that no longer waits for it (gone, answered, or replaced by
+ * reauthentication. A passkey's answer to a challenge that no longer waits for it (gone, answered, or replaced by
  * the page drawn again) is no guess, and is refused before anything is counted, so the page is drawn
  * again with a new challenge. An answer whose signature the library cannot even read is a wrong answer,
  * as one it reads and rejects is.
@@ -52,7 +52,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
     /**
      * @param  ConnectionInterface  $database  The transaction a check's records are written in.
      * @param  SecondFactorService  $factors  The person's factors.
-     * @param  SignInSessions  $sessions  Records the proof on the session.
+     * @param  SignInSessions  $sessions  Records the reauthentication on the session.
      * @param  SecondFactorVerificationOptions  $verificationOptions  The challenge.
      * @param  VerifyPasskeyAtAddress  $verifyPasskey  The library's check of an answer, for the request's address.
      * @param  PasskeyCeremonies  $ceremonies  The challenges this server began.
@@ -234,7 +234,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
     }
 
     /**
-     * Record the proof on the session, inside the check's transaction; for a person whose sign-in no
+     * Record the reauthentication on the session, inside the check's transaction; for a person whose sign-in no
      * session holds yet, only log it.
      *
      * @param  SignInSession|Person  $prover  The session, or the person signing in.

@@ -20,10 +20,10 @@ use Illuminate\Http\Response;
  * `GET /portal/security/signInAddress`: the form that asks to change the address the person signs in
  * with (docs/design.md POR-16, SEC-59, D200). The page reads the address and whether a change waits for
  * the undo of the last one (`readSignInSecurity`): while it waits the page says until when and draws no
- * form, since the server refuses the change then. Otherwise it begins the fresh proof the change asks
- * (`beginFreshProof` for `requestOwnSignInAddressChange`), and the form carries its ways beside the new
- * address, so one post gives the proof and asks the change ({@see ChangeSignInAddress}). Where the post
- * before gave the proof and the change was refused, no proof is begun and the page says the one given
+ * form, since the server refuses the change then. Otherwise it begins the reauthentication the change asks
+ * (`beginReauthentication` for `requestOwnSignInAddressChange`), and the form carries its ways beside the new
+ * address, so one post gives the reauthentication and asks the change ({@see ChangeSignInAddress}). Where the post
+ * before gave the reauthentication and the change was refused, no reauthentication is begun and the page says the one given
  * still counts. After a refusal only the address typed is put back.
  */
 final readonly class ShowSignInAddressForm
@@ -34,7 +34,7 @@ final readonly class ShowSignInAddressForm
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose address it is.
-     * @param  SecurityForms  $forms  Begins the proof.
+     * @param  SecurityForms  $forms  Begins the reauthentication.
      * @param  PortalAnswers  $answers  The page when the API refuses.
      * @param  Session  $session  What the last post left.
      * @param  Factory  $views  Blade.
@@ -61,17 +61,17 @@ final readonly class ShowSignInAddressForm
         if ($security instanceof Refusal) {
             return $this->answers->refusedPage($security, 'readSignInSecurity', self::TITLE);
         }
-        $proof = null;
-        if ($security->signInAddressChangeWaitsUntil === null && ! $this->forms->proofGiven(ChangeSignInAddress::OPERATION)) {
-            $proof = $this->forms->begin(ChangeSignInAddress::OPERATION, $token->personId);
-            if ($proof instanceof Refusal) {
-                return $this->answers->refusedPage($proof, 'beginFreshProof', self::TITLE);
+        $reauthentication = null;
+        if ($security->signInAddressChangeWaitsUntil === null && ! $this->forms->reauthenticated(ChangeSignInAddress::OPERATION)) {
+            $reauthentication = $this->forms->begin(ChangeSignInAddress::OPERATION, $token->personId);
+            if ($reauthentication instanceof Refusal) {
+                return $this->answers->refusedPage($reauthentication, 'beginReauthentication', self::TITLE);
             }
         }
 
         return new Response($this->views->make('portal.signInSecurity.signInAddress', [
             'security' => $security,
-            'proof' => $proof,
+            'reauthentication' => $reauthentication,
             'faults' => FormFaults::fromSession($this->session),
         ])->render());
     }

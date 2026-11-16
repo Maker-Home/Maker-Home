@@ -69,14 +69,14 @@ final class StandardRefusals
     }
 
     /**
-     * The operation asks for a fresh proof and none that counts came (SEC-59).
+     * The operation asks for a reauthentication and none that counts came (SEC-59).
      */
-    public static function freshProofNeeded(): Refusal
+    public static function reauthenticationNeeded(): Refusal
     {
         return new Refusal(
-            RefusalCode::FreshProofNeeded,
+            RefusalCode::ReauthenticationNeeded,
             'Please confirm it is you, then try again.',
-            'The operation asks for a fresh proof, and the token carries none that counts. Ask for one with requestFreshProof.',
+            'The operation asks for a reauthentication, and the token carries none that counts. Ask for one with requestReauthentication.',
         );
     }
 

@@ -111,12 +111,12 @@ final class RolesOperationsTest extends PermissionsTestCase
         $this->assertNotNull($entry);
         $this->assertSame($admin->public_id, $entry->actor_person_id);
         $this->assertSame('createRole', $entry->operation_id);
-        $asked = end($this->proofs->asked);
+        $asked = end($this->reauthentications->asked);
         $this->assertIsArray($asked);
-        $this->assertSame('createRole', $asked[1], 'A fresh proof was asked for this operation.');
+        $this->assertSame('createRole', $asked[1], 'A reauthentication was asked for this operation.');
     }
 
-    public function test_create_role_refuses_a_permission_at_a_level_an_undeclared_field_and_a_missing_proof(): void
+    public function test_create_role_refuses_a_permission_at_a_level_an_undeclared_field_and_a_missing_reauthentication(): void
     {
         $as = $this->signedIn($this->admin());
         $before = DB::table('roles')->count();
@@ -127,9 +127,9 @@ final class RolesOperationsTest extends PermissionsTestCase
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['colour']]]);
         $this->callOperation('POST', '/api/v1/roles', ['name' => 'Bad', 'levels' => ['members' => 'view'], 'permissionsApart' => []], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['levels.money']]]);
-        $this->proofs->given = false;
+        $this->reauthentications->given = false;
         $this->callOperation('POST', '/api/v1/roles', ['name' => 'Bad', 'levels' => self::NO_LEVELS, 'permissionsApart' => []], $as)
-            ->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+            ->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertSame($before, DB::table('roles')->count());
     }

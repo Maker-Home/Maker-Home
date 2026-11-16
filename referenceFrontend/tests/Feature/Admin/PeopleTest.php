@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
-use App\Services\Admin\FreshProofs;
+use App\Services\Admin\Reauthentications;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
@@ -531,24 +531,24 @@ final class PeopleTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('POST', self::PEOPLE.'/'.self::OTHER.'/merges'));
     }
 
-    public function test_a_merge_that_keeps_a_sign_in_asks_a_fresh_proof_for_the_kept_record_and_sends_both_ids_again(): void
+    public function test_a_merge_that_keeps_a_sign_in_asks_a_reauthentication_for_the_kept_record_and_sends_both_ids_again(): void
     {
         $this->holding(PermissionKey::MembersPersonMergeWithSignIn);
         $merges = self::PEOPLE.'/'.self::OTHER.'/signInMerges';
-        $this->api->answer('POST', $merges, 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendProofs', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Merge two records.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
-        $this->api->answer('POST', '/api/v1/frontendProofs/ProofProofProofProof01/answers', 204);
+        $this->api->answer('POST', $merges, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Merge two records.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
         $this->api->answer('POST', $merges, 200, self::person(self::OTHER));
 
         $this->post('/admin/people/'.self::OTHER.'/merges', ['mergedPersonId' => self::THIRD, 'keepSignInOfPersonId' => self::THIRD])
             ->assertRedirect();
-        $asked = $this->api->callsTo('POST', '/api/v1/frontendProofs')[0]['body'];
+        $asked = $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body'];
         $this->assertIsArray($asked);
         $this->assertSame('mergePeopleWithSignIn', $asked['operationId']);
         $this->assertSame(['personId' => self::OTHER], $asked['pathParameters']);
-        $state = session(FreshProofs::DIALOG_KEY.'.state');
+        $state = session(Reauthentications::DIALOG_KEY.'.state');
         $this->assertIsString($state);
-        $this->post('/admin/people/'.self::OTHER.'/merges', [FreshProofs::STATE_FIELD => $state, FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456'])
+        $this->post('/admin/people/'.self::OTHER.'/merges', [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
             ->assertRedirect('http://localhost/admin/people/'.self::OTHER)->assertSessionHas('admin.done', 'The records were merged.');
 
         $sent = $this->api->callsTo('POST', $merges);

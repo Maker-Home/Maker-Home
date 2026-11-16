@@ -6,17 +6,17 @@ namespace App\Support\SignIn;
 
 /**
  * The addresses a frontend registers as a client (docs/design.md API-14, SEC-59, R62; decision 23 of the
- * plan): the one its sign-in comes back to, and, on the same host, the one its fresh proof comes back to
+ * plan): the one its sign-in comes back to, and, on the same host, the one its reauthentication comes back to
  * and the two a checkout that sends the payer away brings them back to, which the server checks exactly
- * as it checks the first. A frontend registered with only the first cannot ask for a fresh proof, so
+ * as it checks the first. A frontend registered with only the first cannot ask for a reauthentication, so
  * every change that needs one is refused, and cannot send a payer to a payment company's own page. The
  * sample data's frontend and a frontend registered from the command line are given all of them by this
  * one rule.
  */
 final class FrontendReturnAddresses
 {
-    /** The path on a frontend a fresh proof comes back to, on the host its sign-in comes back to. */
-    public const string FRESH_PROOF_PATH = '/freshProof/return';
+    /** The path on a frontend a reauthentication comes back to, on the host its sign-in comes back to. */
+    public const string REAUTHENTICATION_PATH = '/reauthentication/return';
 
     /** The path on a frontend a payer comes back to from a payment company's page after going through with it. */
     public const string CHECKOUT_RETURN_PATH = '/checkout/return';
@@ -25,16 +25,16 @@ final class FrontendReturnAddresses
     public const string CHECKOUT_CANCEL_PATH = '/checkout/cancel';
 
     /**
-     * The address a frontend's fresh proof comes back to: the fresh proof's path on the host of its
+     * The address a frontend's reauthentication comes back to: the reauthentication's path on the host of its
      * sign-in's return address.
      *
      * @param  string  $returnAddress  The address its sign-in comes back to.
      *
      * @throws \InvalidArgumentException When it is not an absolute address.
      */
-    public static function freshProof(string $returnAddress): string
+    public static function reauthentication(string $returnAddress): string
     {
-        return self::onHostOf($returnAddress, self::FRESH_PROOF_PATH);
+        return self::onHostOf($returnAddress, self::REAUTHENTICATION_PATH);
     }
 
     /**
@@ -63,7 +63,7 @@ final class FrontendReturnAddresses
     }
 
     /**
-     * The addresses given, each followed by its host's fresh proof address and its two checkout addresses
+     * The addresses given, each followed by its host's reauthentication address and its two checkout addresses
      * where they are not given already, every address once, in order.
      *
      * @param  list<string>  $returnAddresses  The absolute addresses given.
@@ -71,12 +71,12 @@ final class FrontendReturnAddresses
      *
      * @throws \InvalidArgumentException When one is not an absolute address.
      */
-    public static function withFreshProofs(array $returnAddresses): array
+    public static function withReauthentications(array $returnAddresses): array
     {
         $all = [];
         foreach ($returnAddresses as $address) {
             $all[] = $address;
-            $all[] = self::freshProof($address);
+            $all[] = self::reauthentication($address);
             $all[] = self::checkoutReturn($address);
             $all[] = self::checkoutCancel($address);
         }

@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 /**
  * `DELETE /admin/clients/{clientId}`: remove a client, which can then no longer send people to the
  * sign-in pages, exchange a code or renew a token (`removeClient`, docs/design.md API-14, D185). It asks
- * for a fresh proof each time.
+ * for a reauthentication each time.
  */
 final readonly class RemoveClient
 {

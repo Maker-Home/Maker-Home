@@ -16,7 +16,7 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
  * The base of the printed codes part's integration and operation tests, on the memberships part's base: a
- * person acting, every setting at its default as values a test can change, fresh proofs the test gives,
+ * person acting, every setting at its default as values a test can change, reauthentications the test gives,
  * real callers and the real permission function over real roles.
  */
 abstract class PrintedCodesTestCase extends MembershipsTestCase

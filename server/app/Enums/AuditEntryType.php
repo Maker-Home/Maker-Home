@@ -18,6 +18,6 @@ enum AuditEntryType: string
     /** A sign-in that succeeded or failed (AUD-3). */
     case SignIn = 'signIn';
 
-    /** A fresh proof, a second factor, a role, a key or a token (AUD-3). */
+    /** A reauthentication, a second factor, a role, a key or a token (AUD-3). */
     case Security = 'security';
 }

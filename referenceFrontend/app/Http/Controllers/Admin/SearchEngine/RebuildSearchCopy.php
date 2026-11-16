@@ -44,7 +44,7 @@ final readonly class RebuildSearchCopy implements ProvenAction
     /**
      * Rebuild.
      *
-     * @param  Request  $request  The form, which is offered again after a fresh proof.
+     * @param  Request  $request  The form, which is offered again after a reauthentication.
      */
     public function __invoke(Request $request): RedirectResponse
     {

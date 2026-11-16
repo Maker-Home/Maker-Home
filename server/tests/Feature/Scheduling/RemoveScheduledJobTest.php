@@ -85,7 +85,7 @@ final class RemoveScheduledJobTest extends JobsTestCase
      */
     private function schedule(array $as): string
     {
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
 
         return (string) $this->callOperation('POST', '/api/v1/scheduledJobs', ['job' => 'scheduling.purgeRuns', 'schedule' => 'morning'], $as)
             ->assertStatus(201)->json('id');

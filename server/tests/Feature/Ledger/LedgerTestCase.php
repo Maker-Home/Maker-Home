@@ -35,7 +35,7 @@ use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
  * The base of the ledger part's integration and operation tests, on the memberships part's base: a person
- * acting, every setting at its default but the organization's currency, fresh proofs the test gives, real
+ * acting, every setting at its default but the organization's currency, reauthentications the test gives, real
  * callers and the real permission function. Hooks go through the real outbox, so a test reads what was
  * announced from the rows a commit kept and a rollback took away; the price quote is the fake that prices
  * at face value; notices are kept by a notifier that sends nothing. A POST a test sends with no

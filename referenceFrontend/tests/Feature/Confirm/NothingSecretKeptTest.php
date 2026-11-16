@@ -7,7 +7,7 @@ namespace Tests\Feature\Confirm;
 use App\ApiClient\ApiTransport;
 use App\ApiClient\PermissionKey;
 use App\Http\Middleware\AnswerModal;
-use App\Services\Admin\FreshProofs;
+use App\Services\Admin\Reauthentications;
 use Illuminate\Http\Client\Response;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
@@ -30,7 +30,7 @@ final class NothingSecretKeptTest extends AdminTestCase
 
     private const string PAGE = '/admin/people/'.self::OTHER;
 
-    private const string ANSWERS = '/api/v1/frontendProofs/ProofProofProofProof01/answers';
+    private const string ANSWERS = '/api/v1/frontendReauthentications/ProofProofProofProof01/answers';
 
     /** @var list<string> The answers a test sends, each its own. */
     private const array SECRETS = ['CodeRefused4242', 'PasswordInUse7373', 'CodeTaken5151'];
@@ -46,8 +46,8 @@ final class NothingSecretKeptTest extends AdminTestCase
         config(['app.debug' => true]);
         $this->holding(PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonView);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
-        $this->api->answer('PUT', self::SUSPENSION, 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->always('POST', '/api/v1/frontendProofs', 200, [
+        $this->api->answer('PUT', self::SUSPENSION, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->always('POST', '/api/v1/frontendReauthentications', 200, [
             'id' => 'ProofProofProofProof01', 'action' => 'Suspend a person.', 'records' => [], 'ways' => ['authenticatorCode'],
             'passwordInUse' => true, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes'),
         ]);
@@ -72,7 +72,7 @@ final class NothingSecretKeptTest extends AdminTestCase
         $this->assertKeptNowhere($pages);
     }
 
-    public function test_a_form_sent_from_a_modal_that_asks_a_proof_keeps_its_answer_nowhere(): void
+    public function test_a_form_sent_from_a_modal_that_asks_a_reauthentication_keeps_its_answer_nowhere(): void
     {
         $this->api->answer('POST', self::ANSWERS, 204);
         $this->api->answer('PUT', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
@@ -117,7 +117,7 @@ final class NothingSecretKeptTest extends AdminTestCase
             #[\Override]
             public function send(string $method, string $path, array $query, #[\SensitiveParameter] array|string|null $body, array $headers): Response
             {
-                if ($path === '/api/v1/frontendProofs/ProofProofProofProof01/answers') {
+                if ($path === '/api/v1/frontendReauthentications/ProofProofProofProof01/answers') {
                     throw new \RuntimeException('The connection to the API broke.');
                 }
 
@@ -128,8 +128,8 @@ final class NothingSecretKeptTest extends AdminTestCase
         $failed = $this->from(self::PAGE)->post(self::ACTION, $this->answer($state, self::SECRETS[0]));
 
         $failed->assertStatus(500)->assertDontSee('RuntimeException')->assertDontSee('The connection to the API broke.');
-        $this->assertFalse(app(FreshProofs::class)->wasSent($state), 'A failure leaves the form to be answered again.');
-        $this->assertIsArray(session(FreshProofs::SESSION_KEY.'.'.$state));
+        $this->assertFalse(app(Reauthentications::class)->wasSent($state), 'A failure leaves the form to be answered again.');
+        $this->assertIsArray(session(Reauthentications::SESSION_KEY.'.'.$state));
         $this->assertKeptNowhere([$failed]);
     }
 
@@ -151,7 +151,7 @@ final class NothingSecretKeptTest extends AdminTestCase
     }
 
     /**
-     * The dialog's answer, with the password in use the proof asks beside the code.
+     * The dialog's answer, with the password in use the reauthentication asks beside the code.
      *
      * @param  string  $state  The state.
      * @param  string  $code  The code.
@@ -159,7 +159,7 @@ final class NothingSecretKeptTest extends AdminTestCase
      */
     private function answer(string $state, string $code): array
     {
-        return [FreshProofs::STATE_FIELD => $state, FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => $code, FreshProofs::PASSWORD_IN_USE_FIELD => self::SECRETS[1]];
+        return [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => $code, Reauthentications::PASSWORD_IN_USE_FIELD => self::SECRETS[1]];
     }
 
     /**
@@ -167,7 +167,7 @@ final class NothingSecretKeptTest extends AdminTestCase
      */
     private function state(): string
     {
-        $state = session(FreshProofs::DIALOG_KEY.'.state');
+        $state = session(Reauthentications::DIALOG_KEY.'.state');
         $this->assertIsString($state);
 
         return $state;

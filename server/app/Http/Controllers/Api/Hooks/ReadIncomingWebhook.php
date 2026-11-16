@@ -13,7 +13,7 @@ use App\Support\Refusal;
 
 /**
  * Read one stored incoming webhook (docs/design.md INT-9): with the stored message, which can hold a
- * payer's address or a reference to a payment method, so the operation asks for a recent fresh proof.
+ * payer's address or a reference to a payment method, so the operation asks for a recent reauthentication.
  * A call whose kept message cannot be read with the keys the server holds now is answered too, and says
  * so.
  */

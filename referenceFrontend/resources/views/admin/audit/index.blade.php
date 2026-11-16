@@ -105,7 +105,7 @@
         'rolePermissionApart' => 'Extra permission on a role',
         'client' => 'App',
         'signInSession' => 'Sign-in',
-        'freshProof' => 'Confirming it is you',
+        'reauthentication' => 'Confirming it is you',
         'singlePurposeLink' => 'Emailed link',
         'linkExchange' => 'Use of an emailed link',
         'signInLink' => 'Sign-in link',

@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
-use App\Services\Admin\FreshProofs;
+use App\Services\Admin\Reauthentications;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -15,7 +15,7 @@ use Tests\Support\Admin\ContractAnswers as A;
  * The roles' screens in round two of the frontend's rework (docs/design.md PRM-3, PRM-4, PRM-7): New role
  * and Give a role are each a form's own page that the page they are opened from shows in a modal
  * (public/assets/modal.js), with the three answers the script tells apart by their status, refused,
- * saved and a fresh proof asked; the roles' table scrolls in its own box; the four pages about roles
+ * saved and a reauthentication asked; the roles' table scrolls in its own box; the four pages about roles
  * share a strip of tabs; and every change is offered only to a person the API says may make it.
  */
 final class RolesModalTest extends AdminScreenTestCase
@@ -123,21 +123,21 @@ final class RolesModalTest extends AdminScreenTestCase
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/roles'));
     }
 
-    public function test_a_new_role_that_asks_a_proof_closes_the_modal_and_the_one_dialog_is_drawn_over_the_roles(): void
+    public function test_a_new_role_that_asks_a_reauthentication_closes_the_modal_and_the_one_dialog_is_drawn_over_the_roles(): void
     {
         $this->signInHolding(self::MAY_CHANGE);
-        $this->api->answer('POST', '/api/v1/roles', 403, A::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendProofs', 200, A::begunFreshProof());
-        $this->api->answer('POST', '/api/v1/frontendProofs/'.A::id('proof').'/answers', 204);
+        $this->api->answer('POST', '/api/v1/roles', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204);
         $this->api->answer('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'));
 
         $asked = $this->from('/admin/roles')->post('/admin/roles', ['name' => 'Helpers', 'levels' => self::levels()], self::FROM_MODAL);
 
         $asked->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/admin/roles');
-        $this->assertNull(session(AdminFeedback::REFUSAL), 'A proof asked keeps no refusal, so the modal closes.');
-        $dialog = app(FreshProofs::class)->dialogFor('/admin/roles');
+        $this->assertNull(session(AdminFeedback::REFUSAL), 'A reauthentication asked keeps no refusal, so the modal closes.');
+        $dialog = app(Reauthentications::class)->dialogFor('/admin/roles');
         $this->assertNotNull($dialog, 'The one dialog is kept for the page under the modal.');
-        $this->from('/admin/roles')->post('/admin/roles', [FreshProofs::STATE_FIELD => $dialog->state, FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456'])
+        $this->from('/admin/roles')->post('/admin/roles', [Reauthentications::STATE_FIELD => $dialog->state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
             ->assertRedirect('/admin/roles/'.A::id('helpers'));
         $sent = $this->api->callsTo('POST', '/api/v1/roles');
         $this->assertCount(2, $sent);
@@ -188,14 +188,14 @@ final class RolesModalTest extends AdminScreenTestCase
         $this->assertStringContainsString('value="2030-06-01T18:00"', $body);
     }
 
-    public function test_a_role_given_from_the_modal_closes_it_and_a_proof_asked_draws_the_one_dialog_over_the_person(): void
+    public function test_a_role_given_from_the_modal_closes_it_and_a_reauthentication_asked_draws_the_one_dialog_over_the_person(): void
     {
         $this->signInHolding(self::MAY_CHANGE);
         $personId = A::id('sam');
         $path = '/api/v1/people/'.$personId.'/givenRoles';
         $this->api->answer('POST', $path, 201, A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee'));
-        $this->api->answer('POST', $path, 403, A::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendProofs', 200, A::begunFreshProof());
+        $this->api->answer('POST', $path, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
 
         $saved = $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => ''], self::FROM_MODAL);
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/roles/people/'.$personId);
@@ -203,8 +203,8 @@ final class RolesModalTest extends AdminScreenTestCase
 
         $asked = $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => ''], self::FROM_MODAL);
         $asked->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/admin/roles/people/'.$personId);
-        $this->assertSame(['operationId' => 'giveRole', 'pathParameters' => ['personId' => $personId]], $this->api->callsTo('POST', '/api/v1/frontendProofs')[0]['body']);
-        $this->assertNotNull(app(FreshProofs::class)->dialogFor('/admin/roles/people/'.$personId), 'The dialog is kept for the person\'s page under the modal.');
+        $this->assertSame(['operationId' => 'giveRole', 'pathParameters' => ['personId' => $personId]], $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body']);
+        $this->assertNotNull(app(Reauthentications::class)->dialogFor('/admin/roles/people/'.$personId), 'The dialog is kept for the person\'s page under the modal.');
     }
 
     public function test_the_give_form_for_an_id_nobody_has_is_not_found_and_one_whose_name_cannot_be_read_names_nobody(): void

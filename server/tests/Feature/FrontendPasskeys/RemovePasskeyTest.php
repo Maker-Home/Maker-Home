@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendPasskeys;
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\Reauthentication;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
  * Removing a passkey through a first-party frontend (docs/design.md SEC-2, SEC-59, R274): one of any
- * address, one that works only elsewhere included, with a fresh proof each time; the last factor takes
+ * address, one that works only elsewhere included, with a reauthentication each time; the last factor takes
  * the recovery codes with it; and another person's passkey is not found.
  */
 final class RemovePasskeyTest extends FrontendPasskeysTestCase
@@ -25,7 +25,7 @@ final class RemovePasskeyTest extends FrontendPasskeysTestCase
         $this->callOperation('DELETE', $this->passkeysPath($browser['person'], $elsewhere->public_id), headers: $browser['headers'])->assertStatus(204);
         $this->assertSame([$here], array_map(static fn (object $key): string => (string) $key->public_id, $this->factors->passkeysOf($browser['person'])));
         $this->assertSame(10, $this->factors->unusedRecoveryCodes($browser['person']), 'A factor is left, and its codes.');
-        $this->assertContains([FreshProof::Each, 'removePasskey', [$browser['person']->public_id, $elsewhere->public_id]], $this->proofs->asked);
+        $this->assertContains([Reauthentication::Each, 'removePasskey', [$browser['person']->public_id, $elsewhere->public_id]], $this->reauthentications->asked);
 
         $this->callOperation('DELETE', $this->passkeysPath($browser['person'], $here), headers: $browser['headers'])->assertStatus(204);
 
@@ -57,13 +57,13 @@ final class RemovePasskeyTest extends FrontendPasskeysTestCase
         $this->assertCount(1, $this->factors->passkeysOf($other));
     }
 
-    public function test_without_a_fresh_proof_nothing_is_removed(): void
+    public function test_without_a_reauthentication_nothing_is_removed(): void
     {
         $browser = $this->signedInBrowser();
         $passkey = $this->serverPasskey($browser['person']);
-        $this->proofs->given = false;
+        $this->reauthentications->given = false;
 
-        $this->callOperation('DELETE', $this->passkeysPath($browser['person'], $passkey->public_id), headers: $browser['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->callOperation('DELETE', $this->passkeysPath($browser['person'], $passkey->public_id), headers: $browser['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertCount(1, $this->factors->passkeysOf($browser['person']));
     }

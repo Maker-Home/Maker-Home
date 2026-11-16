@@ -35,8 +35,8 @@ enum RefusalCode: string
      */
     case SecondFactorNeeded = 'secondFactorNeeded';
 
-    /** The operation asks for a fresh proof and the token carries none that counts (SEC-59). */
-    case FreshProofNeeded = 'freshProofNeeded';
+    /** The operation asks for a reauthentication and the token carries none that counts (SEC-59). */
+    case ReauthenticationNeeded = 'reauthenticationNeeded';
 
     /** The record does not exist, or is not the caller's (SEC-10). */
     case NotFound = 'notFound';
@@ -62,8 +62,8 @@ enum RefusalCode: string
     /** The server cannot answer now. Try again shortly. */
     case Unavailable = 'unavailable';
 
-    /** The operation named asks for no fresh proof. */
-    case NoProofAsked = 'noProofAsked';
+    /** The operation named asks for no reauthentication. */
+    case NoReauthenticationAsked = 'noReauthenticationAsked';
 
     /** The address to return to is not one the client registered exactly (API-14). */
     case ReturnAddressRefused = 'returnAddressRefused';
@@ -606,7 +606,7 @@ enum RefusalCode: string
             self::PermissionMissing,
             self::ScopeExcludes,
             self::SecondFactorNeeded,
-            self::FreshProofNeeded,
+            self::ReauthenticationNeeded,
             self::AddressBlocked,
             self::RoleHolder => RefusalType::Forbidden,
             self::NotFound => RefusalType::NotFound,
@@ -614,7 +614,7 @@ enum RefusalCode: string
             self::RequestTooLarge => RefusalType::TooLarge,
             self::Unexpected => RefusalType::Unexpected,
             self::Unavailable => RefusalType::Unavailable,
-            self::NoProofAsked,
+            self::NoReauthenticationAsked,
             self::ReturnAddressRefused,
             self::UnknownReference,
             self::InChargeElsewhere,

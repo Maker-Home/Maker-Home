@@ -26,7 +26,7 @@ use Illuminate\Http\Response;
  * nowhere else: never in the session, a log line or a later page, and the page is not stored (SEC-62).
  *
  * The browser's answer is a sign-in secret (App\Support\SecretFields): it is passed on in the call's body
- * and kept nowhere. So a refusal is never sent round a proof, which would keep the form: it asks none,
+ * and kept nowhere. So a refusal is never sent round a reauthentication, which would keep the form: it asks none,
  * the set-up waiting being its gate. The browser goes back to the passkeys page with the API's words
  * beside the form that adds one, and the name alone put back, to begin again.
  */

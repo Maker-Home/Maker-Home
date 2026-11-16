@@ -10,7 +10,7 @@ use App\ApiClient\WebhookDeliveryList;
 use App\ApiClient\WebhookDeliveryState;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\ProofFor;
+use App\Support\Admin\ReauthenticationFor;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -21,16 +21,16 @@ use Illuminate\Http\Response;
 /**
  * The delivery log of the outgoing webhooks (docs/design.md ADM-5, INT-8, OPS-4), by
  * `listWebhookDeliveries`: each delivery with its tries and where it stands, filtered by subscription,
- * state and hook as the operation takes them, a page at a time. The operation asks for a recent fresh
- * proof; without one the page is drawn under the dialog that confirms it is you, and is opened again
- * once the proof is given.
+ * state and hook as the operation takes them, a page at a time. The operation asks for a recent
+ * reauthentication; without one the page is drawn under the dialog that confirms it is you, and is opened again
+ * once the reauthentication is given.
  */
 final readonly class ShowWebhookDeliveries
 {
     /**
      * @param  ApiClient  $api  The API.
      * @param  Factory  $views  Blade.
-     * @param  IntegrationScreenAnswers  $answers  A refused read as a page, or the fresh proof.
+     * @param  IntegrationScreenAnswers  $answers  A refused read as a page, or the reauthentication.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
@@ -53,7 +53,7 @@ final readonly class ShowWebhookDeliveries
         $filters = array_filter(['webhookSubscriptionId' => $subscriptionId, 'state' => $state?->value, 'hookName' => $hookName?->value]);
         $answer = $this->api->listWebhookDeliveries($subscriptionId, $state, $hookName, FormInput::query($request, 'cursor'));
         if (! $answer instanceof WebhookDeliveryList) {
-            return $this->answers->unreadable($answer, 'listWebhookDeliveries', 'Webhook deliveries', new ProofFor([], $request));
+            return $this->answers->unreadable($answer, 'listWebhookDeliveries', 'Webhook deliveries', new ReauthenticationFor([], $request));
         }
 
         return $this->views->make('admin.hooks.deliveries', [

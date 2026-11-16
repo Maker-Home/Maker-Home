@@ -6,14 +6,14 @@ namespace Tests\Feature\Admin\Hooks;
 
 use App\ApiClient\HookName;
 use App\ApiClient\PermissionKey;
-use App\Services\Admin\FreshProofs;
+use App\Services\Admin\Reauthentications;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
 use Tests\Support\PluginAnswers;
 
 /**
  * The hooks and webhooks screens (docs/design.md ADM-5, INT-8, INT-9, OPS-13): outgoing subscriptions
  * listed, added with the signing secret shown once, changed, removed; the delivery log read and a
- * delivery replayed; incoming webhooks listed, read and replayed; the fresh proofs these operations ask
+ * delivery replayed; incoming webhooks listed, read and replayed; the reauthentications these operations ask
  * for; each refusal in the API's words; and nothing offered to a person without the permission.
  */
 final class HooksScreenTest extends IntegrationScreenTestCase
@@ -119,20 +119,20 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $page->assertSee('name="carriesPersonalData" value="1" checked', false);
     }
 
-    public function test_adding_asks_for_a_fresh_proof_and_finishes_with_the_kept_form(): void
+    public function test_adding_asks_for_a_reauthentication_and_finishes_with_the_kept_form(): void
     {
         $this->holding(PermissionKey::SystemWebhookSubscriptionManage);
-        $this->api->answer('POST', '/api/v1/webhookSubscriptions', 403, self::freshProofNeeded());
-        $this->proofAddressAnswered();
+        $this->api->answer('POST', '/api/v1/webhookSubscriptions', 403, self::reauthenticationNeeded());
+        $this->reauthenticationAddressAnswered();
 
         $this->from('/admin/webhooks/new')->post('/admin/webhooks', ['address' => 'https://hooks.example.org/in', 'hooks' => ['person.created']])
             ->assertRedirect('/admin/webhooks/new');
-        $body = $this->onlyCallTo('POST', '/api/v1/frontendProofs')['body'];
+        $body = $this->onlyCallTo('POST', '/api/v1/frontendReauthentications')['body'];
         $this->assertIsArray($body);
         $this->assertSame(['addWebhookSubscription', []], [$body['operationId'], $body['pathParameters']]);
-        $this->api->answer('POST', '/api/v1/webhookSubscriptions', 201, ['webhookSubscription' => self::subscription(), 'signingSecret' => 'secretAfterTheProof']);
+        $this->api->answer('POST', '/api/v1/webhookSubscriptions', 201, ['webhookSubscription' => self::subscription(), 'signingSecret' => 'secretAfterTheReauthentication']);
 
-        $this->sendAgainAfterTheProof('POST', '/admin/webhooks')->assertOk()->assertSee('value="secretAfterTheProof"', false);
+        $this->sendAgainAfterTheReauthentication('POST', '/admin/webhooks')->assertOk()->assertSee('value="secretAfterTheReauthentication"', false);
         $this->assertSame(['address' => 'https://hooks.example.org/in', 'hooks' => ['person.created'], 'carriesPersonalData' => false], $this->api->callsTo('POST', '/api/v1/webhookSubscriptions')[1]['body']);
     }
 
@@ -209,21 +209,21 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->assertSame(['hooks' => ['membership.lapsed', 'person.created', 'person.updated']], $this->onlyCallTo('PATCH', self::SUBSCRIPTION_PATH)['body']);
     }
 
-    public function test_changing_asks_for_a_fresh_proof_and_finishes_once(): void
+    public function test_changing_asks_for_a_reauthentication_and_finishes_once(): void
     {
         $this->holding(PermissionKey::SystemWebhookSubscriptionManage);
         $this->api->always('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
-        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 403, self::freshProofNeeded());
-        $this->proofAddressAnswered();
+        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 403, self::reauthenticationNeeded());
+        $this->reauthenticationAddressAnswered();
 
         $this->from('/admin/webhooks/'.self::SUBSCRIPTION_ID)->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, ['address' => 'https://hooks.example.org/in', 'hooks' => ['person.created'], 'carriesPersonalData' => '1'])
             ->assertRedirect('/admin/webhooks/'.self::SUBSCRIPTION_ID);
         $state = $this->askedState();
         $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription()]);
 
-        $this->sendAgainAfterTheProof('PATCH', '/admin/webhooks/'.self::SUBSCRIPTION_ID)->assertSessionHas('admin.done', 'The webhook was saved.');
+        $this->sendAgainAfterTheReauthentication('PATCH', '/admin/webhooks/'.self::SUBSCRIPTION_ID)->assertSessionHas('admin.done', 'The webhook was saved.');
         $this->assertSame(['hooks' => ['person.created'], 'carriesPersonalData' => true], $this->api->callsTo('PATCH', self::SUBSCRIPTION_PATH)[1]['body']);
-        $this->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, [FreshProofs::STATE_FIELD => $state])->assertStatus(409);
+        $this->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, [Reauthentications::STATE_FIELD => $state])->assertStatus(409);
         $this->assertCount(2, $this->api->callsTo('PATCH', self::SUBSCRIPTION_PATH));
     }
 
@@ -256,14 +256,14 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $response->assertSee('href="http://localhost/admin/webhookDeliveries?webhookSubscriptionId='.self::SUBSCRIPTION_ID.'&amp;state=failed&amp;hookName=person.created&amp;cursor=nextDeliveries"', false);
     }
 
-    public function test_the_delivery_log_asks_for_a_recent_proof_and_comes_back_to_the_page(): void
+    public function test_the_delivery_log_asks_for_a_recent_reauthentication_and_comes_back_to_the_page(): void
     {
         $this->holding(PermissionKey::SystemWebhookDeliveryView);
-        $this->api->answer('GET', '/api/v1/webhookDeliveries', 403, self::freshProofNeeded());
-        $this->proofAddressAnswered();
+        $this->api->answer('GET', '/api/v1/webhookDeliveries', 403, self::reauthenticationNeeded());
+        $this->reauthenticationAddressAnswered();
 
         $this->get('/admin/webhookDeliveries?state=failed')->assertStatus(403)->assertSee('data-testid="confirmDialog"', false)->assertSee('action="/confirm"', false);
-        $body = $this->onlyCallTo('POST', '/api/v1/frontendProofs')['body'];
+        $body = $this->onlyCallTo('POST', '/api/v1/frontendReauthentications')['body'];
         $this->assertIsArray($body);
         $this->assertSame(['listWebhookDeliveries', []], [$body['operationId'], $body['pathParameters']]);
         $state = $this->askedState();
@@ -271,7 +271,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->confirmThePage()->assertRedirect('/admin/webhookDeliveries?state=failed');
         $this->api->answer('GET', '/api/v1/webhookDeliveries', 200, ['items' => [], 'nextCursor' => null]);
         $this->get('/admin/webhookDeliveries?state=failed')->assertOk()->assertSee('No deliveries match.')->assertDontSee('data-testid="confirmDialog"', false);
-        $this->post('/confirm', [FreshProofs::STATE_FIELD => $state])->assertStatus(409);
+        $this->post('/confirm', [Reauthentications::STATE_FIELD => $state])->assertStatus(409);
     }
 
     public function test_one_delivery_shows_what_was_sent_and_replays(): void
@@ -435,23 +435,23 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk()->assertDontSee('data-testid="refuseForm"', false)->assertDontSee('data-testid="replayForm"', false);
     }
 
-    public function test_reading_an_incoming_webhook_asks_for_a_recent_proof_for_that_call(): void
+    public function test_reading_an_incoming_webhook_asks_for_a_recent_reauthentication_for_that_call(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 403, self::freshProofNeeded());
-        $this->proofAddressAnswered();
+        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 403, self::reauthenticationNeeded());
+        $this->reauthenticationAddressAnswered();
 
         $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertStatus(403)->assertSee('data-testid="confirmDialog"', false);
-        $body = $this->onlyCallTo('POST', '/api/v1/frontendProofs')['body'];
+        $body = $this->onlyCallTo('POST', '/api/v1/frontendReauthentications')['body'];
         $this->assertIsArray($body);
         $this->assertSame(['readIncomingWebhook', ['incomingWebhookId' => self::INCOMING_ID]], [$body['operationId'], $body['pathParameters']]);
     }
 
-    public function test_a_proof_the_api_will_not_ask_for_is_shown_as_its_refusal(): void
+    public function test_a_reauthentication_the_api_will_not_ask_for_is_shown_as_its_refusal(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks', 403, self::freshProofNeeded());
-        $this->api->answer('POST', '/api/v1/frontendProofs', 422, self::refusal('noProofAsked', 'This action does not ask you to prove it is you.'));
+        $this->api->answer('GET', '/api/v1/incomingWebhooks', 403, self::reauthenticationNeeded());
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 422, self::refusal('noReauthenticationAsked', 'This action does not ask you to prove it is you.'));
 
         $this->get('/admin/incomingWebhooks')->assertStatus(422)->assertSee('This action does not ask you to prove it is you.')->assertDontSee('data-testid="confirmDialog"', false);
     }

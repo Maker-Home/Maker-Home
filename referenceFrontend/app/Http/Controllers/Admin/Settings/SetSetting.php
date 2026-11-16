@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/settings/{settingKey}`: replace a setting's value (setSetting, docs/design.md OPS-16,
- * SEC-4), which asks for a fresh proof each time (SEC-59).
+ * SEC-4), which asks for a reauthentication each time (SEC-59).
  *
  * The value is sent as the type the setting is declared with, which its page put in the form: a whole
  * number goes as a number, a yes or no as true or false, and a structured value as the JSON typed,
@@ -39,7 +39,7 @@ final readonly class SetSetting implements ProvenAction
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  SystemScreenAnswers  $answers  Sends the browser on, through a fresh proof when one is needed.
+     * @param  SystemScreenAnswers  $answers  Sends the browser on, through a reauthentication when one is needed.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  UrlGenerator  $urls  The setting's page.
      */

@@ -6,7 +6,7 @@
 
     A refusal because the role's powers have lapsed (`secondFactorNeeded`, docs/design.md SEC-21) on a
     page draws the dialog that asks the second factor again over the page, and leads to it
-    (App\Services\Admin\FreshProofs::wayOn()). Straight after that dialog, or for a form's refusal, it
+    (App\Services\Admin\Reauthentications::wayOn()). Straight after that dialog, or for a form's refusal, it
     offers instead to sign out and in again, and the way to the portal's security pages, where a second
     factor is set up.
 
@@ -17,7 +17,7 @@
 @props(['refusal'])
 @php
     $lapsed = $refusal->code === \App\ApiClient\RefusalCode::SecondFactorNeeded->value;
-    $wayOn = $lapsed ? app(\App\Services\Admin\FreshProofs::class)->wayOn($refusal, request()) : null;
+    $wayOn = $lapsed ? app(\App\Services\Admin\Reauthentications::class)->wayOn($refusal, request()) : null;
     $signInNeeded = $refusal->code === \App\ApiClient\RefusalCode::SignInNeeded->value;
     $comeBackTo = $signInNeeded && request()->isMethod('GET') && ! \App\Support\SecretFields::inAddress(request()) ? request()->getPathInfo() : null;
 @endphp

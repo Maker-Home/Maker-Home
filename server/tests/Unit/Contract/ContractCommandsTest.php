@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Contract;
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Http\Middleware\CheckFreshProof;
+use App\Enums\Catalogue\Reauthentication;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
 use App\Services\Contract\ContractFiles;
@@ -76,7 +76,7 @@ final class ContractCommandsTest extends TestCase
         Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->get('/badArrays', ReturnsArray::class)->middleware([
             CheckPermission::public(),
             RateLimit::using(RateLimitClass::PublicReading),
-            CheckFreshProof::using(FreshProof::None),
+            CheckReauthentication::using(Reauthentication::None),
             CheckScope::none(),
         ]);
 
@@ -111,7 +111,7 @@ final class ContractCommandsTest extends TestCase
         Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->get('/omittedSketches', ReadOmittedSketch::class)->middleware([
             CheckPermission::public(),
             RateLimit::using(RateLimitClass::PublicReading),
-            CheckFreshProof::using(FreshProof::None),
+            CheckReauthentication::using(Reauthentication::None),
             CheckScope::none(),
         ]);
 

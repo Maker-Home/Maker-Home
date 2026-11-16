@@ -7,9 +7,9 @@ namespace Tests\Feature\SignInPages;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Http\Controllers\SignIn\SignInPageController;
 use App\Models\People\Person;
-use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\Reauthentication;
 use App\Services\SecondFactor\SecondFactorService;
-use App\Services\SignInPages\PasswordProofs;
+use App\Services\SignInPages\PasswordChecks;
 use App\Services\SignInPages\Passwords;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesSettings;
@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * A password shorter than the account asks now (docs/design.md SEC-20, R28, R99): with the least
  * length alone set above the one beside a second factor, a password chosen beside a second factor that
- * is then reset or removed signs nobody in, proves nothing on the fresh proof's page or the security
+ * is then reset or removed signs nobody in, proves nothing on the reauthentication's page or the security
  * page, and is not counted as a wrong password; the page says so and offers the reset link. An emailed
  * link still signs the person in, and a new password long enough works. With the lengths as they start,
  * nothing changes.
@@ -40,7 +40,7 @@ final class ShortPasswordTest extends SignInPagesTestCase
         $refused = $this->signInWithPassword($address, self::SHORT);
 
         $this->assertSame('/signIn', $this->pathOf($refused));
-        $this->follow($refused)->assertSee(PasswordProofs::TOO_SHORT)->assertSee('Get a link to choose a new password');
+        $this->follow($refused)->assertSee(PasswordChecks::TOO_SHORT)->assertSee('Get a link to choose a new password');
         $this->assertSame([], $this->openSessionsOf($person));
         $this->assertSame(0, (int) DB::table('security_events')->where('type', SecurityEventType::WrongPassword->value)->where('subject', $this->browserAddress)->sum('count'), 'It is not counted as a wrong password.');
 
@@ -54,7 +54,7 @@ final class ShortPasswordTest extends SignInPagesTestCase
         $this->assertSame('/signIn/security', $this->pathOf($this->signInWithPassword($address, $longer)));
     }
 
-    public function test_after_the_last_factor_is_removed_the_short_password_proves_nothing_on_the_security_page_or_a_proof(): void
+    public function test_after_the_last_factor_is_removed_the_short_password_proves_nothing_on_the_security_page_or_a_reauthentication(): void
     {
         $this->setLengthsApart();
         $person = $this->withSecondFactorThen(function (Person $person): void {
@@ -70,17 +70,17 @@ final class ShortPasswordTest extends SignInPagesTestCase
         $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/emailedLink')), 'An emailed link signs them in.');
         $this->browse('GET', '/signIn/security')->assertStatus(200);
 
-        $changed = $this->browse('POST', '/signIn/security/password', ['currentPassword' => self::SHORT, 'password' => 'chosen with a short proof', 'passwordAgain' => 'chosen with a short proof']);
+        $changed = $this->browse('POST', '/signIn/security/password', ['currentPassword' => self::SHORT, 'password' => 'chosen with a short reauthentication', 'passwordAgain' => 'chosen with a short reauthentication']);
 
         $this->assertTrue($this->sessionFlashedTooShort($changed));
-        $this->follow($changed)->assertSee(PasswordProofs::TOO_SHORT);
-        $this->assertFalse($this->app->make(Passwords::class)->matches($person, 'chosen with a short proof'));
+        $this->follow($changed)->assertSee(PasswordChecks::TOO_SHORT);
+        $this->assertFalse($this->app->make(Passwords::class)->matches($person, 'chosen with a short reauthentication'));
 
-        $proofId = $this->proofAskedFor($this->browserToken($this->openSessionsOf($person)[0]));
-        $refused = $this->browse('POST', '/signIn/freshProof/'.$proofId.'/password', ['password' => self::SHORT]);
-        $this->assertSame('/signIn/freshProof/'.$proofId, $this->pathOf($refused));
-        $this->follow($refused)->assertSee(PasswordProofs::TOO_SHORT);
-        $this->assertNull((new FreshProof)->newQuery()->where('public_id', $proofId)->firstOrFail()->given_at, 'The short password proves nothing.');
+        $reauthenticationId = $this->reauthenticationAskedFor($this->browserToken($this->openSessionsOf($person)[0]));
+        $refused = $this->browse('POST', '/signIn/reauthentication/'.$reauthenticationId.'/password', ['password' => self::SHORT]);
+        $this->assertSame('/signIn/reauthentication/'.$reauthenticationId, $this->pathOf($refused));
+        $this->follow($refused)->assertSee(PasswordChecks::TOO_SHORT);
+        $this->assertNull((new Reauthentication)->newQuery()->where('public_id', $reauthenticationId)->firstOrFail()->given_at, 'The short password proves nothing.');
     }
 
     public function test_with_the_lengths_as_they_start_the_same_password_still_signs_in_after_a_reset(): void

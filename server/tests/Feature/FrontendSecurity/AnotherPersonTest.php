@@ -9,8 +9,8 @@ use App\Services\SignInPages\Passwords;
 
 /**
  * Nobody changes another person's password or sign-in address through the frontend (docs/design.md
- * SEC-10, PRM-15, R129): whatever the caller's relationship to the person the path names, and with a fresh
- * proof asked for that very path, each change is answered as not found, exactly as an id that names
+ * SEC-10, PRM-15, R129): whatever the caller's relationship to the person the path names, and with a
+ * reauthentication asked for that very path, each change is answered as not found, exactly as an id that names
  * nobody, and nothing is changed, sent or kept.
  */
 final class AnotherPersonTest extends FrontendSecurityTestCase

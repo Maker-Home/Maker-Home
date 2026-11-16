@@ -63,7 +63,7 @@ enum Permission: string
 
     /**
      * Read and end one's own tokens and sign-in sessions, make and revoke one's own personal tokens, and
-     * ask for a fresh proof (SEC-21, API-18, SEC-59).
+     * ask for a reauthentication (SEC-21, API-18, SEC-59).
      */
     case MembersSignInOwn = 'members.signIn.own';
 
@@ -512,7 +512,7 @@ enum Permission: string
     // Signing in on a frontend.
 
     /**
-     * Pass on what a person typed to sign in, to give a proof or to change how they sign in, to the
+     * Pass on what a person typed to sign in, to give a reauthentication or to change how they sign in, to the
      * operations only a first-party frontend may call (API-13, API-17, SEC-54). It is the mark of a
      * frontend's key, which holds it beside stating the caller's address and names the one client it
      * serves. No operation requires it of a caller: the API layer reads it on the key alone, never on the
@@ -652,7 +652,7 @@ enum Permission: string
 
     /**
      * Read the access record: every scan at a door or a machine, with its answer and the key that asked
-     * (ACC-13, SEC-8). Reading it asks a recent proof as well.
+     * (ACC-13, SEC-8). Reading it asks a recent reauthentication as well.
      */
     case AccessRecordView = 'access.record.view';
 

@@ -188,14 +188,14 @@ abstract class SignInPagesTestCase extends SignInTestCase
     }
 
     /**
-     * The id of a fresh proof asked through the operation, for an operation that asks one each time and
+     * The id of a reauthentication asked through the operation, for an operation that asks one each time and
      * takes no path parameter.
      *
      * @param  array{client: Client, headers: array<string, string>}  $caller  The caller.
      */
-    protected function proofAskedFor(array $caller): string
+    protected function reauthenticationAskedFor(array $caller): string
     {
-        $asked = $this->callOperation('POST', '/api/v1/freshProofRequests', [
+        $asked = $this->callOperation('POST', '/api/v1/reauthenticationRequests', [
             'operationId' => 'registerClient',
             'pathParameters' => (object) [],
             'returnAddress' => $caller['client']->redirect_uris[0],

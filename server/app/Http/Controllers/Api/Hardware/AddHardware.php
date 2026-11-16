@@ -17,7 +17,7 @@ use App\Support\Refusal;
 
 /**
  * Add a piece of hardware (docs/design.md D38, R586, SEC-59, HW-5): its name and its type, where it is
- * located and the shop it is added for, each if wanted, with a set-up code, behind a fresh proof each
+ * located and the shop it is added for, each if wanted, with a set-up code, behind a reauthentication each
  * time. An admin presses Add on the Hardware page, or Add hardware here on a tool's or an area's page. A
  * shop steward adds hardware in their own shop alone: a place or a shop they may not reach is answered as
  * one that does not exist, and hardware with neither is a system admin's to add.

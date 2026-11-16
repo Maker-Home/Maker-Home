@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/roles/people/{personId}`: give a person a role, until a time or until it is ended
- * (`giveRole`, docs/design.md PRM-4, PRM-6, PRM-7), which asks for a fresh proof each time. A refusal
+ * (`giveRole`, docs/design.md PRM-4, PRM-6, PRM-7), which asks for a reauthentication each time. A refusal
  * sends the browser back to the form's own page ({@see ShowGiveRole}), never to the person's page it was
  * opened over, so a form sent from a modal is drawn again in the modal (public/assets/modal.js).
  */

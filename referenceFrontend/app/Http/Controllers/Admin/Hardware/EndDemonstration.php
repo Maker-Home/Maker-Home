@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 /**
  * `DELETE /admin/hardware/{hardwareId}/demonstration`: take a reader out of its demonstration, so
  * its next check is decided again (`clearHardwareDemonstration`, docs/design.md R576, D240). It
- * asks the person for no proof.
+ * asks the person for no reauthentication.
  */
 final readonly class EndDemonstration
 {

@@ -9,9 +9,9 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Agreements\ChangeAgreement;
@@ -22,8 +22,8 @@ use App\Http\Controllers\Api\Agreements\PublishAgreementVersion;
 use App\Http\Controllers\Api\Agreements\ReadAgreementVersion;
 use App\Http\Controllers\Api\Agreements\SignAgreement;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
@@ -33,13 +33,13 @@ use Illuminate\Support\Facades\Route;
 Route::get('/agreements', [ListAgreements::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);
 Route::post('/agreements', [CreateAgreement::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersAgreementManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AgreementKeyTaken),
     AnswerStatus::using(201),
@@ -47,33 +47,33 @@ Route::post('/agreements', [CreateAgreement::class, '__invoke'])->middleware([
 Route::patch('/agreements/{agreementKey}', [ChangeAgreement::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersAgreementManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/agreements/{agreementKey}/versions', [PublishAgreementVersion::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersAgreementManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     AnswerStatus::using(201),
 ]);
 Route::get('/agreements/{agreementKey}/versions/{agreementVersionNumber}', [ReadAgreementVersion::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/agreements', [ListPersonAgreements::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersAgreementView),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
 ]);
 Route::post('/people/{personId}/agreementSignatures', [SignAgreement::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersAgreementSign),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::HandOver),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::VersionNotCurrent, RefusalCode::GuardianNeeded),
     KeepIdempotency::class,

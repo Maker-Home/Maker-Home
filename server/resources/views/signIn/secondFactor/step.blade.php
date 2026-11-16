@@ -14,7 +14,7 @@
 @section('content')
     <p>{{ $intro }}</p>
     @if ($action !== null)
-        <p data-testid="proof-action"><strong>{{ $action }}</strong></p>
+        <p data-testid="reauthentication-action"><strong>{{ $action }}</strong></p>
         @if ($records !== [])
             <p>For: @foreach ($records as $record)<code>{{ $record }}</code>@if (! $loop->last), @endif @endforeach</p>
         @endif

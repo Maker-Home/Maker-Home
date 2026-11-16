@@ -16,12 +16,12 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class Ledger
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'adjustInvoice' => [
             'permission' => 'money.invoice.adjust',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -34,7 +34,7 @@ final class Ledger
         'confirmCreditPayout' => [
             'permission' => 'money.credit.payOut',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -46,7 +46,7 @@ final class Ledger
         'listInvoices' => [
             'permission' => 'money.invoice.list',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -56,7 +56,7 @@ final class Ledger
         'listPayments' => [
             'permission' => 'money.payment.list',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -66,7 +66,7 @@ final class Ledger
         'listPersonCreditPayoutOrders' => [
             'permission' => 'money.credit.payOut',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -77,7 +77,7 @@ final class Ledger
         'listPersonInvoices' => [
             'permission' => 'money.invoice.view',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything', 'personalToken'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -88,7 +88,7 @@ final class Ledger
         'listPersonPayments' => [
             'permission' => 'money.payment.view',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything', 'personalToken'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -99,7 +99,7 @@ final class Ledger
         'orderCreditPayout' => [
             'permission' => 'money.credit.payOut',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -112,7 +112,7 @@ final class Ledger
         'raiseInvoice' => [
             'permission' => 'money.invoice.raise',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -124,7 +124,7 @@ final class Ledger
         'readCreditPayoutOrder' => [
             'permission' => 'money.credit.payOut',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -135,7 +135,7 @@ final class Ledger
         'readInvoice' => [
             'permission' => 'money.invoice.view',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything', 'payLink', 'personalToken'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -146,7 +146,7 @@ final class Ledger
         'readInvoiceNeighbors' => [
             'permission' => 'money.invoice.list',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -157,7 +157,7 @@ final class Ledger
         'readPayment' => [
             'permission' => 'money.payment.view',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything', 'personalToken'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -168,7 +168,7 @@ final class Ledger
         'recordOutsidePayment' => [
             'permission' => 'money.payment.recordOutside',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,

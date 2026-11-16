@@ -6,7 +6,7 @@ namespace App\Support\SecondFactorPages;
 
 /**
  * The paths of the second factor's pages (docs/design.md API-13, SEC-2, SEC-59): the step after the
- * first factor, for a sign-in, a fresh proof, a set-up or reset link and a change on the security page,
+ * first factor, for a sign-in, a reauthentication, a set-up or reset link and a change on the security page,
  * and the page on the
  * security pages where a person sets up and removes their second factors.
  */
@@ -15,8 +15,8 @@ final readonly class SecondFactorPagesAddresses
     /** The step of a sign-in in progress. */
     public const string SIGN_IN_STEP = '/signIn/secondFactor';
 
-    /** The step of a fresh proof, followed by the proof's id. */
-    public const string PROOF_STEP = '/signIn/secondFactor/proof/';
+    /** The step of a reauthentication, followed by the reauthentication's id. */
+    public const string REAUTHENTICATION_STEP = '/signIn/secondFactor/reauthentication/';
 
     /** The step before a set-up or reset link sets a password. */
     public const string LINK_STEP = '/signIn/secondFactor/link';

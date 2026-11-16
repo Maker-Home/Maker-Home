@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
  * - where a refusal for the form was kept in this request for the next page (AdminFeedback::REFUSAL, the
  *   one place a refusal is kept), the redirect stands: the script follows it to the form's own page,
  *   drawn again with the server's words and what was typed put back, and shows that page in the modal;
- * - anything else, a saved form, a form that asks a fresh proof (whose dialog was kept for the page
+ * - anything else, a saved form, a form that asks a reauthentication (whose dialog was kept for the page
  *   under the modal, and which keeps no refusal), a sign-in that ran out, becomes `204` with the address
  *   in {@see GO_HEADER}: the script closes the modal and the browser goes there, so the page drawn next
  *   is the server's own, with its sentence or its dialog, and there are never two dialogs at once. Where

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
-use App\ApiClient\BegunFreshProof;
-use App\ApiClient\ProofWay;
+use App\ApiClient\AuthenticationWay;
+use App\ApiClient\BegunReauthentication;
 use App\ApiClient\SecondFactorAgain;
 use App\ApiClient\SecondFactorAgainState;
 use App\Support\Api\ShownRefusal;
@@ -14,12 +14,12 @@ use App\Support\LocalPath;
 /**
  * The one dialog that asks a person to confirm it is them, as a page draws it over itself (docs/design.md
  * SEC-59, SEC-21, D200): what is about to be done in the server's own words, the ways the API offered,
- * and where the answer is sent. It is made from what `beginFreshProof` or `beginSecondFactorAgain`
+ * and where the answer is sent. It is made from what `beginReauthentication` or `beginSecondFactorAgain`
  * answered and kept in the session for the page it is drawn on, as long as what it asks for waits there
- * (App\Services\Admin\FreshProofs). It
+ * (App\Services\Admin\Reauthentications). It
  * holds nothing the person typed: the passkey's options are a challenge for this browser, not a secret.
  *
- * The answer goes to `sendTo` with `method`: the kept form's own address, so the proof is given and the
+ * The answer goes to `sendTo` with `method`: the kept form's own address, so the reauthentication is given and the
  * form sent in one request, or `/confirm` for a page that only reads.
  */
 final readonly class ConfirmDialog
@@ -29,7 +29,7 @@ final readonly class ConfirmDialog
 
     /**
      * @param  string  $state  The state the kept form or page waits under, which every answer carries.
-     * @param  ProofType  $type  What is asked.
+     * @param  ReauthenticationType  $type  What is asked.
      * @param  string  $shownAt  The path of the page the dialog is drawn on, without its query.
      * @param  string  $sendTo  The frontend's path the answer is sent to.
      * @param  string  $method  The method it is sent with.
@@ -45,7 +45,7 @@ final readonly class ConfirmDialog
      */
     public function __construct(
         public string $state,
-        public ProofType $type,
+        public ReauthenticationType $type,
         public string $shownAt,
         public string $sendTo,
         public string $method,
@@ -61,29 +61,29 @@ final readonly class ConfirmDialog
     ) {}
 
     /**
-     * The dialog for a proof the API began, or for the second factor again.
+     * The dialog for a reauthentication the API began, or for the second factor again.
      *
      * @param  string  $state  The state the form or page waits under.
-     * @param  PendingProof  $pending  The form or page.
+     * @param  PendingReauthentication  $pending  The form or page.
      * @param  string  $shownAt  The path of the page it is drawn on.
      * @param  string  $sendTo  Where the answer is sent.
-     * @param  BegunFreshProof|SecondFactorAgain  $begun  What the API answered.
+     * @param  BegunReauthentication|SecondFactorAgain  $begun  What the API answered.
      * @param  ?ShownRefusal  $error  The answer refused just now.
      */
-    public static function begun(string $state, PendingProof $pending, string $shownAt, string $sendTo, BegunFreshProof|SecondFactorAgain $begun, ?ShownRefusal $error = null): self
+    public static function begun(string $state, PendingReauthentication $pending, string $shownAt, string $sendTo, BegunReauthentication|SecondFactorAgain $begun, ?ShownRefusal $error = null): self
     {
         $ways = [];
         foreach ($begun->ways as $way) {
-            $known = $way instanceof ProofWay ? $way : ProofWay::tryFrom($way);
-            if ($known !== null && ($begun instanceof BegunFreshProof || $known !== ProofWay::EmailedLink)) {
+            $known = $way instanceof AuthenticationWay ? $way : AuthenticationWay::tryFrom($way);
+            if ($known !== null && ($begun instanceof BegunReauthentication || $known !== AuthenticationWay::EmailedLink)) {
                 $ways[] = $known->value;
             }
         }
-        $options = in_array(ProofWay::PasskeyOrSecurityKey->value, $ways, true) && $begun->passkeyOptions !== null
+        $options = in_array(AuthenticationWay::PasskeyOrSecurityKey->value, $ways, true) && $begun->passkeyOptions !== null
             ? json_encode($begun->passkeyOptions, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)
             : null;
         if ($options === null) {
-            $ways = array_values(array_diff($ways, [ProofWay::PasskeyOrSecurityKey->value]));
+            $ways = array_values(array_diff($ways, [AuthenticationWay::PasskeyOrSecurityKey->value]));
         }
 
         return new self(
@@ -92,10 +92,10 @@ final readonly class ConfirmDialog
             $shownAt,
             $sendTo,
             $pending->isPage() ? 'POST' : $pending->method,
-            $begun instanceof BegunFreshProof ? $begun->action : null,
-            $begun instanceof BegunFreshProof ? self::recordsFor($begun->records, $pending->personId) : [],
+            $begun instanceof BegunReauthentication ? $begun->action : null,
+            $begun instanceof BegunReauthentication ? self::recordsFor($begun->records, $pending->personId) : [],
             $ways,
-            $begun instanceof BegunFreshProof && $begun->passwordInUse,
+            $begun instanceof BegunReauthentication && $begun->passwordInUse,
             $options,
             $begun->elsewhere,
             $begun instanceof SecondFactorAgain && $begun->state === SecondFactorAgainState::SetUpDue,
@@ -105,7 +105,7 @@ final readonly class ConfirmDialog
     }
 
     /**
-     * The records a proof is for, as the dialog names them: the person's own record as the pages name it,
+     * The records a reauthentication is for, as the dialog names them: the person's own record as the pages name it,
      * never by its id, and every other one in the server's words.
      *
      * @param  list<string>  $records  The records, in the server's words, which name a record it gives no
@@ -121,9 +121,9 @@ final readonly class ConfirmDialog
     /**
      * Whether a way is offered.
      *
-     * @param  ProofWay  $way  The way.
+     * @param  AuthenticationWay  $way  The way.
      */
-    public function offers(ProofWay $way): bool
+    public function offers(AuthenticationWay $way): bool
     {
         return in_array($way->value, $this->ways, true);
     }
@@ -161,7 +161,7 @@ final readonly class ConfirmDialog
      */
     public static function fromStored(array $stored): ?self
     {
-        $type = ProofType::tryFrom(is_string($stored['type'] ?? null) ? $stored['type'] : '');
+        $type = ReauthenticationType::tryFrom(is_string($stored['type'] ?? null) ? $stored['type'] : '');
         $strings = ['state', 'shownAt', 'sendTo', 'method'];
         foreach ($strings as $name) {
             if (! is_string($stored[$name] ?? null)) {

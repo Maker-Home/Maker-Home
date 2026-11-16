@@ -18,8 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * As a step it holds the layer to that: it throws where a transaction is open when the operation is
  * reached, which only a step out of order could have opened. Only a first-party operation that asks no
- * fresh proof and takes no idempotency key may declare it, since the layer's one transaction is where a
- * proof is claimed and a first answer kept; the route walk holds that.
+ * reauthentication and takes no idempotency key may declare it, since the layer's one transaction is where a
+ * reauthentication is claimed and a first answer kept; the route walk holds that.
  *
  * Declared on a route as `KeepsOwnTransactions::class`.
  */

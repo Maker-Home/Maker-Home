@@ -9,14 +9,14 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Controllers\Api\FrontendSignIn\IssueSignInCode;
 use App\Http\Controllers\Api\FrontendSignIn\SignInWithPassword;
 use App\Http\Controllers\Api\FrontendSignIn\SignOutFrontendBrowser;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepsOwnTransactions;
@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Route;
 Route::post('/frontendSignIns/passwords', [SignInWithPassword::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::SignIn),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::SignInRefused, RefusalCode::PasswordTooShort),
     KeepsOwnTransactions::class,
@@ -34,13 +34,13 @@ Route::post('/frontendSignIns/passwords', [SignInWithPassword::class, '__invoke'
 Route::post('/frontendSignIns/codes', [IssueSignInCode::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::SignInStep),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::SignInNeeded, RefusalCode::ReturnAddressRefused),
 ]);
 Route::post('/frontendSignIns/signOuts', [SignOutFrontendBrowser::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::SignIn),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);

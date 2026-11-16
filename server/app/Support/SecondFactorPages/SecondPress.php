@@ -29,7 +29,7 @@ final readonly class SecondPress
      *
      * @param  Session  $browser  The browser's session.
      * @param  string  $step  The step's name.
-     * @param  string  $for  What the answer was given for: the sign-in session started, or the proof given.
+     * @param  string  $for  What the answer was given for: the sign-in session started, or the reauthentication given.
      * @param  ?string  $address  Where the browser was sent; null for an answer given through an operation.
      * @param  CarbonImmutable  $now  The time now.
      */

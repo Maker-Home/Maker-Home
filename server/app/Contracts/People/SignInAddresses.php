@@ -18,7 +18,7 @@ use App\Support\Refusal;
  * email address, and no two people sign in with the same one, ignoring case.
  *
  * A change is made here only once it is confirmed from the new address; asking for that confirmation,
- * and the fresh proof, belong to the sign-in part. A change for another person first records that a
+ * and the reauthentication, belong to the sign-in part. A change for another person first records that a
  * photo ID was seen, of what type and by whom, and that check allows one change. Every change is
  * written as a {@see SignInAddressChange}, holding the address replaced where no later edit reaches it,
  * and announces `signInAddress.changed` naming the new point and that record, so the notice reaches the
@@ -46,8 +46,8 @@ interface SignInAddresses
     public function isTaken(string $address, ?Person $except = null): bool;
 
     /**
-     * Make an address the person's own sign-in address, as they asked, signed in and with a fresh
-     * proof, once it is confirmed from that address (MEM-21).
+     * Make an address the person's own sign-in address, as they asked, signed in and with a
+     * reauthentication, once it is confirmed from that address (MEM-21).
      *
      * @param  Person  $person  The person, who stands.
      * @param  string  $address  The new address, confirmed.

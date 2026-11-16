@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * removeAuthenticator (docs/design.md SEC-2, SEC-59, NTF-9): a person removes one of their own apps with
- * a fresh proof; it is recorded and announced, and the last one takes the recovery codes with it. Another
+ * a reauthentication; it is recorded and announced, and the last one takes the recovery codes with it. Another
  * person's app is not found, under either person's path.
  */
 final class RemoveAuthenticatorTest extends FrontendAuthenticatorsTestCase
@@ -61,15 +61,15 @@ final class RemoveAuthenticatorTest extends FrontendAuthenticatorsTestCase
         $this->assertSame([], $this->announced(HookName::SecondFactorRemoved));
     }
 
-    public function test_it_asks_a_fresh_proof_each_time_and_refuses_a_body(): void
+    public function test_it_asks_a_reauthentication_each_time_and_refuses_a_body(): void
     {
         $as = $this->signedIn();
         $app = $this->factors->authenticatorsOf($as['person'])[0];
 
         $this->as('DELETE', $this->of($as['person'], 'authenticators/'.$app->public_id), $as, ['confirm' => true])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['confirm']]]);
-        $this->proofs->given = false;
-        $this->as('DELETE', $this->of($as['person'], 'authenticators/'.$app->public_id), $as)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->reauthentications->given = false;
+        $this->as('DELETE', $this->of($as['person'], 'authenticators/'.$app->public_id), $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertCount(1, $this->factors->authenticatorsOf($as['person']));
     }

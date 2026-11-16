@@ -8,7 +8,7 @@ use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EnvironmentName;
-use App\Enums\FrontendSignIn\ProofWay;
+use App\Enums\FrontendSignIn\AuthenticationWay;
 use App\Enums\FrontendSignIn\SecondFactorAgainState;
 use App\Enums\SecondFactor\SecondFactorType;
 use App\Enums\SignIn\SignInFactor;
@@ -45,7 +45,7 @@ final class AgainFlowsTest extends FlowsTestCase
         $again = $this->firstParty(fn (Request $request): AgainOutcome => $this->flows()->give($request, SecondFactorType::AuthenticatorCode, $code, null));
 
         $this->assertSame(SecondFactorAgainState::Ask, $begun->state);
-        $this->assertContains(ProofWay::AuthenticatorCode, $begun->ways);
+        $this->assertContains(AuthenticationWay::AuthenticatorCode, $begun->ways);
         $this->assertTrue($given->given);
         $this->assertNull($given->next, 'There is no way back to go to.');
         $proven = $this->stored($session)->authenticator_code_proven_at;
@@ -117,7 +117,7 @@ final class AgainFlowsTest extends FlowsTestCase
             $given = $this->firstParty(fn (Request $request): AgainOutcome => $this->flows()->byPassword($request, SampleAdmin::PASSWORD));
 
             $this->assertSame(SecondFactorAgainState::Ask, $begun->state);
-            $this->assertSame([ProofWay::Password], $begun->ways);
+            $this->assertSame([AuthenticationWay::Password], $begun->ways);
             $this->assertSame(RefusalCode::Malformed, $wrong->refusal?->code);
             $this->assertSame(['password' => 'That is not your password.'], $wrong->refusal->fields);
             $this->assertTrue($given->given);

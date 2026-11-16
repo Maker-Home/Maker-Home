@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
  * stylesheet and its own (D190), with no inline style, and the one script is the file that talks to the
  * browser's passkeys (`public/assets/signIn/passkey.js`), never a script in a page. A form posts only to the server itself, and to the
  * origins of the registered clients' return addresses, because a browser holds a form's post to the
- * policy through the redirects that follow it, and a sign-in or a fresh proof ends by sending the
+ * policy through the redirects that follow it, and a sign-in or a reauthentication ends by sending the
  * browser back to its client. No page may be framed. A page opened from a link sends no referrer, so a
  * link's secret never leaves in one, and nothing is stored along the way (the API layer's `no-store`
  * is on every answer already). A browser is told to reach the server only over HTTPS for a year.

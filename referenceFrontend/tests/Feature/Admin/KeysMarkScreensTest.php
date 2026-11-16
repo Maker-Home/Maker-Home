@@ -150,14 +150,14 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/clients'));
     }
 
-    public function test_making_a_key_that_signs_people_in_sends_its_client_through_the_proof_and_shows_its_value_once(): void
+    public function test_making_a_key_that_signs_people_in_sends_its_client_through_the_reauthentication_and_shows_its_value_once(): void
     {
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
         $input = ['name' => 'Frontend', 'permissions' => self::MARKED, 'clientId' => A::id('web'), 'expiresAt' => '', 'heartbeatIntervalSeconds' => ''];
 
-        $answer = $this->sendThroughFreshProof('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => self::markedKey('front', 'Frontend', 'web'), 'key' => self::SECRET], '/admin/keys/new', 'POST', '/admin/keys', $input, 'makeIntegrationKey', []);
+        $answer = $this->sendThroughReauthentication('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => self::markedKey('front', 'Frontend', 'web'), 'key' => self::SECRET], '/admin/keys/new', 'POST', '/admin/keys', $input, 'makeIntegrationKey', []);
 
         self::assertAdminPage($answer, 201);
         $answer->assertSee('value="'.self::SECRET.'"', false);

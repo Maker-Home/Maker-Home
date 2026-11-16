@@ -15,7 +15,7 @@ use App\Support\SecondFactor\PasskeyCeremony;
  * Checking a person's second factor on the sign-in pages (docs/design.md SEC-2, SEC-7, SEC-21, D117):
  * what the person can prove with, the challenge a passkey answers, and the three checks. A check that
  * succeeds records on the sign-in session which factor was proven, and now; that is what gives a role's
- * powers their two timers (SEC-21) and what a fresh proof is given with (SEC-59).
+ * powers their two timers (SEC-21) and what a reauthentication is given with (SEC-59).
  *
  * A code is good once: a code from an authenticator app that was accepted is refused if it comes again,
  * and a recovery code is used up. Every answer is counted against the person it is meant for before it
@@ -30,7 +30,7 @@ use App\Support\SecondFactor\PasskeyCeremony;
  * outside any transaction and throws inside one: its caller checks first and opens its own transaction
  * afterwards. A code accepted stays used, and an answer stays counted, whatever the caller then does.
  *
- * A check is made in a browser's live sign-in session, for a fresh proof or a change, or for a sign-in
+ * A check is made in a browser's live sign-in session, for a reauthentication or a change, or for a sign-in
  * its first factor has begun and no session yet holds: then it is made for the person, records nothing,
  * and the step after the first factor starts the session with both factors in the same transaction
  * ({@see SecondFactorStep::finishSignIn()}). Every check needs somebody known to

@@ -1,8 +1,8 @@
 {{--
     The form that asks to change the address the person signs in with
-    (App\Http\Controllers\Portal\SignInSecurity\ShowSignInAddressForm): the new address and the fresh proof
-    the change asks, given in the same post (portal.signInSecurity.proof), or, where the post before gave it
-    and the change was refused, the sentence that it still counts (portal.signInSecurity.proofGiven). While a change waits for the undo
+    (App\Http\Controllers\Portal\SignInSecurity\ShowSignInAddressForm): the new address and the reauthentication
+    the change asks, given in the same post (portal.signInSecurity.reauthentication), or, where the post before gave it
+    and the change was refused, the sentence that it still counts (portal.signInSecurity.reauthenticated). While a change waits for the undo
     of the last one, the page says until when and draws no form. After a refusal only the address typed is
     put back.
 --}}
@@ -10,7 +10,7 @@
 @inject('shell', 'App\Support\Portal\PortalShell')
 @php
     $form = ChangeSignInAddress::FORM;
-    $passkey = $proof !== null && $proof->passkeyOptions !== null;
+    $passkey = $reauthentication !== null && $reauthentication->passkeyOptions !== null;
     $addressFault = $faults->fieldFor($form, ChangeSignInAddress::ADDRESS_FIELD);
     $entered = $faults->form === $form ? old(ChangeSignInAddress::ADDRESS_FIELD, '') : '';
     $entered = is_string($entered) ? $entered : '';
@@ -40,7 +40,7 @@
                 </div>
             @else
                 <form method="post" action="{{ route('portal.security.signInAddress.change') }}" novalidate data-testid="signInAddressForm"
-                      @if ($passkey) data-mh-passkey="get" data-mh-passkey-options="{{ json_encode($proof->passkeyOptions, JSON_UNESCAPED_SLASHES) }}" @endif>
+                      @if ($passkey) data-mh-passkey="get" data-mh-passkey-options="{{ json_encode($reauthentication->passkeyOptions, JSON_UNESCAPED_SLASHES) }}" @endif>
                     @csrf
                     <div class="mb-3">
                         <label class="form-label" for="{{ $form }}-address">New email address</label>
@@ -51,14 +51,14 @@
                             <div class="invalid-feedback" id="{{ $form }}-address-error">{{ $addressFault }}</div>
                         @endif
                     </div>
-                    @if ($proof !== null)
-                        @include('portal.signInSecurity.proof', ['button' => 'Change sign-in email'])
+                    @if ($reauthentication !== null)
+                        @include('portal.signInSecurity.reauthentication', ['button' => 'Change sign-in email'])
                     @else
-                        @include('portal.signInSecurity.proofGiven', ['button' => 'Change sign-in email'])
+                        @include('portal.signInSecurity.reauthenticated', ['button' => 'Change sign-in email'])
                     @endif
                 </form>
-                @if ($proof !== null)
-                    @include('portal.signInSecurity.proofLink', ['action' => route('portal.security.signInAddress.link')])
+                @if ($reauthentication !== null)
+                    @include('portal.signInSecurity.reauthenticationLink', ['action' => route('portal.security.signInAddress.link')])
                 @endif
             @endif
         </div>

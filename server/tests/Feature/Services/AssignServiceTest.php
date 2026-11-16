@@ -12,7 +12,7 @@ use App\Models\Services\ServiceHolding;
 use App\Models\Services\ServiceHoldingPeriod;
 
 /**
- * Assigning an extra service (docs/design.md SVC-2, D197): assignService asks a recent proof; charged, it
+ * Assigning an extra service (docs/design.md SVC-2, D197): assignService asks a recent reauthentication; charged, it
  * asks the permission to charge every record and records the charge under the admin; without charge it
  * asks the permission to waive an amount and a reason, and raises no invoice; a service only admins give
  * is given; a person the admin may not be given is `unknownReference` as one not on file; and a repeat
@@ -37,7 +37,7 @@ final class AssignServiceTest extends ServiceHoldingsTestCase
         $this->assertSame($admin->id, $charge->ordered_by_person_id);
         $this->assertFalse($charge->payer_present);
         $this->assertSame($admin->id, $this->stored(ServiceHolding::class)->where('public_id', $response->json('holding.id'))->value('assigned_by_person_id'));
-        $this->assertContains(['recent', 'assignService', []], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->proofs->asked));
+        $this->assertContains(['recent', 'assignService', []], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->reauthentications->asked));
     }
 
     public function test_a_service_given_without_charge_asks_the_permission_to_waive_and_a_reason_and_raises_no_invoice(): void

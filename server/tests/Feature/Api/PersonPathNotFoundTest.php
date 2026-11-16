@@ -46,7 +46,7 @@ use Tests\Support\FirstParty\MarkedFrontends;
 /**
  * An operation about the person its path names answers a caller who may not see what its answer needs
  * of that person exactly as it answers an id that names nobody (docs/design.md R129, SEC-10, SEC-28):
- * the same bytes, before the input, the fresh proof or the operation's own refusals are reached, and
+ * the same bytes, before the input, the reauthentication or the operation's own refusals are reached, and
  * with nothing written, announced or kept behind it; with the role's powers live or not; and with the
  * same count of refusals against the caller. Each caller holds the operation's own permission and not
  * the view of names.
@@ -88,19 +88,19 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $this->assertNull($this->stored($other)->merged_into_person_id, 'Nobody was merged into the hidden person.');
     }
 
-    public function test_a_suspension_asked_without_a_proof_answers_a_hidden_person_as_an_unknown_id(): void
+    public function test_a_suspension_asked_without_a_reauthentication_answers_a_hidden_person_as_an_unknown_id(): void
     {
         $as = $this->person([Permission::MembersPersonSuspend]);
         $hidden = $this->people->person();
         $announced = count($this->hooks->announced);
-        $this->proofs->given = false;
+        $this->reauthentications->given = false;
 
-        $noProof = $this->callOperation('PUT', '/api/v1/people/'.$hidden->public_id.'/suspension', ['reason' => 'A reason.'], $as);
+        $noReauthentication = $this->callOperation('PUT', '/api/v1/people/'.$hidden->public_id.'/suspension', ['reason' => 'A reason.'], $as);
         $unknown = $this->callOperation('PUT', '/api/v1/people/'.$this->ids->next()->value.'/suspension', ['reason' => 'A reason.'], $as);
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $proven = $this->callOperation('PUT', '/api/v1/people/'.$hidden->public_id.'/suspension', ['reason' => 'A reason.'], $as);
 
-        $this->assertSame($unknown->assertStatus(404)->getContent(), $noProof->getContent());
+        $this->assertSame($unknown->assertStatus(404)->getContent(), $noReauthentication->getContent());
         $this->assertSame($unknown->getContent(), $proven->getContent());
         $this->assertSame(0, DB::table('suspensions')->where('person_id', $hidden->id)->count(), 'Nothing was written about the hidden person.');
         $this->assertCount($announced, $this->hooks->announced, 'Nothing was announced.');
@@ -114,14 +114,14 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $this->assertInstanceOf(Person::class, $holder);
         $as = $this->person([], [Area::Members->value => Level::Manage]);
         $this->hiding()->hide($holder->publicId(), VisibilityClass::Account);
-        $this->proofs->given = false;
+        $this->reauthentications->given = false;
 
-        $noProof = $this->callOperation('PUT', '/api/v1/memberships/'.$membership->public_id.'/end', ['undeclared' => true], $as);
+        $noReauthentication = $this->callOperation('PUT', '/api/v1/memberships/'.$membership->public_id.'/end', ['undeclared' => true], $as);
         $unknown = $this->callOperation('PUT', '/api/v1/memberships/'.$this->ids->next()->value.'/end', ['undeclared' => true], $as);
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $ended = $this->callOperation('PUT', '/api/v1/memberships/'.$membership->public_id.'/end', ['reason' => 'A reason.'], $as);
 
-        $this->assertSame($unknown->assertStatus(404)->getContent(), $noProof->getContent());
+        $this->assertSame($unknown->assertStatus(404)->getContent(), $noReauthentication->getContent());
         $this->assertSame($unknown->getContent(), $ended->getContent());
         $this->assertNull(DB::table('memberships')->where('id', $membership->id)->value('ends_on'), 'The membership was not ended.');
     }
@@ -361,7 +361,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $this->assertSame([$guardian->public_id], array_map(static fn (Person $one): string => $one->public_id, $this->app->make(Guardianships::class)->guardiansOf($guarded)), 'The guardian was not removed.');
     }
 
-    public function test_the_writes_a_holder_of_a_permission_apart_makes_about_a_person_they_may_not_name_are_answered_as_for_an_unknown_id_with_or_without_a_proof(): void
+    public function test_the_writes_a_holder_of_a_permission_apart_makes_about_a_person_they_may_not_name_are_answered_as_for_an_unknown_id_with_or_without_a_reauthentication(): void
     {
         $as = $this->person([Permission::MembersPersonSuspend, Permission::MembersSignInAddressChangeForAnother, Permission::MembersSecondFactorReset]);
         $hidden = $this->people->withSignIn();
@@ -374,15 +374,15 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         foreach ($calls as $operation => [$method, $tail, $body]) {
             $rows = $this->rowCounts();
             $retry = $operation === 'changeSignInAddressForPerson' ? ['Idempotency-Key' => $operation.'-'.$this->ids->next()->value] : [];
-            $this->proofs->given = false;
+            $this->reauthentications->given = false;
 
-            $noProof = $this->callOperation($method, '/api/v1/people/'.$hidden->public_id.$tail, ['undeclared' => true], $as);
+            $noReauthentication = $this->callOperation($method, '/api/v1/people/'.$hidden->public_id.$tail, ['undeclared' => true], $as);
             $unknown = $this->callOperation($method, '/api/v1/people/'.$this->ids->next()->value.$tail, ['undeclared' => true], $as);
-            $this->proofs->given = true;
+            $this->reauthentications->given = true;
             $proven = $this->callOperation($method, '/api/v1/people/'.$hidden->public_id.$tail, $body, [...$as, ...$retry]);
 
-            $this->assertSame($unknown->assertStatus(404)->getContent(), $noProof->getContent(), "{$operation} answers a hidden person without a proof as for nobody.");
-            $this->assertSame($unknown->getContent(), $proven->getContent(), "{$operation} answers a hidden person with a proof as for nobody.");
+            $this->assertSame($unknown->assertStatus(404)->getContent(), $noReauthentication->getContent(), "{$operation} answers a hidden person without a reauthentication as for nobody.");
+            $this->assertSame($unknown->getContent(), $proven->getContent(), "{$operation} answers a hidden person with a reauthentication as for nobody.");
             $this->assertSame($rows, $this->rowCounts(), "{$operation} leaves no row, job, hook or kept answer.");
         }
         $this->assertTrue($this->app->make(Suspensions::class)->isSuspended($hidden), 'The suspension still holds.');
@@ -468,14 +468,14 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $merged = $this->people->person();
         $body = ['mergedPersonId' => $merged->public_id, 'keepSignInOfPersonId' => $hidden->public_id];
         $rows = $this->rowCounts();
-        $this->proofs->given = false;
+        $this->reauthentications->given = false;
 
-        $noProof = $this->callOperation('POST', '/api/v1/people/'.$hidden->public_id.'/signInMerges', ['undeclared' => true], $as);
+        $noReauthentication = $this->callOperation('POST', '/api/v1/people/'.$hidden->public_id.'/signInMerges', ['undeclared' => true], $as);
         $unknown = $this->callOperation('POST', '/api/v1/people/'.$this->ids->next()->value.'/signInMerges', ['undeclared' => true], $as);
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $proven = $this->callOperation('POST', '/api/v1/people/'.$hidden->public_id.'/signInMerges', $body, $as);
 
-        $this->assertSame($unknown->assertStatus(404)->getContent(), $noProof->getContent());
+        $this->assertSame($unknown->assertStatus(404)->getContent(), $noReauthentication->getContent());
         $this->assertSame($unknown->getContent(), $proven->getContent());
         $this->assertNull($this->stored($merged)->merged_into_person_id, 'Nothing was merged.');
         $this->assertSame($rows, $this->rowCounts(), 'No row, job, hook or kept answer.');

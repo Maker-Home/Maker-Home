@@ -130,7 +130,7 @@ final readonly class CallerView
             'tag' => is_array($operation['tags'] ?? null) ? ($operation['tags'][0] ?? null) : null,
             'x-permission' => $operation['x-permission'] ?? null,
             'x-rateLimitClass' => $operation['x-rateLimitClass'] ?? null,
-            'x-freshProof' => $operation['x-freshProof'] ?? null,
+            'x-reauthentication' => $operation['x-reauthentication'] ?? null,
             'x-scopes' => $scopes,
             'x-ownRecords' => ($operation['x-ownRecords'] ?? false) === true,
             'x-namesPerson' => self::classList(is_array($operation['x-namesPerson'] ?? null) ? $operation['x-namesPerson'] : []),
@@ -143,7 +143,7 @@ final readonly class CallerView
     }
 
     /**
-     * A read's includes as a caller depends on them, by name: each one's type, permission, fresh proof
+     * A read's includes as a caller depends on them, by name: each one's type, permission, reauthentication
      * and scopes, sorted, and for a list its size and the operation that goes on from it. What it costs
      * is not among them. None where the read takes none.
      *
@@ -162,7 +162,7 @@ final readonly class CallerView
             $includes[(string) $name] = [
                 'type' => $include['type'] ?? null,
                 'permission' => $include['permission'] ?? null,
-                'freshProof' => $include['freshProof'] ?? null,
+                'reauthentication' => $include['reauthentication'] ?? null,
                 'scopes' => $scopes,
                 'size' => $include['size'] ?? null,
                 'continuedBy' => $include['continuedBy'] ?? null,

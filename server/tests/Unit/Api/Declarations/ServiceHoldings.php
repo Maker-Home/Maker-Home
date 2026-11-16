@@ -15,12 +15,12 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class ServiceHoldings
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'assignService' => [
             'permission' => 'members.serviceHolding.assign',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -32,7 +32,7 @@ final class ServiceHoldings
         'confirmUnitEmpty' => [
             'permission' => 'members.serviceUnit.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -43,7 +43,7 @@ final class ServiceHoldings
         'endServiceHolding' => [
             'permission' => 'members.serviceHolding.take',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -54,7 +54,7 @@ final class ServiceHoldings
         'listPersonServiceHoldings' => [
             'permission' => 'members.serviceHolding.view',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything', 'personalToken'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -65,7 +65,7 @@ final class ServiceHoldings
         'listServiceHoldings' => [
             'permission' => 'members.serviceHolding.list',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -75,7 +75,7 @@ final class ServiceHoldings
         'previewServiceTake' => [
             'permission' => 'members.serviceHolding.take',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -86,7 +86,7 @@ final class ServiceHoldings
         'readServiceHolding' => [
             'permission' => 'members.serviceHolding.view',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything', 'personalToken'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -97,7 +97,7 @@ final class ServiceHoldings
         'readServiceUnit' => [
             'permission' => 'members.serviceUnit.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -107,13 +107,13 @@ final class ServiceHoldings
         'takeService' => [
             'permission' => 'members.serviceHolding.take',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
             'pathPersonClasses' => ['name'],
             'idempotencyKey' => true,
-            'refusals' => ['currencyRefused', 'freshProofNeeded', 'inChargeElsewhere', 'noSavedMethod', 'noUnitFree', 'notFound', 'notInGoodStanding', 'pluginNotOffered', 'priceUnavailable', 'unknownReference'],
+            'refusals' => ['currencyRefused', 'inChargeElsewhere', 'noSavedMethod', 'noUnitFree', 'notFound', 'notInGoodStanding', 'pluginNotOffered', 'priceUnavailable', 'reauthenticationNeeded', 'unknownReference'],
             'answerStatus' => 202,
             'idempotencyKeyRequired' => true,
         ],

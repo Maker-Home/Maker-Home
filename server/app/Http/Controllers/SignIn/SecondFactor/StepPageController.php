@@ -107,7 +107,7 @@ abstract readonly class StepPageController extends SignInPageController
      * @param  string  $title  The page's title.
      * @param  string  $intro  What the page says first.
      * @param  string  $base  The path the page's forms post to, before the way.
-     * @param  ?string  $action  What is about to be done, for a fresh proof or a change.
+     * @param  ?string  $action  What is about to be done, for a reauthentication or a change.
      * @param  list<string>  $records  The records it is for.
      * @param  bool  $startAgain  Whether the page offers to drop the sign-in in progress and start again.
      */
@@ -124,7 +124,7 @@ abstract readonly class StepPageController extends SignInPageController
      * @param  string  $title  The page's title.
      * @param  string  $intro  What the page says first.
      * @param  string  $base  The path the page's forms post to, before the way.
-     * @param  ?string  $action  What is about to be done, for a fresh proof or a change.
+     * @param  ?string  $action  What is about to be done, for a reauthentication or a change.
      * @param  list<string>  $records  The records it is for.
      * @param  bool  $startAgain  Whether the page offers to drop the sign-in in progress and start again.
      *

@@ -12,11 +12,11 @@ final readonly class GiveSecondFactorAgainRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  GiveFreshProofRequestWay  $way  The way the person answers, one of the `ways` the step was begun with. A link is not a way here.
+     * @param  AnswerReauthenticationRequestWay  $way  The way the person answers, one of the `ways` the step was begun with. A link is not a way here.
      * @param  string  $answer  The code from the authenticator app as typed, a recovery code as typed, the browser's answer to the passkey challenge as JSON, or the sample admin's password on a developer's machine. A password is at most 1000 characters.
      */
     public function __construct(
-        public GiveFreshProofRequestWay $way,
+        public AnswerReauthenticationRequestWay $way,
         #[\SensitiveParameter] public string $answer,
     ) {}
 
@@ -30,7 +30,7 @@ final readonly class GiveSecondFactorAgainRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            way: Decode::case(GiveFreshProofRequestWay::class, Decode::asString(Decode::field($data, 'way'))),
+            way: Decode::case(AnswerReauthenticationRequestWay::class, Decode::asString(Decode::field($data, 'way'))),
             answer: Decode::asString(Decode::field($data, 'answer')),
         );
     }

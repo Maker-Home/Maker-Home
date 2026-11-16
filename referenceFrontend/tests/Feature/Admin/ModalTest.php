@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
-use App\Services\Admin\FreshProofs;
+use App\Services\Admin\Reauthentications;
 use App\Support\Api\ShownRefusal;
 use App\Support\SecretFields;
 use Illuminate\Http\Request;
@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
  * Adding and editing in a modal (public/assets/modal.js, <x-modal-page>, <x-confirm-action>,
  * App\Http\Middleware\AnswerModal), on a real form, assigning a membership, and on the component page's
  * sample: the form's page as the script asks for it, and the three answers the script tells apart by
- * their status alone, refused, saved, and a fresh proof asked, which closes the modal so that the one
+ * their status alone, refused, saved, and a reauthentication asked, which closes the modal so that the one
  * dialog that confirms it is you is drawn over the page under it. A form that holds a sign-in secret is
  * never a modal's page.
  */
@@ -119,22 +119,22 @@ final class ModalTest extends AdminTestCase
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/memberships'));
     }
 
-    public function test_a_form_from_the_modal_that_asks_a_proof_closes_it_and_the_dialog_is_drawn_over_the_page_under_it(): void
+    public function test_a_form_from_the_modal_that_asks_a_reauthentication_closes_it_and_the_dialog_is_drawn_over_the_page_under_it(): void
     {
         $this->mayAssign();
-        $this->api->answer('POST', '/api/v1/memberships', 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendProofs', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
-        $this->api->answer('POST', '/api/v1/frontendProofs/ProofProofProofProof01/answers', 204);
+        $this->api->answer('POST', '/api/v1/memberships', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
         $this->api->answer('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
 
         $asked = $this->from(self::PERSON_PAGE)->post(self::ACTION, self::filled(), self::FROM_MODAL);
 
         $asked->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PERSON_PAGE);
-        $this->assertNull(session(AdminFeedback::REFUSAL), 'A proof asked keeps no refusal, so the modal closes.');
-        $dialog = app(FreshProofs::class)->dialogFor(self::PERSON_PAGE);
+        $this->assertNull(session(AdminFeedback::REFUSAL), 'A reauthentication asked keeps no refusal, so the modal closes.');
+        $dialog = app(Reauthentications::class)->dialogFor(self::PERSON_PAGE);
         $this->assertNotNull($dialog, 'The one dialog is kept for the page under the modal.');
         $this->assertSame(self::ACTION, $dialog->sendTo);
-        $this->from(self::PERSON_PAGE)->post(self::ACTION, [FreshProofs::STATE_FIELD => $dialog->state, FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456'])
+        $this->from(self::PERSON_PAGE)->post(self::ACTION, [Reauthentications::STATE_FIELD => $dialog->state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
             ->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP);
         $sent = $this->api->callsTo('POST', '/api/v1/memberships');
         $this->assertCount(2, $sent);

@@ -60,8 +60,8 @@ final class LayoutTest extends AdminScreenTestCase
         foreach (['//elsewhere.example/admin', 'https://elsewhere.example/'] as $returnTo) {
             $this->assertSame('/portal/security/signIn', $this->get('/signInAndSecurity?returnTo='.rawurlencode($returnTo))->headers->get('Location'), 'Whatever it is given, it leads to the frontend\'s own page.');
         }
-        $this->get('/freshProof/return')->assertNotFound();
-        $this->get('/freshProof/prove')->assertNotFound();
+        $this->get('/reauthentication/return')->assertNotFound();
+        $this->get('/reauthentication/prove')->assertNotFound();
     }
 
     public function test_no_layout_writes_the_address_it_was_drawn_at_into_a_link(): void
@@ -204,7 +204,7 @@ final class LayoutTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('aSecretInTheQuery', (string) $portal->getContent(), 'The portal layout.');
 
         $this->api->answer('GET', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', 'Your role\'s powers have lapsed.'));
-        $this->api->answer('POST', '/api/v1/frontendProofs/secondFactorAgainSteps', 200, A::secondFactorAgain());
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
         $this->api->answer('GET', '/api/v1/roles', 200, ['items' => [], 'nextCursor' => 'theNextPage']);
 
         $refused = $this->get('/admin/roles?code=aSecretInTheQuery')->assertStatus(403)->assertSee('data-testid="confirmDialog"', false)->assertSee('data-testid="refusal"', false);

@@ -6,7 +6,7 @@ namespace App\Services\Api;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\ApiTransport;
-use App\ApiClient\OperationProofs;
+use App\ApiClient\OperationReauthentications;
 use App\Http\Middleware\TraceRequest;
 use App\Support\Api\ApiCallRecord;
 use Illuminate\Http\Client\Response;
@@ -75,7 +75,7 @@ final readonly class RecordingApiTransport implements ApiTransport
                 continue;
             }
             try {
-                OperationProofs::of($frame['function']);
+                OperationReauthentications::of($frame['function']);
             } catch (\OutOfBoundsException) {
                 return '';
             }

@@ -8,9 +8,9 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Shops\ChangeShop;
@@ -18,8 +18,8 @@ use App\Http\Controllers\Api\Shops\CreateShop;
 use App\Http\Controllers\Api\Shops\ListShops;
 use App\Http\Controllers\Api\Shops\RetireShop;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
@@ -29,14 +29,14 @@ use Illuminate\Support\Facades\Route;
 $manage = [
     CheckPermission::using(Permission::AccessShopManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ];
 
 Route::get('/shops', [ListShops::class, '__invoke'])->middleware([
     CheckPermission::eachRecord(Permission::AccessShopView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/shops', [CreateShop::class, '__invoke'])->middleware([

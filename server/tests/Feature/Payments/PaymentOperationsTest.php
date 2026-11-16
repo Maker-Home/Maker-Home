@@ -20,21 +20,21 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The payments tag's operations through the whole API layer (docs/design.md PAY-3, PAY-9, PAY-16, PAY-19,
- * PAY-48, D197, SEC-10, SEC-59, SEC-62, PRM-14, API-4): the payer charges their own invoice with no proof,
+ * PAY-48, D197, SEC-10, SEC-59, SEC-62, PRM-14, API-4): the payer charges their own invoice with no reauthentication,
  * and a repeat charges nothing more; a call with no idempotency key is refused and charges nothing; an
- * admin who charges it for the payer gives a recent proof and is named on the charge; a key is refused;
+ * admin who charges it for the payer gives a recent reauthentication and is named on the charge; a key is refused;
  * another person's invoice, charge and methods are not found; an undeclared field is refused; and no
  * answer may be stored.
  */
 final class PaymentOperationsTest extends PaymentsTestCase
 {
-    public function test_a_payer_charges_their_own_invoice_with_no_proof_and_a_repeat_charges_nothing_more(): void
+    public function test_a_payer_charges_their_own_invoice_with_no_reauthentication_and_a_repeat_charges_nothing_more(): void
     {
         $plugin = $this->fakePlugin();
         [$payer, $as] = $this->signedIn();
         $this->savedFake($payer, $plugin);
         $invoice = $this->ledgerRows->invoice($payer, [1500]);
-        $this->proofs->given = false;
+        $this->reauthentications->given = false;
         $headers = [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value];
 
         $response = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $headers)->assertStatus(202)
@@ -43,7 +43,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $headers)->assertStatus(202)->assertJsonPath('id', $response->json('id'));
         $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('id', $response->json('id'));
 
-        $this->assertSame([], array_filter($this->proofs->asked, static fn (array $asked): bool => $asked[1] === 'payInvoiceWithSavedMethod'), 'The payer is asked for no proof.');
+        $this->assertSame([], array_filter($this->reauthentications->asked, static fn (array $asked): bool => $asked[1] === 'payInvoiceWithSavedMethod'), 'The payer is asked for no reauthentication.');
         $charge = $this->stored(Charge::class)->where('public_id', $response->json('id'))->sole();
         $this->assertTrue($charge->payer_present);
         $this->assertNull($charge->ordered_by_person_id);
@@ -54,20 +54,20 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
     }
 
-    public function test_an_admin_charges_an_invoice_for_its_payer_with_a_recent_proof_and_is_named_on_the_charge(): void
+    public function test_an_admin_charges_an_invoice_for_its_payer_with_a_recent_reauthentication_and_is_named_on_the_charge(): void
     {
         $plugin = $this->fakePlugin();
         [$admin, $as] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyPaymentView, Permission::MembersPersonView]);
         $payer = $this->people->person();
         $this->savedFake($payer, $plugin);
         $invoice = $this->ledgerRows->invoice($payer, [800]);
-        $this->proofs->given = false;
+        $this->reauthentications->given = false;
 
-        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
-        $this->assertContains(['recent', 'payInvoiceWithSavedMethod', [$invoice->public_id]], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->proofs->asked));
+        $this->assertContains(['recent', 'payInvoiceWithSavedMethod', [$invoice->public_id]], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->reauthentications->asked));
 
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $response = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $as)->assertStatus(202)->assertJsonPath('payer.id', $payer->public_id);
 
         $charge = $this->stored(Charge::class)->where('public_id', $response->json('id'))->sole();
@@ -183,7 +183,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
             ->assertJsonCount(1, 'items')->assertJsonPath('items.0.id', $later->public_id)->assertJsonPath('items.0.runsOutBeforeNextRenewal', false);
     }
 
-    public function test_a_person_removes_their_own_saved_method_behind_a_standing_proof_and_its_removal_is_carried_out(): void
+    public function test_a_person_removes_their_own_saved_method_behind_a_standing_reauthentication_and_its_removal_is_carried_out(): void
     {
         $plugin = $this->fakePlugin();
         [$person, $as] = $this->signedIn();
@@ -193,7 +193,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
 
         $this->callOperation('DELETE', '/api/v1/people/'.$person->public_id.'/paymentMethods/'.$method->public_id, headers: $admin)->assertStatus(404);
         $this->callOperation('DELETE', '/api/v1/people/'.$person->public_id.'/paymentMethods/'.$method->public_id, headers: $as)->assertStatus(204);
-        $this->assertContains(['recent', 'removePaymentMethod', [$person->public_id, $method->public_id]], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->proofs->asked));
+        $this->assertContains(['recent', 'removePaymentMethod', [$person->public_id, $method->public_id]], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->reauthentications->asked));
         $this->callOperation('DELETE', '/api/v1/people/'.$person->public_id.'/paymentMethods/'.$method->public_id, headers: $as)->assertStatus(404);
         $this->work();
 

@@ -38,7 +38,7 @@
     in the kit's own shell around it, with no header of this one's.
 
     Where an action or the page itself asked the person to confirm it is them, the dialog is drawn open
-    at the top of the page (docs/design.md SEC-59, App\Services\Admin\FreshProofs::dialogFor()), with
+    at the top of the page (docs/design.md SEC-59, App\Services\Admin\Reauthentications::dialogFor()), with
     the dialog's script and, where a passkey is a way, the passkey's script. The page under it is drawn
     as it always is, so with script off the dialog is a box above it.
 
@@ -54,7 +54,7 @@
     foreach ($assets as $asset) {
         $versioned[$asset] = '/'.$asset.'?v='.(int) filemtime(public_path($asset));
     }
-    $confirmDialog = request()->hasSession() ? app(\App\Services\Admin\FreshProofs::class)->dialogFor(request()->getPathInfo()) : null;
+    $confirmDialog = request()->hasSession() ? app(\App\Services\Admin\Reauthentications::class)->dialogFor(request()->getPathInfo()) : null;
     $dialogScripts = [];
     if ($confirmDialog !== null) {
         $dialogScripts[] = 'assets/confirm.js';

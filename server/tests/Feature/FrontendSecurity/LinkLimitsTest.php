@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
  * The numbers of links to one address, on the frontend's change of sign-in address (docs/design.md SEC-7,
  * SEC-14, SEC-63, R240): the link that asks a new address to confirm is counted by that address, as the
  * server's security page counts it, so nobody floods one inbox by asking from many signed-in browsers.
- * Past the number the answer is `overLimit` with the seconds to wait, nothing is sent, and the proof the
+ * Past the number the answer is `overLimit` with the seconds to wait, nothing is sent, and the reauthentication the
  * call carried is left to be used.
  */
 final class LinkLimitsTest extends FrontendSecurityTestCase
@@ -40,6 +40,6 @@ final class LinkLimitsTest extends FrontendSecurityTestCase
         $this->assertGreaterThan(0, (int) $refused->headers->get('Retry-After'));
         $this->assertSame(1, $sentInTheMinute, 'Only the first link of the minute went to the address.');
         $later->assertStatus(202);
-        $this->assertCount(2, $this->notifier->to(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, $target), 'The proof the refused call carried was used by the next.');
+        $this->assertCount(2, $this->notifier->to(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, $target), 'The reauthentication the refused call carried was used by the next.');
     }
 }

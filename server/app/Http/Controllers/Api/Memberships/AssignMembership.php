@@ -60,7 +60,7 @@ final readonly class AssignMembership
      *                            person's household holds.
      *
      * @throws \LogicException When the caller names no person on file, which a call for a person only
-     *                         that passed the fresh proof never does.
+     *                         that passed the reauthentication never does.
      */
     public function __invoke(AssignMembershipRequest $request): Membership|Refusal
     {

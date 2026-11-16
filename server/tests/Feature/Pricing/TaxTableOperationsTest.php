@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * The operations on the tax table (docs/design.md PAY-65 to PAY-67, PAY-72): readTaxTable under the
  * permission to view it, and changeTaxClass, setLineTypeTaxClass and addTaxRate under the treasurer's
- * permission to manage it, each with a fresh proof, each answered as it declares, refusing a field it does
+ * permission to manage it, each with a reauthentication, each answered as it declares, refusing a field it does
  * not declare and a key it does not know.
  */
 final class TaxTableOperationsTest extends PricingTestCase
@@ -55,7 +55,7 @@ final class TaxTableOperationsTest extends PricingTestCase
         $this->assertSame([$treasurer->public_id, 'changeTaxClass'], [$entries[1]->actor_person_id ?? null, $entries[1]->operation_id ?? null]);
     }
 
-    public function test_the_table_is_changed_only_by_its_managers_with_a_full_token_and_a_fresh_proof_each_time(): void
+    public function test_the_table_is_changed_only_by_its_managers_with_a_full_token_and_a_reauthentication_each_time(): void
     {
         [, $viewer] = $this->signedIn([Permission::MoneyTaxTableView]);
         [, $personal] = $this->signedIn([Permission::MoneyTaxTableManage], TokenScope::PersonalToken);
@@ -67,9 +67,9 @@ final class TaxTableOperationsTest extends PricingTestCase
         $this->callOperation('PUT', "/api/v1/taxClasses/{$key}", $body, $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('PUT', "/api/v1/taxClasses/{$key}", $body, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', '/api/v1/taxTable', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->proofs->given = false;
-        $this->callOperation('PUT', "/api/v1/taxClasses/{$key}", $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
-        $this->callOperation('PUT', '/api/v1/lineTypes/fee/taxClass', ['taxClassKey' => null], $as)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->reauthentications->given = false;
+        $this->callOperation('PUT', "/api/v1/taxClasses/{$key}", $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperation('PUT', '/api/v1/lineTypes/fee/taxClass', ['taxClassKey' => null], $as)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertSame(0, DB::table('tax_classes')->where('key', $key)->count());
     }

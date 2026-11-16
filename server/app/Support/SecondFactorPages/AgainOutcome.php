@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\SecondFactorPages;
 
-use App\Enums\FrontendSignIn\ProofWay;
+use App\Enums\FrontendSignIn\AuthenticationWay;
 use App\Enums\FrontendSignIn\SecondFactorAgainState;
 use App\Services\SecondFactorPages\AgainFlows;
 use App\Support\Refusal;
@@ -22,7 +22,7 @@ final readonly class AgainOutcome
     /**
      * @param  ?SecondFactorAgainState  $state  What is asked: `ask` with the ways, or `setUpDue`; null once
      *                                          given, when nothing is asked, and with a refusal.
-     * @param  list<ProofWay>  $ways  The ways the person can give it, for `ask`.
+     * @param  list<AuthenticationWay>  $ways  The ways the person can give it, for `ask`.
      * @param  bool  $given  Whether it was given, now or by a press moments ago.
      * @param  ?Refusal  $refusal  Why it was not given.
      * @param  ?string  $next  Where the server's page sends the browser; null where a page draws itself, or
@@ -44,7 +44,7 @@ final readonly class AgainOutcome
     /**
      * The second factor is asked, in these ways.
      *
-     * @param  list<ProofWay>  $ways  The ways.
+     * @param  list<AuthenticationWay>  $ways  The ways.
      */
     public static function ask(array $ways): self
     {

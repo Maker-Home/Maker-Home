@@ -25,7 +25,7 @@ use Illuminate\Http\Request;
  * make one invoice and one charge. A saved method charged by a hand that is not its payer's: every caller
  * is asked for the permission to charge a saved method for every record, as an admin's role gives it, the
  * charge is recorded under that admin, and no integration key is given it (PRM-14, R306). It asks a
- * recent proof, and is refused without an `Idempotency-Key` (API-4, PAY-16).
+ * recent reauthentication, and is refused without an `Idempotency-Key` (API-4, PAY-16).
  */
 final readonly class ChargeAccountNow
 {

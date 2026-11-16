@@ -30,7 +30,7 @@ use Tests\Support\Settings\SystemAdminFor;
  * The operation changePluginSettings (docs/design.md INT-6, SEC-4, SEC-25, SEC-65, AUD-9): only the
  * settings the manifest declares, each of its type; a secret is stored encrypted, never answered and
  * recorded as changed without its value; an address that may not be called is refused; the first change
- * makes the plugin's record; each change asks for a fresh proof.
+ * makes the plugin's record; each change asks for a reauthentication.
  */
 final class ChangePluginSettingsTest extends IntegrationsTestCase
 {
@@ -147,19 +147,19 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
         }
     }
 
-    public function test_each_change_asks_for_a_fresh_proof_and_another_persons_plugin_is_not_found(): void
+    public function test_each_change_asks_for_a_reauthentication_and_another_persons_plugin_is_not_found(): void
     {
         $plugin = $this->plugin($this->placePlugin());
         [$adminId, $as] = $this->person([Permission::SystemPluginChangeKeys]);
         [, $other] = $this->person([Permission::SystemPluginChangeKeys]);
         $this->permissions->reach($adminId, $plugin->id);
-        $this->proofs->given = false;
+        $this->reauthentications->given = false;
 
         $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => 'x']], $as)
-            ->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
-        $this->proofs->given = true;
+            ->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->reauthentications->given = true;
         $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => 'x']], $other)->assertStatus(404);
-        $this->assertSame('recent', $this->proofs->asked[0][0]->value);
+        $this->assertSame('recent', $this->reauthentications->asked[0][0]->value);
     }
 
     /**

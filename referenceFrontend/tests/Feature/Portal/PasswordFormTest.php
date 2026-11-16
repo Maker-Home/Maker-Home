@@ -10,8 +10,8 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The portal's form that changes the person's own password (App\Http\Controllers\Portal\SignInSecurity\ShowPasswordForm
- * and ChangePassword; docs/design.md POR-16, SEC-59, D200): the page begins the fresh proof and draws its
- * ways, and one post gives the proof and then changes the password, with nothing typed kept anywhere.
+ * and ChangePassword; docs/design.md POR-16, SEC-59, D200): the page begins the reauthentication and draws its
+ * ways, and one post gives the reauthentication and then changes the password, with nothing typed kept anywhere.
  */
 final class PasswordFormTest extends SignInSecurityTestCase
 {
@@ -24,23 +24,23 @@ final class PasswordFormTest extends SignInSecurityTestCase
     /** A code from an authenticator app typed. */
     private const string CODE = '402931';
 
-    public function test_the_page_begins_the_proof_for_the_change_and_draws_its_ways(): void
+    public function test_the_page_begins_the_reauthentication_for_the_change_and_draws_its_ways(): void
     {
         $this->signInAsMember();
         $this->scriptSecurity();
-        $this->scriptProof();
+        $this->scriptReauthentication();
 
         $page = $this->get('/portal/security/password');
 
         self::assertPortalPage($page);
-        $begun = $this->api->callsTo('POST', '/api/v1/frontendProofs');
+        $begun = $this->api->callsTo('POST', '/api/v1/frontendReauthentications');
         $this->assertCount(1, $begun);
         $this->assertSame(['operationId' => 'changeOwnPassword', 'pathParameters' => ['personId' => $this->personId]], $begun[0]['body']);
         $page->assertSee('data-testid="passwordForm"', false)->assertSee('<h1 class="page-title">Change your password</h1>', false);
-        $page->assertDontSee('data-testid="proof-action"', false)->assertSee('href="http://localhost/portal/security/signIn"', false);
+        $page->assertDontSee('data-testid="reauthentication-action"', false)->assertSee('href="http://localhost/portal/security/signIn"', false);
         $page->assertSee('New password')->assertSee('At least 12 characters. We suggest 16 or more.');
         $page->assertSee('Current password')->assertSee('With a code from your authenticator app')->assertSee('With a recovery code');
-        $page->assertSee('name="freshProofId" value="'.$this->proofId.'"', false);
+        $page->assertSee('name="reauthenticationId" value="'.$this->reauthenticationId.'"', false);
         $page->assertSee('name="ways[]" value="authenticatorCode"', false)->assertSee('name="ways[]" value="recoveryCode"', false);
         $page->assertSee('>Change password</button>', false);
         $page->assertDontSee('With your passkey or security key')->assertDontSee('passkey.js')->assertDontSee('Email me a link');
@@ -51,7 +51,7 @@ final class PasswordFormTest extends SignInSecurityTestCase
     {
         $this->signInAsMember();
         $this->scriptSecurity();
-        $this->scriptProof(['emailedLink'], ['passwordInUse' => false]);
+        $this->scriptReauthentication(['emailedLink'], ['passwordInUse' => false]);
 
         $page = $this->get('/portal/security/password');
 
@@ -60,11 +60,11 @@ final class PasswordFormTest extends SignInSecurityTestCase
         $page->assertSee('action="http://localhost/portal/security/password/link"', false)->assertSee('Email me a link');
     }
 
-    public function test_a_person_with_a_password_is_offered_no_link_where_the_proof_asks_the_password_in_use(): void
+    public function test_a_person_with_a_password_is_offered_no_link_where_the_reauthentication_asks_the_password_in_use(): void
     {
         $this->signInAsMember();
         $this->scriptSecurity();
-        $this->scriptProof(['password', 'emailedLink'], ['passwordInUse' => true]);
+        $this->scriptReauthentication(['password', 'emailedLink'], ['passwordInUse' => true]);
 
         $page = $this->get('/portal/security/password');
 
@@ -78,7 +78,7 @@ final class PasswordFormTest extends SignInSecurityTestCase
     {
         $this->signInAsMember();
         $this->scriptSecurity();
-        $this->scriptProof(['passkeyOrSecurityKey', 'recoveryCode'], ['passkeyOptions' => ['challenge' => 'aChallenge', 'rpId' => 'localhost']]);
+        $this->scriptReauthentication(['passkeyOrSecurityKey', 'recoveryCode'], ['passkeyOptions' => ['challenge' => 'aChallenge', 'rpId' => 'localhost']]);
 
         $page = $this->get('/portal/security/password');
 
@@ -94,22 +94,22 @@ final class PasswordFormTest extends SignInSecurityTestCase
     {
         $this->signInAsMember();
         $this->scriptSecurity();
-        $this->scriptProof(['recoveryCode'], ['elsewhere' => true]);
+        $this->scriptReauthentication(['recoveryCode'], ['elsewhere' => true]);
 
         $page = $this->get('/portal/security/password');
 
         $page->assertSee('data-testid="passkeyElsewhere"', false)->assertSee('Your passkey was made on another site and only works there.');
     }
 
-    public function test_the_proof_is_given_and_then_the_password_changed(): void
+    public function test_the_reauthentication_is_given_and_then_the_password_changed(): void
     {
         $this->signInAsMember();
         $this->scriptSecurity();
-        $this->api->answer('POST', '/api/v1/frontendProofs/'.$this->proofId.'/answers', 204);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 204);
         $this->api->answer('PUT', '/api/v1/people/'.$this->personId.'/password', 204);
 
         $answer = $this->from('/portal/security/password')->post('/portal/security/password', [
-            'freshProofId' => $this->proofId,
+            'reauthenticationId' => $this->reauthenticationId,
             'ways' => ['authenticatorCode', 'recoveryCode'],
             'password' => self::NEW_PASSWORD,
             'passwordInUse' => self::PASSWORD_IN_USE,
@@ -118,7 +118,7 @@ final class PasswordFormTest extends SignInSecurityTestCase
         ]);
 
         $answer->assertStatus(303)->assertRedirect('http://localhost/portal/security/signIn');
-        $given = $this->api->callsTo('POST', '/api/v1/frontendProofs/'.$this->proofId.'/answers');
+        $given = $this->api->callsTo('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers');
         $this->assertCount(1, $given);
         $this->assertSame(['way' => 'authenticatorCode', 'answer' => self::CODE, 'passwordInUse' => self::PASSWORD_IN_USE], $given[0]['body']);
         $this->assertSame(['password' => self::NEW_PASSWORD], $this->api->callsTo('PUT', '/api/v1/people/'.$this->personId.'/password')[0]['body']);
@@ -130,13 +130,13 @@ final class PasswordFormTest extends SignInSecurityTestCase
     {
         $this->signInAsMember();
         $handle = 'aNewBrowserHandleOfFortyLettersAndDigit1';
-        $this->api->answerWithHeaders('POST', '/api/v1/frontendProofs/'.$this->proofId.'/answers', 204, null, ['MH-Browser-Session' => $handle]);
+        $this->api->answerWithHeaders('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 204, null, ['MH-Browser-Session' => $handle]);
         $this->api->answer('PUT', '/api/v1/people/'.$this->personId.'/password', 204);
 
-        $answer = $this->post('/portal/security/password', ['freshProofId' => $this->proofId, 'ways' => ['password', 'emailedLink'], 'password' => self::NEW_PASSWORD, 'passwordInUse' => self::PASSWORD_IN_USE]);
+        $answer = $this->post('/portal/security/password', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['password', 'emailedLink'], 'password' => self::NEW_PASSWORD, 'passwordInUse' => self::PASSWORD_IN_USE]);
 
         $answer->assertStatus(303);
-        $this->assertSame(['way' => 'password', 'answer' => self::PASSWORD_IN_USE], $this->api->callsTo('POST', '/api/v1/frontendProofs/'.$this->proofId.'/answers')[0]['body']);
+        $this->assertSame(['way' => 'password', 'answer' => self::PASSWORD_IN_USE], $this->api->callsTo('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers')[0]['body']);
         $cookie = $answer->getCookie(BrowserHandle::COOKIE);
         $this->assertInstanceOf(Cookie::class, $cookie);
         $this->assertSame($handle, $cookie->getValue());
@@ -145,24 +145,24 @@ final class PasswordFormTest extends SignInSecurityTestCase
     public function test_a_passkeys_answer_comes_by_its_button(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/frontendProofs/'.$this->proofId.'/answers', 204);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 204);
         $this->api->answer('PUT', '/api/v1/people/'.$this->personId.'/password', 204);
         $credential = '{"id":"aCredential","type":"public-key"}';
 
-        $this->post('/portal/security/password', ['freshProofId' => $this->proofId, 'ways' => ['passkeyOrSecurityKey', 'recoveryCode'], 'way' => 'passkeyOrSecurityKey', 'answer' => $credential, 'recoveryCode' => '', 'password' => self::NEW_PASSWORD, 'passwordInUse' => self::PASSWORD_IN_USE])
+        $this->post('/portal/security/password', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['passkeyOrSecurityKey', 'recoveryCode'], 'way' => 'passkeyOrSecurityKey', 'answer' => $credential, 'recoveryCode' => '', 'password' => self::NEW_PASSWORD, 'passwordInUse' => self::PASSWORD_IN_USE])
             ->assertStatus(303);
 
-        $this->assertSame(['way' => 'passkeyOrSecurityKey', 'answer' => $credential, 'passwordInUse' => self::PASSWORD_IN_USE], $this->api->callsTo('POST', '/api/v1/frontendProofs/'.$this->proofId.'/answers')[0]['body']);
+        $this->assertSame(['way' => 'passkeyOrSecurityKey', 'answer' => $credential, 'passwordInUse' => self::PASSWORD_IN_USE], $this->api->callsTo('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers')[0]['body']);
     }
 
     public function test_a_wrong_answer_comes_back_to_an_empty_form_with_its_field_marked_and_nothing_changed(): void
     {
         $this->signInAsMember();
         $this->scriptSecurity();
-        $this->scriptProof();
-        $this->api->answer('POST', '/api/v1/frontendProofs/'.$this->proofId.'/answers', 400, A::refusal('malformed', 'That code did not work. Try the one your app shows now.', ['answer' => 'That code did not work.']));
+        $this->scriptReauthentication();
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 400, A::refusal('malformed', 'That code did not work. Try the one your app shows now.', ['answer' => 'That code did not work.']));
 
-        $answer = $this->from('/portal/security/password')->post('/portal/security/password', ['freshProofId' => $this->proofId, 'ways' => ['authenticatorCode', 'recoveryCode'], 'password' => self::NEW_PASSWORD, 'passwordInUse' => self::PASSWORD_IN_USE, 'code' => self::CODE]);
+        $answer = $this->from('/portal/security/password')->post('/portal/security/password', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['authenticatorCode', 'recoveryCode'], 'password' => self::NEW_PASSWORD, 'passwordInUse' => self::PASSWORD_IN_USE, 'code' => self::CODE]);
 
         $this->assertBackWithRefusal($answer, 'http://localhost/portal/security/password', 'That code did not work. Try the one your app shows now.', 'password-code');
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/people/'.$this->personId.'/password'));
@@ -179,10 +179,10 @@ final class PasswordFormTest extends SignInSecurityTestCase
     {
         $this->signInAsMember();
         $this->scriptSecurity();
-        $this->scriptProof();
-        $this->api->answer('POST', '/api/v1/frontendProofs/'.$this->proofId.'/answers', 400, A::refusal('malformed', 'That is not your password.', ['passwordInUse' => 'That is not your password.']));
+        $this->scriptReauthentication();
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 400, A::refusal('malformed', 'That is not your password.', ['passwordInUse' => 'That is not your password.']));
 
-        $answer = $this->post('/portal/security/password', ['freshProofId' => $this->proofId, 'ways' => ['authenticatorCode'], 'password' => self::NEW_PASSWORD, 'passwordInUse' => 'notIt', 'code' => self::CODE]);
+        $answer = $this->post('/portal/security/password', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['authenticatorCode'], 'password' => self::NEW_PASSWORD, 'passwordInUse' => 'notIt', 'code' => self::CODE]);
 
         $this->assertBackWithRefusal($answer, 'http://localhost/portal/security/password', 'That is not your password.', 'password-passwordInUse');
     }
@@ -191,37 +191,37 @@ final class PasswordFormTest extends SignInSecurityTestCase
     {
         $this->signInAsMember();
         $this->scriptSecurity();
-        $this->scriptProof();
-        $this->api->answer('POST', '/api/v1/frontendProofs/'.$this->proofId.'/answers', 204);
+        $this->scriptReauthentication();
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 204);
         $this->api->answer('PUT', '/api/v1/people/'.$this->personId.'/password', 400, A::refusal('malformed', 'Choose a longer password.', ['password' => 'At least 12 characters.']));
 
-        $answer = $this->post('/portal/security/password', ['freshProofId' => $this->proofId, 'ways' => ['authenticatorCode'], 'password' => 'short', 'passwordInUse' => self::PASSWORD_IN_USE, 'code' => self::CODE]);
+        $answer = $this->post('/portal/security/password', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['authenticatorCode'], 'password' => 'short', 'passwordInUse' => self::PASSWORD_IN_USE, 'code' => self::CODE]);
 
         $this->assertBackWithRefusal($answer, 'http://localhost/portal/security/password', 'At least 12 characters.', 'password-password');
         $this->assertKeptNowhere([self::PASSWORD_IN_USE, self::CODE]);
     }
 
-    public function test_after_a_proof_given_and_a_change_refused_the_page_asks_no_proof_again_and_sends_the_change_alone(): void
+    public function test_after_a_reauthentication_given_and_a_change_refused_the_page_asks_no_reauthentication_again_and_sends_the_change_alone(): void
     {
         $this->signInAsMember();
         $this->scriptSecurity();
-        $this->scriptProof(['recoveryCode']);
-        $this->api->answer('POST', '/api/v1/frontendProofs/'.$this->proofId.'/answers', 204);
+        $this->scriptReauthentication(['recoveryCode']);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 204);
         $this->api->answer('PUT', '/api/v1/people/'.$this->personId.'/password', 400, A::refusal('malformed', 'Choose a longer password.', ['password' => 'At least 12 characters.']));
         $this->api->answer('PUT', '/api/v1/people/'.$this->personId.'/password', 204);
         $this->get('/portal/security/password')->assertSee('With a recovery code');
-        $this->post('/portal/security/password', ['freshProofId' => $this->proofId, 'ways' => ['recoveryCode'], 'password' => 'short', 'recoveryCode' => 'abcd-efgh']);
+        $this->post('/portal/security/password', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['recoveryCode'], 'password' => 'short', 'recoveryCode' => 'abcd-efgh']);
         $this->scriptSecurity();
 
         $page = $this->get('/portal/security/password');
 
         self::assertPortalPage($page);
-        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendProofs'), 'No new proof is begun, so no second recovery code is spent.');
-        $page->assertSee('data-testid="proofGiven"', false)->assertSee('You confirmed it is you a moment ago')
-            ->assertDontSee('name="freshProofId"', false)->assertDontSee('With a recovery code')->assertSee('>Change password</button>', false);
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendReauthentications'), 'No new reauthentication is begun, so no second recovery code is spent.');
+        $page->assertSee('data-testid="reauthenticated"', false)->assertSee('You confirmed it is you a moment ago')
+            ->assertDontSee('name="reauthenticationId"', false)->assertDontSee('With a recovery code')->assertSee('>Change password</button>', false);
 
         $this->post('/portal/security/password', ['password' => self::NEW_PASSWORD])->assertRedirect('http://localhost/portal/security/signIn');
-        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendProofs/'.$this->proofId.'/answers'), 'The change is sent alone.');
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers'), 'The change is sent alone.');
         $this->assertSame(['password' => self::NEW_PASSWORD], $this->api->callsTo('PUT', '/api/v1/people/'.$this->personId.'/password')[1]['body']);
     }
 
@@ -230,45 +230,45 @@ final class PasswordFormTest extends SignInSecurityTestCase
         $this->signInAsMember();
         $this->api->answer('PUT', '/api/v1/people/'.$this->personId.'/password', 204);
 
-        $this->post('/portal/security/password', ['freshProofId' => $this->proofId, 'ways' => ['password', 'emailedLink'], 'password' => self::NEW_PASSWORD, 'passwordInUse' => ''])
+        $this->post('/portal/security/password', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['password', 'emailedLink'], 'password' => self::NEW_PASSWORD, 'passwordInUse' => ''])
             ->assertRedirect('http://localhost/portal/security/signIn');
 
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendProofs/'.$this->proofId.'/answers'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers'));
         $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/people/'.$this->personId.'/password'));
     }
 
-    public function test_a_change_still_owed_its_proof_says_so_in_the_servers_words(): void
+    public function test_a_change_still_owed_its_reauthentication_says_so_in_the_servers_words(): void
     {
         $this->signInAsMember();
         $this->scriptSecurity();
-        $this->scriptProof(['password', 'emailedLink']);
-        $this->api->answer('PUT', '/api/v1/people/'.$this->personId.'/password', 403, A::refusal('freshProofNeeded', 'Confirm it is you first.'));
+        $this->scriptReauthentication(['password', 'emailedLink']);
+        $this->api->answer('PUT', '/api/v1/people/'.$this->personId.'/password', 403, A::refusal('reauthenticationNeeded', 'Confirm it is you first.'));
 
-        $answer = $this->post('/portal/security/password', ['freshProofId' => $this->proofId, 'ways' => ['password', 'emailedLink'], 'password' => self::NEW_PASSWORD]);
+        $answer = $this->post('/portal/security/password', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['password', 'emailedLink'], 'password' => self::NEW_PASSWORD]);
 
         $this->assertBackWithRefusal($answer, 'http://localhost/portal/security/password', 'Confirm it is you first.');
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/freshProofRequests'), 'Never round the server\'s pages.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/reauthenticationRequests'), 'Never round the server\'s pages.');
     }
 
-    public function test_a_link_is_emailed_for_the_proof_and_the_page_says_what_to_do_next(): void
+    public function test_a_link_is_emailed_for_the_reauthentication_and_the_page_says_what_to_do_next(): void
     {
         $this->signInAsMember();
         $this->scriptSecurity();
-        $this->scriptProof(['password', 'emailedLink']);
-        $this->scriptProof(['password', 'emailedLink']);
-        $this->api->answer('POST', '/api/v1/frontendProofs/'.$this->proofId.'/links', 202);
+        $this->scriptReauthentication(['password', 'emailedLink']);
+        $this->scriptReauthentication(['password', 'emailedLink']);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/links', 202);
 
-        $this->post('/portal/security/password/link', ['freshProofId' => $this->proofId])->assertRedirect('http://localhost/portal/security/password');
+        $this->post('/portal/security/password/link', ['reauthenticationId' => $this->reauthenticationId])->assertRedirect('http://localhost/portal/security/password');
 
-        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendProofs/'.$this->proofId.'/links'));
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/links'));
         $this->get('/portal/security/password')->assertSee('We emailed you a link. Open it in this browser and press Confirm.');
     }
 
-    public function test_a_proof_the_server_will_not_begin_is_the_refusal_page(): void
+    public function test_a_reauthentication_the_server_will_not_begin_is_the_refusal_page(): void
     {
         $this->signInAsMember();
         $this->scriptSecurity();
-        $this->api->answer('POST', '/api/v1/frontendProofs', 429, A::refusal('overLimit', 'Too many tries just now. Wait a minute.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 429, A::refusal('overLimit', 'Too many tries just now. Wait a minute.'));
 
         self::assertPortalPage($this->get('/portal/security/password')->assertSee('Too many tries just now. Wait a minute.'), 429);
     }
@@ -277,9 +277,9 @@ final class PasswordFormTest extends SignInSecurityTestCase
     {
         config(['app.debug' => true]);
         $this->signInAsMember();
-        $this->api->answerOutsideTheContract('POST', '/api/v1/frontendProofs/'.$this->proofId.'/answers', 400, ['notARefusal' => true]);
+        $this->api->answerOutsideTheContract('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 400, ['notARefusal' => true]);
 
-        $answer = $this->post('/portal/security/password', ['freshProofId' => $this->proofId, 'ways' => ['authenticatorCode'], 'password' => self::NEW_PASSWORD, 'passwordInUse' => self::PASSWORD_IN_USE, 'code' => self::CODE]);
+        $answer = $this->post('/portal/security/password', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['authenticatorCode'], 'password' => self::NEW_PASSWORD, 'passwordInUse' => self::PASSWORD_IN_USE, 'code' => self::CODE]);
 
         $answer->assertStatus(500);
         foreach ([self::NEW_PASSWORD, self::PASSWORD_IN_USE, self::CODE] as $typed) {
@@ -291,6 +291,6 @@ final class PasswordFormTest extends SignInSecurityTestCase
     public function test_nobody_signed_in_is_sent_to_sign_in(): void
     {
         $this->get('/portal/security/password')->assertRedirect();
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendProofs'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendReauthentications'));
     }
 }

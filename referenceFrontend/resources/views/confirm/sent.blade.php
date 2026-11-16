@@ -1,5 +1,5 @@
 {{--
-    The dialog's answer sent a second time: a second press of Confirm (App\Services\Admin\FreshProofs::answer()).
+    The dialog's answer sent a second time: a second press of Confirm (App\Services\Admin\Reauthentications::answer()).
     Nothing was sent this time. A secret the first sending made is shown once, on the page that answered
     it, and cannot be shown again. It is drawn in the face of the form, whose address the second press was
     sent to, with that face's way home.

@@ -12,7 +12,7 @@ use App\Enums\SignInPages\LinkType;
 use App\Enums\SignInPages\SecurityChange;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressCheck;
-use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -29,18 +29,18 @@ use Psr\Log\LoggerInterface;
  * The link is made and committed first, then sent through the notifications part outside any
  * transaction, as that part asks. The link's address is the message's one secret parameter, so the
  * message's record keeps the person's name, the organization's name and the minutes the link lives, and
- * the address is in the message alone. A sign-in, reset or proof link goes to the person's sign-in
+ * the address is in the message alone. A sign-in, reset or reauthentication link goes to the person's sign-in
  * address; a confirming link goes to the address it confirms, a sign-in address or one for messages,
  * and nowhere else; an undo's link goes
  * to the address a person's own change replaced, carrying no name, since that address may be nobody's
- * now (R80, R95). A person with no sign-in address is sent no sign-in, reset or proof link. A set-up link
+ * now (R80, R95). A person with no sign-in address is sent no sign-in, reset or reauthentication link. A set-up link
  * goes to the sign-in address it sets a first password for (MEM-4, W-4); a claim's link goes to the
  * address it sets up the sign-in with, the address on file or one the person gave of their own (MIG-4,
  * W-72). Both live for days, so their messages say days.
  *
- * A sign-in, reset or proof link asked through a first-party frontend lands on that frontend, at the
- * address it is given ({@see SignInPagesAddresses::landedAt()}): a proof's at the frontend's path for a
- * proof's link, so it is never answered by the page that signs a browser in. One asked on the server's
+ * A sign-in, reset or reauthentication link asked through a first-party frontend lands on that frontend, at the
+ * address it is given ({@see SignInPagesAddresses::landedAt()}): a reauthentication's at the frontend's path for a
+ * reauthentication's link, so it is never answered by the page that signs a browser in. One asked on the server's
  * pages, given none, lands on those pages (SEC-20, R271).
  */
 final readonly class LinkMessages
@@ -85,22 +85,22 @@ final readonly class LinkMessages
     }
 
     /**
-     * Send a person an emailed link that gives a fresh proof.
+     * Send a person an emailed link that gives a reauthentication.
      *
-     * @param  Person  $person  The person whose session asked for the proof.
-     * @param  FreshProof  $proof  The proof.
+     * @param  Person  $person  The person whose session asked for the reauthentication.
+     * @param  Reauthentication  $reauthentication  The reauthentication.
      * @param  ?string  $landsAt  Where the link lands, for one asked through a first-party frontend, as
      *                            {@see SignInPagesAddresses::frontendLanding()} gives it for
-     *                            {@see SignInPagesAddresses::FRONTEND_PROOF_LINK}; null for the server's pages.
+     *                            {@see SignInPagesAddresses::FRONTEND_REAUTHENTICATION_LINK}; null for the server's pages.
      *
-     * @throws \InvalidArgumentException For a landing on another path than a proof's.
+     * @throws \InvalidArgumentException For a landing on another path than a reauthentication's.
      */
-    public function sendFreshProof(Person $person, FreshProof $proof, ?string $landsAt = null): void
+    public function sendReauthentication(Person $person, Reauthentication $reauthentication, ?string $landsAt = null): void
     {
-        if ($landsAt !== null && ! str_ends_with($landsAt, SignInPagesAddresses::FRONTEND_PROOF_LINK)) {
-            throw new \InvalidArgumentException('A proof\'s link lands at the frontend\'s path for a proof\'s link.');
+        if ($landsAt !== null && ! str_ends_with($landsAt, SignInPagesAddresses::FRONTEND_REAUTHENTICATION_LINK)) {
+            throw new \InvalidArgumentException('A reauthentication\'s link lands at the frontend\'s path for a reauthentication\'s link.');
         }
-        $this->send($person, LinkType::FreshProof, SignInPagesNotices::FRESH_PROOF_LINK, $proof, $landsAt);
+        $this->send($person, LinkType::Reauthentication, SignInPagesNotices::REAUTHENTICATION_LINK, $reauthentication, $landsAt);
     }
 
     /**
@@ -110,16 +110,16 @@ final readonly class LinkMessages
      * @param  SignInSession  $session  The sign-in session that asked, the only one the press counts in.
      * @param  SecurityChange  $change  The change it allows.
      */
-    public function sendSecurityProof(Person $person, SignInSession $session, SecurityChange $change): void
+    public function sendSecurityReauthentication(Person $person, SignInSession $session, SecurityChange $change): void
     {
         $address = $this->signInAddresses->of($person)?->value;
         if ($address === null) {
-            $this->log->info('No link sent: the person has no sign-in address', ['personId' => $person->public_id, 'linkType' => LinkType::SecurityProof->value]);
+            $this->log->info('No link sent: the person has no sign-in address', ['personId' => $person->public_id, 'linkType' => LinkType::SecurityReauthentication->value]);
 
             return;
         }
-        $issued = $this->links->issue($person, LinkType::SecurityProof, session: $session, securityChange: $change);
-        $this->deliver(SignInPagesNotices::SECURITY_PROOF_LINK, Recipient::personAt($person, $address), $person, LinkType::SecurityProof, $issued->address, $issued->link->public_id);
+        $issued = $this->links->issue($person, LinkType::SecurityReauthentication, session: $session, securityChange: $change);
+        $this->deliver(SignInPagesNotices::SECURITY_REAUTHENTICATION_LINK, Recipient::personAt($person, $address), $person, LinkType::SecurityReauthentication, $issued->address, $issued->link->public_id);
     }
 
     /**
@@ -248,10 +248,10 @@ final readonly class LinkMessages
      * @param  Person  $person  The person.
      * @param  LinkType  $type  The type.
      * @param  string  $key  The notice.
-     * @param  ?FreshProof  $proof  The proof, for that type.
+     * @param  ?Reauthentication  $reauthentication  The reauthentication, for that type.
      * @param  ?string  $landsAt  Where the link lands; null for the server's pages.
      */
-    private function send(Person $person, LinkType $type, string $key, ?FreshProof $proof = null, ?string $landsAt = null): void
+    private function send(Person $person, LinkType $type, string $key, ?Reauthentication $reauthentication = null, ?string $landsAt = null): void
     {
         $address = $this->signInAddresses->of($person)?->value;
         if ($address === null) {
@@ -259,7 +259,7 @@ final readonly class LinkMessages
 
             return;
         }
-        $issued = $this->links->issue($person, $type, $proof);
+        $issued = $this->links->issue($person, $type, $reauthentication);
         $this->deliver($key, Recipient::personAt($person, $address), $person, $type, SignInPagesAddresses::landedAt($issued->address, $landsAt), $issued->link->public_id);
     }
 

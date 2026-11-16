@@ -20,9 +20,9 @@ use Illuminate\Http\Request;
 /**
  * `POST /admin/people/{personId}/memberships`: assign the person the path names a membership without an invoice (docs/design.md MEM-11,
  * assignMembership), of a type, with a reason and an end date where there is one. The API asks for a
- * recent fresh proof, so the first answer may draw the dialog that confirms it is you over the page, and
+ * recent reauthentication, so the first answer may draw the dialog that confirms it is you over the page, and
  * its one answer sends the kept form again. The form carries the idempotency key its page drew, and
- * the sending after the proof carries the same, so a second press, a retry after an unsure answer and the sending
+ * the sending after the reauthentication carries the same, so a second press, a retry after an unsure answer and the sending
  * again are each answered with the first membership and assign no second one (API-4, R64). A type not in
  * the contract's list cannot be sent, and is answered here as the API answers a malformed field.
  */

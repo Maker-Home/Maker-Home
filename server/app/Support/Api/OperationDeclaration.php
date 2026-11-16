@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Support\Api;
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
@@ -26,7 +26,7 @@ final readonly class OperationDeclaration
      * @param  string  $path  The path, as the route writes it, such as `api/v1/people/{personId}`.
      * @param  ?Permission  $permission  The permission it requires; null when it is public.
      * @param  RateLimitClass  $rateLimitClass  Its rate limit class.
-     * @param  FreshProof  $freshProof  Whether it asks for a fresh proof.
+     * @param  Reauthentication  $reauthentication  Whether it asks for a reauthentication.
      * @param  list<TokenScope>  $scopes  The scopes of token that include it; none when it is public.
      * @param  bool  $takesIdempotencyKey  Whether it answers a repeated `Idempotency-Key` with the first answer.
      * @param  list<RefusalCode>  $refusals  The refusals its own code can answer, beyond the layer's.
@@ -56,7 +56,7 @@ final readonly class OperationDeclaration
         public string $path,
         public ?Permission $permission,
         public RateLimitClass $rateLimitClass,
-        public FreshProof $freshProof,
+        public Reauthentication $reauthentication,
         public array $scopes,
         public bool $takesIdempotencyKey,
         public array $refusals,
@@ -98,7 +98,7 @@ final readonly class OperationDeclaration
      * credential sent that is unknown or ended, a blocked address, a request too large, a rate limit, an
      * unexpected failure, the server unable to answer, and a hardware's key from outside the building's network), for what it declares (a record its path names, an
      * idempotency key and the refusal of a call without one where it requires one, a permission and its
-     * scopes, a fresh proof), and its own. A first-party operation
+     * scopes, a reauthentication), and its own. A first-party operation
      * can also be refused as missing the mark, whatever its permission, and one that takes the person's
      * token beside the key as having a browser that is not signed in to the session the token names.
      *
@@ -115,8 +115,8 @@ final readonly class OperationDeclaration
         if ($this->firstParty && ! $this->isPublic()) {
             $codes[] = RefusalCode::SignInNeeded;
         }
-        if ($this->freshProof !== FreshProof::None) {
-            $codes[] = RefusalCode::FreshProofNeeded;
+        if ($this->reauthentication !== Reauthentication::None) {
+            $codes[] = RefusalCode::ReauthenticationNeeded;
         }
         array_push($codes, RefusalCode::AddressBlocked, RefusalCode::AddressNotAllowed);
         if (str_contains($this->path, '{')) {

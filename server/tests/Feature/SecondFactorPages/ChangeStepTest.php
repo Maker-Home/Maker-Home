@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SecondFactorPages;
 
 use App\Services\SignInPages\Passwords;
-use App\Support\SecondFactorPages\ChangeProof;
+use App\Support\SecondFactorPages\ChangeReauthentication;
 
 /**
  * The second factor before a change on the security page (docs/design.md SEC-59: each time, SEC-2): a
@@ -26,7 +26,7 @@ final class ChangeStepTest extends SecondFactorPagesTestCase
 
         $sent = $this->browse('POST', '/signIn/security/password', $change);
 
-        $this->assertSame('/signIn/secondFactor/change', $this->pathOf($sent), 'A sign-in a few seconds old is not a proof for the change.');
+        $this->assertSame('/signIn/secondFactor/change', $this->pathOf($sent), 'A sign-in a few seconds old is not a reauthentication for the change.');
         $this->assertTrue($this->passwords()->matches($made['person'], self::PASSWORD));
         $this->browse('GET', '/signIn/secondFactor/change')->assertStatus(200)->assertSee('It counts for this one change:')->assertSee('Change your password');
         $wrong = $this->browse('POST', '/signIn/secondFactor/change/code', ['code' => $this->wrongCode($made['secret'])]);
@@ -53,7 +53,7 @@ final class ChangeStepTest extends SecondFactorPagesTestCase
         $change = ['currentPassword' => self::PASSWORD, 'password' => self::NEW_PASSWORD, 'passwordAgain' => self::NEW_PASSWORD];
         $this->browse('POST', '/signIn/security/password', $change);
         $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/secondFactor/change/recoveryCode', ['code' => $made['recoveryCodes'][0]])));
-        $this->travel(ChangeProof::LIFE_SECONDS + 1)->seconds();
+        $this->travel(ChangeReauthentication::LIFE_SECONDS + 1)->seconds();
 
         $late = $this->browse('POST', '/signIn/security/password', ['currentPassword' => self::PASSWORD, 'password' => self::NEW_PASSWORD, 'passwordAgain' => self::NEW_PASSWORD]);
 
@@ -83,7 +83,7 @@ final class ChangeStepTest extends SecondFactorPagesTestCase
 
         $other = $this->browse('POST', '/signIn/security/password', ['currentPassword' => self::PASSWORD, 'password' => self::NEW_PASSWORD, 'passwordAgain' => self::NEW_PASSWORD]);
 
-        $this->assertSame('/signIn/secondFactor/change', $this->pathOf($other), 'A factor given for new recovery codes is no proof for a new password.');
+        $this->assertSame('/signIn/secondFactor/change', $this->pathOf($other), 'A factor given for new recovery codes is no reauthentication for a new password.');
         $this->assertTrue($this->passwords()->matches($made['person'], self::PASSWORD));
         $this->browse('GET', '/signIn/secondFactor/change')->assertSee('Change your password');
         $codes = $this->browse('POST', '/signIn/security/secondFactor/recoveryCodes');

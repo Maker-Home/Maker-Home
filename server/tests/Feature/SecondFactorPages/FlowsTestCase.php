@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SecondFactorPages;
 
-use App\Contracts\SignIn\FreshProofs;
+use App\Contracts\SignIn\Reauthentications;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Models\People\Person;
-use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
-use App\Services\SignInPages\ProofGiving;
+use App\Services\SignInPages\Reauthenticating;
 use App\Support\Api\AddressFacts;
 use App\Support\SignIn\CurrentAccessToken;
 use Carbon\CarbonImmutable;
@@ -51,9 +51,9 @@ abstract class FlowsTestCase extends SecondFactorPagesTestCase
             $store->setId($this->cookie);
         }
         $store->start();
-        $request = Request::create('/api/v1/frontendProofs', 'POST', server: ['REMOTE_ADDR' => $this->browserAddress]);
+        $request = Request::create('/api/v1/frontendReauthentications', 'POST', server: ['REMOTE_ADDR' => $this->browserAddress]);
         $request->setLaravelSession($store);
-        $request->attributes->set(ProofGiving::FIRST_PARTY_ORIGIN, self::FRONTEND_ORIGIN);
+        $request->attributes->set(Reauthenticating::FIRST_PARTY_ORIGIN, self::FRONTEND_ORIGIN);
         (new AddressFacts($this->browserAddress))->keepOn($request);
         $this->app->instance('request', $request);
         $done = $act($request);
@@ -64,30 +64,30 @@ abstract class FlowsTestCase extends SecondFactorPagesTestCase
     }
 
     /**
-     * A proof asked as a first-party frontend asks it, with no address to come back to and no state.
+     * A reauthentication asked as a first-party frontend asks it, with no address to come back to and no state.
      *
      * @param  SignInSession  $session  The browser's sign-in session, which the frontend's token names.
      * @param  string  $operationId  The operation.
      * @param  array<string, string>  $pathParameters  The operation's path parameters, by name; none by default.
      */
-    protected function askedWithNoAddress(SignInSession $session, string $operationId = 'registerClient', array $pathParameters = []): FreshProof
+    protected function askedWithNoAddress(SignInSession $session, string $operationId = 'registerClient', array $pathParameters = []): Reauthentication
     {
         $now = CarbonImmutable::now();
         $token = new CurrentAccessToken('a-token-of-the-test', null, [TokenScope::Everything], $now, $now->addHour(), $session);
-        $proof = $this->app->make(FreshProofs::class)->request($token, $operationId, $pathParameters);
-        $this->assertInstanceOf(FreshProof::class, $proof);
+        $reauthentication = $this->app->make(Reauthentications::class)->request($token, $operationId, $pathParameters);
+        $this->assertInstanceOf(Reauthentication::class, $reauthentication);
 
-        return $proof;
+        return $reauthentication;
     }
 
     /**
-     * A proof, read afresh.
+     * A reauthentication, read afresh.
      *
-     * @param  FreshProof  $proof  The proof.
+     * @param  Reauthentication  $reauthentication  The reauthentication.
      */
-    protected function proofNow(FreshProof $proof): FreshProof
+    protected function reauthenticationNow(Reauthentication $reauthentication): Reauthentication
     {
-        return (new FreshProof)->newQuery()->whereKey($proof->id)->firstOrFail();
+        return (new Reauthentication)->newQuery()->whereKey($reauthentication->id)->firstOrFail();
     }
 
     /**

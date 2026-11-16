@@ -9,7 +9,7 @@
 import { runFixture } from '../helpers/fixtures.js';
 import { openPage } from '../helpers/pages.js';
 import { expect, test } from '../helpers/watch.js';
-import { giveFreshProofWithPassword } from '../portal/shell/portalPages.js';
+import { answerReauthenticationWithPassword } from '../portal/shell/portalPages.js';
 import { authenticatorCode } from './authenticatorCodes.js';
 import {
     addVirtualAuthenticator, doneButton, frontendAddress, givePassword, mayBeRefusedInPlace, PASSWORD, runThePasskeyCall,
@@ -122,7 +122,7 @@ test('a role holder with no second factor is led to set one up, sees the codes o
     expect(await runFixture(request, 'secondFactorPages', 'rolePowersLive', { address: made.address })).toBe(false);
 
     await page.getByRole('button', { name: 'Add an authenticator app' }).click();
-    await giveFreshProofWithPassword(page);
+    await answerReauthenticationWithPassword(page);
     await expect(page.getByTestId('authenticatorQr')).toBeVisible();
     const secret = await page.getByTestId('authenticatorSecret').inputValue();
     await page.getByLabel('What to call it, such as the phone it is on').fill('Phone');
@@ -146,7 +146,7 @@ test('a passkey made on the frontend signs in there, and the server\'s own pages
 
     await page.getByLabel('Name', { exact: true }).fill('This browser');
     await page.getByRole('button', { name: 'Add a passkey or security key' }).click();
-    await giveFreshProofWithPassword(page);
+    await answerReauthenticationWithPassword(page);
     // The browser's passkey call runs in the page's own script once the options are drawn, and its answer
     // is sent with the name; a passkey is a first factor here, so its recovery codes come with it.
     await runThePasskeyCall(page);

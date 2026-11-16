@@ -9,7 +9,7 @@ use App\Support\FirstParty\FrontendOrigin;
 
 /**
  * The origins of the registered clients' return addresses (docs/design.md API-14, SEC-18): where the
- * sign-in pages send a browser back to once it has signed in or given a fresh proof, and so where the
+ * sign-in pages send a browser back to once it has signed in or given a reauthentication, and so where the
  * pages' content security policy lets a form's post end up. Each origin is made canonical by the one
  * function that makes an origin canonical ({@see FrontendOrigin}), so the pages and the first-party
  * step agree about every return address; an address it gives no origin for is left out.

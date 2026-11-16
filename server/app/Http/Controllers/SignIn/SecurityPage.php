@@ -18,7 +18,7 @@ use App\Services\SignIn\ClientService;
 use App\Services\SignInPages\LinkMessages;
 use App\Services\SignInPages\PasswordChanges;
 use App\Services\SignInPages\Passwords;
-use App\Services\SignInPages\SecurityProofs;
+use App\Services\SignInPages\SecurityReauthentications;
 use App\Services\SignInPages\SignInAddressRequests;
 use App\Services\SignInPages\SignInAddressUndos;
 use App\Services\SignInPages\SignIns;
@@ -37,7 +37,7 @@ use Illuminate\Routing\Redirector;
  * signed-in person changes their own password and their own sign-in address, and nowhere else. A browser
  * that is not signed in is sent to sign in first, and comes back.
  *
- * Each change asks for a fresh proof, each time: the password in use, sent with the form, or, for a
+ * Each change asks for a reauthentication, each time: the password in use, sent with the form, or, for a
  * person who has no second factor, whether or not they have a password, an emailed link pressed in this
  * browser for that one change (SEC-59, R91). A person who has a second factor is also sent to the step
  * after the first factor, and nothing changes until they have given it there for the change. A right
@@ -61,20 +61,20 @@ final readonly class SecurityPage extends SignInPageController
     private const string WRONG = 'That is not your password.';
 
     /** What a change sent with no password and no link pressed is told. */
-    private const string NO_PROOF = 'Type your password, or get a link by email to confirm it is you.';
+    private const string NO_REAUTHENTICATION = 'Type your password, or get a link by email to confirm it is you.';
 
     /**
      * @param  Factory  $views  Draws the pages.
      * @param  Redirector  $redirect  Sends the browser on.
      * @param  SignIns  $signIns  The browser's sign-in.
      * @param  Passwords  $passwords  Judges new passwords.
-     * @param  SecurityProofs  $proofs  Whether the browser has proven for a change.
+     * @param  SecurityReauthentications  $reauthentications  Whether the browser has proven for a change.
      * @param  PasswordChanges  $changes  Sets a new password.
      * @param  SignInAddresses  $signInAddresses  The person's sign-in address.
      * @param  SignInAddressRequests  $addressRequests  Asks a new address to confirm.
      * @param  SecondFactorStep  $secondFactor  The step for a person who has a second factor.
      * @param  ClientService  $clients  The client that sent the person here.
-     * @param  LinkMessages  $messages  Sends a security proof's link.
+     * @param  LinkMessages  $messages  Sends a security reauthentication's link.
      * @param  SecondFactorStates  $secondFactors  Whether the person has a second factor.
      * @param  SignInAddressUndos  $undos  Whether an undo of the person's own last change can still be pressed.
      */
@@ -83,7 +83,7 @@ final readonly class SecurityPage extends SignInPageController
         Redirector $redirect,
         private SignIns $signIns,
         private Passwords $passwords,
-        private SecurityProofs $proofs,
+        private SecurityReauthentications $reauthentications,
         private PasswordChanges $changes,
         private SignInAddresses $signInAddresses,
         private SignInAddressRequests $addressRequests,
@@ -126,13 +126,13 @@ final readonly class SecurityPage extends SignInPageController
             'back' => $this->backOf($form->session()),
             'secondFactorPage' => SecondFactorPagesAddresses::FACTORS,
             'offersLink' => ! $this->secondFactors->isSetUp($person),
-            'passwordProven' => $this->proofs->linkWaits($form, $session, SecurityChange::Password),
-            'addressProven' => $this->proofs->linkWaits($form, $session, SecurityChange::SignInAddress),
+            'passwordProven' => $this->reauthentications->linkWaits($form, $session, SecurityChange::Password),
+            'addressProven' => $this->reauthentications->linkWaits($form, $session, SecurityChange::SignInAddress),
         ]);
     }
 
     /**
-     * Change the password. The new password is judged before the proof is taken, so a link's mark is
+     * Change the password. The new password is judged before the reauthentication is taken, so a link's mark is
      * spent only on a change that is made.
      *
      * @param  ChangePasswordRequest  $form  The password in use and the new one, twice.
@@ -149,7 +149,7 @@ final readonly class SecurityPage extends SignInPageController
         if ($refusal !== null) {
             return $this->backTo(SignInPagesAddresses::SECURITY, ['password' => $refusal]);
         }
-        $refused = $this->proofRefusal($form, $session, SecurityChange::Password, $form->currentPassword(), 'currentPassword')
+        $refused = $this->reauthenticationRefusal($form, $session, SecurityChange::Password, $form->currentPassword(), 'currentPassword')
             ?? $this->secondFactorRefusal($form, $session);
         if ($refused !== null) {
             return $refused;
@@ -176,7 +176,7 @@ final readonly class SecurityPage extends SignInPageController
         if ($pending !== null) {
             return $this->backTo(SignInPagesAddresses::SECURITY, ['address' => $pending->message]);
         }
-        $refused = $this->proofRefusal($form, $session, SecurityChange::SignInAddress, $form->currentPassword(), 'addressPassword')
+        $refused = $this->reauthenticationRefusal($form, $session, SecurityChange::SignInAddress, $form->currentPassword(), 'addressPassword')
             ?? $this->secondFactorRefusal($form, $session);
         if ($refused !== null) {
             return $refused;
@@ -206,14 +206,14 @@ final readonly class SecurityPage extends SignInPageController
         if ($this->secondFactors->isSetUp($session->signedInPerson())) {
             return $this->backTo($back, ['change' => 'You confirm it is you with your second factor.']);
         }
-        $this->messages->sendSecurityProof($session->signedInPerson(), $session, $change);
+        $this->messages->sendSecurityReauthentication($session->signedInPerson(), $session, $change);
         $form->session()->flash('status', 'A link has been sent to your sign-in address. Open it in this browser to go on.');
 
         return $this->onTo($back);
     }
 
     /**
-     * Whether a change may go on as far as its first proof: the browser has proven for it, by the password
+     * Whether a change may go on as far as its first reauthentication: the browser has proven for it, by the password
      * in use or an emailed link. It is asked before {@see secondFactorRefusal()}, and so is anything else
      * that can refuse the change, so a mistyped password or a new one refused does not use up the second
      * factor given for the change.
@@ -225,17 +225,17 @@ final readonly class SecurityPage extends SignInPageController
      * @param  string  $field  The form's field for it.
      * @return ?RedirectResponse Where to send the browser instead; null to go on.
      */
-    private function proofRefusal(Request $request, SignInSession $session, SecurityChange $change, #[\SensitiveParameter] string $password, string $field): ?RedirectResponse
+    private function reauthenticationRefusal(Request $request, SignInSession $session, SecurityChange $change, #[\SensitiveParameter] string $password, string $field): ?RedirectResponse
     {
-        $checked = $this->proofs->check($request, $session, $change, $password);
+        $checked = $this->reauthentications->check($request, $session, $change, $password);
         if ($checked === PasswordCheck::TooShort) {
             return $this->tooShort(SignInPagesAddresses::SECURITY, $field);
         }
         if ($checked === PasswordCheck::Held) {
-            return $this->backTo(SignInPagesAddresses::SECURITY, [$field => $this->proofs->heldWords($request, $session)]);
+            return $this->backTo(SignInPagesAddresses::SECURITY, [$field => $this->reauthentications->heldWords($request, $session)]);
         }
         if ($checked === PasswordCheck::Wrong) {
-            return $this->backTo(SignInPagesAddresses::SECURITY, [$field => $password === '' ? self::NO_PROOF : self::WRONG]);
+            return $this->backTo(SignInPagesAddresses::SECURITY, [$field => $password === '' ? self::NO_REAUTHENTICATION : self::WRONG]);
         }
 
         return null;

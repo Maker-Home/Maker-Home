@@ -10,7 +10,7 @@ use Illuminate\Contracts\View\View;
 
 /**
  * The form for a new outgoing webhook subscription (docs/design.md INT-8): its address, the hooks of
- * the catalogue it is sent, and whether it carries personal data. Sending it asks for a fresh proof, and
+ * the catalogue it is sent, and whether it carries personal data. Sending it asks for a reauthentication, and
  * the API refuses it to a person who may not manage subscriptions, in its own words.
  */
 final readonly class ShowNewWebhookSubscription

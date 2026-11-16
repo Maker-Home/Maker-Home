@@ -246,11 +246,11 @@ final class ContractAnswers
         return ['id' => self::id($word), 'range' => $range, 'reason' => $reason, 'blockedByPersonId' => self::id('blocker'), 'createdAt' => self::MOMENT, 'endsAt' => null];
     }
 
-    /** The sentence a begun proof says what is about to be done in. */
-    public const string PROOF_ACTION = 'Make a role, with the permissions chosen.';
+    /** The sentence a begun reauthentication says what is about to be done in. */
+    public const string REAUTHENTICATION_ACTION = 'Make a role, with the permissions chosen.';
 
     /**
-     * A fresh proof begun for the dialog (`beginFreshProof`).
+     * A reauthentication begun for the dialog (`beginReauthentication`).
      *
      * @param  list<string>  $ways  The ways it offers.
      * @param  bool  $passwordInUse  Whether it also asks the password in use.
@@ -258,11 +258,11 @@ final class ContractAnswers
      * @param  bool  $elsewhere  Whether the person's passkeys all belong to another address.
      * @return array<string, mixed>
      */
-    public static function begunFreshProof(array $ways = ['authenticatorCode', 'recoveryCode'], bool $passwordInUse = false, ?array $passkeyOptions = null, bool $elsewhere = false): array
+    public static function begunReauthentication(array $ways = ['authenticatorCode', 'recoveryCode'], bool $passwordInUse = false, ?array $passkeyOptions = null, bool $elsewhere = false): array
     {
         return [
-            'id' => self::id('proof'),
-            'action' => self::PROOF_ACTION,
+            'id' => self::id('reauthentication'),
+            'action' => self::REAUTHENTICATION_ACTION,
             'records' => [],
             'ways' => $ways,
             'passwordInUse' => $passwordInUse,

@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Make an integration key (docs/design.md API-22, API-17, PRM-12, PRM-14, D127), behind a fresh proof
+ * Make an integration key (docs/design.md API-22, API-17, PRM-12, PRM-14, D127), behind a reauthentication
  * each time. The answer carries the key, this once and never again; making it announces
  * `integrationKey.created`, which says whether it reads personal data, so the board can be told.
  *

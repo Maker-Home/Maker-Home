@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Scheduling;
 
 use App\Contracts\CallerIdentifier;
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Support\Api\Caller;
@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The operation scheduleJob (docs/design.md OPS-12, D134, SEC-59, AUD-4): a person with the permission and
- * a fresh proof puts a schedulable job on a schedule with the parameters it declares, audited, and nothing
+ * a reauthentication puts a schedulable job on a schedule with the parameters it declares, audited, and nothing
  * else can be scheduled.
  */
 final class ScheduleJobTest extends JobsTestCase
@@ -25,7 +25,7 @@ final class ScheduleJobTest extends JobsTestCase
     {
         [$adminId, $as] = $this->person();
         $this->permissions->hold($adminId, Permission::SystemJobSchedule);
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $name = $this->ownName('scheduled');
 
         $response = $this->callOperation('POST', '/api/v1/scheduledJobs', [
@@ -51,14 +51,14 @@ final class ScheduleJobTest extends JobsTestCase
         $this->assertSame('created', $entry->action);
         $this->assertSame($adminId->value, $entry->actor_person_id);
         $this->assertSame('scheduleJob', $entry->operation_id);
-        $this->assertSame([FreshProof::Recent, 'scheduleJob', []], $this->proofs->asked[0]);
+        $this->assertSame([Reauthentication::Recent, 'scheduleJob', []], $this->reauthentications->asked[0]);
     }
 
     public function test_a_one_off_job_needs_its_time_and_only_it_has_one(): void
     {
         [$adminId, $as] = $this->person();
         $this->permissions->hold($adminId, Permission::SystemJobSchedule);
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $runAt = now()->addYear()->startOfSecond();
 
         $this->callOperation('POST', '/api/v1/scheduledJobs', ['job' => 'scheduling.purgeRuns', 'schedule' => 'once'], $as)
@@ -73,7 +73,7 @@ final class ScheduleJobTest extends JobsTestCase
     {
         [$adminId, $as] = $this->person();
         $this->permissions->hold($adminId, Permission::SystemJobSchedule);
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $before = DB::table('scheduled_jobs')->count();
 
         foreach ([
@@ -94,7 +94,7 @@ final class ScheduleJobTest extends JobsTestCase
     {
         [$adminId, $as] = $this->person();
         $this->permissions->hold($adminId, Permission::SystemJobSchedule);
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
 
         $this->callOperation('POST', '/api/v1/scheduledJobs', ['job' => 'scheduling.purgeRuns', 'schedule' => 'morning', 'scheduledByPersonId' => $adminId->value], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['scheduledByPersonId']]]);
@@ -114,14 +114,14 @@ final class ScheduleJobTest extends JobsTestCase
         $this->callOperation('POST', '/api/v1/scheduledJobs', $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('POST', '/api/v1/scheduledJobs', $body, $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', '/api/v1/scheduledJobs', $body, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('POST', '/api/v1/scheduledJobs', $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->callOperation('POST', '/api/v1/scheduledJobs', $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
     }
 
     public function test_a_key_alone_is_refused_by_the_permission_function_and_nothing_is_made(): void
     {
         $keyId = $this->ids->next();
         $this->permissions->hold($keyId, Permission::SystemJobSchedule);
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $this->app->instance(CallerIdentifier::class, new class($keyId) implements CallerIdentifier
         {
             /**

@@ -19,12 +19,12 @@ final class Checkouts
     /** The refusals of beginning a checkout at a plugin. */
     private const array BEGINNING = ['challengeNeeded', 'checkoutPaused', 'overLimit', 'pluginNotOffered', 'returnAddressRefused', 'unavailable'];
 
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'listPaymentPlugins' => [
             'permission' => 'public',
             'rateLimitClass' => 'publicReading',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => [],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -34,7 +34,7 @@ final class Checkouts
         'readPaymentPluginCheckoutScript' => [
             'permission' => 'public',
             'rateLimitClass' => 'publicReading',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => [],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -44,7 +44,7 @@ final class Checkouts
         'startCheckout' => [
             'permission' => 'money.invoice.pay',
             'rateLimitClass' => 'checkout',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything', 'handOver', 'payLink'],
             'ownRecords' => true,
             'namesPerson' => false,
@@ -56,7 +56,7 @@ final class Checkouts
         'completeCheckout' => [
             'permission' => 'public',
             'rateLimitClass' => 'checkout',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => [],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -68,7 +68,7 @@ final class Checkouts
         'readCheckout' => [
             'permission' => 'public',
             'rateLimitClass' => 'publicReading',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => [],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -78,7 +78,7 @@ final class Checkouts
         'retryCheckout' => [
             'permission' => 'public',
             'rateLimitClass' => 'checkout',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => [],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -89,7 +89,7 @@ final class Checkouts
         'savePaymentMethod' => [
             'permission' => 'money.paymentMethod.change',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything', 'handOver'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -102,7 +102,7 @@ final class Checkouts
         'replacePaymentMethod' => [
             'permission' => 'money.paymentMethod.change',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,

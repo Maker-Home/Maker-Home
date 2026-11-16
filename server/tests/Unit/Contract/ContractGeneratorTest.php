@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Contract;
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\Relationship;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
 use App\Services\Contract\CatalogueBlock;
@@ -42,13 +42,13 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame('makeSketch', $make['operationId']);
         $this->assertSame('members.person.create', $make['x-permission']);
         $this->assertSame('admin', $make['x-rateLimitClass']);
-        $this->assertSame('recent', $make['x-freshProof']);
+        $this->assertSame('recent', $make['x-reauthentication']);
         $this->assertSame(['everything'], $make['x-scopes']);
         $this->assertArrayNotHasKey('x-ownRecords', $make);
         $list = $this->contract()['paths']['/api/v1/sketches']['get'];
-        $this->assertSame(['x-permission', 'x-rateLimitClass', 'x-freshProof', 'x-scopes', 'x-ownRecords'], array_values(array_filter(array_keys($list), static fn (int|string $key): bool => str_starts_with((string) $key, 'x-'))), 'A permission held for the caller\'s own records alone says so.');
+        $this->assertSame(['x-permission', 'x-rateLimitClass', 'x-reauthentication', 'x-scopes', 'x-ownRecords'], array_values(array_filter(array_keys($list), static fn (int|string $key): bool => str_starts_with((string) $key, 'x-'))), 'A permission held for the caller\'s own records alone says so.');
         $this->assertTrue($list['x-ownRecords']);
-        $this->assertSame([['personToken' => []], ['personToken' => [], 'integrationKey' => []]], $make['security'], 'A key alone gives no fresh proof.');
+        $this->assertSame([['personToken' => []], ['personToken' => [], 'integrationKey' => []]], $make['security'], 'A key alone gives no reauthentication.');
         $this->assertSame([['$ref' => '#/components/parameters/idempotencyKey'], ['$ref' => '#/components/parameters/callerAddress']], $make['parameters']);
         $this->assertSame(['required' => true, 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/makeSketchRequest']]]], $make['requestBody']);
 
@@ -76,7 +76,7 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame(['$ref' => '#/components/schemas/sketchAnswer'], $responses['201']['content']['application/json']['schema']);
         $this->assertSame(['Cache-Control', 'MH-Request-Id'], array_keys($responses['201']['headers']));
         $this->assertSame(['$ref' => '#/components/responses/malformed'], $responses['400']);
-        $this->assertSame(['permissionMissing', 'scopeExcludes', 'secondFactorNeeded', 'freshProofNeeded', 'addressBlocked', 'addressNotAllowed', 'roleHolder'], $responses['403']['x-refusalCodes']);
+        $this->assertSame(['permissionMissing', 'scopeExcludes', 'secondFactorNeeded', 'reauthenticationNeeded', 'addressBlocked', 'addressNotAllowed', 'roleHolder'], $responses['403']['x-refusalCodes']);
         $this->assertSame(['idempotencyKeyReused', 'idempotencyKeyInFlight', 'takenByAnother'], $responses['409']['x-refusalCodes'], 'The layer\'s refusals are under the operation that can give them.');
         $this->assertSame(['$ref' => '#/components/responses/requestTooLarge'], $responses['413']);
         $this->assertSame(['$ref' => '#/components/responses/unexpected'], $responses['500']);
@@ -85,7 +85,7 @@ final class ContractGeneratorTest extends TestCase
 
         $remove = $this->contract()['paths']['/api/v1/sketches/{sketchId}']['delete']['responses'];
         $this->assertSame(['204', '400', '401', '403', '404', '409', '413', '429', '500', '503'], array_map('strval', array_keys($remove)), 'null|Refusal answers with no body, or a refusal.');
-        $this->assertSame(['permissionMissing', 'scopeExcludes', 'secondFactorNeeded', 'addressBlocked', 'addressNotAllowed'], $remove['403']['x-refusalCodes'], 'No fresh proof is asked, so none is refused.');
+        $this->assertSame(['permissionMissing', 'scopeExcludes', 'secondFactorNeeded', 'addressBlocked', 'addressNotAllowed'], $remove['403']['x-refusalCodes'], 'No reauthentication is asked, so none is refused.');
         $this->assertArrayNotHasKey('content', $remove['204']);
         $this->assertSame(['takenByAnother'], $remove['409']['x-refusalCodes']);
     }
@@ -128,7 +128,7 @@ final class ContractGeneratorTest extends TestCase
 
         $list = $this->contract()['paths']['/api/v1/sketches']['get'];
         $this->assertTrue(Permission::MembersSignInOwn->personOnly(), 'The sample list asks for a permission only a person holds.');
-        $this->assertSame('none', $list['x-freshProof'], 'It asks no fresh proof, so only the permission keeps a key alone off it.');
+        $this->assertSame('none', $list['x-reauthentication'], 'It asks no reauthentication, so only the permission keeps a key alone off it.');
         $this->assertSame([['personToken' => []], ['personToken' => [], 'integrationKey' => []]], $list['security'], 'A key alone does not call it.');
     }
 
@@ -312,7 +312,7 @@ final class ContractGeneratorTest extends TestCase
             $routes[] = Routes::put('/sketches/{sketchType}', ReadSketchType::class)->middleware([
                 CheckPermission::public(),
                 RateLimit::using(RateLimitClass::PublicReading),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::none(),
             ]);
         });

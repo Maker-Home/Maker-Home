@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Api;
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
@@ -14,8 +14,8 @@ use App\Http\Controllers\Api\Memberships\EndMembership;
 use App\Http\Controllers\Api\Memberships\ReadMembershipNeighbors;
 use App\Http\Controllers\Api\People\ReadPerson;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\CountTarget;
 use App\Http\Middleware\DeclareRefusals;
@@ -43,7 +43,7 @@ final class OperationDeclarationsTest extends TestCase
         $declaration = (new OperationDeclarations)->read($this->route([
             CheckPermission::using(Permission::MembersSignInAddressChangeForAnother),
             RateLimit::using(RateLimitClass::Admin),
-            CheckFreshProof::using(FreshProof::Each),
+            CheckReauthentication::using(Reauthentication::Each),
             CheckScope::using(TokenScope::Everything),
             KeepIdempotency::class,
             DeclareRefusals::using(RefusalCode::RoleHolder),
@@ -54,18 +54,18 @@ final class OperationDeclarationsTest extends TestCase
         $this->assertSame('POST', $declaration->method);
         $this->assertSame(Permission::MembersSignInAddressChangeForAnother, $declaration->permission);
         $this->assertSame(RateLimitClass::Admin, $declaration->rateLimitClass);
-        $this->assertSame(FreshProof::Each, $declaration->freshProof);
+        $this->assertSame(Reauthentication::Each, $declaration->reauthentication);
         $this->assertSame([TokenScope::Everything], $declaration->scopes);
         $this->assertTrue($declaration->takesIdempotencyKey);
         $this->assertSame([RefusalCode::RoleHolder], $declaration->refusals);
         $this->assertSame(202, $declaration->answerStatus);
-        $this->assertContains(RefusalCode::FreshProofNeeded, $declaration->answerableRefusals());
+        $this->assertContains(RefusalCode::ReauthenticationNeeded, $declaration->answerableRefusals());
         $this->assertContains(RefusalCode::RoleHolder, $declaration->answerableRefusals());
     }
 
     public function test_a_public_operation_declares_no_scope_and_answers_no_permission_refusal(): void
     {
-        $declaration = (new OperationDeclarations)->read($this->route([CheckPermission::public(), RateLimit::using(RateLimitClass::PublicReading), CheckFreshProof::using(FreshProof::None), CheckScope::none()]));
+        $declaration = (new OperationDeclarations)->read($this->route([CheckPermission::public(), RateLimit::using(RateLimitClass::PublicReading), CheckReauthentication::using(Reauthentication::None), CheckScope::none()]));
 
         $this->assertTrue($declaration->isPublic());
         $this->assertSame([], $declaration->scopes);
@@ -76,7 +76,7 @@ final class OperationDeclarationsTest extends TestCase
 
     public function test_a_path_that_names_no_record_asks_for_every_record_unless_the_operation_acts_on_own_records_alone(): void
     {
-        $rest = [RateLimit::using(RateLimitClass::SignedInMember), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)];
+        $rest = [RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         $operations = new OperationDeclarations;
 
         $byRelationship = $operations->read($this->route([CheckPermission::using(Permission::SystemRoleView), ...$rest]));
@@ -93,7 +93,7 @@ final class OperationDeclarationsTest extends TestCase
 
     public function test_a_permission_a_holding_may_be_limited_for_asks_for_every_record_unless_the_operation_asks_each_record(): void
     {
-        $rest = [RateLimit::using(RateLimitClass::SignedInMember), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)];
+        $rest = [RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         $operations = new OperationDeclarations;
 
         $plain = $operations->read($this->route([CheckPermission::using(Permission::MessagesBlastSend), ...$rest]));
@@ -107,7 +107,7 @@ final class OperationDeclarationsTest extends TestCase
 
     public function test_own_records_may_be_declared_for_a_permission_an_audience_or_a_tokens_subject_gives(): void
     {
-        $rest = [RateLimit::using(RateLimitClass::SignedInMember), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)];
+        $rest = [RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
 
         foreach ([Permission::MessagesPageRead, Permission::MembersHandOverUse, Permission::MembersSignInOwn] as $permission) {
             $declared = (new OperationDeclarations)->read($this->route([CheckPermission::ownRecords($permission), ...$rest]));
@@ -118,7 +118,7 @@ final class OperationDeclarationsTest extends TestCase
 
     public function test_a_limit_counted_by_target_reads_back_and_each_way_it_breaks_the_rules_is_a_problem(): void
     {
-        $rest = [CheckPermission::using(Permission::MembersPersonUpdate), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)];
+        $rest = [CheckPermission::using(Permission::MembersPersonUpdate), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         $operations = new OperationDeclarations;
         $byField = new Route(['POST'], 'api/v1/samples/{sampleId}/aims', ['uses' => AimSample::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, ...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::field('code')]]);
         $byPath = new Route(['POST'], 'api/v1/samples/{sampleId}/changes', ['uses' => ChangeSample::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, ...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::pathRecord('sampleId')]]);
@@ -140,7 +140,7 @@ final class OperationDeclarationsTest extends TestCase
 
     public function test_a_field_a_limit_is_counted_by_is_one_of_one_spelling_at_the_top_of_the_input_and_always_has_a_value(): void
     {
-        $rest = [CheckPermission::using(Permission::MembersPersonUpdate), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything), RateLimit::using(RateLimitClass::Admin)];
+        $rest = [CheckPermission::using(Permission::MembersPersonUpdate), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything), RateLimit::using(RateLimitClass::Admin)];
         $aimed = fn (string $target): array => (new OperationDeclarations)->problems(new Route(['POST'], 'api/v1/samples/{sampleId}/aims', ['uses' => AimTargets::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, ...$rest, $target]]));
         $spellings = 'whose rules let one value be sent in more than one spelling: a field a limit is counted by is a public id, a list of values or integer:strict';
 
@@ -161,7 +161,7 @@ final class OperationDeclarationsTest extends TestCase
 
     public function test_an_idempotency_key_required_reads_back_answers_its_refusal_and_needs_the_key_kept(): void
     {
-        $rest = [CheckPermission::using(Permission::MembersPersonUpdate), RateLimit::using(RateLimitClass::Admin), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)];
+        $rest = [CheckPermission::using(Permission::MembersPersonUpdate), RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
 
         $required = (new OperationDeclarations)->read($this->route([...$rest, KeepIdempotency::class, RequireIdempotencyKey::class]));
         $kept = (new OperationDeclarations)->read($this->route([...$rest, KeepIdempotency::class]));
@@ -176,7 +176,7 @@ final class OperationDeclarationsTest extends TestCase
 
     public function test_a_file_or_a_form_body_is_never_a_first_party_operations(): void
     {
-        $firstParty = [CheckPermission::public(), RateLimit::using(RateLimitClass::SignIn), CheckFreshProof::using(FreshProof::None), CheckScope::none(), OperationDeclarations::FIRST_PARTY_ONLY];
+        $firstParty = [CheckPermission::public(), RateLimit::using(RateLimitClass::SignIn), CheckReauthentication::using(Reauthentication::None), CheckScope::none(), OperationDeclarations::FIRST_PARTY_ONLY];
         $file = new Route(['PUT'], 'api/v1/sketches/{sketchId}/picture', ['uses' => PutSketchPicture::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, ...$firstParty]]);
         $form = new Route(['POST'], 'api/v1/sketchUnsubscribes', ['uses' => UnsubscribeSketch::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, ...$firstParty]]);
 
@@ -186,8 +186,8 @@ final class OperationDeclarationsTest extends TestCase
 
     public function test_each_of_the_four_left_out_is_a_problem(): void
     {
-        $four = [CheckPermission::using(Permission::MembersPersonView), RateLimit::using(RateLimitClass::Admin), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)];
-        $what = ['permission', 'rate limit class', 'fresh proof', 'scopes'];
+        $four = [CheckPermission::using(Permission::MembersPersonView), RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
+        $what = ['permission', 'rate limit class', 'reauthentication', 'scopes'];
         foreach ($four as $index => $declaration) {
             $without = array_values(array_diff($four, [$declaration]));
 
@@ -199,12 +199,12 @@ final class OperationDeclarationsTest extends TestCase
     {
         $problems = $this->problems([
             CheckPermission::class.':members.nothing', RateLimit::using(RateLimitClass::Admin), RateLimit::using(RateLimitClass::Admin),
-            CheckFreshProof::class.':sometimes', CheckScope::using(TokenScope::Everything), DeclareRefusals::class.':noSuchCode', AnswerStatus::using(200),
+            CheckReauthentication::class.':sometimes', CheckScope::using(TokenScope::Everything), DeclareRefusals::class.':noSuchCode', AnswerStatus::using(200),
         ]);
 
         $this->assertContains("names the permission 'members.nothing', which is not in the catalogue", $problems);
         $this->assertContains('declares RateLimit twice', $problems);
-        $this->assertContains("names the fresh proof 'sometimes', which is not in the catalogue", $problems);
+        $this->assertContains("names the reauthentication 'sometimes', which is not in the catalogue", $problems);
         $this->assertContains("names the refusal code 'noSuchCode', which is not in the catalogue", $problems);
         $this->assertContains('declares an answer status that is not 201, 202 or 204', $problems);
     }
@@ -212,21 +212,21 @@ final class OperationDeclarationsTest extends TestCase
     public function test_a_public_operation_with_a_scope_and_one_that_is_not_without_are_problems(): void
     {
         $this->assertContains('a public operation lists no scope, and every other lists at least one',
-            $this->problems([CheckPermission::public(), RateLimit::using(RateLimitClass::PublicReading), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)]));
+            $this->problems([CheckPermission::public(), RateLimit::using(RateLimitClass::PublicReading), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)]));
         $this->assertContains('a public operation lists no scope, and every other lists at least one',
-            $this->problems([CheckPermission::using(Permission::MembersPersonView), RateLimit::using(RateLimitClass::Admin), CheckFreshProof::using(FreshProof::None), CheckScope::none()]));
+            $this->problems([CheckPermission::using(Permission::MembersPersonView), RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::none()]));
     }
 
     public function test_a_controller_outside_the_operations_namespace_is_a_problem(): void
     {
-        $problems = $this->problems([CheckPermission::public(), RateLimit::using(RateLimitClass::PublicReading), CheckFreshProof::using(FreshProof::None), CheckScope::none()]);
+        $problems = $this->problems([CheckPermission::public(), RateLimit::using(RateLimitClass::PublicReading), CheckReauthentication::using(Reauthentication::None), CheckScope::none()]);
 
         $this->assertSame(['names the controller '.ReadSample::class.', which is not App\\Http\\Controllers\\Api\\<Tag>\\<OperationId>'], $problems);
     }
 
     public function test_an_operation_about_the_person_its_path_names_says_so_and_only_where_the_path_names_one(): void
     {
-        $rest = [RateLimit::using(RateLimitClass::Admin), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)];
+        $rest = [RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         $about = new Route(['GET'], 'api/v1/people/{personId}/samples', ['uses' => ReadSample::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::namingPerson(Permission::SystemRoleView), ...$rest]]);
 
         $declared = (new OperationDeclarations)->read($about);
@@ -241,7 +241,7 @@ final class OperationDeclarationsTest extends TestCase
 
     public function test_an_operation_whose_answer_is_one_persons_record_is_about_the_person_its_path_names_by_its_type(): void
     {
-        $rest = [RateLimit::using(RateLimitClass::Admin), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)];
+        $rest = [RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         $person = new Route(['GET'], 'api/v1/people/{personId}', ['uses' => ReadPerson::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::using(Permission::MembersPersonView), ...$rest]]);
         $membership = new Route(['PUT'], 'api/v1/memberships/{membershipId}/end', ['uses' => EndMembership::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::using(Permission::MembersMembershipAssign), ...$rest]]);
         $marked = new Route(['GET'], 'api/v1/people/{personId}', ['uses' => ReadPerson::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::namingPerson(Permission::MembersPersonView), ...$rest]]);
@@ -259,7 +259,7 @@ final class OperationDeclarationsTest extends TestCase
 
     public function test_a_route_that_takes_a_step_off_is_a_problem_and_is_not_read(): void
     {
-        $route = $this->route([CheckPermission::using(Permission::MembersPersonView), RateLimit::using(RateLimitClass::Admin), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)])
+        $route = $this->route([CheckPermission::using(Permission::MembersPersonView), RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)])
             ->withoutMiddleware([CheckPermission::class, CheckScope::class]);
 
         $this->assertContains('takes the step '.CheckPermission::class.' off its route, where no operation leaves out a step of the layer', (new OperationDeclarations)->problems($route));
@@ -272,7 +272,7 @@ final class OperationDeclarationsTest extends TestCase
 
     public function test_the_two_declarations_made_where_they_apply_read_back_and_default_to_false(): void
     {
-        $keyAlone = [CheckPermission::public(), RateLimit::using(RateLimitClass::SignIn), CheckFreshProof::using(FreshProof::None), CheckScope::none()];
+        $keyAlone = [CheckPermission::public(), RateLimit::using(RateLimitClass::SignIn), CheckReauthentication::using(Reauthentication::None), CheckScope::none()];
         $operations = new OperationDeclarations;
 
         $firstParty = $operations->read($this->route([...$keyAlone, OperationDeclarations::FIRST_PARTY_ONLY, OperationDeclarations::KEEPS_OWN_TRANSACTIONS]));
@@ -290,9 +290,9 @@ final class OperationDeclarationsTest extends TestCase
     public function test_a_first_party_operation_can_be_refused_the_mark_whatever_its_permission_and_a_signed_in_one_a_sign_in(): void
     {
         $operations = new OperationDeclarations;
-        $keyAlone = $operations->read($this->route([CheckPermission::public(), RateLimit::using(RateLimitClass::SignIn), CheckFreshProof::using(FreshProof::None), CheckScope::none(), OperationDeclarations::FIRST_PARTY_ONLY]));
-        $withToken = $operations->read($this->route([CheckPermission::using(Permission::MembersSignInOwn), RateLimit::using(RateLimitClass::SignIn), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything), OperationDeclarations::FIRST_PARTY_ONLY]));
-        $public = $operations->read($this->route([CheckPermission::public(), RateLimit::using(RateLimitClass::SignIn), CheckFreshProof::using(FreshProof::None), CheckScope::none()]));
+        $keyAlone = $operations->read($this->route([CheckPermission::public(), RateLimit::using(RateLimitClass::SignIn), CheckReauthentication::using(Reauthentication::None), CheckScope::none(), OperationDeclarations::FIRST_PARTY_ONLY]));
+        $withToken = $operations->read($this->route([CheckPermission::using(Permission::MembersSignInOwn), RateLimit::using(RateLimitClass::SignIn), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything), OperationDeclarations::FIRST_PARTY_ONLY]));
+        $public = $operations->read($this->route([CheckPermission::public(), RateLimit::using(RateLimitClass::SignIn), CheckReauthentication::using(Reauthentication::None), CheckScope::none()]));
 
         $this->assertContains(RefusalCode::PermissionMissing, $keyAlone->answerableRefusals());
         $this->assertNotContains(RefusalCode::SignInNeeded, $keyAlone->answerableRefusals(), 'A key alone names no sign-in session for the browser to be signed in to.');

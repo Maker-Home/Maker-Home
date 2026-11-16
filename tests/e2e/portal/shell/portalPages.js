@@ -1,6 +1,6 @@
 // What the portal's specs share (docs/design.md section 12): signing a person in on the frontend's own
 // sign-in form with the portalGroundScreens fixture's password, opening a portal page with the checks
-// every page owes, and giving a fresh proof with the password in the dialog the frontend draws over the
+// every page owes, and giving a reauthentication with the password in the dialog the frontend draws over the
 // page.
 
 import { PASSWORD, signIn } from '../../admin/adminSession.js';
@@ -74,12 +74,12 @@ export async function openPortalMenu(page) {
 }
 
 /**
- * Give the fresh proof an action asked for with the person's password, in the dialog the frontend drew
+ * Give the reauthentication an action asked for with the person's password, in the dialog the frontend drew
  * over the page the action was pressed on, whose one press of Confirm sends the kept form.
  *
  * @param {import('@playwright/test').Page} page The page, with the dialog open.
  */
-export async function giveFreshProofWithPassword(page) {
+export async function answerReauthenticationWithPassword(page) {
     const dialog = page.getByTestId('confirmDialog');
     await expect(dialog).toBeVisible();
     const form = dialog.getByRole('region', { name: 'With your password' });

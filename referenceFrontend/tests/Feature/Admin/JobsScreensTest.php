@@ -105,11 +105,11 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->get('/admin/jobs/schedulable/no.suchJob')->assertNotFound()->assertSee('There is no task of that name to schedule.');
     }
 
-    public function test_scheduling_once_goes_through_the_fresh_proof_and_sends_the_time_in_utc_and_each_parameter_as_its_type(): void
+    public function test_scheduling_once_goes_through_the_reauthentication_and_sends_the_time_in_utc_and_each_parameter_as_its_type(): void
     {
         $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
         $this->organizationIn();
-        $this->freshProofNeededFor('POST', '/api/v1/scheduledJobs');
+        $this->reauthenticationNeededFor('POST', '/api/v1/scheduledJobs');
         $this->answer('POST', '/api/v1/scheduledJobs', 201, self::scheduledJob(self::SCHEDULED_ID, 'integrationKeys.announceQuietKeys', 'once'));
         $runAt = Carbon::now('America/New_York')->addDays(3)->setTime(9, 30);
 
@@ -120,9 +120,9 @@ final class JobsScreensTest extends SystemScreenTestCase
             'types' => ['days' => 'number', 'dryRun' => 'boolean', 'note' => 'string'],
         ])->assertRedirect();
 
-        $this->assertSame(['operationId' => 'scheduleJob', 'pathParameters' => []], array_intersect_key(self::bodyOf($this->sent('POST', '/api/v1/frontendProofs')[0]), ['operationId' => 0, 'pathParameters' => 0]));
+        $this->assertSame(['operationId' => 'scheduleJob', 'pathParameters' => []], array_intersect_key(self::bodyOf($this->sent('POST', '/api/v1/frontendReauthentications')[0]), ['operationId' => 0, 'pathParameters' => 0]));
 
-        $this->sendAgainAfterTheProof('/admin/jobs/schedulable/integrationKeys.announceQuietKeys')->assertRedirect('http://localhost/admin/jobs');
+        $this->sendAgainAfterTheReauthentication('/admin/jobs/schedulable/integrationKeys.announceQuietKeys')->assertRedirect('http://localhost/admin/jobs');
 
         $calls = $this->sent('POST', '/api/v1/scheduledJobs');
         $this->assertCount(2, $calls);

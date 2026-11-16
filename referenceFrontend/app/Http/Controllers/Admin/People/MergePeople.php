@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
  * `POST /admin/people/{personId}/merges`: merge the record the form names into the one in the path,
  * keeping both histories (docs/design.md MEM-14). With no sign-in chosen to keep it is mergePeople,
  * which the API refuses with `signInOnRecord` where either record has a sign-in; with one chosen it is
- * mergePeopleWithSignIn, which keeps exactly that sign-in and asks a fresh proof each time.
+ * mergePeopleWithSignIn, which keeps exactly that sign-in and asks a reauthentication each time.
  */
 final readonly class MergePeople
 {

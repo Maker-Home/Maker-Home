@@ -166,7 +166,7 @@ final class ClaimOperationsTest extends ClaimsTestCase
         $this->assertSame($seen->id, $this->stored(ClaimInvitation::class)->whereIn('person_id', [$seen->id, $unseen->id])->whereNotNull('sign_in_link_id')->sole()->person_id);
     }
 
-    public function test_a_run_asks_a_recent_proof_and_a_key_and_refuses_what_it_does_not_declare(): void
+    public function test_a_run_asks_a_recent_reauthentication_and_a_key_and_refuses_what_it_does_not_declare(): void
     {
         [, $headers] = $this->signedIn([Permission::MembersClaimInvite]);
         $person = $this->brought($this->holderOf($this->fixture->inGoodStanding()));
@@ -174,8 +174,8 @@ final class ClaimOperationsTest extends ClaimsTestCase
         $this->callOperation('POST', '/api/v1/claimInvitationRuns', ['whom' => 'notInvited', 'most' => 5], $headers)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $this->callOperation('POST', '/api/v1/claimInvitationRuns', ['whom' => 'notInvited', 'most' => 5, 'everyone' => true], $this->keyed($headers))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('POST', '/api/v1/claimInvitationRuns', ['whom' => 'notInvited'], $this->keyed($headers))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->proofs->given = false;
-        $this->callOperation('POST', '/api/v1/claimInvitationRuns', ['whom' => 'notInvited', 'most' => 5, 'dryRun' => false], $this->keyed($headers))->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->reauthentications->given = false;
+        $this->callOperation('POST', '/api/v1/claimInvitationRuns', ['whom' => 'notInvited', 'most' => 5, 'dryRun' => false], $this->keyed($headers))->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertSame(0, $this->stored(ClaimInvitation::class)->where('person_id', $person->id)->count());
     }

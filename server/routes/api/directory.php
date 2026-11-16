@@ -10,9 +10,9 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Directory\ChangeDirectoryListing;
@@ -29,8 +29,8 @@ use App\Http\Controllers\Api\Directory\SearchDirectory;
 use App\Http\Controllers\Api\Directory\SetPersonPhoto;
 use App\Http\Controllers\Api\Directory\SetPersonProfileFields;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\CountTarget;
 use App\Http\Middleware\DeclareRefusals;
@@ -43,7 +43,7 @@ use Illuminate\Support\Facades\Route;
 $manage = [
     CheckPermission::using(Permission::MembersProfileFieldManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ];
 $personal = [TokenScope::Everything, TokenScope::PersonalToken];
@@ -51,14 +51,14 @@ $personal = [TokenScope::Everything, TokenScope::PersonalToken];
 $directory = [
     CheckPermission::using(Permission::MembersDirectorySearch),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ];
 
 Route::get('/profileFields', [ListProfileFields::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);
 Route::post('/profileFields', [CreateProfileField::class, '__invoke'])->middleware([
@@ -74,14 +74,14 @@ Route::delete('/profileFields/{profileFieldKey}', [RetireProfileField::class, '_
 Route::put('/people/{personId}/profileFields', [SetPersonProfileFields::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersPersonUpdate),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(...$personal),
 ]);
 
 Route::put('/people/{personId}/photo', [SetPersonPhoto::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersPersonUpdate),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::Unavailable),
 ]);
@@ -89,13 +89,13 @@ Route::put('/people/{personId}/photo', [SetPersonPhoto::class, '__invoke'])->mid
 Route::delete('/people/{personId}/photo', [RemovePersonPhoto::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersPersonUpdate),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/people/{personId}/photo', [ReadPersonPhoto::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersPersonView),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
@@ -103,13 +103,13 @@ Route::get('/people/{personId}/photo', [ReadPersonPhoto::class, '__invoke'])->mi
 Route::get('/people/{personId}/directoryListing', [ReadDirectoryListing::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersDirectoryOwn),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(...$personal),
 ]);
 Route::put('/people/{personId}/directoryListing', [ChangeDirectoryListing::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersDirectoryOwn),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(...$personal),
 ]);
 

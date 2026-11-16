@@ -31,7 +31,7 @@ use Tests\TestCase;
  *
  * What each operation declares is held to a table written by hand, one file for each tag under
  * `Declarations/`, so that a declaration made looser or stricter on a route fails here by name until
- * its row is changed on purpose: the permission (or `public`), the rate limit class, the fresh proof,
+ * its row is changed on purpose: the permission (or `public`), the rate limit class, the reauthentication,
  * the scopes, whether it acts on the caller's own records alone, whether it answers a person its path
  * names whom the caller may not see as not found, whether it takes an `Idempotency-Key`,
  * and the refusal codes its own code can answer beyond the layer's. An operation added adds its row.
@@ -44,7 +44,7 @@ use Tests\TestCase;
  * its limit is also counted by, as `field:address`, `pathRecord:eventId` or `caller` (none), and whether
  * it is refused without an `Idempotency-Key` (false).
  *
- * @phpstan-type Row array{table: string, permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: ?int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: ?string, idempotencyKeyRequired?: bool, includable?: array<string, array<string, mixed>>}
+ * @phpstan-type Row array{table: string, permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: ?int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: ?string, idempotencyKeyRequired?: bool, includable?: array<string, array<string, mixed>>}
  *
  * A read that takes includes holds each in its row under `includable`, by name, with the facts of the
  * contract's `x-includable` but its type: an include with no row, a row with no include and each fact
@@ -75,11 +75,11 @@ final class RouteWalkTest extends TestCase
         'GET signIn/confirmMessageAddress',
         'POST signIn/confirmMessageAddress',
         'GET signIn/messageAddressConfirmed',
-        'GET signIn/freshProof/{proofId}',
-        'POST signIn/freshProof/{proofId}/password',
-        'POST signIn/freshProof/{proofId}/link',
-        'GET signIn/freshProofLink',
-        'POST signIn/freshProofLink',
+        'GET signIn/reauthentication/{reauthenticationId}',
+        'POST signIn/reauthentication/{reauthenticationId}/password',
+        'POST signIn/reauthentication/{reauthenticationId}/link',
+        'GET signIn/reauthenticationLink',
+        'POST signIn/reauthenticationLink',
         'GET signIn/security',
         'POST signIn/security/password',
         'POST signIn/security/signInAddress',
@@ -105,10 +105,10 @@ final class RouteWalkTest extends TestCase
         'POST signIn/secondFactor/code',
         'POST signIn/secondFactor/recoveryCode',
         'POST signIn/secondFactor/passkey',
-        'GET signIn/secondFactor/proof/{proofId}',
-        'POST signIn/secondFactor/proof/{proofId}/code',
-        'POST signIn/secondFactor/proof/{proofId}/recoveryCode',
-        'POST signIn/secondFactor/proof/{proofId}/passkey',
+        'GET signIn/secondFactor/reauthentication/{reauthenticationId}',
+        'POST signIn/secondFactor/reauthentication/{reauthenticationId}/code',
+        'POST signIn/secondFactor/reauthentication/{reauthenticationId}/recoveryCode',
+        'POST signIn/secondFactor/reauthentication/{reauthenticationId}/passkey',
         'GET signIn/secondFactor/change',
         'POST signIn/secondFactor/change/code',
         'POST signIn/secondFactor/change/recoveryCode',
@@ -155,7 +155,7 @@ final class RouteWalkTest extends TestCase
         $walk = new RouteWalk($this->app);
         $tables = self::tables();
         unset($tables['giveRole']);
-        $tables['readNothing'] = ['table' => 'Roles', 'permission' => 'public', 'rateLimitClass' => 'admin', 'freshProof' => 'none', 'scopes' => [], 'ownRecords' => false, 'namesPerson' => false, 'idempotencyKey' => false, 'refusals' => []];
+        $tables['readNothing'] = ['table' => 'Roles', 'permission' => 'public', 'rateLimitClass' => 'admin', 'reauthentication' => 'none', 'scopes' => [], 'ownRecords' => false, 'namesPerson' => false, 'idempotencyKey' => false, 'refusals' => []];
 
         $this->assertSame(
             ['giveRole: has no row in tests/Unit/Api/Declarations/Roles.php', 'readNothing: has a row in tests/Unit/Api/Declarations/Roles.php and no operation'],
@@ -170,7 +170,7 @@ final class RouteWalkTest extends TestCase
         $changed = [
             'permission' => ['system.roleView', '"system.globalAdmin"', '"system.roleView"'],
             'rateLimitClass' => ['publicReading', '"admin"', '"publicReading"'],
-            'freshProof' => ['none', '"recent"', '"none"'],
+            'reauthentication' => ['none', '"recent"', '"none"'],
             'scopes' => [['personalToken'], '["everything"]', '["personalToken"]'],
             'ownRecords' => [true, 'false', 'true'],
             'idempotencyKey' => [true, 'false', 'true'],
@@ -199,7 +199,7 @@ final class RouteWalkTest extends TestCase
         $includes = $tables['readPerson']['includable'] ?? [];
         unset($includes['agreements']);
         $includes['messages'] = [...$includes['messages'], 'size' => 20, 'scopes' => ['everything']];
-        $includes['photos'] = ['permission' => 'members.person.view', 'freshProof' => 'none', 'scopes' => ['everything'], 'statements' => 1];
+        $includes['photos'] = ['permission' => 'members.person.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 1];
         $tables['readPerson'] = [...$tables['readPerson'], 'includable' => $includes];
 
         $this->assertSame([
@@ -223,10 +223,10 @@ final class RouteWalkTest extends TestCase
         $findings = $walk->findings($walk->load(base_path('routes/api')));
 
         $this->assertContains('listPeople: takes include, and only a GET of one record does', $findings);
-        $this->assertContains('listPeople: its include first asks another permission, proof or scopes than listPersonMessages, which continues it', $findings);
-        $this->assertContains('readPerson: its include messages asks another permission, proof or scopes than listPersonMemberships, which continues it', $findings);
+        $this->assertContains('listPeople: its include first asks another permission, reauthentication or scopes than listPersonMessages, which continues it', $findings);
+        $this->assertContains('readPerson: its include messages asks another permission, reauthentication or scopes than listPersonMemberships, which continues it', $findings);
         $this->assertContains('readPerson: its include agreements is continued by readHousehold, which is not a list under its path', $findings);
-        $this->assertCount(4, $findings, 'An include continued by its own list, with its permission, proof and scopes, passes.');
+        $this->assertCount(4, $findings, 'An include continued by its own list, with its permission, reauthentication and scopes, passes.');
     }
 
     public function test_the_operations_the_application_serves_are_the_ones_the_walk_loads(): void
@@ -255,7 +255,7 @@ final class RouteWalkTest extends TestCase
         $findings = $walk->findings($walk->load(base_path('tests/Support/Api/BadRoutes')));
 
         $this->assertContains('GET|HEAD api/v1/health: is declared twice', $findings);
-        $this->assertContains('GET|HEAD api/v1/health: declares no fresh proof', $findings);
+        $this->assertContains('GET|HEAD api/v1/health: declares no reauthentication', $findings);
         $this->assertContains('GET|HEAD api/v1/unplanned/{unplannedId}: nothing resolves the path parameter unplannedId', $findings);
         $this->assertContains('GET|HEAD api/v1/health: names the controller Tests\\Support\\Api\\Operations\\ReadSampleStatus, which is not App\\Http\\Controllers\\Api\\<Tag>\\<OperationId>', $findings);
     }
@@ -278,11 +278,11 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('GET|HEAD api/v1/frontendFolder: its controller is in the folder FrontendDeclared, whose operations are first-party only, and it does not declare FirstPartyOnly', $findings);
         $this->assertContains('POST api/v1/secretInput: its form request SampleSecretRequest declares the secret input password, which only a first-party operation takes, and it does not declare FirstPartyOnly', $findings);
         $this->assertContains('POST api/v1/ownTransactions: declares KeepsOwnTransactions, which only a first-party operation may, and it does not declare FirstPartyOnly', $findings);
-        $this->assertContains('POST api/v1/ownTransactionsWithProof: declares KeepsOwnTransactions beside the fresh proof each, which is claimed in the layer\'s one transaction', $findings);
+        $this->assertContains('POST api/v1/ownTransactionsWithReauthentication: declares KeepsOwnTransactions beside the reauthentication each, which is claimed in the layer\'s one transaction', $findings);
         $this->assertContains('POST api/v1/ownTransactionsWithKey: declares KeepsOwnTransactions beside KeepIdempotency, whose first answer is kept in the layer\'s one transaction', $findings);
         $this->assertContains('POST api/v1/firstPartyWithKey: declares FirstPartyOnly beside KeepIdempotency, and no first-party operation takes an idempotency key', $findings);
         $this->assertContains('POST api/v1/firstPartyWithValue: gives FirstPartyOnly a value, where it takes none', $findings);
-        $this->assertSame([], array_values(array_filter($findings, static fn (string $finding): bool => str_starts_with($finding, 'POST api/v1/ownTransactionsWithProof: its controller'))), 'An operation of a Frontend folder that declares FirstPartyOnly keeps the rule.');
+        $this->assertSame([], array_values(array_filter($findings, static fn (string $finding): bool => str_starts_with($finding, 'POST api/v1/ownTransactionsWithReauthentication: its controller'))), 'An operation of a Frontend folder that declares FirstPartyOnly keeps the rule.');
     }
 
     public function test_the_walk_fails_a_target_on_a_class_that_counts_none_and_a_key_required_where_none_is_kept(): void
@@ -325,7 +325,7 @@ final class RouteWalkTest extends TestCase
     public function test_a_row_that_differs_from_its_route_in_first_party_or_own_transactions_fails_by_name(): void
     {
         $walk = new RouteWalk($this->app);
-        $row = ['table' => 'FrontendDeclared', 'permission' => 'public', 'rateLimitClass' => 'signIn', 'freshProof' => 'none', 'scopes' => [], 'ownRecords' => false, 'namesPerson' => false, 'idempotencyKey' => false, 'refusals' => []];
+        $row = ['table' => 'FrontendDeclared', 'permission' => 'public', 'rateLimitClass' => 'signIn', 'reauthentication' => 'none', 'scopes' => [], 'ownRecords' => false, 'namesPerson' => false, 'idempotencyKey' => false, 'refusals' => []];
         $routes = $walk->load(base_path('tests/Support/Api/FirstPartyRoutes'));
 
         $leftOut = $this->differences($routes, ['readSampleSignIn' => $row, 'signInWithSample' => [...$row, 'firstParty' => true]]);
@@ -429,7 +429,7 @@ final class RouteWalkTest extends TestCase
             }
             $scopes = array_map(static fn (TokenScope $scope): string => $scope->value, $include->scopes());
             sort($scopes);
-            $facts = ['permission' => $include->permission()->value, 'freshProof' => $include->proof()->value, 'scopes' => $scopes, 'statements' => $include->statements()];
+            $facts = ['permission' => $include->permission()->value, 'reauthentication' => $include->reauthentication()->value, 'scopes' => $scopes, 'statements' => $include->statements()];
             if ($include->continuedBy() !== null) {
                 $facts += ['size' => $include->size(), 'continuedBy' => $include->continuedBy()];
             }
@@ -453,7 +453,7 @@ final class RouteWalkTest extends TestCase
      * What an operation declares, as its row writes it.
      *
      * @param  OperationDeclaration  $declared  The operation's declarations, read from its route.
-     * @return array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus: ?int, firstParty: bool, ownTransactions: bool, rateLimitTarget: ?string, idempotencyKeyRequired: bool}
+     * @return array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus: ?int, firstParty: bool, ownTransactions: bool, rateLimitTarget: ?string, idempotencyKeyRequired: bool}
      */
     private static function facts(OperationDeclaration $declared): array
     {
@@ -467,7 +467,7 @@ final class RouteWalkTest extends TestCase
         return [
             'permission' => $declared->permission->value ?? CheckPermission::PUBLIC,
             'rateLimitClass' => $declared->rateLimitClass->value,
-            'freshProof' => $declared->freshProof->value,
+            'reauthentication' => $declared->reauthentication->value,
             'scopes' => $scopes,
             'ownRecords' => $declared->ownRecordsOnly,
             'namesPerson' => $declared->namesPathPerson,

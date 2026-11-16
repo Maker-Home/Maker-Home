@@ -15,12 +15,12 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class MailingLists
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool, pathPersonClasses?: list<string>}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool, pathPersonClasses?: list<string>}> */
     public const array OPERATIONS = [
         'listPublicMailingLists' => [
             'permission' => 'public',
             'rateLimitClass' => 'publicReading',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => [],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -30,7 +30,7 @@ final class MailingLists
         'requestListSubscription' => [
             'permission' => 'public',
             'rateLimitClass' => 'publicWriting',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => [],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -43,7 +43,7 @@ final class MailingLists
         'confirmListSubscription' => [
             'permission' => 'messages.subscription.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['confirmSubscriptionLink'],
             'ownRecords' => true,
             'namesPerson' => false,
@@ -53,7 +53,7 @@ final class MailingLists
         'listAddressSubscriptions' => [
             'permission' => 'messages.subscription.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['subscriptionsLink'],
             'ownRecords' => true,
             'namesPerson' => false,
@@ -63,7 +63,7 @@ final class MailingLists
         'changeAddressSubscriptions' => [
             'permission' => 'messages.subscription.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['subscriptionsLink'],
             'ownRecords' => true,
             'namesPerson' => false,
@@ -73,7 +73,7 @@ final class MailingLists
         'unsubscribeOneClick' => [
             'permission' => 'public',
             'rateLimitClass' => 'publicWriting',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => [],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -83,7 +83,7 @@ final class MailingLists
         'listPersonSubscriptions' => [
             'permission' => 'messages.subscription.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything', 'personalToken'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -94,7 +94,7 @@ final class MailingLists
         'changePersonSubscription' => [
             'permission' => 'messages.subscription.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything', 'personalToken'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -105,7 +105,7 @@ final class MailingLists
         'listMailingLists' => [
             'permission' => 'messages.list.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -115,7 +115,7 @@ final class MailingLists
         'createMailingList' => [
             'permission' => 'messages.list.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -127,7 +127,7 @@ final class MailingLists
         'readMailingList' => [
             'permission' => 'messages.list.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -137,7 +137,7 @@ final class MailingLists
         'changeMailingList' => [
             'permission' => 'messages.list.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -147,7 +147,7 @@ final class MailingLists
         'listMailingListMembers' => [
             'permission' => 'messages.list.viewMembers',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -157,7 +157,7 @@ final class MailingLists
         'listPeopleSets' => [
             'permission' => 'messages.list.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

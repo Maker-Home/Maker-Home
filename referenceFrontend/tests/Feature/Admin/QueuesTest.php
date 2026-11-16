@@ -311,7 +311,7 @@ final class QueuesTest extends AdminTestCase
             $this->api->answer('GET', '/api/v1/queues/'.$key, 200, self::queue($key, ['roleIds' => ['RoleRoleRoleRoleRole01']]));
         }
         $this->api->answer('GET', '/api/v1/queues/securityEvents', 403, self::refusal('secondFactorNeeded', 'Give your second factor again.'));
-        $this->api->answer('POST', '/api/v1/frontendProofs/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
         $this->api->answer('GET', '/api/v1/queues/disputes', 404, self::refusal('notFound', 'There is no such queue.'));
 
         $page = $this->get('/admin/queues')->assertOk();

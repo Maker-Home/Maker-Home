@@ -7,7 +7,7 @@ namespace Tests\Feature\FrontendSignInLinks;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
-use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
 use App\Support\Refusal;
@@ -39,12 +39,12 @@ final readonly class BrokenSecondFactorStep implements SecondFactorStep
     /**
      * Throws.
      *
-     * @param  FreshProof  $proof  The proof.
+     * @param  Reauthentication  $reauthentication  The reauthentication.
      *
      * @throws \RuntimeException Always.
      */
     #[\Override]
-    public function forProof(FreshProof $proof): ?string
+    public function forReauthentication(Reauthentication $reauthentication): ?string
     {
         throw new \RuntimeException(self::FAILURE);
     }
@@ -84,7 +84,7 @@ final readonly class BrokenSecondFactorStep implements SecondFactorStep
      * @throws \RuntimeException Always.
      */
     #[\Override]
-    public function linkProof(SignInLink $link): ?SignInFactor
+    public function linkReauthentication(SignInLink $link): ?SignInFactor
     {
         throw new \RuntimeException(self::FAILURE);
     }
@@ -135,14 +135,14 @@ final readonly class BrokenSecondFactorStep implements SecondFactorStep
     /**
      * Throws.
      *
-     * @param  FreshProof  $proof  The proof.
+     * @param  Reauthentication  $reauthentication  The reauthentication.
      * @param  SignInSession  $browser  The browser's session.
      * @param  SignInFactor  $secondFactor  The factor.
      *
      * @throws \RuntimeException Always.
      */
     #[\Override]
-    public function finishProof(FreshProof $proof, SignInSession $browser, SignInFactor $secondFactor): FreshProof|Refusal
+    public function finishReauthentication(Reauthentication $reauthentication, SignInSession $browser, SignInFactor $secondFactor): Reauthentication|Refusal
     {
         throw new \RuntimeException(self::FAILURE);
     }

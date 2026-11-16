@@ -14,10 +14,10 @@ use App\Support\Api\AddressFacts;
 /**
  * Make a personal token (docs/design.md API-18, APP-6, PRM-14, R52): a member's token for their own
  * scripts, shown this once. Its scope is fixed: it reads the member's own records and acts for the
- * member, carries none of their roles, and can do nothing that asks for a fresh proof. It ends at the
+ * member, carries none of their roles, and can do nothing that asks for a reauthentication. It ends at the
  * time the setting gives, or when the member revokes it, and does not work while they are suspended.
- * Making one asks a standing proof (SEC-59), so a browser's token alone cannot make one that lasts for
- * months, and a personal token, which can give no proof, can never make another.
+ * Making one asks a standing reauthentication (SEC-59), so a browser's token alone cannot make one that lasts for
+ * months, and a personal token, which can give no reauthentication, can never make another.
  */
 final readonly class MakePersonalToken
 {

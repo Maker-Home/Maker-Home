@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The operations of the printed codes (docs/design.md ACC-4, SEC-10, SEC-59, R129, PRM-14): an admin lists
- * a person's codes without their texts, makes one behind a fresh proof and is shown it once, as text and
+ * a person's codes without their texts, makes one behind a reauthentication and is shown it once, as text and
  * as a QR image, and revokes one, for good. A person the caller may not see is answered on all three
  * exactly as an id that names nobody, with the refusal counted alike; a code under another person's path
  * is not found; a key is refused making one, and a personal token is refused all three.
@@ -156,15 +156,15 @@ final class PrintedCodeOperationsTest extends PrintedCodesTestCase
         $this->assertNotNull($this->holderOf($made->text->text()));
     }
 
-    public function test_without_a_fresh_proof_nothing_is_made(): void
+    public function test_without_a_reauthentication_nothing_is_made(): void
     {
         [, $as] = $this->signedIn(self::MAKER);
         $person = $this->people->person();
-        $this->proofs->given = false;
+        $this->reauthentications->given = false;
 
         $response = $this->callOperation('POST', $this->codesOf($person), ['label' => 'Sample tag'], $as);
 
-        $response->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $response->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertStringNotContainsString('mhc_', (string) $response->getContent());
         $this->assertSame(0, $this->stored(PrintedCode::class)->where('person_id', $person->id)->count());
     }

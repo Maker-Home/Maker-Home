@@ -14,7 +14,7 @@ use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
 use App\Models\People\SignInAddressCheck;
 use App\Models\People\WritesMoments;
-use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\Audit\AuditReference;
@@ -29,9 +29,9 @@ use Illuminate\Database\Eloquent\Model;
  *
  * It holds the fingerprint of the link's secret and never the secret, which lives only in the message
  * or on the terminal it went to. It works once (`used_at`), until its end, and a newer link of the same
- * type does not end it. What it is for: the person it signs in or proves; the fresh proof it gives; or
+ * type does not end it. What it is for: the person it signs in or proves; the reauthentication it gives; or
  * the new sign-in address it confirms, with the ID check made for a change for another person or the
- * sign-in session in which the person asked for their own; the change on the security page a proof's
+ * sign-in session in which the person asked for their own; the change on the security page a reauthentication's
  * link allows, with the session that asked; or the change of a sign-in address an undo's link undoes.
  * Once used by a press it keeps the fingerprint of the browser session that pressed and the sign-in
  * session the press started with where it sent the browser, so a second press from that browser is answered as the first (R96).
@@ -43,11 +43,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $fingerprint The SHA-256 of the secret, in hexadecimal.
  * @property CarbonImmutable $expires_at
  * @property ?CarbonImmutable $used_at
- * @property ?int $fresh_proof_id The fresh proof a link of that type gives.
+ * @property ?int $reauthentication_id The reauthentication a link of that type gives.
  * @property ?int $sign_in_address_check_id The ID check of a change made for another person.
  * @property ?int $sign_in_session_id The sign-in session a person asked for their own change in.
  * @property ?string $new_address The sign-in address a link of that type confirms.
- * @property ?SecurityChange $security_change The change a security proof's link allows.
+ * @property ?SecurityChange $security_change The change a security reauthentication's link allows.
  * @property ?int $sign_in_address_change_id The change of a sign-in address an undo's link undoes.
  * @property ?string $used_by_browser The SHA-256 of the pages' session id of the press that used it.
  * @property ?int $started_sign_in_session_id The sign-in session that press started.
@@ -56,7 +56,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('sign_in_links')]
-#[Fillable(['person_id', 'type', 'fingerprint', 'expires_at', 'used_at', 'fresh_proof_id', 'sign_in_address_check_id', 'sign_in_session_id', 'new_address', 'security_change', 'sign_in_address_change_id', 'used_by_browser', 'started_sign_in_session_id', 'went_to'])]
+#[Fillable(['person_id', 'type', 'fingerprint', 'expires_at', 'used_at', 'reauthentication_id', 'sign_in_address_check_id', 'sign_in_session_id', 'new_address', 'security_change', 'sign_in_address_change_id', 'used_by_browser', 'started_sign_in_session_id', 'went_to'])]
 final class SignInLink extends Model implements AuditedRecord
 {
     use Audited;
@@ -78,7 +78,7 @@ final class SignInLink extends Model implements AuditedRecord
             'fingerprint' => AuditClass::Secret,
             'expires_at' => AuditClass::Ordinary,
             'used_at' => AuditClass::Ordinary,
-            'fresh_proof_id' => AuditClass::Ordinary,
+            'reauthentication_id' => AuditClass::Ordinary,
             'sign_in_address_check_id' => AuditClass::Ordinary,
             'sign_in_session_id' => AuditClass::Ordinary,
             'new_address' => AuditClass::Sensitive,
@@ -102,7 +102,7 @@ final class SignInLink extends Model implements AuditedRecord
     {
         return [
             'person_id' => AuditReference::toRecord(Person::class),
-            'fresh_proof_id' => AuditReference::toRecord(FreshProof::class),
+            'reauthentication_id' => AuditReference::toRecord(Reauthentication::class),
             'sign_in_address_check_id' => AuditReference::toRecord(SignInAddressCheck::class),
             'sign_in_session_id' => AuditReference::toRecord(SignInSession::class),
             'sign_in_address_change_id' => AuditReference::toRecord(SignInAddressChange::class),
@@ -123,7 +123,7 @@ final class SignInLink extends Model implements AuditedRecord
             'type' => LinkType::class,
             'expires_at' => 'immutable_datetime',
             'used_at' => 'immutable_datetime',
-            'fresh_proof_id' => 'integer',
+            'reauthentication_id' => 'integer',
             'sign_in_address_check_id' => 'integer',
             'sign_in_session_id' => 'integer',
             'security_change' => SecurityChange::class,

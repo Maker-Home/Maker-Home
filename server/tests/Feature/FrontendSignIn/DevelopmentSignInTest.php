@@ -7,7 +7,7 @@ namespace Tests\Feature\FrontendSignIn;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\EnvironmentName;
 use App\Models\People\Person;
-use App\Services\SignInPages\PasswordProofs;
+use App\Services\SignInPages\PasswordChecks;
 use App\Support\SignInPages\SampleAdmin;
 use Database\Fixtures\SampleAdminFixture;
 
@@ -46,7 +46,7 @@ final class DevelopmentSignInTest extends FrontendSignInTestCase
             $before = count($this->sessionsOf($admin));
 
             $this->signIn(SampleAdmin::ADDRESS, SampleAdmin::PASSWORD)
-                ->assertStatus(422)->assertJsonPath('error.code', 'passwordTooShort')->assertJsonPath('error.message', PasswordProofs::TOO_SHORT);
+                ->assertStatus(422)->assertJsonPath('error.code', 'passwordTooShort')->assertJsonPath('error.message', PasswordChecks::TOO_SHORT);
             $this->assertCount($before, $this->sessionsOf($admin), $environment->value);
         }
     }

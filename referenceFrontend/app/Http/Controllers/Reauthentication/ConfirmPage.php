@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Reauthentication;
+
+use App\Services\Admin\ConfirmAnswers;
+use App\Services\Admin\Reauthentications;
+use App\Support\Admin\ConfirmOutcome;
+use App\Support\Admin\PendingReauthentication;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * `POST /confirm`: the answer of the dialog drawn over a page that only reads (docs/design.md SEC-59,
+ * SEC-21). It gives the reauthentication or the second factor again ({@see Reauthentications::answer()}) and opens the
+ * page again, so the person reads it with no further press. A wrong answer draws the page with the
+ * dialog again. Only a page waits for this address: a form's answer goes to the form's own address.
+ */
+final readonly class ConfirmPage
+{
+    /**
+     * @param  Reauthentications  $reauthentications  The page that waits.
+     * @param  ConfirmAnswers  $answers  The pages for an answer not given.
+     */
+    public function __construct(
+        private Reauthentications $reauthentications,
+        private ConfirmAnswers $answers,
+    ) {}
+
+    /**
+     * Give the answer and open the page.
+     *
+     * @param  Request  $request  The answer, with the state.
+     */
+    public function __invoke(Request $request): Response
+    {
+        $state = $request->request->get(Reauthentications::STATE_FIELD);
+        $outcome = $this->reauthentications->answer(is_string($state) ? $state : '', $request);
+
+        if ($outcome instanceof PendingReauthentication) {
+            $outcome = ConfirmOutcome::NothingWaits;
+        }
+
+        return $outcome instanceof ConfirmOutcome ? $this->answers->to($outcome) : $outcome;
+    }
+}

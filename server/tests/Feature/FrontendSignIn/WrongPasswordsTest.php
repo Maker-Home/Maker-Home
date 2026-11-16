@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendSignIn;
 
-use App\Services\SignInPages\PasswordProofs;
+use App\Services\SignInPages\PasswordChecks;
 use App\Support\SignInPages\SignInPagesSettings;
 use Illuminate\Support\Str;
 
@@ -82,7 +82,7 @@ final class WrongPasswordsTest extends FrontendSignInTestCase
         $this->browserAddress = self::randomAddress('2001:db8:43', '1');
         $this->hasher->checks = 0;
         $held = $this->signIn($this->addressOf($person));
-        $held->assertStatus(429)->assertJsonPath('error.code', 'overLimit')->assertJsonPath('error.message', PasswordProofs::PAST_CEILING);
+        $held->assertStatus(429)->assertJsonPath('error.code', 'overLimit')->assertJsonPath('error.message', PasswordChecks::PAST_CEILING);
         $this->assertNull($held->headers->get('Retry-After'), 'The ceiling names no wait: a link is the way in.');
         $this->assertSame(0, $this->hasher->checks);
 

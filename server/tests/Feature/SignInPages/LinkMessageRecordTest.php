@@ -24,7 +24,7 @@ final class LinkMessageRecordTest extends NotificationsTestCase
     public function test_the_four_notices_are_declared_by_email_with_the_link_secret(): void
     {
         $catalogue = $this->app->make(NotificationCatalogue::class);
-        foreach ([SignInPagesNotices::SIGN_IN_LINK, SignInPagesNotices::RESET_LINK, SignInPagesNotices::FRESH_PROOF_LINK, SignInPagesNotices::SIGN_IN_ADDRESS_LINK] as $key) {
+        foreach ([SignInPagesNotices::SIGN_IN_LINK, SignInPagesNotices::RESET_LINK, SignInPagesNotices::REAUTHENTICATION_LINK, SignInPagesNotices::SIGN_IN_ADDRESS_LINK] as $key) {
             $entry = $catalogue->find($key);
             $this->assertNotNull($entry, $key);
             $this->assertSame(['link'], $entry->secretParameters, $key);

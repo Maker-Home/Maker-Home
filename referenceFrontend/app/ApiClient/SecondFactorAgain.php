@@ -15,7 +15,7 @@ final readonly class SecondFactorAgain
      * The fields, as the contract names them.
      *
      * @param  SecondFactorAgainState|string  $state  `ask`: the person gives their second factor again, by one of the `ways`. `setUpDue`: the person holds a role and has no second factor, so they set one up, which brings the powers back.
-     * @param  list<ProofWay|string>  $ways  The ways the person can give it at this frontend's address, for `ask`; empty for `setUpDue`, and for `ask` where the person's only factors are passkeys of another address and no recovery code is left. On a developer's machine the sample admin's one way is `password`.
+     * @param  list<AuthenticationWay|string>  $ways  The ways the person can give it at this frontend's address, for `ask`; empty for `setUpDue`, and for `ask` where the person's only factors are passkeys of another address and no recovery code is left. On a developer's machine the sample admin's one way is `password`.
      * @param  array<string, mixed>|null  $passkeyOptions  The options of the passkey challenge for the browser's passkey call, where `ways` holds `passkeyOrSecurityKey`; null otherwise. The challenge is kept for this browser for its one answer, and beginning again replaces it.
      * @param  bool  $elsewhere  Whether the person has passkeys and none of this frontend's address, so a page says that theirs belong to the sign-in pages at another address.
      */
@@ -37,7 +37,7 @@ final readonly class SecondFactorAgain
     {
         return new self(
             state: Decode::caseOrValue(SecondFactorAgainState::class, Decode::asString(Decode::field($data, 'state'))),
-            ways: array_map(static fn (mixed $item): ProofWay|string => Decode::caseOrValue(ProofWay::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'ways'))),
+            ways: array_map(static fn (mixed $item): AuthenticationWay|string => Decode::caseOrValue(AuthenticationWay::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'ways'))),
             passkeyOptions: (Decode::field($data, 'passkeyOptions')) === null ? null : Decode::asObject(Decode::field($data, 'passkeyOptions')),
             elsewhere: Decode::asBool(Decode::field($data, 'elsewhere')),
         );
@@ -52,7 +52,7 @@ final readonly class SecondFactorAgain
     {
         $fields = [];
         $fields['state'] = ($this->state instanceof SecondFactorAgainState ? $this->state->value : $this->state);
-        $fields['ways'] = array_map(static fn (ProofWay|string $item): string => ($item instanceof ProofWay ? $item->value : $item), $this->ways);
+        $fields['ways'] = array_map(static fn (AuthenticationWay|string $item): string => ($item instanceof AuthenticationWay ? $item->value : $item), $this->ways);
         $fields['passkeyOptions'] = $this->passkeyOptions;
         $fields['elsewhere'] = $this->elsewhere;
 

@@ -12,7 +12,7 @@ use App\Support\Notifications\Wording;
 
 /**
  * The messages the sign-in pages send by themselves (docs/design.md SEC-20, SEC-32, MEM-21, SEC-59,
- * NTF-1, R42, R95): a sign-in link, a reset link, a link for a fresh proof, a link that allows one
+ * NTF-1, R42, R95): a sign-in link, a reset link, a link for a reauthentication, a link that allows one
  * change on the security pages, the link that confirms a new sign-in address, the link that undoes a
  * person's own change of it, sent to the address it replaced, the link that confirms an address a
  * person's messages go to, sent to that address, a set-up link, which chooses a first password (MEM-4,
@@ -37,14 +37,14 @@ final readonly class SignInPagesNotices
     /** The link that sets a new password. */
     public const string RESET_LINK = 'signIn.passwordResetLink';
 
-    /** The emailed link that gives a fresh proof. */
-    public const string FRESH_PROOF_LINK = 'signIn.freshProofLink';
+    /** The emailed link that gives a reauthentication. */
+    public const string REAUTHENTICATION_LINK = 'signIn.reauthenticationLink';
 
     /** The link that confirms a new sign-in address. */
     public const string SIGN_IN_ADDRESS_LINK = 'signIn.signInAddressLink';
 
     /** The emailed link that allows one change on the security pages. */
-    public const string SECURITY_PROOF_LINK = 'signIn.securityProofLink';
+    public const string SECURITY_REAUTHENTICATION_LINK = 'signIn.securityReauthenticationLink';
 
     /** The link that undoes a person's own change of sign-in address, sent to the address it replaced. */
     public const string UNDO_LINK = 'signIn.signInAddressUndoLink';
@@ -79,11 +79,11 @@ final readonly class SignInPagesNotices
                 'Hello {name}. Open this link to sign in to {organization}: {link} It works once, within {minutes} minutes. If you did not ask for it, you can ignore this message.'),
             self::notice(self::RESET_LINK, 'Choose a new password',
                 'Hello {name}. Open this link to choose a new password for {organization}: {link} It works once, within {minutes} minutes. If you did not ask for it, you can ignore this message: your password has not changed.'),
-            self::notice(self::FRESH_PROOF_LINK, 'Confirm it is you',
+            self::notice(self::REAUTHENTICATION_LINK, 'Confirm it is you',
                 'Hello {name}. Open this link to confirm it is you, for what you were doing at {organization}: {link} It works once, within {minutes} minutes. If you were not doing anything there, tell an admin.'),
             self::notice(self::SIGN_IN_ADDRESS_LINK, 'Confirm your new sign-in address',
                 'Hello {name}. Open this link to sign in to {organization} with this address from now on: {link} It works once, within {minutes} minutes. If you did not ask for it, you can ignore this message: nothing changes.'),
-            self::notice(self::SECURITY_PROOF_LINK, 'Confirm it is you',
+            self::notice(self::SECURITY_REAUTHENTICATION_LINK, 'Confirm it is you',
                 'Hello {name}. Open this link in the browser you are signed in on, to confirm it is you for a change to how you sign in to {organization}: {link} It works once, within {minutes} minutes. If you did not ask for it, change your password and tell an admin.'),
             self::notice(self::UNDO_LINK, 'Your sign-in address was changed',
                 'The address you sign in to {organization} with was changed from this one. If you did not change it, open this link to put this address back and sign out everywhere: {link} It works once, within {days} days.',

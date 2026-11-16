@@ -59,7 +59,7 @@ test('an authenticator app is removed through the step before a change, which na
     await page.getByRole('button', { name: 'Remove Sample phone' }).click();
     await expect(page).toHaveURL(serverAddress('/signIn/secondFactor/change'));
     await checkSignInPage(page, null);
-    await expect(page.getByTestId('proof-action')).toHaveText('Remove the authenticator app you chose');
+    await expect(page.getByTestId('reauthentication-action')).toHaveText('Remove the authenticator app you chose');
     await page.getByLabel('Recovery code', { exact: true }).fill(made.recoveryCodes[0]);
     await page.getByRole('region', { name: 'With a recovery code' }).getByRole('button', { name: 'Go on' }).click();
     await expect(page).toHaveURL(serverAddress('/signIn/security/secondFactor'));

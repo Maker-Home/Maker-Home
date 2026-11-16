@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\FrontendSecondFactorStep;
 
+use App\Enums\FrontendSignIn\AuthenticationWay;
 use App\Enums\FrontendSignIn\FrontendSignInState;
-use App\Enums\FrontendSignIn\ProofWay;
 use App\Support\SecondFactorPages\StepOffer;
 
 /**
@@ -22,7 +22,7 @@ final readonly class SecondFactorStep
 {
     /**
      * @param  FrontendSignInState  $state  `secondFactorNeeded` while the step waits, or `newPasswordNeeded` where a link needs no step.
-     * @param  list<ProofWay>  $ways  The ways offered, in the order a page offers them: a passkey or security key, a code from an authenticator app, a recovery code. None where the link needs no step.
+     * @param  list<AuthenticationWay>  $ways  The ways offered, in the order a page offers them: a passkey or security key, a code from an authenticator app, a recovery code. None where the link needs no step.
      * @param  ?array<string, mixed>  $passkeyOptions  The options of the passkey challenge for the browser's passkey call, good for one answer to this step; null where no passkey is offered.
      * @param  bool  $elsewhere  Whether the person has a passkey and none made at the frontend's address: their passkey works at the sign-in pages of another address.
      */
@@ -52,7 +52,7 @@ final readonly class SecondFactorStep
 
         return new self(
             FrontendSignInState::SecondFactorNeeded,
-            array_map(static fn (string $way): ProofWay => ProofWay::from($way), $offer->wayValues()),
+            array_map(static fn (string $way): AuthenticationWay => AuthenticationWay::from($way), $offer->wayValues()),
             $options,
             $offer->elsewhere,
         );

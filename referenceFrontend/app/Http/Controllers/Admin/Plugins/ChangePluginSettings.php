@@ -13,7 +13,7 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\PluginPage;
-use App\Support\Admin\ProofFor;
+use App\Support\Admin\ReauthenticationFor;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
 
 /**
  * Sends a plugin's settings form (docs/design.md INT-6, SEC-4), by `changePluginSettings`, which
- * asks for a fresh proof each time.
+ * asks for a reauthentication each time.
  *
  * Only what the person changed is sent. The form carries each field's value as the page drew it
  * (`drawn[<key>]`), and a field is sent only where what was sent differs from that: never because the
@@ -82,7 +82,7 @@ final readonly class ChangePluginSettings
             'changePluginSettings',
             $page,
             'The settings were saved.',
-            new ProofFor(['pluginId' => $pluginId], $request),
+            new ReauthenticationFor(['pluginId' => $pluginId], $request),
             ['settings' => self::withoutSecrets($plugin, $typed)],
         );
     }

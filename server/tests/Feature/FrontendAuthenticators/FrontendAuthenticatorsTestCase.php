@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendAuthenticators;
 
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\SystemAdmins;
+use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SecondFactor\SecondFactorChecks;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\HookName;
@@ -32,21 +32,21 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\FirstParty\FirstPartyTestCase;
-use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\MemoryLogger;
 use Tests\Support\SecondFactor\ClockedAppCodes;
 
 /**
  * The base of the tests of the tag `frontendAuthenticators`: each operation called through the whole
  * kernel by a first-party frontend of the test's own, with its marked key and the person's token, for a
- * browser signed in to the token's sign-in session through that key. Fresh proofs are given unless a test
+ * browser signed in to the token's sign-in session through that key. Reauthentications are given unless a test
  * takes them back, the log is kept in memory, and each test states a caller's address of its own, so one
  * test's calls are never counted against another's. The test's time stands still unless the test moves
  * it, and an app's codes are made and checked by that clock, so a code is never stale when it arrives.
  */
 abstract class FrontendAuthenticatorsTestCase extends FirstPartyTestCase
 {
-    protected ScriptedFreshProofs $proofs;
+    protected ScriptedReauthentications $reauthentications;
 
     protected MemoryLogger $log;
 
@@ -89,9 +89,9 @@ abstract class FrontendAuthenticatorsTestCase extends FirstPartyTestCase
         ] as $holds) {
             $this->app->forgetInstance($holds);
         }
-        $this->proofs = new ScriptedFreshProofs;
-        $this->proofs->given = true;
-        $this->app->instance(FreshProofVerifier::class, $this->proofs);
+        $this->reauthentications = new ScriptedReauthentications;
+        $this->reauthentications->given = true;
+        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
         $this->factors = $this->app->make(SecondFactorService::class);
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $this->address = '2001:db8:47:'.dechex(++self::$addresses).'::1';

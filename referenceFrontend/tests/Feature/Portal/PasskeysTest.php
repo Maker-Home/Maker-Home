@@ -14,9 +14,9 @@ use Tests\Support\MemoryLogger;
 
 /**
  * The portal's passkeys page (App\Http\Controllers\Portal\Passkeys): the list, with a passkey of another
- * address said to work only there; a set-up begun through a fresh proof, with the server's options handed
+ * address said to work only there; a set-up begun through a reauthentication, with the server's options handed
  * to passkey.js untouched; what the browser made registered and the new recovery codes shown once; and a
- * passkey removed through a fresh proof (docs/design.md POR-16, SEC-2, D199). The browser's answer is a
+ * passkey removed through a reauthentication (docs/design.md POR-16, SEC-2, D199). The browser's answer is a
  * secret: no test finds it in the session, the log or a page, and none finds the codes after their page.
  */
 final class PasskeysTest extends PortalTestCase
@@ -79,13 +79,13 @@ final class PasskeysTest extends PortalTestCase
         self::assertPortalPage($this->get('/portal/security/passkeys')->assertSee('Too many requests just now.'), 429);
     }
 
-    public function test_a_set_up_is_begun_through_a_fresh_proof_and_hands_the_servers_options_to_the_script(): void
+    public function test_a_set_up_is_begun_through_a_reauthentication_and_hands_the_servers_options_to_the_script(): void
     {
         $this->signInAsMember();
         $this->scriptFactors([]);
         $options = '{"challenge":"aChallenge","rp":{"id":"localhost","name":"Members"},"user":{"id":"dXNlcg","name":"member@example.org","displayName":"Sample Member"}}';
 
-        $page = $this->sendThroughFreshProof('POST', '/api/v1/people/'.$this->personId.'/passkeySetUps', 201, ['setUpId' => 'aSetUpOfThisBrowser0001', 'options' => $options], '/portal/security/passkeys', 'POST', '/portal/security/passkeySetUps', ['name' => 'Work key'], 'beginPasskeySetUp', ['personId' => $this->personId]);
+        $page = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$this->personId.'/passkeySetUps', 201, ['setUpId' => 'aSetUpOfThisBrowser0001', 'options' => $options], '/portal/security/passkeys', 'POST', '/portal/security/passkeySetUps', ['name' => 'Work key'], 'beginPasskeySetUp', ['personId' => $this->personId]);
 
         self::assertPortalPage($page);
         $page->assertSee('data-testid="makePasskey"', false)->assertSee('Work key');
@@ -134,7 +134,7 @@ final class PasskeysTest extends PortalTestCase
         }
     }
 
-    public function test_a_registration_the_api_refuses_comes_back_with_the_name_alone_and_is_never_kept_for_a_proof(): void
+    public function test_a_registration_the_api_refuses_comes_back_with_the_name_alone_and_is_never_kept_for_a_reauthentication(): void
     {
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
@@ -150,7 +150,7 @@ final class PasskeysTest extends PortalTestCase
         $page = $this->get('/portal/security/passkeys');
         $page->assertSee('data-testid="refusal"', false)->assertSee('That did not work. Begin again.')->assertSee('Give it a shorter name.');
         $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="passkeyName" name="name"\s+value="Work key"/', (string) $page->getContent());
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/freshProofRequests'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/reauthenticationRequests'));
         $this->assertStringNotContainsString(self::ANSWER, self::logText($log));
     }
 
@@ -169,13 +169,13 @@ final class PasskeysTest extends PortalTestCase
         $this->assertStringNotContainsString(self::ANSWER, serialize($this->app->make(Session::class)->all()));
     }
 
-    public function test_a_passkey_is_removed_through_a_fresh_proof(): void
+    public function test_a_passkey_is_removed_through_a_reauthentication(): void
     {
         $this->signInAsMember();
         $this->scriptFactors([]);
         $passkey = A::id('serverPasskey');
 
-        $again = $this->sendThroughFreshProof('DELETE', '/api/v1/people/'.$this->personId.'/passkeys/'.$passkey, 204, null, '/portal/security/passkeys', 'DELETE', '/portal/security/passkeys/'.$passkey, [], 'removePasskey', ['personId' => $this->personId, 'passkeyId' => $passkey]);
+        $again = $this->sendThroughReauthentication('DELETE', '/api/v1/people/'.$this->personId.'/passkeys/'.$passkey, 204, null, '/portal/security/passkeys', 'DELETE', '/portal/security/passkeys/'.$passkey, [], 'removePasskey', ['personId' => $this->personId, 'passkeyId' => $passkey]);
 
         $again->assertRedirect('http://localhost/portal/security/passkeys');
         $this->get('/portal/security/passkeys')->assertSee('The passkey or security key was removed. It no longer signs you in.');

@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /admin/roles/people/{personId}/{givenRoleId}`: change when a person's role ends, or that it
- * holds until it is ended (`changeGivenRole`, docs/design.md PRM-6, PRM-7), which asks for a fresh proof
+ * holds until it is ended (`changeGivenRole`, docs/design.md PRM-6, PRM-7), which asks for a reauthentication
  * each time. The form sends the end it showed beside the field, so an end sent back unchanged is kept as
  * it was, also in the hour the clocks repeat (App\Services\Admin\OrganizationTime::fromFieldKeeping()).
  */

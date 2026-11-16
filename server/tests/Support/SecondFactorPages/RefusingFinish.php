@@ -8,7 +8,7 @@ use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
-use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
 use App\Support\Refusal;
@@ -40,12 +40,12 @@ final readonly class RefusingFinish implements SecondFactorStep
     /**
      * As the real step.
      *
-     * @param  FreshProof  $proof  The proof.
+     * @param  Reauthentication  $reauthentication  The reauthentication.
      */
     #[\Override]
-    public function forProof(FreshProof $proof): ?string
+    public function forReauthentication(Reauthentication $reauthentication): ?string
     {
-        return $this->real->forProof($proof);
+        return $this->real->forReauthentication($reauthentication);
     }
 
     /**
@@ -77,9 +77,9 @@ final readonly class RefusingFinish implements SecondFactorStep
      * @param  SignInLink  $link  The link.
      */
     #[\Override]
-    public function linkProof(SignInLink $link): ?SignInFactor
+    public function linkReauthentication(SignInLink $link): ?SignInFactor
     {
-        return $this->real->linkProof($link);
+        return $this->real->linkReauthentication($link);
     }
 
     /**
@@ -122,13 +122,13 @@ final readonly class RefusingFinish implements SecondFactorStep
     /**
      * As the real step.
      *
-     * @param  FreshProof  $proof  The proof.
+     * @param  Reauthentication  $reauthentication  The reauthentication.
      * @param  SignInSession  $browser  The browser's session.
      * @param  SignInFactor  $secondFactor  The factor.
      */
     #[\Override]
-    public function finishProof(FreshProof $proof, SignInSession $browser, SignInFactor $secondFactor): FreshProof|Refusal
+    public function finishReauthentication(Reauthentication $reauthentication, SignInSession $browser, SignInFactor $secondFactor): Reauthentication|Refusal
     {
-        return $this->real->finishProof($proof, $browser, $secondFactor);
+        return $this->real->finishReauthentication($reauthentication, $browser, $secondFactor);
     }
 }

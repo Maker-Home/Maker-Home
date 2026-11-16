@@ -7,7 +7,7 @@ namespace Tests\Feature\SignInPages;
 use App\Enums\EnvironmentName;
 use App\Http\Controllers\SignIn\SignInPage;
 use App\Models\People\Person;
-use App\Services\SignInPages\PasswordProofs;
+use App\Services\SignInPages\PasswordChecks;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\SignInPages\SampleAdmin;
 use Database\Fixtures\SampleAdminFixture;
@@ -82,7 +82,7 @@ final class SampleAdminSignInTest extends SignInPagesTestCase
             $refused = $this->signInWithPassword(SampleAdmin::ADDRESS, SampleAdmin::PASSWORD);
 
             $this->assertSame('/signIn', $this->pathOf($refused));
-            $this->follow($refused)->assertSee(PasswordProofs::TOO_SHORT);
+            $this->follow($refused)->assertSee(PasswordChecks::TOO_SHORT);
             $this->assertCount($before, $this->openSessionsOf($admin));
         }
     }

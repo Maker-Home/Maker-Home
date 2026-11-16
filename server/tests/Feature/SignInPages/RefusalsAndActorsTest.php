@@ -19,7 +19,7 @@ use Tests\Support\MemoryLogger;
  * fingerprint of the address it was typed for, with
  * the same work for an address on file and one that is not, and never with the address or the password;
  * and what a signed-in person does on their own pages is theirs in the trail, naming the session it
- * was done in, with the password they typed recorded as a proof of its own.
+ * was done in, with the password they typed recorded as a reauthentication of its own.
  */
 final class RefusalsAndActorsTest extends SignInPagesTestCase
 {
@@ -84,7 +84,7 @@ final class RefusalsAndActorsTest extends SignInPagesTestCase
         $this->assertSame($session->public_id, $entry->sign_in_session_id);
         $proven = (new SignInSession)->newQuery()->whereKey($session->id)->firstOrFail()->password_proven_at;
         $this->assertNotNull($proven);
-        $this->assertTrue($proven->greaterThan($session->password_proven_at ?? $session->created_at), 'The password typed is recorded as a proof of its own.');
+        $this->assertTrue($proven->greaterThan($session->password_proven_at ?? $session->created_at), 'The password typed is recorded as a reauthentication of its own.');
 
         $this->browse('POST', '/signIn/signOut');
         $ended = DB::table('audit_entries')->where('record_type', 'signInSession')->where('record_public_id', $session->public_id)->orderByDesc('sequence')->first();
@@ -92,17 +92,17 @@ final class RefusalsAndActorsTest extends SignInPagesTestCase
         $this->assertSame($person->public_id, $ended->actor_person_id, 'Signing out is the person\'s.');
     }
 
-    public function test_a_proof_given_by_its_emailed_link_is_the_signed_in_persons_naming_their_session(): void
+    public function test_a_reauthentication_given_by_its_emailed_link_is_the_signed_in_persons_naming_their_session(): void
     {
         $signedIn = $this->browserSignedIn();
-        $proofId = $this->proofAskedFor($this->browserToken($signedIn['session']));
-        $this->browse('POST', '/signIn/freshProof/'.$proofId.'/link');
-        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::FRESH_PROOF_LINK, $this->addressOf($signedIn['person'])));
+        $reauthenticationId = $this->reauthenticationAskedFor($this->browserToken($signedIn['session']));
+        $this->browse('POST', '/signIn/reauthentication/'.$reauthenticationId.'/link');
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::REAUTHENTICATION_LINK, $this->addressOf($signedIn['person'])));
 
-        $this->browse('POST', '/signIn/freshProofLink');
+        $this->browse('POST', '/signIn/reauthenticationLink');
 
-        $entry = DB::table('audit_entries')->where('record_public_id', $proofId)->where('action', 'updated')->orderByDesc('sequence')->first();
-        $this->assertNotNull($entry, 'The proof was given.');
+        $entry = DB::table('audit_entries')->where('record_public_id', $reauthenticationId)->where('action', 'updated')->orderByDesc('sequence')->first();
+        $this->assertNotNull($entry, 'The reauthentication was given.');
         $this->assertSame('person', $entry->actor_type);
         $this->assertSame($signedIn['person']->public_id, $entry->actor_person_id);
         $this->assertSame($signedIn['session']->public_id, $entry->sign_in_session_id);

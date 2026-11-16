@@ -22,7 +22,7 @@ final class ActorsTest extends AgainTestCase
         $this->give($browser, ['way' => 'authenticatorCode', 'answer' => $this->nextCode($browser['secret'])])->assertStatus(204);
 
         $entries = DB::table('audit_entries')->where('id', '>', $before)->where('operation_id', 'giveSecondFactorAgain')->get();
-        $this->assertNotEmpty($entries, 'The proof is on the trail.');
+        $this->assertNotEmpty($entries, 'The reauthentication is on the trail.');
         foreach ($entries as $entry) {
             $this->assertSame('person', $entry->actor_type);
             $this->assertSame($browser['person']->public_id, $entry->actor_person_id);

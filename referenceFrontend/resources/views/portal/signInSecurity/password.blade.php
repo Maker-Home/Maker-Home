@@ -1,8 +1,8 @@
 {{--
     The form that changes the person's own password (App\Http\Controllers\Portal\SignInSecurity\ShowPasswordForm):
-    the new password with the least and the suggested length the server answered, and the fresh proof the
-    change asks, given in the same post (portal.signInSecurity.proof), or, where the post before gave it and
-    the change was refused, the sentence that it still counts (portal.signInSecurity.proofGiven). Where a passkey is one of the ways
+    the new password with the least and the suggested length the server answered, and the reauthentication the
+    change asks, given in the same post (portal.signInSecurity.reauthentication), or, where the post before gave it and
+    the change was refused, the sentence that it still counts (portal.signInSecurity.reauthenticated). Where a passkey is one of the ways
     the form is marked for public/assets/passkey.js, which this page alone loads. No field is ever drawn
     with a value.
 --}}
@@ -10,7 +10,7 @@
 @inject('shell', 'App\Support\Portal\PortalShell')
 @php
     $form = ChangePassword::FORM;
-    $passkey = $proof !== null && $proof->passkeyOptions !== null;
+    $passkey = $reauthentication !== null && $reauthentication->passkeyOptions !== null;
     $lengthHint = 'At least '.$security->minPasswordLength.' characters.'.($security->suggestedPasswordLength !== null ? ' We suggest '.$security->suggestedPasswordLength.' or more.' : '').' Any characters will do.';
 @endphp
 <x-layouts.portal title="Change your password" width="reading">
@@ -25,17 +25,17 @@
         <div class="card-body">
             @include('portal.shared.feedback', ['form' => $form])
             <form method="post" action="{{ route('portal.security.password.change') }}" novalidate data-testid="passwordForm"
-                  @if ($passkey) data-mh-passkey="get" data-mh-passkey-options="{{ json_encode($proof->passkeyOptions, JSON_UNESCAPED_SLASHES) }}" @endif>
+                  @if ($passkey) data-mh-passkey="get" data-mh-passkey-options="{{ json_encode($reauthentication->passkeyOptions, JSON_UNESCAPED_SLASHES) }}" @endif>
                 @csrf
                 @include('portal.signInSecurity.secretField', ['field' => ChangePassword::PASSWORD_FIELD, 'label' => 'New password', 'autocomplete' => 'new-password', 'hint' => $lengthHint])
-                @if ($proof !== null)
-                    @include('portal.signInSecurity.proof', ['button' => 'Change password'])
+                @if ($reauthentication !== null)
+                    @include('portal.signInSecurity.reauthentication', ['button' => 'Change password'])
                 @else
-                    @include('portal.signInSecurity.proofGiven', ['button' => 'Change password'])
+                    @include('portal.signInSecurity.reauthenticated', ['button' => 'Change password'])
                 @endif
             </form>
-            @if ($proof !== null)
-                @include('portal.signInSecurity.proofLink', ['action' => route('portal.security.password.link')])
+            @if ($reauthentication !== null)
+                @include('portal.signInSecurity.reauthenticationLink', ['action' => route('portal.security.password.link')])
             @endif
         </div>
     </section>

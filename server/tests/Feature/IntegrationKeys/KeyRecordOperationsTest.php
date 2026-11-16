@@ -87,19 +87,19 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
         $this->assertSame(1, $this->entries($made['id'], 'updated'));
     }
 
-    public function test_revoking_and_replacing_ask_for_their_fresh_proofs(): void
+    public function test_revoking_and_replacing_ask_for_their_reauthentications(): void
     {
         $admin = $this->admin();
         $made = $this->makeKey($admin['headers'], ['system.job.view']);
         $path = '/api/v1/integrationKeys/'.$made['id'];
-        $this->proofs->given = false;
-        $this->proofs->asked = [];
+        $this->reauthentications->given = false;
+        $this->reauthentications->asked = [];
 
-        $this->callOperation('POST', $path.'/replacements', headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
-        $this->callOperation('DELETE', $path, headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->callOperation('POST', $path.'/replacements', headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperation('DELETE', $path, headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertSame([['recent', 'replaceIntegrationKey', [$made['id']]], ['recent', 'revokeIntegrationKey', [$made['id']]]],
-            array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->proofs->asked));
+            array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->reauthentications->asked));
         $this->assertNull(DB::table('integration_keys')->where('public_id', $made['id'])->value('revoked_at'));
     }
 

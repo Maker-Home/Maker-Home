@@ -1,12 +1,12 @@
 // The plugins screens, driven as an admin does (docs/design.md ADM-4, INT-2, INT-6, INT-11): the list
 // of installed plugins, one plugin's id, manifest and settings with no secret drawn back or offered
-// to the browser's password store, its settings saved through the fresh proof with a secret cleared by
+// to the browser's password store, its settings saved through the reauthentication with a secret cleared by
 // its tick, and its self-test run from the actions that lead its page. Every page passes the shared checks (axe, 360 pixels
 // wide, the policy) under the console watch.
 
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { giveFreshProof, signInAsAdmin } from '../adminSession.js';
+import { answerReauthentication, signInAsAdmin } from '../adminSession.js';
 
 /** The admin these screens are for: a system admin. */
 const AS_ADMIN = { fixture: 'integrationScreens', method: 'admin' };
@@ -58,7 +58,7 @@ test('the list filters by status with plain choices that are links', async ({ pa
     }
 });
 
-test('a plugin\'s settings are saved through the fresh proof, and a secret is cleared by its own tick', async ({ page, request }) => {
+test('a plugin\'s settings are saved through the reauthentication, and a secret is cleared by its own tick', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, AS_ADMIN);
     await openPage(page, '/admin/plugins');
     await page.getByTestId('plugin').filter({ hasText: IMPORT_SOURCE }).first().getByRole('link').click();
@@ -70,7 +70,7 @@ test('a plugin\'s settings are saved through the fresh proof, and a secret is cl
     await accountId.fill(account);
     await page.getByLabel('Api key', { exact: true }).fill(`a spec secret ${account}`);
     await page.getByRole('button', { name: 'Save the settings' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('notice')).toHaveText('The settings were saved.');
     await openPage(page, pluginPage);
@@ -81,7 +81,7 @@ test('a plugin\'s settings are saved through the fresh proof, and a secret is cl
     await page.getByLabel('Remove the saved value').check();
     await accountId.fill(before);
     await page.getByRole('button', { name: 'Save the settings' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('notice')).toHaveText('The settings were saved.');
     await page.goto(pluginPage);

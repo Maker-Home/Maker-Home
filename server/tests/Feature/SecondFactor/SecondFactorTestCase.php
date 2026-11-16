@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\SecondFactor;
 
 use App\Contracts\ActorContext;
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\SystemAdmins;
+use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SecondFactor\SecondFactorChecks;
 use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SignInSessions;
@@ -46,7 +46,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\RecordingHookAnnouncer;
-use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
 use Tests\Support\MemoryLogger;
 use Tests\Support\StaticSettings;
@@ -54,7 +54,7 @@ use Tests\Support\StaticSettings;
 /**
  * The base of the second factor part's integration tests: every step real, end to end. People sign in
  * through the sign-in part's fixture and carry a token, the permission function is the real one over real
- * roles, and whether a role's powers are live is this part's own answer. Fresh proofs are given unless a
+ * roles, and whether a role's powers are live is this part's own answer. Reauthentications are given unless a
  * test takes them back, hooks are recorded, the log is kept in memory, every setting is at its default as
  * a value a test can change, and a person acts for the setup's writes.
  *
@@ -65,7 +65,7 @@ abstract class SecondFactorTestCase extends ApiTestCase
 {
     protected RecordingHookAnnouncer $hooks;
 
-    protected ScriptedFreshProofs $proofs;
+    protected ScriptedReauthentications $reauthentications;
 
     protected StaticSettings $settings;
 
@@ -126,9 +126,9 @@ abstract class SecondFactorTestCase extends ApiTestCase
         ] as $holds) {
             $this->app->forgetInstance($holds);
         }
-        $this->proofs = new ScriptedFreshProofs;
-        $this->proofs->given = true;
-        $this->app->instance(FreshProofVerifier::class, $this->proofs);
+        $this->reauthentications = new ScriptedReauthentications;
+        $this->reauthentications->given = true;
+        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
         $this->callers = $this->app->make(CallerFixture::class);
         $this->people = $this->app->make(PersonFixture::class);

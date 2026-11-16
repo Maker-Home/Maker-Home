@@ -3,7 +3,7 @@
     name, its permissions from the catalogue, grouped by area and each named by its meaning, its end and
     how long it may go unused before a warning. It is a form's own page (<x-modal-page>): the list opens
     it in a modal, and it is a page of its own with script off. The key it makes is never shown here, nor
-    in the modal: making one asks a fresh proof each time, which closes the modal, and the key is shown on
+    in the modal: making one asks a reauthentication each time, which closes the modal, and the key is shown on
     the whole page that answers the dialog.
 
     The mark of a first-party frontend ($mark, null where the catalogue does not hold it) stands apart,

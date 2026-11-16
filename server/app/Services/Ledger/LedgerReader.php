@@ -127,9 +127,9 @@ final readonly class LedgerReader
     }
 
     /**
-     * An order to pay credit out in words, for the page of the fresh proof that confirms it (SEC-59): its
+     * An order to pay credit out in words, for the page of the reauthentication that confirms it (SEC-59): its
      * amount, its payer and how it is paid, as stored; null where its payer is not on file. It names a
-     * person and an amount, so it is asked only for a caller who may be given both ({@see PayoutProofWords}).
+     * person and an amount, so it is asked only for a caller who may be given both ({@see PayoutReauthenticationWords}).
      *
      * @param  CreditPayoutOrder  $order  The order.
      */

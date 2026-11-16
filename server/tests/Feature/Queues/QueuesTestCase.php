@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Queues;
 
 use App\Contracts\ActorContext;
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\People\Guardianships;
 use App\Contracts\Permissions\SystemAdmins;
+use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\QueueKey;
@@ -43,7 +43,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\RecordingHookAnnouncer;
-use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\Notifications\RecordingTransport;
@@ -52,7 +52,7 @@ use Tests\Support\Notifications\TransportOutbox;
 /**
  * The base of the queues part's tests: every step real, end to end. People sign in through the sign-in
  * part's fixture and carry a token; the permission function is the real one over real roles, so which
- * queues a person reaches is exactly what the queue's roles say (D155). Fresh proofs are given and hooks
+ * queues a person reaches is exactly what the queue's roles say (D155). Reauthentications are given and hooks
  * are recorded. Message transports are placed as plugin folders of the test's own, found and guarded
  * by the real registry, keeping what they carry in one outbox.
  *
@@ -90,9 +90,9 @@ abstract class QueuesTestCase extends ApiTestCase
         foreach ([RoleGrantService::class, SystemAdmins::class, RoleService::class, GuardianshipService::class, Guardianships::class] as $holdsAnnouncer) {
             $this->app->forgetInstance($holdsAnnouncer);
         }
-        $proofs = new ScriptedFreshProofs;
-        $proofs->given = true;
-        $this->app->instance(FreshProofVerifier::class, $proofs);
+        $reauthentications = new ScriptedReauthentications;
+        $reauthentications->given = true;
+        $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
         $this->outbox = new TransportOutbox;
         $this->app->instance(TransportOutbox::class, $this->outbox);

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Services\SignIn;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\AuthenticationWay;
 use App\ApiClient\BeginSecondFactorStepRequest;
 use App\ApiClient\FrontendSignInState;
-use App\ApiClient\ProofWay;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SecondFactorStepType;
@@ -50,7 +50,7 @@ final readonly class SecondFactorStepPage
     public const string ADDRESS = '/signIn/secondFactor';
 
     /** The ways the page draws a form for, in no order of its own: the page follows the answer's. */
-    private const array DRAWN = [ProofWay::PasskeyOrSecurityKey, ProofWay::AuthenticatorCode, ProofWay::RecoveryCode];
+    private const array DRAWN = [AuthenticationWay::PasskeyOrSecurityKey, AuthenticationWay::AuthenticatorCode, AuthenticationWay::RecoveryCode];
 
     /**
      * @param  ApiClient  $api  The API.
@@ -87,14 +87,14 @@ final readonly class SecondFactorStepPage
             return self::sendOn($next);
         }
         $ways = array_values(array_filter(
-            array_map(static fn (ProofWay|string $way): ?ProofWay => $way instanceof ProofWay ? $way : ProofWay::tryFrom($way), $begun->ways),
-            static fn (?ProofWay $way): bool => $way !== null && in_array($way, self::DRAWN, true),
+            array_map(static fn (AuthenticationWay|string $way): ?AuthenticationWay => $way instanceof AuthenticationWay ? $way : AuthenticationWay::tryFrom($way), $begun->ways),
+            static fn (?AuthenticationWay $way): bool => $way !== null && in_array($way, self::DRAWN, true),
         ));
-        $passkey = in_array(ProofWay::PasskeyOrSecurityKey, $ways, true) && $begun->passkeyOptions !== null;
+        $passkey = in_array(AuthenticationWay::PasskeyOrSecurityKey, $ways, true) && $begun->passkeyOptions !== null;
 
         return self::unstored(new Response($this->views->make('signIn.secondFactor.step', [
             'step' => $step->value,
-            'ways' => $passkey ? $ways : array_values(array_filter($ways, static fn (ProofWay $way): bool => $way !== ProofWay::PasskeyOrSecurityKey)),
+            'ways' => $passkey ? $ways : array_values(array_filter($ways, static fn (AuthenticationWay $way): bool => $way !== AuthenticationWay::PasskeyOrSecurityKey)),
             'passkeyOptions' => $passkey ? json_encode($begun->passkeyOptions, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) : null,
             'passkeysNotHere' => self::isNumberAddress($request->getHost()),
             'elsewhere' => $begun->elsewhere,

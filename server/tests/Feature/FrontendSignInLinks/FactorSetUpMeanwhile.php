@@ -7,14 +7,14 @@ namespace Tests\Feature\FrontendSignInLinks;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
-use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
 use App\Support\Refusal;
 use App\Support\SignInPages\SignInInProgress;
 
 /**
- * The real step after the first factor, with something done meanwhile once a link's proof has been asked
+ * The real step after the first factor, with something done meanwhile once a link's reauthentication has been asked
  * for: for a test of a change that another request commits while a password is being set from a link,
  * between the questions asked before the press's transaction and the transaction itself. Every question
  * is the real step's.
@@ -44,12 +44,12 @@ final readonly class FactorSetUpMeanwhile implements SecondFactorStep
     /**
      * The real step's answer.
      *
-     * @param  FreshProof  $proof  The proof.
+     * @param  Reauthentication  $reauthentication  The reauthentication.
      */
     #[\Override]
-    public function forProof(FreshProof $proof): ?string
+    public function forReauthentication(Reauthentication $reauthentication): ?string
     {
-        return $this->step->forProof($proof);
+        return $this->step->forReauthentication($reauthentication);
     }
 
     /**
@@ -81,12 +81,12 @@ final readonly class FactorSetUpMeanwhile implements SecondFactorStep
      * @param  SignInLink  $link  The link.
      */
     #[\Override]
-    public function linkProof(SignInLink $link): ?SignInFactor
+    public function linkReauthentication(SignInLink $link): ?SignInFactor
     {
-        $proof = $this->step->linkProof($link);
+        $reauthentication = $this->step->linkReauthentication($link);
         ($this->meanwhile)();
 
-        return $proof;
+        return $reauthentication;
     }
 
     /**
@@ -129,13 +129,13 @@ final readonly class FactorSetUpMeanwhile implements SecondFactorStep
     /**
      * The real step's answer.
      *
-     * @param  FreshProof  $proof  The proof.
+     * @param  Reauthentication  $reauthentication  The reauthentication.
      * @param  SignInSession  $browser  The browser's session.
      * @param  SignInFactor  $secondFactor  The factor.
      */
     #[\Override]
-    public function finishProof(FreshProof $proof, SignInSession $browser, SignInFactor $secondFactor): FreshProof|Refusal
+    public function finishReauthentication(Reauthentication $reauthentication, SignInSession $browser, SignInFactor $secondFactor): Reauthentication|Refusal
     {
-        return $this->step->finishProof($proof, $browser, $secondFactor);
+        return $this->step->finishReauthentication($reauthentication, $browser, $secondFactor);
     }
 }

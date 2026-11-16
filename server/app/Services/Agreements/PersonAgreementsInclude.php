@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Agreements;
 
 use App\Contracts\Includes\RecordInclude;
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\People\PersonInclude;
 use App\Http\Resources\Agreements\AgreementSignature;
@@ -88,12 +88,12 @@ final readonly class PersonAgreementsInclude implements RecordInclude
     }
 
     /**
-     * It asks no proof.
+     * It asks no reauthentication.
      */
     #[\Override]
-    public function proof(): FreshProof
+    public function reauthentication(): Reauthentication
     {
-        return FreshProof::None;
+        return Reauthentication::None;
     }
 
     /**

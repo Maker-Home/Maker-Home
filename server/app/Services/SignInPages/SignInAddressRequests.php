@@ -110,7 +110,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
     }
 
     /**
-     * Ask the new address to confirm the person's own change, made signed in with a fresh proof, in a
+     * Ask the new address to confirm the person's own change, made signed in with a reauthentication, in a
      * transaction of its own: the job that sends the link is pushed in it, so the link goes once the ask
      * is kept. Called inside an operation's transaction, it is a part of that one, so the server's page and
      * the operation ask it one way. While the undo of the person's last own change can still be pressed,

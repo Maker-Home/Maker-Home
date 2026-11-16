@@ -44,7 +44,7 @@ return [
     'expire_on_close' => false,
     'encrypt' => true,
     'files' => storage_path('framework/sessions'),
-    // The fields of a form kept while its proof waits, each with a life of its own (App\Services\Admin\KeptFields).
+    // The fields of a form kept while its reauthentication waits, each with a life of its own (App\Services\Admin\KeptFields).
     'kept_forms' => storage_path('framework/keptForms'),
     'connection' => null,
     'table' => null,

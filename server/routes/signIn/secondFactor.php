@@ -2,7 +2,7 @@
 
 /*
  * The second factor's pages (docs/design.md API-13, SEC-2, SEC-21, SEC-59, D117, R127): the step after
- * the first factor, for a sign-in, a fresh proof, a set-up or reset link and a change on the security
+ * the first factor, for a sign-in, a reauthentication, a set-up or reset link and a change on the security
  * page, the step a client sends a signed-in person to when their role's powers have lapsed, and
  * the page on the security pages where a person sets up and removes their second factors. Plain server
  * pages under /signIn, in the sign-in pages' own group (routes/signIn/pages.php says what it gives),
@@ -19,7 +19,7 @@ use App\Http\Controllers\SignIn\SecondFactor\ChangeStepPage;
 use App\Http\Controllers\SignIn\SecondFactor\FactorsPage;
 use App\Http\Controllers\SignIn\SecondFactor\LinkStepPage;
 use App\Http\Controllers\SignIn\SecondFactor\PasskeyPage;
-use App\Http\Controllers\SignIn\SecondFactor\ProofStepPage;
+use App\Http\Controllers\SignIn\SecondFactor\ReauthenticationStepPage;
 use App\Http\Controllers\SignIn\SecondFactor\SignInStepPage;
 use App\Http\Middleware\SignInPages\LimitSignInPage;
 use App\Http\Middleware\SignInPages\SignInPagesGroup;
@@ -32,7 +32,7 @@ Route::middleware(SignInPagesGroup::MIDDLEWARE)
 
         foreach ([
             'secondFactor' => SignInStepPage::class,
-            'secondFactor/proof/{proofId}' => ProofStepPage::class,
+            'secondFactor/reauthentication/{reauthenticationId}' => ReauthenticationStepPage::class,
             'secondFactor/change' => ChangeStepPage::class,
             'secondFactor/link' => LinkStepPage::class,
             'secondFactor/again' => AgainStepPage::class,

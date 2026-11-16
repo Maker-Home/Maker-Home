@@ -5,11 +5,11 @@
 // authenticator app set up through the dialog, its recovery codes shown once and on no later page; an app
 // removed through the dialog; and new recovery codes made, shown once, replacing the old ones.
 
-import { fillSecondFactor, giveFreshProof, makeAdmin, signIn } from '../admin/adminSession.js';
+import { fillSecondFactor, answerReauthentication, makeAdmin, signIn } from '../admin/adminSession.js';
 import { runFixture } from '../helpers/fixtures.js';
 import { openPage } from '../helpers/pages.js';
 import { expect, expectErrorStatus, test } from '../helpers/watch.js';
-import { giveFreshProofWithPassword } from '../portal/shell/portalPages.js';
+import { answerReauthenticationWithPassword } from '../portal/shell/portalPages.js';
 import { authenticatorCode } from './authenticatorCodes.js';
 import {
     doneButton, frontendAddress, givePassword, mayBeRefusedInPlace, PASSWORD, signInWithPassword, signOutOfThePortal,
@@ -77,7 +77,7 @@ test('an authenticator app is set up through the dialog, and its recovery codes 
     await openPage(page, SECOND_FACTORS);
 
     await page.getByRole('button', { name: 'Add an authenticator app' }).click();
-    await giveFreshProofWithPassword(page);
+    await answerReauthenticationWithPassword(page);
     await expect(page.getByTestId('authenticatorQr')).toBeVisible();
     const secret = await page.getByTestId('authenticatorSecret').inputValue();
     await page.getByLabel('What to call it, such as the phone it is on').fill('Phone');
@@ -125,7 +125,7 @@ test('new recovery codes are made through the dialog and shown once, and the old
     await openPage(page, SECOND_FACTORS);
 
     await page.getByRole('button', { name: 'Make new recovery codes' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
     const codes = await shownRecoveryCodes(page);
     expect(codes, 'the codes are new').not.toContain(admin.recoveryCodes[0]);
 

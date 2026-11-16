@@ -5,9 +5,9 @@
 
 import { stage } from '../../helpers/stage.js';
 import { expect, test } from '../../helpers/watch.js';
-import { KEPT, giveFreshProofWithPassword, openPortalPage, signInAsPortalMember } from '../shell/portalPages.js';
+import { KEPT, answerReauthenticationWithPassword, openPortalPage, signInAsPortalMember } from '../shell/portalPages.js';
 
-test('this browser is listed, a token is made through a fresh proof, shown once and revoked', async ({ page, request }) => {
+test('this browser is listed, a token is made through a reauthentication, shown once and revoked', async ({ page, request }) => {
     await signInAsPortalMember(page, request, '/portal/security');
     const name = `Door script ${Date.now()}`;
 
@@ -17,7 +17,7 @@ test('this browser is listed, a token is made through a fresh proof, shown once 
     await expect(page.getByTestId('signInSessions')).not.toContainText('Mozilla/5.0');
     await page.getByLabel('What it is for').fill(name);
     await page.getByRole('button', { name: 'Make the token' }).click();
-    await giveFreshProofWithPassword(page);
+    await answerReauthenticationWithPassword(page);
 
     const token = await page.getByLabel('The token').inputValue();
     expect(token.length).toBeGreaterThan(20);

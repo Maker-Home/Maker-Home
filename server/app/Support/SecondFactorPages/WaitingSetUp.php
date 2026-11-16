@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * A second factor being set up in one browser (docs/design.md SEC-2, SEC-59): the proof for the change
+ * A second factor being set up in one browser (docs/design.md SEC-2, SEC-59): the reauthentication for the change
  * was given when it began, so what follows needs none, but only in that browser, for that sign-in
  * session, and for a few minutes.
  *
@@ -26,7 +26,7 @@ use Illuminate\Contracts\Session\Session;
  * id and sent back, its answer not checked or counted.
  *
  * A set-up keeps whether the person had a second factor when it began. One begun on the password alone
- * is not confirmed once they have one, set up meanwhile somewhere else: the proof it began with no
+ * is not confirmed once they have one, set up meanwhile somewhere else: the reauthentication it began with no
  * longer counts for a person who must give their second factor before a change (SEC-59).
  */
 final readonly class WaitingSetUp

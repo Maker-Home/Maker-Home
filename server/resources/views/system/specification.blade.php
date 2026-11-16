@@ -60,8 +60,8 @@
                         <dd>{{ $operation['permission'] }}</dd>
                         <dt>Rate limit class</dt>
                         <dd>{{ $operation['rateLimitClass'] }}</dd>
-                        <dt>Fresh proof</dt>
-                        <dd>{{ $operation['freshProof'] }}</dd>
+                        <dt>Reauthentication</dt>
+                        <dd>{{ $operation['reauthentication'] }}</dd>
                         <dt>Scopes</dt>
                         <dd>{{ $operation['scopes'] }}</dd>
                     </dl>

@@ -15,12 +15,12 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class PaymentReports
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'orderRefund' => [
             'permission' => 'money.payment.refund',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -33,7 +33,7 @@ final class PaymentReports
         'readRefundOrder' => [
             'permission' => 'money.payment.view',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -44,7 +44,7 @@ final class PaymentReports
         'confirmRefundOrder' => [
             'permission' => 'money.payment.refund',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -57,7 +57,7 @@ final class PaymentReports
         'settleRefundByHand' => [
             'permission' => 'money.payment.refund',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'reauthentication' => 'each',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -69,7 +69,7 @@ final class PaymentReports
         'listDisputes' => [
             'permission' => 'money.dispute.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -79,7 +79,7 @@ final class PaymentReports
         'readDispute' => [
             'permission' => 'money.dispute.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -90,7 +90,7 @@ final class PaymentReports
         'addDisputeNote' => [
             'permission' => 'money.dispute.work',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,

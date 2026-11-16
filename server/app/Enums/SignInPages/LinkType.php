@@ -8,8 +8,8 @@ use App\Support\SignInPages\SignInPagesSettings;
 
 /**
  * What an emailed or printed link of the sign-in pages does (docs/design.md SEC-20, SEC-32, MEM-21,
- * SEC-59, OPS-31, R95): sign in; set a first password; set a new password after a reset; give a fresh
- * proof; allow one change on the security page; confirm a new sign-in address; undo a person's own
+ * SEC-59, OPS-31, R95): sign in; set a first password; set a new password after a reset; give a
+ * reauthentication; allow one change on the security page; confirm a new sign-in address; undo a person's own
  * change of it from the old address; confirm an address a person's messages go to; or claim a record the
  * move brought, setting up its sign-in (MIG-4). Each works once, lives the time of its own setting, and
  * opens a page that says what is about to happen and acts only when it is pressed.
@@ -25,14 +25,14 @@ enum LinkType: string
     /** Sets a new password after a reset was asked for. */
     case Reset = 'reset';
 
-    /** Gives a fresh proof asked for one operation (SEC-59). */
-    case FreshProof = 'freshProof';
+    /** Gives a reauthentication asked for one operation (SEC-59). */
+    case Reauthentication = 'reauthentication';
 
     /** Confirms a new sign-in address from that address (MEM-21). */
     case SignInAddress = 'signInAddress';
 
     /** Allows one change on the security page, in the browser of the sign-in session that asked (SEC-59). */
-    case SecurityProof = 'securityProof';
+    case SecurityReauthentication = 'securityReauthentication';
 
     /** Undoes a person's own change of their sign-in address, from the address it replaced (MEM-21, R95). */
     case UndoSignInAddress = 'undoSignInAddress';
@@ -55,9 +55,9 @@ enum LinkType: string
             self::SignIn => SignInPagesSettings::SIGN_IN_LINK_SECONDS,
             self::SetUp => SignInPagesSettings::SET_UP_LINK_SECONDS,
             self::Reset => SignInPagesSettings::RESET_LINK_SECONDS,
-            self::FreshProof => SignInPagesSettings::FRESH_PROOF_LINK_SECONDS,
+            self::Reauthentication => SignInPagesSettings::REAUTHENTICATION_LINK_SECONDS,
             self::SignInAddress => SignInPagesSettings::SIGN_IN_ADDRESS_LINK_SECONDS,
-            self::SecurityProof => SignInPagesSettings::FRESH_PROOF_LINK_SECONDS,
+            self::SecurityReauthentication => SignInPagesSettings::REAUTHENTICATION_LINK_SECONDS,
             self::UndoSignInAddress => SignInPagesSettings::SIGN_IN_ADDRESS_UNDO_SECONDS,
             self::MessageAddress => SignInPagesSettings::MESSAGE_ADDRESS_LINK_SECONDS,
             self::Claim => SignInPagesSettings::CLAIM_LINK_SECONDS,

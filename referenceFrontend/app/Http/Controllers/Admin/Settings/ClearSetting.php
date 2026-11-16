@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/settings/{settingKey}/unset`: put a setting back to its default (clearSetting,
- * docs/design.md OPS-16, R133), which asks for a fresh proof each time (SEC-59). Its stored value is
+ * docs/design.md OPS-16, R133), which asks for a reauthentication each time (SEC-59). Its stored value is
  * removed, and the setting then reads its declared default, a secret only where its declaration makes it
  * one. It is offered behind a confirm on a setting that is set.
  */
@@ -24,7 +24,7 @@ final readonly class ClearSetting implements ProvenAction
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  SystemScreenAnswers  $answers  Sends the browser on, through a fresh proof when one is needed.
+     * @param  SystemScreenAnswers  $answers  Sends the browser on, through a reauthentication when one is needed.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  UrlGenerator  $urls  The setting's page.
      */

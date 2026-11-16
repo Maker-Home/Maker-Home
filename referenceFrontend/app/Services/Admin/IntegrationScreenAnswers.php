@@ -7,7 +7,7 @@ namespace App\Services\Admin;
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Admin\ProofFor;
+use App\Support\Admin\ReauthenticationFor;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\RedirectResponse;
@@ -19,10 +19,10 @@ use Illuminate\Http\Response;
  *
  * A form's call is settled the one way: done, the browser goes back to the page with a sentence that
  * says so; refused, it goes back with the API's refusal in the API's own words and what the person typed
- * (never a secret); asked for a fresh proof or the second factor again, the browser goes back to the
+ * (never a secret); asked for a reauthentication or the second factor again, the browser goes back to the
  * page with the dialog that confirms it is you, whose one answer sends the form again
- * ({@see FreshProofs::roundTrip()}). A page that cannot be read is the refusal itself, with the status
- * that fits, and a page whose operation asks for a recent proof is drawn so under the dialog and opened
+ * ({@see Reauthentications::roundTrip()}). A page that cannot be read is the refusal itself, with the status
+ * that fits, and a page whose operation asks for a recent reauthentication is drawn so under the dialog and opened
  * again once it is given.
  */
 final readonly class IntegrationScreenAnswers
@@ -30,15 +30,15 @@ final readonly class IntegrationScreenAnswers
     /**
      * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
      * @param  AdminFeedback  $feedback  What the next page says.
-     * @param  FreshProofs  $proofs  The dialog that confirms it is you.
+     * @param  Reauthentications  $reauthentications  The dialog that confirms it is you.
      * @param  Session  $session  Where what was typed is kept for the next page.
      * @param  AdminAnswers  $answers  The one refused page.
-     * @param  Request  $request  The browser's request, kept for the second factor where no proof names it.
+     * @param  Request  $request  The browser's request, kept for the second factor where no reauthentication names it.
      */
     public function __construct(
         private RefusalsForPeople $refusals,
         private AdminFeedback $feedback,
-        private FreshProofs $proofs,
+        private Reauthentications $reauthentications,
         private Session $session,
         private AdminAnswers $answers,
         private Request $request,
@@ -48,24 +48,24 @@ final readonly class IntegrationScreenAnswers
      * Settle a form's call.
      *
      * @param  object|true  $answer  What the operation answered: its success, or a Refusal.
-     * @param  string  $operationId  The operation, for the log and the proof.
+     * @param  string  $operationId  The operation, for the log and the reauthentication.
      * @param  string  $pageAddress  The page the form is on, where the browser goes back to.
      * @param  string  $doneSentence  What the page says once the change is made.
-     * @param  ?ProofFor  $proof  The record and the form, where the operation asks for a fresh proof;
-     *                            null where it never does.
+     * @param  ?ReauthenticationFor  $reauthentication  The record and the form, where the operation asks for a reauthentication;
+     *                                                  null where it never does.
      * @param  array<string, mixed>  $typed  What the person typed, to fill the
      *                                       form again after a refusal; never a secret.
      * @param  ?string  $form  The form refused, on a page of several, so its refusal and its
      *                         idempotency key are its own ({@see IdempotencyKeys}); null for none named.
      */
-    public function settle(object|true $answer, string $operationId, string $pageAddress, string $doneSentence, ?ProofFor $proof = null, array $typed = [], ?string $form = null): RedirectResponse
+    public function settle(object|true $answer, string $operationId, string $pageAddress, string $doneSentence, ?ReauthenticationFor $reauthentication = null, array $typed = [], ?string $form = null): RedirectResponse
     {
         if (! $answer instanceof Refusal) {
             $this->feedback->done($doneSentence);
 
             return new RedirectResponse($pageAddress, 303);
         }
-        $shown = $this->proofs->roundTrip($this->refusals->forPerson($answer, $operationId), $operationId, $proof?->pathParameters, $proof === null ? $this->request : $proof->request);
+        $shown = $this->reauthentications->roundTrip($this->refusals->forPerson($answer, $operationId), $operationId, $reauthentication?->pathParameters, $reauthentication === null ? $this->request : $reauthentication->request);
 
         return $shown instanceof RedirectResponse ? $shown : $this->back($shown, $pageAddress, $typed, $form);
     }
@@ -100,17 +100,17 @@ final readonly class IntegrationScreenAnswers
 
     /**
      * Answer a page whose reading the API refused: the refusal itself, or, where the operation asks for
-     * a recent proof, the page drawn under the dialog that confirms it is you and opened again once it
+     * a recent reauthentication, the page drawn under the dialog that confirms it is you and opened again once it
      * is given.
      *
      * @param  Refusal  $answer  The refusal.
      * @param  string  $operationId  The operation that read the page.
      * @param  string  $title  The page's title.
-     * @param  ?ProofFor  $proof  The record and this page's request, where the operation asks for a proof.
+     * @param  ?ReauthenticationFor  $reauthentication  The record and this page's request, where the operation asks for a reauthentication.
      */
-    public function unreadable(Refusal $answer, string $operationId, string $title, ?ProofFor $proof = null): Response|RedirectResponse
+    public function unreadable(Refusal $answer, string $operationId, string $title, ?ReauthenticationFor $reauthentication = null): Response|RedirectResponse
     {
-        $shown = $this->proofs->roundTrip($this->refusals->forPerson($answer, $operationId), $operationId, $proof?->pathParameters, $proof === null ? $this->request : $proof->request);
+        $shown = $this->reauthentications->roundTrip($this->refusals->forPerson($answer, $operationId), $operationId, $reauthentication?->pathParameters, $reauthentication === null ? $this->request : $reauthentication->request);
         if ($shown instanceof RedirectResponse) {
             return $shown;
         }

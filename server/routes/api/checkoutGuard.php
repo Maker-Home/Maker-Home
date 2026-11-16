@@ -8,16 +8,16 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\CheckoutGuard\ListCheckoutAlerts;
 use App\Http\Controllers\Api\CheckoutGuard\PausePublicCheckout;
 use App\Http\Controllers\Api\CheckoutGuard\ReadCheckoutState;
 use App\Http\Controllers\Api\CheckoutGuard\ResumePublicCheckout;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
@@ -25,24 +25,24 @@ use Illuminate\Support\Facades\Route;
 Route::get('/checkoutState', [ReadCheckoutState::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);
 Route::put('/checkoutState/pause', [PausePublicCheckout::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemCheckoutManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::delete('/checkoutState/pause', [ResumePublicCheckout::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemCheckoutManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/checkoutAlerts', [ListCheckoutAlerts::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemCheckoutView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);

@@ -10,7 +10,7 @@ use App\ApiClient\PermissionKey;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
-use App\Support\Admin\ProofFor;
+use App\Support\Admin\ReauthenticationFor;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -24,14 +24,14 @@ use Illuminate\Http\Response;
  * was refused, what was kept was cleared, or it cannot be read now. A replay is offered to a person the
  * API says may replay, where something of the call is kept, and to the same person, where the API says
  * the call can be given up now, the way to give it up ({@see RefuseIncomingWebhook}). The operation asks
- * for a recent fresh proof.
+ * for a recent reauthentication.
  */
 final readonly class ShowIncomingWebhook
 {
     /**
      * @param  ApiClient  $api  The API.
      * @param  Factory  $views  Blade.
-     * @param  IntegrationScreenAnswers  $answers  A refused read as a page, or the fresh proof.
+     * @param  IntegrationScreenAnswers  $answers  A refused read as a page, or the reauthentication.
      * @param  AdminFeedback  $feedback  What the last replay said.
      * @param  CurrentPerson  $permissions  Whether to offer a replay.
      */
@@ -53,7 +53,7 @@ final readonly class ShowIncomingWebhook
     {
         $call = $this->api->readIncomingWebhook($incomingWebhookId);
         if (! $call instanceof IncomingWebhook) {
-            return $this->answers->unreadable($call, 'readIncomingWebhook', 'Incoming webhook', new ProofFor(['incomingWebhookId' => $incomingWebhookId], $request));
+            return $this->answers->unreadable($call, 'readIncomingWebhook', 'Incoming webhook', new ReauthenticationFor(['incomingWebhookId' => $incomingWebhookId], $request));
         }
 
         return $this->views->make('admin.hooks.incomingOne', [

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\FrontendSecondFactorStep;
 
-use App\Enums\FrontendSignIn\ProofWay;
+use App\Enums\FrontendSignIn\AuthenticationWay;
 use App\Enums\FrontendSignIn\SecondFactorStepType;
 use App\Enums\SecondFactor\SecondFactorType;
 use App\Http\Requests\ApiRequest;
@@ -38,7 +38,7 @@ final class AnswerSecondFactorStepRequest extends ApiRequest
     {
         return [
             'step' => ['required', Rule::enum(SecondFactorStepType::class)],
-            'way' => ['required', Rule::enum(ProofWay::class)],
+            'way' => ['required', Rule::enum(AuthenticationWay::class)],
             'answer' => ['required', 'string', 'max:'.PasskeyAnswerRequest::GREATEST_LENGTH],
         ];
     }
@@ -92,6 +92,6 @@ final class AnswerSecondFactorStepRequest extends ApiRequest
      */
     private static function secondFactorWay(string $way): ?SecondFactorType
     {
-        return SecondFactorType::tryFrom(ProofWay::tryFrom($way)->value ?? '');
+        return SecondFactorType::tryFrom(AuthenticationWay::tryFrom($way)->value ?? '');
     }
 }

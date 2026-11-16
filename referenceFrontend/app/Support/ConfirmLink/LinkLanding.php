@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Support\ConfirmLink;
 
-use App\ApiClient\OpenedFreshProofLink;
+use App\ApiClient\OpenedReauthenticationLink;
 use App\Support\Api\ShownRefusal;
 
 /**
- * A fresh proof's emailed link as it landed (docs/design.md SEC-59, R91): what the landing page found,
+ * A reauthentication's emailed link as it landed (docs/design.md SEC-59, R91): what the landing page found,
  * kept in the browser's session for the page the browser is sent on to, whose address holds no secret.
- * It holds what the API answered and never the link's secret: for a link opened here, the proof it gives,
+ * It holds what the API answered and never the link's secret: for a link opened here, the reauthentication it gives,
  * what is about to be done in the server's own words, and who was signed in when it was opened; for a
  * link that could not be opened, why.
  */
@@ -19,7 +19,7 @@ final readonly class LinkLanding
     /**
      * @param  LandingOutcome  $outcome  What became of the link.
      * @param  ?string  $personId  Who was signed in when it was opened; null for any other outcome.
-     * @param  ?string  $freshProofId  The proof it gives; null unless it was opened.
+     * @param  ?string  $reauthenticationId  The reauthentication it gives; null unless it was opened.
      * @param  string  $action  What is about to be done, in the server's own words; empty unless it was opened.
      * @param  list<string>  $records  The records it is for, in the server's own words.
      * @param  ?ShownRefusal  $refusal  The API's refusal, for {@see LandingOutcome::Refused}.
@@ -27,7 +27,7 @@ final readonly class LinkLanding
     public function __construct(
         public LandingOutcome $outcome,
         public ?string $personId = null,
-        public ?string $freshProofId = null,
+        public ?string $reauthenticationId = null,
         public string $action = '',
         public array $records = [],
         public ?ShownRefusal $refusal = null,
@@ -36,25 +36,25 @@ final readonly class LinkLanding
     /**
      * A link opened in the browser signed in to the session that asked.
      *
-     * @param  OpenedFreshProofLink  $opened  The API's answer.
+     * @param  OpenedReauthenticationLink  $opened  The API's answer.
      * @param  string  $personId  Who is signed in.
      */
-    public static function opened(OpenedFreshProofLink $opened, string $personId): self
+    public static function opened(OpenedReauthenticationLink $opened, string $personId): self
     {
-        return new self(LandingOutcome::Opened, $personId, $opened->freshProofId, $opened->action, $opened->records);
+        return new self(LandingOutcome::Opened, $personId, $opened->reauthenticationId, $opened->action, $opened->records);
     }
 
     /**
      * The landing as the session store keeps it.
      *
-     * @return array{outcome: string, personId: ?string, freshProofId: ?string, action: string, records: list<string>, refusal: ?array{code: string, message: string, fields: array<string, string>, permission: ?string}}
+     * @return array{outcome: string, personId: ?string, reauthenticationId: ?string, action: string, records: list<string>, refusal: ?array{code: string, message: string, fields: array<string, string>, permission: ?string}}
      */
     public function toArray(): array
     {
         return [
             'outcome' => $this->outcome->value,
             'personId' => $this->personId,
-            'freshProofId' => $this->freshProofId,
+            'reauthenticationId' => $this->reauthenticationId,
             'action' => $this->action,
             'records' => $this->records,
             'refusal' => $this->refusal === null ? null : [
@@ -70,18 +70,18 @@ final readonly class LinkLanding
      * Read one back from the session store.
      *
      * @param  array<array-key, mixed>  $stored  What the store held.
-     * @return ?self Null for anything that is not one, an opened link with no proof or no person among them.
+     * @return ?self Null for anything that is not one, an opened link with no reauthentication or no person among them.
      */
     public static function fromStored(array $stored): ?self
     {
         $outcome = LandingOutcome::tryFrom(is_string($stored['outcome'] ?? null) ? $stored['outcome'] : '');
         $personId = $stored['personId'] ?? null;
-        $freshProofId = $stored['freshProofId'] ?? null;
+        $reauthenticationId = $stored['reauthenticationId'] ?? null;
         $action = $stored['action'] ?? '';
-        if ($outcome === null || ! ($personId === null || is_string($personId)) || ! ($freshProofId === null || is_string($freshProofId)) || ! is_string($action)) {
+        if ($outcome === null || ! ($personId === null || is_string($personId)) || ! ($reauthenticationId === null || is_string($reauthenticationId)) || ! is_string($action)) {
             return null;
         }
-        if ($outcome === LandingOutcome::Opened && ($personId === null || $freshProofId === null)) {
+        if ($outcome === LandingOutcome::Opened && ($personId === null || $reauthenticationId === null)) {
             return null;
         }
         $records = [];
@@ -95,7 +95,7 @@ final readonly class LinkLanding
             return null;
         }
 
-        return new self($outcome, $personId, $freshProofId, $action, $records, $refusal);
+        return new self($outcome, $personId, $reauthenticationId, $action, $records, $refusal);
     }
 
     /**

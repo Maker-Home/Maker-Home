@@ -28,7 +28,7 @@ enum BreakingType: string
     /** A value of a list of allowed values is gone. */
     case EnumValueRemoved = 'enumValueRemoved';
 
-    /** The permission, a scope, the fresh proof or a field's visibility asks more of the caller. */
+    /** The permission, a scope, the reauthentication or a field's visibility asks more of the caller. */
     case Stricter = 'stricter';
 
     /** A status the operation answered is no longer answered. */

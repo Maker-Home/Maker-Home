@@ -2,7 +2,7 @@
 // driven as a person does (docs/design.md SEC-21, SEC-59, R91, R127, D200): one dialog that says in the
 // server's words what is about to be done, one answer, and the action done, its row read back; a wrong
 // code drawn back in the dialog with the form still kept, then the right one; an admin whose role's powers
-// lapsed pressing an action that also asks a proof, asked once, one answer doing both; a form sent while
+// lapsed pressing an action that also asks a reauthentication, asked once, one answer doing both; a form sent while
 // the powers are lapsed, sent once the second factor is given again; a page read while they are lapsed,
 // opened again once it is given; a member with no second factor, with the password; and a person with no
 // password, by an emailed link that lands on the frontend, works in the browser that asked and in no
@@ -11,14 +11,14 @@
 // same service as `mh dev lapse-role-powers`, so nothing waits out the timers.
 
 import {
-    fillSecondFactor, giveFreshProof, giveSecondFactor, makeAdmin, openAdminPage, PASSWORD, signIn, signInAsAdmin,
+    fillSecondFactor, answerReauthentication, giveSecondFactor, makeAdmin, openAdminPage, PASSWORD, signIn, signInAsAdmin,
 } from '../admin/adminSession.js';
 import { checkAccessibility } from '../helpers/accessibility.js';
 import { runFixture } from '../helpers/fixtures.js';
 import { openPage } from '../helpers/pages.js';
 import { BROWSER_COOKIE } from '../helpers/smoke.js';
 import { expect, expectErrorStatus, test } from '../helpers/watch.js';
-import { giveFreshProofWithPassword } from '../portal/shell/portalPages.js';
+import { answerReauthenticationWithPassword } from '../portal/shell/portalPages.js';
 import { authenticatorCode } from './authenticatorCodes.js';
 import { frontendAddress, serverVisits, startsWith } from './frontendSignInPages.js';
 
@@ -26,7 +26,7 @@ import { frontendAddress, serverVisits, startsWith } from './frontendSignInPages
 const MAKE_A_TOKEN = 'Make a personal token';
 
 /**
- * Ask for a personal token on the admin screens' sessions page, which asks a fresh proof each time.
+ * Ask for a personal token on the admin screens' sessions page, which asks a reauthentication each time.
  *
  * @param {import('@playwright/test').Page} page The page, on the sessions page.
  * @param {string} name What the token is for.
@@ -60,7 +60,7 @@ test('one dialog, one answer, and the action is done', async ({ page, context, r
 
     const dialog = page.getByTestId('confirmDialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByTestId('proof-action')).toContainText(MAKE_A_TOKEN);
+    await expect(dialog.getByTestId('reauthentication-action')).toContainText(MAKE_A_TOKEN);
     await expect(dialog.getByRole('link', { name: 'Cancel' })).toBeVisible();
     await checkAccessibility(page);
     await giveSecondFactor(page, admin);
@@ -82,14 +82,14 @@ test('a wrong code is drawn back in the dialog with the form still kept, and the
     await region.getByRole('button', { name: 'Confirm' }).click();
 
     await expect(page.getByTestId('confirmDialog').getByTestId('confirmError')).toBeVisible();
-    await expect(page.getByTestId('confirmDialog').getByTestId('proof-action')).toContainText(MAKE_A_TOKEN);
+    await expect(page.getByTestId('confirmDialog').getByTestId('reauthentication-action')).toContainText(MAKE_A_TOKEN);
     await expect(page.getByTestId('confirmDialog').getByLabel('The code your app shows now')).toHaveValue('');
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
 
     await expectTheToken(page, name, '/admin/sessions');
 });
 
-test('with the role\'s powers lapsed, an action that also asks a proof is asked once and one answer does both', async ({ page, request }) => {
+test('with the role\'s powers lapsed, an action that also asks a reauthentication is asked once and one answer does both', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, { path: '/admin/sessions' });
     const name = `Lapsed script ${Date.now()}`;
     expect(await runFixture(request, 'secondFactorPages', 'lapseRolePowers', { address: admin.address })).toBe(1);
@@ -152,9 +152,9 @@ test('a member with no second factor confirms with the password', async ({ page,
     await askForAToken(page, name);
     const dialog = page.getByTestId('confirmDialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByTestId('proof-action')).toContainText(MAKE_A_TOKEN);
+    await expect(dialog.getByTestId('reauthentication-action')).toContainText(MAKE_A_TOKEN);
     await expect(dialog.getByRole('region', { name: 'With a code from your authenticator app' })).toHaveCount(0);
-    await giveFreshProofWithPassword(page);
+    await answerReauthenticationWithPassword(page);
 
     await expectTheToken(page, name, '/portal/security');
 });
@@ -175,8 +175,8 @@ test('a person with no password confirms by an emailed link, which works in the 
     await expect(dialog.getByRole('region', { name: 'With your password' })).toHaveCount(0);
     await dialog.getByRole('button', { name: 'Email me a link' }).click();
     await expect(page.getByTestId('refusal')).toHaveCount(0);
-    // The fixture's link, for the proof the dialog asked, stands for the one the message carries.
-    const link = await runFixture(request, 'signInPages', 'proofLink', { address: made.address });
+    // The fixture's link, for the reauthentication the dialog asked, stands for the one the message carries.
+    const link = await runFixture(request, 'signInPages', 'reauthenticationLink', { address: made.address });
     expect(link).toMatch(/^\/confirm\/link\?secret=/);
 
     const elsewhere = await (await newContext()).newPage();
@@ -189,7 +189,7 @@ test('a person with no password confirms by an emailed link, which works in the 
     await page.goto(link);
     await expect(page).toHaveURL(frontendAddress('/confirm/linkOpened'));
     expect(page.url(), 'no secret is left in the address').not.toContain('secret');
-    await expect(page.getByTestId('proof-action')).toContainText(MAKE_A_TOKEN);
+    await expect(page.getByTestId('reauthentication-action')).toContainText(MAKE_A_TOKEN);
     await checkAccessibility(page);
     await page.getByRole('button', { name: 'Confirm' }).click();
 
@@ -205,7 +205,7 @@ test('a reload draws the dialog again while the form waits, and its Cancel still
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await page.reload();
 
-    await expect(page.getByTestId('confirmDialog').getByTestId('proof-action')).toContainText(MAKE_A_TOKEN);
+    await expect(page.getByTestId('confirmDialog').getByTestId('reauthentication-action')).toContainText(MAKE_A_TOKEN);
     await page.getByTestId('confirmDialog').getByRole('link', { name: 'Cancel' }).click();
     await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
     await page.reload();
@@ -249,7 +249,7 @@ test('a browser whose sign-in the server no longer knows signs in again, and the
     // Signed in again, the browser comes back by /confirm/again to the page the form was sent from, with
     // the dialog asked anew over it; its one answer sends the form as it was typed.
     await expect(page).toHaveURL(startsWith(frontendAddress('/admin/sessions')));
-    await expect(page.getByTestId('confirmDialog').getByTestId('proof-action')).toContainText(MAKE_A_TOKEN);
-    await giveFreshProof(page, admin);
+    await expect(page.getByTestId('confirmDialog').getByTestId('reauthentication-action')).toContainText(MAKE_A_TOKEN);
+    await answerReauthentication(page, admin);
     await expectTheToken(page, name, '/admin/sessions');
 });

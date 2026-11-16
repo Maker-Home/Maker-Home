@@ -6,10 +6,10 @@ namespace Tests\Feature\Hooks;
 
 use App\Contracts\ActorContext;
 use App\Contracts\CallerIdentifier;
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Hooks\HostResolver;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
@@ -30,13 +30,13 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\ScriptedCallerIdentifier;
-use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Hooks\FixedHostResolver;
 
 /**
  * The base of the hooks part's integration tests: callers named by bearer token, the part's own
- * permission fake, fresh proofs given, queues of each test's own (one for fan-outs and listeners, one for
+ * permission fake, reauthentications given, queues of each test's own (one for fan-outs and listeners, one for
  * deliveries), so its worker takes only its own jobs, host names resolved as the test says, with `listener.example.org` and `other.example.org`
  * pointing at public addresses, and Laravel's HTTP client faked, so no call leaves the process.
  *
@@ -55,7 +55,7 @@ abstract class HooksTestCase extends ApiTestCase
 
     protected HooksPermissions $permissions;
 
-    protected ScriptedFreshProofs $proofs;
+    protected ScriptedReauthentications $reauthentications;
 
     protected FixedHostResolver $resolver;
 
@@ -72,12 +72,12 @@ abstract class HooksTestCase extends ApiTestCase
         parent::setUp();
         $this->callers = new ScriptedCallerIdentifier;
         $this->permissions = new HooksPermissions;
-        $this->proofs = new ScriptedFreshProofs;
-        $this->proofs->given = true;
+        $this->reauthentications = new ScriptedReauthentications;
+        $this->reauthentications->given = true;
         $this->resolver = new FixedHostResolver(['listener.example.org' => ['93.184.215.14'], 'other.example.org' => ['2606:2800:21f:cb07:6820:80da:af6b:8b2c']]);
         $this->app->instance(CallerIdentifier::class, $this->callers);
         $this->app->instance(PermissionAnswer::class, $this->permissions);
-        $this->app->instance(FreshProofVerifier::class, $this->proofs);
+        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
         $this->app->instance(HostResolver::class, $this->resolver);
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $this->queue = 'test-'.$this->ids->next()->value;

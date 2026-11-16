@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/roles/people/{personId}/{givenRoleId}`: end a person's role now (`endGivenRole`,
- * docs/design.md PRM-7, SEC-21), which asks for a fresh proof each time. The API refuses one's own and
+ * docs/design.md PRM-7, SEC-21), which asks for a reauthentication each time. The API refuses one's own and
  * the last system admin's.
  */
 final readonly class EndGivenRole

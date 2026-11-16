@@ -45,7 +45,7 @@ use Symfony\Component\HttpFoundation\Response;
  * type, and declares nothing more. One that is about that person and answers with no such record, such as
  * a list of the roles a person holds or an end of one of them, says so:
  * `CheckPermission::namingPerson(Permission::SystemRoleView)`. Either way the step for records answers a
- * person the caller may not see exactly as one that does not exist, before the input or a fresh proof is
+ * person the caller may not see exactly as one that does not exist, before the input or a reauthentication is
  * looked at (R129, SEC-10).
  */
 final readonly class CheckPermission

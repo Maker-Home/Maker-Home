@@ -146,11 +146,11 @@ final class BreakingChangesTest extends TestCase
 
                 return $contract;
             }, ['stricter  readNote (GET /api/v1/notes/{noteId})  x-scopes  released ["everything","personalToken"]  generated ["everything"]']],
-            'a stricter fresh proof' => [static function (array $contract): array {
-                $contract['paths']['/api/v1/notes']['post']['x-freshProof'] = 'each';
+            'a stricter reauthentication' => [static function (array $contract): array {
+                $contract['paths']['/api/v1/notes']['post']['x-reauthentication'] = 'each';
 
                 return $contract;
-            }, ['stricter  addNote (POST /api/v1/notes)  x-freshProof  released "recent"  generated "each"']],
+            }, ['stricter  addNote (POST /api/v1/notes)  x-reauthentication  released "recent"  generated "each"']],
             'a field seen by fewer callers' => [static function (array $contract): array {
                 $contract['components']['schemas']['note']['properties']['text']['x-visibility'] = 'admin';
 
@@ -194,11 +194,11 @@ final class BreakingChangesTest extends TestCase
 
                 return $contract;
             }, ['stricter  readNote (GET /api/v1/notes/{noteId})  security  released ["integrationKey","personToken"]  generated ["personToken"]']],
-            'a fresh proof outside the catalogue' => [static function (array $contract): array {
-                $contract['paths']['/api/v1/notes']['post']['x-freshProof'] = 'sometimes';
+            'a reauthentication outside the catalogue' => [static function (array $contract): array {
+                $contract['paths']['/api/v1/notes']['post']['x-reauthentication'] = 'sometimes';
 
                 return $contract;
-            }, ['typeChanged  addNote (POST /api/v1/notes)  x-freshProof  released "recent"  generated "sometimes"']],
+            }, ['typeChanged  addNote (POST /api/v1/notes)  x-reauthentication  released "recent"  generated "sometimes"']],
             'the values of a map changed' => [static function (array $contract): array {
                 $contract['components']['schemas']['note']['properties']['counts']['additionalProperties'] = ['type' => 'string'];
                 $contract['paths']['/api/v1/notes']['post']['requestBody']['content']['application/json']['schema']['properties']['tags']['additionalProperties'] = ['type' => 'integer'];
@@ -285,7 +285,7 @@ final class BreakingChangesTest extends TestCase
             ]],
             'a visibility class seen by fewer, a scope giving less, a limit counted by more, a refusal under another status' => [static function (array $contract): array {
                 $contract['x-catalogues']['visibilityClasses']['profile']['seenBy'] = ['relationships' => ['own'], 'permission' => 'members.person.viewAge'];
-                $contract['x-catalogues']['scopes']['everything'] = ['carriesRoles' => false, 'canGiveFreshProof' => false];
+                $contract['x-catalogues']['scopes']['everything'] = ['carriesRoles' => false, 'canReauthenticate' => false];
                 $contract['x-catalogues']['rateLimitClasses']['admin']['countedBy'] = ['caller', 'target'];
                 $contract['x-catalogues']['refusalCodes']['takenByAnother']['status'] = 422;
 
@@ -294,7 +294,7 @@ final class BreakingChangesTest extends TestCase
                 'stricter  x-catalogues  x-catalogues.visibilityClasses.profile.seenBy.relationships  released ["own","guardian"]  generated ["own"]',
                 'stricter  x-catalogues  x-catalogues.visibilityClasses.profile.seenBy.permission  released "members.person.view"  generated "members.person.viewAge"',
                 'stricter  x-catalogues  x-catalogues.scopes.everything.carriesRoles  released true  generated false',
-                'stricter  x-catalogues  x-catalogues.scopes.everything.canGiveFreshProof  released true  generated false',
+                'stricter  x-catalogues  x-catalogues.scopes.everything.canReauthenticate  released true  generated false',
                 'stricter  x-catalogues  x-catalogues.rateLimitClasses.admin.countedBy  released ["caller"]  generated ["caller","target"]',
                 'typeChanged  x-catalogues  x-catalogues.refusalCodes.takenByAnother.status  released 409  generated 422',
             ]],
@@ -357,13 +357,13 @@ final class BreakingChangesTest extends TestCase
                 'stricter  x-catalogues  x-catalogues.hooks.note.added.area  released "members"  generated "money"',
             ]],
             'a sign-in page returning to another parameter' => [static function (array $contract): array {
-                $contract['x-signInPages']['proof']['returnsTo'] = 'backTo';
-                $contract['x-signInPages']['proof']['address'] = 'pageAddress';
+                $contract['x-signInPages']['reauthentication']['returnsTo'] = 'backTo';
+                $contract['x-signInPages']['reauthentication']['address'] = 'pageAddress';
 
                 return $contract;
             }, [
-                'typeChanged  x-signInPages  x-signInPages.proof.address  released "proofAddress"  generated "pageAddress"',
-                'typeChanged  x-signInPages  x-signInPages.proof.returnsTo  released "returnAddress"  generated "backTo"',
+                'typeChanged  x-signInPages  x-signInPages.reauthentication.address  released "reauthenticationAddress"  generated "pageAddress"',
+                'typeChanged  x-signInPages  x-signInPages.reauthentication.returnsTo  released "returnAddress"  generated "backTo"',
             ]],
             'the items of a list changed' => [static function (array $contract): array {
                 $contract['components']['schemas']['note']['properties']['items']['items']['type'] = 'integer';
@@ -406,8 +406,8 @@ final class BreakingChangesTest extends TestCase
         $read = &$released['paths']['/api/v1/notes/{noteId}']['get'];
         $read['parameters'][] = ['name' => 'include', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string', 'pattern' => '^(?:pages)$']];
         $read['x-includable'] = [
-            'pages' => ['type' => 'list', 'permission' => 'members.person.view', 'freshProof' => 'none', 'scopes' => ['everything', 'personalToken'], 'statements' => 1, 'size' => 10, 'continuedBy' => 'listNotes'],
-            'author' => ['type' => 'object', 'permission' => 'members.person.view', 'freshProof' => 'none', 'scopes' => ['everything'], 'statements' => 1],
+            'pages' => ['type' => 'list', 'permission' => 'members.person.view', 'reauthentication' => 'none', 'scopes' => ['everything', 'personalToken'], 'statements' => 1, 'size' => 10, 'continuedBy' => 'listNotes'],
+            'author' => ['type' => 'object', 'permission' => 'members.person.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 1],
         ];
         unset($read);
         $grown = $released;
@@ -415,11 +415,11 @@ final class BreakingChangesTest extends TestCase
         $grown['paths']['/api/v1/notes/{noteId}']['get']['x-includable']['pages']['size'] = 20;
         $grown['paths']['/api/v1/notes/{noteId}']['get']['x-includable']['pages']['statements'] = 3;
         $grown['paths']['/api/v1/notes/{noteId}']['get']['x-includable']['author']['scopes'][] = 'personalToken';
-        $grown['paths']['/api/v1/notes/{noteId}']['get']['x-includable']['tags'] = ['type' => 'object', 'permission' => 'members.person.view', 'freshProof' => 'recent', 'scopes' => ['everything'], 'statements' => 1];
+        $grown['paths']['/api/v1/notes/{noteId}']['get']['x-includable']['tags'] = ['type' => 'object', 'permission' => 'members.person.view', 'reauthentication' => 'recent', 'scopes' => ['everything'], 'statements' => 1];
         $stricter = $released;
         $includes = &$stricter['paths']['/api/v1/notes/{noteId}']['get']['x-includable'];
         unset($includes['author']);
-        $includes['pages'] = ['type' => 'list', 'permission' => 'members.person.list', 'freshProof' => 'recent', 'scopes' => ['everything'], 'statements' => 1, 'size' => 5, 'continuedBy' => 'listPages'];
+        $includes['pages'] = ['type' => 'list', 'permission' => 'members.person.list', 'reauthentication' => 'recent', 'scopes' => ['everything'], 'statements' => 1, 'size' => 5, 'continuedBy' => 'listPages'];
         unset($includes);
 
         $this->assertSame([], $this->find($released, $grown), 'An include added, a size grown, a scope added, its cost changed and the pattern of include changed break nobody.');
@@ -428,7 +428,7 @@ final class BreakingChangesTest extends TestCase
             'typeChanged  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.continuedBy  released "listNotes"  generated "listPages"',
             'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.permission  released "members.person.view"  generated "members.person.list"',
             'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.scopes  released ["everything","personalToken"]  generated ["everything"]',
-            'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.freshProof  released "none"  generated "recent"',
+            'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.reauthentication  released "none"  generated "recent"',
             'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.size  released 10  generated 5',
         ], $this->find($released, $stricter));
     }
@@ -437,7 +437,7 @@ final class BreakingChangesTest extends TestCase
     {
         $grown = self::released();
         $grown['paths']['/api/v1/notes/{noteId}']['delete'] = ['operationId' => 'removeNote', 'tags' => ['notes'], 'x-permission' => 'members.person.update',
-            'x-rateLimitClass' => 'admin', 'x-freshProof' => 'none', 'x-scopes' => ['everything'], 'responses' => ['204' => ['description' => 'Done.']]];
+            'x-rateLimitClass' => 'admin', 'x-reauthentication' => 'none', 'x-scopes' => ['everything'], 'responses' => ['204' => ['description' => 'Done.']]];
         $body = &$grown['paths']['/api/v1/notes']['post']['requestBody']['content']['application/json']['schema'];
         $body['properties']['pin'] = ['type' => 'boolean'];
         $body['properties']['colour']['maxLength'] = 40;
@@ -456,7 +456,7 @@ final class BreakingChangesTest extends TestCase
         $grown['x-catalogues']['areas'][] = 'money';
         $grown['paths']['/api/v1/notes']['get']['responses']['429']['x-refusalCodes'] = [];
         $grown['paths']['/api/v1/notes']['post']['requestBody']['content']['application/json']['schema']['properties']['tags']['additionalProperties'] = true;
-        $grown['paths']['/api/v1/notes']['post']['x-freshProof'] = 'none';
+        $grown['paths']['/api/v1/notes']['post']['x-reauthentication'] = 'none';
         $grown['paths']['/api/v1/notes']['post']['responses']['409'] = ['description' => 'Conflict.', 'x-refusalCodes' => ['takenByAnother']];
         $grown['paths']['/api/v1/notes']['post']['x-ownRecords'] = true;
         $grown['webhooks']['noteRemoved'] = $grown['webhooks']['noteAdded'];
@@ -476,7 +476,7 @@ final class BreakingChangesTest extends TestCase
         $grown['x-signInPages']['token'] = ['address' => '/oauth/token'];
         $grown['components']['securitySchemes']['personToken']['flows']['authorizationCode']['scopes']['integration'] = 'Another.';
         // Words reworded, beside a value that is a sentence in a contract released before the words had a key of their own.
-        $grown['x-signInPages']['proof']['note'] = 'The page\'s address is the proofAddress the operation answers.';
+        $grown['x-signInPages']['reauthentication']['note'] = 'The page\'s address is the reauthenticationAddress the operation answers.';
         $grown['x-signInPages']['older']['returnsTo'] = 'The address the client gave, and its state with it.';
         $grown['x-catalogues']['relationships']['guardian']['onlyUnder18'] = false;
         $grown['x-catalogues']['relationships']['guardian']['meaning'] = 'The caller is a guardian on record.';
@@ -530,7 +530,7 @@ final class BreakingChangesTest extends TestCase
                     'system.globalAdmin' => ['area' => 'system', 'level' => 'apart'],
                 ],
                 'rateLimitClasses' => ['admin' => ['countedBy' => ['caller']]],
-                'scopes' => ['everything' => ['carriesRoles' => true, 'canGiveFreshProof' => true]],
+                'scopes' => ['everything' => ['carriesRoles' => true, 'canReauthenticate' => true]],
                 'visibilityClasses' => ['profile' => ['seenBy' => ['relationships' => ['own', 'guardian'], 'permission' => 'members.person.view']]],
                 'refusalCodes' => ['notFound' => ['status' => 404], 'takenByAnother' => ['status' => 409]],
                 'relationships' => ['own' => ['meaning' => 'The caller\'s own.'], 'payer' => ['meaning' => 'The caller pays.'], 'guardian' => ['onlyUnder18' => true, 'meaning' => 'The caller is a guardian.']],
@@ -539,15 +539,15 @@ final class BreakingChangesTest extends TestCase
             'x-signInPages' => [
                 'signIn' => ['address' => '/oauth/authorize', 'query' => ['client_id' => 'The client.', 'state' => 'A value of the client\'s.'], 'returnsTo' => 'redirect_uri', 'returns' => ['code' => 'The code.', 'state' => 'The value sent.']],
                 'security' => ['address' => '/signIn/security', 'query' => ['client' => 'The client.'], 'returnsTo' => 'returnAddress'],
-                'proof' => ['address' => 'proofAddress', 'returnsTo' => 'returnAddress', 'note' => 'The address is the proofAddress an operation answers.'],
+                'reauthentication' => ['address' => 'reauthenticationAddress', 'returnsTo' => 'returnAddress', 'note' => 'The address is the reauthenticationAddress an operation answers.'],
                 'older' => ['address' => '/signIn/older', 'returnsTo' => 'The address the client gave, with its state.'],
             ],
             'paths' => [
                 '/api/v1/notes' => [
-                    'get' => ['operationId' => 'listNotes', 'tags' => ['notes'], 'x-permission' => 'public', 'x-rateLimitClass' => 'publicReading', 'x-freshProof' => 'none', 'x-scopes' => [],
+                    'get' => ['operationId' => 'listNotes', 'tags' => ['notes'], 'x-permission' => 'public', 'x-rateLimitClass' => 'publicReading', 'x-reauthentication' => 'none', 'x-scopes' => [],
                         'parameters' => [['name' => 'search', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string']], ['name' => 'limit', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'integer', 'default' => 50]]],
                         'responses' => ['200' => $ok('noteList'), '429' => ['description' => 'Over.', 'x-refusalCodes' => ['overLimit'], 'headers' => ['Retry-After' => ['schema' => ['type' => 'integer']]]]]],
-                    'post' => ['operationId' => 'addNote', 'tags' => ['notes'], 'x-permission' => 'members.person.create', 'x-rateLimitClass' => 'admin', 'x-freshProof' => 'recent', 'x-scopes' => ['everything'],
+                    'post' => ['operationId' => 'addNote', 'tags' => ['notes'], 'x-permission' => 'members.person.create', 'x-rateLimitClass' => 'admin', 'x-reauthentication' => 'recent', 'x-scopes' => ['everything'],
                         'requestBody' => ['required' => true, 'content' => ['application/json' => ['schema' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['text'], 'properties' => [
                             'text' => ['type' => 'string', 'maxLength' => 100],
                             'colour' => ['type' => 'string', 'maxLength' => 20],
@@ -560,7 +560,7 @@ final class BreakingChangesTest extends TestCase
                 ],
                 '/api/v1/notes/{noteId}' => [
                     'parameters' => [['name' => 'noteId', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']]],
-                    'get' => ['operationId' => 'readNote', 'tags' => ['notes'], 'x-permission' => 'members.person.view', 'x-rateLimitClass' => 'signedInMember', 'x-freshProof' => 'none', 'x-scopes' => ['everything', 'personalToken'], 'x-ownRecords' => true,
+                    'get' => ['operationId' => 'readNote', 'tags' => ['notes'], 'x-permission' => 'members.person.view', 'x-rateLimitClass' => 'signedInMember', 'x-reauthentication' => 'none', 'x-scopes' => ['everything', 'personalToken'], 'x-ownRecords' => true,
                         'security' => [['personToken' => []], ['integrationKey' => []]],
                         'responses' => ['200' => $ok('note'), '404' => ['description' => 'Not found.', 'x-refusalCodes' => ['notFound']]]],
                 ],

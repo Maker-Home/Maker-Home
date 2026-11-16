@@ -15,12 +15,12 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class Hardware
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'addHardware' => [
             'permission' => 'access.hardware.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'reauthentication' => 'each',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -31,7 +31,7 @@ final class Hardware
         'changeHardware' => [
             'permission' => 'access.hardware.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -41,7 +41,7 @@ final class Hardware
         'clearHardwareLocation' => [
             'permission' => 'access.hardware.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -51,7 +51,7 @@ final class Hardware
         'clearHardwareDemonstration' => [
             'permission' => 'access.hardware.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -61,7 +61,7 @@ final class Hardware
         'listHardware' => [
             'permission' => 'access.hardware.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -71,7 +71,7 @@ final class Hardware
         'readHardware' => [
             'permission' => 'access.hardware.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -81,7 +81,7 @@ final class Hardware
         'retireHardware' => [
             'permission' => 'access.hardware.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -91,7 +91,7 @@ final class Hardware
         'revokeHardwareKey' => [
             'permission' => 'access.hardware.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -101,7 +101,7 @@ final class Hardware
         'setHardwareDemonstration' => [
             'permission' => 'access.hardware.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -111,7 +111,7 @@ final class Hardware
         'setHardwareLocation' => [
             'permission' => 'access.hardware.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -121,7 +121,7 @@ final class Hardware
         'setHardwareScreen' => [
             'permission' => 'access.hardware.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -131,7 +131,7 @@ final class Hardware
         'setUpHardware' => [
             'permission' => 'public',
             'rateLimitClass' => 'hardwareSetUp',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => [],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -143,7 +143,7 @@ final class Hardware
         'startHardwareSetUp' => [
             'permission' => 'access.hardware.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'reauthentication' => 'each',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

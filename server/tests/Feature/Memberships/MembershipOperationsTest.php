@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The operations on memberships (docs/design.md MEM-6, MEM-11, PRM-15, SEC-10, ADM-1): assignMembership
- * with its fresh proof, readMembership and listPersonMemberships for a member's own and what a
+ * with its reauthentication, readMembership and listPersonMemberships for a member's own and what a
  * relationship gives, through the real permission function, and listMemberships with its filters, each
  * answered as it declares with standing derived as it is read, never stored along the way, and with
  * another person's records answered as not found.
@@ -56,12 +56,12 @@ final class MembershipOperationsTest extends MembershipsTestCase
             ->assertJsonPath('assignment.reason', 'A scholarship for the term.')
             ->assertJsonPath('assignment.assignedByPersonId', $admin->public_id)->assertJsonPath('inChargeElsewhere', false)
             ->assertJsonPath('householdId', null)->assertJsonPath('canceledAt', null);
-        $this->assertSame([['fresh' => 'recent', 'operation' => 'assignMembership']], array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->proofs->asked));
+        $this->assertSame([['fresh' => 'recent', 'operation' => 'assignMembership']], array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->reauthentications->asked));
         $entry = DB::table('audit_entries')->where('record_type', 'membership')->where('record_public_id', (string) $response->json('id'))->sole();
         $this->assertSame([$admin->public_id, 'assignMembership'], [$entry->actor_person_id, $entry->operation_id]);
     }
 
-    public function test_an_assignment_without_a_fresh_proof_or_the_permission_is_refused_and_writes_nothing(): void
+    public function test_an_assignment_without_a_reauthentication_or_the_permission_is_refused_and_writes_nothing(): void
     {
         [, $as] = $this->signedIn([Permission::MembersMembershipAssign]);
         [, $plain] = $this->signedIn([Permission::MembersMembershipView]);
@@ -69,8 +69,8 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $before = DB::table('memberships')->count();
 
         $this->callOperation('POST', '/api/v1/memberships', $body, $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->proofs->given = false;
-        $this->callOperation('POST', '/api/v1/memberships', $body, $as)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->reauthentications->given = false;
+        $this->callOperation('POST', '/api/v1/memberships', $body, $as)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertSame($before, DB::table('memberships')->count());
     }
 

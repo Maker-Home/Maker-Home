@@ -2,11 +2,11 @@
 
 /*
  * Routes that break the rules, for the route walk's own test: an operation declared twice, one that
- * lacks its fresh proof, a controller not named for its operation, a path parameter nothing resolves,
+ * lacks its reauthentication, a controller not named for its operation, a path parameter nothing resolves,
  * one that declares itself whole and takes its permission step off again, and each rule of the
  * declarations made where they apply: an operation of a Frontend folder and one that takes a secret
  * input, neither first-party only; one that keeps its own transactions and is not first-party, asks a
- * fresh proof or takes an idempotency key; a first-party operation that takes an idempotency key; a
+ * reauthentication or takes an idempotency key; a first-party operation that takes an idempotency key; a
  * first-party declaration given a value; a limit counted by target on a class that counts none, and one
  * counted by a field inside the input; an idempotency key required where none is kept; an idempotency
  * key kept for an operation whose answer may be a stored file; and a write given the person its path
@@ -15,12 +15,12 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\CountTarget;
 use App\Http\Middleware\KeepIdempotency;
@@ -40,7 +40,7 @@ use Tests\Unit\Contract\Samples\Sketches\ReadSketchPicture;
 Route::get('/health', ReadSampleStatus::class)->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);
 Route::get('/health', ReadSampleStatus::class)->middleware([
@@ -51,24 +51,24 @@ Route::get('/health', ReadSampleStatus::class)->middleware([
 Route::get('/unplanned/{unplannedId}', ReadSampleStatus::class)->middleware([
     CheckPermission::using(Permission::MembersPersonView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/unguarded', ReadSampleStatus::class)->middleware([
     CheckPermission::using(Permission::MembersPersonView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ])->withoutMiddleware(CheckPermission::class);
 
-$keyAlone = [CheckPermission::public(), RateLimit::using(RateLimitClass::SignIn), CheckFreshProof::using(FreshProof::None), CheckScope::none()];
+$keyAlone = [CheckPermission::public(), RateLimit::using(RateLimitClass::SignIn), CheckReauthentication::using(Reauthentication::None), CheckScope::none()];
 Route::get('/frontendFolder', ReadSampleSignIn::class)->middleware($keyAlone);
 Route::post('/secretInput', TakeSampleSecret::class)->middleware($keyAlone);
 Route::post('/ownTransactions', ReadSampleStatus::class)->middleware([...$keyAlone, OperationDeclarations::KEEPS_OWN_TRANSACTIONS]);
-Route::post('/ownTransactionsWithProof', ChangeSampleSecret::class)->middleware([
+Route::post('/ownTransactionsWithReauthentication', ChangeSampleSecret::class)->middleware([
     CheckPermission::using(Permission::MembersSignInOwn),
     RateLimit::using(RateLimitClass::SignIn),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckReauthentication::using(Reauthentication::Each),
     CheckScope::using(TokenScope::Everything),
     OperationDeclarations::FIRST_PARTY_ONLY,
     OperationDeclarations::KEEPS_OWN_TRANSACTIONS,
@@ -79,14 +79,14 @@ Route::post('/firstPartyWithValue', SignInWithSample::class)->middleware([...$ke
 Route::delete('/people/{personId}/sampleNotes', ForgetSamplePerson::class)->middleware([
     CheckPermission::using(Permission::MembersGuardianManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/uncountedTarget', ReadSampleStatus::class)->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),
     CountTarget::caller(),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);
 Route::post('/keyNotKept', ReadSampleStatus::class)->middleware([...$keyAlone, RequireIdempotencyKey::class]);
@@ -94,13 +94,13 @@ Route::post('/nestedTarget', AimTargets::class)->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicWriting),
     CountTarget::field('price.amount'),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);
 Route::post('/keptFile', ReadSketchPicture::class)->middleware([
     CheckPermission::using(Permission::MembersPersonView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
 ]);

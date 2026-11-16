@@ -85,7 +85,7 @@ final class RefundWorkerTest extends PaymentReportsTestCase
         $order = $this->confirmed($paid['payment'], 700);
         $this->work();
         [$admin, $as] = $this->admin();
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $body = ['outcome' => 'givenBack', 'companyReference' => 'fake-re-found-by-hand', 'givenBackOn' => $this->ledgerRows->day(0)];
 
         $this->callOperation('POST', $this->handPath($order), $body, [...$as, ...$this->key()])->assertStatus(409)->assertJsonPath('error.code', 'refundNotStuck');
@@ -98,7 +98,7 @@ final class RefundWorkerTest extends PaymentReportsTestCase
         DB::table('jobs')->where('queue', $this->queue)->delete();
 
         [$admin, $as] = $this->admin();
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $headers = [...$as, ...$this->key()];
         $this->callOperation('POST', $this->handPath($order), $body, $headers)->assertStatus(200)->assertJsonPath('state', 'succeeded')->assertHeader('Cache-Control', 'no-store');
         $this->callOperation('POST', $this->handPath($order), $body, $headers)->assertStatus(200)->assertJsonPath('state', 'succeeded');
@@ -138,7 +138,7 @@ final class RefundWorkerTest extends PaymentReportsTestCase
         $this->assertSame([$hooks, $jobs], [DB::table('hook_outbox')->count(), $this->waiting()]);
 
         [, $as] = $this->admin();
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $this->callOperation('POST', $this->handPath($order), ['outcome' => 'notGivenBack'], [...$as, ...$this->key()])->assertStatus(200)
             ->assertJsonPath('state', 'failed')->assertJsonPath('failureReason', PaymentFailureReason::CompanyFault->value);
         $this->callOperation('POST', $this->handPath($order), ['outcome' => 'givenBack'], [...$as, ...$this->key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['companyReference']]]);

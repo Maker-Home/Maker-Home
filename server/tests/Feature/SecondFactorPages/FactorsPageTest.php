@@ -35,7 +35,7 @@ final class FactorsPageTest extends SecondFactorPagesTestCase
 
         $wrongPassword = $this->browse('POST', '/signIn/security/secondFactor/authenticator', ['currentPassword' => 'not the password at all']);
         $this->assertSame('/signIn/security/secondFactor', $this->pathOf($wrongPassword));
-        $this->assertSame('/signIn/security/secondFactor', $this->pathOf($this->browse('GET', '/signIn/security/secondFactor/authenticator')), 'Nothing waits without the proof.');
+        $this->assertSame('/signIn/security/secondFactor', $this->pathOf($this->browse('GET', '/signIn/security/secondFactor/authenticator')), 'Nothing waits without the reauthentication.');
         $begun = $this->browse('POST', '/signIn/security/secondFactor/authenticator', ['currentPassword' => self::PASSWORD]);
         $this->assertSame('/signIn/security/secondFactor/authenticator', $this->pathOf($begun));
         $page = $this->follow($begun);

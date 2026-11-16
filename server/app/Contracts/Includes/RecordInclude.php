@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Contracts\Includes;
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Services\Includes\RecordIncludes;
 use App\Support\Api\Caller;
@@ -34,10 +34,10 @@ interface RecordInclude
     public function permission(): Permission;
 
     /**
-     * The fresh proof it asks: none, or a recent one. Never a proof for each call, which the layer
+     * The reauthentication it asks: none, or a recent one. Never a reauthentication for each call, which the layer
      * claims before the read's code runs.
      */
-    public function proof(): FreshProof;
+    public function reauthentication(): Reauthentication;
 
     /**
      * The scopes of a person's token that include it: for a list, its list's own.

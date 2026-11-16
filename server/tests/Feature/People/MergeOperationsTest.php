@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * mergePeople and mergePeopleWithSignIn (docs/design.md MEM-14, PRM-2, SEC-59): a merge of two records
  * where neither has a sign-in is a members manager's; one where either has a sign-in belongs to the
- * other operation, a system admin's, with a fresh proof each time, and keeps exactly the sign-in chosen.
+ * other operation, a system admin's, with a reauthentication each time, and keeps exactly the sign-in chosen.
  * Both keep both histories, and two people in different households, or with different dates of birth,
  * are not merged. Nobody merges their own record, and a merge that moves a role is a system admin's.
  */
@@ -51,12 +51,12 @@ final class MergeOperationsTest extends PeopleOperationsTestCase
         $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/signInMerges', ['mergedPersonId' => $merged->public_id, 'keepSignInOfPersonId' => $merged->public_id], $manager)
             ->assertStatus(200)->assertJsonPath('signInAddress', $mergedAddress);
         $this->assertSame($kept->id, $this->fresh($merged)->merged_into_person_id);
-        $asked = end($this->proofs->asked);
+        $asked = end($this->reauthentications->asked);
         $this->assertIsArray($asked);
-        $this->assertSame('mergePeopleWithSignIn', $asked[1], 'A fresh proof was asked for this merge.');
+        $this->assertSame('mergePeopleWithSignIn', $asked[1], 'A reauthentication was asked for this merge.');
     }
 
-    public function test_a_merge_with_a_sign_in_needs_its_permission_and_a_fresh_proof(): void
+    public function test_a_merge_with_a_sign_in_needs_its_permission_and_a_reauthentication(): void
     {
         $manager = $this->signedIn($this->staff(Level::Manage));
         $admin = $this->signedIn($this->staff(Level::Manage, [Permission::MembersPersonMergeWithSignIn]));
@@ -65,8 +65,8 @@ final class MergeOperationsTest extends PeopleOperationsTestCase
         $body = ['mergedPersonId' => $merged->public_id, 'keepSignInOfPersonId' => $kept->public_id];
 
         $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/signInMerges', $body, $manager)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->proofs->given = false;
-        $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/signInMerges', $body, $admin)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->reauthentications->given = false;
+        $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/signInMerges', $body, $admin)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertNull($this->fresh($merged)->merged_into_person_id);
     }

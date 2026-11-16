@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Nobody reads or changes another person's authenticator apps or recovery codes through the frontend
  * (docs/design.md SEC-10, PRM-15, R129): whatever the caller's relationship to the person the path names,
- * with every fresh proof given, each of the tag's operations is answered as not found, exactly as an id
+ * with every reauthentication given, each of the tag's operations is answered as not found, exactly as an id
  * that names nobody, and the other person's factors are as they were. One of another person's apps named
  * under the caller's own path is not found either.
  */

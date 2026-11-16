@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Memberships;
 
 use App\Contracts\ActorContext;
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\HookAnnouncer;
+use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\ActorOrigin;
@@ -50,13 +50,13 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\RecordingHookAnnouncer;
-use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
 use Tests\Support\StaticSettings;
 
 /**
  * The base of the memberships part's integration and operation tests: a person acting, hooks recorded,
- * every setting at its default as values a test can change, fresh proofs the test gives, and the
+ * every setting at its default as values a test can change, reauthentications the test gives, and the
  * people, memberships and callers fixtures.
  *
  * Every step of an operation is the real one: a caller signs in through the sign-in part's fixture and
@@ -78,7 +78,7 @@ abstract class MembershipsTestCase extends ApiTestCase
 
     protected CallerFixture $callers;
 
-    protected ScriptedFreshProofs $proofs;
+    protected ScriptedReauthentications $reauthentications;
 
     protected PublicIdGenerator $ids;
 
@@ -107,9 +107,9 @@ abstract class MembershipsTestCase extends ApiTestCase
         }
         $this->settings = new StaticSettings($values);
         $this->app->instance(SettingsReader::class, $this->settings);
-        $this->proofs = new ScriptedFreshProofs;
-        $this->proofs->given = true;
-        $this->app->instance(FreshProofVerifier::class, $this->proofs);
+        $this->reauthentications = new ScriptedReauthentications;
+        $this->reauthentications->given = true;
+        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
         $keys = $this->app->make(SigningKeys::class);
         if (! $keys->exist()) {
             $keys->make();

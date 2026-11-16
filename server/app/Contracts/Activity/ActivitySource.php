@@ -17,7 +17,7 @@ use App\Support\Activity\ActivityLine;
  * service provider, so the activity part names no other part.
  *
  * A source reads the records its part already keeps and writes nothing: no line is stored. It is asked
- * only for a caller who holds its permission for the person, and, where it asks a proof, only once the
+ * only for a caller who holds its permission for the person, and, where it asks a reauthentication, only once the
  * caller has given a recent one. Its lines come newest first; lines at one moment come in an order of
  * its own that is total and never changes, so that the lines after one of its own are found again from
  * that line's moment and record. A source that throws is left out of the page and logged, and the
@@ -36,10 +36,10 @@ interface ActivitySource
     public function permission(): Permission;
 
     /**
-     * Whether its lines are held back from a caller who has not given a recent proof, as the access
+     * Whether its lines are held back from a caller who has not given a recent reauthentication, as the access
      * record's are (SEC-59).
      */
-    public function asksProof(): bool;
+    public function asksReauthentication(): bool;
 
     /**
      * The person's lines that the bound lets through, newest first, at most the limit.

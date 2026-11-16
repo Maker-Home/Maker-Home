@@ -7,11 +7,11 @@ namespace Database\Fixtures;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\RandomSource;
-use App\Contracts\SignIn\FreshProofs;
+use App\Contracts\SignIn\Reauthentications;
 use App\Enums\People\SignInAddressOutcome;
 use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
-use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInAccounts;
@@ -26,10 +26,10 @@ use App\Support\SignInPages\SignInPagesAddresses;
  *
  * A link can also be handed back as it lands on a first-party frontend (SEC-20): the same secret, in the
  * same query field, at the frontend's path for a link ({@see SignInPagesAddresses::FRONTEND_LINK}), or for
- * a proof's link at {@see SignInPagesAddresses::FRONTEND_PROOF_LINK}. Only the path and the query are
- * answered, so a spec opens it on the frontend it drives. A proof's link is made for the proof the
- * person's browser asked last and that still waits: the frontend keeps a proof's id on its own server and
- * no page shows it, so the fixture reads which proof that is from the stored proofs, and makes the link through
+ * a reauthentication's link at {@see SignInPagesAddresses::FRONTEND_REAUTHENTICATION_LINK}. Only the path and the query are
+ * answered, so a spec opens it on the frontend it drives. A reauthentication's link is made for the reauthentication the
+ * person's browser asked last and that still waits: the frontend keeps a reauthentication's id on its own server and
+ * no page shows it, so the fixture reads which reauthentication that is from the stored reauthentications, and makes the link through
  * the pages' own service, as the operation that sends one does.
  *
  * The caller sets who is acting, as with {@see PersonFixture}.
@@ -43,7 +43,7 @@ final readonly class SignInPagesFixture
      * @param  SignInLinks  $links  Makes a link.
      * @param  SignInAccounts  $accounts  Finds the person an address names.
      * @param  SystemAdmins  $systemAdmins  Gives the system admin role.
-     * @param  FreshProofs  $proofs  The proof a proof's link is for.
+     * @param  Reauthentications  $reauthentications  The reauthentication a reauthentication's link is for.
      * @param  RandomSource  $random  The tail of a changed address.
      */
     public function __construct(
@@ -53,7 +53,7 @@ final readonly class SignInPagesFixture
         private SignInLinks $links,
         private SignInAccounts $accounts,
         private SystemAdmins $systemAdmins,
-        private FreshProofs $proofs,
+        private Reauthentications $reauthentications,
         private RandomSource $random,
     ) {}
 
@@ -144,28 +144,28 @@ final readonly class SignInPagesFixture
     }
 
     /**
-     * The path where a new link for a fresh proof lands on a first-party frontend, with the query that
-     * carries its secret: for the newest proof that a browser of the person who signs in with an address
+     * The path where a new link for a reauthentication lands on a first-party frontend, with the query that
+     * carries its secret: for the newest reauthentication that a browser of the person who signs in with an address
      * asked and that still waits, as the dialog's "Email me a link" sends one.
      *
      * @param  string  $address  The person's sign-in address.
      *
-     * @throws \InvalidArgumentException For an address nobody signs in with, or a person with no proof waiting.
+     * @throws \InvalidArgumentException For an address nobody signs in with, or a person with no reauthentication waiting.
      */
-    public function proofLink(string $address): string
+    public function reauthenticationLink(string $address): string
     {
         $person = $this->accounts->byAddress($address);
-        $proofId = $person === null ? null : (new FreshProof)->newQuery()
+        $reauthenticationId = $person === null ? null : (new Reauthentication)->newQuery()
             ->whereIn('sign_in_session_id', (new SignInSession)->newQuery()->where('person_id', $person->id)->select('id'))
             ->whereNull('given_at')->orderByDesc('id')->value('public_id');
-        $proof = is_string($proofId) ? $this->proofs->waiting($proofId) : null;
-        if ($person === null || $proof === null) {
-            throw new \InvalidArgumentException('A proof\'s link is made for a person who signs in, for a proof their browser asked that still waits.');
+        $reauthentication = is_string($reauthenticationId) ? $this->reauthentications->waiting($reauthenticationId) : null;
+        if ($person === null || $reauthentication === null) {
+            throw new \InvalidArgumentException('A reauthentication\'s link is made for a person who signs in, for a reauthentication their browser asked that still waits.');
         }
 
-        $link = $this->links->issue($person, LinkType::FreshProof, $proof)->address;
+        $link = $this->links->issue($person, LinkType::Reauthentication, $reauthentication)->address;
 
-        return SignInPagesAddresses::FRONTEND_PROOF_LINK.'?'.(string) parse_url($link, PHP_URL_QUERY);
+        return SignInPagesAddresses::FRONTEND_REAUTHENTICATION_LINK.'?'.(string) parse_url($link, PHP_URL_QUERY);
     }
 
     /**

@@ -10,7 +10,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The admin screens for clients (docs/design.md API-14, API-17, D185): the list, registering a client
- * with its secret shown once and kept nowhere, changing and removing one through a fresh proof, the
+ * with its secret shown once and kept nowhere, changing and removing one through a reauthentication, the
  * API's refusals in its words, and the screens not offered to a person who may not view clients.
  */
 final class ClientsScreensTest extends AdminScreenTestCase
@@ -21,13 +21,13 @@ final class ClientsScreensTest extends AdminScreenTestCase
     public function test_the_clients_are_listed_with_their_return_addresses(): void
     {
         $this->signInHolding(['system.client.view']);
-        $this->api->answer('GET', '/api/v1/clients', 200, A::list([A::client('app', 'Sample app', ['https://app.example.org/signedIn', 'https://app.example.org/proofGiven'])]));
+        $this->api->answer('GET', '/api/v1/clients', 200, A::list([A::client('app', 'Sample app', ['https://app.example.org/signedIn', 'https://app.example.org/reauthenticated'])]));
 
         $page = $this->get('/admin/clients');
 
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Apps');
-        $page->assertSeeInOrder(['Sample app', 'https://app.example.org/signedIn', 'https://app.example.org/proofGiven']);
+        $page->assertSeeInOrder(['Sample app', 'https://app.example.org/signedIn', 'https://app.example.org/reauthenticated']);
     }
 
     public function test_a_person_who_may_not_view_clients_is_not_offered_them_and_is_shown_the_refusal(): void
@@ -42,17 +42,17 @@ final class ClientsScreensTest extends AdminScreenTestCase
         $page->assertSee('You may not see the clients.');
     }
 
-    public function test_registering_a_client_asks_for_a_proof_and_shows_its_secret_once_and_keeps_it_nowhere(): void
+    public function test_registering_a_client_asks_for_a_reauthentication_and_shows_its_secret_once_and_keeps_it_nowhere(): void
     {
         $this->signInHolding(['system.client.view', 'system.client.manage']);
         $this->get('/admin/clients/new')->assertOk()->assertSee('name="returnAddresses"', false);
-        $input = ['name' => 'Sample app', 'returnAddresses' => "https://app.example.org/signedIn\r\n\r\nhttps://app.example.org/proofGiven\r\n"];
+        $input = ['name' => 'Sample app', 'returnAddresses' => "https://app.example.org/signedIn\r\n\r\nhttps://app.example.org/reauthenticated\r\n"];
 
-        $answer = $this->sendThroughFreshProof('POST', '/api/v1/clients', 201, ['client' => A::client('app', 'Sample app'), 'secret' => self::SECRET], '/admin/clients/new', 'POST', '/admin/clients', $input, 'registerClient', []);
+        $answer = $this->sendThroughReauthentication('POST', '/api/v1/clients', 201, ['client' => A::client('app', 'Sample app'), 'secret' => self::SECRET], '/admin/clients/new', 'POST', '/admin/clients', $input, 'registerClient', []);
 
         self::assertAdminPage($answer, 201);
         $answer->assertSee('value="'.self::SECRET.'"', false)->assertSee('value="'.A::id('app').'"', false);
-        $this->assertSame(['name' => 'Sample app', 'returnAddresses' => ['https://app.example.org/signedIn', 'https://app.example.org/proofGiven']], $this->api->callsTo('POST', '/api/v1/clients')[1]['body']);
+        $this->assertSame(['name' => 'Sample app', 'returnAddresses' => ['https://app.example.org/signedIn', 'https://app.example.org/reauthenticated']], $this->api->callsTo('POST', '/api/v1/clients')[1]['body']);
         $this->assertStringNotContainsString(self::SECRET, serialize($this->app['session.store']->all()));
         $this->api->answer('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Sample app'));
         $this->get('/admin/clients/'.A::id('app'))->assertOk()->assertDontSee(self::SECRET);
@@ -108,33 +108,33 @@ final class ClientsScreensTest extends AdminScreenTestCase
         self::assertAdminPage($this->get('/admin/clients/'.A::id('other'))->assertSee('There is no such client.'), 404);
     }
 
-    public function test_changing_a_client_asks_for_a_proof_for_that_client(): void
+    public function test_changing_a_client_asks_for_a_reauthentication_for_that_client(): void
     {
         $this->signInHolding(['system.client.view', 'system.client.manage']);
         $clientId = A::id('app');
 
-        $answer = $this->sendThroughFreshProof('PATCH', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Renamed app'), '/admin/clients/'.$clientId, 'PATCH', '/admin/clients/'.$clientId, ['name' => 'Renamed app', 'returnAddresses' => 'https://app.example.org/signedIn'], 'changeClient', ['clientId' => $clientId]);
+        $answer = $this->sendThroughReauthentication('PATCH', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Renamed app'), '/admin/clients/'.$clientId, 'PATCH', '/admin/clients/'.$clientId, ['name' => 'Renamed app', 'returnAddresses' => 'https://app.example.org/signedIn'], 'changeClient', ['clientId' => $clientId]);
 
         $answer->assertRedirect('/admin/clients/'.$clientId)->assertSessionHas(AdminFeedback::DONE, 'The app was saved.');
         $this->assertSame(['name' => 'Renamed app', 'returnAddresses' => ['https://app.example.org/signedIn']], $this->api->callsTo('PATCH', '/api/v1/clients/'.$clientId)[1]['body']);
     }
 
-    public function test_removing_a_client_asks_for_a_proof_and_goes_on_to_the_clients(): void
+    public function test_removing_a_client_asks_for_a_reauthentication_and_goes_on_to_the_clients(): void
     {
         $this->signInHolding(['system.client.view', 'system.client.manage']);
         $clientId = A::id('app');
 
-        $answer = $this->sendThroughFreshProof('DELETE', '/api/v1/clients/'.$clientId, 204, null, '/admin/clients/'.$clientId, 'DELETE', '/admin/clients/'.$clientId, [], 'removeClient', ['clientId' => $clientId]);
+        $answer = $this->sendThroughReauthentication('DELETE', '/api/v1/clients/'.$clientId, 204, null, '/admin/clients/'.$clientId, 'DELETE', '/admin/clients/'.$clientId, [], 'removeClient', ['clientId' => $clientId]);
 
         $answer->assertRedirect('/admin/clients')->assertSessionHas(AdminFeedback::DONE, 'The app was removed.');
     }
 
-    public function test_a_proof_the_api_will_not_ask_for_is_shown_in_its_words(): void
+    public function test_a_reauthentication_the_api_will_not_ask_for_is_shown_in_its_words(): void
     {
         $this->signInHolding(['system.client.view', 'system.client.manage']);
         $clientId = A::id('app');
-        $this->api->answer('DELETE', '/api/v1/clients/'.$clientId, 403, A::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendProofs', 422, A::refusal('noProofAsked', 'This action does not ask you to prove it is you.'));
+        $this->api->answer('DELETE', '/api/v1/clients/'.$clientId, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 422, A::refusal('noReauthenticationAsked', 'This action does not ask you to prove it is you.'));
         $this->api->answer('GET', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Sample app'));
 
         $this->assertBackWithRefusal($this->from('/admin/clients/'.$clientId)->delete('/admin/clients/'.$clientId), '/admin/clients/'.$clientId, 'This action does not ask you to prove it is you.');
@@ -143,7 +143,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
     public function test_this_sites_own_client_says_so_on_the_page_and_in_the_remove_dialog(): void
     {
         $this->signInHolding(['system.client.view', 'system.client.manage']);
-        $this->api->answer('GET', '/api/v1/clients/'.A::id('frontendClient'), 200, A::client('frontendClient', 'Reference frontend', ['http://localhost/signIn/return', 'http://localhost/freshProof/return']));
+        $this->api->answer('GET', '/api/v1/clients/'.A::id('frontendClient'), 200, A::client('frontendClient', 'Reference frontend', ['http://localhost/signIn/return', 'http://localhost/reauthentication/return']));
 
         $page = $this->get('/admin/clients/'.A::id('frontendClient'));
 
@@ -152,7 +152,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
         $page->assertDontSee('mh client')->assertSee('registers the site again on the server')->assertSeeInOrder(['The return addresses this site uses', 'http://localhost/signIn/return'], false);
         $page->assertSee("Removing it revokes this site's key, so every page here stops, for you and everyone else.", false);
         $page->assertDontSee('stops everyone signing in here');
-        $page->assertDontSee('<li><code>http://localhost/freshProof/return</code></li>', false);
+        $page->assertDontSee('<li><code>http://localhost/reauthentication/return</code></li>', false);
     }
 
     public function test_this_sites_own_return_addresses_are_one_for_each_of_its_own_addresses_and_never_the_requests_host(): void

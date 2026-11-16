@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * A report sent on a schedule (docs/design.md REP-5, SLK-10): the report, with the parameters and the
  * group of the saved view it was made with, copied then so that it sends what was confirmed with a
- * proof, how often, and where it goes: to the holders of a role, worked out each time it is sent, or to
+ * reauthentication, how often, and where it goes: to the holders of a role, worked out each time it is sent, or to
  * a shared place. It names who made it, and the view it was made from by its public id alone, so a later
  * change or removal of the view changes nothing it sends. It is never changed, only removed. Written
  * only through {@see ReportSchedules}.

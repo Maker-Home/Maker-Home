@@ -301,7 +301,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $this->assertIsString($everyone->json('nextCursor'), 'A caller who sees every name pages through every holding.');
     }
 
-    public function test_a_person_the_caller_may_not_name_is_answered_as_one_that_does_not_exist_before_input_and_fresh_proof(): void
+    public function test_a_person_the_caller_may_not_name_is_answered_as_one_that_does_not_exist_before_input_and_reauthentication(): void
     {
         $role = $this->role(['system' => 'view'], [Permission::SystemGlobalAdmin]);
         $giver = $this->person();
@@ -317,14 +317,14 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         ];
 
         foreach ([true, false] as $proven) {
-            $this->proofs->given = $proven;
+            $this->reauthentications->given = $proven;
             foreach ($calls as [$method, $rest, $body]) {
                 $notShown = $this->callOperation($method, '/api/v1/people/'.$other->public_id.$rest, $body, $as)->assertStatus(404);
                 $missing = $this->callOperation($method, '/api/v1/people/'.$unknown.$rest, $body, $as)->assertStatus(404);
                 $this->assertSame($missing->getContent(), $notShown->getContent(), "{$method} {$rest}");
             }
         }
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $this->callOperation('POST', '/api/v1/people/'.$this->ids->next()->value.'/givenRoles', ['roleId' => 'not an id'], $this->signedIn($this->admin()))->assertStatus(404);
         $this->callOperation('POST', '/api/v1/people/'.$other->public_id.'/givenRoles', ['roleId' => 'not an id'], $this->signedIn($this->admin()))->assertStatus(400);
     }

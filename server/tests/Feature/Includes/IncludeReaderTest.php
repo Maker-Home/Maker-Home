@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Includes;
 
 use App\Contracts\Includes\RecordInclude;
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Models\People\Person;
@@ -18,7 +18,7 @@ use App\Support\Includes\Included;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\People\PeopleOperationsTestCase;
-use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\Includes\RecordPermissionsByKey;
 use Tests\Support\Includes\SampleInclude;
 use Tests\Support\Includes\SampleIncludedObject;
@@ -28,13 +28,13 @@ use Tests\Support\MemoryLogger;
 /**
  * The reader of includes, with sample includes (docs/design.md API-25, R578, R579): each outcome of its
  * steps, in the order of the enum: the permission for the record, the token's scope, whether it was
- * named, the proof it asks, and what it gives, read under a savepoint that is rolled back.
+ * named, the reauthentication it asks, and what it gives, read under a savepoint that is rolled back.
  */
 final class IncludeReaderTest extends PeopleOperationsTestCase
 {
     private RecordPermissionsByKey $held;
 
-    private ScriptedFreshProofs $proven;
+    private ScriptedReauthentications $proven;
 
     private MemoryLogger $log;
 
@@ -45,7 +45,7 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
     {
         parent::setUp();
         $this->held = new RecordPermissionsByKey;
-        $this->proven = new ScriptedFreshProofs;
+        $this->proven = new ScriptedReauthentications;
         $this->log = new MemoryLogger;
         $this->record = $this->person();
     }
@@ -104,16 +104,16 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
         $this->assertSame(0, $first->given);
     }
 
-    public function test_one_that_asks_a_recent_proof_waits_without_it_is_given_with_it_and_the_proof_is_asked_once_a_call(): void
+    public function test_one_that_asks_a_recent_reauthentication_waits_without_it_is_given_with_it_and_the_reauthentication_is_asked_once_a_call(): void
     {
         $this->held->hold(Permission::MembersPersonList);
         $this->held->hold(Permission::MembersPersonView);
-        $includes = [$this->sample(SampleInclude::First, Permission::MembersPersonList, FreshProof::Recent), $this->sample(SampleInclude::Second, Permission::MembersPersonView, FreshProof::Recent)];
+        $includes = [$this->sample(SampleInclude::First, Permission::MembersPersonList, Reauthentication::Recent), $this->sample(SampleInclude::Second, Permission::MembersPersonView, Reauthentication::Recent)];
 
         $without = $this->read($includes, [SampleInclude::First, SampleInclude::Second]);
         $this->assertSame([SampleInclude::First, SampleInclude::Second], $without->waiting);
         $this->assertSame([], $without->values);
-        $this->assertSame([[FreshProof::Recent, 'listPeople', [$this->record->public_id]]], $this->proven->asked, 'Asked once a call, of the read and its record.');
+        $this->assertSame([[Reauthentication::Recent, 'listPeople', [$this->record->public_id]]], $this->proven->asked, 'Asked once a call, of the read and its record.');
 
         $this->proven->given = true;
         $with = $this->read($includes, [SampleInclude::First, SampleInclude::Second]);
@@ -200,11 +200,11 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
      *
      * @param  SampleInclude  $name  Its name.
      * @param  Permission  $permission  Its permission.
-     * @param  FreshProof  $proof  The proof it asks.
+     * @param  Reauthentication  $reauthentication  The reauthentication it asks.
      * @param  non-empty-list<TokenScope>  $scopes  Its scopes.
      */
-    private function sample(SampleInclude $name, Permission $permission, FreshProof $proof = FreshProof::None, array $scopes = [TokenScope::Everything, TokenScope::PersonalToken]): SampleRecordInclude
+    private function sample(SampleInclude $name, Permission $permission, Reauthentication $reauthentication = Reauthentication::None, array $scopes = [TokenScope::Everything, TokenScope::PersonalToken]): SampleRecordInclude
     {
-        return new SampleRecordInclude($name, $permission, static fn (): object => new SampleIncludedObject('A note.'), $proof, $scopes);
+        return new SampleRecordInclude($name, $permission, static fn (): object => new SampleIncludedObject('A note.'), $reauthentication, $scopes);
     }
 }

@@ -84,12 +84,12 @@ final class SessionsScreensTest extends AdminScreenTestCase
         $this->assertBackWithRefusal($this->from('/admin/sessions')->delete('/admin/sessions/'.A::id('gone')), '/admin/sessions', 'There is no such session.');
     }
 
-    public function test_making_a_token_asks_for_a_proof_each_time_and_shows_it_once_and_keeps_it_nowhere(): void
+    public function test_making_a_token_asks_for_a_reauthentication_each_time_and_shows_it_once_and_keeps_it_nowhere(): void
     {
         $this->signInHolding([]);
         $path = '/api/v1/people/'.$this->personId.'/personalTokens';
 
-        $answer = $this->sendThroughFreshProof('POST', $path, 201, ['personalToken' => A::personalToken('script', 'Calendar script'), 'token' => self::TOKEN], '/admin/sessions', 'POST', '/admin/sessions/personalTokens', ['name' => 'Calendar script'], 'makePersonalToken', ['personId' => $this->personId]);
+        $answer = $this->sendThroughReauthentication('POST', $path, 201, ['personalToken' => A::personalToken('script', 'Calendar script'), 'token' => self::TOKEN], '/admin/sessions', 'POST', '/admin/sessions/personalTokens', ['name' => 'Calendar script'], 'makePersonalToken', ['personId' => $this->personId]);
 
         self::assertAdminPage($answer, 201);
         $answer->assertSee('value="'.self::TOKEN.'"', false)->assertSee('It is shown only this once.');
@@ -117,13 +117,13 @@ final class SessionsScreensTest extends AdminScreenTestCase
         $this->assertCount(1, $this->api->callsTo('DELETE', $path));
     }
 
-    public function test_a_reset_made_from_a_persons_page_through_a_proof_leads_back_to_that_page(): void
+    public function test_a_reset_made_from_a_persons_page_through_a_reauthentication_leads_back_to_that_page(): void
     {
         $this->signInHolding(['members.secondFactor.reset', 'members.person.view']);
         $personId = A::id('sam');
         $page = '/admin/people/'.$personId;
 
-        $answer = $this->sendThroughFreshProof('POST', '/api/v1/people/'.$personId.'/secondFactorResets', 204, null, $page, 'POST', '/admin/sessions/secondFactorResets/'.$personId, [], 'resetSecondFactor', ['personId' => $personId]);
+        $answer = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$personId.'/secondFactorResets', 204, null, $page, 'POST', '/admin/sessions/secondFactorResets/'.$personId, [], 'resetSecondFactor', ['personId' => $personId]);
 
         $answer->assertRedirect('http://localhost'.$page)->assertSessionHas(AdminFeedback::DONE);
     }

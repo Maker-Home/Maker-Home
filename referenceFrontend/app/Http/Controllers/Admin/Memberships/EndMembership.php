@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
  * `POST /admin/memberships/{membershipId}/end`: end a membership an admin assigned before the end it has
  * (docs/design.md MEM-11, W-13 step 3, endMembership), at once or from a later last day, with a reason
  * for admins only. It is what undoes an assignment made by mistake, a second one among them. The API
- * asks for a recent fresh proof, so the first answer may draw the dialog that confirms it is you over
+ * asks for a recent reauthentication, so the first answer may draw the dialog that confirms it is you over
  * the page, and its one answer sends the kept form again. A membership no admin assigned, one the import
  * source is in charge of, and a last day after the end it has are refused, in the API's words.
  */

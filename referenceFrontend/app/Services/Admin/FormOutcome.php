@@ -12,21 +12,21 @@ use Illuminate\Http\Request;
 /**
  * Where an admin form's browser goes once the API has answered (docs/design.md API-3, SEC-59): back to
  * a page, with the sentence for what was done, or with the refusal in the API's own words beside the
- * form and what was entered put back. A refusal that says a fresh proof is needed, when the form names
- * the record the proof is for, or that the second factor is needed again, sends the browser back to the
+ * form and what was entered put back. A refusal that says a reauthentication is needed, when the form names
+ * the record the reauthentication is for, or that the second factor is needed again, sends the browser back to the
  * page with the dialog that confirms it is you instead, and its one answer sends the form again
- * ({@see FreshProofs::roundTrip()}). Every answer is a 303, so a reload never sends the form twice.
+ * ({@see Reauthentications::roundTrip()}). Every answer is a 303, so a reload never sends the form twice.
  */
 final readonly class FormOutcome
 {
     /**
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show, logging the developer's message.
-     * @param  FreshProofs  $proofs  The dialog that confirms it is you.
+     * @param  Reauthentications  $reauthentications  The dialog that confirms it is you.
      * @param  AdminFeedback  $feedback  Where the sentence or the refusal is kept for the page.
      */
     public function __construct(
         private RefusalsForPeople $refusals,
-        private FreshProofs $proofs,
+        private Reauthentications $reauthentications,
         private AdminFeedback $feedback,
     ) {}
 
@@ -45,8 +45,8 @@ final readonly class FormOutcome
     }
 
     /**
-     * The API refused the action: back to the page with the refusal beside the form, or, for a fresh
-     * proof the action needs or the second factor again, back to the page with the dialog. A form sent
+     * The API refused the action: back to the page with the refusal beside the form, or, for a
+     * reauthentication the action needs or the second factor again, back to the page with the dialog. A form sent
      * after its dialog and still refused for the same reason is shown the refusal and never asked for
      * another (SEC-59).
      *
@@ -55,12 +55,12 @@ final readonly class FormOutcome
      * @param  string  $operation  The operation that refused, for the log.
      * @param  string  $form  The form's name on its page.
      * @param  string  $backTo  The page's address.
-     * @param  ?array<string, string>  $proofFor  The record a fresh proof is for, as the operation's path
-     *                                            parameters by name; null for an action that never asks for one.
+     * @param  ?array<string, string>  $reauthenticationFor  The record a reauthentication is for, as the operation's path
+     *                                                       parameters by name; null for an action that never asks for one.
      */
-    public function refused(Request $request, Refusal $refusal, string $operation, string $form, string $backTo, ?array $proofFor = null): RedirectResponse
+    public function refused(Request $request, Refusal $refusal, string $operation, string $form, string $backTo, ?array $reauthenticationFor = null): RedirectResponse
     {
-        $shown = $this->proofs->roundTrip($this->refusals->forPerson($refusal, $operation), $operation, $proofFor, $request);
+        $shown = $this->reauthentications->roundTrip($this->refusals->forPerson($refusal, $operation), $operation, $reauthenticationFor, $request);
         if ($shown instanceof RedirectResponse) {
             return $shown;
         }

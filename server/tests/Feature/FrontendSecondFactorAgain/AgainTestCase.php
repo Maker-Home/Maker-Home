@@ -46,10 +46,10 @@ use Tests\Support\SecondFactor\SoftwareAuthenticator;
 abstract class AgainTestCase extends FirstPartyTestCase
 {
     /** Where the step is begun. */
-    protected const string BEGIN = '/api/v1/frontendProofs/secondFactorAgainSteps';
+    protected const string BEGIN = '/api/v1/frontendReauthentications/secondFactorAgainSteps';
 
     /** Where it is answered. */
-    protected const string GIVE = '/api/v1/frontendProofs/secondFactorAgainAnswers';
+    protected const string GIVE = '/api/v1/frontendReauthentications/secondFactorAgainAnswers';
 
     /** A role holder's operation, refused while the role's powers have paused. */
     protected const string ROLES = '/api/v1/roles';

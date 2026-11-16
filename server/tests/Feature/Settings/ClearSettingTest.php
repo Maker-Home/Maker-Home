@@ -195,8 +195,8 @@ final class ClearSettingTest extends SystemTestCase
         $this->callOperation('DELETE', $uri)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('DELETE', $uri, headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('DELETE', $uri, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->proofs->given = false;
-        $this->callOperation('DELETE', $uri, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->reauthentications->given = false;
+        $this->callOperation('DELETE', $uri, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertSame('"stored"', DB::table('settings')->where('name', $setting->name)->value('value'));
     }

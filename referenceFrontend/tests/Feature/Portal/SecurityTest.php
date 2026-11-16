@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
-use App\Services\Admin\FreshProofs;
+use App\Services\Admin\Reauthentications;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Illuminate\Contracts\Session\Session;
@@ -143,13 +143,13 @@ final class SecurityTest extends PortalTestCase
         $this->assertNull(session(SessionSignInStore::GRANT));
     }
 
-    public function test_a_token_is_made_through_a_fresh_proof_and_shown_once(): void
+    public function test_a_token_is_made_through_a_reauthentication_and_shown_once(): void
     {
         $this->signInAsMember();
         $this->scriptLists();
         $made = ['personalToken' => A::personalToken('madeToken', 'Door script'), 'token' => 'theSecretTokenShownOnce'];
 
-        $answer = $this->sendThroughFreshProof('POST', '/api/v1/people/'.$this->personId.'/personalTokens', 201, $made, '/portal/security', 'POST', '/portal/security/personalTokens', ['name' => 'Door script'], 'makePersonalToken', ['personId' => $this->personId]);
+        $answer = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$this->personId.'/personalTokens', 201, $made, '/portal/security', 'POST', '/portal/security/personalTokens', ['name' => 'Door script'], 'makePersonalToken', ['personId' => $this->personId]);
 
         self::assertPortalPage($answer, 201);
         $answer->assertSee('data-testid="shownOnce"', false)->assertSee('value="theSecretTokenShownOnce"', false)->assertSee('Door script');
@@ -163,26 +163,26 @@ final class SecurityTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptLists();
         $tokens = '/api/v1/people/'.$this->personId.'/personalTokens';
-        $this->api->answer('POST', $tokens, 403, A::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendProofs', 200, A::begunFreshProof());
-        $this->api->answer('POST', '/api/v1/frontendProofs/'.A::id('proof').'/answers', 204, null);
+        $this->api->answer('POST', $tokens, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
         $this->api->answer('POST', $tokens, 201, ['personalToken' => A::personalToken('madeToken', 'Door script'), 'token' => 'theSecretTokenShownOnce']);
         $this->from('/portal/security')->post('/portal/security/personalTokens', ['name' => 'Door script'])->assertRedirect('/portal/security');
 
         $page = $this->get('/portal/security');
 
         self::assertPortalPage($page);
-        $page->assertSee('data-testid="confirmDialog"', false)->assertSee(A::PROOF_ACTION)->assertSee('action="/portal/security/personalTokens"', false)
+        $page->assertSee('data-testid="confirmDialog"', false)->assertSee(A::REAUTHENTICATION_ACTION)->assertSee('action="/portal/security/personalTokens"', false)
             ->assertDontSee('data-testid="adminNavigation"', false)->assertDontSee(route('admin.home'), false);
-        $this->assertSame(1, preg_match('/name="'.FreshProofs::STATE_FIELD.'" value="([A-Za-z0-9_-]+)"/', (string) $page->getContent(), $found));
-        $answer = [FreshProofs::STATE_FIELD => $found[1] ?? '', FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456'];
+        $this->assertSame(1, preg_match('/name="'.Reauthentications::STATE_FIELD.'" value="([A-Za-z0-9_-]+)"/', (string) $page->getContent(), $found));
+        $answer = [Reauthentications::STATE_FIELD => $found[1] ?? '', Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'];
         $this->post('/portal/security/personalTokens', $answer)->assertStatus(201)->assertSee('theSecretTokenShownOnce');
         $again = $this->post('/portal/security/personalTokens', $answer);
 
         self::assertPortalPage($again, 409);
         $again->assertSee('data-testid="alreadySent"', false)->assertSee('Back to your portal')->assertSee('href="'.route('portal.home').'"', false);
         $again->assertDontSee('data-testid="adminNavigation"', false);
-        $nothing = $this->post('/portal/security/personalTokens', [FreshProofs::STATE_FIELD => 'notOneThatWaits'] + $answer)->assertNotFound();
+        $nothing = $this->post('/portal/security/personalTokens', [Reauthentications::STATE_FIELD => 'notOneThatWaits'] + $answer)->assertNotFound();
         $nothing->assertSee('data-testid="nothingWaits"', false)->assertSee('data-testid="portalNavigation"', false)->assertDontSee('data-testid="adminNavigation"', false);
     }
 

@@ -9,7 +9,7 @@
     empty, with the server's words above the forms.
 --}}
 @php
-    $wayValues = array_map(static fn (\App\ApiClient\ProofWay $way): string => $way->value, $ways);
+    $wayValues = array_map(static fn (\App\ApiClient\AuthenticationWay $way): string => $way->value, $ways);
     $title = 'Your second factor';
 @endphp
 <x-layouts.public :title="$title" width="reading">
@@ -44,7 +44,7 @@
         @foreach ($ways as $way)
             <div class="col-12">
                 @switch($way)
-                    @case(\App\ApiClient\ProofWay::PasskeyOrSecurityKey)
+                    @case(\App\ApiClient\AuthenticationWay::PasskeyOrSecurityKey)
                         <section class="card" aria-labelledby="withPasskey">
                             <div class="card-header"><h2 class="card-title" id="withPasskey">With your passkey or security key</h2></div>
                             <div class="card-body">
@@ -64,7 +64,7 @@
                             </div>
                         </section>
                         @break
-                    @case(\App\ApiClient\ProofWay::AuthenticatorCode)
+                    @case(\App\ApiClient\AuthenticationWay::AuthenticatorCode)
                         <section class="card" aria-labelledby="withCode">
                             <div class="card-header"><h2 class="card-title" id="withCode">With a code from your authenticator app</h2></div>
                             <div class="card-body">
@@ -81,7 +81,7 @@
                             </div>
                         </section>
                         @break
-                    @case(\App\ApiClient\ProofWay::RecoveryCode)
+                    @case(\App\ApiClient\AuthenticationWay::RecoveryCode)
                         <section class="card" aria-labelledby="withRecoveryCode">
                             <div class="card-header"><h2 class="card-title" id="withRecoveryCode">With a recovery code</h2></div>
                             <div class="card-body">

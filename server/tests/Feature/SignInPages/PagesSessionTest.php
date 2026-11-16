@@ -9,7 +9,7 @@ use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Models\People\Person;
-use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\SignIn\SignInSettings;
@@ -19,10 +19,10 @@ use App\Support\SignInPages\SignInPagesSettings;
 /**
  * The browser's session at the sign-in pages (docs/design.md SEC-18, SEC-19, SEC-20, SEC-59, SEC-63,
  * MSG-2, R91, R93): it lives as long as its setting and never less than a sign-in session's greatest
- * age, so a browser whose sign-in session a client keeps alive gives a fresh proof months later, and a
+ * age, so a browser whose sign-in session a client keeps alive gives a reauthentication months later, and a
  * browser that signed in once is still known to its person's address after its sign-in session ended;
- * a browser not signed in to the session that asked a proof is sent back to sign in again, and gives
- * nothing, as is any browser signed in as somebody else; giving a proof gives the browser a new session
+ * a browser not signed in to the session that asked a reauthentication is sent back to sign in again, and gives
+ * nothing, as is any browser signed in as somebody else; giving a reauthentication gives the browser a new session
  * id; and a browser that signs in with an address for the first time announces a new device.
  */
 final class PagesSessionTest extends SignInPagesTestCase
@@ -38,34 +38,34 @@ final class PagesSessionTest extends SignInPagesTestCase
         $this->assertSame(intdiv($this->settings->integer(SignInSettings::GREATEST_AGE_SECONDS) + 59, 60), $this->app->make('config')->get('session.lifetime'));
     }
 
-    public function test_a_proof_is_given_months_after_the_browser_last_opened_a_page_while_renewals_kept_its_sign_in_session_alive(): void
+    public function test_a_reauthentication_is_given_months_after_the_browser_last_opened_a_page_while_renewals_kept_its_sign_in_session_alive(): void
     {
         $signedIn = $this->browserSignedIn();
         foreach (range(1, 3) as $renewal) {
             $this->travel(20)->days();
             $this->app->make(SignInSessions::class)->touch($signedIn['session']);
         }
-        $proofId = $this->proofAskedFor($this->browserToken($signedIn['session']));
+        $reauthenticationId = $this->reauthenticationAskedFor($this->browserToken($signedIn['session']));
         $before = $this->cookie;
 
-        $given = $this->browse('POST', '/signIn/freshProof/'.$proofId.'/password', ['password' => self::PASSWORD]);
+        $given = $this->browse('POST', '/signIn/reauthentication/'.$reauthenticationId.'/password', ['password' => self::PASSWORD]);
 
         $this->assertStringEndsWith('/signedIn?state=state-of-the-sample-client', (string) $given->headers->get('Location'));
-        $this->assertNotNull((new FreshProof)->newQuery()->where('public_id', $proofId)->firstOrFail()->given_at);
+        $this->assertNotNull((new Reauthentication)->newQuery()->where('public_id', $reauthenticationId)->firstOrFail()->given_at);
         $this->assertNotNull($this->cookie);
-        $this->assertNotSame($before, $this->cookie, 'Giving the proof gives the browser a new session id.');
+        $this->assertNotSame($before, $this->cookie, 'Giving the reauthentication gives the browser a new session id.');
         $this->browse('GET', '/signIn/security')->assertStatus(200);
     }
 
-    public function test_an_emailed_proof_link_gives_the_browser_a_new_session_id_too(): void
+    public function test_an_emailed_reauthentication_link_gives_the_browser_a_new_session_id_too(): void
     {
         $signedIn = $this->browserSignedIn();
-        $proofId = $this->proofAskedFor($this->browserToken($signedIn['session']));
-        $this->browse('POST', '/signIn/freshProof/'.$proofId.'/link');
-        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::FRESH_PROOF_LINK, $this->addressOf($signedIn['person'])));
+        $reauthenticationId = $this->reauthenticationAskedFor($this->browserToken($signedIn['session']));
+        $this->browse('POST', '/signIn/reauthentication/'.$reauthenticationId.'/link');
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::REAUTHENTICATION_LINK, $this->addressOf($signedIn['person'])));
         $before = $this->cookie;
 
-        $given = $this->browse('POST', '/signIn/freshProofLink');
+        $given = $this->browse('POST', '/signIn/reauthenticationLink');
 
         $this->assertStringEndsWith('/signedIn?state=state-of-the-sample-client', (string) $given->headers->get('Location'));
         $this->assertNotSame($before, $this->cookie);
@@ -93,41 +93,41 @@ final class PagesSessionTest extends SignInPagesTestCase
         $this->assertCount(2, $this->notifier->to(SignInPagesNotices::SIGN_IN_LINK, $address));
     }
 
-    public function test_a_browser_signed_in_to_another_session_of_the_same_person_is_sent_back_to_sign_in_and_gives_no_proof(): void
+    public function test_a_browser_signed_in_to_another_session_of_the_same_person_is_sent_back_to_sign_in_and_gives_no_reauthentication(): void
     {
         $signedIn = $this->browserSignedIn();
-        $proofId = $this->proofAskedFor($this->browserToken($signedIn['session']));
-        $this->browse('POST', '/signIn/freshProof/'.$proofId.'/link');
-        $link = $this->linkSentTo(SignInPagesNotices::FRESH_PROOF_LINK, $this->addressOf($signedIn['person']));
+        $reauthenticationId = $this->reauthenticationAskedFor($this->browserToken($signedIn['session']));
+        $this->browse('POST', '/signIn/reauthentication/'.$reauthenticationId.'/link');
+        $link = $this->linkSentTo(SignInPagesNotices::REAUTHENTICATION_LINK, $this->addressOf($signedIn['person']));
         $back = '/signedIn?'.http_build_query(['state' => 'state-of-the-sample-client', 'error' => 'signInNeeded']);
 
         $this->cookie = null;
         $this->signInWithPassword($this->addressOf($signedIn['person']));
         $this->assertCount(2, $this->openSessionsOf($signedIn['person']));
-        $this->assertSame($back, $this->pathOf($this->browse('GET', '/signIn/freshProof/'.$proofId)));
-        $this->assertSame($back, $this->pathOf($this->browse('POST', '/signIn/freshProof/'.$proofId.'/password', ['password' => self::PASSWORD])));
+        $this->assertSame($back, $this->pathOf($this->browse('GET', '/signIn/reauthentication/'.$reauthenticationId)));
+        $this->assertSame($back, $this->pathOf($this->browse('POST', '/signIn/reauthentication/'.$reauthenticationId.'/password', ['password' => self::PASSWORD])));
         $this->browse('GET', $link);
-        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/freshProofLink')));
+        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/reauthenticationLink')));
 
-        $this->assertNull((new FreshProof)->newQuery()->where('public_id', $proofId)->firstOrFail()->given_at);
+        $this->assertNull((new Reauthentication)->newQuery()->where('public_id', $reauthenticationId)->firstOrFail()->given_at);
     }
 
-    public function test_a_browser_signed_in_as_another_person_gives_no_proof_by_password_or_by_the_emailed_link(): void
+    public function test_a_browser_signed_in_as_another_person_gives_no_reauthentication_by_password_or_by_the_emailed_link(): void
     {
         $signedIn = $this->browserSignedIn();
-        $proofId = $this->proofAskedFor($this->browserToken($signedIn['session']));
-        $this->browse('POST', '/signIn/freshProof/'.$proofId.'/link');
-        $link = $this->linkSentTo(SignInPagesNotices::FRESH_PROOF_LINK, $this->addressOf($signedIn['person']));
+        $reauthenticationId = $this->reauthenticationAskedFor($this->browserToken($signedIn['session']));
+        $this->browse('POST', '/signIn/reauthentication/'.$reauthenticationId.'/link');
+        $link = $this->linkSentTo(SignInPagesNotices::REAUTHENTICATION_LINK, $this->addressOf($signedIn['person']));
 
         $this->cookie = null;
         $other = $this->people->withSignIn();
         $this->givePassword($other);
         $this->signInWithPassword($this->addressOf($other));
-        $this->assertStringContainsString('error=signInNeeded', $this->pathOf($this->browse('POST', '/signIn/freshProof/'.$proofId.'/password', ['password' => self::PASSWORD])));
+        $this->assertStringContainsString('error=signInNeeded', $this->pathOf($this->browse('POST', '/signIn/reauthentication/'.$reauthenticationId.'/password', ['password' => self::PASSWORD])));
         $this->browse('GET', $link);
-        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/freshProofLink')));
+        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/reauthenticationLink')));
 
-        $this->assertNull((new FreshProof)->newQuery()->where('public_id', $proofId)->firstOrFail()->given_at);
+        $this->assertNull((new Reauthentication)->newQuery()->where('public_id', $reauthenticationId)->firstOrFail()->given_at);
     }
 
     public function test_a_browser_signing_in_with_an_address_for_the_first_time_announces_a_new_device_and_only_then(): void

@@ -9,15 +9,15 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\FrontendSecondFactorAgain\BeginSecondFactorAgain;
 use App\Http\Controllers\Api\FrontendSecondFactorAgain\GiveSecondFactorAgain;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepsOwnTransactions;
@@ -28,16 +28,16 @@ use Illuminate\Support\Facades\Route;
 $own = [
     CheckPermission::ownRecords(Permission::MembersSignInOwn),
     RateLimit::using(RateLimitClass::SignIn),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ];
 
-Route::post('/frontendProofs/secondFactorAgainSteps', [BeginSecondFactorAgain::class, '__invoke'])->middleware([
+Route::post('/frontendReauthentications/secondFactorAgainSteps', [BeginSecondFactorAgain::class, '__invoke'])->middleware([
     ...$own,
     DeclareRefusals::using(RefusalCode::NoSecondFactor),
 ]);
 // A guess is counted before it is checked, and the count stands when the answer is refused.
-Route::post('/frontendProofs/secondFactorAgainAnswers', [GiveSecondFactorAgain::class, '__invoke'])->middleware([
+Route::post('/frontendReauthentications/secondFactorAgainAnswers', [GiveSecondFactorAgain::class, '__invoke'])->middleware([
     ...$own,
     DeclareRefusals::using(RefusalCode::NotFound),
     KeepsOwnTransactions::class,

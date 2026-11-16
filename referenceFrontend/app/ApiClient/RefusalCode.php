@@ -16,7 +16,7 @@ enum RefusalCode: string
     case PermissionMissing = 'permissionMissing';
     case ScopeExcludes = 'scopeExcludes';
     case SecondFactorNeeded = 'secondFactorNeeded';
-    case FreshProofNeeded = 'freshProofNeeded';
+    case ReauthenticationNeeded = 'reauthenticationNeeded';
     case NotFound = 'notFound';
     case OverLimit = 'overLimit';
     case AddressBlocked = 'addressBlocked';
@@ -25,7 +25,7 @@ enum RefusalCode: string
     case IdempotencyKeyInFlight = 'idempotencyKeyInFlight';
     case Unexpected = 'unexpected';
     case Unavailable = 'unavailable';
-    case NoProofAsked = 'noProofAsked';
+    case NoReauthenticationAsked = 'noReauthenticationAsked';
     case ReturnAddressRefused = 'returnAddressRefused';
     case UnknownReference = 'unknownReference';
     case InChargeElsewhere = 'inChargeElsewhere';

@@ -20,7 +20,7 @@ use App\Support\Refusal;
  * every such record names its payer whole, by id and name, and is the payer's money, so it is given only
  * to a caller who sees both of that payer, as the permission function says. The one function the ledger's
  * operations ask where the layer does not (a person's lists, a payer named in a body) and that its words
- * for a proof ask, so a payer the caller may not be given is answered exactly as an id that names nobody.
+ * for a reauthentication ask, so a payer the caller may not be given is answered exactly as an id that names nobody.
  */
 final readonly class PayerSight
 {

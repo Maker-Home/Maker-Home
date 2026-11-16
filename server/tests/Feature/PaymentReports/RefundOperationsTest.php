@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\PaymentReports;
 
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\FreshProof;
+use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Ledger\LedgerOutsideMethod;
@@ -26,7 +26,7 @@ use Tests\Support\Api\HidingPermissionAnswer;
 
 /**
  * orderRefund, confirmRefundOrder and readRefundOrder through the whole API layer (docs/design.md PAY-10,
- * PAY-50, PAY-69, SEC-10, SEC-59, API-4): an order moves nothing; its confirmation, with a fresh proof for
+ * PAY-50, PAY-69, SEC-10, SEC-59, API-4): an order moves nothing; its confirmation, with a reauthentication for
  * that order alone, sends it to the payment company that took the payment, once for one key, and the money
  * goes back once, with its tax; a refund larger than what is left, held refunds counted, is refused; part of
  * a payment needs the plugin's ability; a payment no plugin took here is refused; an order nobody confirms
@@ -144,26 +144,26 @@ final class RefundOperationsTest extends PaymentReportsTestCase
         $this->assertSame(0, $this->waiting());
     }
 
-    public function test_confirming_a_refund_asks_a_standing_proof_which_covers_every_order(): void
+    public function test_confirming_a_refund_asks_a_standing_reauthentication_which_covers_every_order(): void
     {
         $paid = $this->paid([1800]);
         $first = $this->ordered($paid['payment'], 500);
         $second = $this->ordered($paid['payment'], 600);
         [, $as] = $this->admin();
-        $this->app->instance(FreshProofVerifier::class, new class implements FreshProofVerifier
+        $this->app->instance(ReauthenticationVerifier::class, new class implements ReauthenticationVerifier
         {
             /**
-             * A standing proof is there, given for another action; a proof for one call never is.
+             * A standing reauthentication is there, given for another action; a reauthentication for one call never is.
              *
              * @param  Caller  $caller  Who is calling.
-             * @param  FreshProof  $asked  What is asked for.
+             * @param  Reauthentication  $asked  What is asked for.
              * @param  string  $operationId  The operation.
              * @param  list<string>  $recordIds  The ids in the path.
              */
             #[\Override]
-            public function hasProof(Caller $caller, FreshProof $asked, string $operationId, array $recordIds): bool
+            public function hasReauthentication(Caller $caller, Reauthentication $asked, string $operationId, array $recordIds): bool
             {
-                return $asked === FreshProof::Recent;
+                return $asked === Reauthentication::Recent;
             }
 
             /**

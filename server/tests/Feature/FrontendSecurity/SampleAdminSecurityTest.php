@@ -22,7 +22,7 @@ use Database\Fixtures\SampleAdminFixture;
  * The sample admin's own password changed through the frontend (docs/design.md OPS-37, D192, SEC-59,
  * R99): on a developer's machine the sample admin proves with the sample password, the password in use,
  * and the change goes through; anywhere else the sample password is too short to prove anything, and the
- * change is refused for want of the proof. The new password itself is held to the least length either
+ * change is refused for want of the reauthentication. The new password itself is held to the least length either
  * way, as any person's is.
  *
  * The sample admin is one person for the whole run, so a test that changes their password sets the
@@ -41,8 +41,8 @@ final class SampleAdminSecurityTest extends FrontendSecurityTestCase
         $path = $this->pathOf($admin, 'password');
 
         try {
-            $proof = $this->askProof($browser['session'], 'changeOwnPassword', $admin);
-            [$given, $handle] = $this->giveByPassword($browser['handle'], $proof, SampleAdmin::PASSWORD);
+            $reauthentication = $this->askReauthentication($browser['session'], 'changeOwnPassword', $admin);
+            [$given, $handle] = $this->giveByPassword($browser['handle'], $reauthentication, SampleAdmin::PASSWORD);
             $refused = $this->callOperation('PUT', $path, ['password' => SampleAdmin::PASSWORD], $this->underHandle($browser, $handle));
             $changed = $this->callOperation('PUT', $path, ['password' => self::NEW_PASSWORD], $this->underHandle($browser, $handle));
 
@@ -61,12 +61,12 @@ final class SampleAdminSecurityTest extends FrontendSecurityTestCase
         $this->inEnvironment(EnvironmentName::Production);
         $browser = $this->throughFrontend($admin, secondFactor: false);
 
-        $proof = $this->askProof($browser['session'], 'changeOwnPassword', $admin);
-        [$given, $handle] = $this->giveByPassword($browser['handle'], $proof, SampleAdmin::PASSWORD);
+        $reauthentication = $this->askReauthentication($browser['session'], 'changeOwnPassword', $admin);
+        [$given, $handle] = $this->giveByPassword($browser['handle'], $reauthentication, SampleAdmin::PASSWORD);
         $refused = $this->callOperation('PUT', $this->pathOf($admin, 'password'), ['password' => self::NEW_PASSWORD], $this->underHandle($browser, $handle));
 
         $this->assertFalse($given->isGiven(), 'The sample password is too short to prove anything here.');
-        $refused->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $refused->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertSame(PasswordCheck::Wrong, $this->app->make(Passwords::class)->check($admin, self::NEW_PASSWORD));
     }
 

@@ -52,7 +52,7 @@ final class CatalogueAdditionsTest extends TestCase
     public function test_every_value_of_every_catalogue_that_carries_meanings_has_one(): void
     {
         $block = $this->app->make(CatalogueBlock::class)->block();
-        foreach (['relationships', 'permissions', 'rateLimitClasses', 'freshProof', 'scopes', 'visibilityClasses', 'queues', 'refusalCodes'] as $name) {
+        foreach (['relationships', 'permissions', 'rateLimitClasses', 'reauthentication', 'scopes', 'visibilityClasses', 'queues', 'refusalCodes'] as $name) {
             $catalogue = $block[$name];
             $this->assertIsArray($catalogue);
             foreach ($catalogue as $value => $entry) {
@@ -161,13 +161,13 @@ final class CatalogueAdditionsTest extends TestCase
         $this->assertSame(Permission::MoneyAccountView, VisibilityClass::Money->seenWith());
     }
 
-    public function test_the_scope_of_a_link_or_a_hand_over_carries_no_roles_reaches_nobody_else_and_gives_no_fresh_proof(): void
+    public function test_the_scope_of_a_link_or_a_hand_over_carries_no_roles_reaches_nobody_else_and_gives_no_reauthentication(): void
     {
         $narrow = [TokenScope::PayLink, TokenScope::ConfirmSubscriptionLink, TokenScope::SubscriptionsLink, TokenScope::StopDonationLink, TokenScope::HandOver];
         foreach ($narrow as $scope) {
             $this->assertFalse($scope->carriesRoles(), $scope->value);
             $this->assertFalse($scope->reachesOthers(), $scope->value);
-            $this->assertFalse($scope->canGiveFreshProof(), $scope->value);
+            $this->assertFalse($scope->canReauthenticate(), $scope->value);
         }
         $scopes = array_map(static fn (SinglePurposeLinkType $type): TokenScope => $type->scope(), SinglePurposeLinkType::cases());
         $this->assertSame($scopes, array_values(array_unique($scopes, SORT_REGULAR)), 'Each type of link has a scope of its own.');

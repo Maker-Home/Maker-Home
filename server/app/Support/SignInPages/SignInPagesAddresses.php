@@ -54,7 +54,7 @@ final readonly class SignInPagesAddresses
     /** The page every request for a link is answered with. */
     public const string LINK_SENT = '/signIn/linkSent';
 
-    /** The page a security proof's link opens. */
+    /** The page a security reauthentication's link opens. */
     public const string SECURITY_LINK = '/signIn/securityLink';
 
     /** The page an undo's link opens. */
@@ -72,11 +72,11 @@ final readonly class SignInPagesAddresses
     /** The page that says a link does not work. */
     public const string LINK_NOT_WORKING = '/signIn/linkNotWorking';
 
-    /** Where a fresh proof is given, followed by the proof's id: the address the sign-in part gives out. */
-    public const string FRESH_PROOF = SignInPageAddresses::FRESH_PROOF_PATH;
+    /** Where a reauthentication is given, followed by the reauthentication's id: the address the sign-in part gives out. */
+    public const string REAUTHENTICATION = SignInPageAddresses::REAUTHENTICATION_PATH;
 
-    /** The page an emailed link for a fresh proof opens. */
-    public const string FRESH_PROOF_LINK = '/signIn/freshProofLink';
+    /** The page an emailed link for a reauthentication opens. */
+    public const string REAUTHENTICATION_LINK = '/signIn/reauthenticationLink';
 
     /** The page a claim's link opens, where the sign-in is set up and nothing of the record is shown (MIG-4). */
     public const string CLAIM = '/signIn/claim';
@@ -93,8 +93,8 @@ final readonly class SignInPagesAddresses
     /** Where a sign-in or reset link asked through a first-party frontend lands, on that frontend's origin. */
     public const string FRONTEND_LINK = '/signIn/link';
 
-    /** Where a fresh proof's link asked through a first-party frontend lands, on that frontend's origin. */
-    public const string FRONTEND_PROOF_LINK = '/confirm/link';
+    /** Where a reauthentication's link asked through a first-party frontend lands, on that frontend's origin. */
+    public const string FRONTEND_REAUTHENTICATION_LINK = '/confirm/link';
 
     /**
      * @param  string  $serverAddress  The server's address, with its scheme.
@@ -115,13 +115,13 @@ final readonly class SignInPagesAddresses
      * Where a link lands on a first-party frontend: a path of the frontend's joined to its origin.
      *
      * @param  string  $origin  The frontend's origin, its scheme, host and any port, with no path.
-     * @param  string  $path  {@see FRONTEND_LINK} or {@see FRONTEND_PROOF_LINK}.
+     * @param  string  $path  {@see FRONTEND_LINK} or {@see FRONTEND_REAUTHENTICATION_LINK}.
      *
      * @throws \InvalidArgumentException When the origin is not one, or the path is neither.
      */
     public static function frontendLanding(string $origin, string $path): string
     {
-        if (! in_array($path, [self::FRONTEND_LINK, self::FRONTEND_PROOF_LINK], true)) {
+        if (! in_array($path, [self::FRONTEND_LINK, self::FRONTEND_REAUTHENTICATION_LINK], true)) {
             throw new \InvalidArgumentException('A link lands on a frontend at one of the two paths it has for links.');
         }
         $parts = parse_url($origin);

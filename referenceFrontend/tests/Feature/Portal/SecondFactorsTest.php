@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\SecondFactors\FinishSecondFactors;
-use App\Services\Admin\FreshProofs;
+use App\Services\Admin\Reauthentications;
 use Illuminate\Session\EncryptedStore;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -14,7 +14,7 @@ use Tests\Support\MemoryLogger;
 /**
  * A person's own authenticator apps and recovery codes on the frontend's pages
  * (App\Http\Controllers\Portal\SecondFactors, docs/design.md SEC-2, D199): the page that lists them, an
- * app set up through a fresh proof and confirmed with its first code, a refused code, an app removed, new
+ * app set up through a reauthentication and confirmed with its first code, a refused code, an app removed, new
  * codes made, and Done. A new app's secret and its QR code are on the page that answers the press that
  * begins the set-up and nowhere else; recovery codes on the page that answers the press that makes them;
  * a typed code is never flashed, kept with a form or logged.
@@ -84,14 +84,14 @@ final class SecondFactorsTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('GET', $this->path('secondFactors')));
     }
 
-    public function test_an_app_is_begun_through_a_fresh_proof_and_its_secret_is_shown_once_and_kept_nowhere(): void
+    public function test_an_app_is_begun_through_a_reauthentication_and_its_secret_is_shown_once_and_kept_nowhere(): void
     {
         $log = $this->memoryLog();
         $this->signInAsMember();
         $this->scriptFactors([], [], 0);
         $begun = ['setUpId' => self::SET_UP_ID, 'secret' => self::SECRET, 'qrCode' => self::QR, 'expiresAt' => A::MOMENT];
 
-        $answer = $this->sendThroughFreshProof('POST', $this->path('authenticatorSetUps'), 200, $begun, '/portal/security/secondFactors', 'POST', '/portal/security/secondFactors/authenticatorSetUps', [], 'beginAuthenticatorSetUp', ['personId' => $this->personId]);
+        $answer = $this->sendThroughReauthentication('POST', $this->path('authenticatorSetUps'), 200, $begun, '/portal/security/secondFactors', 'POST', '/portal/security/secondFactors/authenticatorSetUps', [], 'beginAuthenticatorSetUp', ['personId' => $this->personId]);
 
         self::assertPortalPage($answer);
         $answer->assertSee('data-testid="authenticatorSecret"', false)->assertSee('value="'.self::SECRET.'"', false);
@@ -115,7 +115,7 @@ final class SecondFactorsTest extends PortalTestCase
         $answer->assertSee('data-testid="recoveryCodes"', false)->assertSee(self::RECOVERY_CODE)->assertSee('b3Zn-8vLc-4hQe')->assertSee('Phone is now set up as a second factor.');
         $answer->assertSee('href="'.route('portal.secondFactors.done').'"', false);
         $this->assertSame(['setUpId' => self::SET_UP_ID, 'name' => 'Phone', 'code' => self::CODE], $this->api->callsTo('POST', $this->path('authenticators'))[0]['body']);
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/freshProofRequests'), 'Confirming asks no proof.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/reauthenticationRequests'), 'Confirming asks no reauthentication.');
         $this->assertNothingKept([self::RECOVERY_CODE, self::CODE], $log);
         $this->get('/portal/security/secondFactors')->assertDontSee(self::RECOVERY_CODE);
     }
@@ -141,7 +141,7 @@ final class SecondFactorsTest extends PortalTestCase
         $answer = $this->post('/portal/security/secondFactors/authenticators', ['setUpId' => self::SET_UP_ID, 'name' => 'Phone', 'code' => self::CODE]);
 
         $answer->assertRedirect(route('portal.secondFactors.confirmForm', ['setUpId' => self::SET_UP_ID]));
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/freshProofRequests'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/reauthenticationRequests'));
         $this->assertNothingKept([self::CODE], $log);
         $page = $this->get('/portal/security/secondFactors/authenticatorSetUps/'.self::SET_UP_ID);
         self::assertPortalPage($page);
@@ -172,22 +172,22 @@ final class SecondFactorsTest extends PortalTestCase
         $this->post('/portal/security/secondFactors/authenticators', ['setUpId' => self::SET_UP_ID, 'name' => 'Phone', 'code' => self::CODE])
             ->assertRedirect(route('portal.secondFactors.confirmForm', ['setUpId' => self::SET_UP_ID]));
 
-        $this->assertEmpty(session(FreshProofs::SESSION_KEY), 'No form holding a code waits.');
+        $this->assertEmpty(session(Reauthentications::SESSION_KEY), 'No form holding a code waits.');
         $this->assertStringNotContainsString(self::CODE, $this->storedEntry());
-        $this->api->answer('POST', '/api/v1/frontendProofs/secondFactorAgainSteps', 200, A::secondFactorAgain());
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
         $this->get('/portal/security/secondFactors/authenticatorSetUps/'.self::SET_UP_ID)
             ->assertSee('Give your second factor again.')
             ->assertSee('data-testid="confirmDialog"', false);
         $this->assertStringNotContainsString(self::CODE, $this->storedEntry(), 'The page kept for the dialog holds no code.');
     }
 
-    public function test_an_app_is_removed_through_a_fresh_proof(): void
+    public function test_an_app_is_removed_through_a_reauthentication(): void
     {
         $this->signInAsMember();
         $this->scriptFactors([], [], 0);
         $app = A::id('phoneApp');
 
-        $answer = $this->sendThroughFreshProof('DELETE', $this->path('authenticators/'.$app), 204, null, '/portal/security/secondFactors', 'DELETE', '/portal/security/secondFactors/authenticators/'.$app, [], 'removeAuthenticator', ['personId' => $this->personId, 'authenticatorId' => $app]);
+        $answer = $this->sendThroughReauthentication('DELETE', $this->path('authenticators/'.$app), 204, null, '/portal/security/secondFactors', 'DELETE', '/portal/security/secondFactors/authenticators/'.$app, [], 'removeAuthenticator', ['personId' => $this->personId, 'authenticatorId' => $app]);
 
         $answer->assertRedirect(route('portal.secondFactors'));
         $this->get('/portal/security/secondFactors')->assertSee('The app was removed. Its codes no longer work.');
@@ -205,13 +205,13 @@ final class SecondFactorsTest extends PortalTestCase
         $this->get('/portal/security/secondFactors')->assertSee('There is no such app.')->assertDontSee('A developer\'s message the page never shows.');
     }
 
-    public function test_new_codes_are_made_through_a_fresh_proof_and_shown_once_and_kept_nowhere(): void
+    public function test_new_codes_are_made_through_a_reauthentication_and_shown_once_and_kept_nowhere(): void
     {
         $log = $this->memoryLog();
         $this->signInAsMember();
         $this->scriptFactors([self::app('phoneApp', 'Phone')], [], 10);
 
-        $answer = $this->sendThroughFreshProof('POST', $this->path('recoveryCodeSets'), 201, ['codes' => [self::RECOVERY_CODE]], '/portal/security/secondFactors', 'POST', '/portal/security/secondFactors/recoveryCodes', [], 'makeRecoveryCodes', ['personId' => $this->personId]);
+        $answer = $this->sendThroughReauthentication('POST', $this->path('recoveryCodeSets'), 201, ['codes' => [self::RECOVERY_CODE]], '/portal/security/secondFactors', 'POST', '/portal/security/secondFactors/recoveryCodes', [], 'makeRecoveryCodes', ['personId' => $this->personId]);
 
         self::assertPortalPage($answer, 201);
         $answer->assertSee('data-testid="recoveryCodes"', false)->assertSee(self::RECOVERY_CODE)->assertSee('The ones you had before stop working.');

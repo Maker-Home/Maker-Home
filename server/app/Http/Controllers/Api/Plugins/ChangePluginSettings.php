@@ -16,7 +16,7 @@ use App\Support\Refusal;
  * manifest declares, each of its declared type; a null takes a value away. A secret is stored encrypted
  * and never shown again. An address is checked as it is saved, and again at every call. A change that
  * gives, changes or takes away a secret is told to the board afterwards. The operation asks for a standing
- * proof.
+ * reauthentication.
  */
 final readonly class ChangePluginSettings
 {

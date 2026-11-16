@@ -6,8 +6,8 @@ namespace Tests\Feature\Activity;
 
 use App\Contracts\Activity\ActivitySource;
 use App\Enums\Activity\ActivityType;
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\Activity\ListPersonActivityRequest;
 use App\Models\People\Person;
@@ -28,7 +28,7 @@ use Tests\Support\MemoryLogger;
  * Listing a person's activity (docs/design.md ADM-2, R525, P6, SEC-10, SEC-59), through the whole API
  * layer with sources of the test's own: the lines of every source merged newest first, and at one moment
  * in the order of the types; two pages that neither repeat nor skip a line; a type the caller may not see
- * gives no line and is not offered; a type that asks a proof is held back without one and named, and
+ * gives no line and is not offered; a type that asks a reauthentication is held back without one and named, and
  * shown with one; a source that throws is left out and logged, and the others answer; nothing is
  * stored, and no table holds the list. Beside those, the standards' cases: a person the caller may not
  * see is answered as an id that names nobody, an undeclared field and a cursor this list did not give are
@@ -51,7 +51,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->scans = new FakeActivitySource(ActivityType::Scan, Permission::AccessRecordView, asksProof: true);
+        $this->scans = new FakeActivitySource(ActivityType::Scan, Permission::AccessRecordView, asksReauthentication: true);
         $this->messages = new FakeActivitySource(ActivityType::Message, Permission::MessagesRecordView);
         $this->payments = new FakeActivitySource(ActivityType::Payment, Permission::MoneyPaymentView);
         $sources = $this->app->make(ActivitySources::class);
@@ -103,7 +103,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $this->assertSame(['message', 'scan', 'message', 'payment', 'payment'], $response->json('items.*.type'));
         $this->assertSame(['type', 'what', 'at', 'recordId', 'facts', 'place', 'byKey'], array_keys((array) $response->json('items.0')));
         $response->assertJsonPath('items.2.what', 'alsoHappened')->assertJsonPath('items.2.facts', ['channel' => 'email'])->assertJsonPath('items.2.place', null)->assertJsonPath('items.2.byKey', null);
-        $response->assertJsonPath('nextCursor', null)->assertJsonPath('offeredTypes', ['scan', 'message', 'payment'])->assertJsonPath('waitingOnProof', []);
+        $response->assertJsonPath('nextCursor', null)->assertJsonPath('offeredTypes', ['scan', 'message', 'payment'])->assertJsonPath('waitingOnReauthentication', []);
         $again = $this->callOperation('GET', $this->activityOf($person), headers: $as);
         $this->assertSame($response->json('items'), $again->json('items'), 'The order is fixed: the same call gives the same order.');
     }
@@ -153,15 +153,15 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $response = $this->callOperation('GET', $this->activityOf($person), headers: $as);
         $narrowed = $this->callOperation('GET', $this->activityOf($person).'?types=payment', headers: $as);
 
-        $response->assertStatus(200)->assertJsonPath('offeredTypes', ['message'])->assertJsonPath('waitingOnProof', []);
+        $response->assertStatus(200)->assertJsonPath('offeredTypes', ['message'])->assertJsonPath('waitingOnReauthentication', []);
         $this->assertSame([$message->recordId->value], $response->json('items.*.recordId'));
-        $narrowed->assertStatus(200)->assertJsonPath('items', [])->assertJsonPath('offeredTypes', ['message'])->assertJsonPath('waitingOnProof', []);
+        $narrowed->assertStatus(200)->assertJsonPath('items', [])->assertJsonPath('offeredTypes', ['message'])->assertJsonPath('waitingOnReauthentication', []);
         $this->assertSame([], $this->payments->asked, 'A source whose permission the caller lacks is never asked.');
         $this->assertSame([], $this->scans->asked);
-        $this->assertSame([], $this->proofs->asked, 'No proof is asked of a caller who may not see the type that asks one.');
+        $this->assertSame([], $this->reauthentications->asked, 'No reauthentication is asked of a caller who may not see the type that asks one.');
     }
 
-    public function test_a_type_that_asks_a_proof_is_held_back_without_one_and_named_and_shown_with_one(): void
+    public function test_a_type_that_asks_a_reauthentication_is_held_back_without_one_and_named_and_shown_with_one(): void
     {
         [, $as] = $this->signedIn(self::READER);
         $person = $this->people->person();
@@ -169,22 +169,22 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $message = $this->line(now()->subHour()->toDateTimeImmutable());
         $this->scans->hold($person, [$scan]);
         $this->messages->hold($person, [$message]);
-        $this->proofs->given = false;
+        $this->reauthentications->given = false;
 
         $without = $this->callOperation('GET', $this->activityOf($person), headers: $as);
 
-        $without->assertStatus(200)->assertJsonPath('waitingOnProof', ['scan'])->assertJsonPath('offeredTypes', ['scan', 'message', 'payment']);
+        $without->assertStatus(200)->assertJsonPath('waitingOnReauthentication', ['scan'])->assertJsonPath('offeredTypes', ['scan', 'message', 'payment']);
         $this->assertSame([$message->recordId->value], $without->json('items.*.recordId'));
         $this->assertStringNotContainsString($scan->recordId->value, (string) $without->getContent());
-        $this->assertSame([], $this->scans->asked, 'The source is not asked without the proof.');
-        $this->assertSame([[FreshProof::Recent, 'listPersonActivity', [$person->public_id]]], $this->proofs->asked, 'A recent proof is asked, once.');
-        $this->callOperation('GET', $this->activityOf($person).'?types=message', headers: $as)->assertStatus(200)->assertJsonPath('waitingOnProof', []);
-        $this->assertCount(1, $this->proofs->asked, 'No proof is asked where no type that asks one is asked for.');
+        $this->assertSame([], $this->scans->asked, 'The source is not asked without the reauthentication.');
+        $this->assertSame([[Reauthentication::Recent, 'listPersonActivity', [$person->public_id]]], $this->reauthentications->asked, 'A recent reauthentication is asked, once.');
+        $this->callOperation('GET', $this->activityOf($person).'?types=message', headers: $as)->assertStatus(200)->assertJsonPath('waitingOnReauthentication', []);
+        $this->assertCount(1, $this->reauthentications->asked, 'No reauthentication is asked where no type that asks one is asked for.');
 
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $with = $this->callOperation('GET', $this->activityOf($person), headers: $as);
 
-        $with->assertStatus(200)->assertJsonPath('waitingOnProof', [])->assertJsonPath('items.0.recordId', $scan->recordId->value)->assertJsonPath('items.0.facts.reason', 'membershipLapsed');
+        $with->assertStatus(200)->assertJsonPath('waitingOnReauthentication', [])->assertJsonPath('items.0.recordId', $scan->recordId->value)->assertJsonPath('items.0.facts.reason', 'membershipLapsed');
     }
 
     public function test_a_source_that_throws_is_left_out_and_logged_and_the_others_answer(): void
@@ -294,18 +294,18 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $this->callOperation('GET', $this->activityOf($person).'?cursor='.urlencode($other), headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
     }
 
-    public function test_a_key_given_the_list_and_a_types_permission_reads_it_and_is_never_shown_a_type_that_asks_a_proof(): void
+    public function test_a_key_given_the_list_and_a_types_permission_reads_it_and_is_never_shown_a_type_that_asks_a_reauthentication(): void
     {
         $as = $this->key([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MessagesRecordView, Permission::AccessRecordView]);
         $person = $this->people->person();
         $message = $this->line(now()->subHour()->toDateTimeImmutable());
         $this->messages->hold($person, [$message]);
         $this->scans->hold($person, [$this->line(now()->subMinutes(5)->toDateTimeImmutable())]);
-        $this->proofs->given = false;
+        $this->reauthentications->given = false;
 
         $response = $this->callOperation('GET', $this->activityOf($person), headers: $as);
 
-        $response->assertStatus(200)->assertJsonPath('offeredTypes', ['scan', 'message'])->assertJsonPath('waitingOnProof', ['scan']);
+        $response->assertStatus(200)->assertJsonPath('offeredTypes', ['scan', 'message'])->assertJsonPath('waitingOnReauthentication', ['scan']);
         $this->assertSame([$message->recordId->value], $response->json('items.*.recordId'));
     }
 

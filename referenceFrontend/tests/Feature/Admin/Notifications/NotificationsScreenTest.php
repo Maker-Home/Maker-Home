@@ -12,7 +12,7 @@ use Tests\Support\PluginAnswers;
  * The notifications screens (docs/design.md NTF-1, MSG-2, MSG-8, SLK-5, D201): the catalogue listed and
  * one notification read with its long and its short version and the channels that carry each, either
  * version and the shared places changed, a version previewed with wording saved or not, and a test of a
- * version sent to the person alone; the fresh proof the change asks for; each refusal in the API's words;
+ * version sent to the person alone; the reauthentication the change asks for; each refusal in the API's words;
  * and nothing offered to a person without the permission, and no channel ever asked for.
  */
 final class NotificationsScreenTest extends IntegrationScreenTestCase
@@ -267,22 +267,22 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->assertSame(['capability' => 'messageTransportInterface', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/plugins')[0]['query']);
     }
 
-    public function test_saving_asks_for_a_recent_proof_and_finishes_with_the_kept_wording(): void
+    public function test_saving_asks_for_a_recent_reauthentication_and_finishes_with_the_kept_wording(): void
     {
         $this->holding(PermissionKey::MessagesNotificationManage);
         $this->api->always('GET', self::PATH, 200, self::notification());
-        $this->api->answer('PATCH', self::PATH, 403, self::freshProofNeeded());
-        $this->proofAddressAnswered();
+        $this->api->answer('PATCH', self::PATH, 403, self::reauthenticationNeeded());
+        $this->reauthenticationAddressAnswered();
         $wording = ['longVersion' => ['subject' => 'Changed', 'body' => 'Changed body.'], 'shortVersion' => ['body' => 'Your membership lapsed.']];
 
         $this->post('/admin/notifications/'.self::KEY.'/wording', $wording)
             ->assertRedirect();
-        $body = $this->onlyCallTo('POST', '/api/v1/frontendProofs')['body'];
+        $body = $this->onlyCallTo('POST', '/api/v1/frontendReauthentications')['body'];
         $this->assertIsArray($body);
         $this->assertSame(['changeNotification', ['notificationKey' => self::KEY]], [$body['operationId'], $body['pathParameters']]);
         $this->api->answer('PATCH', self::PATH, 200, self::notification());
 
-        $this->sendAgainAfterTheProof('POST', '/admin/notifications/'.self::KEY.'/wording')->assertSessionHas('admin.done', 'The notification was saved.');
+        $this->sendAgainAfterTheReauthentication('POST', '/admin/notifications/'.self::KEY.'/wording')->assertSessionHas('admin.done', 'The notification was saved.');
         $sent = $this->api->callsTo('PATCH', self::PATH)[1]['body'];
         $this->assertIsArray($sent);
         $this->assertSame(['longVersion' => ['subject' => 'Changed', 'body' => 'Changed body.']], $sent);

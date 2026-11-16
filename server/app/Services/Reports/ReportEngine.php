@@ -41,7 +41,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
  *
  * Who may run one: a caller who holds the report's own permission, and, for a report that holds personal
  * data, a key only where it also holds the permission to export personal data, since a key can give no
- * proof (PRM-12); anyone else is refused `exportPermissionNeeded`. A run that tells a field beside its
+ * reauthentication (PRM-12); anyone else is refused `exportPermissionNeeded`. A run that tells a field beside its
  * cells is refused to a caller who does not see that field's class for everyone, as a list refuses a
  * filter on such a field (SEC-10, API-5): a run given a parameter that filters on a person's field, and a
  * run for a day before today of a report whose past day tells a field ({@see mayAsk()}). All of it is
@@ -449,7 +449,7 @@ final readonly class ReportEngine
 
     /**
      * A definition's rows, held to what it says of itself: a report that says it holds no personal data
-     * names nobody in its rows (REP-7), since its result leaves by the plain export, with no proof and no
+     * names nobody in its rows (REP-7), since its result leaves by the plain export, with no reauthentication and no
      * record of whom it held; and no definition gives more than one row past the limit it was told, so
      * no run costs more than the limit allows.
      *

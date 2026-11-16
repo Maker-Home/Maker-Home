@@ -12,7 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
  * with the client faked: the Tools page with each tool's shop, area and status in plain words; a tool's
  * page with its Hardware card and Add hardware here; the Areas page with Outside door; the forms that add,
  * edit and take out of service, each sending what the operation takes; Return to service and Retire; the
- * Shops page; the Move form, which asks the proof; and the menu entries of the Access group. A viewer is
+ * Shops page; the Move form, which asks the reauthentication; and the menu entries of the Access group. A viewer is
  * offered nothing to change.
  */
 final class PlaceScreensTest extends AdminScreenTestCase
@@ -181,7 +181,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->delete('/admin/shops/'.A::id('wood'))->assertRedirect('/admin/shops');
     }
 
-    public function test_moving_hardware_offers_the_tools_and_areas_and_asks_the_proof(): void
+    public function test_moving_hardware_offers_the_tools_and_areas_and_asks_the_reauthentication(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
         $id = A::id('front');
@@ -195,7 +195,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $form->assertSeeInOrder(['Move Door reader', 'Its key does not change.', 'Location', 'None', 'Tools', 'Laser cutter', 'Areas', 'Front door']);
         $form->assertSee('value="area:'.A::id('door').'" selected', false);
         $moved = ['location' => ['type' => 'tool', 'id' => A::id('laser'), 'name' => 'Laser cutter']] + self::piece('front', 'Door reader');
-        $this->sendThroughFreshProof('PUT', '/api/v1/hardware/'.$id.'/location', 200, $moved, '/admin/hardware/'.$id.'/location', 'PUT', '/admin/hardware/'.$id.'/location', ['location' => 'tool:'.A::id('laser')], 'setHardwareLocation', ['hardwareId' => $id])
+        $this->sendThroughReauthentication('PUT', '/api/v1/hardware/'.$id.'/location', 200, $moved, '/admin/hardware/'.$id.'/location', 'PUT', '/admin/hardware/'.$id.'/location', ['location' => 'tool:'.A::id('laser')], 'setHardwareLocation', ['hardwareId' => $id])
             ->assertRedirect('/admin/hardware');
         $this->assertSame(['type' => 'tool', 'id' => A::id('laser')], $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/location')[1]['body']);
         $this->api->answer('DELETE', '/api/v1/hardware/'.$id.'/location', 200, self::piece('front', 'Door reader'));

@@ -22,7 +22,7 @@ use App\Support\Hooks\HookListeners;
  * suspendPerson and reinstatePerson (docs/design.md MEM-10, SEC-21, API-15, API-18): a suspension takes
  * effect at once, with a reason, and through the hook it announces the sign-in part ends every sign-in
  * session of the person; reinstating lifts it, and standing follows the facts again. Both are a holder
- * of the permission's, with a fresh proof each time.
+ * of the permission's, with a reauthentication each time.
  */
 final class SuspensionOperationsTest extends PeopleOperationsTestCase
 {
@@ -75,7 +75,7 @@ final class SuspensionOperationsTest extends PeopleOperationsTestCase
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)->assertJsonPath('suspended', false)->assertJsonPath('suspension', null);
     }
 
-    public function test_suspending_needs_the_permission_a_fresh_proof_and_a_reason_and_refuses_an_undeclared_field(): void
+    public function test_suspending_needs_the_permission_a_reauthentication_and_a_reason_and_refuses_an_undeclared_field(): void
     {
         $person = $this->person();
         $path = '/api/v1/people/'.$person->public_id.'/suspension';
@@ -84,9 +84,9 @@ final class SuspensionOperationsTest extends PeopleOperationsTestCase
         $this->callOperation('PUT', $path, ['reason' => 'No.'], $this->signedIn($this->staff(Level::Manage)))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('PUT', $path, [], $admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         $this->callOperation('PUT', $path, ['reason' => 'No.', 'until' => 'later'], $admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
-        $this->proofs->given = false;
-        $this->callOperation('PUT', $path, ['reason' => 'No.'], $admin)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
-        $this->callOperation('DELETE', $path, headers: $admin)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->reauthentications->given = false;
+        $this->callOperation('PUT', $path, ['reason' => 'No.'], $admin)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperation('DELETE', $path, headers: $admin)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertFalse($this->app->make(Suspensions::class)->isSuspended($person));
     }

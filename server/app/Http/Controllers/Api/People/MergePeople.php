@@ -19,7 +19,7 @@ use App\Support\Refusal;
  * Merge two records where neither has a sign-in (docs/design.md MEM-14): the record named in the body
  * goes into the one in the path, and both histories stay. Where either has a sign-in the merge is
  * refused with `signInOnRecord`, since it belongs to mergePeopleWithSignIn, a system admin's, with a
- * fresh proof. Nobody merges their own record, and a merge that moves a role belongs to a holder of
+ * reauthentication. Nobody merges their own record, and a merge that moves a role belongs to a holder of
  * the global admin permission (PRM-7), as the merge answers.
  */
 final readonly class MergePeople

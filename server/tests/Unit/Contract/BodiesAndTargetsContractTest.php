@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Contract;
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\CountTarget;
 use App\Http\Middleware\KeepIdempotency;
@@ -143,26 +143,26 @@ final class BodiesAndTargetsContractTest extends TestCase
                 CheckPermission::using(Permission::MembersPersonUpdate),
                 RateLimit::using(RateLimitClass::Admin),
                 CountTarget::caller(),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),
             ]);
             $routes[] = Routes::get('/sketches/{sketchId}/picture', ReadSketchPicture::class)->middleware([
                 CheckPermission::using(Permission::MembersPersonView),
                 RateLimit::using(RateLimitClass::SignedInMember),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),
             ]);
             $routes[] = Routes::post('/sketchUnsubscribes', UnsubscribeSketch::class)->middleware([
                 CheckPermission::public(),
                 RateLimit::using(RateLimitClass::PublicWriting),
                 CountTarget::field('secret'),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::none(),
             ]);
             $routes[] = Routes::post('/sketches/{sketchId}/payments', PaySketch::class)->middleware([
                 CheckPermission::using(Permission::MembersPersonUpdate),
                 RateLimit::using(RateLimitClass::Admin),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),
                 KeepIdempotency::class,
                 RequireIdempotencyKey::class,

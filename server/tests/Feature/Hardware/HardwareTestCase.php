@@ -28,7 +28,7 @@ use Tests\Support\Hardware\BuildingNetwork;
 
 /**
  * The base of the hardware part's integration and operation tests, on the integration keys part's base:
- * a person acting, fresh proofs the test gives, real callers and the real permission function over real
+ * a person acting, reauthentications the test gives, real callers and the real permission function over real
  * roles, and each call a request of its own. A hardware's key works from the address the test
  * calls from.
  */

@@ -15,7 +15,7 @@ use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
  * Registering a passkey through a first-party frontend (docs/design.md SEC-2, SEC-59, R274, API-13): the
- * set-up waiting in the browser, begun with a fresh proof, is the gate; the passkey belongs to the
+ * set-up waiting in the browser, begun with a reauthentication, is the gate; the passkey belongs to the
  * frontend's address and works only there; the person's new recovery codes are answered once; and a
  * registration with no set-up waiting, a second press among them, stores nothing.
  */
@@ -157,11 +157,11 @@ final class RegisterPasskeyTest extends FrontendPasskeysTestCase
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['setUp']]]);
     }
 
-    public function test_no_fresh_proof_is_asked(): void
+    public function test_no_reauthentication_is_asked(): void
     {
         $browser = $this->signedInBrowser();
         $options = $this->optionsOf($this->beginSetUp($browser));
-        $this->proofs->given = false;
+        $this->reauthentications->given = false;
 
         $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $this->setUpIdOf($browser), 'name' => 'Laptop', 'answer' => (new SoftwareAuthenticator($this->frontend->origin))->register($options)], $browser['headers'])
             ->assertStatus(201);

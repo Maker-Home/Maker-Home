@@ -21,7 +21,7 @@ use Psr\Clock\ClockInterface;
 /**
  * A passkey or security key set up, on the server's own pages and through a first-party frontend alike
  * (docs/design.md SEC-2, SEC-59, R270, R274, API-13): the one home of its steps. It is begun once the
- * fresh proof for it was given, and registered in the same browser, for the same sign-in session, while
+ * reauthentication for it was given, and registered in the same browser, for the same sign-in session, while
  * the set-up waits there ({@see WaitingSetUp}).
  *
  * Beginning notes the set-up in the browser's session with whether the person had a second factor then,
@@ -34,7 +34,7 @@ use Psr\Clock\ClockInterface;
  *
  * A registration where no set-up waits, its time past, begun in another sign-in session, already
  * registered, or begun on the password alone by a person who has a second factor now (read under their
- * lock), is answered as not found: the set-up is begun again, with its proof (SEC-59). A wrong answer
+ * lock), is answered as not found: the set-up is begun again, with its reauthentication (SEC-59). A wrong answer
  * leaves the set-up waiting with its options used, so the next try begins again too.
  *
  * The server's pages take the two halves of beginning apart: the press that asks for a passkey notes the
@@ -158,7 +158,7 @@ final readonly class PasskeySetUpFlows
         $hadSecondFactor = ! WaitingSetUp::begunWithoutSecondFactor($browser, $session, $now);
         $kept = KeptInBrowser::takeCeremony($browser, self::STEP) ?? '';
         $setUp = $this->factors->registerPasskey($session->signedInPerson(), $name, $kept, $answer, $session, $hadSecondFactor);
-        if ($setUp instanceof Refusal && $setUp->code === RefusalCode::FreshProofNeeded) {
+        if ($setUp instanceof Refusal && $setUp->code === RefusalCode::ReauthenticationNeeded) {
             WaitingSetUp::forget($browser);
 
             return PasskeySetUpOutcome::factorFirst(self::noneWaits(), SecondFactorPagesAddresses::PASSKEY);

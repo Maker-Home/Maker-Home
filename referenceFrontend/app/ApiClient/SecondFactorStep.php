@@ -15,7 +15,7 @@ final readonly class SecondFactorStep
      * The fields, as the contract names them.
      *
      * @param  FrontendSignInState|string  $state  `secondFactorNeeded` while the step waits, or `newPasswordNeeded` where a link needs no step.
-     * @param  list<ProofWay|string>  $ways  The ways offered, in the order a page offers them: a passkey or security key, a code from an authenticator app, a recovery code. None where the link needs no step.
+     * @param  list<AuthenticationWay|string>  $ways  The ways offered, in the order a page offers them: a passkey or security key, a code from an authenticator app, a recovery code. None where the link needs no step.
      * @param  array<string, mixed>|null  $passkeyOptions  The options of the passkey challenge for the browser's passkey call, good for one answer to this step; null where no passkey is offered.
      * @param  bool  $elsewhere  Whether the person has a passkey and none made at the frontend's address: their passkey works at the sign-in pages of another address.
      */
@@ -37,7 +37,7 @@ final readonly class SecondFactorStep
     {
         return new self(
             state: Decode::caseOrValue(FrontendSignInState::class, Decode::asString(Decode::field($data, 'state'))),
-            ways: array_map(static fn (mixed $item): ProofWay|string => Decode::caseOrValue(ProofWay::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'ways'))),
+            ways: array_map(static fn (mixed $item): AuthenticationWay|string => Decode::caseOrValue(AuthenticationWay::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'ways'))),
             passkeyOptions: (Decode::field($data, 'passkeyOptions')) === null ? null : Decode::asObject(Decode::field($data, 'passkeyOptions')),
             elsewhere: Decode::asBool(Decode::field($data, 'elsewhere')),
         );
@@ -52,7 +52,7 @@ final readonly class SecondFactorStep
     {
         $fields = [];
         $fields['state'] = ($this->state instanceof FrontendSignInState ? $this->state->value : $this->state);
-        $fields['ways'] = array_map(static fn (ProofWay|string $item): string => ($item instanceof ProofWay ? $item->value : $item), $this->ways);
+        $fields['ways'] = array_map(static fn (AuthenticationWay|string $item): string => ($item instanceof AuthenticationWay ? $item->value : $item), $this->ways);
         $fields['passkeyOptions'] = $this->passkeyOptions;
         $fields['elsewhere'] = $this->elsewhere;
 

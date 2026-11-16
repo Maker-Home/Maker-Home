@@ -21,13 +21,13 @@ declare(strict_types=1);
 use App\Http\Controllers\SignIn\ConfirmAddressPage;
 use App\Http\Controllers\SignIn\ConfirmMessageAddressPage;
 use App\Http\Controllers\SignIn\EmailedLinkPage;
-use App\Http\Controllers\SignIn\FreshProofPage;
 use App\Http\Controllers\SignIn\LinkPage;
 use App\Http\Controllers\SignIn\NewPasswordPage;
 use App\Http\Controllers\SignIn\NowherePage;
+use App\Http\Controllers\SignIn\ReauthenticationPage;
 use App\Http\Controllers\SignIn\ResetPage;
 use App\Http\Controllers\SignIn\SecurityPage;
-use App\Http\Controllers\SignIn\SecurityProofPage;
+use App\Http\Controllers\SignIn\SecurityReauthenticationPage;
 use App\Http\Controllers\SignIn\SignInPage;
 use App\Http\Controllers\SignIn\SignOutPage;
 use App\Http\Controllers\SignIn\UndoAddressPage;
@@ -67,18 +67,18 @@ Route::middleware(SignInPagesGroup::MIDDLEWARE)
         Route::post('/confirmMessageAddress', [ConfirmMessageAddressPage::class, 'press'])->middleware($limited);
         Route::get('/messageAddressConfirmed', [ConfirmMessageAddressPage::class, 'confirmed']);
 
-        Route::get('/freshProof/{proofId}', [FreshProofPage::class, 'show']);
-        Route::post('/freshProof/{proofId}/password', [FreshProofPage::class, 'password'])->middleware($limited);
-        Route::post('/freshProof/{proofId}/link', [FreshProofPage::class, 'link'])->middleware($limitedByOwnAddress);
-        Route::get('/freshProofLink', [FreshProofPage::class, 'linkShow']);
-        Route::post('/freshProofLink', [FreshProofPage::class, 'linkPress'])->middleware($limited);
+        Route::get('/reauthentication/{reauthenticationId}', [ReauthenticationPage::class, 'show']);
+        Route::post('/reauthentication/{reauthenticationId}/password', [ReauthenticationPage::class, 'password'])->middleware($limited);
+        Route::post('/reauthentication/{reauthenticationId}/link', [ReauthenticationPage::class, 'link'])->middleware($limitedByOwnAddress);
+        Route::get('/reauthenticationLink', [ReauthenticationPage::class, 'linkShow']);
+        Route::post('/reauthenticationLink', [ReauthenticationPage::class, 'linkPress'])->middleware($limited);
 
         Route::get('/security', [SecurityPage::class, 'show']);
         Route::post('/security/password', [SecurityPage::class, 'password'])->middleware($limited);
         Route::post('/security/signInAddress', [SecurityPage::class, 'signInAddress'])->middleware($limitedByAddress);
         Route::post('/security/link', [SecurityPage::class, 'link'])->middleware($limitedByOwnAddress);
-        Route::get('/securityLink', [SecurityProofPage::class, 'show']);
-        Route::post('/securityLink', [SecurityProofPage::class, 'press'])->middleware($limited);
+        Route::get('/securityLink', [SecurityReauthenticationPage::class, 'show']);
+        Route::post('/securityLink', [SecurityReauthenticationPage::class, 'press'])->middleware($limited);
 
         Route::get('/undoAddress', [UndoAddressPage::class, 'show']);
         Route::post('/undoAddress', [UndoAddressPage::class, 'press'])->middleware($limited);

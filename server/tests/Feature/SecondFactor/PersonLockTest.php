@@ -138,7 +138,7 @@ final class PersonLockTest extends SecondFactorTestCase
 
         foreach ([$app, $key] as $refused) {
             $this->assertInstanceOf(Refusal::class, $refused);
-            $this->assertSame(RefusalCode::FreshProofNeeded, $refused->code);
+            $this->assertSame(RefusalCode::ReauthenticationNeeded, $refused->code);
         }
         $this->assertCount(1, $this->factors->authenticatorsOf($person), 'Nothing was stored.');
         $this->assertSame([], $this->factors->passkeysOf($person));

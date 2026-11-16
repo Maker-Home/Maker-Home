@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\FrontendSecondFactorAgain;
 
-use App\Enums\FrontendSignIn\ProofWay;
+use App\Enums\FrontendSignIn\AuthenticationWay;
 use App\Enums\SecondFactor\SecondFactorType;
 use App\Http\Requests\FrontendSecondFactorAgain\GiveSecondFactorAgainRequest;
 use App\Services\SecondFactorPages\AgainFlows;
@@ -47,9 +47,9 @@ final readonly class GiveSecondFactorAgain
     public function __invoke(GiveSecondFactorAgainRequest $request): RefusalResponse|Refusal|null
     {
         $way = $request->way();
-        $outcome = $way === ProofWay::Password
+        $outcome = $way === AuthenticationWay::Password
             ? $this->flows->byPassword($request, $request->answer())
-            : $this->flows->give($request, self::typeOf($way), $request->answer(), $way === ProofWay::PasskeyOrSecurityKey ? KeptInBrowser::takeCeremony($request->session(), AgainFlows::STEP) : null);
+            : $this->flows->give($request, self::typeOf($way), $request->answer(), $way === AuthenticationWay::PasskeyOrSecurityKey ? KeptInBrowser::takeCeremony($request->session(), AgainFlows::STEP) : null);
 
         if ($outcome->given) {
             return null;
@@ -62,11 +62,11 @@ final readonly class GiveSecondFactorAgain
     /**
      * The second factor a way answers with.
      *
-     * @param  ProofWay  $way  A way that is a second factor.
+     * @param  AuthenticationWay  $way  A way that is a second factor.
      *
      * @throws \LogicException For a way that is not one, which the input never lets through.
      */
-    private static function typeOf(ProofWay $way): SecondFactorType
+    private static function typeOf(AuthenticationWay $way): SecondFactorType
     {
         return SecondFactorType::tryFrom($way->value) ?? throw new \LogicException("The way {$way->value} is not a second factor.");
     }

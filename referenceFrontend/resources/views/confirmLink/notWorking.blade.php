@@ -1,6 +1,6 @@
 {{--
-    A fresh proof's emailed link that is used, has run out, or whose proof waits no more
-    (App\Http\Controllers\ConfirmLink\ShowOpenedProofLink). Nothing was given.
+    A reauthentication's emailed link that is used, has run out, or whose reauthentication waits no more
+    (App\Http\Controllers\ConfirmLink\ShowOpenedReauthenticationLink). Nothing was given.
 --}}
 <x-layouts.public title="This link does not work">
     <div class="page-header d-print-none">

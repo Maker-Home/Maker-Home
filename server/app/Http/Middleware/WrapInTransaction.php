@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Contracts\ActorContext;
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\RateLimits\RefusedPermissions;
+use App\Contracts\ReauthenticationVerifier;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Catalogue\TokenScope;
@@ -34,12 +34,12 @@ use Symfony\Component\HttpFoundation\Response;
  * Step eleven of an operation (docs/design.md AUD-1, API-4, SEC-59): one database transaction around
  * the operation's code, with the caller set as the actor for the audit path.
  *
- * The transaction's first statement claims the fresh proof given each time that the proof step named
- * for this call ({@see FreshProofVerifier::claim()}). A second call holding the same proof waits on that
- * claim, finds it taken once the first commits, and is answered `freshProofNeeded` before its code runs.
+ * The transaction's first statement claims the reauthentication given each time that the reauthentication step named
+ * for this call ({@see ReauthenticationVerifier::claim()}). A second call holding the same reauthentication waits on that
+ * claim, finds it taken once the first commits, and is answered `reauthenticationNeeded` before its code runs.
  * The operation and its answer then run inside the transaction. A successful answer commits, keeping the
  * first answer to an idempotency key in the same transaction; any other answer, a refusal or a failure,
- * rolls everything back, the claim on a proof included, so a refused call changes nothing. Where the
+ * rolls everything back, the claim on a reauthentication included, so a refused call changes nothing. Where the
  * answer writer withheld the whole answer of an operation that is not public, the refusal is counted
  * against the caller once the transaction has ended ({@see AnswerWithheld}, SEC-28).
  *
@@ -52,7 +52,7 @@ use Symfony\Component\HttpFoundation\Response;
  * names the link's sign-in session, which names the link, and no person.
  *
  * An operation that keeps its own transactions ({@see KeepsOwnTransactions}) is run with the actor set
- * and no transaction opened: it claims no proof and keeps no answer, since it may declare neither, and
+ * and no transaction opened: it claims no reauthentication and keeps no answer, since it may declare neither, and
  * its service opens its own after its check. An operation that is first-party only
  * ({@see FirstPartyOnly}) and takes the key alone is the system's doing, with no credential, for the
  * cause `frontendSignIn`, with the address the key stated, the connection's and the key that vouched:
@@ -70,7 +70,7 @@ final readonly class WrapInTransaction
     /**
      * @param  ConnectionInterface  $database  The database.
      * @param  ActorContext  $actors  Who is acting, for the audit path.
-     * @param  FreshProofVerifier  $proofs  Claims the proof the call was given.
+     * @param  ReauthenticationVerifier  $reauthentications  Claims the reauthentication the call was given.
      * @param  OperationDeclarations  $operations  Names the operation.
      * @param  IdempotencyKeyStore  $idempotency  Keeps the first answer to a key.
      * @param  Context  $context  Laravel's Context, which holds the request id.
@@ -80,7 +80,7 @@ final readonly class WrapInTransaction
     public function __construct(
         private ConnectionInterface $database,
         private ActorContext $actors,
-        private FreshProofVerifier $proofs,
+        private ReauthenticationVerifier $reauthentications,
         private OperationDeclarations $operations,
         private IdempotencyKeyStore $idempotency,
         private Context $context,
@@ -108,10 +108,10 @@ final readonly class WrapInTransaction
         }
         $this->database->beginTransaction();
         try {
-            if (! $this->proofs->claim()) {
+            if (! $this->reauthentications->claim()) {
                 $this->database->rollBack();
 
-                return new RefusalResponse(StandardRefusals::freshProofNeeded());
+                return new RefusalResponse(StandardRefusals::reauthenticationNeeded());
             }
             $response = $this->actors->actingAs($actor, function () use ($next, $request): Response {
                 $response = $next($request);

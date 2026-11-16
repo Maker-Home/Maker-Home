@@ -11,7 +11,7 @@ use App\ApiClient\RefusalCode;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IntegrationWords;
-use App\Support\Admin\ProofFor;
+use App\Support\Admin\ReauthenticationFor;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * Sends a plugin's new state (docs/design.md INT-15, INT-12), by `changePluginState`, which asks for
- * a fresh proof each time. The API refuses a plugin built for another version of its interface, and
+ * a reauthentication each time. The API refuses a plugin built for another version of its interface, and
  * switching one off while something still depends on it, each in its own words.
  */
 final readonly class ChangePluginState
@@ -54,7 +54,7 @@ final readonly class ChangePluginState
             'changePluginState',
             $page,
             IntegrationWords::pluginStateDone($state),
-            new ProofFor(['pluginId' => $pluginId], $request),
+            new ReauthenticationFor(['pluginId' => $pluginId], $request),
         );
     }
 }

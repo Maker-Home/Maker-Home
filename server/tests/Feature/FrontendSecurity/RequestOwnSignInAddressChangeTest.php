@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 
 /**
  * The operation requestOwnSignInAddressChange (docs/design.md MEM-21, SEC-16, SEC-59, R95, R241): a person
- * signed in through a first-party frontend asks to change their own sign-in address, with a fresh proof
+ * signed in through a first-party frontend asks to change their own sign-in address, with a reauthentication
  * each time. A link goes to the new address and nothing changes until it is opened there. While the undo
  * of their last own change can still be pressed, a further one is refused `undoPending` and nothing is
  * sent; the answer is not to be stored.
@@ -32,15 +32,15 @@ final class RequestOwnSignInAddressChangeTest extends FrontendSecurityTestCase
         $asked = $this->callOperation('POST', $path, ['address' => $new], $browser['headers']);
         $this->workQueue();
 
-        $unproven->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
-        $this->assertSame(0, $pushedUnproven, 'Nothing is sent without the proof.');
+        $unproven->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->assertSame(0, $pushedUnproven, 'Nothing is sent without the reauthentication.');
         $asked->assertStatus(202);
         $this->assertSame('', $asked->getContent());
         $this->assertSame('no-store', $asked->headers->get('Cache-Control'));
         $this->assertCount(1, $this->notifier->to(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, $new), 'The new address is asked to confirm.');
         $this->assertSame($old, $this->addressOf($browser), 'The address changes only once the link is opened.');
         $this->callOperation('POST', $path, ['address' => self::newAddress()], $browser['headers'])
-            ->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+            ->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
     }
 
     public function test_while_the_undo_of_the_last_own_change_can_be_pressed_a_further_one_is_refused_and_nothing_is_sent(): void

@@ -19,7 +19,7 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\NotificationVersions;
-use App\Support\Admin\ProofFor;
+use App\Support\Admin\ReauthenticationFor;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,7 +27,7 @@ use Illuminate\Http\Response;
 
 /**
  * Sends a notification's changed wording and shared places (docs/design.md NTF-1, SLK-5, SLK-9, D201), by
- * `changeNotification`, which asks for a recent fresh proof. The form carries the long version (a
+ * `changeNotification`, which asks for a recent reauthentication. The form carries the long version (a
  * subject and a body) and the short version (a body), each where the notification has it, and the shared
  * places, with each as the page drew it (`drawn[...]`). Only what the person changed from that is sent:
  * each version whose subject or body differs, alone, and the shared places when they differ; never what
@@ -92,7 +92,7 @@ final readonly class ChangeNotification
             'changeNotification',
             $page,
             'The notification was saved.',
-            new ProofFor(['notificationKey' => $notificationKey], $request),
+            new ReauthenticationFor(['notificationKey' => $notificationKey], $request),
             [
                 ...self::typed($wording),
                 'places' => self::placeRows($sentPlaces),

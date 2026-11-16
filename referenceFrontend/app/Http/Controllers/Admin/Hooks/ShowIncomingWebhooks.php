@@ -18,7 +18,7 @@ use App\Services\Admin\IntegrationScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\PluginPage;
-use App\Support\Admin\ProofFor;
+use App\Support\Admin\ReauthenticationFor;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -29,7 +29,7 @@ use Illuminate\Http\Response;
 /**
  * The log of incoming webhooks (docs/design.md OPS-13, INT-9, ADM-5), by `listIncomingWebhooks`: every
  * call a plugin's outside system made and where its processing stands, filtered by plugin and state
- * as the operation takes them, a page at a time. The operation asks for a recent fresh proof.
+ * as the operation takes them, a page at a time. The operation asks for a recent reauthentication.
  *
  * The plugins are offered by name, by `listPlugins`, where the person may list them: those that
  * receive calls, and a plugin is named so in the list too; otherwise the plugin is typed by its id,
@@ -48,7 +48,7 @@ final readonly class ShowIncomingWebhooks
     /**
      * @param  ApiClient  $api  The API.
      * @param  Factory  $views  Blade.
-     * @param  IntegrationScreenAnswers  $answers  A refused read as a page, or the fresh proof.
+     * @param  IntegrationScreenAnswers  $answers  A refused read as a page, or the reauthentication.
      * @param  RefusalsForPeople  $refusals  A refused filter as the form shows it.
      * @param  CurrentPerson  $permissions  Whether the plugins can be listed.
      * @param  UrlGenerator  $urls  The pages' addresses.
@@ -75,7 +75,7 @@ final readonly class ShowIncomingWebhooks
         $answer = $this->api->listIncomingWebhooks($pluginId, $state, FormInput::query($request, 'cursor'));
         $filterRefusal = $answer instanceof Refusal && self::refusesAFilter($answer) ? $this->refusals->forPerson($answer, 'listIncomingWebhooks') : null;
         if (! $answer instanceof IncomingWebhookList && $filterRefusal === null) {
-            return $this->answers->unreadable($answer, 'listIncomingWebhooks', 'Incoming webhooks', new ProofFor([], $request));
+            return $this->answers->unreadable($answer, 'listIncomingWebhooks', 'Incoming webhooks', new ReauthenticationFor([], $request));
         }
         $plugins = $this->permissions->holds(PermissionKey::SystemPluginView) ? $this->api->listPlugins(null, null, null, self::MOST_PLUGINS) : null;
         $names = [];

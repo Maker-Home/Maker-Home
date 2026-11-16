@@ -37,7 +37,7 @@ final readonly class RemoveScheduledJob implements ProvenAction
     /**
      * Remove it.
      *
-     * @param  Request  $request  The form, which is offered again after a fresh proof.
+     * @param  Request  $request  The form, which is offered again after a reauthentication.
      * @param  string  $scheduledJobId  The scheduled job's id, from the path.
      */
     public function __invoke(Request $request, string $scheduledJobId): RedirectResponse

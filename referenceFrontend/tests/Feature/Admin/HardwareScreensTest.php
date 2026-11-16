@@ -104,7 +104,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/demonstration'));
     }
 
-    public function test_adding_a_reader_asks_for_the_proof_and_shows_its_code_once(): void
+    public function test_adding_a_reader_asks_for_the_reauthentication_and_shows_its_code_once(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
         $this->choices();
@@ -116,7 +116,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $form->getContent(), $key);
         $added = ['hardware' => $this->piece('new', 'Laser 2', 'notSetUp'), 'setUp' => ['code' => 'mhs_7KQ2XW9MPA4T', 'expiresAt' => $this->at('+10 minutes'), 'qrCode' => self::IMAGE]];
 
-        $answer = $this->sendThroughFreshProof('POST', '/api/v1/hardware', 201, $added, '/admin/hardware/new', 'POST', '/admin/hardware', ['name' => 'Laser 2', 'type' => 'reader', 'idempotencyKey' => $key[1] ?? ''], 'addHardware', []);
+        $answer = $this->sendThroughReauthentication('POST', '/api/v1/hardware', 201, $added, '/admin/hardware/new', 'POST', '/admin/hardware', ['name' => 'Laser 2', 'type' => 'reader', 'idempotencyKey' => $key[1] ?? ''], 'addHardware', []);
 
         $answer->assertStatus(201)->assertSee('mhs_7KQ2XW9MPA4T')->assertSee('Scan this code at the reader, or type it on its set-up page. It works once, for ten minutes');
         $answer->assertSee('Hold this picture up to the reader.')->assertSee('src="data:image/svg+xml;base64,'.base64_encode(self::IMAGE).'"', false)->assertSee('class="mh-set-up-qr"', false);
@@ -181,7 +181,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertSame(['layout' => 'welcome', 'values' => ['note' => 'Scan here', 'heading' => 'Hello']], $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/screen')[0]['body']);
     }
 
-    public function test_starting_a_demonstration_asks_for_the_proof_and_ending_one_asks_none(): void
+    public function test_starting_a_demonstration_asks_for_the_reauthentication_and_ending_one_asks_none(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
         $id = A::id('front');
@@ -189,13 +189,13 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->get('/admin/hardware/'.$id.'/demonstration')->assertSeeInOrder(['Front door', 'Laser cutter', 'Another demonstration', 'Until']);
         $done = ['demonstration' => ['name' => 'laserFree', 'endsAt' => $this->at('+2 hours')]] + $this->piece('front', 'Front door');
 
-        $answer = $this->sendThroughFreshProof('PUT', '/api/v1/hardware/'.$id.'/demonstration', 200, $done, '/admin/hardware/'.$id.'/demonstration', 'PUT', '/admin/hardware/'.$id.'/demonstration', ['choice' => 'laserFree', 'otherName' => '', 'endsAt' => ''], 'setHardwareDemonstration', ['hardwareId' => $id]);
+        $answer = $this->sendThroughReauthentication('PUT', '/api/v1/hardware/'.$id.'/demonstration', 200, $done, '/admin/hardware/'.$id.'/demonstration', 'PUT', '/admin/hardware/'.$id.'/demonstration', ['choice' => 'laserFree', 'otherName' => '', 'endsAt' => ''], 'setHardwareDemonstration', ['hardwareId' => $id]);
 
         $answer->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Front door is showing the demonstration Laser cutter. It lets nobody in until the demonstration ends.');
         $this->assertSame(['name' => 'laserFree'], $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/demonstration')[1]['body']);
         $this->api->answer('DELETE', '/api/v1/hardware/'.$id.'/demonstration', 200, $this->piece('front', 'Front door'));
         $this->from('/admin/hardware')->delete('/admin/hardware/'.$id.'/demonstration')->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Front door is back in use. Its next scan is checked as usual.');
-        $this->assertSame([], array_slice($this->api->callsTo('POST', '/api/v1/frontendProofs'), 1));
+        $this->assertSame([], array_slice($this->api->callsTo('POST', '/api/v1/frontendReauthentications'), 1));
     }
 
     public function test_the_keys_page_sends_a_hardwares_key_to_the_hardware_page_and_offers_no_change(): void

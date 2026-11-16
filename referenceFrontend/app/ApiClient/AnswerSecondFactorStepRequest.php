@@ -13,12 +13,12 @@ final readonly class AnswerSecondFactorStepRequest
      * The fields, as the contract names them.
      *
      * @param  SecondFactorStepType  $step  Which step is answered: the one a sign-in waits at, or the one a set-up or reset link waits at.
-     * @param  ProofWay  $way  The way the person answers with, one of those the step offered: a way of the second factor, never a password or an emailed link.
+     * @param  AuthenticationWay  $way  The way the person answers with, one of those the step offered: a way of the second factor, never a password or an emailed link.
      * @param  string  $answer  The code as the person typed it, or the browser's answer to the passkey challenge the step began with, as JSON.
      */
     public function __construct(
         public SecondFactorStepType $step,
-        public ProofWay $way,
+        public AuthenticationWay $way,
         #[\SensitiveParameter] public string $answer,
     ) {}
 
@@ -33,7 +33,7 @@ final readonly class AnswerSecondFactorStepRequest
     {
         return new self(
             step: Decode::case(SecondFactorStepType::class, Decode::asString(Decode::field($data, 'step'))),
-            way: Decode::case(ProofWay::class, Decode::asString(Decode::field($data, 'way'))),
+            way: Decode::case(AuthenticationWay::class, Decode::asString(Decode::field($data, 'way'))),
             answer: Decode::asString(Decode::field($data, 'answer')),
         );
     }

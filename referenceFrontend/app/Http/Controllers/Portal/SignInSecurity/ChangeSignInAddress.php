@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /portal/security/signInAddress`: ask to change the address the person signs in with
  * (docs/design.md POR-16, SEC-59, SEC-20, D200, `requestOwnSignInAddressChange`). The one post gives the
- * fresh proof the page began and then asks the change, as {@see ChangePassword} does. The server sends a
+ * reauthentication the page began and then asks the change, as {@see ChangePassword} does. The server sends a
  * link to the new address and answers the same for any address, so the sentence that follows says only
  * that a link was sent and what opening it does, and never whether the address is someone's.
  *
@@ -28,7 +28,7 @@ use Illuminate\Http\Request;
  */
 final readonly class ChangeSignInAddress
 {
-    /** The operation the change is, and the proof is asked for. */
+    /** The operation the change is, and the reauthentication is asked for. */
     public const string OPERATION = 'requestOwnSignInAddressChange';
 
     /** The form's name on its page. */
@@ -40,7 +40,7 @@ final readonly class ChangeSignInAddress
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose address it is.
-     * @param  SecurityForms  $forms  Gives the proof, and where the browser goes next.
+     * @param  SecurityForms  $forms  Gives the reauthentication, and where the browser goes next.
      * @param  UrlGenerator  $urls  The pages.
      */
     public function __construct(
@@ -51,7 +51,7 @@ final readonly class ChangeSignInAddress
     ) {}
 
     /**
-     * Give the proof, then ask the change.
+     * Give the reauthentication, then ask the change.
      *
      * @param  Request  $request  The form.
      */

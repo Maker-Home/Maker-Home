@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /portal/security/passkeySetUps`: begin a passkey's set-up in this browser (docs/design.md
- * POR-16, SEC-2, `beginPasskeySetUp`), which asks a fresh proof each time; the proof is asked as for any
+ * POR-16, SEC-2, `beginPasskeySetUp`), which asks a reauthentication each time; the reauthentication is asked as for any
  * portal form ({@see FormOutcome}), and the form, which holds only the name, is sent again once it is
  * given. The answer is the page that makes the passkey: its form carries the options the server made for
  * the frontend's own address, untouched, for `public/assets/passkey.js`, which runs the browser's call
@@ -30,7 +30,7 @@ final readonly class BeginPasskey
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose passkey it is.
-     * @param  FormOutcome  $outcome  Back to the passkeys page on a refusal, or on to give a fresh proof.
+     * @param  FormOutcome  $outcome  Back to the passkeys page on a refusal, or on to give a reauthentication.
      * @param  UrlGenerator  $urls  The passkeys page.
      * @param  Factory  $views  Blade.
      */

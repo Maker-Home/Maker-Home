@@ -11,7 +11,7 @@ use App\Models\IntegrationKeys\IntegrationKey;
 
 /**
  * Locating hardware (docs/design.md HW-5, SEC-59, R605): a piece is located at a tool or an area, moved and
- * cleared, its key unchanged, behind a recent proof; at most eight pieces are located at one place; a
+ * cleared, its key unchanged, behind a recent reauthentication; at most eight pieces are located at one place; a
  * retired place is not found; and a tool's read carries the pieces located there while a row of the list
  * does not, and leaves them out for a caller who may not see hardware.
  */
@@ -41,7 +41,7 @@ final class HardwareLocationTest extends ShopsTestCase
         $this->current($reader['key'])->assertStatus(200);
     }
 
-    public function test_moving_asks_a_recent_proof_and_a_retired_place_or_piece_is_refused(): void
+    public function test_moving_asks_a_recent_reauthentication_and_a_retired_place_or_piece_is_refused(): void
     {
         $admin = $this->manager();
         $toolId = $this->tool($admin['headers']);
@@ -54,10 +54,10 @@ final class HardwareLocationTest extends ShopsTestCase
         $this->locate($admin['headers'], $reader['id'], 'area', $toolId)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->locate($admin['headers'], $reader['id'], 'room', $toolId)->assertStatus(400);
         $this->callOperation('PUT', '/api/v1/hardware/'.$reader['id'].'/location', ['type' => 'tool', 'id' => $toolId, 'note' => 'x'], $admin['headers'])->assertStatus(400);
-        $this->proofs->given = false;
-        $this->locate($admin['headers'], $reader['id'], 'tool', $toolId)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$reader['id'].'/location', headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
-        $this->proofs->given = true;
+        $this->reauthentications->given = false;
+        $this->locate($admin['headers'], $reader['id'], 'tool', $toolId)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperation('DELETE', '/api/v1/hardware/'.$reader['id'].'/location', headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->reauthentications->given = true;
         $this->callOperation('DELETE', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertStatus(200);
         $this->locate($admin['headers'], $reader['id'], 'tool', $toolId)->assertStatus(404);
     }

@@ -19,7 +19,7 @@ use Tests\Support\SecondFactor\SoftwareAuthenticator;
  * each runs in a process of its own on the database's cache and sessions, released together from a gate,
  * so they truly meet. Answers past the free ones at once check one and refuse the rest, the count up by
  * one; one code sent twice proves once; two removals of a person's last two factors leave no recovery
- * code; two changes sent with one proof make one change; and a right code pressed twice signs the browser
+ * code; two changes sent with one reauthentication make one change; and a right code pressed twice signs the browser
  * in once and sends both presses on alike.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
@@ -74,7 +74,7 @@ final class SentTogetherTest extends SecondFactorPagesTestCase
         $this->assertSame(0, (new RecoveryCode)->newQuery()->where('person_id', $person->id)->count(), 'The second removal, made after the first, found no factor left and took the codes.');
     }
 
-    public function test_two_changes_sent_together_with_one_proof_make_one_change_and_send_the_other_to_the_step(): void
+    public function test_two_changes_sent_together_with_one_reauthentication_make_one_change_and_send_the_other_to_the_step(): void
     {
         $made = $this->withAuthenticator();
         $this->signInWithCode($made);
@@ -83,7 +83,7 @@ final class SentTogetherTest extends SecondFactorPagesTestCase
 
         $outcomes = $this->runTogether(array_fill(0, 2, ['page', $this->press('POST', '/signIn/security/secondFactor/recoveryCodes', [])]));
 
-        $this->assertSame(['303 /signIn/secondFactor/change', '303 /signIn/security/secondFactor/recoveryCodes'], $outcomes, 'One proof, one change.');
+        $this->assertSame(['303 /signIn/secondFactor/change', '303 /signIn/security/secondFactor/recoveryCodes'], $outcomes, 'One reauthentication, one change.');
         $this->assertSame(10, $this->factors->unusedRecoveryCodes($made['person']));
         $this->assertNotContains(true, array_map(fn (string $code): bool => $this->factors->useRecoveryCode($made['person'], $code), $made['recoveryCodes']), 'The set was replaced once.');
     }

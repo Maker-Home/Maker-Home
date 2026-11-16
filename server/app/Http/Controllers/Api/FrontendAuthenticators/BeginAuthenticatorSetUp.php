@@ -18,14 +18,14 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Set up an authenticator app (docs/design.md SEC-2, SEC-59, D170): a person begins setting up one of
- * their own on a first-party frontend, and is answered the new secret, as text and as a QR code, this once. It asks a fresh proof each time, which is
- * what lets the set-up go on with no second proof: the secret waits in the browser's session at the sign-in
+ * their own on a first-party frontend, and is answered the new secret, as text and as a QR code, this once. It asks a reauthentication each time, which is
+ * what lets the set-up go on with no second reauthentication: the secret waits in the browser's session at the sign-in
  * part, for the sign-in session the call came in and for ten minutes, until confirmAuthenticatorSetUp
  * takes the first code the app makes from it. Nothing is stored and nothing is counted until then. A
  * set-up begun again, here or in another tab, replaces the one waiting, as a passkey's set-up begun does.
  * Its steps are {@see AuthenticatorSetUpFlows}'s, which the server's own page runs too.
  *
- * The set-up keeps whether the person had a second factor as it began: one begun on a proof given with
+ * The set-up keeps whether the person had a second factor as it began: one begun on a reauthentication given with
  * the password alone is not confirmed once they have one, set up meanwhile elsewhere (SEC-59). Its rules
  * are the flow's ({@see AuthenticatorSetUpFlows}).
  */

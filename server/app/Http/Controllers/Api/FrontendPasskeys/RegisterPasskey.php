@@ -18,7 +18,7 @@ use App\Support\Refusal;
  * passkey counts as the second factor proven in the browser's sign-in session, and the person's new
  * recovery codes are answered, this once, in place of any they had.
  *
- * It asks no fresh proof: the set-up waiting in this browser, begun with one, is the gate, named by the id
+ * It asks no reauthentication: the set-up waiting in this browser, begun with one, is the gate, named by the id
  * beginning it answered. Where none waits, where a newer set-up replaced the one named, so a tab left open
  * on an older set-up never uses up the newer one's options, its time past, registered already, or begun
  * on the password alone by a person who has a second

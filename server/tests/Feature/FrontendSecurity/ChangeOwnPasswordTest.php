@@ -8,13 +8,13 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\SignInPages\PasswordCheck;
 use App\Models\People\Person;
 use App\Services\SignInPages\Passwords;
-use App\Services\SignInPages\ProofGiving;
+use App\Services\SignInPages\Reauthenticating;
 
 /**
  * The operation changeOwnPassword (docs/design.md SEC-20, SEC-21, SEC-59, R94, R99): a person signed in
- * through a first-party frontend changes their password, with a fresh proof each time that, for a person
- * who has a password, is given only with the password in use. The new password is judged before the proof
- * is looked at, so one refused uses up no proof. The change ends every other browser's sign-in session of
+ * through a first-party frontend changes their password, with a reauthentication each time that, for a person
+ * who has a password, is given only with the password in use. The new password is judged before the reauthentication
+ * is looked at, so one refused uses up no reauthentication. The change ends every other browser's sign-in session of
  * the person, keeps this one, and announces `password.changed`; the answer is not to be stored.
  */
 final class ChangeOwnPasswordTest extends FrontendSecurityTestCase
@@ -34,12 +34,12 @@ final class ChangeOwnPasswordTest extends FrontendSecurityTestCase
         $changed = $this->callOperation('PUT', $path, ['password' => self::NEW_PASSWORD], $browser['headers']);
         $again = $this->callOperation('PUT', $path, ['password' => 'yet another password of plain words'], $browser['headers']);
 
-        $unproven->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
-        $this->assertSame(PasswordCheck::Right, $unchanged, 'Nothing changed without the proof.');
+        $unproven->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->assertSame(PasswordCheck::Right, $unchanged, 'Nothing changed without the reauthentication.');
         $changed->assertStatus(204);
         $this->assertSame('no-store', $changed->headers->get('Cache-Control'));
         $this->assertSame($browser['handle'], $this->handleOf($changed), 'The browser keeps its handle.');
-        $again->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $again->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertSame(PasswordCheck::Right, $this->check($browser['person'], self::NEW_PASSWORD));
         $this->assertSame(PasswordCheck::Wrong, $this->check($browser['person'], self::PASSWORD));
         $this->assertNotNull($this->stored($elsewhere['session'])->ended_at, 'Every other browser is signed out.');
@@ -48,42 +48,42 @@ final class ChangeOwnPasswordTest extends FrontendSecurityTestCase
         $this->assertSame([['personId' => $browser['person']->public_id]], $this->announcedOf(HookName::PasswordChanged));
     }
 
-    public function test_a_password_refused_is_malformed_naming_it_before_the_proof_and_leaves_the_proof_to_be_used(): void
+    public function test_a_password_refused_is_malformed_naming_it_before_the_reauthentication_and_leaves_the_reauthentication_to_be_used(): void
     {
         $browser = $this->throughFrontend();
         $path = $this->pathOf($browser['person'], 'password');
 
-        $beforeAnyProof = $this->callOperation('PUT', $path, ['password' => 'short'], $browser['headers']);
+        $beforeAnyReauthentication = $this->callOperation('PUT', $path, ['password' => 'short'], $browser['headers']);
         $this->proven($browser['session'], 'changeOwnPassword', $browser['person']);
         $refused = $this->callOperation('PUT', $path, ['password' => 'short'], $browser['headers']);
         $tooLong = $this->callOperation('PUT', $path, ['password' => str_repeat('a', Passwords::GREATEST_LENGTH + 1)], $browser['headers']);
         $changed = $this->callOperation('PUT', $path, ['password' => self::NEW_PASSWORD], $browser['headers']);
 
-        foreach (['before any proof' => $beforeAnyProof, 'with the proof' => $refused, 'too long' => $tooLong] as $case => $response) {
+        foreach (['before any reauthentication' => $beforeAnyReauthentication, 'with the reauthentication' => $refused, 'too long' => $tooLong] as $case => $response) {
             $response->assertStatus(400)->assertJsonPath('error.code', 'malformed');
             $this->assertSame(['password'], array_keys((array) $response->json('error.fields')), $case);
         }
         $this->assertStringContainsString('at least', (string) $refused->json('error.fields.password'));
         $changed->assertStatus(204);
-        $this->assertSame(PasswordCheck::Right, $this->check($browser['person'], self::NEW_PASSWORD), 'The proof the refused calls left was used by the right one.');
+        $this->assertSame(PasswordCheck::Right, $this->check($browser['person'], self::NEW_PASSWORD), 'The reauthentication the refused calls left was used by the right one.');
     }
 
-    public function test_the_proof_asks_the_password_in_use_and_a_proof_given_with_it_lets_the_change_through(): void
+    public function test_the_reauthentication_asks_the_password_in_use_and_a_reauthentication_given_with_it_lets_the_change_through(): void
     {
         $browser = $this->throughFrontend(secondFactor: false);
         $path = $this->pathOf($browser['person'], 'password');
-        $proof = $this->askProof($browser['session'], 'changeOwnPassword', $browser['person']);
+        $reauthentication = $this->askReauthentication($browser['session'], 'changeOwnPassword', $browser['person']);
 
-        [$wrong, $sameHandle] = $this->giveByPassword($browser['handle'], $proof, 'not the password in use');
+        [$wrong, $sameHandle] = $this->giveByPassword($browser['handle'], $reauthentication, 'not the password in use');
         $refused = $this->callOperation('PUT', $path, ['password' => self::NEW_PASSWORD], $this->underHandle($browser, $sameHandle));
-        [$given, $newHandle] = $this->giveByPassword($sameHandle, $proof, self::PASSWORD);
+        [$given, $newHandle] = $this->giveByPassword($sameHandle, $reauthentication, self::PASSWORD);
         $changed = $this->callOperation('PUT', $path, ['password' => self::NEW_PASSWORD], $this->underHandle($browser, $newHandle));
 
-        $this->assertTrue($this->app->make(ProofGiving::class)->asksPasswordInUse($proof), 'The proof of this operation asks the password in use.');
+        $this->assertTrue($this->app->make(Reauthenticating::class)->asksPasswordInUse($reauthentication), 'The reauthentication of this operation asks the password in use.');
         $this->assertFalse($wrong->isGiven());
-        $refused->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $refused->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertTrue($given->isGiven());
-        $this->assertSame($sameHandle, $newHandle, 'A proof given through a first-party frontend gives the browser no new handle.');
+        $this->assertSame($sameHandle, $newHandle, 'A reauthentication given through a first-party frontend gives the browser no new handle.');
         $changed->assertStatus(204);
         $this->assertSame(PasswordCheck::Right, $this->check($browser['person'], self::NEW_PASSWORD));
     }

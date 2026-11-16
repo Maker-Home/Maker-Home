@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\IntegrationKeys;
 
 use App\Contracts\ActorContext;
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Permissions\SystemAdmins;
+use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\HookName;
@@ -39,14 +39,14 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\RecordingHookAnnouncer;
-use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
 
 /**
  * The base of the integration keys part's tests: every step real, end to end. People sign in through the
  * sign-in part's fixture and carry a token; a key is presented in `MH-Integration-Key` and checked by the
  * part's own verifier; the permission function is the real one over real roles and what each key was
- * given. Fresh proofs are given unless a test takes them back, and hooks are recorded.
+ * given. Reauthentications are given unless a test takes them back, and hooks are recorded.
  *
  * Each test calls from an address of its own, so that one test's refused credentials are never counted
  * against another's.
@@ -55,7 +55,7 @@ abstract class IntegrationKeysTestCase extends ApiTestCase
 {
     protected RecordingHookAnnouncer $hooks;
 
-    protected ScriptedFreshProofs $proofs;
+    protected ScriptedReauthentications $reauthentications;
 
     protected CallerFixture $callers;
 
@@ -81,9 +81,9 @@ abstract class IntegrationKeysTestCase extends ApiTestCase
         foreach ([IntegrationKeyService::class, QuietKeyAnnouncements::class, RoleGrantService::class, SystemAdmins::class, RoleService::class] as $holdsAnnouncer) {
             $this->app->forgetInstance($holdsAnnouncer);
         }
-        $this->proofs = new ScriptedFreshProofs;
-        $this->proofs->given = true;
-        $this->app->instance(FreshProofVerifier::class, $this->proofs);
+        $this->reauthentications = new ScriptedReauthentications;
+        $this->reauthentications->given = true;
+        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
         $this->callers = $this->app->make(CallerFixture::class);
         $this->ids = $this->app->make(PublicIdGenerator::class);

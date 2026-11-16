@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\FrontendSecondFactorAgain;
 
 use App\Contracts\SecondFactor\SecondFactorChecks;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\FrontendSignIn\ProofWay;
+use App\Enums\FrontendSignIn\AuthenticationWay;
 use App\Enums\FrontendSignIn\SecondFactorAgainState;
 use App\Http\Resources\FrontendSecondFactorAgain\SecondFactorAgain;
 use App\Services\SecondFactorPages\AgainFlows;
@@ -62,7 +62,7 @@ final readonly class BeginSecondFactorAgain
         if ($begun->state !== SecondFactorAgainState::Ask) {
             return self::nothingToGive();
         }
-        if ($begun->ways === [ProofWay::Password]) {
+        if ($begun->ways === [AuthenticationWay::Password]) {
             return new SecondFactorAgain(SecondFactorAgainState::Ask, $begun->ways, null, false);
         }
         $browser = $this->signIns->current() ?? throw new \LogicException('The flow asked the person of a browser that is signed in to no session.');

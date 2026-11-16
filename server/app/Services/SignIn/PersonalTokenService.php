@@ -30,7 +30,7 @@ use Psr\Clock\ClockInterface;
  *
  * Each is Passport's personal access token, issued on a sign-in session of its own type, whose public id
  * is the token's id. It carries the personal token's scope alone, so none of the member's roles and no
- * fresh proof, and an end read from the setting when it is made; the token's own end and its session's
+ * reauthentication, and an end read from the setting when it is made; the token's own end and its session's
  * are the same moment. It works while its session is live, so not while the person is suspended. The
  * member's signing out everywhere, or a change of password, leaves it; revoking it, a suspension and the
  * command that signs everyone out end it.

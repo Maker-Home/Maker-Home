@@ -7,13 +7,13 @@ namespace Tests\Feature\Api;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\SettingsReader;
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\CountTarget;
 use App\Http\Middleware\RateLimit;
@@ -80,12 +80,12 @@ final class BodyAsSentTest extends ApiTestCase
         $this->app->instance(PermissionAnswer::class, $permissions);
         $this->asMember = ['Authorization' => 'Bearer member'];
 
-        $declared = [CheckPermission::using(Permission::MembersPersonUpdate), RateLimit::using(RateLimitClass::SignedInMember), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)];
+        $declared = [CheckPermission::using(Permission::MembersPersonUpdate), RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function () use ($declared): void {
             Route::post('/samples/{sampleId}/aims', AimSample::class)->middleware([...$declared, CountTarget::field('code')]);
             Route::get('/samples/{sampleId}/aims', AimSample::class)->middleware($declared);
             Route::delete('/samples/{sampleId}/aims', AimSample::class)->middleware($declared);
-            Route::post('/sampleForms', TakeSampleForm::class)->middleware([CheckPermission::public(), RateLimit::using(RateLimitClass::PublicWriting), CheckFreshProof::using(FreshProof::None), CheckScope::none()]);
+            Route::post('/sampleForms', TakeSampleForm::class)->middleware([CheckPermission::public(), RateLimit::using(RateLimitClass::PublicWriting), CheckReauthentication::using(Reauthentication::None), CheckScope::none()]);
         });
     }
 

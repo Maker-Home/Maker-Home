@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\System;
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\System\LogLevel;
 use App\Services\System\StoredLog;
@@ -15,7 +15,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The operation listLogEntries (docs/design.md LOG-1, LOG-2, LOG-4): the stored log searched by request,
- * person, level and time, newest first, behind a recent fresh proof.
+ * person, level and time, newest first, behind a recent reauthentication.
  */
 final class ListLogEntriesTest extends SystemTestCase
 {
@@ -111,10 +111,10 @@ final class ListLogEntriesTest extends SystemTestCase
         $this->callOperation('GET', '/api/v1/logEntries')->assertStatus(401);
         $this->callOperation('GET', '/api/v1/logEntries', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/logEntries', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->proofs->given = false;
-        $this->callOperation('GET', '/api/v1/logEntries', headers: $as)->assertJsonPath('error.code', 'freshProofNeeded');
-        $last = end($this->proofs->asked);
+        $this->reauthentications->given = false;
+        $this->callOperation('GET', '/api/v1/logEntries', headers: $as)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $last = end($this->reauthentications->asked);
         $this->assertNotFalse($last);
-        $this->assertSame(FreshProof::Recent, $last[0]);
+        $this->assertSame(Reauthentication::Recent, $last[0]);
     }
 }

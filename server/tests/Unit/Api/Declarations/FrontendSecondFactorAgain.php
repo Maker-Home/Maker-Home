@@ -13,12 +13,12 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class FrontendSecondFactorAgain
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'beginSecondFactorAgain' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signIn',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => true,
             'namesPerson' => false,
@@ -30,7 +30,7 @@ final class FrontendSecondFactorAgain
         'giveSecondFactorAgain' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signIn',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => true,
             'namesPerson' => false,

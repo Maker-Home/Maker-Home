@@ -16,8 +16,8 @@ use App\Support\Refusal;
  * answer, a message sent, an invoice, a payment, a change of standing, an agreement signed, a change to
  * the record, newest first, read from the records each part keeps and merged when asked. Nothing new is
  * stored. No relationship gives the list, so it is an admin's. Each type is shown only to a caller who
- * also holds that type's own permission for the person; a type that asks a recent proof, as the scans
- * do, is held back without one and named in `waitingOnProof`, and the same call shows it once the proof
+ * also holds that type's own permission for the person; a type that asks a recent reauthentication, as the scans
+ * do, is held back without one and named in `waitingOnReauthentication`, and the same call shows it once the reauthentication
  * is given. A type whose part fails to answer is left out, and the others answer.
  */
 final readonly class ListPersonActivity

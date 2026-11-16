@@ -17,12 +17,12 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /admin/clients`: register a client (`registerClient`, docs/design.md API-14, API-17), which asks
- * for a fresh proof each time. Its secret is shown on the page that answers this request and on no
+ * for a reauthentication each time. Its secret is shown on the page that answers this request and on no
  * other: it is never put in the session, a log line or a later page.
  *
  * The form's page is also shown in a modal over the list (public/assets/modal.js). A refusal goes back
  * to the form's own page, never to the page under the modal, so the modal draws the form again with the
- * refusal. The fresh proof the API asks first closes the modal, and the one dialog that confirms it is
+ * refusal. The reauthentication the API asks first closes the modal, and the one dialog that confirms it is
  * you then sends the form as an ordinary form: the page that shows the secret is a whole page, never a
  * modal's.
  */

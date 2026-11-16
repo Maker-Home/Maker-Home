@@ -28,7 +28,7 @@ use Tests\Support\Integrations\FakePaymentCompany;
  * only with its secret, its id alone being answered as none; an entry that holds a card's number is
  * refused before anything is recorded; a redirect's addresses must be ones a registered client holds;
  * another person's invoice is an unknown reference, and another person's record is not found; a declined
- * checkout is tried again with a fresh presentation; a method is saved, or replaced with a fresh proof,
+ * checkout is tried again with a fresh presentation; a method is saved, or replaced with a reauthentication,
  * through a checkout that charges nothing; the plugins on offer are listed in order; an undeclared field
  * is refused; and no answer may be stored.
  */
@@ -118,7 +118,7 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
         $this->company->presents = PaymentPresentationType::Redirect;
         $plugin = $this->fakePlugin(['presents' => 'redirect', 'checkoutScript' => null, 'scriptHosts' => [], 'frameHosts' => [], 'connectHosts' => [], 'redirectHosts' => [FakePaymentCompany::PAGE_HOST]]);
         $host = 'https://checkout-'.strtolower($this->unknownId()->value).'.example.org';
-        DB::transaction(fn (): mixed => $this->app->make(ClientService::class)->register('Checkout frontend', FrontendReturnAddresses::withFreshProofs([$host.'/signIn/return'])));
+        DB::transaction(fn (): mixed => $this->app->make(ClientService::class)->register('Checkout frontend', FrontendReturnAddresses::withReauthentications([$host.'/signIn/return'])));
         [$payer, $as] = $this->signedIn();
         $invoice = $this->ledgerRows->invoice($payer, [700]);
         $state = 'state-'.bin2hex(random_bytes(12));
@@ -185,7 +185,7 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
         $this->assertSame(2, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
     }
 
-    public function test_a_method_is_saved_through_a_checkout_that_charges_nothing_and_replaced_with_a_fresh_proof(): void
+    public function test_a_method_is_saved_through_a_checkout_that_charges_nothing_and_replaced_with_a_reauthentication(): void
     {
         $plugin = $this->fakePlugin();
         [$person, $as] = $this->signedIn();
@@ -204,9 +204,9 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
         $this->assertNull($this->checkoutOf($id)->encrypted_entry);
         $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/paymentMethodSaves', ['pluginId' => $plugin->id->value], $as)->assertStatus(409)->assertJsonPath('error.code', 'methodAlreadySaved');
 
-        $this->proofs->given = false;
-        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/paymentMethodReplacements', ['pluginId' => $plugin->id->value], $as)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
-        $this->proofs->given = true;
+        $this->reauthentications->given = false;
+        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/paymentMethodReplacements', ['pluginId' => $plugin->id->value], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->reauthentications->given = true;
         $replacing = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/paymentMethodReplacements', ['pluginId' => $plugin->id->value], $as)->assertStatus(201);
         $this->complete((string) $replacing->json('checkout.id'), (string) $replacing->json('secret'))->assertStatus(202);
         $this->work();

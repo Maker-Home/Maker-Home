@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The operations on invoices (docs/design.md PAY-5, PAY-13, PAY-19, PRM-15, SEC-10, D187): raiseInvoice
- * by hand through the price quote with its fresh proof, once for one key; adjustInvoice; readInvoice and
+ * by hand through the price quote with its reauthentication, once for one key; adjustInvoice; readInvoice and
  * listPersonInvoices for the payer and the adults on their account and nobody else; and listInvoices with
  * its filters, every figure worked out as it is read and never stored along the way.
  */
@@ -47,7 +47,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
             ->assertJsonPath('lines.0.taxes.0.name', 'Sales tax')->assertJsonPath('lines.0.forId', $payer->public_id)
             ->assertJsonPath('dueOn', $this->ledgerRows->day(14))->assertJsonPath('blocksRegistrations', true)->assertJsonPath('overdue', false)
             ->assertJsonPath('reference', substr((string) $response->json('id'), 0, 8));
-        $this->assertSame([['fresh' => 'recent', 'operation' => 'raiseInvoice']], array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->proofs->asked));
+        $this->assertSame([['fresh' => 'recent', 'operation' => 'raiseInvoice']], array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->reauthentications->asked));
         $this->assertSame($payer->public_id, $this->quotes->requests[0]->payerPersonId, 'The quote priced the line for the payer.');
         $invoice = $this->stored(Invoice::class)->where('public_id', $response->json('id'))->sole();
         $this->assertSame($admin->id, $invoice->raised_by_person_id);
@@ -71,7 +71,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
         $this->assertCount(1, $this->noticesQueued((string) $first->json('id')));
     }
 
-    public function test_a_raise_is_refused_without_its_proof_its_permission_a_payer_a_price_or_the_currency_and_writes_nothing(): void
+    public function test_a_raise_is_refused_without_its_reauthentication_its_permission_a_payer_a_price_or_the_currency_and_writes_nothing(): void
     {
         [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
         [, $plain] = $this->signedIn([Permission::MoneyInvoiceView]);
@@ -87,8 +87,8 @@ final class InvoiceOperationsTest extends LedgerTestCase
         $this->callOperation('POST', '/api/v1/invoices', [...$body, 'lines' => [[...$line, 'amount' => ['amount' => 900, 'currency' => 'EUR']]]], $as)->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
         $this->quotes->refuseWith(RefusalCode::PriceUnavailable);
         $this->callOperation('POST', '/api/v1/invoices', $body, $as)->assertStatus(503)->assertJsonPath('error.code', 'priceUnavailable');
-        $this->proofs->given = false;
-        $this->callOperation('POST', '/api/v1/invoices', $body, $as)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->reauthentications->given = false;
+        $this->callOperation('POST', '/api/v1/invoices', $body, $as)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertSame($before, $this->stored(Invoice::class)->count());
     }

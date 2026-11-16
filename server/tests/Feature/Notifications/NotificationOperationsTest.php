@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * The operations on the catalogue of notifications (docs/design.md NTF-1, SLK-5, SLK-9, D201): listing
  * and reading it with its long and its short version, changing either or both and the shared places with
- * a recent fresh proof, previewing a version, and an admin's test send of a version, each answered as it
+ * a recent reauthentication, previewing a version, and an admin's test send of a version, each answered as it
  * declares and never stored along the way.
  */
 final class NotificationOperationsTest extends NotificationsTestCase
@@ -100,7 +100,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $this->callOperation('GET', '/api/v1/notifications/people.merged', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
-    public function test_an_admin_changes_the_long_version_with_a_fresh_proof_and_email_is_sent_so(): void
+    public function test_an_admin_changes_the_long_version_with_a_reauthentication_and_email_is_sent_so(): void
     {
         $this->transport();
         [$admin, $as] = $this->signedIn([Permission::MessagesNotificationManage, Permission::MessagesNotificationView]);
@@ -111,7 +111,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
         $response->assertStatus(200)->assertJsonPath('longVersion', [...$long, 'channels' => ['email']])->assertJsonPath('shortVersion', $shortBefore);
         $this->assertAnswersAsDeclared($response);
-        $this->assertSame([['fresh' => 'recent', 'operation' => 'changeNotification']], array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->proofs->asked));
+        $this->assertSame([['fresh' => 'recent', 'operation' => 'changeNotification']], array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->reauthentications->asked));
         $entry = DB::table('audit_entries')->where('record_type', 'notificationWording')->orderByDesc('id')->first();
         $this->assertNotNull($entry);
         $this->assertSame([$admin->public_id, 'changeNotification'], [$entry->actor_person_id, $entry->operation_id]);
@@ -154,15 +154,15 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $this->assertSame(0, DB::table('notification_wordings')->where('notification_key', 'security.passwordChanged')->count(), 'Both versions set back to the default leave no row.');
     }
 
-    public function test_a_change_without_a_fresh_proof_or_the_permission_is_refused_and_writes_nothing(): void
+    public function test_a_change_without_a_reauthentication_or_the_permission_is_refused_and_writes_nothing(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesNotificationManage]);
         [, $viewer] = $this->signedIn([Permission::MessagesNotificationView]);
         $body = ['longVersion' => ['subject' => 'S', 'body' => 'B']];
 
         $this->callOperation('PATCH', '/api/v1/notifications/security.roleEnded', $body, $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->proofs->given = false;
-        $this->callOperation('PATCH', '/api/v1/notifications/security.roleEnded', $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->reauthentications->given = false;
+        $this->callOperation('PATCH', '/api/v1/notifications/security.roleEnded', $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertSame(0, DB::table('notification_wordings')->where('notification_key', 'security.roleEnded')->count());
     }
 

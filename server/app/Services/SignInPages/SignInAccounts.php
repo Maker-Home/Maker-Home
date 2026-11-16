@@ -7,7 +7,7 @@ namespace App\Services\SignInPages;
 use App\Contracts\People\Suspensions;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
-use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
 
 /**
@@ -53,13 +53,13 @@ final readonly class SignInAccounts
     }
 
     /**
-     * The person whose sign-in session asked for a fresh proof, while they may sign in; null otherwise.
+     * The person whose sign-in session asked for a reauthentication, while they may sign in; null otherwise.
      *
-     * @param  FreshProof  $proof  The proof.
+     * @param  Reauthentication  $reauthentication  The reauthentication.
      */
-    public function ofProof(FreshProof $proof): ?Person
+    public function ofReauthentication(Reauthentication $reauthentication): ?Person
     {
-        $session = SignInSession::query()->whereKey($proof->sign_in_session_id)->first();
+        $session = SignInSession::query()->whereKey($reauthentication->sign_in_session_id)->first();
 
         return $session === null ? null : $this->byKey($session->personKey());
     }

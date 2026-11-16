@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\FrontendSignIn;
 
+use App\Enums\FrontendSignIn\AuthenticationWay;
 use App\Enums\FrontendSignIn\FrontendLinkType;
 use App\Enums\FrontendSignIn\FrontendSignInState;
-use App\Enums\FrontendSignIn\ProofWay;
 use App\Enums\FrontendSignIn\SecondFactorAgainState;
 use App\Enums\FrontendSignIn\SecondFactorStepType;
 use App\Support\Contract\SecretInput;
@@ -23,7 +23,7 @@ final class FrontendSignInValuesTest extends TestCase
     private const array VALUES = [
         FrontendSignInState::class => ['signedIn', 'secondFactorNeeded', 'newPasswordNeeded'],
         SecondFactorAgainState::class => ['ask', 'setUpDue'],
-        ProofWay::class => ['password', 'emailedLink', 'authenticatorCode', 'recoveryCode', 'passkeyOrSecurityKey'],
+        AuthenticationWay::class => ['password', 'emailedLink', 'authenticatorCode', 'recoveryCode', 'passkeyOrSecurityKey'],
         FrontendLinkType::class => ['signIn', 'passwordReset'],
         SecondFactorStepType::class => ['signIn', 'link'],
     ];

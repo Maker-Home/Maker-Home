@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/roles/{roleId}`: retire a role (`retireRole`, docs/design.md PRM-3), which asks for a
- * fresh proof each time. The API refuses a role someone still holds.
+ * reauthentication each time. The API refuses a role someone still holds.
  */
 final readonly class RetireRole
 {

@@ -7,7 +7,7 @@ namespace Tests\Unit\SecondFactorPages;
 use App\Models\SignIn\SignInSession;
 use App\Support\SecondFactor\NewAuthenticator;
 use App\Support\SecondFactorPages\AgainReturn;
-use App\Support\SecondFactorPages\ChangeProof;
+use App\Support\SecondFactorPages\ChangeReauthentication;
 use App\Support\SecondFactorPages\KeptInBrowser;
 use App\Support\SecondFactorPages\RemovedFactor;
 use App\Support\SecondFactorPages\SecondPress;
@@ -38,21 +38,21 @@ final class BrowserKeepingTest extends TestCase
         $this->now = CarbonImmutable::now()->utc();
     }
 
-    public function test_a_change_proof_counts_once_for_its_own_change_and_session_within_its_time(): void
+    public function test_a_change_reauthentication_counts_once_for_its_own_change_and_session_within_its_time(): void
     {
         $session = $this->session('AAAAAAAAAAAAAAAAAAAAAA');
         $other = $this->session('BBBBBBBBBBBBBBBBBBBBBB');
         $codes = '/signIn/security/secondFactor/recoveryCodes';
 
-        ChangeProof::keep($this->browser, $session, $codes, $this->now);
-        $this->assertFalse(ChangeProof::take($this->browser, $session, '/signIn/security/password', $this->now), 'Another change.');
-        $this->assertTrue(ChangeProof::take($this->browser, $session, $codes, $this->now->addSeconds(ChangeProof::LIFE_SECONDS - 1)), 'Kept for its own change all along.');
-        $this->assertFalse(ChangeProof::take($this->browser, $session, $codes, $this->now), 'Used up.');
+        ChangeReauthentication::keep($this->browser, $session, $codes, $this->now);
+        $this->assertFalse(ChangeReauthentication::take($this->browser, $session, '/signIn/security/password', $this->now), 'Another change.');
+        $this->assertTrue(ChangeReauthentication::take($this->browser, $session, $codes, $this->now->addSeconds(ChangeReauthentication::LIFE_SECONDS - 1)), 'Kept for its own change all along.');
+        $this->assertFalse(ChangeReauthentication::take($this->browser, $session, $codes, $this->now), 'Used up.');
 
-        ChangeProof::keep($this->browser, $session, $codes, $this->now);
-        $this->assertFalse(ChangeProof::take($this->browser, $other, $codes, $this->now), 'Another session\'s.');
-        ChangeProof::keep($this->browser, $session, $codes, $this->now);
-        $this->assertFalse(ChangeProof::take($this->browser, $session, $codes, $this->now->addSeconds(ChangeProof::LIFE_SECONDS)), 'Run out.');
+        ChangeReauthentication::keep($this->browser, $session, $codes, $this->now);
+        $this->assertFalse(ChangeReauthentication::take($this->browser, $other, $codes, $this->now), 'Another session\'s.');
+        ChangeReauthentication::keep($this->browser, $session, $codes, $this->now);
+        $this->assertFalse(ChangeReauthentication::take($this->browser, $session, $codes, $this->now->addSeconds(ChangeReauthentication::LIFE_SECONDS)), 'Run out.');
     }
 
     public function test_the_change_asked_for_is_named_and_leads_back_to_the_page_its_form_is_on(): void
@@ -60,16 +60,16 @@ final class BrowserKeepingTest extends TestCase
         $session = $this->session('AAAAAAAAAAAAAAAAAAAAAA');
         $removal = '/signIn/security/secondFactor/passkeys/CCCCCCCCCCCCCCCCCCCCCC/remove';
 
-        ChangeProof::ask($this->browser, $session, $removal, $this->now);
+        ChangeReauthentication::ask($this->browser, $session, $removal, $this->now);
 
-        $this->assertSame($removal, ChangeProof::asked($this->browser, $session, $this->now));
-        $this->assertNull(ChangeProof::asked($this->browser, $this->session('BBBBBBBBBBBBBBBBBBBBBB'), $this->now));
-        $this->assertNull(ChangeProof::asked($this->browser, $session, $this->now->addSeconds(ChangeProof::ASKED_SECONDS)));
-        $this->assertSame('Remove the passkey or security key you chose', ChangeProof::describe($removal));
-        $this->assertSame('Change your password', ChangeProof::describe('/signIn/security/password'));
-        $this->assertSame('/signIn/security/secondFactor', ChangeProof::returnAddress($removal));
-        $this->assertSame('/signIn/security', ChangeProof::returnAddress('/signIn/security/password'));
-        $this->assertSame('/signIn/security', ChangeProof::returnAddress('https://elsewhere.example.org/signIn/security/secondFactor/x'));
+        $this->assertSame($removal, ChangeReauthentication::asked($this->browser, $session, $this->now));
+        $this->assertNull(ChangeReauthentication::asked($this->browser, $this->session('BBBBBBBBBBBBBBBBBBBBBB'), $this->now));
+        $this->assertNull(ChangeReauthentication::asked($this->browser, $session, $this->now->addSeconds(ChangeReauthentication::ASKED_SECONDS)));
+        $this->assertSame('Remove the passkey or security key you chose', ChangeReauthentication::describe($removal));
+        $this->assertSame('Change your password', ChangeReauthentication::describe('/signIn/security/password'));
+        $this->assertSame('/signIn/security/secondFactor', ChangeReauthentication::returnAddress($removal));
+        $this->assertSame('/signIn/security', ChangeReauthentication::returnAddress('/signIn/security/password'));
+        $this->assertSame('/signIn/security', ChangeReauthentication::returnAddress('https://elsewhere.example.org/signIn/security/secondFactor/x'));
     }
 
     public function test_a_set_up_waits_for_its_own_session_and_type_within_its_time(): void
@@ -98,7 +98,7 @@ final class BrowserKeepingTest extends TestCase
         $session = $this->session('AAAAAAAAAAAAAAAAAAAAAA');
         KeptInBrowser::keepRecoveryCodes($this->browser, $session, ['aaaaa-bbbbb-ccccc-ddddd'], true, $this->now);
 
-        $this->assertNull(KeptInBrowser::takeCeremony($this->browser, 'proof'), 'Each step keeps its own.');
+        $this->assertNull(KeptInBrowser::takeCeremony($this->browser, 'reauthentication'), 'Each step keeps its own.');
         $this->assertSame('{"challenge":"abc"}', KeptInBrowser::takeCeremony($this->browser, 'signIn'));
         $this->assertNull(KeptInBrowser::takeCeremony($this->browser, 'signIn'));
         $later = $this->now->addSeconds(KeptInBrowser::RECOVERY_CODES_SECONDS - 1);

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Plugins;
 
 use App\ApiClient\PermissionKey;
-use App\Services\Admin\FreshProofs;
+use App\Services\Admin\Reauthentications;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
 use Tests\Support\PluginAnswers;
 
@@ -373,12 +373,12 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $page->assertDontSee('typed secret');
     }
 
-    public function test_saving_that_asks_for_a_fresh_proof_draws_the_dialog_and_sends_the_kept_settings_once_it_is_given(): void
+    public function test_saving_that_asks_for_a_reauthentication_draws_the_dialog_and_sends_the_kept_settings_once_it_is_given(): void
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->answer('PUT', self::PLUGIN_PATH.'/settings', 403, self::freshProofNeeded());
-        $this->proofAddressAnswered();
+        $this->api->answer('PUT', self::PLUGIN_PATH.'/settings', 403, self::reauthenticationNeeded());
+        $this->reauthenticationAddressAnswered();
 
         $asked = $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['settings' => ['apiKey' => 'a new secret']]);
 
@@ -387,20 +387,20 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->assertSame([
             'operationId' => 'changePluginSettings',
             'pathParameters' => ['pluginId' => self::PLUGIN_ID],
-        ], $this->onlyCallTo('POST', '/api/v1/frontendProofs')['body']);
+        ], $this->onlyCallTo('POST', '/api/v1/frontendReauthentications')['body']);
         $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{32}$/', $state);
-        $this->assertStringNotContainsString('a new secret', (string) json_encode(session(FreshProofs::DIALOG_KEY)), 'The typed secret is never in the dialog.');
+        $this->assertStringNotContainsString('a new secret', (string) json_encode(session(Reauthentications::DIALOG_KEY)), 'The typed secret is never in the dialog.');
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->answer('PUT', self::PLUGIN_PATH.'/settings', 200, self::plugin());
 
-        $this->sendAgainAfterTheProof('PUT', '/admin/plugins/'.self::PLUGIN_ID.'/settings')
+        $this->sendAgainAfterTheReauthentication('PUT', '/admin/plugins/'.self::PLUGIN_ID.'/settings')
             ->assertRedirect('http://localhost/admin/plugins/'.self::PLUGIN_ID)
             ->assertSessionHas('admin.done', 'The settings were saved.');
         $sent = $this->api->callsTo('PUT', self::PLUGIN_PATH.'/settings');
         $this->assertCount(2, $sent);
         $this->assertSame(['settings' => ['apiKey' => 'a new secret']], $sent[1]['body']);
 
-        $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', [FreshProofs::STATE_FIELD => $state])
+        $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', [Reauthentications::STATE_FIELD => $state])
             ->assertStatus(409);
         $this->assertCount(2, $this->api->callsTo('PUT', self::PLUGIN_PATH.'/settings'));
     }
@@ -409,21 +409,21 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginManage);
 
-        $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', [FreshProofs::STATE_FIELD => str_repeat('ab', 16), FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456'])->assertNotFound();
+        $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', [Reauthentications::STATE_FIELD => str_repeat('ab', 16), Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])->assertNotFound();
         $this->assertSame([], $this->api->callsTo('PUT', self::PLUGIN_PATH.'/settings'));
     }
 
-    public function test_changing_the_state_asks_for_a_proof_and_finishes_with_the_kept_state(): void
+    public function test_changing_the_state_asks_for_a_reauthentication_and_finishes_with_the_kept_state(): void
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginManage);
-        $this->api->answer('PUT', self::PLUGIN_PATH.'/state', 403, self::freshProofNeeded());
-        $this->proofAddressAnswered();
+        $this->api->answer('PUT', self::PLUGIN_PATH.'/state', 403, self::reauthenticationNeeded());
+        $this->reauthenticationAddressAnswered();
 
         $this->put('/admin/plugins/'.self::PLUGIN_ID.'/state', ['state' => 'closing'])
             ->assertRedirect();
         $this->api->answer('PUT', self::PLUGIN_PATH.'/state', 200, self::plugin(['state' => 'closing']));
 
-        $this->sendAgainAfterTheProof('PUT', '/admin/plugins/'.self::PLUGIN_ID.'/state')
+        $this->sendAgainAfterTheReauthentication('PUT', '/admin/plugins/'.self::PLUGIN_ID.'/state')
             ->assertSessionHas('admin.done', 'The plugin is now winding down.');
         $this->assertSame(['state' => 'closing'], $this->api->callsTo('PUT', self::PLUGIN_PATH.'/state')[1]['body']);
     }

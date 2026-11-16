@@ -14,7 +14,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /admin/keys/{integrationKeyId}/replacements`: give a key a new value, the old one stopping at
- * once (`replaceIntegrationKey`, docs/design.md API-22, PRM-12), which asks for a fresh proof each time.
+ * once (`replaceIntegrationKey`, docs/design.md API-22, PRM-12), which asks for a reauthentication each time.
  * The new value is shown on the page that answers this request and on no other.
  */
 final readonly class ReplaceIntegrationKey

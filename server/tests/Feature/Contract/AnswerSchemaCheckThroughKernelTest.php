@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Contract;
 
 use App\Contracts\CallerIdentifier;
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
@@ -24,8 +24,8 @@ use Tests\ApiTestCase;
 use Tests\Support\Api\SampleOperations;
 use Tests\Support\Api\SampleRecord;
 use Tests\Support\Api\ScriptedCallerIdentifier;
-use Tests\Support\Api\ScriptedFreshProofs;
 use Tests\Support\Api\ScriptedPermissionAnswer;
+use Tests\Support\Api\ScriptedReauthentications;
 
 /**
  * The check `ApiTestCase` applies to every answer, on answers that came through the whole kernel: what
@@ -46,11 +46,11 @@ final class AnswerSchemaCheckThroughKernelTest extends ApiTestCase
         parent::setUp();
         $callers = new ScriptedCallerIdentifier;
         $this->permissions = new ScriptedPermissionAnswer;
-        $proofs = new ScriptedFreshProofs;
-        $proofs->given = true;
+        $reauthentications = new ScriptedReauthentications;
+        $reauthentications->given = true;
         $this->app->instance(CallerIdentifier::class, $callers);
         $this->app->instance(PermissionAnswer::class, $this->permissions);
-        $this->app->instance(FreshProofVerifier::class, $proofs);
+        $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
         $book = SampleOperations::register($this->app);
         $ids = $this->app->make(PublicIdGenerator::class);
         $this->memberId = $ids->next();

@@ -7,7 +7,7 @@ namespace Tests\Unit\FirstParty;
 use App\Http\Middleware\FirstPartyOnly;
 use App\Http\Middleware\KeepsOwnTransactions;
 use App\Services\SecondFactorPages\StepFlows;
-use App\Services\SignInPages\ProofGiving;
+use App\Services\SignInPages\Reauthenticating;
 use App\Services\SignInPages\SignIns;
 use App\Support\Api\ApiRouteFiles;
 use App\Support\Api\OperationDeclarations;
@@ -29,7 +29,7 @@ final class FirstPartyNamesTest extends TestCase
     {
         $this->assertSame('mh.firstPartyOrigin', FirstPartyCall::ORIGIN_ATTRIBUTE);
         $this->assertSame(FirstPartyCall::ORIGIN_ATTRIBUTE, PasskeyAddress::FIRST_PARTY_ORIGIN, 'The passkey check reads the frontend\'s address.');
-        $this->assertSame(FirstPartyCall::ORIGIN_ATTRIBUTE, ProofGiving::FIRST_PARTY_ORIGIN, 'The flows of confirming read the frontend\'s address.');
+        $this->assertSame(FirstPartyCall::ORIGIN_ATTRIBUTE, Reauthenticating::FIRST_PARTY_ORIGIN, 'The flows of confirming read the frontend\'s address.');
         $this->assertSame('mh.callerDevice', FirstPartyCall::DEVICE_ATTRIBUTE);
         $this->assertSame(FirstPartyCall::DEVICE_ATTRIBUTE, SignIns::CALLER_DEVICE, 'The sign-ins read the device.');
         $this->assertSame('mh.pressedAs', FirstPartyCall::PRESSED_AS_ATTRIBUTE);

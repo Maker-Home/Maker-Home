@@ -27,13 +27,13 @@ final class FakeActivitySource implements ActivitySource
     /**
      * @param  ActivityType  $type  The type it gives.
      * @param  Permission  $permission  The permission that shows it.
-     * @param  bool  $asksProof  Whether it asks a recent proof.
+     * @param  bool  $asksReauthentication  Whether it asks a recent reauthentication.
      * @param  array<int, list<ActivityLine>>  $lines  The lines of each person, by the person's row key, newest first.
      */
     public function __construct(
         private ActivityType $type,
         private Permission $permission,
-        private bool $asksProof = false,
+        private bool $asksReauthentication = false,
         private array $lines = [],
     ) {}
 
@@ -69,12 +69,12 @@ final class FakeActivitySource implements ActivitySource
     }
 
     /**
-     * Whether it was made to ask a proof.
+     * Whether it was made to ask a reauthentication.
      */
     #[\Override]
-    public function asksProof(): bool
+    public function asksReauthentication(): bool
     {
-        return $this->asksProof;
+        return $this->asksReauthentication;
     }
 
     /**

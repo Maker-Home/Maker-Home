@@ -16,7 +16,7 @@ use Tests\Support\Hooks\FakeOutboundHttp;
 /**
  * The operations listWebhookDeliveries, readWebhookDelivery and replayWebhookDelivery (docs/design.md
  * INT-8, ADM-5, SEC-10): the delivery log, filtered by subscription, state and hook, without what was sent
- * in a list and with it where one is read, behind a recent fresh proof; and replay.
+ * in a list and with it where one is read, behind a recent reauthentication; and replay.
  */
 final class WebhookDeliveryLogTest extends HooksTestCase
 {
@@ -133,9 +133,9 @@ final class WebhookDeliveryLogTest extends HooksTestCase
             $this->callOperation($method, $uri, headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
             $this->callOperation($method, $uri, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         }
-        $this->proofs->given = false;
-        $this->callOperation('GET', '/api/v1/webhookDeliveries', headers: $this->admin)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
-        $this->callOperation('GET', '/api/v1/webhookDeliveries/'.$deliveryId, headers: $this->admin)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->reauthentications->given = false;
+        $this->callOperation('GET', '/api/v1/webhookDeliveries', headers: $this->admin)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperation('GET', '/api/v1/webhookDeliveries/'.$deliveryId, headers: $this->admin)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replays', headers: $this->admin)->assertStatus(202);
     }
 

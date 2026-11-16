@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ledger;
 
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\People\Guardianships;
-use App\Contracts\SignIn\FreshProofs;
+use App\Contracts\ReauthenticationVerifier;
+use App\Contracts\SignIn\Reauthentications;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
@@ -15,11 +15,11 @@ use App\Enums\SignIn\SignInFactor;
 use App\Models\Ledger\CreditPayout;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\Ledger\Payment;
-use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
 use App\Services\Ledger\LedgerNotices;
 use App\Services\Ledger\LedgerReader;
-use App\Services\SignInPages\FreshProofWords;
+use App\Services\SignInPages\ReauthenticationWords;
 use App\Support\Ledger\NewRefund;
 use App\Support\Ledger\RefundPart;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +30,7 @@ use Illuminate\Testing\TestResponse;
  * PAY-13, PAY-41, SEC-59, PRM-15): recordOutsidePayment once for one key, with what is paid beyond what is
  * owed kept as credit; readPayment and listPersonPayments with the receipt's facts for the payer and
  * nobody else; listPayments; the balance on the person's record; and a payout of credit ordered, then confirmed with a
- * proof that names its amount and its person and counts for that order alone.
+ * reauthentication that names its amount and its person and counts for that order alone.
  */
 final class PaymentOperationsTest extends LedgerTestCase
 {
@@ -150,7 +150,7 @@ final class PaymentOperationsTest extends LedgerTestCase
         $orderId = (string) $ordered->json('id');
         $confirm = fn (array $headers): TestResponse => $this->callOperation('POST', '/api/v1/creditPayoutOrders/'.$orderId.'/confirmations', null, $headers);
         $confirm($as)->assertStatus(201)->assertJsonPath('id', $orderId)->assertJsonPath('amount.amount', 300);
-        $this->assertContains(['recent', 'confirmCreditPayout', [$orderId]], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->proofs->asked), 'A standing proof is asked for, for this order.');
+        $this->assertContains(['recent', 'confirmCreditPayout', [$orderId]], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->reauthentications->asked), 'A standing reauthentication is asked for, for this order.');
         $confirm($as)->assertStatus(201);
 
         $this->assertSame(1, $this->stored(CreditPayout::class)->where('credit_payout_order_id', $this->stored(CreditPayoutOrder::class)->where('public_id', $orderId)->sole()->id)->count(), 'Confirmed once.');
@@ -163,9 +163,9 @@ final class PaymentOperationsTest extends LedgerTestCase
         $this->callOperation('POST', '/api/v1/creditPayoutOrders/'.$second->json('id').'/confirmations', null, $member)->assertStatus(403);
     }
 
-    public function test_a_proof_asked_for_one_payout_order_names_it_and_then_stands_for_another(): void
+    public function test_a_reauthentication_asked_for_one_payout_order_names_it_and_then_stands_for_another(): void
     {
-        $this->app->forgetInstance(FreshProofVerifier::class);
+        $this->app->forgetInstance(ReauthenticationVerifier::class);
         $made = $this->callers->signedIn();
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
         $this->give($made['person'], [Permission::MoneyCreditPayOut, Permission::MoneyAccountView, Permission::MembersPersonView]);
@@ -176,19 +176,19 @@ final class PaymentOperationsTest extends LedgerTestCase
         $this->assertInstanceOf(CreditPayoutOrder::class, $first);
         $this->assertInstanceOf(CreditPayoutOrder::class, $second);
 
-        $asked = $this->callOperation('POST', '/api/v1/freshProofRequests', [
+        $asked = $this->callOperation('POST', '/api/v1/reauthenticationRequests', [
             'operationId' => 'confirmCreditPayout',
             'pathParameters' => ['creditPayoutOrderId' => $first->public_id],
             'returnAddress' => $made['client']->redirect_uris[0],
             'state' => 'state-of-the-sample-client',
         ], $made['headers'])->assertStatus(201);
-        $proof = $this->stored(FreshProof::class)->where('public_id', $asked->json('id'))->sole();
-        $session = $this->stored(SignInSession::class)->whereKey($proof->sign_in_session_id)->sole();
-        $this->assertSame(['A payout of 2.00 USD to Sample Payer by check'], $this->app->make(FreshProofWords::class)->records($proof), 'The proof\'s page names the amount and the person, from the order.');
-        $this->assertInstanceOf(FreshProof::class, $this->app->make(FreshProofs::class)->give($proof, $session, SignInFactor::AuthenticatorCode));
+        $reauthentication = $this->stored(Reauthentication::class)->where('public_id', $asked->json('id'))->sole();
+        $session = $this->stored(SignInSession::class)->whereKey($reauthentication->sign_in_session_id)->sole();
+        $this->assertSame(['A payout of 2.00 USD to Sample Payer by check'], $this->app->make(ReauthenticationWords::class)->records($reauthentication), 'The reauthentication\'s page names the amount and the person, from the order.');
+        $this->assertInstanceOf(Reauthentication::class, $this->app->make(Reauthentications::class)->give($reauthentication, $session, SignInFactor::AuthenticatorCode));
 
         $this->callOperation('POST', '/api/v1/creditPayoutOrders/'.$first->public_id.'/confirmations', null, $made['headers'])->assertStatus(201);
         $this->callOperation('POST', '/api/v1/creditPayoutOrders/'.$second->public_id.'/confirmations', null, $made['headers'])->assertStatus(201);
-        $this->assertSame(1, $this->stored(CreditPayout::class)->where('credit_payout_order_id', $second->id)->count(), 'The proof stands for the second order as well.');
+        $this->assertSame(1, $this->stored(CreditPayout::class)->where('credit_payout_order_id', $second->id)->count(), 'The reauthentication stands for the second order as well.');
     }
 }

@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SignIn\SecondFactor;
 
 use App\Contracts\SecondFactor\SecondFactorChecks;
-use App\Enums\FrontendSignIn\ProofWay;
+use App\Enums\FrontendSignIn\AuthenticationWay;
 use App\Enums\FrontendSignIn\SecondFactorAgainState;
 use App\Enums\SecondFactor\SecondFactorType;
 use App\Http\Requests\SignInPages\PageRequest;
-use App\Http\Requests\SignInPages\ProofPasswordRequest;
+use App\Http\Requests\SignInPages\ReauthenticationPasswordRequest;
 use App\Http\Requests\SignInPages\SecondFactor\AgainRequest;
 use App\Services\SecondFactorPages\AgainFlows;
 use App\Services\SignInPages\DevelopmentSignIns;
@@ -84,7 +84,7 @@ final readonly class AgainStepPage extends StepPageController
         if ($begun->state !== SecondFactorAgainState::Ask) {
             return $this->onTo($begun->next ?? SignInPagesAddresses::LINK_NOT_WORKING);
         }
-        if ($begun->ways === [ProofWay::Password]) {
+        if ($begun->ways === [AuthenticationWay::Password]) {
             return $this->page('signIn.secondFactor.againPassword', ['base' => SecondFactorPagesAddresses::AGAIN]);
         }
         $person = $this->signIns->current()?->person;
@@ -104,9 +104,9 @@ final readonly class AgainStepPage extends StepPageController
     /**
      * The sample admin's password on a developer's machine, in place of the second factor they do not have.
      *
-     * @param  ProofPasswordRequest  $form  The password.
+     * @param  ReauthenticationPasswordRequest  $form  The password.
      */
-    public function password(ProofPasswordRequest $form): RedirectResponse
+    public function password(ReauthenticationPasswordRequest $form): RedirectResponse
     {
         return $this->answer($this->flows->byPassword($form, $form->password()));
     }

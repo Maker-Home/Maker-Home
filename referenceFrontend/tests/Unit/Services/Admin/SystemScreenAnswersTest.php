@@ -6,7 +6,7 @@ namespace Tests\Unit\Services\Admin;
 
 use App\Contracts\ProvenAction;
 use App\Services\Admin\AdminFeedback;
-use App\Services\Admin\FreshProofs;
+use App\Services\Admin\Reauthentications;
 use App\Services\Admin\SystemScreenAnswers;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Http\RedirectResponse;
@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
 use PHPUnit\Framework\TestCase;
-use Tests\Support\Admin\FreshProofsHarness;
+use Tests\Support\Admin\ReauthenticationsHarness;
 use Tests\Support\FakeApiTransport;
 
 final class SystemScreenAnswersTest extends TestCase
@@ -56,45 +56,45 @@ final class SystemScreenAnswersTest extends TestCase
         $this->assertSame(['a' => '1'], $this->session->get('_flash.new') === null ? null : $this->session->get('_old_input'));
     }
 
-    public function test_an_action_that_needs_a_proof_goes_back_to_its_page_with_the_dialog_and_is_done_when_sent_after_it(): void
+    public function test_an_action_that_needs_a_reauthentication_goes_back_to_its_page_with_the_dialog_and_is_done_when_sent_after_it(): void
     {
-        $this->outcomes = [new ShownRefusal('freshProofNeeded', 'Prove it.'), 'It is done.'];
-        $transport = new FakeApiTransport([[200, FreshProofsHarness::token()], [200, FreshProofsHarness::begun()]]);
+        $this->outcomes = [new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'It is done.'];
+        $transport = new FakeApiTransport([[200, ReauthenticationsHarness::token()], [200, ReauthenticationsHarness::begun()]]);
 
         $answer = $this->answers($transport)->carryOut($this->action(), self::form(), 'sampleOperation', ['recordId' => 'R'], ['a' => 1], [], '/form', '/done');
 
         $this->assertSame('/page?tab=a', $answer->getTargetUrl());
-        $this->assertSame('/form', $this->session->get(FreshProofs::DIALOG_KEY.'.sendTo'));
-        $waiting = $this->session->get(FreshProofs::SESSION_KEY);
+        $this->assertSame('/form', $this->session->get(Reauthentications::DIALOG_KEY.'.sendTo'));
+        $waiting = $this->session->get(Reauthentications::SESSION_KEY);
         $this->assertIsArray($waiting);
         $this->assertCount(1, $waiting);
         $this->assertSame('/done', $this->answers()->carryOut($this->action(), self::form(resumed: true), 'sampleOperation', ['recordId' => 'R'], ['a' => 1], [], '/form', '/done')->getTargetUrl());
         $this->assertSame([['a' => 1], ['a' => 1]], $this->performed);
     }
 
-    public function test_an_action_still_asking_for_a_proof_after_one_was_given_is_refused_and_asks_none(): void
+    public function test_an_action_still_asking_for_a_reauthentication_after_one_was_given_is_refused_and_asks_none(): void
     {
-        $this->outcomes = [new ShownRefusal('freshProofNeeded', 'Prove it.')];
+        $this->outcomes = [new ShownRefusal('reauthenticationNeeded', 'Prove it.')];
         $transport = new FakeApiTransport;
 
         $answer = $this->answers($transport)->carryOut($this->action(), self::form(resumed: true), 'sampleOperation', [], ['a' => 1], [], '/form', '/done');
 
         $this->assertSame('/form', $answer->getTargetUrl());
-        $this->assertSame('freshProofNeeded', (new AdminFeedback($this->session))->refusal()?->code);
+        $this->assertSame('reauthenticationNeeded', (new AdminFeedback($this->session))->refusal()?->code);
         $this->assertSame([], $transport->calls);
     }
 
-    public function test_a_page_that_asks_for_a_proof_is_drawn_refused_under_the_dialog_and_keeps_its_query_to_be_opened_again(): void
+    public function test_a_page_that_asks_for_a_reauthentication_is_drawn_refused_under_the_dialog_and_keeps_its_query_to_be_opened_again(): void
     {
-        $transport = new FakeApiTransport([[200, FreshProofsHarness::token()], [200, FreshProofsHarness::begun()]]);
+        $transport = new FakeApiTransport([[200, ReauthenticationsHarness::token()], [200, ReauthenticationsHarness::begun()]]);
 
-        $answer = $this->answers($transport)->proofForPage(new ShownRefusal('freshProofNeeded', 'Prove it.'), 'listLogEntries', [], Request::create('https://frontend.mh.test/admin/log?level=error'));
+        $answer = $this->answers($transport)->reauthenticationForPage(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'listLogEntries', [], Request::create('https://frontend.mh.test/admin/log?level=error'));
 
         $this->assertNotInstanceOf(RedirectResponse::class, $answer);
-        $this->assertSame('freshProofNeeded', $answer->code);
-        $this->assertSame(['/admin/log', '/confirm', 'POST'], [$this->session->get(FreshProofs::DIALOG_KEY.'.shownAt'), $this->session->get(FreshProofs::DIALOG_KEY.'.sendTo'), $this->session->get(FreshProofs::DIALOG_KEY.'.method')]);
-        $this->assertNotContains(FreshProofs::DIALOG_KEY, $this->session->get('_flash.old', []), 'A page\'s dialog is kept while the page waits, so a reload draws it again.');
-        $waiting = $this->session->get(FreshProofs::SESSION_KEY);
+        $this->assertSame('reauthenticationNeeded', $answer->code);
+        $this->assertSame(['/admin/log', '/confirm', 'POST'], [$this->session->get(Reauthentications::DIALOG_KEY.'.shownAt'), $this->session->get(Reauthentications::DIALOG_KEY.'.sendTo'), $this->session->get(Reauthentications::DIALOG_KEY.'.method')]);
+        $this->assertNotContains(Reauthentications::DIALOG_KEY, $this->session->get('_flash.old', []), 'A page\'s dialog is kept while the page waits, so a reload draws it again.');
+        $waiting = $this->session->get(Reauthentications::SESSION_KEY);
         $this->assertIsArray($waiting);
         $kept = array_values($waiting)[0];
         $this->assertIsArray($kept);
@@ -109,18 +109,18 @@ final class SystemScreenAnswersTest extends TestCase
      */
     private function answers(?FakeApiTransport $transport = null): SystemScreenAnswers
     {
-        return new SystemScreenAnswers(FreshProofsHarness::proofs($this->session, $transport ?? new FakeApiTransport, signedIn: true), $this->session, new AdminFeedback($this->session));
+        return new SystemScreenAnswers(ReauthenticationsHarness::reauthentications($this->session, $transport ?? new FakeApiTransport, signedIn: true), $this->session, new AdminFeedback($this->session));
     }
 
     /**
      * The form the sample action is sent from.
      *
-     * @param  bool  $resumed  Whether it is the form sent again after a proof.
+     * @param  bool  $resumed  Whether it is the form sent again after a reauthentication.
      */
     private static function form(bool $resumed = false): Request
     {
         $form = Request::create('https://frontend.mh.test/form', 'POST', ['a' => '1']);
-        $form->attributes->set(FreshProofs::RESUMED, $resumed);
+        $form->attributes->set(Reauthentications::RESUMED, $resumed);
 
         return $form;
     }

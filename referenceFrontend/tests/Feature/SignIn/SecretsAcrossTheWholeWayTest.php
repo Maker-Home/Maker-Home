@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SignIn;
 
 use App\ApiClient\PermissionKey;
-use App\Services\Admin\FreshProofs;
+use App\Services\Admin\Reauthentications;
 use App\Services\Api\BrowserHandle;
 use Illuminate\Session\EncryptedStore;
 use Illuminate\Support\Facades\Http;
@@ -42,9 +42,9 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
 
     private const string SIGNED_IN_HANDLE = 'theSignedInBrowserHandleOfFortyLetters12';
 
-    private const string PROOF = 'ProofProofProofProof01';
+    private const string REAUTHENTICATION = 'ProofProofProofProof01';
 
-    private const string PASSWORD_PROOF = 'PasswordProofPassword1';
+    private const string PASSWORD_REAUTHENTICATION = 'PasswordProofPassword1';
 
     private const string SUSPENSION = '/api/v1/people/'.self::OTHER.'/suspension';
 
@@ -81,37 +81,37 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
 
         $this->signedInAdmin();
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
-        $this->api->answer('PUT', self::SUSPENSION, 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendProofs', 200, [
-            'id' => self::PROOF, 'action' => 'Suspend a person.', 'records' => [], 'ways' => ['authenticatorCode'],
+        $this->api->answer('PUT', self::SUSPENSION, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, [
+            'id' => self::REAUTHENTICATION, 'action' => 'Suspend a person.', 'records' => [], 'ways' => ['authenticatorCode'],
             'passwordInUse' => true, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes'),
         ]);
-        $this->api->answer('POST', '/api/v1/frontendProofs/'.self::PROOF.'/answers', 204);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.self::REAUTHENTICATION.'/answers', 204);
         $this->api->answer('PUT', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
 
         $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.'])->assertRedirect(self::PAGE);
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="confirmDialog"', false);
         $this->from(self::PAGE)->post(self::ACTION, [
-            FreshProofs::STATE_FIELD => $this->waitingState(),
-            FreshProofs::WAY_FIELD => 'authenticatorCode',
-            FreshProofs::ANSWER_FIELD => self::DIALOG_CODE,
-            FreshProofs::PASSWORD_IN_USE_FIELD => self::PASSWORD_IN_USE,
+            Reauthentications::STATE_FIELD => $this->waitingState(),
+            Reauthentications::WAY_FIELD => 'authenticatorCode',
+            Reauthentications::ANSWER_FIELD => self::DIALOG_CODE,
+            Reauthentications::PASSWORD_IN_USE_FIELD => self::PASSWORD_IN_USE,
         ])->assertSessionHas('admin.done');
         $this->assertSame(['reason' => 'Left the door propped open.'], $this->api->callsTo('PUT', self::SUSPENSION)[1]['body']);
 
         $this->api->answer('GET', '/api/v1/people/'.self::ME.'/signInSecurity', 200, [
             'signInAddress' => self::ADDRESS, 'hasPassword' => true, 'minPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null,
         ]);
-        $this->api->answer('POST', '/api/v1/frontendProofs', 200, [
-            'id' => self::PASSWORD_PROOF, 'action' => 'Change your password.', 'records' => [], 'ways' => ['authenticatorCode', 'recoveryCode'],
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, [
+            'id' => self::PASSWORD_REAUTHENTICATION, 'action' => 'Change your password.', 'records' => [], 'ways' => ['authenticatorCode', 'recoveryCode'],
             'passwordInUse' => true, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes'),
         ]);
-        $this->api->answer('POST', '/api/v1/frontendProofs/'.self::PASSWORD_PROOF.'/answers', 204);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.self::PASSWORD_REAUTHENTICATION.'/answers', 204);
         $this->api->answer('PUT', '/api/v1/people/'.self::ME.'/password', 204);
 
         $this->get('/portal/security/password')->assertOk()->assertSee('data-testid="passwordForm"', false);
         $this->from('/portal/security/password')->post('/portal/security/password', [
-            'freshProofId' => self::PASSWORD_PROOF,
+            'reauthenticationId' => self::PASSWORD_REAUTHENTICATION,
             'ways' => ['authenticatorCode', 'recoveryCode'],
             'password' => self::NEW_PASSWORD,
             'passwordInUse' => self::PASSWORD_IN_USE,
@@ -138,11 +138,11 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
     }
 
     /**
-     * The state the suspension waits under for its proof.
+     * The state the suspension waits under for its reauthentication.
      */
     private function waitingState(): string
     {
-        $waiting = session(FreshProofs::SESSION_KEY);
+        $waiting = session(Reauthentications::SESSION_KEY);
         $this->assertIsArray($waiting);
         $state = array_key_first($waiting);
         $this->assertIsString($state);

@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
-use App\Services\Admin\FreshProofs;
+use App\Services\Admin\Reauthentications;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,7 +17,7 @@ use Tests\Support\MemoryLogger;
  * The forms of the keys and clients screens in a modal (public/assets/modal.js, <x-modal-page>): making a
  * key and registering a client from their lists, and changing either from its own page. Each form's page
  * holds one modal body; a refusal goes back to the form's own page, never to the page under the modal; a
- * change made closes the modal; and making a key or registering a client, which asks a fresh proof each
+ * change made closes the modal; and making a key or registering a client, which asks a reauthentication each
  * time, closes the modal for the one dialog that confirms it is you, whose answer draws the key or the
  * secret on a whole page, never a modal's, and keeps it nowhere. The lists are filtered by links, stack
  * on a phone, and say what to do when they are empty.
@@ -110,24 +110,24 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/integrationKeys'));
     }
 
-    public function test_making_a_key_from_the_modal_closes_it_for_the_proof_and_shows_the_key_once_on_a_whole_page(): void
+    public function test_making_a_key_from_the_modal_closes_it_for_the_reauthentication_and_shows_the_key_once_on_a_whole_page(): void
     {
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
-        $this->api->answer('POST', '/api/v1/integrationKeys', 403, A::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendProofs', 200, A::begunFreshProof());
-        $this->api->answer('POST', '/api/v1/frontendProofs/'.A::id('proof').'/answers', 204, null);
+        $this->api->answer('POST', '/api/v1/integrationKeys', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
         $this->api->answer('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET]);
         $input = ['name' => 'Door reader', 'permissions' => ['system.role.view'], 'expiresAt' => '', 'heartbeatIntervalSeconds' => '300'];
 
         $asked = $this->from('/admin/keys')->post('/admin/keys', $input, self::FROM_MODAL);
 
         $asked->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/admin/keys')->assertHeaderMissing('Location');
-        $this->assertNull(session(AdminFeedback::REFUSAL), 'A proof asked keeps no refusal, so the modal closes.');
-        $dialog = app(FreshProofs::class)->dialogFor('/admin/keys');
+        $this->assertNull(session(AdminFeedback::REFUSAL), 'A reauthentication asked keeps no refusal, so the modal closes.');
+        $dialog = app(Reauthentications::class)->dialogFor('/admin/keys');
         $this->assertNotNull($dialog, 'The one dialog is kept for the list under the modal.');
-        $made = $this->from('/admin/keys')->post('/admin/keys', [FreshProofs::STATE_FIELD => $dialog->state, FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456']);
+        $made = $this->from('/admin/keys')->post('/admin/keys', [Reauthentications::STATE_FIELD => $dialog->state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456']);
 
         self::assertAdminPage($made, 201);
         $made->assertSee('value="'.self::SECRET.'"', false)->assertSee('data-testid="shownOnce"', false);
@@ -168,20 +168,20 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="keyName" name="name" value=""#', $body, 'What was typed is put back, not the key\'s old name.');
     }
 
-    public function test_registering_a_client_from_the_modal_closes_it_for_the_proof_and_shows_the_secret_once_on_a_whole_page(): void
+    public function test_registering_a_client_from_the_modal_closes_it_for_the_reauthentication_and_shows_the_secret_once_on_a_whole_page(): void
     {
         $this->signInHolding(['system.client.view', 'system.client.manage']);
-        $this->api->answer('POST', '/api/v1/clients', 403, A::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendProofs', 200, A::begunFreshProof());
-        $this->api->answer('POST', '/api/v1/frontendProofs/'.A::id('proof').'/answers', 204, null);
+        $this->api->answer('POST', '/api/v1/clients', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
         $this->api->answer('POST', '/api/v1/clients', 201, ['client' => A::client('app', 'Sample app'), 'secret' => self::CLIENT_SECRET]);
 
         $asked = $this->from('/admin/clients')->post('/admin/clients', ['name' => 'Sample app', 'returnAddresses' => 'https://app.example.org/signedIn'], self::FROM_MODAL);
 
         $asked->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/admin/clients');
-        $dialog = app(FreshProofs::class)->dialogFor('/admin/clients');
+        $dialog = app(Reauthentications::class)->dialogFor('/admin/clients');
         $this->assertNotNull($dialog);
-        $registered = $this->from('/admin/clients')->post('/admin/clients', [FreshProofs::STATE_FIELD => $dialog->state, FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456']);
+        $registered = $this->from('/admin/clients')->post('/admin/clients', [Reauthentications::STATE_FIELD => $dialog->state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456']);
 
         self::assertAdminPage($registered, 201);
         $registered->assertSee('value="'.self::CLIENT_SECRET.'"', false)->assertDontSee('data-mh-modal-body', false);

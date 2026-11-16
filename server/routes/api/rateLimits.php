@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\RateLimits\BlockAddress;
@@ -18,8 +18,8 @@ use App\Http\Controllers\Api\RateLimits\ListRateLimitHits;
 use App\Http\Controllers\Api\RateLimits\ReadSecurityEvent;
 use App\Http\Controllers\Api\RateLimits\UnblockAddress;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
@@ -28,25 +28,25 @@ use Illuminate\Support\Facades\Route;
 Route::get('/rateLimitHits', [ListRateLimitHits::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemRateLimitView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/securityEvents/{securityEventId}', [ReadSecurityEvent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemRateLimitView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/blockedAddresses', [ListBlockedAddresses::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemRateLimitView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/blockedAddresses', [BlockAddress::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemAddressBlock),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::OwnAddress),
     AnswerStatus::using(201),
@@ -54,6 +54,6 @@ Route::post('/blockedAddresses', [BlockAddress::class, '__invoke'])->middleware(
 Route::delete('/blockedAddresses/{blockedAddressId}', [UnblockAddress::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemAddressBlock),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);

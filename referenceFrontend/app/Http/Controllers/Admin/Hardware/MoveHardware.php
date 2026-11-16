@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 /**
  * `PUT /admin/hardware/{hardwareId}/location`: move a piece of hardware to the tool or area chosen, or to
  * nowhere (docs/design.md HW-5), and go back to the Hardware page. Its key is not touched. Moving asks a
- * recent proof: where the API asks for one, the person confirms it is them and the move is sent again.
+ * recent reauthentication: where the API asks for one, the person confirms it is them and the move is sent again.
  */
 final readonly class MoveHardware
 {

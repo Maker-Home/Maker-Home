@@ -6,20 +6,20 @@ namespace Tests\Feature\Api;
 
 use App\Contracts\CallerAddress;
 use App\Contracts\CallerIdentifier;
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\NamedLock;
 use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\FreshProof;
+use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\CredentialType;
 use App\Enums\WorkingTable;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckInput;
 use App\Http\Middleware\CheckKeyNetwork;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckRecordPermission;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
@@ -49,8 +49,8 @@ use Tests\Support\Api\SampleBook;
 use Tests\Support\Api\SampleOperations;
 use Tests\Support\Api\SampleRecord;
 use Tests\Support\Api\ScriptedCallerIdentifier;
-use Tests\Support\Api\ScriptedFreshProofs;
 use Tests\Support\Api\ScriptedPermissionAnswer;
+use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\MemoryLogger;
 
 /**
@@ -65,7 +65,7 @@ final class PipelineTest extends ApiTestCase
 
     private ScriptedPermissionAnswer $permissions;
 
-    private ScriptedFreshProofs $proofs;
+    private ScriptedReauthentications $reauthentications;
 
     private PublicId $memberId;
 
@@ -77,10 +77,10 @@ final class PipelineTest extends ApiTestCase
         parent::setUp();
         $this->callers = new ScriptedCallerIdentifier;
         $this->permissions = new ScriptedPermissionAnswer;
-        $this->proofs = new ScriptedFreshProofs;
+        $this->reauthentications = new ScriptedReauthentications;
         $this->app->instance(CallerIdentifier::class, $this->callers);
         $this->app->instance(PermissionAnswer::class, $this->permissions);
-        $this->app->instance(FreshProofVerifier::class, $this->proofs);
+        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
         $this->book = SampleOperations::register($this->app);
 
         $ids = $this->app->make(PublicIdGenerator::class);
@@ -193,7 +193,7 @@ final class PipelineTest extends ApiTestCase
     public function test_an_undeclared_input_field_is_refused_in_the_body_and_in_the_query(): void
     {
         $this->mayChange();
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
 
         $this->callOperation('POST', $this->samplePath().'/changes', ['name' => 'New Name', 'extra' => 1], $this->as('memberToken'))
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['extra']]]);
@@ -205,23 +205,23 @@ final class PipelineTest extends ApiTestCase
         $this->assertSame(0, $this->book->runs);
     }
 
-    public function test_the_input_is_checked_before_the_fresh_proof_and_the_proof_names_the_operation_and_its_record(): void
+    public function test_the_input_is_checked_before_the_reauthentication_and_the_reauthentication_names_the_operation_and_its_record(): void
     {
         $this->mayChange();
 
         $this->callOperation('POST', $this->samplePath().'/changes', ['name' => ''], $this->as('memberToken'))->assertStatus(400);
-        $this->assertSame([], $this->proofs->asked);
+        $this->assertSame([], $this->reauthentications->asked);
         $this->callOperation('POST', $this->samplePath().'/changes', ['name' => 'New Name'], $this->as('memberToken'))
-            ->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+            ->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
-        $this->assertSame([[FreshProof::Recent, 'changeSample', [$this->sample->id->value]]], $this->proofs->asked);
+        $this->assertSame([[Reauthentication::Recent, 'changeSample', [$this->sample->id->value]]], $this->reauthentications->asked);
         $this->assertSame(0, $this->book->runs);
     }
 
     public function test_a_success_runs_in_one_transaction_with_its_declared_status_and_commits(): void
     {
         $this->mayChange();
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
 
         $response = $this->callOperation('POST', $this->samplePath().'/changes', ['name' => 'New Name'], $this->as('memberToken'));
 
@@ -232,7 +232,7 @@ final class PipelineTest extends ApiTestCase
     public function test_a_refusal_from_the_operation_rolls_back(): void
     {
         $this->mayChange();
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
 
         $this->callOperation('POST', $this->samplePath().'/changes', ['name' => 'refuse'], $this->as('memberToken'))
             ->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
@@ -244,7 +244,7 @@ final class PipelineTest extends ApiTestCase
     public function test_a_repeated_idempotency_key_gives_the_first_answer(): void
     {
         $this->mayChange();
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $headers = [...$this->as('memberToken'), 'Idempotency-Key' => 'sample-key-0123456789'];
 
         $first = $this->callOperation('POST', $this->samplePath().'/changes', ['name' => 'New Name'], $headers);
@@ -260,32 +260,32 @@ final class PipelineTest extends ApiTestCase
         $this->assertStringStartsWith('{enc:', (string) $kept);
     }
 
-    public function test_a_repeat_with_a_kept_answer_is_answered_with_it_before_a_fresh_proof_is_asked_for(): void
+    public function test_a_repeat_with_a_kept_answer_is_answered_with_it_before_a_reauthentication_is_asked_for(): void
     {
         $this->mayChange();
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $headers = [...$this->as('memberToken'), 'Idempotency-Key' => 'sample-key-repeat-0123'];
         $first = $this->callOperation('POST', $this->samplePath().'/changes', ['name' => 'New Name'], $headers);
-        $this->proofs->given = false;
-        $this->proofs->asked = [];
+        $this->reauthentications->given = false;
+        $this->reauthentications->asked = [];
 
         $repeat = $this->callOperation('POST', $this->samplePath().'/changes', ['name' => 'New Name'], $headers);
 
         $first->assertStatus(201);
         $repeat->assertStatus(201);
         $this->assertSame($first->getContent(), $repeat->getContent());
-        $this->assertSame([], $this->proofs->asked, 'No proof is asked of a repeat that has a kept answer.');
+        $this->assertSame([], $this->reauthentications->asked, 'No reauthentication is asked of a repeat that has a kept answer.');
         $this->assertSame(1, $this->book->runs);
     }
 
-    public function test_a_proof_another_call_claimed_first_is_refused_at_the_start_of_the_transaction_and_the_operation_does_not_run(): void
+    public function test_a_reauthentication_another_call_claimed_first_is_refused_at_the_start_of_the_transaction_and_the_operation_does_not_run(): void
     {
         $this->mayChange();
-        $this->proofs->given = true;
-        $this->proofs->claimHolds = false;
+        $this->reauthentications->given = true;
+        $this->reauthentications->claimHolds = false;
 
         $this->callOperation('POST', $this->samplePath().'/changes', ['name' => 'New Name'], $this->as('memberToken'))
-            ->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+            ->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertSame(0, $this->book->runs);
         $this->assertSame(0, $this->book->committed);
@@ -294,7 +294,7 @@ final class PipelineTest extends ApiTestCase
     public function test_a_key_another_use_still_holds_is_refused_as_in_flight_and_the_operation_does_not_run(): void
     {
         $this->mayChange();
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $this->app->instance(NamedLock::class, new class($this->app->make(NamedLock::class)) implements NamedLock
         {
             /**
@@ -371,7 +371,7 @@ final class PipelineTest extends ApiTestCase
     public function test_an_unknown_path_and_an_unexpected_failure_leave_in_the_envelope(): void
     {
         $this->mayChange();
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
 
         $this->callOperation('GET', '/api/v1/noSuchThing')->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('POST', $this->samplePath().'/changes', ['name' => 'fail'], $this->as('memberToken'))
@@ -382,7 +382,7 @@ final class PipelineTest extends ApiTestCase
     public function test_a_refusal_the_operation_does_not_declare_is_logged_as_an_error(): void
     {
         $this->mayChange();
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
 
@@ -404,7 +404,7 @@ final class PipelineTest extends ApiTestCase
         $this->assertSame([
             IdentifyCaller::class, ResolveCallerAddress::class, CheckKeyNetwork::class, RateLimit::class, CheckScope::class, CheckPermission::class,
             ResolvePathRecords::class, CheckRecordPermission::class, CheckInput::class, KeepIdempotency::class,
-            CheckFreshProof::class, WrapInTransaction::class, DeclareRefusals::class, AnswerStatus::class,
+            CheckReauthentication::class, WrapInTransaction::class, DeclareRefusals::class, AnswerStatus::class,
         ], $classes);
     }
 

@@ -20,8 +20,8 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /portal/security/personalTokens`: make a personal token for one's own scripts (docs/design.md
- * POR-16, API-18, `makePersonalToken`), which asks for a fresh proof each time: the browser is sent to
- * give one and the form is offered to send again once it is given (App\Services\Admin\FreshProofs). The
+ * POR-16, API-18, `makePersonalToken`), which asks for a reauthentication each time: the browser is sent to
+ * give one and the form is offered to send again once it is given (App\Services\Admin\Reauthentications). The
  * token is shown on the page that answers this request and on no other: it is never put in the session,
  * a log line or a later page, and the page is not stored (SEC-62).
  */
@@ -33,7 +33,7 @@ final readonly class MakePersonalToken
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose token it is.
-     * @param  FormOutcome  $outcome  Back to the security page, or on to give a fresh proof.
+     * @param  FormOutcome  $outcome  Back to the security page, or on to give a reauthentication.
      * @param  UrlGenerator  $urls  The security page.
      * @param  Factory  $views  Blade.
      */

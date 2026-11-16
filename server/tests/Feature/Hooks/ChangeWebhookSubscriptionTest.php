@@ -194,7 +194,7 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
 
         $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']])->assertStatus(401);
         $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']], $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->proofs->given = false;
-        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']], $as)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->reauthentications->given = false;
+        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
     }
 }

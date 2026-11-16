@@ -1,7 +1,7 @@
 {{--
     Two records side by side before one is merged into the other (App\Http\Controllers\Admin\People\ShowMerge,
     MEM-14). $kept stays and $merged is merged into it; both histories are kept. Where either has a
-    sign-in the API's answer shows, the person chooses whose is kept, and a fresh proof is asked.
+    sign-in the API's answer shows, the person chooses whose is kept, and a reauthentication is asked.
 --}}
 @php
     $withSignIn = array_values(array_filter([$kept, $merged], static fn (\App\ApiClient\Person $record): bool => $record->signInAddress !== null));

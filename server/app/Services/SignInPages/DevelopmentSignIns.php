@@ -22,7 +22,7 @@ use App\Support\SignInPages\SampleAdmin;
  * ({@see SignInFactor::DevelopmentSignIn}), never as a second factor, and a session counts it only while
  * all of that still holds: once the sample admin sets up a second factor, or anywhere else, they are as
  * anyone else. The two timers of a role's powers run from it as from a second factor (SEC-21), so signing
- * in again brings the powers back. A fresh proof needs nothing of its own here: a person with no second
+ * in again brings the powers back. A reauthentication needs nothing of its own here: a person with no second
  * factor proves with their password (SEC-59).
  */
 final readonly class DevelopmentSignIns

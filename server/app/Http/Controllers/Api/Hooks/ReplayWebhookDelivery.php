@@ -20,8 +20,8 @@ use Illuminate\Contracts\Bus\Dispatcher;
  *
  * A delivery that is waiting already is answered as it stands and its job is not pushed again, also when
  * two replays come at once, so a replay sends nothing twice. The answer leaves out what was sent, as a
- * list does: the body is read only by reading one delivery, behind its own permission and a recent fresh
- * proof. A delivery on a subscription that was removed is answered as not found: nothing more is
+ * list does: the body is read only by reading one delivery, behind its own permission and a recent
+ * reauthentication. A delivery on a subscription that was removed is answered as not found: nothing more is
  * delivered to that address.
  */
 final readonly class ReplayWebhookDelivery

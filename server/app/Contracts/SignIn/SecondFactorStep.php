@@ -6,7 +6,7 @@ namespace App\Contracts\SignIn;
 
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
-use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
 use App\Support\Refusal;
@@ -14,20 +14,20 @@ use App\Support\SignInPages\SignInInProgress;
 
 /**
  * The step after the first factor (docs/design.md SEC-2, SEC-59, API-13, D117): a person who has a
- * second factor gives it before their sign-in counts as signed in, and gives it for a fresh proof.
+ * second factor gives it before their sign-in counts as signed in, and gives it for a reauthentication.
  *
  * The sign-in pages ask it once a password or an emailed link has proven the person. It answers either
  * that no step is needed, and the pages finish the sign-in themselves with the one factor, or the
  * address on the sign-in pages to send the browser to, where the second factor is given. It is asked the
- * same before a fresh proof is recorded, before a signed-in person changes their password, sign-in
+ * same before a reauthentication is recorded, before a signed-in person changes their password, sign-in
  * address or second factors on the security page, and before a set-up or reset link sets a password:
  * where it names a page, the pages change nothing and leave the link unused. The pages that take the
- * second factor call {@see finishSignIn()} or {@see finishProof()} once it is proven.
+ * second factor call {@see finishSignIn()} or {@see finishReauthentication()} once it is proven.
  *
  * No session is started for a sign-in until both factors are given: the second factor is checked for
- * the person, and {@see finishSignIn()} starts the browser's sign-in session with both. A fresh proof is
+ * the person, and {@see finishSignIn()} starts the browser's sign-in session with both. A reauthentication is
  * given only by the browser signed in to the session that asked for it (SEC-59, R91): the session the
- * pages' guard holds is passed to {@see finishProof()}, never the proof's own. A binding never lets a
+ * pages' guard holds is passed to {@see finishReauthentication()}, never the reauthentication's own. A binding never lets a
  * person who has a second factor through on one factor: where it cannot check one, it sends the browser
  * to a page that says so and finishes nothing.
  */
@@ -41,12 +41,12 @@ interface SecondFactorStep
     public function forSignIn(SignInInProgress $signIn): ?string;
 
     /**
-     * Where to send the browser for a fresh proof by a person; null when they have no second factor, so
+     * Where to send the browser for a reauthentication by a person; null when they have no second factor, so
      * a password or a new emailed link proves them.
      *
-     * @param  FreshProof  $proof  The proof asked for, waiting to be given.
+     * @param  Reauthentication  $reauthentication  The reauthentication asked for, waiting to be given.
      */
-    public function forProof(FreshProof $proof): ?string;
+    public function forReauthentication(Reauthentication $reauthentication): ?string;
 
     /**
      * Where to send the browser before a signed-in person changes their password, their sign-in address
@@ -64,7 +64,7 @@ interface SecondFactorStep
     /**
      * Where to send the browser before a set-up or reset link it opened sets the person's password; null
      * when they have no second factor, or when they have given it in this browser for this link within a
-     * few minutes, which {@see linkProof()} then answers. The pages set no password and use the link up
+     * few minutes, which {@see linkReauthentication()} then answers. The pages set no password and use the link up
      * only while this names nothing, so the mailbox alone never replaces the password of a person who has
      * a second factor.
      *
@@ -78,7 +78,7 @@ interface SecondFactorStep
      *
      * @param  SignInLink  $link  The link the browser opened.
      */
-    public function linkProof(SignInLink $link): ?SignInFactor;
+    public function linkReauthentication(SignInLink $link): ?SignInFactor;
 
     /**
      * Where to lead a person just signed in from a set-up link, before anything else: the page that sets
@@ -115,15 +115,15 @@ interface SecondFactorStep
     public function finishSignIn(SignInInProgress $signIn, SignInFactor $secondFactor, string $device, string $address): SignInSession|Refusal;
 
     /**
-     * Record a fresh proof once the second factor is proven in the browser signed in to the session that
+     * Record a reauthentication once the second factor is proven in the browser signed in to the session that
      * asked for it.
      *
-     * @param  FreshProof  $proof  The proof asked for, waiting to be given.
+     * @param  Reauthentication  $reauthentication  The reauthentication asked for, waiting to be given.
      * @param  SignInSession  $browser  The sign-in session the pages' guard holds for the browser, never
-     *                                  the proof's own: a proof is given only where the two are one.
+     *                                  the reauthentication's own: a reauthentication is given only where the two are one.
      * @param  SignInFactor  $secondFactor  The second factor proven.
-     * @return FreshProof|Refusal A refusal with code `notFound` when the proof no longer waits or the
-     *                            browser is not signed in to its session; no proof is recorded.
+     * @return Reauthentication|Refusal A refusal with code `notFound` when the reauthentication no longer waits or the
+     *                                  browser is not signed in to its session; no reauthentication is recorded.
      */
-    public function finishProof(FreshProof $proof, SignInSession $browser, SignInFactor $secondFactor): FreshProof|Refusal;
+    public function finishReauthentication(Reauthentication $reauthentication, SignInSession $browser, SignInFactor $secondFactor): Reauthentication|Refusal;
 }

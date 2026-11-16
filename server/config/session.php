@@ -11,7 +11,7 @@
  * The requests of one browser are answered one at a time (R128): each request that runs on the session,
  * every sign-in page and the authorization address, holds a lock on the session's id in the default
  * cache store, which every server process shares, from before the session is read until after it is
- * written. So what the pages keep in the session for one use (a proof for a change, a set-up waiting,
+ * written. So what the pages keep in the session for one use (a reauthentication for a change, a set-up waiting,
  * new recovery codes, a passkey's challenge, a sign-in in progress) is used once, however many presses
  * arrive together. The lock outlasts the longest a request may run, so a request is never answered
  * while the one before it still runs: PHP-FPM ends a request at its terminate time (dev/phpFpm.conf,

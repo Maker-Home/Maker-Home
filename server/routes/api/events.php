@@ -8,9 +8,9 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Events\CancelEvent;
@@ -23,8 +23,8 @@ use App\Http\Controllers\Api\Events\ReadManagedEventNeighbors;
 use App\Http\Controllers\Api\Events\RepeatEvent;
 use App\Http\Controllers\Api\Events\SetEventMeetings;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
@@ -35,7 +35,7 @@ use Illuminate\Support\Facades\Route;
 Route::post('/events', [CreateEvent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RoomClash, RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::SetOnTheCourse),
     KeepIdempotency::class,
@@ -46,21 +46,21 @@ Route::post('/events', [CreateEvent::class, '__invoke'])->middleware([
 Route::patch('/events/{eventId}', [ChangeEvent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::EventCanceled, RefusalCode::PrivateNotPublished, RefusalCode::SetOnTheCourse, RefusalCode::CourseFixed),
 ]);
 Route::put('/events/{eventId}/meetings', [SetEventMeetings::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RoomClash, RefusalCode::EventCanceled, RefusalCode::EventEnded),
 ]);
 Route::post('/events/{eventId}/publication', [PublishEvent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::EventIncomplete, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::PrivateNotPublished),
     KeepIdempotency::class,
@@ -68,7 +68,7 @@ Route::post('/events/{eventId}/publication', [PublishEvent::class, '__invoke'])-
 Route::post('/events/{eventId}/cancellation', [CancelEvent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::EventEnded),
     KeepIdempotency::class,
@@ -76,7 +76,7 @@ Route::post('/events/{eventId}/cancellation', [CancelEvent::class, '__invoke'])-
 Route::post('/events/{eventId}/repeats', [RepeatEvent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::RoomClash, RefusalCode::EventCanceled, RefusalCode::UnknownReference, RefusalCode::EventIncomplete),
     KeepIdempotency::class,
@@ -87,18 +87,18 @@ Route::post('/events/{eventId}/repeats', [RepeatEvent::class, '__invoke'])->midd
 Route::get('/managedEvents', [ListManagedEvents::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventViewAll),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/managedEvents/{eventId}', [ReadManagedEvent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventViewAll),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/managedEvents/{eventId}/neighbors', [ReadManagedEventNeighbors::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventViewAll),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);

@@ -12,7 +12,7 @@ use App\Support\Notifications\NotificationEntry;
  * Who a changed address for messages tells (docs/design.md MSG-2, SEC-14): the person, as
  * {@see PersonOfHook} tells them, at the new address and at the address they sign in with, but only for
  * a change of the person's details that changed their email address. A session can change that address
- * with no proof and no confirmation, so the sign-in address hears of it.
+ * with no reauthentication and no confirmation, so the sign-in address hears of it.
  */
 final readonly class MessageAddressChangeReceivers implements NotificationReceivers
 {

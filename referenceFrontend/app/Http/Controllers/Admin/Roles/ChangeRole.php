@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /admin/roles/{roleId}`: change a role's name, levels and permissions that stand apart
- * (`changeRole`, docs/design.md PRM-3, PRM-7), which asks for a fresh proof each time. The form sends
+ * (`changeRole`, docs/design.md PRM-3, PRM-7), which asks for a reauthentication each time. The form sends
  * all three, as they stand on the page.
  */
 final readonly class ChangeRole

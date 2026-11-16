@@ -130,7 +130,7 @@ person's token for a signed-in one (API-17). It states the address of the person
 calling for in `MH-Caller-Address`, and the API believes that header from such a key and from
 nothing else (SEC-54). It presents its key and states the browser's address at the token
 address too, beside its client secret, and the limit there is counted by that address (R109). The API never accepts a cookie as a credential (API-16).
-A password, a second factor, a link's secret and a fresh proof are typed on the server's own
+A password, a second factor, a link's secret and a reauthentication are typed on the server's own
 sign-in pages (`x-signInPages`), or on a first-party frontend's own pages, which pass them on to
 the operations marked `x-firstParty` and to no other (API-13). Only a frontend's key that holds
 the mark `system.signIn.pass`, and names the one registered client it serves, may call those. It
@@ -148,7 +148,7 @@ OAuth's own names and are not operations of this API.
 
 - `x-permission`: a key from `permissions`, or `public`.
 - `x-rateLimitClass`: a key from `rateLimitClasses`.
-- `x-freshProof`: `none`, `each` or `recent`, from `freshProof`.
+- `x-reauthentication`: `none`, `each` or `recent`, from `reauthentication`.
 - `x-scopes`: the scopes of token that include the operation, from `scopes`. A public
   operation consults no scope and lists none. A call made with a key alone consults none.
 
@@ -213,11 +213,11 @@ TEXT;
 
     /** Every tag, in the order the contract lists them, with what each covers. */
     public const array TAGS = [
-        'signIn' => 'Tokens, sign-in sessions, personal tokens, fresh proof and registered clients (design sections 5.3 and 15.3).',
+        'signIn' => 'Tokens, sign-in sessions, personal tokens, reauthentication and registered clients (design sections 5.3 and 15.3).',
         'frontendSignIn' => 'Signing a browser in with a password on a first-party frontend\'s own pages, the one-time code a signed-in browser is given, and signing it out (API-13, API-14).',
         'frontendSignInLinks' => 'Emailed sign-in and reset links asked for, opened and pressed on a first-party frontend, and a password set from one (API-13, SEC-20, SEC-32).',
         'frontendSecondFactorStep' => 'The second factor\'s step of a sign-in or of a link, on a first-party frontend (API-13, SEC-2).',
-        'frontendProof' => 'A fresh proof asked and given in one dialog on a first-party frontend (API-13, SEC-59, D200).',
+        'frontendReauthentication' => 'A reauthentication asked and given in one dialog on a first-party frontend (API-13, SEC-59, D200).',
         'frontendSecondFactorAgain' => 'The second factor given again on a first-party frontend, which brings a role\'s powers back (API-13, SEC-59).',
         'frontendSecurity' => 'A person\'s own password and sign-in address, read and changed on a first-party frontend (API-13, SEC-20).',
         'frontendAuthenticators' => 'A person\'s own authenticator apps and recovery codes, on a first-party frontend (API-13, SEC-2).',

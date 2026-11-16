@@ -64,7 +64,7 @@ use Psr\Log\LoggerInterface;
  * dropped cancels the registrations it was for, frees their seats and voids their lines, and the person
  * is told; a charge not yet settled fails nothing, and its seats stay taken. A cancel gives back what the
  * event's terms give, through the refunds part, ordered and confirmed by whoever cancels, with no admin
- * and no fresh proof. Anything refused part way undoes the whole call ({@see RegistrationRefused}).
+ * and no reauthentication. Anything refused part way undoes the whole call ({@see RegistrationRefused}).
  */
 final readonly class Registrations
 {

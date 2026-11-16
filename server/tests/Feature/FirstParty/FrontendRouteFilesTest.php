@@ -21,7 +21,7 @@ final class FrontendRouteFilesTest extends FirstPartyTestCase
     {
         $folder = sys_get_temp_dir().'/routeFiles'.Str::random(12);
         mkdir($folder);
-        $declarations = '[\\App\\Http\\Middleware\\CheckPermission::public(), \\App\\Http\\Middleware\\RateLimit::using(\\App\\Enums\\Catalogue\\RateLimitClass::SignIn), \\App\\Http\\Middleware\\CheckFreshProof::using(\\App\\Enums\\Catalogue\\FreshProof::None), \\App\\Http\\Middleware\\CheckScope::none(), \\App\\Http\\Middleware\\DeclareRefusals::using(\\App\\Enums\\Catalogue\\RefusalCode::PermissionMissing)]';
+        $declarations = '[\\App\\Http\\Middleware\\CheckPermission::public(), \\App\\Http\\Middleware\\RateLimit::using(\\App\\Enums\\Catalogue\\RateLimitClass::SignIn), \\App\\Http\\Middleware\\CheckReauthentication::using(\\App\\Enums\\Catalogue\\Reauthentication::None), \\App\\Http\\Middleware\\CheckScope::none(), \\App\\Http\\Middleware\\DeclareRefusals::using(\\App\\Enums\\Catalogue\\RefusalCode::PermissionMissing)]';
         foreach (['frontendLoaded' => 'frontendLoadedPresses', 'loaded' => 'loadedPresses'] as $file => $path) {
             file_put_contents("{$folder}/{$file}.php", "<?php\n\ndeclare(strict_types=1);\n\n\\Illuminate\\Support\\Facades\\Route::post('/{$path}', \\".PassOnSample::class."::class)->middleware({$declarations});\n");
         }

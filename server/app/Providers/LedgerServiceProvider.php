@@ -18,8 +18,8 @@ use App\Services\Ledger\LedgerReferenceHolder;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Ledger\PaymentPathResolver;
 use App\Services\Ledger\PaymentSearchSource;
-use App\Services\Ledger\PayoutProofWords;
-use App\Services\SignInPages\FreshProofWords;
+use App\Services\Ledger\PayoutReauthenticationWords;
+use App\Services\SignInPages\ReauthenticationWords;
 use App\Support\Api\Caller;
 use App\Support\Api\PathRecords;
 use App\Support\Ledger\LedgerSettings;
@@ -38,7 +38,7 @@ use Illuminate\Support\ServiceProvider;
  * It declares how long an order to pay credit out waits; binds the writer, the reader and the registry of
  * what follows a paid line; resolves the path
  * parameters `invoiceId`, `paymentId` and `creditPayoutOrderId`; registers its holder of references to
- * people for a merge; declares its three notices; and gives the fresh proof's page the words of a payout
+ * people for a merge; declares its three notices; and gives the reauthentication's page the words of a payout
  * order, its amount and its payer, so the person proving knows what they confirm (SEC-59), to a person
  * who may confirm it and be given its payer alone (SEC-10).
  */
@@ -58,7 +58,7 @@ final class LedgerServiceProvider extends ServiceProvider
 
     /**
      * Declare the part's settings with their floors, resolve its path parameters, and register its holder,
-     * its notices and its words for a proof.
+     * its notices and its words for a reauthentication.
      */
     public function boot(): void
     {
@@ -82,8 +82,8 @@ final class LedgerServiceProvider extends ServiceProvider
             $catalogue->declare($entry);
         }
 
-        $this->app->afterResolving(FreshProofWords::class, function (FreshProofWords $words): void {
-            $words->describe('creditPayoutOrderId', fn (string $orderId, Caller $caller): ?string => $this->app->make(PayoutProofWords::class)->words($orderId, $caller));
+        $this->app->afterResolving(ReauthenticationWords::class, function (ReauthenticationWords $words): void {
+            $words->describe('creditPayoutOrderId', fn (string $orderId, Caller $caller): ?string => $this->app->make(PayoutReauthenticationWords::class)->words($orderId, $caller));
         });
     }
 }

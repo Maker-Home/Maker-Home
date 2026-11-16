@@ -14,12 +14,12 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class FrontendSecurity
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'changeOwnPassword' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'each',
+            'reauthentication' => 'each',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -32,7 +32,7 @@ final class FrontendSecurity
         'readSignInSecurity' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -45,7 +45,7 @@ final class FrontendSecurity
         'requestOwnSignInAddressChange' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'each',
+            'reauthentication' => 'each',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

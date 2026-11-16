@@ -31,8 +31,8 @@ use Illuminate\Routing\Route;
  * one path that a client cannot tell apart.
  *
  * A read that takes includes is written from the includes added for it ({@see RecordIncludes}, R578):
- * its `x-includable`, each include by name in the order of its enum with its type, permission, fresh
- * proof, scopes and largest number of statements, and for a list its size and the operation that goes
+ * its `x-includable`, each include by name in the order of its enum with its type, permission,
+ * reauthentication, scopes and largest number of statements, and for a list its size and the operation that goes
  * on from it. The record's schema of its includes, `<record>Included`, is written with the record
  * ({@see TypeSchemas}). The generator stops at a case of the enum that no part added, a list whose
  * operation is not among the routes, a read with includes that takes no `include`, and an operation
@@ -208,7 +208,7 @@ final readonly class ContractGenerator
                 $entry = [
                     'type' => $include->continuedBy() === null ? 'object' : 'list',
                     'permission' => $include->permission()->value,
-                    'freshProof' => $include->proof()->value,
+                    'reauthentication' => $include->reauthentication()->value,
                     'scopes' => array_map(static fn (\BackedEnum $scope): string => (string) $scope->value, $include->scopes()),
                     'statements' => $include->statements(),
                 ];

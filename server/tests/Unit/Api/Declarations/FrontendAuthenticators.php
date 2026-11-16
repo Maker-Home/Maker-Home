@@ -14,12 +14,12 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class FrontendAuthenticators
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'beginAuthenticatorSetUp' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'each',
+            'reauthentication' => 'each',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -31,7 +31,7 @@ final class FrontendAuthenticators
         'confirmAuthenticatorSetUp' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signIn',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -45,7 +45,7 @@ final class FrontendAuthenticators
         'makeRecoveryCodes' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'each',
+            'reauthentication' => 'each',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -58,7 +58,7 @@ final class FrontendAuthenticators
         'readSecondFactors' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -71,7 +71,7 @@ final class FrontendAuthenticators
         'removeAuthenticator' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'each',
+            'reauthentication' => 'each',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

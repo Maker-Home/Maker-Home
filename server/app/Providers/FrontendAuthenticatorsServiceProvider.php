@@ -7,7 +7,7 @@ namespace App\Providers;
 use App\Contracts\PathRecordResolver;
 use App\Services\FrontendAuthenticators\AuthenticatorPathResolver;
 use App\Services\FrontendAuthenticators\OwnFactorWords;
-use App\Services\SignInPages\FreshProofWords;
+use App\Services\SignInPages\ReauthenticationWords;
 use App\Support\Api\Caller;
 use App\Support\Api\PathRecords;
 use Illuminate\Support\ServiceProvider;
@@ -16,7 +16,7 @@ use Illuminate\Support\ServiceProvider;
  * A person's own authenticator apps and recovery codes on a first-party frontend (docs/design.md API-13,
  * SEC-2): the operations of the tag `frontendAuthenticators`, listed in `routes/api/frontendAuthenticators.php`.
  * This service provider registers the one path parameter they bring, `authenticatorId` ({@see AuthenticatorPathResolver}),
- * and the words a fresh proof's dialog names an app by: its name, for its owner ({@see OwnFactorWords}).
+ * and the words a reauthentication's dialog names an app by: its name, for its owner ({@see OwnFactorWords}).
  */
 final class FrontendAuthenticatorsServiceProvider extends ServiceProvider
 {
@@ -26,7 +26,7 @@ final class FrontendAuthenticatorsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(PathRecords::class)->register('authenticatorId', fn (): PathRecordResolver => $this->app->make(AuthenticatorPathResolver::class));
-        $this->app->afterResolving(FreshProofWords::class, function (FreshProofWords $words): void {
+        $this->app->afterResolving(ReauthenticationWords::class, function (ReauthenticationWords $words): void {
             $words->describe('authenticatorId', fn (string $id, Caller $caller): ?string => $this->app->make(OwnFactorWords::class)->authenticator($id, $caller));
         });
     }

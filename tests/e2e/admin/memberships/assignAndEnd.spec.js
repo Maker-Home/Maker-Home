@@ -1,18 +1,18 @@
 // Assigning a membership and ending one early (docs/design.md MEM-11, W-13), on a desktop: a volunteer
-// membership assigned from the person's page through the recent fresh proof the API asks, read back on
+// membership assigned from the person's page through the recent reauthentication the API asks, read back on
 // its own page and in the person's memberships; then ended, from the "are you sure" box in the page's
-// header, under that same proof, still recent, with the reason the page shows afterwards. Ending is what
+// header, under that same reauthentication, still recent, with the reason the page shows afterwards. Ending is what
 // undoes an assignment made by mistake.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { giveFreshProof, ownWord, signInAsAdmin } from '../adminSession.js';
+import { answerReauthentication, ownWord, signInAsAdmin } from '../adminSession.js';
 
 /** The admin these screens are for: one who holds a role at the top level of every area. */
 const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
 
-test('a membership is assigned through a fresh proof, then ended early under the same one', async ({ page, request }) => {
+test('a membership is assigned through a reauthentication, then ended early under the same one', async ({ page, request }) => {
     const person = await runFixture(request, 'adminScreens', 'personNamed', { name: ownWord('Assigned') });
     const plan = await runFixture(request, 'adminScreens', 'plan');
     // Signing in lands on the person's page; the people specs make its checks.
@@ -27,7 +27,7 @@ test('a membership is assigned through a fresh proof, then ended early under the
     await form.getByRole('button', { name: 'Assign it' }).click();
 
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
     await expect(page.getByTestId('done')).toHaveText('The membership was assigned.');
     await expect(page).toHaveURL(/\/admin\/memberships\/[A-Za-z0-9]{22,64}$/);
     const membershipPath = new URL(page.url()).pathname;
@@ -43,7 +43,7 @@ test('a membership is assigned through a fresh proof, then ended early under the
     const end = page.getByTestId('modalDialog');
     await expect(end).toBeVisible();
     await end.getByLabel('Why').fill('Assigned by a slip.');
-    // Ending asks a recent proof, and the assignment's, given moments ago, still counts: no proof is asked.
+    // Ending asks a recent reauthentication, and the assignment's, given moments ago, still counts: no reauthentication is asked.
     await end.getByRole('button', { name: 'End the membership' }).click();
 
     await expect(page).toHaveURL(new RegExp(`${membershipPath}$`));
@@ -64,14 +64,14 @@ test('an end the API refuses is shown beside its form in the API\'s words', asyn
     await form.getByLabel('Why').fill('A sponsor pays for a month.');
     await form.getByLabel('Ends on').fill(day(30));
     await form.getByRole('button', { name: 'Assign it' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
     await expect(page.getByTestId('done')).toHaveText('The membership was assigned.');
 
     await page.getByTestId('endForm').getByText('End it early').click();
     const end = page.getByTestId('modalDialog');
     await end.getByLabel('Why').fill('Moved the end later.');
     await end.getByLabel('Its last day').fill(day(60));
-    // The assignment's proof is recent, so the end goes to the API at once, which refuses it.
+    // The assignment's reauthentication is recent, so the end goes to the API at once, which refuses it.
     await end.getByRole('button', { name: 'End the membership' }).click();
 
     // The page is drawn again with the box open in place, the API's words in it and what was typed kept.

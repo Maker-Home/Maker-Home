@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\FrontendSecondFactorAgain;
 
-use App\Enums\FrontendSignIn\ProofWay;
+use App\Enums\FrontendSignIn\AuthenticationWay;
 use App\Enums\FrontendSignIn\SecondFactorAgainState;
 
 /**
@@ -17,10 +17,10 @@ final readonly class SecondFactorAgain
      * @param  SecondFactorAgainState  $state  `ask`: the person gives their second factor again, by one of
      *                                         the `ways`. `setUpDue`: the person holds a role and has no
      *                                         second factor, so they set one up, which brings the powers back.
-     * @param  list<ProofWay>  $ways  The ways the person can give it at this frontend's address, for `ask`;
-     *                                empty for `setUpDue`, and for `ask` where the person's only factors
-     *                                are passkeys of another address and no recovery code is left. On a
-     *                                developer's machine the sample admin's one way is `password`.
+     * @param  list<AuthenticationWay>  $ways  The ways the person can give it at this frontend's address, for `ask`;
+     *                                         empty for `setUpDue`, and for `ask` where the person's only factors
+     *                                         are passkeys of another address and no recovery code is left. On a
+     *                                         developer's machine the sample admin's one way is `password`.
      * @param  ?array<string, mixed>  $passkeyOptions  The options of the passkey challenge for the
      *                                                 browser's passkey call, where `ways` holds
      *                                                 `passkeyOrSecurityKey`; null otherwise. The challenge is

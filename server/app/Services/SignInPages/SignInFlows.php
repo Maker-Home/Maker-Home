@@ -45,7 +45,7 @@ use Psr\Clock\ClockInterface;
  * and for the operations by which a first-party frontend passes on what a person typed. A page redirects
  * to the address an outcome carries; an operation answers its state. No controller holds a rule.
  *
- * A password is counted, slowed and checked by {@see PasswordProofs}, with the same work whether or not
+ * A password is counted, slowed and checked by {@see PasswordChecks}, with the same work whether or not
  * the address is on file, and a refusal never says which part was wrong. A right password shorter than
  * the account now asks signs nobody in (R99). A link asked is answered at once, the same for every
  * address, and whether one goes is the worker's to decide. Opening a link never acts: it is kept in the
@@ -88,7 +88,7 @@ final readonly class SignInFlows
 
     /**
      * @param  SignInAccounts  $accounts  Who an address or a link names, as a person who may sign in.
-     * @param  PasswordProofs  $passwordProofs  Checks a password, counting and slowing guesses at one address.
+     * @param  PasswordChecks  $passwordChecks  Checks a password, counting and slowing guesses at one address.
      * @param  WrongPasswords  $wrongPasswords  How long a held password waits.
      * @param  SignIns  $signIns  Signs the browser in.
      * @param  LinkAsks  $asks  Asks for a link.
@@ -111,7 +111,7 @@ final readonly class SignInFlows
      */
     public function __construct(
         private SignInAccounts $accounts,
-        private PasswordProofs $passwordProofs,
+        private PasswordChecks $passwordChecks,
         private WrongPasswords $wrongPasswords,
         private SignIns $signIns,
         private LinkAsks $asks,
@@ -169,7 +169,7 @@ final readonly class SignInFlows
                 return $over;
             }
         }
-        $checked = $this->passwordProofs->check($request, $person, $address, $password);
+        $checked = $this->passwordChecks->check($request, $person, $address, $password);
         if ($checked === PasswordCheck::Held) {
             return $this->held($request, $address);
         }
@@ -177,7 +177,7 @@ final readonly class SignInFlows
             return new Refusal(RefusalCode::SignInRefused, self::WRONG, 'The address and the password do not go together.', ['password' => self::WRONG]);
         }
         if ($checked === PasswordCheck::TooShort) {
-            return new Refusal(RefusalCode::PasswordTooShort, PasswordProofs::TOO_SHORT, 'The password is shorter than the account now asks; a reset link sets a new one.', ['password' => PasswordProofs::TOO_SHORT]);
+            return new Refusal(RefusalCode::PasswordTooShort, PasswordChecks::TOO_SHORT, 'The password is shorter than the account now asks; a reset link sets a new one.', ['password' => PasswordChecks::TOO_SHORT]);
         }
         if ($this->development->appliesTo($person, $password)) {
             return $this->signIns->developmentSignIn($request, $person);
@@ -245,9 +245,9 @@ final readonly class SignInFlows
         return new LinkOpened($link->type, match ($link->type) {
             LinkType::SignIn => SignInPagesAddresses::EMAILED_LINK,
             LinkType::SetUp, LinkType::Reset => SignInPagesAddresses::NEW_PASSWORD,
-            LinkType::FreshProof => SignInPagesAddresses::FRESH_PROOF_LINK,
+            LinkType::Reauthentication => SignInPagesAddresses::REAUTHENTICATION_LINK,
             LinkType::SignInAddress => SignInPagesAddresses::CONFIRM_ADDRESS,
-            LinkType::SecurityProof => SignInPagesAddresses::SECURITY_LINK,
+            LinkType::SecurityReauthentication => SignInPagesAddresses::SECURITY_LINK,
             LinkType::UndoSignInAddress => SignInPagesAddresses::UNDO_ADDRESS,
             LinkType::MessageAddress => SignInPagesAddresses::CONFIRM_MESSAGE_ADDRESS,
             LinkType::Claim => SignInPagesAddresses::CLAIM,
@@ -367,7 +367,7 @@ final readonly class SignInFlows
         if ($step !== null) {
             return new SignInOutcome(FrontendSignInState::SecondFactorNeeded, $step);
         }
-        $secondFactor = $this->secondFactor->linkProof($link);
+        $secondFactor = $this->secondFactor->linkReauthentication($link);
         $factorSetUpMeanwhile = false;
         try {
             $outcome = $this->database->transaction(function () use ($link, $person, $password, $request, $secondFactor, &$factorSetUpMeanwhile): ?SignInOutcome {
@@ -578,7 +578,7 @@ final readonly class SignInFlows
      */
     private function held(Request $request, string $address): RefusalResponse
     {
-        $words = $this->passwordProofs->heldWords($request, $address);
+        $words = $this->passwordChecks->heldWords($request, $address);
         $seconds = $this->wrongPasswords->pastCeiling($request, $address) ? 0 : $this->wrongPasswords->secondsLeft($request, $address);
 
         return new RefusalResponse(
@@ -665,7 +665,7 @@ final readonly class SignInFlows
     private function samePasswordSet(Request $request, SignInLink $link, Person $person, #[\SensitiveParameter] ?string $password): bool
     {
         $address = $this->signInAddresses->of($person)?->value;
-        if ($password !== null && $address !== null && $this->passwordProofs->check($request, $person, $address, $password) === PasswordCheck::Right) {
+        if ($password !== null && $address !== null && $this->passwordChecks->check($request, $person, $address, $password) === PasswordCheck::Right) {
             return true;
         }
         $this->links->endPressNote($link);

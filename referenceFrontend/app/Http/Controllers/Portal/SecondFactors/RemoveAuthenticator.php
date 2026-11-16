@@ -16,8 +16,8 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /portal/security/secondFactors/authenticators/{authenticatorId}`: remove one of one's own
- * authenticator apps (docs/design.md SEC-2, `removeAuthenticator`), which asks a fresh proof each time:
- * the proof is asked and the press sent again once it is given ({@see FormOutcome::refused()}). What a
+ * authenticator apps (docs/design.md SEC-2, `removeAuthenticator`), which asks a reauthentication each time:
+ * the reauthentication is asked and the press sent again once it is given ({@see FormOutcome::refused()}). What a
  * removal takes with it, the recovery codes with the last factor and a role's powers until another is set
  * up, is the server's to say and to do.
  */
@@ -29,7 +29,7 @@ final readonly class RemoveAuthenticator
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose app it is.
-     * @param  FormOutcome  $outcome  Back to the second factors page, or on to give a fresh proof.
+     * @param  FormOutcome  $outcome  Back to the second factors page, or on to give a reauthentication.
      * @param  UrlGenerator  $urls  The second factors page.
      */
     public function __construct(

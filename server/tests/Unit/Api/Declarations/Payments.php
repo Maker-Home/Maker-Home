@@ -16,12 +16,12 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class Payments
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'listPersonPaymentMethods' => [
             'permission' => 'money.paymentMethod.view',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything', 'personalToken'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -32,20 +32,20 @@ final class Payments
         'payInvoiceWithSavedMethod' => [
             'permission' => 'money.invoice.pay',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
             'pathPersonClasses' => ['money', 'name'],
             'idempotencyKey' => true,
-            'refusals' => ['currencyRefused', 'freshProofNeeded', 'inChargeElsewhere', 'noSavedMethod', 'nothingOwed', 'pluginNotOffered'],
+            'refusals' => ['currencyRefused', 'inChargeElsewhere', 'noSavedMethod', 'nothingOwed', 'pluginNotOffered', 'reauthenticationNeeded'],
             'answerStatus' => 202,
             'idempotencyKeyRequired' => true,
         ],
         'readCharge' => [
             'permission' => 'money.payment.view',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything', 'personalToken'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -56,7 +56,7 @@ final class Payments
         'recordHandedOverMethods' => [
             'permission' => 'money.switch.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -67,7 +67,7 @@ final class Payments
         'settleChargeByHand' => [
             'permission' => 'money.charge.settleByHand',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'each',
+            'reauthentication' => 'each',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -79,7 +79,7 @@ final class Payments
         'removePaymentMethod' => [
             'permission' => 'money.paymentMethod.change',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,

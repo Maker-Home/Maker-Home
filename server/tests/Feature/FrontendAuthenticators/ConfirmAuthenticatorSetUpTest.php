@@ -12,7 +12,7 @@ use App\Support\SecondFactor\SecondFactorSettings;
 
 /**
  * beginAuthenticatorSetUp and confirmAuthenticatorSetUp (docs/design.md SEC-2, SEC-59, R97, D170): a
- * person begins setting up an app with a fresh proof, the secret waits in their browser's session for
+ * person begins setting up an app with a reauthentication, the secret waits in their browser's session for
  * that sign-in session, and the app's first code stores it, proves the second factor in the session and
  * answers the new recovery codes once. A wrong code is counted before it is checked and the count stands
  * when the call is refused. A set-up that does not wait under the id named is not found, its code never
@@ -86,12 +86,12 @@ final class ConfirmAuthenticatorSetUpTest extends FrontendAuthenticatorsTestCase
         $elsewhere->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
-    public function test_beginning_asks_a_fresh_proof_each_time_and_keeps_nothing_without_one(): void
+    public function test_beginning_asks_a_reauthentication_each_time_and_keeps_nothing_without_one(): void
     {
         $as = $this->signedIn();
-        $this->proofs->given = false;
+        $this->reauthentications->given = false;
 
-        $this->as('POST', $this->of($as['person'], 'authenticatorSetUps'), $as)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->as('POST', $this->of($as['person'], 'authenticatorSetUps'), $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->as('POST', $this->of($as['person'], 'authenticators'), $as, ['setUpId' => str_repeat('a', 32), 'name' => 'Phone', 'code' => '123456'])
             ->assertStatus(404)->assertJsonPath('error.code', 'notFound');

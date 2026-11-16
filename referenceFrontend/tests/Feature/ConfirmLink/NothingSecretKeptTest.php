@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\ConfirmLink;
 
-use App\Http\Controllers\ConfirmLink\RequestProofLink;
-use App\Services\Admin\FreshProofs;
+use App\Http\Controllers\ConfirmLink\RequestReauthenticationLink;
+use App\Services\Admin\Reauthentications;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 use Illuminate\Session\EncryptedStore;
@@ -17,7 +17,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\MemoryLogger;
 
 /**
- * A fresh proof's emailed link passes through the frontend and leaves its secret nowhere (docs/design.md
+ * A reauthentication's emailed link passes through the frontend and leaves its secret nowhere (docs/design.md
  * LOG-3, SEC-59, the plan's list of what is never kept): opened right, refused, and with an answer the
  * client cannot read, which throws, the secret is in no log line, no exception as it is reported with its
  * trace, no session entry, no drawn page and no address the browser is sent to. One case runs with debug on.
@@ -35,14 +35,14 @@ final class NothingSecretKeptTest extends PortalTestCase
     public function test_a_link_opened_right_leaves_its_secret_nowhere(): void
     {
         $this->signInAsMember();
-        $proofId = A::id('theProof');
-        $this->api->answer('POST', '/api/v1/frontendProofs', 200, ['id' => $proofId, 'action' => 'Change your profile.', 'records' => [], 'ways' => ['emailedLink'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => A::MOMENT]);
+        $reauthenticationId = A::id('theReauthentication');
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => $reauthenticationId, 'action' => 'Change your profile.', 'records' => [], 'ways' => ['emailedLink'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => A::MOMENT]);
         $form = Request::create('/portal/profile', 'PATCH', ['preferredName' => 'Sam']);
         $form->setLaravelSession($this->app->make('session.store'));
-        app(FreshProofs::class)->roundTrip(new ShownRefusal('freshProofNeeded', 'Prove it.'), 'updatePerson', ['personId' => $this->personId], $form);
-        $this->api->answer('POST', '/api/v1/frontendProofs/'.$proofId.'/links', 202);
-        $this->post('/confirm/linkRequest', [RequestProofLink::PROOF_FIELD => $proofId])->assertOk();
-        $this->api->answer('POST', '/api/v1/frontendProofs/openedLinks', 200, ['freshProofId' => $proofId, 'action' => 'Change your profile.', 'records' => []]);
+        app(Reauthentications::class)->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'updatePerson', ['personId' => $this->personId], $form);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$reauthenticationId.'/links', 202);
+        $this->post('/confirm/linkRequest', [RequestReauthenticationLink::REAUTHENTICATION_FIELD => $reauthenticationId])->assertOk();
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/openedLinks', 200, ['reauthenticationId' => $reauthenticationId, 'action' => 'Change your profile.', 'records' => []]);
 
         $landing = $this->get('/confirm/link?secret='.self::SECRET);
         $page = $this->get('/confirm/linkOpened')->assertOk();
@@ -53,7 +53,7 @@ final class NothingSecretKeptTest extends PortalTestCase
     public function test_a_link_refused_leaves_its_secret_nowhere(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/frontendProofs/openedLinks', 422, A::refusal('linkNotWorking', 'This link does not work.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/openedLinks', 422, A::refusal('linkNotWorking', 'This link does not work.'));
 
         $landing = $this->get('/confirm/link?secret='.self::SECRET);
         $page = $this->get('/confirm/linkOpened')->assertStatus(422);
@@ -65,7 +65,7 @@ final class NothingSecretKeptTest extends PortalTestCase
     {
         config(['app.debug' => true]);
         $this->signInAsMember();
-        $this->api->answerOutsideTheContract('POST', '/api/v1/frontendProofs/openedLinks', 200, ['unexpected' => true]);
+        $this->api->answerOutsideTheContract('POST', '/api/v1/frontendReauthentications/openedLinks', 200, ['unexpected' => true]);
 
         $landing = $this->get('/confirm/link?secret='.self::SECRET);
         $page = $this->get('/confirm/linkOpened');

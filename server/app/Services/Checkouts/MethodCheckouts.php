@@ -21,7 +21,7 @@ use App\Support\Refusal;
 /**
  * The start of a checkout that saves a payment method and charges nothing (docs/design.md PAY-9, PAY-46,
  * PAY-47), for savePaymentMethod and replacePaymentMethod alike: the plugin must be on offer and save a
- * method, and a saving beside a method already saved is refused, to be a replacement with its proof. A
+ * method, and a saving beside a method already saved is refused, to be a replacement with its reauthentication. A
  * person on their own record is never challenged or paused by the checkout guard, which is asked as for
  * any start.
  */
@@ -64,7 +64,7 @@ final readonly class MethodCheckouts
             return new Refusal(RefusalCode::PluginNotOffered, 'This way to pay is not offered for saving a payment method now.', 'The plugin is not a payment plugin on offer that saves a method: read listPaymentPlugins.', ['pluginId' => 'This is not a plugin on offer that saves a method.']);
         }
         if ($saving === CheckoutMethodSaving::Save && $this->methods->savedFor($person) !== null) {
-            return new Refusal(RefusalCode::MethodAlreadySaved, 'A payment method is saved already. Replace it instead.', 'The person has a saved method: replace it with replacePaymentMethod, which asks a fresh proof (PAY-46).');
+            return new Refusal(RefusalCode::MethodAlreadySaved, 'A payment method is saved already. Replace it instead.', 'The person has a saved method: replace it with replacePaymentMethod, which asks a reauthentication (PAY-46).');
         }
         $own = in_array(Relationship::Own, $this->reach->reachedThrough(Caller::of($request), Permission::MoneyPaymentMethodChange, $person), true);
 

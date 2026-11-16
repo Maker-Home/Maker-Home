@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendPasskeys;
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Reauthentication;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
  * Beginning a passkey's set-up through a first-party frontend (docs/design.md SEC-2, SEC-59, R274,
  * API-13): the options are made for the frontend's own address and leave out the person's passkeys
- * there, a fresh proof is asked each time, and the person the path names is the caller alone.
+ * there, a reauthentication is asked each time, and the person the path names is the caller alone.
  */
 final class BeginPasskeySetUpTest extends FrontendPasskeysTestCase
 {
@@ -31,17 +31,17 @@ final class BeginPasskeySetUpTest extends FrontendPasskeysTestCase
         $excluded = array_map(static fn (mixed $credential): mixed => is_array($credential) ? ($credential['id'] ?? null) : null, (array) ($options['excludeCredentials'] ?? []));
         $this->assertSame([$device->credentialId()], $excluded, 'Only the passkey of this address is left out.');
         $this->assertSame('no-store', $begun->headers->get('Cache-Control'));
-        $this->assertContains([FreshProof::Each, 'beginPasskeySetUp', [$browser['person']->public_id]], $this->proofs->asked, 'A fresh proof is asked each time.');
+        $this->assertContains([Reauthentication::Each, 'beginPasskeySetUp', [$browser['person']->public_id]], $this->reauthentications->asked, 'A reauthentication is asked each time.');
     }
 
-    public function test_without_a_fresh_proof_nothing_is_begun(): void
+    public function test_without_a_reauthentication_nothing_is_begun(): void
     {
         $browser = $this->signedInBrowser();
-        $this->proofs->given = false;
+        $this->reauthentications->given = false;
 
-        $this->beginSetUp($browser)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->beginSetUp($browser)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $this->setUpIdOf($browser), 'name' => 'Laptop', 'answer' => '{}'], $browser['headers'])
             ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
@@ -72,7 +72,7 @@ final class BeginPasskeySetUpTest extends FrontendPasskeysTestCase
         unset($withoutKey['MH-Integration-Key']);
         $this->callOperation('POST', $this->setUpsPath($browser['person']), headers: $withoutKey)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::SystemSignInPass->value);
-        $this->assertSame([], $this->proofs->asked, 'No proof was asked.');
+        $this->assertSame([], $this->reauthentications->asked, 'No reauthentication was asked.');
     }
 
     public function test_a_browser_not_signed_in_to_the_tokens_session_is_refused(): void

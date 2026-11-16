@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The operations setHardwareDemonstration and clearHardwareDemonstration (docs/design.md R576, D240,
  * SEC-59, AUD-1): a reader is put in a demonstration by an admin who may manage hardware, with a
- * fresh proof, and taken out with none; the end given is kept, and two hours ahead where none is; an end
+ * reauthentication, and taken out with none; the end given is kept, and two hours ahead where none is; an end
  * past a day ahead, or not later than now, and a name of the wrong shape are refused and change nothing;
  * the demonstration ends by itself, with nothing written; each change is one audit entry under the admin;
  * the key's own read, the admins' read and the list answer it; while it lasts every access check from
@@ -70,15 +70,15 @@ final class DemonstrationOperationsTest extends HardwareTestCase
         $this->assertNull($this->state($made)->json('hardware.demonstration'));
     }
 
-    public function test_setting_asks_a_fresh_proof_and_clearing_asks_none(): void
+    public function test_setting_asks_a_reauthentication_and_clearing_asks_none(): void
     {
         $admin = $this->manager();
         $made = $this->reader($admin['headers']);
         $this->demonstrate($made['id'], ['name' => 'printer'], $admin['headers'])->assertStatus(200);
         $entries = $this->changesAfterSetUp($made['id']);
-        $this->proofs->given = false;
+        $this->reauthentications->given = false;
 
-        $this->demonstrate($made['id'], ['name' => 'classInSession'], $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->demonstrate($made['id'], ['name' => 'classInSession'], $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertSame('printer', $this->state($made)->json('hardware.demonstration.name'));
         $this->assertSame($entries, $this->changesAfterSetUp($made['id']));
 

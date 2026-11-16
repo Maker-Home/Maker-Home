@@ -26,8 +26,8 @@ use App\Support\Contract\ClientType;
  *   browser's handle, device and the frontend's address only where they belong and no person's token
  *   where none belongs (docs/design.md API-13, API-16). The headers the transport states itself are
  *   never a method's arguments.
- * - `OperationProofs`: the fresh proof each operation asks, by its id, as the contract declares it, so a
- *   screen knows before it sends whether a proof will be asked (D200).
+ * - `OperationReauthentications`: the reauthentication each operation asks, by its id, as the contract declares it, so a
+ *   screen knows before it sends whether a reauthentication will be asked (D200).
  * - A field the contract marks `x-secret`, and every body that carries one, is a parameter marked
  *   `#[\SensitiveParameter]`, as is the body the transport sends, so a trace never prints a secret
  *   (LOG-3, R269).
@@ -46,7 +46,7 @@ final class ClientGenerator
         'relationships' => 'Relationship',
         'permissions' => 'PermissionKey',
         'rateLimitClasses' => 'RateLimitClass',
-        'freshProof' => 'FreshProof',
+        'reauthentication' => 'Reauthentication',
         'scopes' => 'Scope',
         'visibilityClasses' => 'VisibilityClass',
         'hooks' => 'HookName',
@@ -55,7 +55,7 @@ final class ClientGenerator
     ];
 
     /** The names the client's own files take. */
-    private const array OWN = ['ApiClient', 'ApiTransport', 'Decode', 'FileAnswer', 'OperationProofs', 'Omitted', 'UnexpectedAnswer'];
+    private const array OWN = ['ApiClient', 'ApiTransport', 'Decode', 'FileAnswer', 'OperationReauthentications', 'Omitted', 'UnexpectedAnswer'];
 
     /** The type of a form body. */
     private const string FORM = 'application/x-www-form-urlencoded';
@@ -150,7 +150,7 @@ final class ClientGenerator
         $this->files['ApiTransport'] = $this->transport();
         $this->files['Decode'] = $this->decoder();
         $this->files['FileAnswer'] = $this->fileAnswer();
-        $this->files['OperationProofs'] = $this->operationProofs();
+        $this->files['OperationReauthentications'] = $this->operationReauthentications();
         $this->files['Omitted'] = $this->omitted();
         $this->files['UnexpectedAnswer'] = $this->unexpectedAnswer();
         ksort($this->files, SORT_STRING);
@@ -1027,46 +1027,46 @@ PHP, ['FIRST_PARTY_VALUE' => self::FIRST_PARTY_MARKER, 'KEY_ONLY_VALUE' => self:
     }
 
     /**
-     * The table of the fresh proof each operation asks, in the contract's order.
+     * The table of the reauthentication each operation asks, in the contract's order.
      *
-     * @throws \LogicException When an operation declares a proof the contract's catalogue does not hold.
+     * @throws \LogicException When an operation declares a reauthentication the contract's catalogue does not hold.
      */
-    private function operationProofs(): string
+    private function operationReauthentications(): string
     {
-        $values = $this->enums['FreshProof'] ?? [];
+        $values = $this->enums['Reauthentication'] ?? [];
         $rows = [];
         foreach ($this->operations() as $operation) {
             $id = (string) ($operation['operationId'] ?? '');
-            $proof = (string) ($operation['x-freshProof'] ?? 'none');
-            if (! in_array($proof, $values, true)) {
-                throw new \LogicException("{$id}: the fresh proof {$proof} is not in the contract's catalogue freshProof.");
+            $reauthentication = (string) ($operation['x-reauthentication'] ?? 'none');
+            if (! in_array($reauthentication, $values, true)) {
+                throw new \LogicException("{$id}: the reauthentication {$reauthentication} is not in the contract's catalogue reauthentication.");
             }
-            $rows[] = '        '.var_export($id, true).' => FreshProof::'.$this->caseName($proof).',';
+            $rows[] = '        '.var_export($id, true).' => Reauthentication::'.$this->caseName($reauthentication).',';
         }
         $table = $rows === [] ? '[]' : "[\n".implode("\n", $rows)."\n    ]";
 
         return $this->fixed($this->head().<<<PHP
 /**
- * The fresh proof each operation asks, by its id, as the contract declares it (docs/design.md SEC-59,
- * D200): a screen reads it to know, before an action is sent, whether the action asks a proof.
+ * The reauthentication each operation asks, by its id, as the contract declares it (docs/design.md SEC-59,
+ * D200): a screen reads it to know, before an action is sent, whether the action asks a reauthentication.
  *
  * GENERATED
  */
-final class OperationProofs
+final class OperationReauthentications
 {
-    /** @var array<string, FreshProof> The proof of every operation, by its id. */
-    private const array PROOFS = {$table};
+    /** @var array<string, Reauthentication> The reauthentication of every operation, by its id. */
+    private const array REAUTHENTICATIONS = {$table};
 
     /**
-     * The proof an operation asks.
+     * The reauthentication an operation asks.
      *
      * @param  string  \$operationId  The operation's id, as the contract names it.
      *
      * @throws \OutOfBoundsException When the contract has no such operation.
      */
-    public static function of(string \$operationId): FreshProof
+    public static function of(string \$operationId): Reauthentication
     {
-        return self::PROOFS[\$operationId] ?? throw new \OutOfBoundsException("The contract has no operation {\$operationId}.");
+        return self::REAUTHENTICATIONS[\$operationId] ?? throw new \OutOfBoundsException("The contract has no operation {\$operationId}.");
     }
 }
 

@@ -18,7 +18,7 @@ use App\Support\Notifications\Recipient;
  * The person a hook is about, as its `personId` names them (docs/design.md MSG-2, NTF-9, SEC-14): at
  * every address they have, and at the address they sign in with as well, by email, where that is not
  * the address their messages go to. The address messages go to can be changed by a session with no
- * proof and no confirmation, so the sign-in address, which only a confirmed change moves, is told of
+ * reauthentication and no confirmation, so the sign-in address, which only a confirmed change moves, is told of
  * every security notice too, and an intruder who redirects one cannot silence the other.
  *
  * A notice of a person's is never sent to whoever caused the hook in the person's place: a hook of this

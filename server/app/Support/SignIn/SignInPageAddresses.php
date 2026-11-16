@@ -13,8 +13,8 @@ final readonly class SignInPageAddresses
     /** The sign-in page a browser that is not signed in is shown first. */
     public const string SIGN_IN_PATH = '/signIn';
 
-    /** Where a fresh proof is given, followed by the proof's id. */
-    public const string FRESH_PROOF_PATH = '/signIn/freshProof/';
+    /** Where a reauthentication is given, followed by the reauthentication's id. */
+    public const string REAUTHENTICATION_PATH = '/signIn/reauthentication/';
 
     /**
      * @param  string  $serverAddress  The server's address, with its scheme and no trailing slash.
@@ -22,12 +22,12 @@ final readonly class SignInPageAddresses
     public function __construct(private string $serverAddress) {}
 
     /**
-     * The page where one fresh proof is given.
+     * The page where one reauthentication is given.
      *
-     * @param  string  $proofId  The proof's public id.
+     * @param  string  $reauthenticationId  The reauthentication's public id.
      */
-    public function freshProof(string $proofId): string
+    public function reauthentication(string $reauthenticationId): string
     {
-        return rtrim($this->serverAddress, '/').self::FRESH_PROOF_PATH.$proofId;
+        return rtrim($this->serverAddress, '/').self::REAUTHENTICATION_PATH.$reauthenticationId;
     }
 }

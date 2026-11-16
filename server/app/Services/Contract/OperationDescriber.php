@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Contract;
 
 use App\Contracts\Capabilities\CallAnswer;
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
@@ -34,7 +34,7 @@ use Illuminate\Routing\Route;
  *
  * - Security. A public operation takes no credential or a key; another takes a person's token, with or
  *   without a frontend's key, and a key alone where the permission is not a person's alone
- *   ({@see Permission::personOnly()}) and no fresh proof is asked, since a key can give none. A
+ *   ({@see Permission::personOnly()}) and no reauthentication is asked, since a key can give none. A
  *   public operation with an opaque body is a plugin's outside system calling in, and has no key. An
  *   operation that only a first-party frontend may call requires the key: alone where it is public, and
  *   beside the person's token where it is not (API-13).
@@ -200,7 +200,7 @@ final readonly class OperationDescriber
             'operationId' => $declared->operationId,
             'x-permission' => $declared->permission->value ?? 'public',
             'x-rateLimitClass' => $declared->rateLimitClass->value,
-            'x-freshProof' => $declared->freshProof->value,
+            'x-reauthentication' => $declared->reauthentication->value,
             'x-scopes' => array_map(static fn (TokenScope $scope): string => $scope->value, $declared->scopes),
             // A permission held through a relationship reaches the caller's own records alone.
             ...($declared->ownRecordsOnly ? ['x-ownRecords' => true] : []),
@@ -344,7 +344,7 @@ final readonly class OperationDescriber
             return $opaque ? [new \stdClass] : [new \stdClass, ['integrationKey' => []]];
         }
         $security = [['personToken' => []], ['personToken' => [], 'integrationKey' => []]];
-        if (! $declared->permission->personOnly() && $declared->freshProof === FreshProof::None) {
+        if (! $declared->permission->personOnly() && $declared->reauthentication === Reauthentication::None) {
             $security[] = ['integrationKey' => []];
         }
 

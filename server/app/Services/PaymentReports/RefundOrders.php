@@ -44,8 +44,8 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Orders to give money of a payment back (docs/design.md PAY-10, PAY-50, SEC-59): ordered with the
- * amount and what goes back of each line, and confirmed by a second call, which the fresh proof is given
- * for, since a proof names an operation and the ids in its path and the amount is in neither. Nothing
+ * amount and what goes back of each line, and confirmed by a second call, which the reauthentication is given
+ * for, since a reauthentication names an operation and the ids in its path and the amount is in neither. Nothing
  * moves at the order. The confirmation pushes the worker's job on the queue of calls to a payment company
  * ({@see RefundWorker}), which gives the money back through the plugin that took the payment, even one that
  * is history only, and records the refund on the ledger once it went back.

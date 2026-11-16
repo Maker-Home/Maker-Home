@@ -16,7 +16,7 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/hardware/{hardwareId}/location`: the form that moves a piece of hardware (docs/design.md
  * HW-5): a choice of the tools and areas the person may see that are not retired, or nowhere, with where
- * it is now chosen. The Hardware page opens it in a modal. Moving asks a recent proof, and the person may
+ * it is now chosen. The Hardware page opens it in a modal. Moving asks a recent reauthentication, and the person may
  * be asked to confirm it is them.
  */
 final readonly class ShowMoveHardware

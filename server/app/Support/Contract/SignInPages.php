@@ -59,11 +59,11 @@ final class SignInPages
             ],
             'returnsTo' => 'returnAddress',
         ],
-        'freshProof' => [
-            'address' => 'proofAddress',
-            'purpose' => 'A client sends the person here to give a fresh proof for one operation (SEC-59). The page says in the server\'s own words what is about to be done.',
+        'reauthentication' => [
+            'address' => 'reauthenticationAddress',
+            'purpose' => 'A client sends the person here to give a reauthentication for one operation (SEC-59). The page says in the server\'s own words what is about to be done.',
             'returnsTo' => 'returnAddress',
-            'note' => 'The address is the proofAddress that requestFreshProof answers, and the page returns to the returnAddress given to requestFreshProof, with its state. A browser that was not signed in at the server to the sign-in session that asked comes back with the state and `error=signInNeeded`, and no proof is given: the client ends its own sign-in, signs the person in again and asks again.',
+            'note' => 'The address is the reauthenticationAddress that requestReauthentication answers, and the page returns to the returnAddress given to requestReauthentication, with its state. A browser that was not signed in at the server to the sign-in session that asked comes back with the state and `error=signInNeeded`, and no reauthentication is given: the client ends its own sign-in, signs the person in again and asks again.',
         ],
         'secondFactorAgain' => [
             'address' => SecondFactorPagesAddresses::AGAIN,

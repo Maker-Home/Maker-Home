@@ -12,7 +12,7 @@ enum ExportPath: string
     /** A run's rows downloaded as a file, of a report that holds no personal data. */
     case Download = 'download';
 
-    /** A run's rows downloaded as a file with the permission to export personal data and a proof. */
+    /** A run's rows downloaded as a file with the permission to export personal data and a reauthentication. */
     case PersonalDownload = 'personalDownload';
 
     /** A run's result shown to the person who ran it, the reading of a report that holds personal data (AUD-2). */

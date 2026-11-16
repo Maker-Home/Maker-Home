@@ -173,7 +173,7 @@ final readonly class PaymentMethods
     }
 
     /**
-     * Save a method for a person who has none (PAY-9: saving where none is saved asks for no proof). Its
+     * Save a method for a person who has none (PAY-9: saving where none is saved asks for no reauthentication). Its
      * plugin must take on new work, since a closing plugin saves nothing new (INT-15).
      *
      * @param  Person  $person  Whose it is.

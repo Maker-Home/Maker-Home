@@ -16,12 +16,12 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class SignIn
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'changeClient' => [
             'permission' => 'system.client.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -31,7 +31,7 @@ final class SignIn
         'changeSignInAddressForPerson' => [
             'permission' => 'members.signInAddress.changeForAnother',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -43,7 +43,7 @@ final class SignIn
         'endAllSignInSessions' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -53,7 +53,7 @@ final class SignIn
         'endSignInSession' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -63,7 +63,7 @@ final class SignIn
         'listClients' => [
             'permission' => 'system.client.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -73,7 +73,7 @@ final class SignIn
         'listPersonalTokens' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -83,7 +83,7 @@ final class SignIn
         'listSignInSessions' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -93,7 +93,7 @@ final class SignIn
         'makePersonalToken' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -104,7 +104,7 @@ final class SignIn
         'readClient' => [
             'permission' => 'system.client.view',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -114,7 +114,7 @@ final class SignIn
         'readCurrentToken' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything', 'personalToken'],
             'ownRecords' => true,
             'namesPerson' => false,
@@ -124,7 +124,7 @@ final class SignIn
         'registerClient' => [
             'permission' => 'system.client.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -135,28 +135,28 @@ final class SignIn
         'removeClient' => [
             'permission' => 'system.client.manage',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
         ],
-        'requestFreshProof' => [
+        'requestReauthentication' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => true,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['noProofAsked', 'returnAddressRefused'],
+            'refusals' => ['noReauthenticationAsked', 'returnAddressRefused'],
             'answerStatus' => 201,
         ],
         'resetSecondFactor' => [
             'permission' => 'members.secondFactor.reset',
             'rateLimitClass' => 'admin',
-            'freshProof' => 'recent',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
@@ -168,7 +168,7 @@ final class SignIn
         'revokeCurrentToken' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => true,
             'namesPerson' => false,
@@ -178,7 +178,7 @@ final class SignIn
         'revokePersonalToken' => [
             'permission' => 'members.signIn.own',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -188,7 +188,7 @@ final class SignIn
         'sendEmailConfirmationLink' => [
             'permission' => 'members.person.update',
             'rateLimitClass' => 'signedInMember',
-            'freshProof' => 'none',
+            'reauthentication' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,

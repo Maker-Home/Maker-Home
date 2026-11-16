@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 
 /**
  * The records an operation's path named, as the path-resolving step found them, kept on the request for
- * the record-permission and fresh-proof steps.
+ * the record-permission and reauthentication steps.
  */
 final readonly class ResolvedPath
 {

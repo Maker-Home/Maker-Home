@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
  * Who calls a checkout's operations, as checkouts need it (docs/design.md SEC-12, SEC-28; decision 24 of
  * the plan): the checkout guard's attempt for a caller, counted by the caller's address and by the link a
  * payment comes through, which is the link's own id from the session its token names, so attempts through
- * one link are counted against it whichever exchange made the token; the person calling; and the proof of
+ * one link are counted against it whichever exchange made the token; the person calling; and the reauthentication of
  * a checkout's secret. A wrong secret is counted as a refused credential against the caller's address, and
  * answered exactly as a checkout that does not exist.
  */

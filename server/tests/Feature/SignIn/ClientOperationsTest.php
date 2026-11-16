@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignIn;
 
-use App\Contracts\SignIn\FreshProofs;
+use App\Contracts\SignIn\Reauthentications;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
 use App\Models\SignIn\Client;
-use App\Models\SignIn\FreshProof as FreshProofRecord;
+use App\Models\SignIn\Reauthentication as ReauthenticationRecord;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignIn\ClientService;
 use Illuminate\Support\Facades\DB;
@@ -16,17 +16,17 @@ use Tests\Support\TableText;
 
 /**
  * The operations listClients, registerClient, readClient, changeClient and removeClient (docs/design.md
- * API-14, API-17, SEC-59): a system admin registers a client behind a standing proof, which then covers
+ * API-14, API-17, SEC-59): a system admin registers a client behind a standing reauthentication, which then covers
  * the next such action for its time, sees its secret once, and changes or removes it. The client personal tokens are issued through is
  * never listed or read.
  */
 final class ClientOperationsTest extends SignInTestCase
 {
-    public function test_registering_a_client_asks_a_standing_proof_and_shows_the_secret_once(): void
+    public function test_registering_a_client_asks_a_standing_reauthentication_and_shows_the_secret_once(): void
     {
         $admin = $this->admin();
         $body = ['name' => 'Sample frontend', 'returnAddresses' => ['https://frontend.example.org/signedIn']];
-        $this->callOperation('POST', '/api/v1/clients', $body, $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->callOperation('POST', '/api/v1/clients', $body, $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->prove($admin, 'registerClient', []);
 
         $response = $this->callOperation('POST', '/api/v1/clients', $body, $admin['headers']);
@@ -61,13 +61,13 @@ final class ClientOperationsTest extends SignInTestCase
         $this->callOperation('GET', '/api/v1/clients/'.$personalClient->public_id, headers: $viewer['headers'])->assertStatus(404);
     }
 
-    public function test_changing_a_client_asks_a_standing_proof_which_one_given_for_another_client_covers_and_changes_what_is_sent(): void
+    public function test_changing_a_client_asks_a_standing_reauthentication_which_one_given_for_another_client_covers_and_changes_what_is_sent(): void
     {
         $admin = $this->admin();
         $client = $this->callers->client();
         $other = $this->callers->client();
         $path = '/api/v1/clients/'.$client['client']->public_id;
-        $this->callOperation('PATCH', $path, ['name' => 'Renamed'], $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->callOperation('PATCH', $path, ['name' => 'Renamed'], $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->prove($admin, 'changeClient', ['clientId' => $other['client']->public_id]);
 
         $response = $this->callOperation('PATCH', $path, ['returnAddresses' => ['https://elsewhere.example.org/back']], $admin['headers']);
@@ -76,12 +76,12 @@ final class ClientOperationsTest extends SignInTestCase
         $this->assertSame(1, $this->entries('client', $client['client']->public_id, 'updated'));
     }
 
-    public function test_removing_a_client_asks_a_standing_proof_and_it_is_found_no_more(): void
+    public function test_removing_a_client_asks_a_standing_reauthentication_and_it_is_found_no_more(): void
     {
         $admin = $this->admin();
         $client = $this->callers->client();
         $path = '/api/v1/clients/'.$client['client']->public_id;
-        $this->callOperation('DELETE', $path, headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->callOperation('DELETE', $path, headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertFalse((bool) DB::table('oauth_clients')->where('public_id', $client['client']->public_id)->value('revoked'));
         $this->prove($admin, 'removeClient', ['clientId' => $client['client']->public_id]);
 
@@ -201,7 +201,7 @@ final class ClientOperationsTest extends SignInTestCase
     }
 
     /**
-     * Ask for a fresh proof through the API and give it as the sign-in page would.
+     * Ask for a reauthentication through the API and give it as the sign-in page would.
      *
      * @param  array{session: SignInSession, client: Client, headers: array<string, string>}  $caller  The caller.
      * @param  string  $operationId  The operation.
@@ -209,17 +209,17 @@ final class ClientOperationsTest extends SignInTestCase
      */
     private function prove(array $caller, string $operationId, array $pathParameters): void
     {
-        $asked = $this->callOperation('POST', '/api/v1/freshProofRequests', [
+        $asked = $this->callOperation('POST', '/api/v1/reauthenticationRequests', [
             'operationId' => $operationId,
             'pathParameters' => (object) $pathParameters,
             'returnAddress' => $caller['client']->redirect_uris[0],
             'state' => 'state-of-the-sample-client',
         ], $caller['headers']);
         $asked->assertStatus(201);
-        $proofs = $this->app->make(FreshProofs::class);
-        $proof = $proofs->awaiting((string) $asked->json('id'), $caller['session']);
-        $this->assertNotNull($proof);
-        $this->assertInstanceOf(FreshProofRecord::class, $proofs->give($proof, $caller['session'], SignInFactor::AuthenticatorCode));
+        $reauthentications = $this->app->make(Reauthentications::class);
+        $reauthentication = $reauthentications->awaiting((string) $asked->json('id'), $caller['session']);
+        $this->assertNotNull($reauthentication);
+        $this->assertInstanceOf(ReauthenticationRecord::class, $reauthentications->give($reauthentication, $caller['session'], SignInFactor::AuthenticatorCode));
     }
 
     /**

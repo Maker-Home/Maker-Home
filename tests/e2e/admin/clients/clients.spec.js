@@ -1,12 +1,12 @@
 // The admin screens for clients, driven as an admin does (docs/design.md API-14, API-17, D185):
-// registering a client in a modal over the list, which closes for the fresh proof, with its secret shown
+// registering a client in a modal over the list, which closes for the reauthentication, with its secret shown
 // once on a whole page; changing its return addresses in a modal over its page; removing it from an "are
 // you sure" box; a refused address drawn again in the modal; this site's own client, whose page and
 // remove box say what removing it stops; and with script off, each form a page of its own.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { expect, test } from '../../helpers/watch.js';
-import { giveFreshProof, openAdminPage, signInAsAdmin } from '../adminSession.js';
+import { answerReauthentication, openAdminPage, signInAsAdmin } from '../adminSession.js';
 
 test('a client is registered in a modal with its secret shown once, changed in a modal, and removed', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, { path: '/admin/clients' });
@@ -21,7 +21,7 @@ test('a client is registered in a modal with its secret shown once, changed in a
     await modal.getByRole('button', { name: 'Register the app' }).click();
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await expect(modal).toBeHidden();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
 
     const secret = await page.getByLabel('App secret (client secret)').inputValue();
     expect(secret.length).toBeGreaterThan(20);
@@ -30,16 +30,16 @@ test('a client is registered in a modal with its secret shown once, changed in a
 
     await page.getByTestId('changeClient').click();
     await expect(modal).toBeVisible();
-    await modal.getByLabel('Sign-in return addresses').fill('https://app.example.org/signedIn\nhttps://app.example.org/proofGiven');
+    await modal.getByLabel('Sign-in return addresses').fill('https://app.example.org/signedIn\nhttps://app.example.org/reauthenticated');
     await modal.getByRole('button', { name: 'Save the app' }).click();
     await expect(modal).toBeHidden();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
     await expect(page.getByTestId('done')).toHaveText('The app was saved.');
-    await expect(page.getByTestId('clientAddresses')).toContainText('https://app.example.org/proofGiven');
+    await expect(page.getByTestId('clientAddresses')).toContainText('https://app.example.org/reauthenticated');
 
     await page.getByTestId('removeClient').locator('summary').click();
     await modal.getByRole('button', { name: 'Remove' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
     await expect(page.getByTestId('done')).toHaveText('The app was removed.');
     await expect(page.getByTestId('clients')).not.toContainText(name);
 });
@@ -52,7 +52,7 @@ test('an address the API refuses is drawn again in the modal in its words', asyn
     await page.getByTestId('newClient').click();
     await modal.getByLabel('Name').fill(`Sample app ${Date.now()}`);
     await modal.getByLabel('Sign-in return addresses').fill('http://app.example.org/signedIn');
-    // The API checks the input before it asks for a fresh proof, so a refused address asks for none.
+    // The API checks the input before it asks for a reauthentication, so a refused address asks for none.
     await modal.getByRole('button', { name: 'Register the app' }).click();
 
     await expect(modal.getByTestId('refusal')).toBeVisible();

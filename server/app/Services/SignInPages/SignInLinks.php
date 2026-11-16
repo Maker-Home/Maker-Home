@@ -13,7 +13,7 @@ use App\Enums\SignInPages\SecurityChange;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
 use App\Models\People\SignInAddressCheck;
-use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
 use App\Support\PublicId;
@@ -50,7 +50,7 @@ use Psr\Clock\ClockInterface;
  * Using a link that was sent to an address takes that address off the do-not-send list, in the same
  * transaction (MSG-6, R79): the address has shown that it receives and that its owner wants the mail. A
  * confirming link was sent to the address it confirms, and a claim's link to the address it sets up the
- * sign-in with; an undo's link to the address the change replaced; a sign-in, reset or proof link to the
+ * sign-in with; an undo's link to the address the change replaced; a sign-in, reset or reauthentication link to the
  * person's sign-in address. A set-up link the command line prints is sent to no address, and one sent by
  * email goes to the sign-in address it sets a password for, which the person signs in with from then
  * on, so its use takes nothing off the list.
@@ -90,42 +90,42 @@ final readonly class SignInLinks
      *
      * @param  Person  $person  Whom it signs in, proves or asks to confirm.
      * @param  LinkType  $type  What it does.
-     * @param  ?FreshProof  $proof  The proof a fresh proof's link gives.
+     * @param  ?Reauthentication  $reauthentication  The reauthentication a reauthentication's link gives.
      * @param  ?string  $newAddress  The address a confirming link confirms, a sign-in address or one for messages,
      *                               or the address a claim's link sets up the sign-in with.
      * @param  ?SignInAddressCheck  $check  The ID check of a change made for another person.
      * @param  ?SignInSession  $session  The sign-in session a person asked for their own change in, or
-     *                                   asked a security proof's link in.
-     * @param  ?SecurityChange  $securityChange  The change a security proof's link allows.
+     *                                   asked a security reauthentication's link in.
+     * @param  ?SecurityChange  $securityChange  The change a security reauthentication's link allows.
      * @param  ?SignInAddressChange  $change  The change of a sign-in address an undo's link undoes.
      *
      * @throws \InvalidArgumentException When what the type needs is missing, or given to a type that needs none.
      */
-    public function issue(Person $person, LinkType $type, ?FreshProof $proof = null, ?string $newAddress = null, ?SignInAddressCheck $check = null, ?SignInSession $session = null, ?SecurityChange $securityChange = null, ?SignInAddressChange $change = null): IssuedLink
+    public function issue(Person $person, LinkType $type, ?Reauthentication $reauthentication = null, ?string $newAddress = null, ?SignInAddressCheck $check = null, ?SignInSession $session = null, ?SecurityChange $securityChange = null, ?SignInAddressChange $change = null): IssuedLink
     {
-        if (($type === LinkType::FreshProof) !== ($proof !== null)) {
-            throw new \InvalidArgumentException('A fresh proof\'s link names its proof, and only that type does.');
+        if (($type === LinkType::Reauthentication) !== ($reauthentication !== null)) {
+            throw new \InvalidArgumentException('A reauthentication\'s link names its reauthentication, and only that type does.');
         }
         if (in_array($type, [LinkType::SignInAddress, LinkType::MessageAddress, LinkType::Claim], true) !== ($newAddress !== null) || ($type !== LinkType::SignInAddress && $check !== null)) {
             throw new \InvalidArgumentException('A confirming link or a claim\'s names the address it is for, and only a sign-in address\'s names an ID check.');
         }
-        if (($type === LinkType::SecurityProof) !== ($securityChange !== null) || ($type === LinkType::SecurityProof && $session === null)
-            || ($session !== null && ! in_array($type, [LinkType::SignInAddress, LinkType::SecurityProof], true))) {
-            throw new \InvalidArgumentException('A security proof\'s link names its change and the session that asked; only it and a confirming link name a session.');
+        if (($type === LinkType::SecurityReauthentication) !== ($securityChange !== null) || ($type === LinkType::SecurityReauthentication && $session === null)
+            || ($session !== null && ! in_array($type, [LinkType::SignInAddress, LinkType::SecurityReauthentication], true))) {
+            throw new \InvalidArgumentException('A security reauthentication\'s link names its change and the session that asked; only it and a confirming link name a session.');
         }
         if (($type === LinkType::UndoSignInAddress) !== ($change !== null)) {
             throw new \InvalidArgumentException('An undo\'s link names the change it undoes, and only that type does.');
         }
         $secret = rtrim(strtr(base64_encode($this->random->bytes(self::SECRET_BYTES)), '+/', '-_'), '=');
 
-        return $this->database->transaction(function () use ($person, $type, $proof, $newAddress, $check, $session, $securityChange, $change, $secret): IssuedLink {
+        return $this->database->transaction(function () use ($person, $type, $reauthentication, $newAddress, $check, $session, $securityChange, $change, $secret): IssuedLink {
             $link = new SignInLink([
                 'person_id' => $person->id,
                 'type' => $type,
                 'fingerprint' => self::fingerprint($secret),
                 'expires_at' => $this->now()->addSeconds($this->settings->integer($type->lifetimeSetting())),
                 'used_at' => null,
-                'fresh_proof_id' => $proof?->id,
+                'reauthentication_id' => $reauthentication?->id,
                 'sign_in_address_check_id' => $check?->id,
                 'sign_in_session_id' => $session?->id,
                 'new_address' => $newAddress,
@@ -188,31 +188,31 @@ final readonly class SignInLinks
     }
 
     /**
-     * The public id of the fresh proof a link gives; null for a link of another type.
+     * The public id of the reauthentication a link gives; null for a link of another type.
      *
      * @param  SignInLink  $link  The link.
      */
-    public function proofIdOf(SignInLink $link): ?string
+    public function reauthenticationIdOf(SignInLink $link): ?string
     {
-        if ($link->fresh_proof_id === null) {
+        if ($link->reauthentication_id === null) {
             return null;
         }
-        $publicId = FreshProof::query()->whereKey($link->fresh_proof_id)->value('public_id');
+        $publicId = Reauthentication::query()->whereKey($link->reauthentication_id)->value('public_id');
 
         return is_string($publicId) ? $publicId : null;
     }
 
     /**
-     * The fresh proof a link gives, once it has been given; null for a link of another type, or one whose
-     * proof waits still.
+     * The reauthentication a link gives, once it has been given; null for a link of another type, or one whose
+     * reauthentication waits still.
      *
      * @param  SignInLink  $link  The link.
      */
-    public function givenProofOf(SignInLink $link): ?FreshProof
+    public function givenReauthenticationOf(SignInLink $link): ?Reauthentication
     {
-        $proof = $link->fresh_proof_id === null ? null : FreshProof::query()->whereKey($link->fresh_proof_id)->first();
+        $reauthentication = $link->reauthentication_id === null ? null : Reauthentication::query()->whereKey($link->reauthentication_id)->first();
 
-        return $proof?->given_at === null ? null : $proof;
+        return $reauthentication?->given_at === null ? null : $reauthentication;
     }
 
     /**

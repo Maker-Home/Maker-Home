@@ -10,8 +10,8 @@ use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
-use App\Services\Admin\FreshProofs;
 use App\Services\Admin\OrganizationTime;
+use App\Services\Admin\Reauthentications;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
@@ -35,7 +35,7 @@ final readonly class BlockAddress
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  On to the blocked addresses.
      * @param  AdminFeedback  $feedback  Keeps the refusal for the form's page.
-     * @param  FreshProofs  $proofs  The dialog that confirms it is you, where the API asks for it.
+     * @param  Reauthentications  $reauthentications  The dialog that confirms it is you, where the API asks for it.
      * @param  RefusalsForPeople  $refusals  The API's refusal as the page shows it.
      * @param  OrganizationTime  $moments  Reads the end in the organization's zone.
      * @param  UrlGenerator  $urls  The pages' addresses.
@@ -44,7 +44,7 @@ final readonly class BlockAddress
         private ApiClient $api,
         private AdminAnswers $answers,
         private AdminFeedback $feedback,
-        private FreshProofs $proofs,
+        private Reauthentications $reauthentications,
         private RefusalsForPeople $refusals,
         private OrganizationTime $moments,
         private UrlGenerator $urls,
@@ -68,7 +68,7 @@ final readonly class BlockAddress
             FormInput::ticked($request, 'confirmOwnAddress') ? true : Omitted::Field,
         ));
         if ($blocked instanceof Refusal) {
-            $next = $this->proofs->roundTrip($this->refusals->forPerson($blocked, 'blockAddress'), 'blockAddress', [], $request);
+            $next = $this->reauthentications->roundTrip($this->refusals->forPerson($blocked, 'blockAddress'), 'blockAddress', [], $request);
 
             return $next instanceof RedirectResponse ? $next : $this->backToTheForm($next, $request);
         }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\Imports\ImportLink;
@@ -13,13 +13,13 @@ use App\Models\People\Person;
 use App\Support\Integrations\InstalledPlugin;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Api\HidingPermissionAnswer;
-use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\Api\ScriptedReauthentications;
 
 /**
  * The operations of the imports tag about the person their path names, called by a caller who reaches
  * that person and may not see their name (docs/design.md R129, SEC-10): refreshing them from the import,
  * reading that refresh, linking a record to them and undoing their link. Each answers exactly as for an
- * id that names nobody, before its input and its fresh proof are looked at, and leaves no run, link,
+ * id that names nobody, before its input and its reauthentication are looked at, and leaves no run, link,
  * job, audit entry or hook behind. A run names the person it brought up to date and the person who
  * started it only to a caller who may see their names.
  */
@@ -45,15 +45,15 @@ final class ImportHiddenPersonTest extends ImportsTestCase
         ];
         foreach ($calls as $operation => [$method, $tail, $body]) {
             $rows = $this->rowCounts();
-            $this->proofs(false);
+            $this->reauthentications(false);
             $bad = $method === 'GET' || $method === 'DELETE' ? [$tail.'?undeclared=1', null] : [$tail, ['undeclared' => true]];
 
-            $noProof = $this->callOperation($method, '/api/v1/people/'.$hidden->public_id.$bad[0], $bad[1], $as);
+            $noReauthentication = $this->callOperation($method, '/api/v1/people/'.$hidden->public_id.$bad[0], $bad[1], $as);
             $nobody = $this->callOperation($method, '/api/v1/people/'.$unknown.$bad[0], $bad[1], $as);
-            $this->proofs(true);
+            $this->reauthentications(true);
             $proven = $this->callOperation($method, '/api/v1/people/'.$hidden->public_id.$tail, $body, $as);
 
-            $this->assertSame($nobody->assertStatus(404)->getContent(), $noProof->getContent(), "{$operation} answers bad input without a proof about a hidden person as for nobody.");
+            $this->assertSame($nobody->assertStatus(404)->getContent(), $noReauthentication->getContent(), "{$operation} answers bad input without a reauthentication about a hidden person as for nobody.");
             $this->assertSame($nobody->getContent(), $proven->getContent(), "{$operation} answers a hidden person as for nobody.");
             $this->assertSame($rows, $this->rowCounts(), "{$operation} leaves no run, link, job, audit entry or hook.");
         }
@@ -97,15 +97,15 @@ final class ImportHiddenPersonTest extends ImportsTestCase
     }
 
     /**
-     * Bind a fresh proof that is given or not, for the rest of the test.
+     * Bind a reauthentication that is given or not, for the rest of the test.
      *
-     * @param  bool  $given  Whether the proof is given.
+     * @param  bool  $given  Whether the reauthentication is given.
      */
-    private function proofs(bool $given): void
+    private function reauthentications(bool $given): void
     {
-        $proofs = new ScriptedFreshProofs;
-        $proofs->given = $given;
-        $this->app->instance(FreshProofVerifier::class, $proofs);
+        $reauthentications = new ScriptedReauthentications;
+        $reauthentications->given = $given;
+        $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
     }
 
     /**

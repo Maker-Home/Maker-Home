@@ -29,7 +29,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
     {
         [$charge, $invoice] = $this->stuckCharge();
         [$admin, $as] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $headers = [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value];
         $body = ['outcome' => 'taken', 'companyReference' => 'fake-ch-found-by-hand', 'takenOn' => $this->ledgerRows->day(-1)];
 
@@ -52,7 +52,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
     {
         [$charge, $invoice] = $this->stuckCharge();
         [, $as] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
 
         $this->callOperation('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(200)
             ->assertJsonPath('state', 'failed')->assertJsonPath('failureReason', PaymentFailureReason::CompanyFault->value);
@@ -89,15 +89,15 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         $this->assertSame($jobs, $this->waiting());
     }
 
-    public function test_a_charge_not_yet_stuck_is_refused_and_a_fresh_proof_and_a_key_are_asked_each_time(): void
+    public function test_a_charge_not_yet_stuck_is_refused_and_a_reauthentication_and_a_key_are_asked_each_time(): void
     {
         [, $as] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
         [$charge] = $this->stuckCharge(stuck: false);
         $body = ['outcome' => 'notTaken'];
 
-        $this->proofs->given = false;
-        $this->callOperation('POST', $this->path($charge), $body, [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
-        $this->proofs->given = true;
+        $this->reauthentications->given = false;
+        $this->callOperation('POST', $this->path($charge), $body, [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->reauthentications->given = true;
         $this->freshKeyForEachWrite = false;
         $this->callOperation('POST', $this->path($charge), $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $this->callOperation('POST', $this->path($charge), $body, [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(409)->assertJsonPath('error.code', 'chargeNotStuck');
@@ -111,7 +111,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         $payer = $this->stored(Charge::class)->whereKey($charge->id)->sole()->person_id;
         [, $own] = $this->signedIn(person: $this->stored(Person::class)->whereKey($payer)->sole());
         [, $admin] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
-        $this->proofs->given = true;
+        $this->reauthentications->given = true;
         $key = fn (): array => ['Idempotency-Key' => 'hand-'.$this->unknownId()->value];
 
         $this->callOperation('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$own, ...$key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.charge.settleByHand');

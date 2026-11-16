@@ -4,7 +4,7 @@
     $location chosen to start with where a tool's or an area's page opened it, and the shop it is added for,
     of the $shops or none. It is a form's own page (<x-modal-page>): the Hardware page
     opens it in a modal, and it is a page of its own with script off. Its set-up code is never shown here,
-    nor in the modal: adding asks a fresh proof each time, which closes the modal, and the code is shown
+    nor in the modal: adding asks a reauthentication each time, which closes the modal, and the code is shown
     on the whole page that answers the dialog. $idempotencyKey is the key the form sends, so a second
     press adds nothing more.
 --}}

@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 
 /**
  * A link does exactly one thing (docs/design.md SEC-20, SEC-32): each page acts only on a link of its
- * own type, so a link that confirms an address, gives a proof or allows a change pressed on the page
+ * own type, so a link that confirms an address, gives a reauthentication or allows a change pressed on the page
  * that signs in or sets a password does nothing there, and a sign-in link pressed on the page that
  * confirms an address or sets a password does nothing either. The page an emailed sign-in link opens
  * says whose sign-in it is, and that pressing replaces the sign-in of anybody else.
@@ -36,7 +36,7 @@ final class LinkTypesTest extends SignInPagesTestCase
 
             $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/emailedLink')), $issued->link->type->value.' signs nobody in.');
             $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/newPassword', ['password' => 'set from the wrong link', 'passwordAgain' => 'set from the wrong link'])));
-            $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/freshProofLink')));
+            $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/reauthenticationLink')));
             $this->assertNull($issued->link->refresh()->used_at, 'The link is left as it was.');
         }
 
@@ -45,12 +45,12 @@ final class LinkTypesTest extends SignInPagesTestCase
         $this->assertSame($address, $this->addressOf($person));
     }
 
-    public function test_a_proof_link_does_nothing_on_the_pages_that_sign_in_or_set_a_password(): void
+    public function test_a_reauthentication_link_does_nothing_on_the_pages_that_sign_in_or_set_a_password(): void
     {
         $signedIn = $this->browserSignedIn();
-        $proofId = $this->proofAskedFor($this->browserToken($signedIn['session']));
-        $this->browse('POST', '/signIn/freshProof/'.$proofId.'/link');
-        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::FRESH_PROOF_LINK, $this->addressOf($signedIn['person'])));
+        $reauthenticationId = $this->reauthenticationAskedFor($this->browserToken($signedIn['session']));
+        $this->browse('POST', '/signIn/reauthentication/'.$reauthenticationId.'/link');
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::REAUTHENTICATION_LINK, $this->addressOf($signedIn['person'])));
 
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/emailedLink')));
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/newPassword', ['password' => 'set from the wrong link', 'passwordAgain' => 'set from the wrong link'])));
@@ -58,7 +58,7 @@ final class LinkTypesTest extends SignInPagesTestCase
 
         $this->assertCount(1, $this->openSessionsOf($signedIn['person']));
         $this->assertTrue($this->app->make(Passwords::class)->matches($signedIn['person'], self::PASSWORD));
-        $this->assertStringEndsWith('state=state-of-the-sample-client', (string) $this->browse('POST', '/signIn/freshProofLink')->headers->get('Location'), 'On its own page it still gives the proof.');
+        $this->assertStringEndsWith('state=state-of-the-sample-client', (string) $this->browse('POST', '/signIn/reauthenticationLink')->headers->get('Location'), 'On its own page it still gives the reauthentication.');
     }
 
     public function test_a_sign_in_link_does_nothing_on_the_pages_that_confirm_an_address_set_a_password_or_allow_a_change(): void

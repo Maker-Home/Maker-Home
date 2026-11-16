@@ -16,7 +16,7 @@ use App\Support\Refusal;
 
 /**
  * Subscribe an outside address to chosen hooks (docs/design.md INT-8, REP-7, SEC-65), behind a standing
- * proof. The answer carries the signing secret, this once and never again.
+ * reauthentication. The answer carries the signing secret, this once and never again.
  *
  * A subscription marked as carrying personal data needs the permission to export personal data, asked of
  * the permission function, and is refused with `exportPermissionNeeded` without it. An address the server

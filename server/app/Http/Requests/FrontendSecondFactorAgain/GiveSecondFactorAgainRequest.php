@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\FrontendSecondFactorAgain;
 
-use App\Enums\FrontendSignIn\ProofWay;
+use App\Enums\FrontendSignIn\AuthenticationWay;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\SignInPages\SecondFactor\PasskeyAnswerRequest;
 use App\Services\SignInPages\Passwords;
@@ -33,7 +33,7 @@ final class GiveSecondFactorAgainRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'way' => ['required', Rule::enum(ProofWay::class)->except([ProofWay::EmailedLink])],
+            'way' => ['required', Rule::enum(AuthenticationWay::class)->except([AuthenticationWay::EmailedLink])],
             'answer' => ['required', 'string', 'max:'.PasskeyAnswerRequest::GREATEST_LENGTH],
         ];
     }
@@ -48,7 +48,7 @@ final class GiveSecondFactorAgainRequest extends ApiRequest
         return [
             'answer' => function (Validator $validator): void {
                 $answer = $this->input('answer');
-                if ($validator->errors()->isEmpty() && $this->input('way') === ProofWay::Password->value && is_string($answer) && mb_strlen($answer) > Passwords::GREATEST_LENGTH) {
+                if ($validator->errors()->isEmpty() && $this->input('way') === AuthenticationWay::Password->value && is_string($answer) && mb_strlen($answer) > Passwords::GREATEST_LENGTH) {
                     $validator->errors()->add('answer', 'A password is at most '.Passwords::GREATEST_LENGTH.' characters.');
                 }
             },
@@ -58,9 +58,9 @@ final class GiveSecondFactorAgainRequest extends ApiRequest
     /**
      * The way the person answers.
      */
-    public function way(): ProofWay
+    public function way(): AuthenticationWay
     {
-        return ProofWay::from((string) $this->validated('way'));
+        return AuthenticationWay::from((string) $this->validated('way'));
     }
 
     /**

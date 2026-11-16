@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /admin/clients/{clientId}`: change a client's name and the addresses it may send people back
- * to (`changeClient`, docs/design.md API-14), which asks for a fresh proof each time.
+ * to (`changeClient`, docs/design.md API-14), which asks for a reauthentication each time.
  *
  * The form is a page of its own ({@see ShowChangeClient}), which the client's page opens in a modal. A
  * refusal goes back to that page, never to the client's page under the modal, so the modal draws the

@@ -10,17 +10,17 @@ use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\SettingsReader;
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\CredentialType;
 use App\Enums\Files\StoredFileType;
 use App\Enums\Integrations\PluginState;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
@@ -108,20 +108,20 @@ final class FileAndFormBodiesTest extends ApiTestCase
             Route::put('/people/{personId}/samplePicture', KeepSamplePicture::class)->middleware([
                 CheckPermission::using(Permission::MembersPersonUpdate),
                 RateLimit::using(RateLimitClass::SignedInMember),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),
                 DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::Unavailable),
             ]);
             Route::get('/people/{personId}/samplePicture', ReadSamplePicture::class)->middleware([
                 CheckPermission::using(Permission::MembersPersonView),
                 RateLimit::using(RateLimitClass::SignedInMember),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),
             ]);
             Route::post('/sampleForms', TakeSampleForm::class)->middleware([
                 CheckPermission::public(),
                 RateLimit::using(RateLimitClass::PublicWriting),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::none(),
             ]);
         });

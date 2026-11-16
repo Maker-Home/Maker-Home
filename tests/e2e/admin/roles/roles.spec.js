@@ -1,5 +1,5 @@
 // The admin screens for roles, driven as an admin does (docs/design.md PRM-3, PRM-7, PRM-8, PRM-9, R132):
-// making a role in a modal over the roles through a fresh proof, which closes the modal so the one dialog
+// making a role in a modal over the roles through a reauthentication, which closes the modal so the one dialog
 // takes over, and finding it in the list, whose table scrolls in its own box; changing a held role from
 // the step that shows the change and its holders; giving it to a person in a modal over their roles;
 // ending the holding and retiring the role from an "are you sure" box; the age bands page; the report's
@@ -10,7 +10,7 @@ import { checkAccessibility } from '../../helpers/accessibility.js';
 import { runFixture } from '../../helpers/fixtures.js';
 import { checkNoSidewaysScroll } from '../../helpers/pages.js';
 import { expect, expectErrorStatus, test } from '../../helpers/watch.js';
-import { giveFreshProof, menuOffers, openAdminPage, signInAsAdmin, signInAsMember } from '../adminSession.js';
+import { answerReauthentication, menuOffers, openAdminPage, signInAsAdmin, signInAsMember } from '../adminSession.js';
 
 /**
  * Choose one area's level among the role form's plain choices.
@@ -23,7 +23,7 @@ async function chooseLevel(within, area, level) {
     await within.getByRole('group', { name: area, exact: true }).getByLabel(level, { exact: true }).check();
 }
 
-test('an admin makes a role in a modal through a fresh proof and sees it listed with its levels', async ({ page, request }) => {
+test('an admin makes a role in a modal through a reauthentication and sees it listed with its levels', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, { path: '/admin/roles' });
     const name = `Helpers ${Date.now()}`;
     const modal = page.getByTestId('modalDialog');
@@ -37,7 +37,7 @@ test('an admin makes a role in a modal through a fresh proof and sees it listed 
     await chooseLevel(modal, 'Events', 'Work');
     await modal.getByRole('button', { name: 'Make the role' }).click();
     await expect(modal).toBeHidden();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('done')).toHaveText('The role was made.');
     await expect(page.getByLabel('Name', { exact: true })).toHaveValue(name);
@@ -67,7 +67,7 @@ test('an admin gives a role and sees it in the report', async ({ page, request }
     await modal.getByTestId('giveRoleForm').getByLabel('Role').selectOption(role.publicId);
     await modal.getByRole('button', { name: 'Give the role' }).click();
     await expect(modal).toBeHidden();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
     await expect(page.getByTestId('done')).toHaveText('The role was given.');
     await openAdminPage(page, `/admin/roles/people/${person.publicId}`);
     await expect(page.getByTestId('rolesHeld').getByRole('link').first()).toBeVisible();
@@ -82,7 +82,7 @@ test('an admin ends a role someone holds', async ({ page, request }) => {
 
     await page.getByTestId('rolesHeld').locator('summary', { hasText: 'End it' }).click();
     await page.getByTestId('modalDialog').getByRole('button', { name: 'End the role' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
     await expect(page.getByTestId('done')).toHaveText('The role was ended.');
     await expect(page.getByTestId('rolesHeld')).toContainText('No roles.');
 });
@@ -94,13 +94,13 @@ test('a role someone holds is not retired, and the API says why', async ({ page,
     await openAdminPage(page, `/admin/roles/${held.role.publicId}`);
     await page.getByTestId('retireRole').locator('summary').click();
     await page.getByTestId('modalDialog').getByRole('button', { name: 'Retire', exact: true }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('refusal')).toHaveAttribute('data-code', 'roleStillHeld');
     await expect(page.getByTestId('roleHolders')).toBeVisible();
 });
 
-test('changing a role first shows the change beside the role as stored and who holds it, and saves through a fresh proof', async ({ page, request }) => {
+test('changing a role first shows the change beside the role as stored and who holds it, and saves through a reauthentication', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, { path: '/admin/roles' });
     const held = await runFixture(request, 'securityScreens', 'heldRole');
 
@@ -119,7 +119,7 @@ test('changing a role first shows the change beside the role as stored and who h
     await expect(changed).toContainText('Work');
     await expect(page.getByTestId('roleChangeReaches').getByRole('listitem')).toHaveText([holder]);
     await page.getByTestId('roleChangeSend').getByRole('button', { name: 'Save the role' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('done')).toHaveText('The role was changed.');
     await openAdminPage(page, `/admin/roles/${held.role.publicId}`);
@@ -164,7 +164,7 @@ test('the report shows the cards of keys and webhooks, and a key whose maker los
     await openAdminPage(page, `/admin/roles/people/${makerId}`);
     await page.getByTestId('rolesHeld').locator('summary', { hasText: 'End it' }).first().click();
     await page.getByTestId('modalDialog').getByRole('button', { name: 'End the role' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
     await expect(page.getByTestId('done')).toHaveText('The role was ended.');
 
     await openAdminPage(page, `/admin/keys/${key.publicId}`);
@@ -177,7 +177,7 @@ test('the report shows the cards of keys and webhooks, and a key whose maker los
     await expect(page.getByTestId('keysOutlivingMaker').getByRole('row').filter({ hasText: keyName })).toContainText('Holds nothing now');
 });
 
-test('an admin ticks who has a shell, saves through a fresh proof, and the setting holds it', async ({ page, request }) => {
+test('an admin ticks who has a shell, saves through a reauthentication, and the setting holds it', async ({ page, request }) => {
     test.slow();
     const admin = await signInAsAdmin(page, request, { path: '/admin/roles' });
 
@@ -185,7 +185,7 @@ test('an admin ticks who has a shell, saves through a fresh proof, and the setti
     const card = page.getByTestId('shellAccess');
     await card.getByRole('checkbox', { name: admin.name, exact: true }).check();
     await card.getByRole('button', { name: 'Save the list' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('done')).toHaveText('The list of who has access to the server was saved.');
     await expect(page.getByTestId('shellAccess').getByRole('checkbox', { name: admin.name, exact: true })).toBeChecked();
@@ -195,7 +195,7 @@ test('an admin ticks who has a shell, saves through a fresh proof, and the setti
     await openAdminPage(page, '/admin/roles/holdings');
     await page.getByTestId('shellAccess').getByRole('checkbox', { name: admin.name, exact: true }).uncheck();
     await page.getByTestId('shellAccess').getByRole('button', { name: 'Save the list' }).click();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
     await expect(page.getByTestId('done')).toHaveText('The list of who has access to the server was saved.');
     await openAdminPage(page, '/admin/settings/shellAccessPersonIds');
     await expect(page.getByTestId('settingNow')).not.toContainText(admin.person.publicId);

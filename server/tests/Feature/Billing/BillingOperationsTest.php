@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * The billing tag's operations through the whole API layer (docs/design.md PAY-6, PAY-32, PAY-33, MIG-27,
  * D197, SEC-10, SEC-59, SEC-62, PRM-14, API-4): a payer reads their own account and nobody else's; the renewals expected and the runs name a
- * payer only to a caller who may be given them; an admin bills an account now with a recent proof, under
+ * payer only to a caller who may be given them; an admin bills an account now with a recent reauthentication, under
  * their own name, once for a key; a key that may run billing is still refused, since it cannot hold
  * the permission to charge a saved method; a membership is set to renew by invoice and back; an undeclared
  * field is refused; and no answer may be stored.
@@ -88,7 +88,7 @@ final class BillingOperationsTest extends BillingTestCase
         $charge = $this->stored(Charge::class)->where('public_id', $response->json('chargeId'))->sole();
         $this->assertSame([$admin->id, false], [$charge->ordered_by_person_id, $charge->payer_present]);
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
-        $this->assertContains(['recent', 'chargeAccountNow'], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1]], $this->proofs->asked));
+        $this->assertContains(['recent', 'chargeAccountNow'], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1]], $this->reauthentications->asked));
 
         $this->work();
         $rows = $this->callOperation('GET', '/api/v1/billingRuns?from='.$today.'&to='.$today, headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->json('items');
@@ -125,7 +125,7 @@ final class BillingOperationsTest extends BillingTestCase
         $this->assertCount(0, $this->renewals($payer), 'Nothing was invoiced.');
     }
 
-    public function test_billing_an_account_now_needs_a_key_a_recent_proof_and_a_payer_the_caller_may_be_given(): void
+    public function test_billing_an_account_now_needs_a_key_a_recent_reauthentication_and_a_payer_the_caller_may_be_given(): void
     {
         $today = $this->billingToday();
         $payer = $this->payer();
@@ -138,8 +138,8 @@ final class BillingOperationsTest extends BillingTestCase
         $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, [...$blind, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(404);
         $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/dueCharges', null, [...$as, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(404);
         $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', ['amount' => 1], [...$as, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->proofs->given = false;
-        $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, [...$as, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->reauthentications->given = false;
+        $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, [...$as, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
         $this->assertCount(0, $this->renewals($payer));

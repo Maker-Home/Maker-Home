@@ -18,8 +18,8 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /portal/security/secondFactors/recoveryCodes`: make a new set of one's own recovery codes, in
- * place of the set one had (docs/design.md SEC-2, `makeRecoveryCodes`), which asks a fresh proof each
- * time: the proof is asked and the press sent again once it is given ({@see FormOutcome::refused()}). It
+ * place of the set one had (docs/design.md SEC-2, `makeRecoveryCodes`), which asks a reauthentication each
+ * time: the reauthentication is asked and the press sent again once it is given ({@see FormOutcome::refused()}). It
  * is also how a person whose codes never reached them, the answer that carried them lost on its way, gets
  * a set they can keep. The codes are on the page that answers this press and on no other: they are never
  * put in the session, a log line, an address or a later page, and the page is not stored.
@@ -32,7 +32,7 @@ final readonly class MakeRecoveryCodes
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose codes they are.
-     * @param  FormOutcome  $outcome  Back to the second factors page, or on to give a fresh proof.
+     * @param  FormOutcome  $outcome  Back to the second factors page, or on to give a reauthentication.
      * @param  UrlGenerator  $urls  The second factors page.
      * @param  Factory  $views  Blade.
      */

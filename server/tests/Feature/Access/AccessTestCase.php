@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Access;
 
 use App\Contracts\ActorContext;
-use App\Contracts\FreshProofVerifier;
+use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
@@ -39,7 +39,7 @@ use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
-use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Hardware\BuildingNetwork;
 use Tests\Support\MemoryLogger;
@@ -51,7 +51,7 @@ use Tests\Support\StaticSettings;
  * function is the real one. A person's code is a real printed code, made through the printed codes part,
  * and resolved by its real resolver; each read of the codes' table is counted, so a test can say that a
  * call refused before any decision resolved nothing.
- * The log is recorded in memory, settings are their defaults as values a test may change, fresh proofs
+ * The log is recorded in memory, settings are their defaults as values a test may change, reauthentications
  * are given, and each test calls from an address of its own.
  */
 abstract class AccessTestCase extends ApiTestCase
@@ -95,9 +95,9 @@ abstract class AccessTestCase extends ApiTestCase
         }
         $this->settings = new StaticSettings($values);
         $this->app->instance(SettingsReader::class, $this->settings);
-        $proofs = new ScriptedFreshProofs;
-        $proofs->given = true;
-        $this->app->instance(FreshProofVerifier::class, $proofs);
+        $reauthentications = new ScriptedReauthentications;
+        $reauthentications->given = true;
+        $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
         $this->codes = $this->app->make(PrintedCodeFixture::class);
         DB::listen(function (QueryExecuted $query): void {
             if (str_starts_with(strtolower(ltrim($query->sql)), 'select') && str_contains($query->sql, 'printed_codes')) {

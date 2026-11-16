@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\Services\Admin\AdminFeedback;
-use App\Services\Admin\FreshProofs;
+use App\Services\Admin\Reauthentications;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
@@ -58,7 +58,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/permissions')[0]['query']['limit']);
     }
 
-    public function test_making_a_role_asks_for_a_fresh_proof_and_then_sends_the_role_as_typed(): void
+    public function test_making_a_role_asks_for_a_reauthentication_and_then_sends_the_role_as_typed(): void
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $input = [
@@ -67,7 +67,7 @@ final class RolesScreensTest extends AdminScreenTestCase
             'permissionsApart' => ['members.secondFactor.reset'],
         ];
 
-        $answer = $this->sendThroughFreshProof('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'), '/admin/roles/new', 'POST', '/admin/roles', $input, 'createRole', []);
+        $answer = $this->sendThroughReauthentication('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'), '/admin/roles/new', 'POST', '/admin/roles', $input, 'createRole', []);
 
         $answer->assertRedirect('/admin/roles/'.A::id('helpers'))->assertSessionHas(AdminFeedback::DONE, 'The role was made.');
         $sent = $this->api->callsTo('POST', '/api/v1/roles')[1]['body'];
@@ -138,14 +138,14 @@ final class RolesScreensTest extends AdminScreenTestCase
         self::assertAdminPage($this->get('/admin/roles/'.$roleId)->assertSee('There is no such role.'), 404);
     }
 
-    public function test_changing_a_role_asks_for_a_proof_for_that_role_and_sends_all_it_says(): void
+    public function test_changing_a_role_asks_for_a_reauthentication_for_that_role_and_sends_all_it_says(): void
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $roleId = A::id('front');
         $levels = array_fill_keys(['members', 'money', 'events', 'certifications', 'access', 'messages', 'reports', 'system'], 'view');
         $input = ['name' => 'Front of house', 'levels' => $levels];
 
-        $answer = $this->sendThroughFreshProof('PATCH', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Front of house'), '/admin/roles/'.$roleId, 'PATCH', '/admin/roles/'.$roleId, $input, 'changeRole', ['roleId' => $roleId]);
+        $answer = $this->sendThroughReauthentication('PATCH', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Front of house'), '/admin/roles/'.$roleId, 'PATCH', '/admin/roles/'.$roleId, $input, 'changeRole', ['roleId' => $roleId]);
 
         $answer->assertRedirect('/admin/roles/'.$roleId)->assertSessionHas(AdminFeedback::DONE, 'The role was changed.');
         $this->assertSame(['name' => 'Front of house', 'levels' => $levels, 'permissionsApart' => []], $this->api->callsTo('PATCH', '/api/v1/roles/'.$roleId)[1]['body']);
@@ -156,14 +156,14 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $roleId = A::id('front');
         $levels = array_fill_keys(['members', 'money', 'events', 'certifications', 'access', 'messages', 'reports', 'system'], 'view');
-        $this->api->answer('PATCH', '/api/v1/roles/'.$roleId, 403, A::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendProofs', 200, A::begunFreshProof());
+        $this->api->answer('PATCH', '/api/v1/roles/'.$roleId, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
 
         $answer = $this->from('/admin/roles/'.$roleId.'/review')->patch('/admin/roles/'.$roleId, ['name' => 'Front of house', 'levels' => $levels]);
 
         $answer->assertRedirect('/admin/roles/'.$roleId);
-        $this->assertSame('/admin/roles/'.$roleId, session(FreshProofs::DIALOG_KEY.'.shownAt'));
-        $this->assertSame('/admin/roles/'.$roleId, session(FreshProofs::DIALOG_KEY.'.sendTo'));
+        $this->assertSame('/admin/roles/'.$roleId, session(Reauthentications::DIALOG_KEY.'.shownAt'));
+        $this->assertSame('/admin/roles/'.$roleId, session(Reauthentications::DIALOG_KEY.'.sendTo'));
     }
 
     public function test_retiring_a_role_someone_holds_shows_the_apis_refusal(): void
@@ -180,12 +180,12 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertBackWithRefusal($answer, '/admin/roles/'.$roleId, 'Someone still holds this role. End each holding first.');
     }
 
-    public function test_retiring_a_role_someone_holds_after_a_fresh_proof_goes_back_to_the_role_with_the_apis_refusal(): void
+    public function test_retiring_a_role_someone_holds_after_a_reauthentication_goes_back_to_the_role_with_the_apis_refusal(): void
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $roleId = A::id('front');
 
-        $answer = $this->sendThroughFreshProof('DELETE', '/api/v1/roles/'.$roleId, 409, A::refusal('roleStillHeld', 'Someone still holds this role. End each holding first.'), '/admin/roles/'.$roleId, 'DELETE', '/admin/roles/'.$roleId, [], 'retireRole', ['roleId' => $roleId]);
+        $answer = $this->sendThroughReauthentication('DELETE', '/api/v1/roles/'.$roleId, 409, A::refusal('roleStillHeld', 'Someone still holds this role. End each holding first.'), '/admin/roles/'.$roleId, 'DELETE', '/admin/roles/'.$roleId, [], 'retireRole', ['roleId' => $roleId]);
 
         $answer->assertRedirect('/admin/roles/'.$roleId)->assertSessionHas(AdminFeedback::REFUSAL);
     }
@@ -262,13 +262,13 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/roles'), 'The form that gives a role is a page of its own.');
     }
 
-    public function test_giving_a_role_reads_its_end_in_the_organizations_zone_and_asks_for_a_proof(): void
+    public function test_giving_a_role_reads_its_end_in_the_organizations_zone_and_asks_for_a_reauthentication(): void
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin'], 'America/New_York');
         $personId = A::id('sam');
         $input = ['roleId' => A::id('front'), 'endsAt' => '2030-06-01T18:00'];
 
-        $answer = $this->sendThroughFreshProof('POST', '/api/v1/people/'.$personId.'/givenRoles', 201, A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee'), '/admin/roles/people/'.$personId, 'POST', '/admin/roles/people/'.$personId, $input, 'giveRole', ['personId' => $personId]);
+        $answer = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$personId.'/givenRoles', 201, A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee'), '/admin/roles/people/'.$personId, 'POST', '/admin/roles/people/'.$personId, $input, 'giveRole', ['personId' => $personId]);
 
         $answer->assertRedirect('/admin/roles/people/'.$personId)->assertSessionHas(AdminFeedback::DONE, 'The role was given.');
         $this->assertSame(['roleId' => A::id('front'), 'endsAt' => '2030-06-01T22:00:00Z'], $this->api->callsTo('POST', '/api/v1/people/'.$personId.'/givenRoles')[1]['body']);
@@ -298,14 +298,14 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$personId.'/givenRoles'));
     }
 
-    public function test_changing_and_ending_a_holding_name_it_and_ask_for_a_proof_each(): void
+    public function test_changing_and_ending_a_holding_name_it_and_ask_for_a_reauthentication_each(): void
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $personId = A::id('sam');
         $givenRoleId = A::id('holding');
         $path = '/api/v1/people/'.$personId.'/givenRoles/'.$givenRoleId;
 
-        $changed = $this->sendThroughFreshProof('PATCH', $path, 200, A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee'), '/admin/roles/people/'.$personId, 'PATCH', '/admin/roles/people/'.$personId.'/'.$givenRoleId, ['endsAt' => ''], 'changeGivenRole', ['personId' => $personId, 'givenRoleId' => $givenRoleId]);
+        $changed = $this->sendThroughReauthentication('PATCH', $path, 200, A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee'), '/admin/roles/people/'.$personId, 'PATCH', '/admin/roles/people/'.$personId.'/'.$givenRoleId, ['endsAt' => ''], 'changeGivenRole', ['personId' => $personId, 'givenRoleId' => $givenRoleId]);
 
         $changed->assertRedirect('/admin/roles/people/'.$personId)->assertSessionHas(AdminFeedback::DONE, 'The end date was saved.');
         $this->assertSame(['endsAt' => null], $this->api->callsTo('PATCH', $path)[1]['body']);
@@ -666,12 +666,12 @@ final class RolesScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Sample Holder', 'Who has command-line access to the server', 'There is no such setting.']);
     }
 
-    public function test_saving_who_has_a_shell_sends_the_changed_ticks_as_a_patch_through_a_fresh_proof(): void
+    public function test_saving_who_has_a_shell_sends_the_changed_ticks_as_a_patch_through_a_reauthentication(): void
     {
         $this->signInHolding(['system.role.view', 'system.setting.view', 'system.setting.manage']);
         $input = ['shellAccess' => [A::id('sam'), A::id('alex'), A::id('sam')], 'shellAccessListed' => [A::id('sam'), A::id('gone')]];
 
-        $answer = $this->sendThroughFreshProof('PATCH', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('sam'), A::id('alex')]), '/admin/roles/holdings', 'PUT', '/admin/roles/shellAccess', $input, 'changeSetting', ['settingKey' => 'shellAccessPersonIds']);
+        $answer = $this->sendThroughReauthentication('PATCH', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('sam'), A::id('alex')]), '/admin/roles/holdings', 'PUT', '/admin/roles/shellAccess', $input, 'changeSetting', ['settingKey' => 'shellAccessPersonIds']);
 
         $answer->assertRedirect('/admin/roles/holdings')->assertSessionHas(AdminFeedback::DONE, 'The list of who has access to the server was saved.');
         $this->assertEquals(['patch' => (object) [A::id('alex') => true, A::id('gone') => null]], $this->api->callsTo('PATCH', '/api/v1/settings/shellAccessPersonIds')[1]['body']);

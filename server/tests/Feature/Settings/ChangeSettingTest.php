@@ -110,8 +110,8 @@ final class ChangeSettingTest extends SystemTestCase
         $this->callOperation('PATCH', $uri, ['patch' => ['a' => 1]])->assertStatus(401);
         $this->callOperation('PATCH', $uri, ['patch' => ['a' => 1]], $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('PATCH', $uri, ['patch' => ['a' => 1]], $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->proofs->given = false;
-        $this->callOperation('PATCH', $uri, ['patch' => ['a' => 1]], $as)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->reauthentications->given = false;
+        $this->callOperation('PATCH', $uri, ['patch' => ['a' => 1]], $as)->assertJsonPath('error.code', 'reauthenticationNeeded');
     }
 
     /**

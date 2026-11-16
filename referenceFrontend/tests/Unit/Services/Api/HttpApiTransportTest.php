@@ -577,7 +577,7 @@ final class HttpApiTransportTest extends TestCase
         $this->handle->arrived(self::HANDLE);
 
         $this->transport(new FakeAccessTokens('personToken'), '198.51.100.7', 'https://members.example.org/', 'Browser/1.0')
-            ->send('POST', '/api/v1/frontendProofs', [], [], [HttpApiTransport::FIRST_PARTY_MARKER => '1']);
+            ->send('POST', '/api/v1/frontendReauthentications', [], [], [HttpApiTransport::FIRST_PARTY_MARKER => '1']);
 
         $sent = $this->onlySent();
         $this->assertSame('Bearer personToken', $sent->header('Authorization')[0]);

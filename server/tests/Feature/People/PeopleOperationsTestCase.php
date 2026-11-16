@@ -6,7 +6,6 @@ namespace Tests\Feature\People;
 
 use App\Contracts\ActorContext;
 use App\Contracts\CallerIdentifier;
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\Households;
@@ -15,6 +14,7 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
 use App\Contracts\Permissions\SystemAdmins;
+use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
@@ -54,14 +54,14 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\RecordingHookAnnouncer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
-use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
 use Tests\Support\StaticSettings;
 
 /**
  * The base of the tests of the people operations: each operation called through the whole API layer and
  * the real permission function, over real people, households, guardians and roles. Callers are named by
- * bearer token, fresh proofs are given unless a test takes them back, hooks are recorded and every
+ * bearer token, reauthentications are given unless a test takes them back, hooks are recorded and every
  * setting is at its default.
  *
  * Setup that writes records runs as a person acting, outside any request, through {@see asSomeone()}.
@@ -78,7 +78,7 @@ abstract class PeopleOperationsTestCase extends ApiTestCase
 
     protected ScriptedCallerIdentifier $callers;
 
-    protected ScriptedFreshProofs $proofs;
+    protected ScriptedReauthentications $reauthentications;
 
     protected RecordingHookAnnouncer $hooks;
 
@@ -93,10 +93,10 @@ abstract class PeopleOperationsTestCase extends ApiTestCase
     {
         parent::setUp();
         $this->callers = new ScriptedCallerIdentifier;
-        $this->proofs = new ScriptedFreshProofs;
-        $this->proofs->given = true;
+        $this->reauthentications = new ScriptedReauthentications;
+        $this->reauthentications->given = true;
         $this->app->instance(CallerIdentifier::class, $this->callers);
-        $this->app->instance(FreshProofVerifier::class, $this->proofs);
+        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
         $this->hooks = new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class));
         $this->app->instance(HookAnnouncer::class, $this->hooks);
         // The run's first test migrates, and what that makes holds the announcer that was bound then.

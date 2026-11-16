@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Services\Admin\FreshProofs;
+use App\Services\Admin\Reauthentications;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SecretFields;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
@@ -23,9 +23,9 @@ use Symfony\Component\HttpFoundation\Response;
  * And a field that carries a sign-in secret is taken out of the fields flashed for a form drawn again,
  * whoever flashed them, just before the session is written, so no controller's slip keeps one.
  *
- * The answer to a request on a session a fresh proof left behind, which holds only the mark that a
- * press was sent (App\Services\Admin\FreshProofs), sets no cookie: the browser keeps the new session
- * the proof gave it, which the first press's answer named.
+ * The answer to a request on a session a reauthentication left behind, which holds only the mark that a
+ * press was sent (App\Services\Admin\Reauthentications), sets no cookie: the browser keeps the new session
+ * the reauthentication gave it, which the first press's answer named.
  */
 final class StartBrowserSession extends StartSession
 {
@@ -57,7 +57,7 @@ final class StartBrowserSession extends StartSession
     }
 
     /**
-     * Name the session in the answer's cookie, unless it is one a fresh proof left behind and nobody has
+     * Name the session in the answer's cookie, unless it is one a reauthentication left behind and nobody has
      * signed in to since.
      *
      * @param  Response  $response  The answer.
@@ -66,7 +66,7 @@ final class StartBrowserSession extends StartSession
     #[\Override]
     protected function addCookieToResponse(Response $response, Session $session): void
     {
-        if ($session->get(FreshProofs::LEFT_BEHIND_KEY) === true && ! $session->has(SessionSignInStore::GRANT)) {
+        if ($session->get(Reauthentications::LEFT_BEHIND_KEY) === true && ! $session->has(SessionSignInStore::GRANT)) {
             return;
         }
         parent::addCookieToResponse($response, $session);

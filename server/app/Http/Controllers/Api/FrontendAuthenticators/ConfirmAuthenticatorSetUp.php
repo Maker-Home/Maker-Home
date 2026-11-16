@@ -20,7 +20,7 @@ use App\Support\Refusal;
  * browser's sign-in session, the secret leaves the browser's session, and the person's new recovery codes
  * are answered, this once. Every factor set up comes with a new set, which replaces the one they had.
  *
- * It asks no fresh proof: the set-up that waits in this browser, for this sign-in session, begun with one
+ * It asks no reauthentication: the set-up that waits in this browser, for this sign-in session, begun with one
  * by beginAuthenticatorSetUp, is the gate. Where none waits, where a newer set-up replaced the one named,
  * and where the set-up was begun while the person had no second factor and they have one now, set up
  * meanwhile elsewhere, it is not found, and the person begins again (SEC-59). A wrong code is `malformed`

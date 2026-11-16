@@ -7,15 +7,15 @@ namespace Tests\Feature\Api;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\SettingsReader;
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\WorkingTable;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\CountTarget;
 use App\Http\Middleware\RateLimit;
@@ -96,8 +96,8 @@ final class RateLimitTargetTest extends ApiTestCase
         $this->permissions->reach($this->memberId, $this->sample->id);
         $this->app->instance(PermissionAnswer::class, $this->permissions);
 
-        $declared = [CheckPermission::using(Permission::MembersPersonUpdate), RateLimit::using(RateLimitClass::SignedInMember), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)];
-        $public = [CheckPermission::public(), RateLimit::using(RateLimitClass::PublicWriting), CheckFreshProof::using(FreshProof::None), CheckScope::none()];
+        $declared = [CheckPermission::using(Permission::MembersPersonUpdate), RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
+        $public = [CheckPermission::public(), RateLimit::using(RateLimitClass::PublicWriting), CheckReauthentication::using(Reauthentication::None), CheckScope::none()];
         Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function () use ($declared, $public): void {
             Route::post('/samples/{sampleId}/codedAims', AimSample::class)->middleware([...$declared, CountTarget::field('code')]);
             Route::post('/samples/{sampleId}/typeAims', AimSample::class)->middleware([...$declared, CountTarget::field('type')]);

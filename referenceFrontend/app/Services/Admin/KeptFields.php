@@ -13,7 +13,7 @@ use Psr\Clock\ClockInterface;
  * The fields a person typed into a form that waits for the dialog that confirms it is them, kept apart
  * from the browser's session entry, each in an entry whose own life is the form's end (docs/design.md
  * SEC-19, SEC-59). The session entry lasts as long as the browser's session; a form's fields, a typed
- * secret of a plugin among them, last only the minutes a proof waits. So each is a file of its own on
+ * secret of a plugin among them, last only the minutes a reauthentication waits. So each is a file of its own on
  * the frontend's own server, encrypted with the frontend's own key as the session store is, whose name
  * holds its end and a digest of the key it is kept under, never the key. A run-out entry is never read,
  * and every one that has run out is removed on the next request of any browser ({@see sweep()}), so a

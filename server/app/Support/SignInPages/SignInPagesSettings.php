@@ -37,8 +37,8 @@ final class SignInPagesSettings
     /** How long a reset link lives. */
     public const string RESET_LINK_SECONDS = 'passwordResetLinkSeconds';
 
-    /** How long an emailed link for a fresh proof lives. */
-    public const string FRESH_PROOF_LINK_SECONDS = 'freshProofLinkSeconds';
+    /** How long an emailed link for a reauthentication lives. */
+    public const string REAUTHENTICATION_LINK_SECONDS = 'reauthenticationLinkSeconds';
 
     /** How long the link that confirms a new sign-in address lives. */
     public const string SIGN_IN_ADDRESS_LINK_SECONDS = 'signInAddressLinkSeconds';
@@ -60,7 +60,7 @@ final class SignInPagesSettings
 
     /**
      * How long a browser's session at the sign-in pages lives without a visit (R93): never less than a
-     * sign-in session's greatest age, so a browser signed in there can give a fresh proof all its
+     * sign-in session's greatest age, so a browser signed in there can give a reauthentication all its
      * sign-in session's life, and stays known to its person's address long after.
      */
     public const string SIGN_IN_PAGES_SESSION_SECONDS = 'signInPagesSessionSeconds';
@@ -109,7 +109,7 @@ final class SignInPagesSettings
         self::SIGN_IN_LINK_SECONDS => [900, 60],
         self::SET_UP_LINK_SECONDS => [259_200, 600],
         self::RESET_LINK_SECONDS => [900, 60],
-        self::FRESH_PROOF_LINK_SECONDS => [600, 60],
+        self::REAUTHENTICATION_LINK_SECONDS => [600, 60],
         self::SIGN_IN_ADDRESS_LINK_SECONDS => [86_400, 600],
         self::SIGN_IN_ADDRESS_UNDO_SECONDS => [604_800, 600],
         self::MESSAGE_ADDRESS_LINK_SECONDS => [604_800, 600],

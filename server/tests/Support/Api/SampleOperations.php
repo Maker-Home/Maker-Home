@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Support\Api;
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
@@ -46,13 +46,13 @@ final class SampleOperations
             Route::get('/samples/{sampleId}', ReadSample::class)->middleware([
                 CheckPermission::using(Permission::MembersPersonView),
                 RateLimit::using(RateLimitClass::SignedInMember),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
             ]);
             Route::post('/samples/{sampleId}/changes', ChangeSample::class)->middleware([
                 CheckPermission::using(Permission::MembersPersonUpdate),
                 RateLimit::using(RateLimitClass::Admin),
-                CheckFreshProof::using(FreshProof::Recent),
+                CheckReauthentication::using(Reauthentication::Recent),
                 CheckScope::using(TokenScope::Everything),
                 KeepIdempotency::class,
                 DeclareRefusals::using(RefusalCode::InChargeElsewhere),
@@ -61,13 +61,13 @@ final class SampleOperations
             Route::delete('/samples/{sampleId}', RemoveSample::class)->middleware([
                 CheckPermission::using(Permission::MembersPersonUpdate),
                 RateLimit::using(RateLimitClass::Admin),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),
             ]);
             Route::get('/sampleStatus', ReadSampleStatus::class)->middleware([
                 CheckPermission::public(),
                 RateLimit::using(RateLimitClass::PublicReading),
-                CheckFreshProof::using(FreshProof::None),
+                CheckReauthentication::using(Reauthentication::None),
                 CheckScope::none(),
             ]);
         });

@@ -17,7 +17,7 @@ use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
  * resetSecondFactor (docs/design.md SEC-61, SEC-21, SEC-59, NTF-9, AUD-3, D118): a system admin with a
- * fresh proof resets another person's lost second factor, and it takes effect at once: every factor and
+ * reauthentication resets another person's lost second factor, and it takes effect at once: every factor and
  * recovery code goes, the person's browser sessions end, and the change is recorded and announced
  * (the notices it makes are {@see ResetNoticesTest}'s). Nobody resets their own, and a person with no
  * second factor has nothing to reset.
@@ -77,7 +77,7 @@ final class ResetSecondFactorTest extends SecondFactorTestCase
         $this->assertSame([], $this->announced(HookName::SecondFactorReset));
     }
 
-    public function test_it_needs_the_permission_a_fresh_proof_and_no_input_and_an_unknown_person_is_not_found(): void
+    public function test_it_needs_the_permission_a_reauthentication_and_no_input_and_an_unknown_person_is_not_found(): void
     {
         $admin = $this->systemAdmin();
         $member = $this->callers->signedIn();
@@ -87,8 +87,8 @@ final class ResetSecondFactorTest extends SecondFactorTestCase
         $this->callOperation('POST', $this->path($person), ['now' => true], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['now']]]);
         $this->callOperation('POST', '/api/v1/people/'.$this->ids->next()->value.'/secondFactorResets', headers: $admin['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('POST', $this->path($person))->assertStatus(401);
-        $this->proofs->given = false;
-        $this->callOperation('POST', $this->path($person), headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->reauthentications->given = false;
+        $this->callOperation('POST', $this->path($person), headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertTrue($this->factors->isSetUp($person));
         $this->assertSame([], $this->announced(HookName::SecondFactorReset));

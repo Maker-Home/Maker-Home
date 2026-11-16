@@ -1,7 +1,7 @@
 {{--
     One membership (App\Http\Controllers\Admin\Memberships\ShowMembership, MEM-6, MEM-11). Its action
     leads, in the page's header: $mayEnd offers "End it early" for an assigned membership, an "are you
-    sure" box (<x-confirm-action>) holding the reason and the last day, which asks for a recent proof when
+    sure" box (<x-confirm-action>) holding the reason and the last day, which asks for a recent reauthentication when
     it is sent; after a refusal the box is drawn open with the API's words and what was typed. The summary
     (standing as the API derives it, the plan, paid through, the end) stands beside the details: who holds
     it, or for one that covers a household the household and who pays (R207); its dates; why an admin

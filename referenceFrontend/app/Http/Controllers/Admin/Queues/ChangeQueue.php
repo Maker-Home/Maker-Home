@@ -31,7 +31,7 @@ use Illuminate\Http\Response;
  * and is answered here as the API answers a malformed field. A change that gives the queue to no role is
  * first shown on a page of its own that names the queue and says nobody will then see its items, and is
  * sent only from there ({@see CONFIRMED}): its work comes by a queue's role alone (QUE-3, D155).
- * changeQueue asks no fresh proof.
+ * changeQueue asks no reauthentication.
  */
 final readonly class ChangeQueue
 {

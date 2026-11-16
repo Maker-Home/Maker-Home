@@ -22,9 +22,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Step nine, declared by an operation that takes one (docs/design.md API-4, R64): an `Idempotency-Key`,
- * and a repeat of the call with the same key answered with the first answer. It runs ahead of the fresh
- * proof, so a repeat of a call that asked for a proof each time is answered with the first answer and
- * not refused for a proof already used.
+ * and a repeat of the call with the same key answered with the first answer. It runs ahead of the
+ * reauthentication, so a repeat of a call that asked for a reauthentication each time is answered with the first answer and
+ * not refused for a reauthentication already used.
  *
  * A key is the caller's own: two callers never share one. A repeat must be the same request (method,
  * path, query and body), or it is refused. Two uses of one key at once wait for each other on a named

@@ -36,7 +36,7 @@ final class IncludesContractTest extends TestCase
         $this->assertIsArray($schemas);
 
         $this->assertSame(['messages', 'agreements'], array_keys($includable), 'In the order of the enum.');
-        $this->assertSame(['type' => 'list', 'permission' => 'messages.record.view', 'freshProof' => 'none', 'scopes' => ['everything', 'personalToken'], 'statements' => 1, 'size' => 10, 'continuedBy' => 'listPersonMessages'], $includable['messages']);
+        $this->assertSame(['type' => 'list', 'permission' => 'messages.record.view', 'reauthentication' => 'none', 'scopes' => ['everything', 'personalToken'], 'statements' => 1, 'size' => 10, 'continuedBy' => 'listPersonMessages'], $includable['messages']);
         $this->assertSame([
             'messages' => ['$ref' => '#/components/schemas/messageRecordList'],
             'agreements' => ['$ref' => '#/components/schemas/personAgreementList'],
@@ -66,7 +66,7 @@ final class IncludesContractTest extends TestCase
         $schemas = $contract['components']['schemas'] ?? null;
         $this->assertIsArray($schemas);
 
-        $this->assertSame(['type' => 'object', 'permission' => 'messages.record.view', 'freshProof' => 'none', 'scopes' => ['everything', 'personalToken'], 'statements' => 1], $read['x-includable']['messages'] ?? null);
+        $this->assertSame(['type' => 'object', 'permission' => 'messages.record.view', 'reauthentication' => 'none', 'scopes' => ['everything', 'personalToken'], 'statements' => 1], $read['x-includable']['messages'] ?? null);
         $this->assertSame(['$ref' => '#/components/schemas/sampleIncludedObject'], $schemas['personIncluded']['properties']['messages'] ?? null);
         $this->assertSame(['note'], $schemas['sampleIncludedObject']['required'] ?? null);
     }

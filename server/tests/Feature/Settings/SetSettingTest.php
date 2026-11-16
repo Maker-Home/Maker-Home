@@ -212,8 +212,8 @@ final class SetSettingTest extends SystemTestCase
         $this->callOperation('PUT', $uri, ['value' => 'x'])->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('PUT', $uri, ['value' => 'x'], $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('PUT', $uri, ['value' => 'x'], $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->proofs->given = false;
-        $this->callOperation('PUT', $uri, ['value' => 'x'], $as)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->reauthentications->given = false;
+        $this->callOperation('PUT', $uri, ['value' => 'x'], $as)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertSame(0, DB::table('settings')->where('name', $setting->name)->count());
     }

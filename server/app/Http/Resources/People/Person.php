@@ -179,7 +179,7 @@ final readonly class Person implements PersonRecordAnswer
     #[Visibility(VisibilityClass::Name)] #[IncludeDependent(PersonInclude::class)]
     public ?array $includable;
 
-    /** @var list<PersonInclude> The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a fresh proof (R579). Given only by a read that sent `include`. */
+    /** @var list<PersonInclude> The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`. */
     #[Visibility(VisibilityClass::Name)] #[IncludeDependent(PersonInclude::class)]
     public ?array $includeWaiting;
 

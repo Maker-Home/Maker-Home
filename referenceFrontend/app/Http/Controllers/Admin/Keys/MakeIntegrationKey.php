@@ -21,13 +21,13 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /admin/keys`: make an integration key (`makeIntegrationKey`, docs/design.md API-22, PRM-12),
- * which asks for a fresh proof each time. The key is shown on the page that answers this request and on
+ * which asks for a reauthentication each time. The key is shown on the page that answers this request and on
  * no other: it is never put in the session, a log line or a later page, and the page is not stored
  * along the way.
  *
  * The form's page is also shown in a modal over the list (public/assets/modal.js). A refusal goes back
  * to the form's own page, never to the page under the modal, so the modal draws the form again with the
- * refusal. The fresh proof the API asks first closes the modal, and the one dialog that confirms it is
+ * refusal. The reauthentication the API asks first closes the modal, and the one dialog that confirms it is
  * you then sends the form as an ordinary form: the page that shows the key is a whole page, never a
  * modal's, and nothing of it can be opened again.
  *

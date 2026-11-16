@@ -5,8 +5,8 @@
  * sign-in door: the outgoing subscriptions under /admin/webhooks, their delivery log under
  * /admin/webhookDeliveries and the stored incoming calls under /admin/incomingWebhooks, where a failed
  * call can be processed again or given up. Whether the
- * person may use them is the API's answer. A form that asks for a fresh proof is offered to send again
- * once it is given (App\Services\Admin\FreshProofs).
+ * person may use them is the API's answer. A form that asks for a reauthentication is offered to send again
+ * once it is given (App\Services\Admin\Reauthentications).
  */
 
 declare(strict_types=1);

@@ -2,16 +2,16 @@
 
 /*
  * The operations of the payment reports tag (docs/design.md PAY-10, PAY-11, PAY-16, SEC-59): a refund of a
- * payment ordered, then confirmed with a fresh proof, read until it settles, and settled by hand where it
+ * payment ordered, then confirmed with a reauthentication, read until it settles, and settled by hand where it
  * is stuck; and the disputes payment companies reported, listed, read and noted. Loaded under /api/v1 in
  * the api group.
  */
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\PaymentReports\AddDisputeNote;
@@ -22,8 +22,8 @@ use App\Http\Controllers\Api\PaymentReports\ReadDispute;
 use App\Http\Controllers\Api\PaymentReports\ReadRefundOrder;
 use App\Http\Controllers\Api\PaymentReports\SettleRefundByHand;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
@@ -34,7 +34,7 @@ use Illuminate\Support\Facades\Route;
 Route::post('/payments/{paymentId}/refundOrders', [OrderRefund::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPaymentRefund),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::CurrencyRefused, RefusalCode::UnknownReference, RefusalCode::RefundTooLarge, RefusalCode::PartRefundNotOffered, RefusalCode::PaidThroughStays),
     KeepIdempotency::class,
@@ -45,13 +45,13 @@ Route::post('/payments/{paymentId}/refundOrders', [OrderRefund::class, '__invoke
 Route::get('/refundOrders/{refundOrderId}', [ReadRefundOrder::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPaymentView),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/refundOrders/{refundOrderId}/confirmations', [ConfirmRefundOrder::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPaymentRefund),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Recent),
+    CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::RefundOrderLapsed, RefusalCode::RefundTooLarge),
     KeepIdempotency::class,
@@ -62,7 +62,7 @@ Route::post('/refundOrders/{refundOrderId}/confirmations', [ConfirmRefundOrder::
 Route::post('/refundOrders/{refundOrderId}/handSettlements', [SettleRefundByHand::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPaymentRefund),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Each),
+    CheckReauthentication::using(Reauthentication::Each),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::RefundNotStuck),
     KeepIdempotency::class,
@@ -72,19 +72,19 @@ Route::post('/refundOrders/{refundOrderId}/handSettlements', [SettleRefundByHand
 Route::get('/disputes', [ListDisputes::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyDisputeView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/disputes/{disputeId}', [ReadDispute::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyDisputeView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/disputes/{disputeId}/notes', [AddDisputeNote::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyDisputeWork),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
     // A repeat sent without a key would write the note twice.

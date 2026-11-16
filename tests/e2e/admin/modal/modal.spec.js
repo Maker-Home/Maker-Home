@@ -3,14 +3,14 @@
 // refused there in the server's words with what was typed kept; saved, with the page under it drawn again
 // with the sentence; Back, Cancel and Escape; an "are you sure" box shown as a modal; and with script off
 // each is the page or the box in place that it always was. Then on a real form, assigning a membership
-// from the person's page: a double press sends once, the fresh proof the API asks closes the modal so
+// from the person's page: a double press sends once, the reauthentication the API asks closes the modal so
 // that the one dialog that confirms it is you takes over, and its answer lands on the new membership.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { runFixture } from '../../helpers/fixtures.js';
 import { NARROWEST, openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { giveFreshProof, ownWord, signInAsAdmin } from '../adminSession.js';
+import { answerReauthentication, ownWord, signInAsAdmin } from '../adminSession.js';
 
 /** The admin these screens are for: one who holds a role at the top level of every area. */
 const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
@@ -107,7 +107,7 @@ test('on a phone the modal fills the screen, with Save and Cancel held at the bo
     await checkAccessibility(page);
 });
 
-test('assigning a membership in a modal: a double press sends once, the proof takes the modal\'s place, and its answer lands on the membership', async ({ page, request }) => {
+test('assigning a membership in a modal: a double press sends once, the reauthentication takes the modal\'s place, and its answer lands on the membership', async ({ page, request }) => {
     const person = await runFixture(request, 'adminScreens', 'personNamed', { name: ownWord('Modal') });
     const plan = await runFixture(request, 'adminScreens', 'plan');
     const personPath = `/admin/people/${person.publicId}`;
@@ -134,7 +134,7 @@ test('assigning a membership in a modal: a double press sends once, the proof ta
     await expect(page).toHaveURL(new RegExp(`${personPath}$`));
     expect(sendings).toHaveLength(1);
 
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
     await expect(page.getByTestId('done')).toHaveText('The membership was assigned.');
     await expect(page).toHaveURL(/\/admin\/memberships\/[A-Za-z0-9]{22,64}$/);
     const membershipPath = new URL(page.url()).pathname;

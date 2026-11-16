@@ -8,7 +8,7 @@ use App\Models\SecondFactor\RecoveryCode;
 
 /**
  * makeRecoveryCodes (docs/design.md SEC-2, SEC-59): a person with a second factor makes a new set of
- * recovery codes with a fresh proof, answered once, and the set they had stops working; a person with no
+ * recovery codes with a reauthentication, answered once, and the set they had stops working; a person with no
  * second factor is refused and nothing is made.
  */
 final class MakeRecoveryCodesTest extends FrontendAuthenticatorsTestCase
@@ -41,7 +41,7 @@ final class MakeRecoveryCodesTest extends FrontendAuthenticatorsTestCase
         $this->assertSame(0, (new RecoveryCode)->newQuery()->where('person_id', $as['person']->id)->count());
     }
 
-    public function test_another_persons_set_is_not_found_a_body_is_refused_and_a_fresh_proof_is_asked(): void
+    public function test_another_persons_set_is_not_found_a_body_is_refused_and_a_reauthentication_is_asked(): void
     {
         $as = $this->signedIn();
         $theirs = $this->signedIn();
@@ -49,8 +49,8 @@ final class MakeRecoveryCodesTest extends FrontendAuthenticatorsTestCase
 
         $this->as('POST', $this->of($theirs['person'], 'recoveryCodeSets'), $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->as('POST', $this->of($as['person'], 'recoveryCodeSets'), $as, ['count' => 5])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['count']]]);
-        $this->proofs->given = false;
-        $this->as('POST', $this->of($as['person'], 'recoveryCodeSets'), $as)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->reauthentications->given = false;
+        $this->as('POST', $this->of($as['person'], 'recoveryCodeSets'), $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertTrue($this->factors->useRecoveryCode($theirs['person'], $their[0]), 'Their set still works.');
     }

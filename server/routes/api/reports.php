@@ -8,9 +8,9 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Reports\ChangeSavedView;
@@ -27,8 +27,8 @@ use App\Http\Controllers\Api\Reports\RemoveReportSchedule;
 use App\Http\Controllers\Api\Reports\RemoveSavedView;
 use App\Http\Controllers\Api\Reports\RunReport;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
@@ -37,17 +37,17 @@ use App\Http\Middleware\RequireIdempotencyKey;
 use Illuminate\Support\Facades\Route;
 
 // Roles alone give these, to an admin or a key.
-$admin = static fn (Permission $permission, FreshProof $proof = FreshProof::None): array => [
+$admin = static fn (Permission $permission, Reauthentication $reauthentication = Reauthentication::None): array => [
     CheckPermission::using($permission),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using($proof),
+    CheckReauthentication::using($reauthentication),
     CheckScope::using(TokenScope::Everything),
 ];
 // A person's own saved views, which `own` alone gives.
 $ownViews = static fn (bool $pathNamesView): array => [
     $pathNamesView ? CheckPermission::using(Permission::ReportsSavedViewOwn) : CheckPermission::ownRecords(Permission::ReportsSavedViewOwn),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ];
 
@@ -71,7 +71,7 @@ Route::post('/reportRuns/{reportRunId}/exports', [ExportReportRun::class, '__inv
     DeclareRefusals::using(RefusalCode::ExportPermissionNeeded, RefusalCode::RunTruncated),
 ]);
 Route::post('/reportRuns/{reportRunId}/personalExports', [ExportPersonalReportRun::class, '__invoke'])->middleware([
-    ...$admin(Permission::ReportsPersonalDataExport, FreshProof::Recent),
+    ...$admin(Permission::ReportsPersonalDataExport, Reauthentication::Recent),
     DeclareRefusals::using(RefusalCode::ExportPermissionNeeded, RefusalCode::RunTruncated),
 ]);
 
@@ -92,7 +92,7 @@ Route::delete('/savedViews/{savedViewId}', [RemoveSavedView::class, '__invoke'])
 
 Route::get('/reportSchedules', [ListReportSchedules::class, '__invoke'])->middleware($admin(Permission::ReportsScheduleManage));
 Route::post('/reportSchedules', [CreateReportSchedule::class, '__invoke'])->middleware([
-    ...$admin(Permission::ReportsScheduleManage, FreshProof::Each),
+    ...$admin(Permission::ReportsScheduleManage, Reauthentication::Each),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::ExportPermissionNeeded),
     KeepIdempotency::class,
     // A record made by a person's hand: a repeat without a key would schedule it twice.

@@ -1,13 +1,13 @@
 // A person's page beyond the record's own forms (docs/design.md ADM-2, AUD-7, MEM-21, MIG-25, SEC-14),
 // on a desktop: the history about the person after a change, with the way to the whole trail about them,
-// a sign-in address given after a photo ID is checked, through a fresh proof given in the dialog over the page,
+// a sign-in address given after a photo ID is checked, through a reauthentication given in the dialog over the page,
 // with the check of the ID read back from the audit trail, and the link that confirms an email address
 // sent again.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { giveFreshProof, ownWord, signInAsAdmin } from '../adminSession.js';
+import { answerReauthentication, ownWord, signInAsAdmin } from '../adminSession.js';
 
 test('a change to a person shows in the history of their record and in the whole trail', async ({ page, request }) => {
     await signInAsAdmin(page, request);
@@ -35,7 +35,7 @@ test('a change to a person shows in the history of their record and in the whole
     await expect(page.getByTestId('auditEntry').first()).toContainText(person.publicId);
 });
 
-test('a sign-in address is given after a photo ID is checked, through a fresh proof', async ({ page, request }) => {
+test('a sign-in address is given after a photo ID is checked, through a reauthentication', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request);
     const name = ownWord('Unsigned');
     const person = await runFixture(request, 'adminScreens', 'personNamed', { name });
@@ -47,7 +47,7 @@ test('a sign-in address is given after a photo ID is checked, through a fresh pr
     await form.getByRole('button', { name: 'Set up their sign-in' }).click();
 
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
-    await giveFreshProof(page, admin);
+    await answerReauthentication(page, admin);
     await expect(page.getByTestId('done')).toHaveText('If the new email address can be used, a message was sent to it. The sign-in email changes once the person confirms it from that message.');
     await expect(page).toHaveURL(new RegExp(`/admin/people/${person.publicId}$`));
 

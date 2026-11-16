@@ -8,17 +8,17 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Rooms\ChangeRoom;
 use App\Http\Controllers\Api\Rooms\CreateRoom;
 use App\Http\Controllers\Api\Rooms\ListRooms;
 use App\Http\Controllers\Api\Rooms\RetireRoom;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
@@ -28,14 +28,14 @@ use Illuminate\Support\Facades\Route;
 $manage = [
     CheckPermission::using(Permission::EventsRoomManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ];
 
 Route::get('/rooms', [ListRooms::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsRoomView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/rooms', [CreateRoom::class, '__invoke'])->middleware([

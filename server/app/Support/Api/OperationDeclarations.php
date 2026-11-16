@@ -7,9 +7,9 @@ namespace App\Support\Api;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\CountedBy;
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
@@ -18,8 +18,8 @@ use App\Enums\Contract\RateLimitTargetType;
 use App\Http\Controllers\Api\Links\ExchangeSinglePurposeLink;
 use App\Http\Controllers\Api\MailingLists\UnsubscribeOneClick;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\CountTarget;
 use App\Http\Middleware\DeclareRefusals;
@@ -42,7 +42,7 @@ use Illuminate\Validation\Rules\In;
  *
  * An operation is a route in the `api` group whose action is a single-action controller. It declares
  * itself with route middleware, and the middleware that declares is the middleware that enforces: four
- * that every operation carries ({@see CheckPermission}, {@see RateLimit}, {@see CheckFreshProof},
+ * that every operation carries ({@see CheckPermission}, {@see RateLimit}, {@see CheckReauthentication},
  * {@see CheckScope}) and three it carries when they apply ({@see KeepIdempotency},
  * {@see DeclareRefusals}, {@see AnswerStatus}), and the permission's mark that the operation acts only on
  * the caller's own records ({@see CheckPermission::ownRecords()}). This class is the one reader of those
@@ -67,8 +67,8 @@ use Illuminate\Validation\Rules\In;
  * route walk hold it as a fact of each row. Keeping its own transactions ({@see self::KEEPS_OWN_TRANSACTIONS})
  * says that the layer opens no transaction around the operation's code, which counts a guess outside any
  * transaction and opens its own after the check (SEC-20, R97). It is a problem on an operation that is not
- * first-party, beside a fresh proof and beside an idempotency key, since the layer's one transaction is
- * where a proof is claimed and a first answer kept; and no first-party operation takes an idempotency key
+ * first-party, beside a reauthentication and beside an idempotency key, since the layer's one transaction is
+ * where a reauthentication is claimed and a first answer kept; and no first-party operation takes an idempotency key
  * (API-4). The two are named here as text: the middleware are the first-party step's own. A file body or
  * a form body ({@see FileBodyRequest}, {@see FormBodyRequest}) is never a first-party operation's.
  *
@@ -190,7 +190,7 @@ final readonly class OperationDeclarations
     {
         $found = $this->parse($route);
         $problems = $found['problems'];
-        if ($problems !== [] || $found['rateLimitClass'] === null || $found['freshProof'] === null || $found['scopes'] === null || ! $found['permissionDeclared']) {
+        if ($problems !== [] || $found['rateLimitClass'] === null || $found['reauthentication'] === null || $found['scopes'] === null || ! $found['permissionDeclared']) {
             throw new \LogicException('The operation at '.$route->uri().' does not declare itself whole: '.implode('; ', $problems ?: ['a declaration is missing']));
         }
 
@@ -201,7 +201,7 @@ final readonly class OperationDeclarations
             $route->uri(),
             $found['permission'],
             $found['rateLimitClass'],
-            $found['freshProof'],
+            $found['reauthentication'],
             $found['scopes'],
             $found['takesIdempotencyKey'],
             $found['refusals'],
@@ -229,7 +229,7 @@ final readonly class OperationDeclarations
         $found = $this->parse($route);
         $problems = $found['problems'];
         foreach (['permission' => $found['permissionDeclared'], 'rate limit class' => $found['rateLimitClass'] !== null,
-            'fresh proof' => $found['freshProof'] !== null, 'scopes' => $found['scopes'] !== null] as $what => $declared) {
+            'reauthentication' => $found['reauthentication'] !== null, 'scopes' => $found['scopes'] !== null] as $what => $declared) {
             if (! $declared) {
                 $problems[] = "declares no {$what}";
             }
@@ -242,17 +242,17 @@ final readonly class OperationDeclarations
      * Read the declarations from the route's middleware, keeping every problem met.
      *
      * @param  Route  $route  The route.
-     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, pathPersonClasses: list<VisibilityClass>, rateLimitClass: ?RateLimitClass, freshProof: ?FreshProof, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int, firstParty: bool, keepsOwnTransactions: bool, rateLimitTarget: ?CountedTarget, requiresIdempotencyKey: bool, asksEachRecord: bool}
+     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, pathPersonClasses: list<VisibilityClass>, rateLimitClass: ?RateLimitClass, reauthentication: ?Reauthentication, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int, firstParty: bool, keepsOwnTransactions: bool, rateLimitTarget: ?CountedTarget, requiresIdempotencyKey: bool, asksEachRecord: bool}
      */
     private function parse(Route $route): array
     {
-        $found = ['problems' => [], 'permissionDeclared' => false, 'permission' => null, 'ownRecordsOnly' => false, 'asksEachRecord' => false, 'namesPathPerson' => false, 'pathPersonClasses' => [], 'rateLimitClass' => null, 'freshProof' => null,
+        $found = ['problems' => [], 'permissionDeclared' => false, 'permission' => null, 'ownRecordsOnly' => false, 'asksEachRecord' => false, 'namesPathPerson' => false, 'pathPersonClasses' => [], 'rateLimitClass' => null, 'reauthentication' => null,
             'scopes' => null, 'takesIdempotencyKey' => false, 'refusals' => [], 'answerStatus' => null, 'firstParty' => false, 'keepsOwnTransactions' => false, 'rateLimitTarget' => null, 'requiresIdempotencyKey' => false];
         $seen = [];
         foreach ($this->middlewareOf($route) as $middleware) {
             [$name, $parameters] = array_pad(explode(':', $middleware, 2), 2, '');
             $values = $parameters === '' ? [] : explode(',', $parameters);
-            if (! in_array($name, [CheckPermission::class, RateLimit::class, CheckFreshProof::class, CheckScope::class,
+            if (! in_array($name, [CheckPermission::class, RateLimit::class, CheckReauthentication::class, CheckScope::class,
                 KeepIdempotency::class, DeclareRefusals::class, AnswerStatus::class, self::FIRST_PARTY_ONLY, self::KEEPS_OWN_TRANSACTIONS,
                 CountTarget::class, RequireIdempotencyKey::class], true)) {
                 continue;
@@ -266,7 +266,7 @@ final readonly class OperationDeclarations
             match ($name) {
                 CheckPermission::class => [$found['permissionDeclared'], $found['permission'], $found['ownRecordsOnly'], $found['namesPathPerson'], $found['asksEachRecord']] = $this->readPermission($values, $found['problems']),
                 RateLimit::class => $found['rateLimitClass'] = $this->one(RateLimitClass::class, $values, 'rate limit class', $found['problems']),
-                CheckFreshProof::class => $found['freshProof'] = $this->one(FreshProof::class, $values, 'fresh proof', $found['problems']),
+                CheckReauthentication::class => $found['reauthentication'] = $this->one(Reauthentication::class, $values, 'reauthentication', $found['problems']),
                 CheckScope::class => $found['scopes'] = $this->many(TokenScope::class, $values, 'scope', $found['problems']),
                 KeepIdempotency::class => $found['takesIdempotencyKey'] = $this->none($name, $values, $found['problems']),
                 self::FIRST_PARTY_ONLY => $found['firstParty'] = $this->none($name, $values, $found['problems']),
@@ -298,7 +298,7 @@ final readonly class OperationDeclarations
         if ($found['permissionDeclared'] && $found['scopes'] !== null && ($found['permission'] === null) !== ($found['scopes'] === [])) {
             $found['problems'][] = 'a public operation lists no scope, and every other lists at least one';
         }
-        $found['problems'] = [...$found['problems'], ...$this->firstPartyProblems($route, $found['firstParty'], $found['keepsOwnTransactions'], $found['freshProof'], $found['takesIdempotencyKey'], $found['permissionDeclared'] && $found['permission'] === null)];
+        $found['problems'] = [...$found['problems'], ...$this->firstPartyProblems($route, $found['firstParty'], $found['keepsOwnTransactions'], $found['reauthentication'], $found['takesIdempotencyKey'], $found['permissionDeclared'] && $found['permission'] === null)];
         if ($found['requiresIdempotencyKey'] && ! $found['takesIdempotencyKey']) {
             $found['problems'][] = 'declares '.class_basename(RequireIdempotencyKey::class).', and does not keep idempotency: it declares '.class_basename(KeepIdempotency::class).' beside it';
         }
@@ -469,18 +469,18 @@ final readonly class OperationDeclarations
      * Where a route breaks the rules of the two declarations made where they apply: an operation of a
      * `Frontend…` folder, or one whose form request declares a secret input, that is not first-party only,
      * but for a public operation that takes a link's secret ({@see self::PUBLIC_LINK_SECRETS});
-     * one that keeps its own transactions and is not first-party, asks a fresh proof or takes an
+     * one that keeps its own transactions and is not first-party, asks a reauthentication or takes an
      * idempotency key; and a first-party operation that takes an idempotency key.
      *
      * @param  Route  $route  The route.
      * @param  bool  $firstParty  Whether it declares itself first-party only.
      * @param  bool  $ownTransactions  Whether it declares that it keeps its own transactions.
-     * @param  ?FreshProof  $freshProof  The fresh proof it declares; null where it declares none.
+     * @param  ?Reauthentication  $reauthentication  The reauthentication it declares; null where it declares none.
      * @param  bool  $idempotencyKey  Whether it takes an idempotency key.
      * @param  bool  $public  Whether it declares itself public.
      * @return list<string>
      */
-    private function firstPartyProblems(Route $route, bool $firstParty, bool $ownTransactions, ?FreshProof $freshProof, bool $idempotencyKey, bool $public): array
+    private function firstPartyProblems(Route $route, bool $firstParty, bool $ownTransactions, ?Reauthentication $reauthentication, bool $idempotencyKey, bool $public): array
     {
         $problems = [];
         $firstPartyOnly = class_basename(self::FIRST_PARTY_ONLY);
@@ -503,8 +503,8 @@ final readonly class OperationDeclarations
         if ($ownTransactions && ! $firstParty) {
             $problems[] = "declares {$ownName}, which only a first-party operation may, and it does not declare {$firstPartyOnly}";
         }
-        if ($ownTransactions && $freshProof !== null && $freshProof !== FreshProof::None) {
-            $problems[] = "declares {$ownName} beside the fresh proof {$freshProof->value}, which is claimed in the layer's one transaction";
+        if ($ownTransactions && $reauthentication !== null && $reauthentication !== Reauthentication::None) {
+            $problems[] = "declares {$ownName} beside the reauthentication {$reauthentication->value}, which is claimed in the layer's one transaction";
         }
         if ($ownTransactions && $idempotencyKey) {
             $problems[] = "declares {$ownName} beside KeepIdempotency, whose first answer is kept in the layer's one transaction";

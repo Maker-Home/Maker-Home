@@ -66,7 +66,7 @@ final readonly class StepFlows
 
     /**
      * @param  SecondFactorChecks  $checks  The ways a person can prove, and a passkey's challenge.
-     * @param  SecondFactorPagesStep  $step  Checks the answer, finishes the sign-in and keeps a link's proof.
+     * @param  SecondFactorPagesStep  $step  Checks the answer, finishes the sign-in and keeps a link's reauthentication.
      * @param  SignIns  $signIns  Signs the browser in.
      * @param  SignInPresses  $presses  The note a first press leaves, and its look-up.
      * @param  SignInLinks  $links  The link the browser opened.
@@ -252,14 +252,14 @@ final readonly class StepFlows
             return self::linkGone();
         }
         $next = StepOutcome::passed(FrontendSignInState::NewPasswordNeeded, SignInPagesAddresses::NEW_PASSWORD);
-        if ($this->step->linkProofKept($link)) {
+        if ($this->step->linkReauthenticationKept($link)) {
             return $next;
         }
         $checked = $this->step->check($person, $way, $answer, $ceremony);
         if ($checked instanceof Refusal) {
             return StepOutcome::wrong($checked, SecondFactorPagesAddresses::LINK_STEP, $this->wrongAnswers->waitOf($checked, $person));
         }
-        $this->step->keepLinkProof($link, $way->signInFactor());
+        $this->step->keepLinkReauthentication($link, $way->signInFactor());
 
         return $next;
     }

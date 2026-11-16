@@ -8,7 +8,7 @@ use App\Services\SignInPages\Passwords;
 
 /**
  * The security page's form that changes the sign-in address (docs/design.md MEM-21, SEC-59): the password
- * in use, which is the fresh proof the change asks for unless an emailed link gave it, and the new address, which must confirm it.
+ * in use, which is the reauthentication the change asks for unless an emailed link gave it, and the new address, which must confirm it.
  */
 final class ChangeSignInAddressRequest extends PageRequest
 {

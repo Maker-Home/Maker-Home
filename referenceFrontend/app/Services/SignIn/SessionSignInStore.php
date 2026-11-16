@@ -120,8 +120,8 @@ final readonly class SessionSignInStore implements SignInStore
     /**
      * Keep the person's token under a new session id and a new forgery secret. What was typed and what a
      * page left for the next one are forgotten, so nothing of whoever used the browser before passes to
-     * the person signing in (SEC-19); a form kept for a proof names its own person and is offered to
-     * nobody else (App\Services\Admin\FreshProofs).
+     * the person signing in (SEC-19); a form kept for a reauthentication names its own person and is offered to
+     * nobody else (App\Services\Admin\Reauthentications).
      *
      * @param  TokenGrant  $grant  The token and its renewal value.
      */

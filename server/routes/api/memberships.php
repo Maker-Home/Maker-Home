@@ -8,9 +8,9 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Memberships\AssignMembership;
@@ -24,8 +24,8 @@ use App\Http\Controllers\Api\Memberships\ReadMembership;
 use App\Http\Controllers\Api\Memberships\ReadMembershipNeighbors;
 use App\Http\Controllers\Api\Memberships\ReadPlan;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
@@ -35,13 +35,13 @@ use Illuminate\Support\Facades\Route;
 Route::get('/plans', [ListPlans::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersPlanView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/plans', [CreatePlan::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPlanManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
     AnswerStatus::using(201),
@@ -49,26 +49,26 @@ Route::post('/plans', [CreatePlan::class, '__invoke'])->middleware([
 Route::get('/plans/{planId}', [ReadPlan::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersPlanView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::patch('/plans/{planId}', [ChangePlan::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPlanManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::StillDependedOn),
 ]);
 Route::get('/memberships', [ListMemberships::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersMembershipList),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/memberships', [AssignMembership::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersMembershipAssign),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Recent),
+    CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     // A person whose name or account the caller may not see is unknownReference, as one not on file, before
     // anything is written (R129); notFound is the answer writer's, for an answer it may not give.
@@ -79,7 +79,7 @@ Route::post('/memberships', [AssignMembership::class, '__invoke'])->middleware([
 Route::get('/memberships/{membershipId}', [ReadMembership::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersMembershipView),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
 ]);
 // A membership's place in the list of memberships, read as the list is; one whose holder the caller may not
@@ -87,13 +87,13 @@ Route::get('/memberships/{membershipId}', [ReadMembership::class, '__invoke'])->
 Route::get('/memberships/{membershipId}/neighbors', [ReadMembershipNeighbors::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersMembershipList),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::put('/memberships/{membershipId}/end', [EndMembership::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersMembershipAssign),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::Recent),
+    CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotAssigned, RefusalCode::InChargeElsewhere, RefusalCode::EndOnlyEarlier),
 ]);
@@ -101,6 +101,6 @@ Route::put('/memberships/{membershipId}/end', [EndMembership::class, '__invoke']
 Route::get('/people/{personId}/memberships', [ListPersonMemberships::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersMembershipView),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
 ]);

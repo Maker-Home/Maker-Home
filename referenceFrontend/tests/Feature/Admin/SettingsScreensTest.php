@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
-use App\Services\Admin\FreshProofs;
+use App\Services\Admin\Reauthentications;
 
 /**
  * The settings screens (docs/design.md OPS-9, OPS-16, SEC-59) through the whole frontend, the API
  * answering as the contract describes listSettings, readSetting, setSetting, changeSetting,
- * readOrganization and beginFreshProof, with giveFreshProof.
+ * readOrganization and beginReauthentication, with answerReauthentication.
  */
 final class SettingsScreensTest extends SystemScreenTestCase
 {
@@ -281,14 +281,14 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/settings/importChatTransport', 200, self::setting('importChatTransport', null, secret: true, type: 'structured', overrides: ['keyed' => true]));
-        $this->freshProofNeededFor('PATCH', '/api/v1/settings/importChatTransport');
+        $this->reauthenticationNeededFor('PATCH', '/api/v1/settings/importChatTransport');
         $this->answer('PATCH', '/api/v1/settings/importChatTransport', 200, self::setting('importChatTransport', null, secret: true, type: 'structured', overrides: ['keyed' => true]));
 
         $response = $this->get('/admin/settings/importChatTransport')->assertOk();
         $this->from('/admin/settings/importChatTransport')->post('/admin/settings/importChatTransport/patch', ['patch' => '{"source": null}'])
             ->assertRedirect('/admin/settings/importChatTransport');
-        $asked = self::bodyOf($this->sent('POST', '/api/v1/frontendProofs')[0]);
-        $this->sendAgainAfterTheProof('/admin/settings/importChatTransport/patch')->assertRedirect('http://localhost/admin/settings/importChatTransport');
+        $asked = self::bodyOf($this->sent('POST', '/api/v1/frontendReauthentications')[0]);
+        $this->sendAgainAfterTheReauthentication('/admin/settings/importChatTransport/patch')->assertRedirect('http://localhost/admin/settings/importChatTransport');
 
         $response->assertSee('data-testid="settingPatch"', false)->assertDontSee('data-testid="settingSet"', false);
         $response->assertDontSee('Reset to default')->assertDontSee('Save as a hidden value');
@@ -297,7 +297,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $patches = $this->sent('PATCH', '/api/v1/settings/importChatTransport');
         $this->assertCount(2, $patches);
         $this->assertSame('{"patch":{"source":null}}', $patches[1]->body());
-        $this->assertEmpty(session(FreshProofs::SESSION_KEY), 'The form is sent once.');
+        $this->assertEmpty(session(Reauthentications::SESSION_KEY), 'The form is sent once.');
     }
 
     public function test_a_structured_value_that_is_not_json_is_not_sent_and_its_field_is_marked(): void
@@ -361,15 +361,15 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $notSet->assertDontSee('unsetConfirm', false)->assertDontSee('/unset"', false);
     }
 
-    public function test_putting_a_setting_back_to_its_default_goes_through_the_fresh_proof_and_is_sent_once(): void
+    public function test_putting_a_setting_back_to_its_default_goes_through_the_reauthentication_and_is_sent_once(): void
     {
         $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
-        $this->freshProofNeededFor('DELETE', '/api/v1/settings/organization.name');
+        $this->reauthenticationNeededFor('DELETE', '/api/v1/settings/organization.name');
         $this->answer('DELETE', '/api/v1/settings/organization.name', 204);
 
         $this->from('/admin/settings/organization.name')->post('/admin/settings/organization.name/unset')->assertRedirect('/admin/settings/organization.name');
-        $asked = self::bodyOf($this->sent('POST', '/api/v1/frontendProofs')[0]);
-        $this->sendAgainAfterTheProof('/admin/settings/organization.name/unset')->assertRedirect('http://localhost/admin/settings/organization.name');
+        $asked = self::bodyOf($this->sent('POST', '/api/v1/frontendReauthentications')[0]);
+        $this->sendAgainAfterTheReauthentication('/admin/settings/organization.name/unset')->assertRedirect('http://localhost/admin/settings/organization.name');
 
         $this->assertSame('clearSetting', $asked['operationId']);
         $this->assertSame(['settingKey' => 'organization.name'], $asked['pathParameters']);
@@ -388,29 +388,29 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->assertSame(['code' => 'notFound', 'message' => 'There is no such setting.', 'fields' => []], session('admin.refusal'));
     }
 
-    public function test_saving_a_value_goes_through_the_fresh_proof_and_is_sent_again_once_it_is_given(): void
+    public function test_saving_a_value_goes_through_the_reauthentication_and_is_sent_again_once_it_is_given(): void
     {
         $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
-        $this->freshProofNeededFor('PUT', '/api/v1/settings/signIn.tokenSeconds');
+        $this->reauthenticationNeededFor('PUT', '/api/v1/settings/signIn.tokenSeconds');
         $this->answer('PUT', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 900));
 
         $this->from('/admin/settings/signIn.tokenSeconds')->post('/admin/settings/signIn.tokenSeconds', ['type' => 'integer', 'value' => '900'])
             ->assertRedirect('/admin/settings/signIn.tokenSeconds');
 
-        $asked = self::bodyOf($this->sent('POST', '/api/v1/frontendProofs')[0]);
+        $asked = self::bodyOf($this->sent('POST', '/api/v1/frontendReauthentications')[0]);
         $this->assertSame('setSetting', $asked['operationId']);
         $this->assertSame(['settingKey' => 'signIn.tokenSeconds'], $asked['pathParameters']);
-        $this->assertSame(['operationId', 'pathParameters'], array_keys($asked), 'Beginning a proof names no address to come back to and no state.');
-        $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{32}$/', (string) session(FreshProofs::DIALOG_KEY.'.state'));
+        $this->assertSame(['operationId', 'pathParameters'], array_keys($asked), 'Beginning a reauthentication names no address to come back to and no state.');
+        $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{32}$/', (string) session(Reauthentications::DIALOG_KEY.'.state'));
 
-        $this->sendAgainAfterTheProof('/admin/settings/signIn.tokenSeconds')->assertRedirect('http://localhost/admin/settings/signIn.tokenSeconds');
+        $this->sendAgainAfterTheReauthentication('/admin/settings/signIn.tokenSeconds')->assertRedirect('http://localhost/admin/settings/signIn.tokenSeconds');
 
         $sets = $this->sent('PUT', '/api/v1/settings/signIn.tokenSeconds');
         $this->assertCount(2, $sets);
         $this->assertSame(['value' => 900], self::bodyOf($sets[1]));
         $this->assertSame('The setting signIn.tokenSeconds is saved.', session('admin.done'));
-        $this->assertEmpty(session(FreshProofs::SESSION_KEY), 'The form is sent once.');
-        $this->assertCount(1, $this->sent('POST', '/api/v1/frontendProofs/Proof0000000000000000001/answers'), 'The proof is given once.');
+        $this->assertEmpty(session(Reauthentications::SESSION_KEY), 'The form is sent once.');
+        $this->assertCount(1, $this->sent('POST', '/api/v1/frontendReauthentications/Proof0000000000000000001/answers'), 'The reauthentication is given once.');
     }
 
     public function test_a_value_marked_secret_is_sent_as_one_and_never_put_back_into_the_form(): void
@@ -475,26 +475,26 @@ final class SettingsScreensTest extends SystemScreenTestCase
     public function test_an_answer_with_another_state_does_nothing(): void
     {
         $this->signInHolding(PermissionKey::SystemSettingManage);
-        $this->freshProofNeededFor('PUT', '/api/v1/settings/signIn.tokenSeconds');
+        $this->reauthenticationNeededFor('PUT', '/api/v1/settings/signIn.tokenSeconds');
         $this->post('/admin/settings/signIn.tokenSeconds', ['type' => 'integer', 'value' => '900']);
 
-        $this->post('/admin/settings/signIn.tokenSeconds', [FreshProofs::STATE_FIELD => 'notTheState', FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456'])
+        $this->post('/admin/settings/signIn.tokenSeconds', [Reauthentications::STATE_FIELD => 'notTheState', Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
             ->assertNotFound()->assertSee('data-testid="nothingWaits"', false);
-        $this->assertSame([], $this->sent('POST', '/api/v1/frontendProofs/Proof0000000000000000001/answers'));
+        $this->assertSame([], $this->sent('POST', '/api/v1/frontendReauthentications/Proof0000000000000000001/answers'));
 
         $this->assertCount(1, $this->sent('PUT', '/api/v1/settings/signIn.tokenSeconds'));
     }
 
-    public function test_a_refused_request_for_a_proof_is_shown_and_nothing_waits(): void
+    public function test_a_refused_request_for_a_reauthentication_is_shown_and_nothing_waits(): void
     {
         $this->signInHolding(PermissionKey::SystemSettingManage);
-        $this->refuse('PUT', '/api/v1/settings/signIn.tokenSeconds', 403, 'freshProofNeeded');
-        $this->refuse('POST', '/api/v1/frontendProofs', 422, 'noProofAsked', 'This action does not ask you to prove it is you.');
+        $this->refuse('PUT', '/api/v1/settings/signIn.tokenSeconds', 403, 'reauthenticationNeeded');
+        $this->refuse('POST', '/api/v1/frontendReauthentications', 422, 'noReauthenticationAsked', 'This action does not ask you to prove it is you.');
 
         $this->post('/admin/settings/signIn.tokenSeconds', ['type' => 'integer', 'value' => '900'])->assertRedirect('http://localhost/admin/settings/signIn.tokenSeconds');
 
-        $this->assertSame('noProofAsked', session('admin.refusal')['code'] ?? null);
-        $this->assertEmpty(session(FreshProofs::SESSION_KEY));
+        $this->assertSame('noReauthenticationAsked', session('admin.refusal')['code'] ?? null);
+        $this->assertEmpty(session(Reauthentications::SESSION_KEY));
     }
 
     /**

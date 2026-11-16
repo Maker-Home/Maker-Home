@@ -8,9 +8,9 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\People\AddGuardian;
@@ -29,31 +29,31 @@ use App\Http\Controllers\Api\People\ReinstatePerson;
 use App\Http\Controllers\Api\People\RemoveGuardian;
 use App\Http\Controllers\Api\People\SuspendPerson;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
-$admin = static fn (Permission $permission, FreshProof $proof = FreshProof::None): array => [
+$admin = static fn (Permission $permission, Reauthentication $reauthentication = Reauthentication::None): array => [
     CheckPermission::using($permission),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using($proof),
+    CheckReauthentication::using($reauthentication),
     CheckScope::using(TokenScope::Everything),
 ];
 // An operation about the person its path names that answers no record of them (R129).
-$naming = static fn (Permission $permission, FreshProof $proof = FreshProof::None): array => [
+$naming = static fn (Permission $permission, Reauthentication $reauthentication = Reauthentication::None): array => [
     CheckPermission::namingPerson($permission),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using($proof),
+    CheckReauthentication::using($reauthentication),
     CheckScope::using(TokenScope::Everything),
 ];
 $member = static fn (Permission $permission): array => [
     CheckPermission::using($permission),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
 ];
 
@@ -77,7 +77,7 @@ Route::put('/people/{personId}/dateOfBirth', [ChangePersonDateOfBirth::class, '_
 Route::get('/people/{personId}/possibleDuplicates', [ListPossibleDuplicates::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersPersonList),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 // A person's place in a list of people, read as the list is; a person whose name the caller may not see is
@@ -85,7 +85,7 @@ Route::get('/people/{personId}/possibleDuplicates', [ListPossibleDuplicates::cla
 Route::get('/people/{personId}/neighbors', [ReadPersonNeighbors::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersPersonList),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/people/{personId}/merges', [MergePeople::class, '__invoke'])->middleware([
@@ -93,14 +93,14 @@ Route::post('/people/{personId}/merges', [MergePeople::class, '__invoke'])->midd
     DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::SignInOnRecord, RefusalCode::UnknownReference, RefusalCode::HouseholdConflict, RefusalCode::OwnRecord, RefusalCode::RoleHolder, RefusalCode::DateOfBirthConflict, RefusalCode::BillingDayConflict, RefusalCode::AlreadyRegistered),
 ]);
 Route::post('/people/{personId}/signInMerges', [MergePeopleWithSignIn::class, '__invoke'])->middleware([
-    ...$admin(Permission::MembersPersonMergeWithSignIn, FreshProof::Recent),
+    ...$admin(Permission::MembersPersonMergeWithSignIn, Reauthentication::Recent),
     DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::UnknownReference, RefusalCode::HouseholdConflict, RefusalCode::OwnRecord, RefusalCode::RoleHolder, RefusalCode::DateOfBirthConflict, RefusalCode::BillingDayConflict, RefusalCode::AlreadyRegistered),
 ]);
 Route::put('/people/{personId}/suspension', [SuspendPerson::class, '__invoke'])->middleware([
-    ...$admin(Permission::MembersPersonSuspend, FreshProof::Recent),
+    ...$admin(Permission::MembersPersonSuspend, Reauthentication::Recent),
     DeclareRefusals::using(RefusalCode::AlreadySuspended),
 ]);
-Route::delete('/people/{personId}/suspension', [ReinstatePerson::class, '__invoke'])->middleware($naming(Permission::MembersPersonSuspend, FreshProof::Recent));
+Route::delete('/people/{personId}/suspension', [ReinstatePerson::class, '__invoke'])->middleware($naming(Permission::MembersPersonSuspend, Reauthentication::Recent));
 Route::put('/people/{personId}/guardians/{guardianPersonId}', [AddGuardian::class, '__invoke'])->middleware([
     ...$naming(Permission::MembersGuardianManage),
     DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::GuardianNotAdult, RefusalCode::NotUnder18),

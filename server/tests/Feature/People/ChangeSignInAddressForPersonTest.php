@@ -126,7 +126,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $this->assertSame('ownRecord', $refused->code->value);
     }
 
-    public function test_it_needs_the_permission_and_a_fresh_proof_and_another_person_s_id_answers_as_a_missing_one(): void
+    public function test_it_needs_the_permission_and_a_reauthentication_and_another_person_s_id_answers_as_a_missing_one(): void
     {
         ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor());
         $body = ['newAddress' => 'child-'.$this->unknownId().'@example.org', 'idTypeSeen' => 'Passport'];
@@ -136,8 +136,8 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $missing = $this->callOperation('POST', '/api/v1/people/'.$this->unknownId().'/signInAddressChanges', $body, $this->signedIn($guardian))->assertStatus(403);
         $this->assertSame($missing->json(), $child->json());
         $this->callOperation('POST', '/api/v1/people/'.$this->unknownId().'/signInAddressChanges', $body, $checker)->assertStatus(404);
-        $this->proofs->given = false;
-        $this->callOperation('POST', $this->path($minor), $body, $checker)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->reauthentications->given = false;
+        $this->callOperation('POST', $this->path($minor), $body, $checker)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertSame([], $this->confirmations->asked);
     }

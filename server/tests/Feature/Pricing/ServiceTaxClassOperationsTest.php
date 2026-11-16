@@ -13,8 +13,8 @@ use Tests\Feature\Services\ServicesTestCase;
 
 /**
  * Setting an extra service's lines apart in a tax class (docs/design.md PAY-66, PAY-67, PAY-72):
- * setServiceTaxClass, the tax table's own operation for it, under the treasurer's permission with a fresh
- * proof each time and on advice where the class is taxed, which the service's row and its audit entry
+ * setServiceTaxClass, the tax table's own operation for it, under the treasurer's permission with a
+ * reauthentication each time and on advice where the class is taxed, which the service's row and its audit entry
  * keep. The operations that make or change a service take no tax class. Every tax is worked by hand in
  * whole minor units in a comment beside its assertion.
  */
@@ -52,7 +52,7 @@ final class ServiceTaxClassOperationsTest extends ServicesTestCase
         $this->assertSame([null, null], [$back->tax_class_key, $back->tax_class_advised_by]);
     }
 
-    public function test_a_service_is_set_apart_only_by_the_tax_tables_managers_with_a_full_token_and_a_fresh_proof_each_time(): void
+    public function test_a_service_is_set_apart_only_by_the_tax_tables_managers_with_a_full_token_and_a_reauthentication_each_time(): void
     {
         $this->assertTrue(Permission::MoneyTaxTableManage->personOnly());
         $this->assertFalse(Permission::MoneyServiceManage->personOnly());
@@ -73,8 +73,8 @@ final class ServiceTaxClassOperationsTest extends ServicesTestCase
         $this->callOperation('PUT', $path, $body, $viewer)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.taxTable.manage');
         $this->callOperation('PUT', $path, $body, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->proofs->given = false;
-        $this->callOperation('PUT', $path, $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->reauthentications->given = false;
+        $this->callOperation('PUT', $path, $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertNull($this->stored(Service::class)->whereKey($service->id)->value('tax_class_key'));
     }

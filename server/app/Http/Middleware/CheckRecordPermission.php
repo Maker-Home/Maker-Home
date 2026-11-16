@@ -43,7 +43,7 @@ use Symfony\Component\HttpFoundation\Response;
  * answer is that person's record, read from its answer's type, or one that says so with
  * {@see CheckPermission::namingPerson()}) is given only to a caller who may see what its answer needs of
  * that person (R129): for each record in the path that is about one person, any other caller is answered
- * not found here, exactly as for an id that names nobody, before the input, the fresh proof and the
+ * not found here, exactly as for an id that names nobody, before the input, the reauthentication and the
  * operation's own refusals are reached, so no answer tells them the id is a person's and nothing is
  * written. Where the answer is that the second factor is needed, it stands only for a caller whose roles
  * would show what the answer needs were their powers live; any other is answered not found.

@@ -171,25 +171,25 @@ export async function signInAsMember(page, request) {
 }
 
 /**
- * Give the fresh proof an action asked for: in the dialog the frontend drew over the page the action was
+ * Give the reauthentication an action asked for: in the dialog the frontend drew over the page the action was
  * pressed on, with the admin's second factor and one press of Confirm, which sends the kept form. The page
  * is left where that sending lands, for the spec to read.
  *
  * @param {import('@playwright/test').Page} page The page, with the dialog open.
  * @param {{ authenticatorSecret: string, recoveryCodes: string[] }} admin Who proves.
  */
-export async function giveFreshProof(page, admin) {
+export async function answerReauthentication(page, admin) {
     await answerTheDialog(page, admin);
 }
 
 /**
- * Give the fresh proof a page that only reads asked for: in the dialog over that page, whose one answer
+ * Give the reauthentication a page that only reads asked for: in the dialog over that page, whose one answer
  * opens the page asked for again with its query, nothing having been typed.
  *
  * @param {import('@playwright/test').Page} page The page, with the dialog open.
  * @param {{ authenticatorSecret: string, recoveryCodes: string[] }} admin Who proves.
  */
-export async function giveFreshProofToRead(page, admin) {
+export async function answerReauthenticationToRead(page, admin) {
     await answerTheDialog(page, admin);
     await expect(page).toHaveURL(startsWith(`${stage.frontendUrl}/admin`));
 }
@@ -205,7 +205,7 @@ export async function giveFreshProofToRead(page, admin) {
 async function answerTheDialog(page, admin) {
     const dialog = page.getByTestId('confirmDialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByTestId('proof-action')).not.toBeEmpty();
+    await expect(dialog.getByTestId('reauthentication-action')).not.toBeEmpty();
     await giveSecondFactor(page, admin);
     await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
     await expect(page).toHaveURL(startsWith(stage.frontendUrl));

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Scheduling;
 
 use App\Contracts\CallerIdentifier;
-use App\Contracts\FreshProofVerifier;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Http\Requests\Jobs\ListJobQueueItemsRequest;
@@ -21,13 +21,13 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\ScriptedCallerIdentifier;
-use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Scheduling\RecordingSchedulableJob;
 
 /**
  * The base of the jobs tag's operation tests: callers named by bearer token, the tag's own permission
- * fake, fresh proofs the test gives, and the test's own schedulable job registered beside the real ones.
+ * fake, reauthentications the test gives, and the test's own schedulable job registered beside the real ones.
  *
  * A row a test schedules is on a schedule no other test's tick fires (`morning`, or once at a time to
  * come), since the run's database is shared by every test and rows are residue by design.
@@ -38,7 +38,7 @@ abstract class JobsTestCase extends ApiTestCase
 
     protected JobsPermissions $permissions;
 
-    protected ScriptedFreshProofs $proofs;
+    protected ScriptedReauthentications $reauthentications;
 
     protected PublicIdGenerator $ids;
 
@@ -49,10 +49,10 @@ abstract class JobsTestCase extends ApiTestCase
         AuditTestTables::ensure();
         $this->callers = new ScriptedCallerIdentifier;
         $this->permissions = new JobsPermissions;
-        $this->proofs = new ScriptedFreshProofs;
+        $this->reauthentications = new ScriptedReauthentications;
         $this->app->instance(CallerIdentifier::class, $this->callers);
         $this->app->instance(PermissionAnswer::class, $this->permissions);
-        $this->app->instance(FreshProofVerifier::class, $this->proofs);
+        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $this->app->make(SchedulableJobs::class)->register(RecordingSchedulableJob::class);
     }

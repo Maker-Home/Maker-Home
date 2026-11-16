@@ -7,14 +7,14 @@ namespace Tests\Feature\Permissions;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\RolePowers;
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\PeopleSets\PeopleSetKey;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
 use App\Models\People\Person;
@@ -169,7 +169,7 @@ final class HoldingLimitsTest extends PermissionsTestCase
     public function test_a_path_that_names_no_record_refuses_a_limited_holder_unless_the_operation_asks_each_record(): void
     {
         Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function (): void {
-            $declared = static fn (string $permission): array => [$permission, RateLimit::using(RateLimitClass::SignedInMember), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)];
+            $declared = static fn (string $permission): array => [$permission, RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
             Routes::get('/sampleBlasts', ReadSampleStatus::class)->middleware($declared(CheckPermission::using(Permission::MessagesBlastSend)));
             Routes::get('/sampleBlastsAskingEach', ReadSampleStatus::class)->middleware($declared(CheckPermission::eachRecord(Permission::MessagesBlastSend)));
         });

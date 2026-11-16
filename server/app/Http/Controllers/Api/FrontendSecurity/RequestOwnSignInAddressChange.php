@@ -17,7 +17,7 @@ use App\Support\Refusal;
  * person reads in the frontend's dialog that confirms it is them. A link is sent to the new address, and the address changes only
  * once that link is opened there, naming this browser's sign-in session, which is kept when the person's
  * other sessions end; the old address is then told, and given a link that undoes the change. The change
- * asks a fresh proof each time, and for a person who has a password the proof is given only with the
+ * asks a reauthentication each time, and for a person who has a password the reauthentication is given only with the
  * password in use beside it.
  *
  * The answer is the same for any address, one another person signs in with included, and past the day's
@@ -26,7 +26,7 @@ use App\Support\Refusal;
  * moment it may be asked again, and nothing is sent. Links to the new address are held to the numbers of
  * links to one address a minute, an hour and a day, as the page's are, and past them the answer is
  * `overLimit` with `Retry-After`. Only the person themselves asks it, from the browser signed in to the
- * session their token names; any other person's id is answered as not found by the layer, before the input or the proof is looked at.
+ * session their token names; any other person's id is answered as not found by the layer, before the input or the reauthentication is looked at.
  */
 final readonly class RequestOwnSignInAddressChange
 {

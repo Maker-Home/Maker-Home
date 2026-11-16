@@ -33,7 +33,7 @@ final readonly class KeptInBrowser
      * Keep what the server keeps of a ceremony, in place of one the same step began before.
      *
      * @param  Session  $browser  The browser's session on the sign-in pages.
-     * @param  string  $step  The step that began it, such as `signIn`, `proof`, `change` or `register`.
+     * @param  string  $step  The step that began it, such as `signIn`, `reauthentication`, `change` or `register`.
      * @param  string  $kept  The ceremony's options as the server keeps them.
      */
     public static function keepCeremony(Session $browser, string $step, string $kept): void

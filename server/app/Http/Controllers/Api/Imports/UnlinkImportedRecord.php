@@ -14,7 +14,7 @@ use App\Support\Refusal;
 
 /**
  * Undo a link of a source's record to a person made by mistake (docs/design.md MIG-3, R253), with a standing
- * proof: every record of that source that leads to the person stops leading there, and so do
+ * reauthentication: every record of that source that leads to the person stops leading there, and so do
  * the links of those records' memberships. The person's details stay as they stand, the source is no
  * longer in charge of them, and the record waits to be linked again by hand, to the right person; the
  * next run then places its memberships afresh for that person. The person leaves a household the source

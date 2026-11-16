@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/people/{personId}/reinstatement`: lift a person's suspension (docs/design.md MEM-10,
- * reinstatePerson); their standing is whatever the recorded facts give. The API asks a fresh proof each
+ * reinstatePerson); their standing is whatever the recorded facts give. The API asks a reauthentication each
  * time, as for suspending.
  */
 final readonly class ReinstatePerson

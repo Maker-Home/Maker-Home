@@ -8,13 +8,13 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Controllers\Api\FrontendSecondFactorStep\AnswerSecondFactorStep;
 use App\Http\Controllers\Api\FrontendSecondFactorStep\BeginSecondFactorStep;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepsOwnTransactions;
@@ -24,14 +24,14 @@ use Illuminate\Support\Facades\Route;
 Route::post('/frontendSignIns/secondFactorSteps', [BeginSecondFactorStep::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::SignInStep),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::SignInRanOut),
 ]);
 Route::post('/frontendSignIns/secondFactorAnswers', [AnswerSecondFactorStep::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::SignIn),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::SignInRanOut),
     KeepsOwnTransactions::class,

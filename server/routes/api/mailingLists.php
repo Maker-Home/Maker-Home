@@ -10,9 +10,9 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\MailingLists\ChangeAddressSubscriptions;
@@ -30,8 +30,8 @@ use App\Http\Controllers\Api\MailingLists\ReadMailingList;
 use App\Http\Controllers\Api\MailingLists\RequestListSubscription;
 use App\Http\Controllers\Api\MailingLists\UnsubscribeOneClick;
 use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\CountTarget;
 use App\Http\Middleware\DeclareRefusals;
@@ -44,20 +44,20 @@ $personal = [TokenScope::Everything, TokenScope::PersonalToken];
 $view = [
     CheckPermission::using(Permission::MessagesListView),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ];
 $manage = [
     CheckPermission::using(Permission::MessagesListManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ];
 
 Route::get('/publicMailingLists', [ListPublicMailingLists::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);
 // Counted by the address typed too, under the one count every email to a typed address shares (SEC-14).
@@ -65,7 +65,7 @@ Route::post('/publicMailingLists/{mailingListId}/subscriptionRequests', [Request
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicWriting),
     CountTarget::typedAddress('address'),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     KeepIdempotency::class,
     RequireIdempotencyKey::class,
@@ -76,21 +76,21 @@ Route::post('/publicMailingLists/{mailingListId}/subscriptionRequests', [Request
 Route::post('/listSubscriptionConfirmations', [ConfirmListSubscription::class, '__invoke'])->middleware([
     CheckPermission::ownRecords(Permission::MessagesSubscriptionOwn),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::ConfirmSubscriptionLink),
     DeclareRefusals::using(RefusalCode::NotFound),
 ]);
 Route::get('/addressSubscriptions', [ListAddressSubscriptions::class, '__invoke'])->middleware([
     CheckPermission::ownRecords(Permission::MessagesSubscriptionOwn),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::SubscriptionsLink),
     DeclareRefusals::using(RefusalCode::NotFound),
 ]);
 Route::put('/addressSubscriptions', [ChangeAddressSubscriptions::class, '__invoke'])->middleware([
     CheckPermission::ownRecords(Permission::MessagesSubscriptionOwn),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::SubscriptionsLink),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::NotFound, RefusalCode::UnknownReference),
 ]);
@@ -98,7 +98,7 @@ Route::put('/addressSubscriptions', [ChangeAddressSubscriptions::class, '__invok
 Route::post('/oneClickUnsubscribes', [UnsubscribeOneClick::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicWriting),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::LinkRefused),
 ]);
@@ -107,13 +107,13 @@ Route::post('/oneClickUnsubscribes', [UnsubscribeOneClick::class, '__invoke'])->
 Route::get('/people/{personId}/listSubscriptions', [ListPersonSubscriptions::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MessagesSubscriptionOwn),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(...$personal),
 ]);
 Route::put('/people/{personId}/listSubscriptions/{mailingListId}', [ChangePersonSubscription::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MessagesSubscriptionOwn),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(...$personal),
     DeclareRefusals::using(RefusalCode::ChannelNeeded, RefusalCode::InChargeElsewhere),
 ]);
@@ -135,7 +135,7 @@ Route::patch('/mailingLists/{mailingListId}', [ChangeMailingList::class, '__invo
 Route::get('/mailingLists/{mailingListId}/members', [ListMailingListMembers::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesListViewMembers),
     RateLimit::using(RateLimitClass::Admin),
-    CheckFreshProof::using(FreshProof::None),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/peopleSets', [ListPeopleSets::class, '__invoke'])->middleware($view);

@@ -6,8 +6,8 @@ namespace Tests\Support\Includes;
 
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Includes\RecordIncludeName;
-use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Support\Api\Caller;
 
@@ -24,7 +24,7 @@ final class SampleRecordInclude implements RecordInclude
      * @param  RecordIncludeName  $name  Its name.
      * @param  Permission  $permission  Its permission.
      * @param  \Closure(object, Caller): object  $give  What it gives.
-     * @param  FreshProof  $proof  The proof it asks.
+     * @param  Reauthentication  $reauthentication  The reauthentication it asks.
      * @param  non-empty-list<TokenScope>  $scopes  Its scopes.
      * @param  ?string  $continuedBy  The list that goes on from it; null for an object.
      * @param  ?int  $size  Its size; null for an object.
@@ -34,7 +34,7 @@ final class SampleRecordInclude implements RecordInclude
         private readonly RecordIncludeName $name,
         private readonly Permission $permission,
         private readonly \Closure $give,
-        private readonly FreshProof $proof = FreshProof::None,
+        private readonly Reauthentication $reauthentication = Reauthentication::None,
         private readonly array $scopes = [TokenScope::Everything, TokenScope::PersonalToken],
         private readonly ?string $continuedBy = 'listPersonMessages',
         private readonly ?int $size = 10,
@@ -60,12 +60,12 @@ final class SampleRecordInclude implements RecordInclude
     }
 
     /**
-     * The proof it asks.
+     * The reauthentication it asks.
      */
     #[\Override]
-    public function proof(): FreshProof
+    public function reauthentication(): Reauthentication
     {
-        return $this->proof;
+        return $this->reauthentication;
     }
 
     /**
