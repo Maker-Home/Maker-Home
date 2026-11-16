@@ -235,6 +235,8 @@
                 </section>
             @endif
 
+            @include('admin.services.personCard', ['holdings' => $serviceHoldings, 'personId' => $person->id, 'mayGive' => $may['members.serviceHolding.assign']])
+
             <x-grid>
                 @if ($roles !== null)
                     <section class="card" aria-labelledby="rolesTitle" data-testid="roles">

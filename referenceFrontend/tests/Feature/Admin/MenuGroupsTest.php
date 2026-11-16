@@ -65,7 +65,8 @@ final class MenuGroupsTest extends TestCase
         foreach (['Invoices', 'Payments', 'Disputes'] as $label) {
             $this->assertSame(AdminMenuGroup::Money, $groups[$label], "{$label} stand in the money group.");
         }
-        $this->assertCount(33, $groups, 'Today\'s entries but the person\'s own sign-in sessions, the memberships, the second factor resets and the imports.');
+        $this->assertSame(AdminMenuGroup::SetUp, $groups['Services'], 'The services stand where what is offered is set up.');
+        $this->assertCount(34, $groups, 'Today\'s entries but the person\'s own sign-in sessions, the memberships, the second factor resets and the imports.');
         $this->assertArrayNotHasKey('Sign-in sessions', $groups, 'The person\'s own sessions are reached from the account menu.');
         $this->assertSame(['Home'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
             $this->app->make(AdminMenu::class)->entries(),
