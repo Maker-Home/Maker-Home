@@ -2288,7 +2288,7 @@ In the order they were made.
 | D22 | Failed payments are common. Getting the member to update their payment method, and following through until they do, is critical. |
 | D23 | Slack is used for communication, and Slack integrations are required. |
 | D24 | The system is built for Tampa Hackerspace alone, one organization per install. It is coded so that name, branding and everything else specific to the organization are settings, so another instance could be started for someone else. (Question 1.) Changed by D210 for a development site's sample set alone. |
-| D25 | The hackerspace owns the AffiniPay account in which Wild Apricot holds members' recurring payments. Those saved cards must stay usable under the member system, and that needs a lot of validation. (Questions 11 and 13, in part.) |
+| D25 | Withdrawn. Replaced by D276. |
 | D26 | An early test and proof of concept of using the saved cards happens before the design relies on it. |
 | D27 | Wild Apricot is used today for email blasts, board election voting, the member directory and members-only pages. (Question 2, in part.) |
 | D28 | The member system is the single sign-on source for the hackerspace's other services, and implements the OpenID standards. (Question 32, in part.) |
@@ -2400,7 +2400,7 @@ In the order they were made.
 | D134 | Of the two changes the review made to parts that are carried over as they stand, one is kept: the scheduling page can schedule only jobs marked as schedulable. Incoming notifications are handled exactly as carried over, with no separate holding area and no change to how they are stored. Reshaped by D164 for incoming notifications. |
 | D135 | Whether an expired certification removes a person from the course's Slack channel is an option on the certification. It starts as no. |
 | D136 | The rules for keeping the specification documents live in `docs/documentStandards.md`, for people to read, in the same way as the coding standards. The files under `.claude/rules/` are pointers and hold no rules. Replaced by D145. |
-| D137 | Where several payment companies are available, AffiniPay is the first choice. |
+| D137 | Withdrawn. Replaced by D276. |
 | D138 | There are two domain names: one for the entire frontend (the public pages, the member portal and the admin screens together) and one for the back end (the API and the sign-in pages the server serves). Refines D133. (Question 57, in part.) |
 | D139 | Who holds each key and each outside account is the hackerspace's own operating procedure, not a question for the design. (Question 58.) |
 | D140 | A waiver signed at an unattended tablet is accepted. (Question 59.) |
@@ -2539,6 +2539,7 @@ In the order they were made.
 | D273 | A child on a plan who has not set up their own way to sign in is given no access card. They come in with their parent, by the parent's card. Once the child has set up their own way to sign in, they are a member like any other: orientation, then their card and their badge, and each door's and each tool's line for their age says where a guardian must be present (D73, AGE-4). |
 | D274 | A survey sent after a class to each person who attended, with a line on it by which they can tip the instructor, and a way for that tip to reach the instructor, goes in the Future section (section 22.7). It is for the end, once everything else is built. Of its parts, the survey and the passing on of what people answer are wanted most. |
 | D275 | On a development site, each call that the development bar lists can be opened, in a box over the page, to show the request as it was sent and the response as it came back: the method, the address with its query, the headers and the body of each. It is on a development site alone, as the bar is (D236). |
+| D276 | AffiniPay cannot charge the cards that members saved through Wild Apricot without Wild Apricot, so those cards are not taken over when Wild Apricot is left. The connection to AffiniPay is kept, so that a payment made through it can be refunded (D217). Payments from here on are taken by another payment company: Square or PayPal most likely, chosen once the rates of each and the way each keeps a saved card have been compared (question 95). Replaces D25 and D137. |
 
 ### Proposed in this draft, not yet confirmed
 
@@ -3342,6 +3343,7 @@ The work now is the back end (D76), so each open question carries a mark saying 
 92. **When a membership lapses unpaid, is that term's bill dropped?** Answered (D269): yes. What is left of the old bill is voided on the ledger, by an entry of its own, and the member comes back by paying a new term that starts that day (PAY-29). The way back is built: a member whose membership has lapsed or ended joins again (MEM-4). The void is not built yet: until it is, an unpaid term of a lapsed membership stays on the account and cannot be paid (R639).
 93. **May the Membership and Events roles charge any member's saved card?** Answered (D268): each for its own matters. The Membership role raises and charges an invoice for membership, the Events role for classes and events, neither for the other's, and the treasurer for either. Holding an invoice raised by hand to its role's matters is not built yet.
 94. **For a plan that needs an admin's approval, is the first payment taken when the person applies?** Answered (D270): no plan of the hackerspace needs approval. A person is a member as soon as they have paid (D44), and the orientation that every member attends is for access. Approval of a plan is not built, and a plan marked as needing approval is not sold online (R625).
+95. (**Migration**) **Which payment company takes payments from here on?** AffiniPay cannot charge the cards that members saved through Wild Apricot without it, so those cards are not taken over, and another payment company takes payments from here on (D276): Square or PayPal most likely. To compare before it is chosen: the rates of each, and the way each keeps a saved card and lets this system charge it again. The plugins for both are written to their companies' published documentation, and neither has taken a payment.
 
 ## 21. Sources
 
