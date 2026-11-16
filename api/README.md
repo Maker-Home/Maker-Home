@@ -50,9 +50,9 @@ The others:
 | `x-secret` | A property of a request body | The value is a secret and is never logged or kept (`docs/design.md` LOG-3) |
 | `x-namesPerson` | An operation | Its path names a person. It lists the visibility classes of that person a caller must see, and a caller who may not see them is answered as not found |
 
-Beside JSON, an operation's body or answer may be one of three other kinds, each written in plain OpenAPI:
+Beside JSON, an operation's body or answer may be one of three other types, each written in plain OpenAPI:
 
-| Kind | Where | Meaning |
+| Type | Where | Meaning |
 |---|---|---|
 | A file sent | A request body of `application/octet-stream`, a binary string | The body is the file's bytes and nothing else. Its type is decided from its bytes, and what it is called or said to be is never read. It is sent by a PUT, or a POST |
 | A file answered | A response of `*/*`, a binary string | The answer is a stored file's bytes, of the type they are, sent as an attachment (`Content-Disposition`), never to be sniffed (`X-Content-Type-Options`), in a sandbox (`Content-Security-Policy`) and never to be stored (`Cache-Control: no-store`) |
@@ -61,4 +61,4 @@ Beside JSON, an operation's body or answer may be one of three other kinds, each
 
 An operation that is refused without an `Idempotency-Key` names the header as required among its parameters, and is refused `idempotencyKeyNeeded` without it.
 
-A permission's row in `x-catalogues` says how it is held: its area and level, the relationships on record that also give it on one record, whether it is for a person only, whether it reads the personal data of more than one person, whether a person holds it by being in good standing (`heldInGoodStanding`), and the kinds of record a holding of it may be limited to (`mayBeLimitedTo`).
+A permission's row in `x-catalogues` says how it is held: its area and level, the relationships on record that also give it on one record, whether it is for a person only, whether it reads the personal data of more than one person, whether a person holds it by being in good standing (`heldInGoodStanding`), and the types of record a holding of it may be limited to (`mayBeLimitedTo`).

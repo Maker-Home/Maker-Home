@@ -175,7 +175,7 @@ A station at the entrance makes step 1 smoother later (ADM-8, W-120).
 ### W-3 Orientation, the access card and first entry
 **Who:** a new member and the orientation instructor. **Starts when:** the orientation class begins.
 1. The instructor checks the member in from the teacher card (W-95).
-2. The member shows their ID, and proof of a local address if the ID does not show it. The instructor checks the document itself against the person and records the check: the kind of document, who checked it and when.
+2. The member shows their ID, and proof of a local address if the ID does not show it. The instructor checks the document itself against the person and records the check: the type of document, who checked it and when.
 3. What else is kept is a setting. Where the hackerspace keeps the record alone, no image is taken. Where it keeps the image as well, the member photographs each document in the portal or during a hand-over (W-76), or an admin scans it. The instructor never needs to open an image.
 4. After the session the instructor marks the member as completed. The member now holds the "Orientation" certification.
 5. The instructor scans a blank access card to bind it to the member. The member is told on every channel they have that a card was bound.
@@ -545,7 +545,7 @@ An area is marked and returned in the same way. The mark, the refusal and what t
 
 Building a reader is W-89. A reader is moved to another tool or area with Move on the Hardware page, and a proof that it is them: its key does not change, and each earlier scan keeps the place it was made at. This is built: shops, tools and areas are records, a reader is located at one, and a shop steward sees and adds only in their own shop (`design.md` section 10.8). What a tool or an area requires, which credentials it accepts and what it does when the network is down are phase 4's.
 
-**Goes wrong:** the code is not handed in within its time, or was used already (the admin makes a new one, and the earlier one stops working); a reader that already holds a working key is shown a code (it does not use it, and says that it is already set up); a new code is asked for a reader that is set up (refused: the reader is revoked first); the reader calls from an address that is not on the building's own network (refused, and it alerts); the reader sends a kind of credential it does not read, as a card's number from a reader that reads only badges (answered as a code that belongs to nobody); a steward tries to add hardware outside their own shop (refused, as for a place that does not exist); the tool or area already has eight pieces of hardware (refused: one is moved away first); the reader is not seen within its pace and ten seconds (the page shows it as offline, and it is announced and queued).
+**Goes wrong:** the code is not handed in within its time, or was used already (the admin makes a new one, and the earlier one stops working); a reader that already holds a working key is shown a code (it does not use it, and says that it is already set up); a new code is asked for a reader that is set up (refused: the reader is revoked first); the reader calls from an address that is not on the building's own network (refused, and it alerts); the reader sends a type of credential it does not read, as a card's number from a reader that reads only badges (answered as a code that belongs to nobody); a steward tries to add hardware outside their own shop (refused, as for a place that does not exist); the tool or area already has eight pieces of hardware (refused: one is moved away first); the reader is not seen within its pace and ten seconds (the page shows it as offline, and it is announced and queued).
 **Needs:** ACC-7, ACC-10, ACC-11, ACC-24, ACC-29, HW-1 to HW-7, ADM-16, API-22, INT-14, PRM-5, SEC-22, SEC-28, SEC-59, SEC-60.
 
 ### W-89 An admin builds a reader for the laser cutter
@@ -564,7 +564,7 @@ This is a reader as phase 4 delivers it. Before then a reader on a bench is trie
 **Needs:** ACC-7, ACC-8, ACC-9, ACC-11, ACC-23, ACC-24, ACC-29, HW-3, HW-4, INT-14, SEC-22, SEC-24, SEC-57, SEC-59, SEC-60.
 
 ### W-116 An admin makes a printed code for a person, and a reader checks it
-**Who:** an admin who holds the permission to make printed codes; a system admin, who adds the reader as hardware; and the person the code is for. **Starts when:** a person is to be recognized at a reader by a printed code. It is the first kind of credential built, in the first slice of access, which lets the reference reader ask the real server.
+**Who:** an admin who holds the permission to make printed codes; a system admin, who adds the reader as hardware; and the person the code is for. **Starts when:** a person is to be recognized at a reader by a printed code. It is the first type of credential built, in the first slice of access, which lets the reference reader ask the real server.
 1. A system admin adds the reader as hardware and sets it up with its code (W-32). The system makes the reader's key, which holds the access check and works only from the building's own network.
 2. The reader reads its key's own state, and so learns before any scan whether it may check. The Hardware page shows when the reader was last seen, and the version of its software.
 3. An admin opens the person and makes a printed code for them, with a label that the admin types and a fresh proof (W-108).
@@ -572,7 +572,7 @@ This is a reader as phase 4 delivers it. Before then a reader on a bench is trie
 5. The person holds the code to the reader. The reader sends what it scanned, in one request.
 6. The one decider answers from the person's standing. Good standing and grace allow. A suspended person is refused. So are a pending and a lapsed membership, and a person with no membership, each with a reason of its own. An admin role lets nobody in yet.
 7. The reader shows the server's two lines. On an allowed answer it switches its latch for the time in its own settings, and no session is opened. In grace the second line says that a payment is overdue.
-8. Each check for a scan is recorded: who asked, the person if known, the kind of credential if known, the moment, the answer and the reason. What was scanned is never kept.
+8. Each check for a scan is recorded: who asked, the person if known, the type of credential if known, the moment, the answer and the reason. What was scanned is never kept.
 9. A lost code is revoked and a new one made. A person may hold several codes, and each is revoked by itself.
 
 The slice is built (`design.md` D209). What it builds of each requirement is said in `design.md` section 10, and the choices behind it are proposals there (R504 to R520). Nothing changes at the hackerspace's doors. Tools, areas, sessions, the badge, cards and the cap on unknown codes are not built by this slice (W-26, W-27, W-112).
@@ -602,7 +602,7 @@ This is proposed, and is built (`design.md` HW-9, R519). The words that the serv
 5. An admin who holds the permission reads the same roster on the admin screens.
 
 **Ends with:** a roster at the entrance of who is in the building, read from the access record, with nothing stored.
-**Goes wrong:** a person came in behind someone else and never scanned (they are not on the roster); a person left hours ago (they stay on it until the set time has passed); a member's script, a personal token or a key of another kind asks who is in the building (refused: only a who's-here screen and an admin who holds the permission read it); the screen's key is used from outside the building (refused); a visitor at the entrance reads the names (accepted by the project lead, `design.md` D252).
+**Goes wrong:** a person came in behind someone else and never scanned (they are not on the roster); a person left hours ago (they stay on it until the set time has passed); a member's script, a personal token or a key of another type asks who is in the building (refused: only a who's-here screen and an admin who holds the permission read it); the screen's key is used from outside the building (refused); a visitor at the entrance reads the names (accepted by the project lead, `design.md` D252).
 **Needs:** HW-10, HW-13, ACC-13, ACC-29, SEC-60, SEC-67, PRM-14.
 
 ### W-120 A person signs the waiver at the station (*Next*)
@@ -678,7 +678,7 @@ A course's name, description, default prices, length and seats are built with th
 7. Name the instructor, or instructors. Each must be approved to teach the course. From now on they can edit the text about this class (W-94), see its roster and check people in (W-95).
 8. Set how people get in: the instructor opens the room and tools (W-92), a pass with the registration (W-93), or both. For a pass, choose which doors and tools it opens, how long before the start and after the end it works, and for each tool whether an instructor has to be there first. At an outside door a pass waits until an instructor of the class has badged in at the building, unless the class is set otherwise.
 9. The system refuses a save that would clash with another event in the room, a draft's as much as a published event's, and names that event and its time. Two meetings that only touch do not clash, and one clash among the repeats refuses them all. It warns if an instructor is already teaching then.
-10. Choose where it is posted: the Meetup group, the classes channel in Slack, the hackerspace's Google calendar and social media, each starting from the default for this kind of event. By default only free public events go to Meetup. A run of repeats may be prepared as one listing.
+10. Choose where it is posted: the Meetup group, the classes channel in Slack, the hackerspace's Google calendar and social media, each starting from the default for this type of event. By default only free public events go to Meetup. A run of repeats may be prepared as one listing.
 11. Publish. Publishing asks a complete event: a meeting that has not ended, a place and, where people register here, its prices. The event appears on the calendar, in the feeds and in each place chosen. Where a place cannot be posted to by program, the text is prepared and the listing waits in the "Listings to post" queue for an admin to post by hand. People who requested this course are told first.
 
 A private use of a room is W-54. The first slice of events builds steps 1 to 6, 9 and 11 on the server, with the public calendar (`design.md` D207, section 18). It records no instructor, so it can publish a class with none on record. The cancellation deadline, the close of registration, registration itself and its money come with the slices that follow. Instructors, the ways in and the outside listings come with the rest of phase 3.
@@ -952,8 +952,8 @@ An address whose owner marked a message as spam goes on the list too. It still g
 **Needs:** MSG-6, NTF-6, NTF-9, QUE-3.
 
 ### W-59 Choosing how to be notified
-1. The member opens their preferences and picks channels per kind of notification.
-2. For the kinds that cannot be switched off, the member picks the channel and at least one stays on.
+1. The member opens their preferences and picks channels per type of notification.
+2. For the types that cannot be switched off, the member picks the channel and at least one stays on.
 3. Their choice is read at each step of a notice that comes as a series, as a failed payment's does (W-6). A step goes on the channels they chose that the step names. A notice that cannot be switched off is never silent: where a step names none of their channels, it still goes on one they chose. A text is the exception, and goes only in a step that names text. Only where no channel they chose works at all does such a notice fall back to other channels. A notice that can be switched off goes only on the channels they chose that the step names, and never falls back.
 4. Agreeing to texts records their consent, with the wording they were shown. A text goes only to a number that is confirmed (W-118). Replying STOP withdraws the consent. When the wording changes, they are not texted until they agree again.
 5. An email address they type for their own messages is confirmed before it is trusted. A link goes to it. The page it opens names the address, and a press there confirms it, in any browser. Until then the address is sent only a few messages a day, and none carries a value that a person typed. The address they sign in with needs no such link, and neither does one the import brought.
@@ -1034,7 +1034,7 @@ That a proof stands for a while is decided and not yet built (`design.md` D208).
 ### W-109 Setting up, losing and resetting a second factor
 **Who:** an admin or a member; a system admin for a reset. **Starts when:** a person is given a role (W-65), a member chooses to turn a second factor on, or a person has lost theirs.
 1. A person given a role is told so. The next time they sign in they are led to the page that sets a second factor up, before they are sent on to where they were going. The role's powers do not start until they have set one up. A member who wants one turns it on from the sign-in and security page of the portal.
-2. On the portal's own security pages (`design.md` D199) they give a fresh proof and choose the kind: a code from an authenticator app, or a passkey or security key. Setting a second factor up changes how the person signs in, so the proof is asked each time, in the page's own form (W-108). A passkey belongs to the address it was made at, so one made there works on the frontend. A code sent by email or by text does not count as one.
+2. On the portal's own security pages (`design.md` D199) they give a fresh proof and choose the type: a code from an authenticator app, or a passkey or security key. Setting a second factor up changes how the person signs in, so the proof is asked each time, in the page's own form (W-108). A passkey belongs to the address it was made at, so one made there works on the frontend. A code sent by email or by text does not count as one.
 3. They are shown recovery codes, once.
 4. From then on they sign in with it (W-107). They are told that it was set up.
 5. A person who has lost theirs asks a system admin.
@@ -1051,7 +1051,7 @@ A member who no longer wants theirs turns it off from the same page, with a fres
 ### W-110 Changing a sign-in address
 **Who:** a member; or an admin who holds the permission, for a person standing in front of them. **Starts when:** a person's email address changes, or the address on file is dead or is shared with someone else.
 1. By the member: signed in, they choose to change the address they sign in with. On the portal's security pages they enter the new address, with the password in use where they have one, and give a fresh proof in the same form. This proof is asked each time, whatever proof was given before (W-108).
-2. At the door, for a person who cannot do that: the admin checks a photo ID against the person in front of them, records the kind of ID seen, and enters the new address with a fresh proof of their own.
+2. At the door, for a person who cannot do that: the admin checks a photo ID against the person in front of them, records the type of ID seen, and enters the new address with a fresh proof of their own.
 3. Either way a message goes to the new address, and nothing changes until the change is confirmed from there. The link in it opens a page of the server, in any browser.
 4. The new address then replaces the old. A notice goes to the old address, and the person is told on every channel they have. Every other sign-in session of the person ends, and every link sent to them before stops working.
 5. Where the member made the change, a message to the old address carries a link that undoes it, for a set time. The page it opens, which is the server's, says what it does. A press there puts the old address back and ends every sign-in session of the person.
@@ -1186,7 +1186,7 @@ Getting a copy off the premises is left to how that folder is set up, and a dest
 
 When a role ends or its holder is suspended, an integration key they made with chosen permissions holds only what they still hold. A system admin who holds those permissions replaces the key to take it over (PRM-12).
 
-**Goes wrong:** someone without the global admin permission tries to give, change or end a role (refused); the admin tries to change their own roles (refused); the role is to be limited to a kind of record that none of its permissions can be limited to (refused); a role held with a limit is taken for the role itself (it never counts as the role held: it gives only the permissions that can be limited to that kind of record, on the records under its limit, and it makes nobody a system admin).
+**Goes wrong:** someone without the global admin permission tries to give, change or end a role (refused); the admin tries to change their own roles (refused); the role is to be limited to a type of record that none of its permissions can be limited to (refused); a role held with a limit is taken for the role itself (it never counts as the role held: it gives only the permissions that can be limited to that type of record, on the records under its limit, and it makes nobody a system admin).
 **Needs:** PRM-2 to PRM-7, PRM-12, SEC-2, SEC-3, SEC-11, SEC-59.
 
 ### W-88 Changing what a role or an age band may do
@@ -1291,7 +1291,7 @@ A key that has not been taken, and whose secret is to change, is replaced and no
 The caps are phase 4. The first slice of access counts the access check by the key alone, and caps no unknown codes (W-116).
 
 **Ends with:** a guesser held to the few tries the caps allow, and a reader that never stopped answering members.
-**Goes wrong:** the code is of a kind that the reader does not read, as a card's number sent by a reader that reads only badges (answered as a code that belongs to nobody); the codes being guessed are class passes (capped like any other unknown code).
+**Goes wrong:** the code is of a type that the reader does not read, as a card's number sent by a reader that reads only badges (answered as a code that belongs to nobody); the codes being guessed are class passes (capped like any other unknown code).
 **Needs:** ACC-24, ACC-25, SEC-7, SEC-23, SEC-28, SEC-36, SEC-63.
 
 ### W-115 Something has gone wrong: the one-step responses
@@ -1364,7 +1364,7 @@ Two parts of this exist from launch and are not Later. A member's own script has
 
 ### W-106 The treasurer sets what is taxed
 **Who:** the treasurer. **Starts when:** the accountant has confirmed what is taxable, or a rate changes.
-1. The treasurer opens the tax table. Every kind of charge is listed, each marked taxed or not. At the start nothing is taxed.
+1. The treasurer opens the tax table. Every type of charge is listed, each marked taxed or not. At the start nothing is taxed.
 2. They name the taxes that apply to class materials, with their rates and the day they start, and then mark the class as taxed. They note on whose advice, and save the change with a fresh proof (W-108). A class is marked taxed only once it has a rate (PAY-66).
 3. From that day a checkout that includes a materials fee shows the tax as its own amount, and so does the receipt.
 4. At the end of the period the tax report gives the figures for the return (PAY-69), with the register's sales beside them.
@@ -1421,7 +1421,7 @@ Found so far, from one renewal read on AffiniPay's dashboard, and to confirm for
 2. It reports counts (people, members by plan and status, events, invoices, payments), every field the hackerspace has added with how well each is filled, and the rest of what MIG-21 lists. That includes the field that holds the PayPal subscription value (W-104) and whether sales tax is charged today.
 3. The report contains no person's data and is shared as it is.
 4. What it shows is written into the design: what the importer brings, what has to come from somewhere else, and what Wild Apricot will not give.
-5. What the account could not answer is confirmed by a person, each named in MIG-21: whether any tax is set up, which the treasurer reads on Wild Apricot's own tax screen; which day a renewal falls on; what the legacy program writes in place of a payment; what a deleted or a merged contact leaves behind; and whether one kind of tender is money received.
+5. What the account could not answer is confirmed by a person, each named in MIG-21: whether any tax is set up, which the treasurer reads on Wild Apricot's own tax screen; which day a renewal falls on; what the legacy program writes in place of a payment; what a deleted or a merged contact leaves behind; and whether one type of tender is money received.
 
 The inventory has been run, and its result is in the design (MIG-21). It changed the plan in four places. A contact is a member only while their membership is switched on, and a full read of the account does not fit in one run (W-71). Wild Apricot records on each member whether they renew automatically (W-78). And it holds no payment from the legacy program (W-104). It found no tax on the invoices it read, which is to confirm (MIG-40).
 

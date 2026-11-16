@@ -154,8 +154,8 @@ The last column gives the requirement, decision, section or question in `design.
 | Tool sessions, set for each tool: on only for a set time, or on and off | Launch | Asked | ACC-9 |
 | Out of service: a tool or an area is marked in one step, with a reason. The reader there shows it and refuses every scan | Launch | Useful | ACC-12 |
 | Reporting a problem with a tool, from the portal or from Slack | Launch | Hand | ACC-19, SLK-8 |
-| Hardware is one thing with kinds: a reader, a check-in tablet, a station, a who's-here screen. Each piece is a record, and nothing is built for readers alone | Launch | Asked | HW-1, HW-2, D249, D38 |
-| A piece of hardware's key has the fixed shape of its kind: for a reader, a reader's own work for what it is located at, and nothing else | Launch | Safe | ACC-24, HW-2 |
+| Hardware is one thing with types: a reader, a check-in tablet, a station, a who's-here screen. Each piece is a record, and nothing is built for readers alone | Launch | Asked | HW-1, HW-2, D249, D38 |
+| A piece of hardware's key has the fixed shape of its type: for a reader, a reader's own work for what it is located at, and nothing else | Launch | Safe | ACC-24, HW-2 |
 | The shop steward sets up the tools and areas of their own shop, and adds and revokes their hardware; a system admin does the same for what belongs to no shop | Launch | Asked | ACC-7, ACC-29, HW-3, HW-6 |
 | Shops, tools and areas are records, each with its page. A tool and an area belong to a shop or to none, a tool stands in an area, and an area can be marked as an outside door of the building. Hardware is located at a tool or an area, and moving it never changes its key | Launch | Asked | ACC-29, HW-5, D126, D256 |
 | A piece of hardware's key is made for it by the system, as it is added and set up with a code that works once. Nobody registers an app or makes a key by hand for hardware | Launch | Asked | HW-3, HW-4, D250 |
@@ -267,7 +267,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Proposed, and waiting on the project lead: a phone number is confirmed by a code sent to it by text and typed back, before any other text goes to it. Nothing confirms a phone number yet, so until this is answered nobody can be texted | Launch | Useful | MSG-9, question 80 |
 
 ### Slack
-Slack is one of the message channels, beside email and text, not a separate kind of integration (`design.md` section 14.4). It has a table of its own here only so its features are easy to find.
+Slack is one of the message channels, beside email and text, not a separate type of integration (`design.md` section 14.4). It has a table of its own here only so its features are easy to find.
 
 | Feature | When | Why | Requirement |
 |---|---|---|---|
@@ -378,7 +378,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | A repeatable import with a comparison against Wild Apricot | Launch | Asked | MIG-2, MIG-3 |
 | The import matches a person by their email address, and the name and the date of birth need not agree | Launch | Asked | MIG-3, D189 |
 | The import brings the fields the hackerspace keeps on each Wild Apricot contact for its other systems: access card numbers, the Meetup id, the Slack account id, and a legacy subscriber's PayPal address and subscription id | Launch | Asked | MIG-2, D193 |
-| The copy of Wild Apricot's data grows with the phases: people, households, plans and memberships after the first, and each other kind of record once its phase has built it | Launch | Asked | MIG-6, D179 |
+| The copy of Wild Apricot's data grows with the phases: people, households, plans and memberships after the first, and each other type of record once its phase has built it | Launch | Asked | MIG-6, D179 |
 | A person comes across as a member only while Wild Apricot has their membership switched on. Wild Apricot keeps no record of past lapses, so the import claims no membership for the days before its first run. How far back a member's past standing must be right is not decided | Launch | Safe | MIG-2, MEM-17, question 82 |
 | An early proof that the saved cards can be used | First | Asked | MIG-10 |
 | A read-only inventory of what is in the Wild Apricot account. It has been run, and what it found is in `design.md` section 16.2 | First | Asked | MIG-21 |
@@ -386,7 +386,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | An import announces nothing to members | Launch | Safe | MIG-22 |
 | Imported history is kept and never acted on | Launch | Safe | MIG-23 |
 | Existing members are not treated as new on the first day | Launch | Safe | MIG-24 |
-| One system in charge of each kind of record while both run | Launch | Safe | MIG-25 |
+| One system in charge of each type of record while both run | Launch | Safe | MIG-25 |
 | Cards matched to members exactly, by the member's id that each renewal's charge carries, and by last digits, amount and day where a charge carries none | Launch | Safe | MIG-13 |
 | Storage moved by a count of the racks, with one biller per unit | Launch | Hand | MIG-28 |
 | Every door rehearsed before it changes over | Launch | Safe | MIG-32 |
