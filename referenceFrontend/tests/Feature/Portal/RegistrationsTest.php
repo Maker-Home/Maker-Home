@@ -13,7 +13,7 @@ use Tests\Support\CalendarAnswers as C;
  * The member's page of their registrations and the card "Yours" on their home (docs/design.md POR-8,
  * EVT-7): what is coming up first, from the events the server lists as theirs, each with when and where,
  * how it stands and a cancel box that says first what is given back; a registration being paid with no
- * cancel; then the past and canceled ones as the server lists them; one menu entry; canceling from the
+ * cancel; one the server says may be canceled no more saying it is too late, with no cancel; then the past and canceled ones as the server lists them; one menu entry; canceling from the
  * page; and the card with the next two and the way to the page, drawn only where there is something.
  */
 final class RegistrationsTest extends PortalTestCase
@@ -44,6 +44,19 @@ final class RegistrationsTest extends PortalTestCase
         $calls = $this->api->callsTo('GET', '/api/v1/events');
         $this->assertSame('true', $calls[count($calls) - 1]['query']['mine']);
         $this->assertSame('true', $calls[count($calls) - 1]['query']['coming']);
+    }
+
+    public function test_a_registration_the_server_says_may_be_canceled_no_more_says_it_is_too_late_and_offers_no_cancel(): void
+    {
+        $this->signInAsMember();
+        $this->scriptComing(mayCancel: false);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+
+        $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
+
+        $this->assertInOrder($html, ['Coming class', 'Registered', 'data-testid="comingTooLate">'.MemberSide::TOO_LATE_WORDS.'</p>', 'Paid class']);
+        $this->assertStringNotContainsString('Cancel my registration', $html);
+        $this->assertStringNotContainsString('/cancellation', $html);
     }
 
     public function test_with_nothing_coming_the_page_says_so_and_leads_to_the_calendar(): void
@@ -121,14 +134,15 @@ final class RegistrationsTest extends PortalTestCase
      * Script what listEvents answers with `mine`: a class registered for and a class still being paid.
      *
      * @param  bool  $third  Whether a third class follows them.
+     * @param  bool  $mayCancel  Whether the server says the class registered for may be canceled now.
      */
-    private function scriptComing(bool $third = false): void
+    private function scriptComing(bool $third = false, bool $mayCancel = true): void
     {
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
-        $yours = static fn (string $word, string $state): array => ['yours' => ['registrationId' => A::id($word), 'registrationState' => $state, 'mayRegister' => false, 'missing' => null, 'toSign' => null], 'priceFor' => 'member',
+        $yours = static fn (string $word, string $state, bool $may = true): array => ['yours' => ['registrationId' => A::id($word), 'registrationState' => $state, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'mayCancel' => $may], 'priceFor' => 'member',
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => $starts->modify('-1 day')->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]];
         $this->api->answer('GET', '/api/v1/events', 200, A::list([
-            C::event('comingEvent', 'Coming class', $starts, $yours('coming', 'confirmed')),
+            C::event('comingEvent', 'Coming class', $starts, $yours('coming', 'confirmed', $mayCancel)),
             C::event('paidEvent', 'Paid class', $starts->modify('+1 day'), $yours('paid', 'awaitingPayment')),
             ...($third ? [C::event('thirdEvent', 'A third class', $starts->modify('+2 days'), $yours('third', 'confirmed'))] : []),
         ]));

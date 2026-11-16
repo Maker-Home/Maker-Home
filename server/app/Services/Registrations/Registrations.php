@@ -407,7 +407,7 @@ final readonly class Registrations
         $event = Event::query()->whereKey($stored->event_id)->firstOrFail();
         $terms = $this->terms->termsOf($event, $this->events->meetingsOf([$event])[$event->id] ?? []);
         $now = $this->days->now();
-        if (! $asAdmin && $terms->startsAt !== null && $now >= $terms->startsAt) {
+        if (! $asAdmin && ! $terms->personMayCancelAt($now)) {
             throw new RegistrationRefused(new Refusal(RefusalCode::RegistrationClosed, 'This event has started, so the registration can no longer be canceled here. Please ask an admin.', 'A person cancels their own registration until the first meeting starts.'));
         }
         $lines = $this->reader->linesOf($stored);

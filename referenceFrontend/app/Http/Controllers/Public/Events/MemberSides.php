@@ -35,8 +35,8 @@ use Psr\Clock\ClockInterface;
  * from the event as readEvent answered it and from what the server answers beside it. Every fact is the
  * server's:
  *
- * - **What the event is to them:** `yours`: registered, and how it stands; free to register; or what is
- *   missing, in the words registering would refuse with.
+ * - **What the event is to them:** `yours`: registered, how it stands and whether they may cancel it
+ *   now; free to register; or what is missing, in the words registering would refuse with.
  * - **The amount on the button:** quotePrice, for the seat and for the materials fee where each is more
  *   than nothing, the two totals added, since one invoice holds both lines.
  * - **The saved card:** listPersonPaymentMethods, the one their payments are charged to.
@@ -116,10 +116,11 @@ final readonly class MemberSides
             return self::side(
                 $paying ? MemberSide::PAYING : MemberSide::REGISTERED,
                 $this->keys->forForm($request, MemberSide::CANCEL_FORM), $closing, $refusal, $done,
-                givenBack: $paying ? null : TermsWords::givenBack($terms, $now, $paid),
+                givenBack: $paying || ! $yours->mayCancel ? null : TermsWords::givenBack($terms, $now, $paid),
                 registeredLine: self::whenAndWhere($panel),
                 registrationId: $yours->registrationId,
                 toSign: $done === null ? null : $toSign,
+                mayCancel: $yours->mayCancel,
             );
         }
         $key = $this->keys->forForm($request, MemberSide::REGISTER_FORM);
@@ -163,10 +164,11 @@ final readonly class MemberSides
      * @param  ?string  $registeredLine  When and where, for a person registered.
      * @param  ?string  $registrationId  The person's registration.
      * @param  ?string  $toSign  The page that signs the waiver still to sign, coming back here; null for none offered.
+     * @param  bool  $mayCancel  Whether the server says the person may cancel their registration now.
      */
-    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, ?string $toSign = null): MemberSide
+    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, ?string $toSign = null, bool $mayCancel = false): MemberSide
     {
-        return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key);
+        return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel);
     }
 
     /**

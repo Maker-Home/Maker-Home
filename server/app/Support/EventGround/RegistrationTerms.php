@@ -33,6 +33,17 @@ final readonly class RegistrationTerms
     }
 
     /**
+     * Whether a person may cancel their own registration at a moment: until the first meeting starts,
+     * and at any moment for an event with no meeting yet. An admin cancels at any time.
+     *
+     * @param  \DateTimeImmutable  $at  The moment of the cancel.
+     */
+    public function personMayCancelAt(\DateTimeImmutable $at): bool
+    {
+        return $this->startsAt === null || $at < $this->startsAt;
+    }
+
+    /**
      * The share of what was paid a cancel at a moment gives back, in whole percent.
      *
      * @param  \DateTimeImmutable  $at  The moment of the cancel.

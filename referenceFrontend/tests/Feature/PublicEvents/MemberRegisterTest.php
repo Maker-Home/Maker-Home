@@ -88,7 +88,7 @@ final class MemberRegisterTest extends PortalTestCase
 
         $side = $this->side();
 
-        $this->assertInOrder($side, ['data-testid="eventRegisterForm"', MemberSide::TO_SIGN_WORDS, 'href="/portal/agreements/liabilityWaiver/versions/3?event='.$this->eventId.'">Sign it now</a>', e(MemberSide::SIGN_LATER_WORDS), '>Register</button>']);
+        $this->assertInOrder($side, ['data-testid="eventRegisterForm"', MemberSide::TO_SIGN_WORDS, 'href="/portal/agreements/liabilityWaiver/versions/3?event='.$this->eventId.'" data-mh-modal="">Sign it now</a>', e(MemberSide::SIGN_LATER_WORDS), '>Register</button>']);
         $this->assertStringNotContainsString('type="checkbox"', $side, 'No tick anywhere.');
         $this->assertStringNotContainsString('name="waiver', $side, 'The form sends nothing of the waiver.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/agreements'), 'The agreement is the one the server names, and no list is searched for it.');
@@ -174,6 +174,35 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertStringContainsString('Your seat is let go, and 25% of what you paid is given back to your card.', $this->side());
     }
 
+    public function test_after_the_full_refund_ends_with_nothing_given_back_the_cancel_stays_and_the_box_says_nothing_is_given_back(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
+            'yours' => self::yours(false, registered: 'confirmed'),
+            'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]]);
+
+        $side = $this->side();
+
+        $this->assertInOrder($side, ['Cancel my registration</summary>', 'It is too close to the start for anything to be given back.', 'Cancel my registration</button>']);
+        $this->assertStringNotContainsString('eventTooLate', $side);
+    }
+
+    public function test_where_the_server_says_the_person_may_cancel_no_more_the_panel_says_it_is_too_late_and_offers_no_cancel(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
+            'yours' => self::yours(false, registered: 'confirmed', mayCancel: false),
+            'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 50, 'fullRefundUntil' => CarbonImmutable::now('UTC')->addDays(5)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]]);
+
+        $side = $this->side();
+
+        $this->assertStringContainsString('<h2 class="mh-register__title" id="eventYoursTitle">You are registered</h2>', $side);
+        $this->assertStringContainsString('data-testid="eventTooLate">'.MemberSide::TOO_LATE_WORDS.'</p>', $side);
+        $this->assertStringNotContainsString('Cancel my registration', $side, 'No cancel is drawn, though the times alone would allow one: the server decides.');
+        $this->assertStringNotContainsString('/cancellation', $side);
+        $this->assertStringNotContainsString('given back', $side);
+    }
+
     public function test_a_registration_whose_payment_is_going_through_says_so_and_offers_no_cancel(): void
     {
         $this->signInAsMember();
@@ -221,7 +250,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertSame(['eventId' => $this->eventId], $call['body'], 'Registering signs nothing, whatever the form sends.');
         $this->assertSame(str_repeat('ab', 16), $call['headers']['Idempotency-Key']);
         $this->scriptEvent(['waiverAsked' => true, 'yours' => self::yours(false, registered: 'confirmed', toSign: ['liabilityWaiver', 3])]);
-        $this->assertInOrder($this->side(), ['data-testid="eventDone">'.RegisterForEvent::DONE.'</div>', 'data-testid="eventWaiverReminder"', MemberSide::REMINDER_WORDS, 'href="/portal/agreements/liabilityWaiver/versions/3?event='.$this->eventId.'">Sign it now</a>']);
+        $this->assertInOrder($this->side(), ['data-testid="eventDone">'.RegisterForEvent::DONE.'</div>', 'data-testid="eventWaiverReminder"', MemberSide::REMINDER_WORDS, 'href="/portal/agreements/liabilityWaiver/versions/3?event='.$this->eventId.'" data-mh-modal="">Sign it now</a>']);
         $this->assertStringNotContainsString('eventWaiverReminder', $this->side(), 'The reminder is drawn once, with the confirmation.');
     }
 
@@ -357,9 +386,10 @@ final class MemberRegisterTest extends PortalTestCase
      * @param  string  $words  Its words.
      * @param  ?string  $registered  The state of their registration; null for none.
      * @param  ?array{0: string, 1: int}  $toSign  The agreement the server names as still to sign, by its key and the number of its current version; null for none.
+     * @param  ?bool  $mayCancel  Whether the server says they may cancel now; null for whether they hold a registration.
      * @return array<string, mixed>
      */
-    private static function yours(bool $may, ?string $code = null, string $words = '', ?string $registered = null, ?array $toSign = null): array
+    private static function yours(bool $may, ?string $code = null, string $words = '', ?string $registered = null, ?array $toSign = null, ?bool $mayCancel = null): array
     {
         return [
             'registrationId' => $registered === null ? null : A::id('registration'),
@@ -367,6 +397,7 @@ final class MemberRegisterTest extends PortalTestCase
             'mayRegister' => $may,
             'missing' => $code === null ? null : ['code' => $code, 'words' => $words],
             'toSign' => $toSign === null ? null : ['agreementKey' => $toSign[0], 'agreementVersionNumber' => $toSign[1]],
+            'mayCancel' => $mayCancel ?? $registered !== null,
         ];
     }
 

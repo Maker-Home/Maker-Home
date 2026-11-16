@@ -24,7 +24,8 @@ use Symfony\Component\HttpFoundation\Response;
  * the plan): every caller is given an event's terms; a signed-in caller is told whether they are registered,
  * whether they may register, and what is missing, in the very code and words registerForEvent then refuses
  * with, so a screen never promises what registering refuses; apart from all three, the waiver they have
- * still to sign, which holds nothing back (R574); a visitor is told none of it; the list
+ * still to sign, which holds nothing back (R574); whether they may cancel the registration they hold, until
+ * the event starts and so after the full refund has ended, as canceling keeps to; a visitor is told none of it; the list
  * keeps to the caller's own where asked; and createEvent and changeEvent take the terms and the moment
  * registration closes, which registering keeps to.
  */
@@ -52,11 +53,32 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $registration = $this->registrations->registered($registered, $member)->registrations[0];
 
         $this->callOperation('GET', '/api/v1/events/'.$open->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('yours', ['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => null]);
+            ->assertJsonPath('yours', ['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => null, 'mayCancel' => false]);
         $this->callOperation('GET', '/api/v1/events/'.$registered->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('yours', ['registrationId' => $registration->public_id, 'registrationState' => 'awaitingPayment', 'mayRegister' => false, 'missing' => null, 'toSign' => null]);
+            ->assertJsonPath('yours', ['registrationId' => $registration->public_id, 'registrationState' => 'awaitingPayment', 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'mayCancel' => true]);
         $this->work();
         $this->callOperation('GET', '/api/v1/events/'.$registered->public_id, headers: $as)->assertJsonPath('yours.registrationState', 'confirmed');
+    }
+
+    public function test_a_registered_caller_is_told_they_may_cancel_until_the_event_starts_as_canceling_keeps_to(): void
+    {
+        $member = $this->member();
+        $event = $this->events->membersClass($this->ground->room(), $this->category, $this->ground->membersCourse($this->money(0), 4), CarbonImmutable::now()->addHours(30)->startOfHour()->toDateTimeImmutable());
+        $registration = $this->registrations->registered($event, $member)->registrations[0];
+        $this->work();
+        $read = function () use ($member, $event): mixed {
+            [, $as] = $this->signedIn(person: $member);
+
+            return $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('yours.mayCancel');
+        };
+
+        $this->assertTrue($read(), 'Before the full refund ends.');
+        $this->travelTo(CarbonImmutable::now()->addHours(10));
+        $this->assertTrue($read(), 'After the full refund ends, with nothing given back, a cancel is still taken.');
+        $this->travelTo(CarbonImmutable::now()->addHours(21));
+        $this->assertFalse($read(), 'Once the event has started, it is not.');
+        [, $as] = $this->signedIn(person: $member);
+        $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], $as)->assertStatus(409)->assertJsonPath('error.code', 'registrationClosed');
     }
 
     public function test_what_is_missing_is_what_registering_then_refuses_with_in_the_same_words(): void

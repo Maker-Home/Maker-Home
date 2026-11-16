@@ -13,7 +13,8 @@ use App\Support\Refusal;
  * not canceled, if any, and whether they may register for it now. Where they may not, the refusal is what
  * registering would answer now, its message the server's words of what is missing and how to get it. Apart
  * from both, the agreement the event asks that they have still to sign, which holds no registration back
- * (docs/design.md R574): named before they register and after, until they sign it.
+ * (docs/design.md R574): named before they register and after, until they sign it. Where they hold a
+ * registration, whether they may cancel it themselves now, by the event's terms (EVT-7).
  */
 final readonly class RegistrationFact
 {
@@ -24,6 +25,7 @@ final readonly class RegistrationFact
      * @param  ?Refusal  $whyNot  What registering would answer now where they may not; null where they may, or hold a registration.
      * @param  ?string  $agreementKey  The key of the agreement the event asks that they have still to sign; null for none.
      * @param  ?int  $agreementVersionNumber  The number of that agreement's current version, which is the one signed; null for none.
+     * @param  bool  $mayCancel  Whether they may cancel the registration they hold themselves now; false where they hold none.
      *
      * @throws \InvalidArgumentException When a registration is given without its state, or the facts disagree.
      */
@@ -34,12 +36,16 @@ final readonly class RegistrationFact
         public ?Refusal $whyNot,
         public ?string $agreementKey = null,
         public ?int $agreementVersionNumber = null,
+        public bool $mayCancel = false,
     ) {
         if (($registrationId === null) !== ($state === null)) {
             throw new \InvalidArgumentException('A registration is given with its state, and only then.');
         }
         if ($mayRegister && ($registrationId !== null || $whyNot !== null)) {
             throw new \InvalidArgumentException('A person who may register holds no registration and is refused nothing.');
+        }
+        if ($mayCancel && $registrationId === null) {
+            throw new \InvalidArgumentException('Only a registration held may be canceled.');
         }
         if (($agreementKey === null) !== ($agreementVersionNumber === null)) {
             throw new \InvalidArgumentException('An agreement to sign is named with its version.');

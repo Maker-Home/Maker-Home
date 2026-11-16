@@ -2,7 +2,8 @@
     The person's page of their registrations (App\Http\Controllers\Portal\Registrations\ShowRegistrations,
     POR-8): first what is coming up ($coming), each with when and where, how it stands, and "Cancel my
     registration" behind an "are you sure" box (<x-confirm-action>) that says first what canceling now
-    gives back, or, while the payment goes through, that sentence and no cancel; then the past and
+    gives back, or, where the server says it may be canceled no more, that it is too late and no cancel,
+    or, while the payment goes through, that sentence and no cancel; then the past and
     canceled ones ($earlier), a page at a time, each leading to its event. A part the server refused says
     so in its words ($comingRefused, $earlierRefused); a refusal of a cancel is drawn above the list.
     $cancelKey is the idempotency key each cancel box carries.
@@ -40,14 +41,18 @@
                             <p class="mb-0" data-testid="comingPaying">{{ MemberSide::PAYING_WORDS }}</p>
                         @else
                             <p class="mb-2"><span class="badge bg-success-lt">{{ RegistrationsReader::stateWords(\App\ApiClient\RegistrationState::Confirmed) }}</span></p>
-                            <x-confirm-action :id="'cancel'.$row['registrationId']" testid="cancelBox" label="Cancel my registration" :title="'Cancel your registration for '.$row['title'].'?'"
-                                              confirm="Cancel my registration" keep-label="Keep my registration" small
-                                              :action="route('portal.registrations.cancel', ['eventRegistrationId' => $row['registrationId']])">
-                                <x-slot:fields>
-                                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $cancelKey }}">
-                                </x-slot:fields>
-                                <p class="mb-0" data-testid="givenBack">{{ $row['givenBack'] }}</p>
-                            </x-confirm-action>
+                            @if (! $row['mayCancel'])
+                                <p class="mb-0" data-testid="comingTooLate">{{ MemberSide::TOO_LATE_WORDS }}</p>
+                            @else
+                                <x-confirm-action :id="'cancel'.$row['registrationId']" testid="cancelBox" label="Cancel my registration" :title="'Cancel your registration for '.$row['title'].'?'"
+                                                  confirm="Cancel my registration" keep-label="Keep my registration" small
+                                                  :action="route('portal.registrations.cancel', ['eventRegistrationId' => $row['registrationId']])">
+                                    <x-slot:fields>
+                                        <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $cancelKey }}">
+                                    </x-slot:fields>
+                                    <p class="mb-0" data-testid="givenBack">{{ $row['givenBack'] }}</p>
+                                </x-confirm-action>
+                            @endif
                         @endif
                     </li>
                 @endforeach

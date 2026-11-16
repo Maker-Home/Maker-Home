@@ -11,7 +11,7 @@ use App\Support\PublicId;
  * What an event is to the signed-in caller (docs/design.md EVT-3, EVT-12, POR-8), as the registrations
  * part answers it: the registration they hold that is not canceled, with where it stands, or else whether
  * they may register now and, where not, what is missing; and, either way, the agreement the event asks
- * that they have still to sign.
+ * that they have still to sign; and whether they may cancel the registration they hold themselves now.
  */
 final readonly class CalendarYours
 {
@@ -21,6 +21,7 @@ final readonly class CalendarYours
      * @param  bool  $mayRegister  Whether registering for themselves now would pass every check before the payment.
      * @param  ?CalendarMissing  $missing  What keeps them from registering now; null where they may, or are registered.
      * @param  ?CalendarToSign  $toSign  The agreement the event asks that they have still to sign, which keeps them from nothing; null where it asks none or they are current in it.
+     * @param  bool  $mayCancel  Whether canceling their registration themselves now would be accepted by the event's terms: until its first meeting starts; false where they hold none.
      */
     public function __construct(
         public ?PublicId $registrationId,
@@ -28,5 +29,6 @@ final readonly class CalendarYours
         public bool $mayRegister,
         public ?CalendarMissing $missing,
         public ?CalendarToSign $toSign,
+        public bool $mayCancel,
     ) {}
 }

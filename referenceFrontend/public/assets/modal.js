@@ -18,8 +18,18 @@
 // them; any other page (the forgery check, a limit, a fault) has its main part shown in the modal, with
 // Close.
 //
+// A page that draws the answers of its own forms inside itself marks its body data-mh-modal-stays (an
+// event's panel). While the dialog holds such a page, everything that follows a press stays in the dialog:
+// a 204 whose MH-Go names the page the dialog was opened at, or the page it shows now, is fetched and
+// drawn in the dialog in place of closing it, so the page under it is not drawn again; a link inside it
+// to either page, or marked data-mh-modal, opens its page in the same dialog, a page that holds the
+// dialog that confirms it is you excepted, which the browser goes to; and an element of it marked
+// data-mh-check-again, the wait for a charge, has its link read again in the dialog after the seconds it
+// names, a set number of times for one charge, as public/assets/checkAgain.js does on a page of its own.
+//
 // An "are you sure" box (a <details data-mh-confirm-action>) shows its own body in the dialog, and gets
-// it back when the dialog closes; its form is sent as an ordinary form.
+// it back when the dialog closes; its form is sent as an ordinary form. Such a box inside a page the
+// dialog shows opens in place, and its Keep it closes the box alone.
 //
 // Opening adds one step to the browser's history, at the same address: Back closes the modal, and so do
 // Cancel and Keep it. A page whose body is marked data-mh-modal-address, an event's own page, adds that
@@ -42,6 +52,9 @@
     /** The header of a 204 that says where the browser goes next. */
     const GO_HEADER = 'MH-Go';
 
+    /** How many times one charge is read again in the dialog by itself. */
+    const MOST_CHECKS = 20;
+
     /** What the dialog shows now: a form's page, a confirm box's body, or an answer with Close. */
     let shown = null;
 
@@ -63,6 +76,18 @@
     /** Whether the dialog is being closed by this script. */
     let closing = false;
 
+    /** The address the dialog was opened at, where its page draws its own answers; null otherwise. */
+    let home = null;
+
+    /** The address of the page the dialog shows now, where it was opened at one that stays. */
+    let current = null;
+
+    /** The timer that reads the wait for a charge again; null for none. */
+    let again = null;
+
+    /** How many times each charge was read again in the dialog, by the charge. */
+    const checks = new Map();
+
     /**
      * Whether the dialog that confirms it is you is open.
      *
@@ -83,6 +108,36 @@
             return false;
         }
     };
+
+    /**
+     * Whether two addresses name the same page of the frontend: the same origin and path, whatever the
+     * query.
+     *
+     * @param {string} one An address.
+     * @param {string|null} other Another, or null.
+     * @returns {boolean}
+     */
+    const samePage = (one, other) => {
+        if (other === null) {
+            return false;
+        }
+        try {
+            const first = new URL(one, window.location.href);
+            const second = new URL(other, window.location.href);
+            return first.origin === second.origin && first.pathname === second.pathname;
+        } catch {
+            return false;
+        }
+    };
+
+    /**
+     * Whether an address is one the dialog draws in itself: it holds a page that stays, and the address
+     * is the page it was opened at or the one it shows now.
+     *
+     * @param {string} address The address.
+     * @returns {boolean}
+     */
+    const staysHere = (address) => home !== null && ownAddress(address) && (samePage(address, home) || samePage(address, current));
 
     /**
      * The answer read as a document, when it is a page.
@@ -122,6 +177,42 @@
     };
 
     /**
+     * Stop reading the wait for a charge again.
+     */
+    const stopAgain = () => {
+        if (again !== null) {
+            window.clearTimeout(again);
+            again = null;
+        }
+    };
+
+    /**
+     * Where the dialog shows the wait for a charge, read its link again in the dialog after the seconds
+     * it names, until the charge has been read the set number of times; then the link is left to be
+     * pressed.
+     */
+    const watchAgain = () => {
+        const marked = home === null ? null : frame.querySelector('[data-mh-check-again]');
+        const link = marked ? marked.querySelector('a[href]') : null;
+        const seconds = marked ? Number(marked.getAttribute('data-mh-check-again')) : 0;
+        if (!(link instanceof HTMLAnchorElement) || !(seconds > 0) || !staysHere(link.href)) {
+            return;
+        }
+        const charge = marked.getAttribute('data-mh-check-again-for') || '';
+        const count = checks.get(charge) || 0;
+        if (!(count < MOST_CHECKS)) {
+            return;
+        }
+        checks.set(charge, count + 1);
+        again = window.setTimeout(() => {
+            again = null;
+            if (dialog.open && link.isConnected && !busy) {
+                readInto(link.href);
+            }
+        }, seconds * 1000);
+    };
+
+    /**
      * Show nodes in the dialog, opening it where it is closed. A form redrawn after a refusal keeps
      * what was typed, so it still closes only by Cancel.
      *
@@ -132,6 +223,7 @@
      *     for its own; null for the address of the page under the dialog.
      */
     const show = (kind, nodes, titleId, address = null) => {
+        stopAgain();
         frame.replaceChildren(...nodes);
         shown = kind;
         if (titleId && frame.querySelector(`[id="${CSS.escape(titleId)}"]`)) {
@@ -149,12 +241,16 @@
             stepped = true;
         }
         placeFocus();
+        watchAgain();
     };
 
     /**
      * Empty the dialog and close it, giving a confirm box its body back and the focus to what had it.
      */
     const finish = () => {
+        stopAgain();
+        home = null;
+        current = null;
         closing = true;
         if (dialog.open) {
             dialog.close();
@@ -265,7 +361,37 @@
             window.location.assign(link.href);
             return;
         }
+        home = body.hasAttribute('data-mh-modal-stays') ? link.href : null;
+        current = home;
         show('page', adopted(body), body.getAttribute('data-mh-modal-title-id'), body.hasAttribute('data-mh-modal-address') ? link.href : null);
+    };
+
+    /**
+     * Fetch a page into the dialog that is open, in place of what it shows: a page the dialog draws its
+     * answers in. An answer with no body for it, or one that holds the dialog that confirms it is you,
+     * sends the browser to the page instead.
+     *
+     * @param {string} address The page.
+     */
+    const readInto = async (address) => {
+        busy = true;
+        let answer = null;
+        let page = null;
+        try {
+            answer = await fetch(address, { headers: { [MODAL_HEADER]: '1', Accept: 'text/html' }, credentials: 'same-origin' });
+            page = answer.status === 200 ? await pageOf(answer) : null;
+        } catch {
+            page = null;
+        }
+        busy = false;
+        const body = page ? page.querySelector('[data-mh-modal-body]') : null;
+        if (!body || page.querySelector('[data-mh-confirm]') || !dialog.open) {
+            go(address);
+            return;
+        }
+        current = answer && answer.url ? answer.url : address;
+        typed = false;
+        show('page', adopted(body), body.getAttribute('data-mh-modal-title-id'));
     };
 
     /**
@@ -307,6 +433,11 @@
         }
         const goTo = answer.headers.get(GO_HEADER);
         if (answer.status === 204 && goTo) {
+            if (staysHere(goTo)) {
+                busy = false;
+                readInto(goTo);
+                return;
+            }
             go(goTo);
             return;
         }
@@ -314,6 +445,9 @@
         busy = false;
         const body = page ? page.querySelector('[data-mh-modal-body]') : null;
         if (body) {
+            if (home !== null && answer.url) {
+                current = answer.url;
+            }
             show('page', adopted(body), body.getAttribute('data-mh-modal-title-id'));
             return;
         }
@@ -348,9 +482,26 @@
             return;
         }
         const closer = target.closest('[data-mh-modal-close]');
+        const box = closer ? closer.closest('details[data-mh-confirm-action]') : null;
+        if (closer && box instanceof HTMLDetailsElement && shown === 'page' && frame.contains(box)) {
+            event.preventDefault();
+            box.open = false;
+            return;
+        }
         if (closer && dialog.contains(closer)) {
             event.preventDefault();
             close();
+            return;
+        }
+        if (dialog.open && home !== null && shown === 'page') {
+            const inside = target.closest('a[href]');
+            if (inside instanceof HTMLAnchorElement && frame.contains(inside) && !inside.target && !inside.hasAttribute('download')
+                && !(inside.getAttribute('href') || '').startsWith('#') && ownAddress(inside.href) && (inside.hasAttribute('data-mh-modal') || staysHere(inside.href))) {
+                event.preventDefault();
+                if (!busy) {
+                    readInto(inside.href);
+                }
+            }
             return;
         }
         if (dialog.open || confirming()) {

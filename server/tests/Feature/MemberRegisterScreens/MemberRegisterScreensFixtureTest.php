@@ -48,7 +48,7 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
         }
         $free = $read($made['freeClass']);
         $this->assertSame(['member', 0], [$free['priceFor'], $free['prices']['member']['amount']]);
-        $this->assertSame(['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => null], $free['yours']);
+        $this->assertSame(['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => null, 'mayCancel' => false], $free['yours']);
         $priced = $read($made['pricedClass']);
         $this->assertSame([16000, 22000, true], [$priced['prices']['member']['amount'], $priced['prices']['nonmember']['amount'], $priced['waiverAsked']]);
         $this->assertTrue($priced['yours']['mayRegister'], 'Not having signed the waiver holds nobody back.');

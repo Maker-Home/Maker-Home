@@ -28,7 +28,8 @@ use Psr\Clock\ClockInterface;
  *
  * - **Coming up:** the events the server lists as theirs (`listEvents` with `mine`) that are not over,
  *   from today through the longest span the server lists at once, each with when and where, how the
- *   registration stands from `yours`, and what canceling now gives back, from the event's terms.
+ *   registration stands and whether it may be canceled now from `yours`, and what canceling now gives
+ *   back, from the event's terms.
  * - **Every registration:** their registrations as the server lists them (`listPersonEventRegistrations`),
  *   canceled ones included, a page at a time.
  *
@@ -66,7 +67,7 @@ final readonly class RegistrationsReader
     /**
      * The events coming up that the person is registered for, the soonest first.
      *
-     * @return list<array{registrationId: string, eventId: string, title: string, href: string, when: string, where: ?string, paying: bool, givenBack: string}>|ShownRefusal
+     * @return list<array{registrationId: string, eventId: string, title: string, href: string, when: string, where: ?string, paying: bool, mayCancel: bool, givenBack: string}>|ShownRefusal
      */
     public function coming(): array|ShownRefusal
     {
@@ -91,7 +92,8 @@ final readonly class RegistrationsReader
                 'when' => self::when($event, $zone, $now),
                 'where' => self::where($event),
                 'paying' => $yours->registrationState === RegistrationState::AwaitingPayment,
-                'givenBack' => $event->terms === null ? '' : TermsWords::givenBack($event->terms, $now, MemberSides::paid($event)),
+                'mayCancel' => $yours->mayCancel,
+                'givenBack' => $event->terms === null || ! $yours->mayCancel ? '' : TermsWords::givenBack($event->terms, $now, MemberSides::paid($event)),
             ];
         }
 

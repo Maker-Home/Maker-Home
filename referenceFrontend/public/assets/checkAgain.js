@@ -5,7 +5,9 @@
 // after those seconds, so the page reads the charge again and says what came of it; with script off a
 // person presses the link. A read never charges again. It follows the link a limited number of times
 // for one charge, counted in the tab's session storage under the charge, and then leaves the link to be
-// pressed by hand. It loads nothing, keeps nothing secret and talks to no address but the page's own.
+// pressed by hand. Where the panel is shown in the modal over the calendar, this file is not run, and
+// public/assets/modal.js reads the link again in the modal in the same way. It loads nothing, keeps
+// nothing secret and talks to no address but the page's own.
 'use strict';
 
 (() => {

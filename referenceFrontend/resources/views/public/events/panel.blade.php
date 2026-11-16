@@ -1,7 +1,9 @@
 {{--
     The event's panel (App\Http\Controllers\Public\Events\ShowEvent), one <x-event-panel>, which marks the
     modal's body itself and asks the modal to show this page's own address while it is open
-    (data-mh-modal-address, public/assets/modal.js). Its close link leads to the calendar.
+    (data-mh-modal-address, public/assets/modal.js), and to draw in itself what follows a press of its
+    forms, the signing of the waiver among them, so the page under the modal is not drawn again
+    (data-mh-modal-stays). Its close link leads to the calendar.
 
     Across the top: the first mark and any further categories, the title, the description as plain
     text, the note for this one event where it has one, the facts, the line that names each meeting's day for an event of several, what the event asks
@@ -21,7 +23,7 @@
 @php
     $twoSides = $panel->sides && ! $signedIn;
 @endphp
-<x-event-panel id="eventPanel" testid="eventPanel" :title="$event->title" :back="route('events')" :mark="$panel->mark" :tone="$panel->tone" :jump-to="$twoSides ? 'eventRegisterMember' : null" data-mh-modal-address>
+<x-event-panel id="eventPanel" testid="eventPanel" :title="$event->title" :back="route('events')" :mark="$panel->mark" :tone="$panel->tone" :jump-to="$twoSides ? 'eventRegisterMember' : null" data-mh-modal-address data-mh-modal-stays>
     @if ($panel->marks !== [] || $side?->registered())
         <x-slot:marks>
             @foreach ($panel->marks as $category)

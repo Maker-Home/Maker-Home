@@ -23,7 +23,9 @@ use Symfony\Component\HttpFoundation\Response;
  * - anything else, a saved form, a form that asks a fresh proof (whose dialog was kept for the page
  *   under the modal, and which keeps no refusal), a sign-in that ran out, becomes `204` with the address
  *   in {@see GO_HEADER}: the script closes the modal and the browser goes there, so the page drawn next
- *   is the server's own, with its sentence or its dialog, and there are never two dialogs at once.
+ *   is the server's own, with its sentence or its dialog, and there are never two dialogs at once. Where
+ *   the modal holds a page that draws its own answers (an event's panel) and the address is that page,
+ *   the script reads it into the modal instead, so the answer is drawn where the press was made.
  *
  * Every other answer passes as it came: a page drawn (the forgery check, a limit, a fault) is shown by
  * the script in the modal with Close. The headers the answer carried (its cookies, no-store) are kept. It

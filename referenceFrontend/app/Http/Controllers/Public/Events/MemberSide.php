@@ -24,7 +24,8 @@ use App\Support\Api\ShownRefusal;
  * - {@see MISSING}: the server says they may not register now: what is missing, in its own words, in
  *   place of the button.
  * - {@see REGISTERED}: they are registered: so, when and where, and "Cancel my registration" behind a box
- *   that says what is given back. Straight after registering without having signed the waiver, the
+ *   that says what is given back, nothing given back included. Where the server says they may cancel no
+ *   more (`yours.mayCancel`), one sentence says it is too late in place of the button. Straight after registering without having signed the waiver, the
  *   confirmation reminds them once, with the way to sign it.
  * - {@see PAYING}: they are registered and the payment is still going through: so, and no cancel.
  * - {@see UNKNOWN}: the server did not say what the event is to them: one sentence, and no button.
@@ -78,6 +79,9 @@ final readonly class MemberSide
     /** What the side says while a payment goes through. */
     public const string PAYING_WORDS = 'Your payment is going through. You are registered once it is.';
 
+    /** What the side says, in place of the cancel button, where the server says the person may cancel no more. */
+    public const string TOO_LATE_WORDS = 'This event has started, so it is too late to cancel your registration.';
+
     /** What the side says where the server did not say what the event is to the person. */
     public const string UNKNOWN_WORDS = 'Whether you can register cannot be told just now. Try again in a minute.';
 
@@ -100,6 +104,7 @@ final readonly class MemberSide
      * @param  ?string  $done  What the last press did, drawn on the side.
      * @param  string  $key  The idempotency key of the side's one form.
      * @param  ?string  $chargeId  The charge still being settled, which the page checks again; null otherwise.
+     * @param  bool  $mayCancel  Whether the server says the person may cancel their registration now; false where they hold none.
      */
     public function __construct(
         public string $state,
@@ -116,6 +121,7 @@ final readonly class MemberSide
         public ?string $done,
         public string $key,
         public ?string $chargeId = null,
+        public bool $mayCancel = false,
     ) {}
 
     /**
@@ -124,6 +130,15 @@ final readonly class MemberSide
     public function registers(): bool
     {
         return $this->state === self::REGISTER && $this->button !== null;
+    }
+
+    /**
+     * Whether the side offers "Cancel my registration": the registration is confirmed and the server
+     * says the person may cancel it now.
+     */
+    public function cancels(): bool
+    {
+        return $this->state === self::REGISTERED && $this->mayCancel;
     }
 
     /**

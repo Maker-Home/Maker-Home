@@ -1,6 +1,6 @@
 {{--
     The panel of an event for members, for a caller outside its audience (public/events/members.blade.php),
-    one <x-event-panel> as the event's own panel is: the mark "For members", the title, when it is, that it
+    one <x-event-panel> as the event's own panel is, the modal drawing what follows in itself: the mark "For members", the title, when it is, that it
     was canceled with its reason where it was, and the server's one sentence that says who it is for, and
     nothing else of the event. For a visitor the
     member's side follows, alone, with the frontend's own sign-in, which comes back to this event; a person
@@ -9,7 +9,7 @@
     (App\Http\Controllers\Public\Events\EventPanel::forMembers()), $forWhom the server's sentence,
     $signedIn whether a person is signed in, $here this page's path.
 --}}
-<x-event-panel id="eventPanel" testid="eventPanel" :title="$event->title" :back="route('events')" :mark="$panel->mark" :tone="$panel->tone" data-mh-modal-address>
+<x-event-panel id="eventPanel" testid="eventPanel" :title="$event->title" :back="route('events')" :mark="$panel->mark" :tone="$panel->tone" data-mh-modal-address data-mh-modal-stays>
     <x-slot:facts>
         @if ($panel->facts !== [])
             <x-facts testid="eventFacts">
