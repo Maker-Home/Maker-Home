@@ -29,6 +29,9 @@
     entry of the bar greyed out, since each needs the network, and no banner, no switch, no account menu
     and no sign-out form, so the page the worker keeps holds no forgery secret and no name, and asks the
     API nothing.
+
+    The header holds the search box (<x-search-box>), which sends its words to the member's results page,
+    with its script, assets/search.js; the offline page draws neither, since a search needs the network.
 --}}
 @props(['title', 'offline' => false, 'scripts' => null, 'width' => 'full', 'lead' => null])
 @inject('shell', 'App\Support\Portal\PortalShell')
@@ -47,8 +50,16 @@
     </x-slot:head>
     <x-slot:scripts>
         <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::SCRIPT) }}" data-service-worker="{{ $shell->workerAddress(route('portal.shell.worker', [], false)) }}" data-worker-scope="/portal" data-update-browser="{{ route('portal.shell.updateBrowser', [], false) }}" defer></script>
+        @unless ($offline)
+            <script src="/assets/search.js?v={{ (int) filemtime(public_path('assets/search.js')) }}" defer></script>
+        @endunless
         {{ $scripts }}
     </x-slot:scripts>
+    @unless ($offline)
+        <x-slot:search>
+            <x-search-box :action="route('portal.search')" />
+        </x-slot:search>
+    @endunless
     @if ($lead !== null)
         <x-slot:lead>{{ $lead }}</x-slot:lead>
     @endif

@@ -13,10 +13,20 @@
     account menu shows $accountName and $accountAddress as the read of who is calling answers them. All four come from
     App\Providers\AdminServiceProvider. `width` is the page's word for its width (App\Enums\PageWidth). The
     dialog that confirms it is you is drawn by the page shell.
+
+    The header holds the search box (<x-search-box>), which sends its words to the admin area's results
+    page, with its script, assets/search.js, ahead of the page's own `scripts`.
 --}}
 @props(['title', 'scripts' => null, 'width' => 'full'])
 @inject('organization', 'App\Services\Admin\OrganizationTime')
-<x-layouts.page :title="$title" :scripts="$scripts" :site-name="$organization->name()" area="admin" :width="$width" :home="route('admin.home')">
+<x-layouts.page :title="$title" :site-name="$organization->name()" area="admin" :width="$width" :home="route('admin.home')">
+    <x-slot:scripts>
+        <script src="/assets/search.js?v={{ (int) filemtime(public_path('assets/search.js')) }}" defer></script>
+        {{ $scripts }}
+    </x-slot:scripts>
+    <x-slot:search>
+        <x-search-box :action="route('admin.search')" />
+    </x-slot:search>
     <x-slot:menu>
         <x-menu variant="side" label="Admin screens" testid="adminNavigation">
             @if ($showsSwitch)

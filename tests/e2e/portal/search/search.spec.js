@@ -1,0 +1,30 @@
+// Search in the member's area (docs/design.md D212), on a phone: the header holds a link to the member's
+// results page in place of the box, that page holds the box at full width, and words sent from it find
+// the member's own menu entries under "Go to", which answers whether or not the stage has a search
+// plugin in use. Nothing on the page leads into the admin's area.
+
+import { checkAccessibility } from '../../helpers/accessibility.js';
+import { checkNoSidewaysScroll } from '../../helpers/pages.js';
+import { expect, test } from '../../helpers/watch.js';
+import { openPortalPage, signInAsPortalMember } from '../shell/portalPages.js';
+
+test('the header leads a member to the results page, whose box finds the member\'s own pages', async ({ page, request }) => {
+    await signInAsPortalMember(page, request, '/portal');
+    await openPortalPage(page, '/portal');
+
+    await expect(page.getByTestId('searchBox')).toBeHidden();
+    await page.getByTestId('searchLink').click();
+    await expect(page).toHaveURL(/\/portal\/search$/);
+    await page.getByLabel('Words to find').fill('profile');
+    await page.getByRole('button', { name: 'Search' }).click();
+
+    await expect(page).toHaveURL(/\/portal\/search\?search=profile$/);
+    const goTo = page.getByTestId('searchResults').getByTestId('goToLine');
+    await expect(goTo.filter({ hasText: 'Profile' })).toHaveCount(1);
+    await expect(page.getByTestId('searchResults').locator('a[href*="/admin"]')).toHaveCount(0);
+    await checkAccessibility(page);
+    await checkNoSidewaysScroll(page);
+
+    await goTo.filter({ hasText: 'Profile' }).click();
+    await expect(page).toHaveURL(/\/portal\/profile$/);
+});

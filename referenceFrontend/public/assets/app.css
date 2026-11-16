@@ -2548,3 +2548,18 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     height: auto;
     background: #fff;
 }
+
+/* The search box in the header (<x-search-box>) and what it finds, shown under it by assets/search.js:
+   a box of a fixed width beside the account menu, and under it a column wide enough for a line and its
+   detail, never wider than the screen, that scrolls by itself when it is long. */
+.mh-search {
+    flex: none;
+    width: 16rem;
+}
+
+.mh-search__under {
+    width: 28rem;
+    max-width: calc(100vw - 2rem);
+    max-height: 70vh;
+    overflow-y: auto;
+}
