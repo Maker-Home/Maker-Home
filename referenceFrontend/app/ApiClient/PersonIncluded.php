@@ -17,7 +17,6 @@ final readonly class PersonIncluded
     public function __construct(
         public ?MessageRecordList $messages,
         public ?PersonAgreementList $agreements,
-        public ?PersonSummaryList $possibleDuplicates,
     ) {}
 
     /**
@@ -32,7 +31,6 @@ final readonly class PersonIncluded
         return new self(
             messages: ($data['messages'] ?? null) === null ? null : MessageRecordList::fromArray(Decode::asObject($data['messages'] ?? null)),
             agreements: ($data['agreements'] ?? null) === null ? null : PersonAgreementList::fromArray(Decode::asObject($data['agreements'] ?? null)),
-            possibleDuplicates: ($data['possibleDuplicates'] ?? null) === null ? null : PersonSummaryList::fromArray(Decode::asObject($data['possibleDuplicates'] ?? null)),
         );
     }
 
@@ -46,7 +44,6 @@ final readonly class PersonIncluded
         $fields = [];
         $fields['messages'] = $this->messages === null ? null : $this->messages->toArray();
         $fields['agreements'] = $this->agreements === null ? null : $this->agreements->toArray();
-        $fields['possibleDuplicates'] = $this->possibleDuplicates === null ? null : $this->possibleDuplicates->toArray();
 
         return $fields;
     }

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Level;
@@ -21,12 +19,10 @@ use App\Services\Agreements\PersonAgreementsInclude;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Notifications\MessageRecords;
 use App\Services\Notifications\PersonMessagesInclude;
-use App\Services\People\PersonPossibleDuplicatesInclude;
 use App\Support\Agreements\NewAgreement;
 use App\Support\Api\Caller;
 use App\Support\Notifications\Destination;
 use App\Support\Notifications\Recipient;
-use App\Support\People\NewPerson;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use Database\Fixtures\CallerFixture;
@@ -39,13 +35,14 @@ use Symfony\Component\HttpFoundation\Response;
  * A person's read takes `include` (docs/design.md API-25, R577, R578, R579, R602): each include is given
  * to the callers its permission reaches for that person, left out of everything for the others, and held
  * back where only a role whose powers are not live gives it; each is its list's first page, which its
- * list goes on from; each costs no more than it states; a call with three counts once; and an admin's
- * reading names what it was given.
+ * list goes on from; each costs no more than it states; a call with both counts once; and an admin's
+ * reading names what it was given. The people a person looks like are no include: they are a list of
+ * their own alone.
  */
 final class ReadPersonIncludesTest extends PeopleOperationsTestCase
 {
     /** Every include of a person, as a caller names them. */
-    private const string ALL = 'messages,agreements,possibleDuplicates';
+    private const string ALL = 'messages,agreements';
 
     public function test_without_include_no_answer_carries_the_three_fields_and_nothing_of_an_include_is_read(): void
     {
@@ -77,7 +74,7 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $stranger = $this->signedIn($this->person());
         $missing = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId().'?include=messages', headers: $stranger)->assertStatus(404);
 
-        foreach (['photos', 'messages,messages', '', 'messages,', 'messages,,agreements', 'Messages'] as $bad) {
+        foreach (['photos', 'possibleDuplicates', 'messages,possibleDuplicates', 'messages,messages', '', 'messages,', 'messages,,agreements', 'Messages'] as $bad) {
             $this->read($person, $own, $bad)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['include']]]);
             $hidden = $this->read($person, $stranger, $bad)->assertStatus(404);
             $this->assertSame($missing->json(), $hidden->json(), "A stranger who sends include={$bad} is answered as for nobody.");
@@ -133,10 +130,10 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $everything = $this->read($person, $this->signedIn($this->admin()), self::ALL)->assertStatus(200);
         $members = $this->read($person, $this->signedIn($this->staff(Level::View)), self::ALL)->assertStatus(200);
 
-        $this->assertSame(['messages', 'agreements', 'possibleDuplicates'], $everything->json('includable'));
-        $this->assertSame(['messages', 'agreements', 'possibleDuplicates'], array_keys((array) $everything->json('included')));
-        $this->assertSame(['agreements', 'possibleDuplicates'], $members->json('includable'), 'A role of the members area alone gives no messages.');
-        $this->assertSame(['agreements', 'possibleDuplicates'], array_keys((array) $members->json('included')));
+        $this->assertSame(['messages', 'agreements'], $everything->json('includable'));
+        $this->assertSame(['messages', 'agreements'], array_keys((array) $everything->json('included')));
+        $this->assertSame(['agreements'], $members->json('includable'), 'A role of the members area alone gives no messages.');
+        $this->assertSame(['agreements'], array_keys((array) $members->json('included')));
     }
 
     public function test_an_admin_whose_powers_are_not_live_is_given_what_a_relationship_gives_and_waits_for_what_only_a_role_gives(): void
@@ -149,8 +146,8 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $some = $this->read($minor, $notLive, 'agreements')->assertStatus(200);
 
         $this->assertSame(['agreements'], array_keys((array) $named->json('included')));
-        $this->assertSame(['messages', 'agreements', 'possibleDuplicates'], $named->json('includable'));
-        $this->assertSame(['messages', 'possibleDuplicates'], $named->json('includeWaiting'), 'Only a role gives these, and its powers are not live.');
+        $this->assertSame(['messages', 'agreements'], $named->json('includable'));
+        $this->assertSame(['messages'], $named->json('includeWaiting'), 'Only a role gives it, and its powers are not live.');
         $this->assertSame([], $some->json('includeWaiting'), 'One not named does not wait.');
     }
 
@@ -170,13 +167,12 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
     {
         $person = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
         $this->messages($person, 12);
-        $this->lookAlikes($person, 12);
         $this->agreements(2);
         $admin = $this->signedIn($this->admin());
 
         $read = $this->read($person, $admin, self::ALL)->assertStatus(200);
 
-        foreach (['messages' => 'messages', 'possibleDuplicates' => 'possibleDuplicates'] as $include => $path) {
+        foreach (['messages' => 'messages'] as $include => $path) {
             $list = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/'.$path.'?limit=10', headers: $admin)->assertStatus(200);
             $this->assertSame($list->json('items'), $read->json('included.'.$include.'.items'), "{$include} is the list's first page of ten.");
             $this->assertCount(10, (array) $read->json('included.'.$include.'.items'));
@@ -195,15 +191,12 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $includes = [
             'messages' => $this->app->make(PersonMessagesInclude::class),
             'agreements' => $this->app->make(PersonAgreementsInclude::class),
-            'possibleDuplicates' => $this->app->make(PersonPossibleDuplicatesInclude::class),
         ];
         $this->messages($person, 10);
         $this->agreements(10);
-        $this->lookAlikes($person, 10);
         $few = array_map(fn (object $include): int => $this->statementsOf(fn (): object => $include->give($person, $caller)), $includes);
         $this->messages($person, 190);
         $this->agreements(50);
-        $this->lookAlikes($person, 190);
         $many = array_map(fn (object $include): int => $this->statementsOf(fn (): object => $include->give($person, $caller)), $includes);
 
         $this->assertSame($few, $many, 'Ten records and two hundred cost the same.');
@@ -213,31 +206,12 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         }
     }
 
-    public function test_finding_a_persons_look_alikes_costs_the_same_with_three_contact_points_and_thirty(): void
-    {
-        $include = $this->app->make(PersonPossibleDuplicatesInclude::class);
-        $kept = $this->contactable();
-        $caller = $this->readyCaller($kept);
-        $this->merge($kept, 1);
-        $this->assertSame(4, $this->pointsOf($kept), 'Their own email and phone, and the email and phone of one merged in.');
-        $three = $this->statementsOf(fn (): object => $include->give($kept, $caller));
-        $this->merge($kept, 13);
-        $this->assertSame(30, $this->pointsOf($kept));
-
-        $thirty = $this->statementsOf(fn (): object => $include->give($kept, $caller));
-        $page = $include->give($kept, $caller);
-
-        $this->assertSame($three, $thirty);
-        $this->assertLessThanOrEqual($include->statements(), $thirty);
-        $this->assertNotInstanceOf(Refusal::class, $page);
-    }
-
     public function test_an_admin_s_reading_names_what_was_included_and_the_person_s_own_is_not_recorded(): void
     {
         $person = $this->person();
         $admin = $this->admin();
 
-        $this->read($person, $this->signedIn($admin), 'possibleDuplicates,messages')->assertStatus(200);
+        $this->read($person, $this->signedIn($admin), 'agreements,messages')->assertStatus(200);
         $this->read($person, $this->signedIn($person), self::ALL)->assertStatus(200);
 
         $reads = DB::table('audit_entries')->where('kind', 'sensitiveRead')->where('record_public_id', $person->public_id)->get();
@@ -247,10 +221,10 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $this->assertSame($admin->public_id, $read->actor_person_id);
         $changes = json_decode((string) $read->changes, true);
         $this->assertIsArray($changes);
-        $this->assertSame([['field' => 'included', 'after' => 'messages,possibleDuplicates']], array_map(static fn (array $change): array => ['field' => $change['field'] ?? null, 'after' => $change['after'] ?? null], $changes));
+        $this->assertSame([['field' => 'included', 'after' => 'messages,agreements']], array_map(static fn (array $change): array => ['field' => $change['field'] ?? null, 'after' => $change['after'] ?? null], $changes));
     }
 
-    public function test_a_call_with_three_includes_counts_once_against_the_limit(): void
+    public function test_a_call_with_both_includes_counts_once_against_the_limit(): void
     {
         $this->settings->set(RateLimitSettings::perSource(RateLimitClass::SignedInMember), 1);
         $person = $this->person();
@@ -308,63 +282,6 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
             $agreement = $this->asSomeone(fn (): Agreement|Refusal => DB::transaction(fn (): Agreement|Refusal => $book->create(new NewAgreement('sample'.bin2hex(random_bytes(5)), 'A sample agreement', 'The text.', false, null))));
             $this->assertInstanceOf(Agreement::class, $agreement);
         }
-    }
-
-    /**
-     * People who share a person's address messages go to.
-     *
-     * @param  Person  $person  Whom they look like.
-     * @param  int  $count  How many.
-     */
-    private function lookAlikes(Person $person, int $count): void
-    {
-        $records = $this->app->make(PersonRecords::class);
-        $email = $records->email($person)?->value;
-        $this->assertIsString($email);
-        $this->asSomeone(function () use ($records, $email, $count): void {
-            for ($made = 0; $made < $count; $made++) {
-                $records->create(new NewPerson(name: 'Sample Look-alike '.$this->ids->next()->value, email: $email));
-            }
-        });
-    }
-
-    /**
-     * A person with an email address and a phone number of their own.
-     */
-    private function contactable(): Person
-    {
-        return $this->asSomeone(fn (): Person => $this->app->make(PersonRecords::class)->create(new NewPerson(
-            name: 'Sample Kept '.$this->ids->next()->value,
-            email: 'kept-'.$this->ids->next()->value.'@example.org',
-            phone: '+1 813 555 '.str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT),
-        )));
-    }
-
-    /**
-     * Merge people with an email address and a phone number each into a person, so their contact points
-     * move to them.
-     *
-     * @param  Person  $kept  The person kept.
-     * @param  int  $count  How many are merged in.
-     */
-    private function merge(Person $kept, int $count): void
-    {
-        $merger = $this->app->make(PersonMerger::class);
-        for ($made = 0; $made < $count; $made++) {
-            $merged = $this->contactable();
-            $result = $this->asSomeone(fn (): Person|Refusal => $merger->merge($kept, $merged));
-            $this->assertInstanceOf(Person::class, $result);
-        }
-    }
-
-    /**
-     * How many contact points a person has.
-     *
-     * @param  Person  $person  The person.
-     */
-    private function pointsOf(Person $person): int
-    {
-        return count($this->app->make(PersonRecords::class)->contactPoints($person));
     }
 
     /**

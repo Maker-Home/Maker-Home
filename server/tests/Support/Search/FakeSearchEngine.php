@@ -20,7 +20,7 @@ use App\Support\Search\SearchWritten;
 /**
  * A working search engine in memory (docs/design.md ADM-13), kept in a {@see FakeSearchEngineState}: it
  * fits a collection to its fields, writes and removes documents, lists them in the byte order of their
- * ids, and finds a document whose searched fields hold every word typed, whole or as a word's beginning,
+ * ids, counts them, and finds a document whose searched fields hold every word typed, whole or as a word's beginning,
  * without regard to case, among those that meet every condition. It reports the words that matched, and
  * forgives no typing mistake. A document whose value is not of its field's type, or for a field the
  * collection does not declare, is refused and named.
@@ -140,6 +140,22 @@ final readonly class FakeSearchEngine implements SearchEngine
         }
 
         return $held;
+    }
+
+    /**
+     * How many documents a collection holds.
+     *
+     * @param  SearchCollection  $collection  The collection.
+     */
+    #[\Override]
+    public function size(SearchCollection $collection): int|Refusal
+    {
+        $this->engine->call();
+        if (! $this->engine->fitted($collection)) {
+            return self::notFitted();
+        }
+
+        return count($this->engine->documents($collection->name));
     }
 
     /**

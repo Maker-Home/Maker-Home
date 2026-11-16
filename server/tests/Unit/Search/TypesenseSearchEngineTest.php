@@ -380,7 +380,7 @@ final class TypesenseSearchEngineTest extends TestCase
     }
 
     /**
-     * A write or a removal to a collection not fitted is not found.
+     * A write, a removal, a listing or a count of a collection not fitted is not found.
      */
     public function test_a_write_or_a_removal_to_a_collection_not_fitted_is_not_found(): void
     {
@@ -389,15 +389,44 @@ final class TypesenseSearchEngineTest extends TestCase
         $this->engine->answer(HttpMethod::Post, '/collections/mh_'.$collection->name.'/documents/import', $missing);
         $this->engine->answer(HttpMethod::Delete, '/collections/mh_'.$collection->name.'/documents', $missing);
         $this->engine->answer(HttpMethod::Get, '/collections/mh_'.$collection->name.'/documents/export', $missing);
+        $this->engine->answer(HttpMethod::Get, '/collections/mh_'.$collection->name, $missing);
 
         foreach ([
             $this->engine()->write($collection, [new SearchDocument('one', ['title' => 'Lathe'])]),
             $this->engine()->remove($collection, ['one']),
             $this->engine()->held($collection, null, 5),
+            $this->engine()->size($collection),
         ] as $answer) {
             $this->assertInstanceOf(Refusal::class, $answer);
             $this->assertSame(RefusalCode::NotFound, $answer->code);
         }
+    }
+
+    /**
+     * A collection's count is the engine's own count of its documents, read with the key, and an answer
+     * with no count is unavailable.
+     */
+    public function test_a_collections_count_is_read_from_the_engines_record_of_it_and_an_answer_without_one_is_unavailable(): void
+    {
+        $collection = self::collection();
+        $this->engine->answer(
+            HttpMethod::Get,
+            '/collections/mh_'.$collection->name,
+            RecordedTypesense::json(200, ['name' => 'mh_'.$collection->name, 'num_documents' => 42, 'fields' => []]),
+            RecordedTypesense::json(200, ['name' => 'mh_'.$collection->name, 'fields' => []]),
+            RecordedTypesense::json(503, ['message' => 'Not ready.']),
+        );
+
+        $counted = $this->engine()->size($collection);
+        $noCount = $this->engine()->size($collection);
+        $starting = $this->engine()->size($collection);
+
+        $this->assertSame(42, $counted);
+        $this->assertInstanceOf(Refusal::class, $noCount);
+        $this->assertSame(RefusalCode::Unavailable, $noCount->code);
+        $this->assertInstanceOf(Refusal::class, $starting);
+        $this->assertSame(RefusalCode::Unavailable, $starting->code);
+        $this->assertSame(self::KEY, $this->engine->callsTo(HttpMethod::Get, '/collections/mh_'.$collection->name)[0]['headers']['X-TYPESENSE-API-KEY'] ?? null);
     }
 
     /**

@@ -1,0 +1,60 @@
+{{--
+    How search stands (App\Http\Controllers\Admin\SearchEngine\ShowSearchEngine): first, in one line,
+    whether search is working, not working or not set up, and whether its copy is being brought up to
+    date; then a table of each type of record, how many there are and how many the search copy holds. A
+    person who may rebuild ($mayRebuild) has "Rebuild" on each row and "Rebuild all" in the page's head,
+    each behind an "are you sure". The copy itself is never shown.
+--}}
+@use('App\ApiClient\SearchGroup')
+@use('App\Support\Search\SearchGroupWords')
+<x-layouts.admin title="Search">
+    <x-page-header title="Search">
+        How the search engine is doing, and how much of each type of record its copy holds.
+        <x-slot:actions>
+            @if ($mayRebuild && $state->setUp)
+                <x-confirm-action id="rebuildAll" label="Rebuild all" title="Rebuild the whole search copy?" confirm="Rebuild all" tone="primary" testid="rebuildAll"
+                                  :action="route('admin.searchEngine.rebuild')">
+                    <p class="mb-0">Every type of record is written to the search copy again. Search keeps working while it runs, and it may take a few minutes.</p>
+                </x-confirm-action>
+            @endif
+        </x-slot:actions>
+    </x-page-header>
+
+    @if (! $state->setUp)
+        <div class="alert alert-secondary" role="status" data-testid="searchState">Not set up. This server has no search engine set up, so nothing can be searched.</div>
+    @elseif ($state->working)
+        <div class="alert alert-success" role="status" data-testid="searchState">Working. The search engine answers.</div>
+    @else
+        <div class="alert alert-danger" role="status" data-testid="searchState">Not working. The search engine does not answer right now.</div>
+    @endif
+    @if ($state->rebuilding)
+        <p data-testid="rebuilding">The search copy is being brought up to date now.</p>
+    @endif
+
+    @if ($state->groups === [])
+        <x-empty testid="noSearchGroups">Nothing can be searched yet.</x-empty>
+    @else
+        <x-table label="Search copy by type" :headings="['Type', 'Records', 'In the search copy', 'Actions']" actions>
+            @foreach ($state->groups as $row)
+                @php
+                    $group = $row->group instanceof SearchGroup ? $row->group : SearchGroup::tryFrom($row->group);
+                    $name = $group === null ? (string) $row->group : SearchGroupWords::heading($group);
+                @endphp
+                <tr data-testid="searchGroup">
+                    <td>{{ $name }}</td>
+                    <td>{{ number_format($row->records) }}</td>
+                    <td>{{ $row->documents === null ? 'Not known' : number_format($row->documents) }}</td>
+                    <td>
+                        @if ($mayRebuild && $state->setUp && $group !== null)
+                            <x-confirm-action :id="'rebuild-'.$group->value" label="Rebuild" :title="'Rebuild the search copy of '.mb_strtolower($name).'?'" confirm="Rebuild" tone="primary" small level="3"
+                                              :action="route('admin.searchEngine.rebuild')">
+                                <x-slot:fields><input type="hidden" name="group" value="{{ $group->value }}"></x-slot:fields>
+                                <p class="mb-0">Every one of these records is written to the search copy again. It may take a few minutes.</p>
+                            </x-confirm-action>
+                        @endif
+                    </td>
+                </tr>
+            @endforeach
+        </x-table>
+    @endif
+</x-layouts.admin>

@@ -16,8 +16,8 @@ use App\Support\Search\SearchWritten;
 /**
  * The search engine (docs/design.md ADM-13, D261): a service of the system's own, as the database is, that
  * keeps a copy of what can be found and answers a search of it. The core declares each collection with its
- * fields, writes and removes the documents, lists what is held to bring the copy back in step, and asks;
- * the engine finds. One implementation speaks to the engine the system runs, and a test binds a fake.
+ * fields, writes and removes the documents, lists what is held to bring the copy back in step, counts
+ * what a collection holds for an admin, and asks; the engine finds. One implementation speaks to the engine the system runs, and a test binds a fake.
  *
  * The copy is never the record. From an answer the core takes ids and the words that matched, and draws
  * every line from the record, through the operation that owns it, for the caller who asked. The engine
@@ -83,6 +83,15 @@ interface SearchEngine
      *                                  `unavailable` when the engine cannot list now.
      */
     public function held(SearchCollection $collection, ?string $after, int $limit): array|Refusal;
+
+    /**
+     * How many documents a collection holds now, as the engine counts them. Nothing is changed.
+     *
+     * @param  SearchCollection  $collection  The collection.
+     * @return int|Refusal A refusal with code `notFound` for a collection not fitted, `unavailable` when the
+     *                     engine cannot say now.
+     */
+    public function size(SearchCollection $collection): int|Refusal;
 
     /**
      * Answer several asks, in their order. An ask that fails, a collection not fitted among the causes,

@@ -37,6 +37,9 @@ final class BrokenSearchEngine implements SearchEngine
     /** @var array<string, SearchCollection> Each collection as first fitted, by name. */
     private array $first = [];
 
+    /** @var array<string, int> How many documents were removed from each collection, by name. */
+    private array $removed = [];
+
     /**
      * @param  ?BrokenSearchFlaw  $flaw  How it is broken; null for not at all.
      */
@@ -114,11 +117,33 @@ final class BrokenSearchEngine implements SearchEngine
     public function remove(SearchCollection $collection, array $ids): true|Refusal
     {
         $collection = $this->asFitted($collection);
-        if ($this->flaw === BrokenSearchFlaw::RefusesRemovingUnknown && array_diff($ids, array_map(strval(...), array_keys($this->engine->documents($collection->name)))) !== []) {
+        $held = array_map(strval(...), array_keys($this->engine->documents($collection->name)));
+        if ($this->flaw === BrokenSearchFlaw::RefusesRemovingUnknown && array_diff($ids, $held) !== []) {
             return StandardRefusals::notFound();
         }
+        $removed = $this->inner->remove($collection, $ids);
+        if ($removed === true) {
+            $this->removed[$collection->name] = ($this->removed[$collection->name] ?? 0) + count(array_intersect(array_unique($ids), $held));
+        }
 
-        return $this->inner->remove($collection, $ids);
+        return $removed;
+    }
+
+    /**
+     * Count what a collection holds, as its flaw says.
+     *
+     * @param  SearchCollection  $collection  The collection.
+     */
+    #[\Override]
+    public function size(SearchCollection $collection): int|Refusal
+    {
+        $collection = $this->asFitted($collection);
+        $size = $this->inner->size($collection);
+        if ($this->flaw !== BrokenSearchFlaw::CountsRemoved || $size instanceof Refusal) {
+            return $size;
+        }
+
+        return $size + ($this->removed[$collection->name] ?? 0);
     }
 
     /**

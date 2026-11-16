@@ -27,13 +27,13 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/people/{personId}`: one person's page (docs/design.md ADM-2, API-25, readPerson), with only
  * the fields the API answers for this caller, among them the household, the memberships not ended and the
- * roles the person holds now, which the record carries. The record is read with two includes beside it,
- * the people the person looks like and the first ten of their messages, and the page always names both
- * and asks no permission of its own for either: the answer says which this caller may be given. One given
- * is drawn; one that waits for the caller to confirm it is them, or that the server could not read just
- * then, says so in its card; one the caller may not be given draws no card. A later page of the messages
- * (`messagesCursor`) names only the look-alikes and reads that page from listPersonMessages, ten at a
- * time. Every membership ever held (listPersonMemberships) is read only when the page is opened to show
+ * roles the person holds now, which the record carries. The record is read with one include beside it,
+ * the first ten of the person's messages, and the page names it and asks no permission of its own for
+ * it: the answer says whether this caller may be given it. Given, it is drawn; where it waits for the
+ * caller to confirm it is them, or the server could not read it just then, its card says so; where the
+ * caller may not be given it, no card is drawn. A later page of the messages (`messagesCursor`) is read
+ * from listPersonMessages, ten at a time, where the read says the caller may be given them. The people a person looks like are
+ * not read here: they are asked for where a person is added and where two records are merged. Every membership ever held (listPersonMemberships) is read only when the page is opened to show
  * the memberships that have ended (`memberships=all`), or at a later page of them; a part the API refuses
  * shows its refusal in its place.
  *
@@ -72,7 +72,7 @@ final readonly class ShowPerson
     /** How many chat transports one call of the list reads: the largest page the API gives. */
     private const int TRANSPORTS = 200;
 
-    /** How many people the duplicates and the search show, and how many messages a page of them shows. */
+    /** How many people the search shows, and how many messages a page of them shows. */
     private const int FEW = 10;
 
     /** The query's name of the choice that shows every membership, ended ones among them, and its value. */
@@ -113,8 +113,7 @@ final readonly class ShowPerson
             $value = $request->query($name);
             $cursors[$part] = is_string($value) && $value !== '' ? $value : null;
         }
-        $includes = $cursors['messages'] === null ? [PersonInclude::Messages, PersonInclude::PossibleDuplicates] : [PersonInclude::PossibleDuplicates];
-        $person = $this->api->readPerson($personId, implode(',', array_map(static fn (PersonInclude $include): string => $include->value, $includes)));
+        $person = $this->api->readPerson($personId, PersonInclude::Messages->value);
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', 'Person');
         }
@@ -141,7 +140,6 @@ final readonly class ShowPerson
             'find' => $find,
             'findCursor' => $findCursor,
             'looksLike' => self::looksLike($request),
-            'duplicates' => self::included($person, PersonInclude::PossibleDuplicates, $person->included?->possibleDuplicates),
             'found' => $find !== null && $listsPeople
                 ? $this->part($this->api->listPeople($find, cursor: $findCursor, limit: self::FEW), 'listPeople') : null,
             'household' => $person->household,

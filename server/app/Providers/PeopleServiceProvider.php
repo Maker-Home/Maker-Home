@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\ChatAccounts;
 use App\Contracts\People\ContactDetailsCharge;
@@ -23,13 +22,11 @@ use App\Contracts\Queues\QueueReader;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\SearchGroup;
-use App\Enums\People\PersonInclude;
 use App\Models\People\ContactPoint;
 use App\Models\People\Guardianship;
 use App\Models\People\Household;
 use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
-use App\Services\Includes\RecordIncludes;
 use App\Services\People\GuardianshipService;
 use App\Services\People\HouseholdPathResolver;
 use App\Services\People\HouseholdService;
@@ -40,7 +37,6 @@ use App\Services\People\PeopleSearchSource;
 use App\Services\People\PersonAgeService;
 use App\Services\People\PersonMergeService;
 use App\Services\People\PersonPathResolver;
-use App\Services\People\PersonPossibleDuplicatesInclude;
 use App\Services\People\PersonRecordService;
 use App\Services\People\PersonRelationshipReader;
 use App\Services\People\PossibleDuplicateFinder;
@@ -102,7 +98,6 @@ final class PeopleServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $this->app->make(RecordIncludes::class)->add(PersonInclude::PossibleDuplicates, fn (): RecordInclude => $this->app->make(PersonPossibleDuplicatesInclude::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (PeopleSettings::declarations() as $declaration) {
             $settings->declare($declaration);

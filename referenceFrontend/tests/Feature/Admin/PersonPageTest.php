@@ -264,7 +264,7 @@ final class PersonPageTest extends AdminTestCase
     public function test_the_page_asks_only_for_what_it_draws_when_it_opens(): void
     {
         $this->holding(...PermissionKey::cases());
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['householdId' => 'HouseHouseHouseHouse01', 'contactPoints' => [self::chatPoint()], 'household' => ['id' => 'HouseHouseHouseHouse01', 'payer' => ['id' => self::OTHER, 'name' => 'Sample Person'], 'people' => [['id' => self::OTHER, 'name' => 'Sample Person']], 'plan' => null], 'roles' => [], 'memberships' => [], ...self::included(['messages' => self::page([]), 'possibleDuplicates' => self::page([])])]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['householdId' => 'HouseHouseHouseHouse01', 'contactPoints' => [self::chatPoint()], 'household' => ['id' => 'HouseHouseHouseHouse01', 'payer' => ['id' => self::OTHER, 'name' => 'Sample Person'], 'people' => [['id' => self::OTHER, 'name' => 'Sample Person']], 'plan' => null], 'roles' => [], 'memberships' => [], ...self::included(['messages' => self::page([])])]));
         $this->api->answer('GET', '/api/v1/chatTransports', 200, self::page([self::chatTransport(self::TRANSPORT, 'Sample chat', true)]));
 
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="history"', false)->assertSee('Sample chat: U0SAMPLE01');
@@ -276,29 +276,29 @@ final class PersonPageTest extends AdminTestCase
             'GET /api/v1/chatTransports',
             'GET /api/v1/organization',
         ], $asked);
-        $this->assertSame(['include' => 'messages,possibleDuplicates'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
+        $this->assertSame(['include' => 'messages'], $this->api->callsTo('GET', self::PERSON)[0]['query'], 'The people the person looks like are not asked for.');
     }
 
     public function test_an_admin_who_may_not_tie_a_chat_account_opens_the_page_in_three_calls_and_neither_list_is_called(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonList, PermissionKey::MessagesRecordView, PermissionKey::MembersMembershipView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['memberships' => [], ...self::included(['messages' => self::page([]), 'possibleDuplicates' => self::page([['id' => self::THIRD, 'name' => 'Near Twin']])])]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['memberships' => [], ...self::included(['messages' => self::page([])])]));
 
-        $page = $this->get(self::PAGE)->assertOk()->assertSee('Near Twin')->assertSee('No message was sent.');
+        $page = $this->get(self::PAGE)->assertOk()->assertSee('No message was sent.')->assertDontSee('data-testid="duplicates"', false);
 
         $this->assertSame(['GET /api/v1/people/'.self::OTHER, 'GET /api/v1/tokens/current', 'GET /api/v1/organization'], array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls));
         $page->assertSee('data-testid="endedMemberships"', false);
     }
 
-    public function test_a_later_page_of_the_messages_names_only_the_look_alikes_and_reads_ten_messages_from_their_list(): void
+    public function test_a_later_page_of_the_messages_reads_ten_messages_from_their_list(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MessagesRecordView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::included(['possibleDuplicates' => self::page([])])));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::included(['messages' => self::page([])])));
         $this->api->answer('GET', self::PERSON.'/messages', 200, self::page([['id' => 'MessageMessageMessag01', 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'sent', 'test' => false]]));
 
         $this->get(self::PAGE.'?messagesCursor=pageTwo')->assertOk()->assertSee('Membership lapsed');
 
-        $this->assertSame(['include' => 'possibleDuplicates'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
+        $this->assertSame(['include' => 'messages'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
         $this->assertSame([['cursor' => 'pageTwo', 'limit' => '10']], array_column($this->api->callsTo('GET', self::PERSON.'/messages'), 'query'));
         $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/memberships'));
     }
@@ -323,15 +323,17 @@ final class PersonPageTest extends AdminTestCase
     public function test_an_include_that_waits_says_to_confirm_it_is_you_one_not_read_says_so_and_one_not_offered_draws_no_card(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['included' => new \stdClass, 'includable' => ['messages', 'possibleDuplicates'], 'includeWaiting' => ['messages']]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['included' => new \stdClass, 'includable' => ['messages'], 'includeWaiting' => ['messages']]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['included' => new \stdClass, 'includable' => ['messages'], 'includeWaiting' => []]));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['included' => new \stdClass, 'includable' => ['agreements'], 'includeWaiting' => []]));
 
-        $offered = $this->get(self::PAGE)->assertOk();
+        $waiting = $this->get(self::PAGE)->assertOk();
+        $failed = $this->get(self::PAGE)->assertOk();
         $notOffered = $this->get(self::PAGE)->assertOk();
 
-        $offered->assertSeeInOrder(['data-testid="duplicates"', 'This could not be read just now.'], false);
-        $offered->assertSeeInOrder(['data-testid="messages"', 'Confirm it is you to see this.'], false);
-        $notOffered->assertDontSee('data-testid="duplicates"', false)->assertDontSee('data-testid="messages"', false);
+        $waiting->assertSeeInOrder(['data-testid="messages"', 'Confirm it is you to see this.'], false);
+        $failed->assertSeeInOrder(['data-testid="messages"', 'This could not be read just now.'], false);
+        $notOffered->assertDontSee('data-testid="messages"', false);
     }
 
     public function test_an_email_address_not_confirmed_says_so_and_its_link_is_sent_again_with_one_idempotency_key(): void
@@ -460,7 +462,7 @@ final class PersonPageTest extends AdminTestCase
      */
     private static function included(array $given): array
     {
-        return ['included' => $given === [] ? new \stdClass : $given, 'includable' => ['messages', 'agreements', 'possibleDuplicates'], 'includeWaiting' => []];
+        return ['included' => $given === [] ? new \stdClass : $given, 'includable' => ['messages', 'agreements'], 'includeWaiting' => []];
     }
 
     /**

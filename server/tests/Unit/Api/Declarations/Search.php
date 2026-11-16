@@ -37,5 +37,26 @@ final class Search
             'idempotencyKey' => false,
             'refusals' => ['unavailable'],
         ],
+        'readSearchState' => [
+            'permission' => 'system.search.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'startSearchRebuild' => [
+            'permission' => 'system.search.manage',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['searchRunInProgress', 'unavailable'],
+            'answerStatus' => 202,
+        ],
     ];
 }

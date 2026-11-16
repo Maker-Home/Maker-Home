@@ -372,6 +372,8 @@ final class OperationProofs
         'registerForEvent' => FreshProof::None,
         'listSearchGroups' => FreshProof::None,
         'listSearchLines' => FreshProof::None,
+        'startSearchRebuild' => FreshProof::None,
+        'readSearchState' => FreshProof::None,
         'listPersonActivity' => FreshProof::None,
     ];
 

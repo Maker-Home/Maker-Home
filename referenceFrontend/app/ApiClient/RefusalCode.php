@@ -151,4 +151,5 @@ enum RefusalCode: string
     case ClaimInvitationRefused = 'claimInvitationRefused';
     case AlreadySetUp = 'alreadySetUp';
     case AddressNotAllowed = 'addressNotAllowed';
+    case SearchRunInProgress = 'searchRunInProgress';
 }

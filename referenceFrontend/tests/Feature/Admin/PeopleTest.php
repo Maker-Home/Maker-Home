@@ -335,15 +335,14 @@ final class PeopleTest extends AdminTestCase
             'memberships' => [self::membership('MemberMemberMember0001')],
             'included' => [
                 'messages' => self::page([['id' => 'MessageMessageMessag01', 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'bounced', 'test' => false]]),
-                'possibleDuplicates' => self::page([['id' => self::THIRD, 'name' => 'Near Twin']]),
             ],
-            'includable' => ['messages', 'possibleDuplicates'],
+            'includable' => ['messages'],
             'includeWaiting' => [],
         ]));
 
         $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
 
-        $page->assertSee('Left the door propped open.')->assertSee('Near Twin')->assertSee('The Payer')->assertSee('Membership lapsed')->assertSee('Bounced');
+        $page->assertSee('Left the door propped open.')->assertSee('The Payer')->assertSee('Membership lapsed')->assertSee('Bounced');
         $page->assertSee('Sample front desk role')->assertSee('Assign a membership');
         $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/memberships/new" data-mh-modal>Assign a membership</a>', false);
         $page->assertSee('Show memberships that have ended');
@@ -466,7 +465,6 @@ final class PeopleTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonList, PermissionKey::MembersGuardianManage);
         $path = self::PEOPLE.'/'.self::OTHER;
         $this->api->always('GET', $path, 200, self::person(self::OTHER, ['name' => 'Young Sample', 'guardians' => [['id' => self::THIRD, 'name' => 'Grown Up', 'email' => 'grown@example.org', 'phone' => '+15555550142']]]));
-        $this->api->always('GET', $path.'/possibleDuplicates', 200, self::page([]));
         $this->api->answer('GET', self::PEOPLE, 200, self::page([self::person(self::ME, ['name' => 'Found Adult', 'email' => 'found@example.org'])], 'moreFound'));
         $this->api->answer('GET', self::PEOPLE, 200, self::page([self::person('FoundFoundFoundFound02', ['name' => 'Found Adult'])]));
         $this->api->answer('PUT', $path.'/guardians/'.self::ME, 204);

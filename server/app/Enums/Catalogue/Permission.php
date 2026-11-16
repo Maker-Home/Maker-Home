@@ -613,6 +613,12 @@ enum Permission: string
      */
     case SystemSearchOwn = 'system.search.own';
 
+    /** Read how search stands: whether it is set up and working, and how much each group's copy holds (R602). */
+    case SystemSearchView = 'system.search.view';
+
+    /** Order the search copy rebuilt from the records, for one group or for all (R602). */
+    case SystemSearchManage = 'system.search.manage';
+
     // The activity part.
 
     /**
@@ -822,7 +828,9 @@ enum Permission: string
             self::EventsRegistrationViewAll,
             self::EventsRegistrationManage => Area::Events,
             // The search part.
-            self::SystemSearchOwn => Area::System,
+            self::SystemSearchOwn,
+            self::SystemSearchView,
+            self::SystemSearchManage => Area::System,
             // The activity part.
             self::MembersActivityView => Area::Members,
             self::AccessRecordView => Area::Access,
@@ -1026,6 +1034,8 @@ enum Permission: string
             self::EventsRegistrationManage => Level::Manage,
             // The search part.
             self::SystemSearchOwn => Level::None,
+            self::SystemSearchView => Level::View,
+            self::SystemSearchManage => Level::Manage,
             // The activity part.
             self::MembersActivityView,
             self::AccessRecordView => Level::View,
@@ -1435,8 +1445,10 @@ enum Permission: string
             self::EventsRegistrationCancel,
             self::EventsRegistrationViewAll,
             self::EventsRegistrationManage => false,
-            // The search part: a search is one person's own, so no key searches.
+            // The search part: a search is one person's own, so no key searches; a key may read and order the copy.
             self::SystemSearchOwn => true,
+            self::SystemSearchView,
+            self::SystemSearchManage => false,
             // The activity part.
             self::MembersActivityView,
             self::AccessRecordView => false,

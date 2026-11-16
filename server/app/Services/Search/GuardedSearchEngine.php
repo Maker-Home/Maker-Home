@@ -24,8 +24,8 @@ use Psr\Log\LoggerInterface;
  *
  * Beyond the value objects' own rules, an answer is nonsense when a write names a document refused that
  * was not written, a listing holds more than asked or is not in the byte order of its ids after the one
- * given, a find answers another number of asks than it was given, or an ask answers more documents than
- * its limit. Nothing here can tell an id of another collection from one of its own: that is the
+ * given, a count is below nothing, a find answers another number of asks than it was given, or an ask
+ * answers more documents than its limit. Nothing here can tell an id of another collection from one of its own: that is the
  * conformance suite's to hold.
  */
 final readonly class GuardedSearchEngine implements SearchEngine
@@ -122,6 +122,17 @@ final readonly class GuardedSearchEngine implements SearchEngine
             fn (): array|Refusal => $this->inner->held($collection, $after, $limit),
             static fn (mixed $answer): bool => is_array($answer) && self::inOrder($answer, $after, $limit),
         );
+    }
+
+    /**
+     * Count what a collection holds, guarded: a count below nothing is nonsense.
+     *
+     * @param  SearchCollection  $collection  The collection.
+     */
+    #[\Override]
+    public function size(SearchCollection $collection): int|Refusal
+    {
+        return $this->call('size', fn (): int|Refusal => $this->inner->size($collection), static fn (mixed $answer): bool => is_int($answer) && $answer >= 0);
     }
 
     /**

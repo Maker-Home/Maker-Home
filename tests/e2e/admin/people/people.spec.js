@@ -113,18 +113,20 @@ test('an adult found on the roll is added as a young person\'s guardian, and the
     await expect(page.getByTestId('queueItem').filter({ hasText: young })).toHaveCount(0);
 });
 
-test('two lookalikes are merged from the possible duplicates', async ({ page, request }) => {
+test('two lookalikes are merged from a search on the person\'s page', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
     const name = ownWord('Twin');
     const pair = await runFixture(request, 'adminScreens', 'lookalikes', { name });
 
-    await openPage(page, `/admin/people/${pair.kept.publicId}`);
-    await page.getByTestId('duplicates').getByRole('link', { name: 'Review a merge' }).click();
+    await openPage(page, `/admin/people/${pair.kept.publicId}?find=${name}`);
+    await expect(page.getByTestId('duplicates')).toHaveCount(0);
+    await page.getByTestId('foundPerson').getByRole('link', { name: 'Review a merge' }).click();
     await expect(page.getByTestId('merged')).toContainText(name);
     await openPage(page, new URL(page.url()).pathname);
     await page.getByTestId('mergeForm').getByRole('button', { name: 'Merge' }).click();
 
     await expect(page.getByTestId('done')).toHaveText('The records were merged.');
     await expect(page).toHaveURL(new RegExp(`/admin/people/${pair.kept.publicId}$`));
-    await expect(page.getByTestId('duplicates')).toContainText('Nobody on record looks like this person.');
+    await openPage(page, `/admin/people/${pair.kept.publicId}?find=${name}`);
+    await expect(page.getByTestId('foundPerson')).toHaveCount(0);
 });

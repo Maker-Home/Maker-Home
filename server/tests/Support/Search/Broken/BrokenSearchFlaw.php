@@ -25,6 +25,9 @@ enum BrokenSearchFlaw: string
     /** Removing an id it does not hold is refused as not found. */
     case RefusesRemovingUnknown = 'refusesRemovingUnknown';
 
+    /** A collection's count keeps the documents removed from it. */
+    case CountsRemoved = 'countsRemoved';
+
     /** The last document of a collection is never listed. */
     case ListsAllButTheLast = 'listsAllButTheLast';
 

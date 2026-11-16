@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Search;
 
 use App\Contracts\Search\SearchEngine;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Search\SearchFieldType;
 use App\Enums\Search\SearchFitOutcome;
 use App\Support\Refusal;
@@ -24,7 +25,7 @@ use PHPUnit\Framework\TestCase;
  * engine's code extends it, and so does the fake's. Fitting a collection twice changes nothing the second time, and fitting it
  * to changed fields makes it again, empty; a document written twice is one document, the later; a document
  * whose value is not of its field's type is refused and named, and the others are written; removing an id
- * not held is no failure; what is held is listed whole, in the byte order of its ids, a page at a time, each
+ * not held is no failure; a collection counts the documents it holds now; what is held is listed whole, in the byte order of its ids, a page at a time, each
  * with the digest written with it; a word typed finds a document that holds it or a word it begins; no
  * words loosen a condition, whatever marks an engine reads as a filter they hold, words that only exclude
  * are no ask for everything, a backslash in a text condition loosens none, and every kind of condition
@@ -150,6 +151,21 @@ abstract class SearchEngineConformance extends TestCase
         $this->assertTrue($removed, 'An id not held is no failure.');
         $this->assertSame(['stays'], $this->heldIds($engine, $collection));
         $this->assertSame(['stays'], $this->ids($this->found($engine, $this->ask($collection, 'kiln'))), 'A document removed is not found.');
+    }
+
+    public function test_a_collection_counts_the_documents_it_holds_now_and_one_not_fitted_is_not_found(): void
+    {
+        $engine = $this->engine();
+        $collection = $this->collection();
+        $unfitted = $engine->size($collection);
+        $this->assertInstanceOf(Refusal::class, $unfitted);
+        $this->assertSame(RefusalCode::NotFound, $unfitted->code, 'A collection not fitted is not found.');
+        $engine->fit($collection);
+        $this->assertWritten($engine->write($collection, [$this->document('one', ['title' => 'Kiln']), $this->document('two', ['title' => 'Lathe']), $this->document('three', ['title' => 'Mill'])]));
+        $this->assertWritten($engine->write($collection, [$this->document('one', ['title' => 'Kiln shelf'])]));
+        $this->assertTrue($engine->remove($collection, ['two']));
+
+        $this->assertSame(2, $engine->size($collection), 'A collection counts the documents it holds now.');
     }
 
     public function test_what_is_held_is_listed_whole_in_the_byte_order_of_its_ids_a_page_at_a_time_with_its_digest(): void

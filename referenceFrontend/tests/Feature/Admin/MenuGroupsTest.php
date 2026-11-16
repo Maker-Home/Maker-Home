@@ -56,7 +56,8 @@ final class MenuGroupsTest extends TestCase
         $this->assertSame(AdminMenuGroup::Courses, $groups['Add a course']);
         $this->assertSame(AdminMenuGroup::Access, $groups['Hardware']);
         $this->assertArrayNotHasKey('Readers', $groups, 'The Hardware page stands in place of the readers.');
-        $this->assertCount(24, $groups, 'Today\'s entries but the person\'s own sign-in sessions, the memberships, the second factor resets and the imports.');
+        $this->assertSame(AdminMenuGroup::System, $groups['Search'], 'How search stands is the system\'s.');
+        $this->assertCount(25, $groups, 'Today\'s entries but the person\'s own sign-in sessions, the memberships, the second factor resets and the imports.');
         $this->assertArrayNotHasKey('Sign-in sessions', $groups, 'The person\'s own sessions are reached from the account menu.');
         $this->assertSame(['Home'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
             $this->app->make(AdminMenu::class)->entries(),

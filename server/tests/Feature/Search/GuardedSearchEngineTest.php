@@ -89,13 +89,14 @@ final class GuardedSearchEngineTest extends TestCase
         $written = $guarded->write($collection, [new SearchDocument('given', ['name' => 'Lathe'])]);
         $held = $guarded->held($collection, null, 10);
         $found = $guarded->find([$this->ask($collection)]);
+        $size = $guarded->size($collection);
 
-        foreach (['A document named that was not written is nonsense.' => $written, 'A listing out of order is nonsense.' => $held, 'One answer too few is nonsense.' => $found] as $why => $answer) {
+        foreach (['A document named that was not written is nonsense.' => $written, 'A listing out of order is nonsense.' => $held, 'One answer too few is nonsense.' => $found, 'A count below nothing is nonsense.' => $size] as $why => $answer) {
             $this->assertInstanceOf(Refusal::class, $answer, $why);
             $this->assertSame(RefusalCode::Unavailable, $answer->code, $why);
         }
-        $this->assertSame(['write', 'held', 'find'], array_map(static fn (array $entry): mixed => $entry['context']['call'] ?? null, $this->log->entries()));
-        $this->assertSame(['error', 'error', 'error'], array_column($this->log->entries(), 'level'));
+        $this->assertSame(['write', 'held', 'find', 'size'], array_map(static fn (array $entry): mixed => $entry['context']['call'] ?? null, $this->log->entries()));
+        $this->assertSame(['error', 'error', 'error', 'error'], array_column($this->log->entries(), 'level'));
     }
 
     public function test_a_refusal_of_the_engine_is_passed_on_as_it_is_and_logs_nothing(): void
@@ -220,6 +221,19 @@ final class GuardedSearchEngineTest extends TestCase
             }
 
             /**
+             * Throws.
+             *
+             * @param  SearchCollection  $collection  The collection.
+             *
+             * @throws \RuntimeException Always.
+             */
+            #[\Override]
+            public function size(SearchCollection $collection): int
+            {
+                throw new \RuntimeException("Failed with {$this->key}.");
+            }
+
+            /**
              * Throws, with the words typed.
              *
              * @param  list<SearchAsk>  $asks  The asks.
@@ -307,6 +321,17 @@ final class GuardedSearchEngineTest extends TestCase
             public function held(SearchCollection $collection, ?string $after, int $limit): array
             {
                 return [new SearchHeld('b', 'd'), new SearchHeld('a', 'd')];
+            }
+
+            /**
+             * Counts fewer than nothing.
+             *
+             * @param  SearchCollection  $collection  The collection.
+             */
+            #[\Override]
+            public function size(SearchCollection $collection): int
+            {
+                return -1;
             }
 
             /**

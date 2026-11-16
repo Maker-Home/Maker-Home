@@ -1,8 +1,9 @@
 <?php
 
 /*
- * The operations of the search tag (docs/design.md ADM-13, D212): every group's first lines at once, and
- * one group's lines. Loaded under /api/v1 in the api group.
+ * The operations of the search tag (docs/design.md ADM-13, D212, R602): every group's first lines at once,
+ * one group's lines, how search stands for an admin, and ordering the copy rebuilt. Loaded under /api/v1
+ * in the api group.
  */
 
 declare(strict_types=1);
@@ -14,6 +15,9 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Search\ListSearchGroups;
 use App\Http\Controllers\Api\Search\ListSearchLines;
+use App\Http\Controllers\Api\Search\ReadSearchState;
+use App\Http\Controllers\Api\Search\StartSearchRebuild;
+use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckScope;
@@ -32,3 +36,17 @@ $ownSearch = [
 
 Route::get('/searchGroups', [ListSearchGroups::class, '__invoke'])->middleware($ownSearch);
 Route::get('/searchGroups/{searchGroupKey}/lines', [ListSearchLines::class, '__invoke'])->middleware($ownSearch);
+Route::get('/searchState', [ReadSearchState::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemSearchView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::post('/searchRebuilds', [StartSearchRebuild::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemSearchManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::Unavailable, RefusalCode::SearchRunInProgress),
+    AnswerStatus::using(202),
+]);

@@ -40,7 +40,7 @@ use App\Support\Search\SearchWritten;
  * It writes with the engine's import call, replacing each document whole, with values of another type
  * than their field's refused rather than changed, and reads each line's result; it removes with a
  * filter on ids; it lists what is held with the export call, sorted here into the byte order of the ids;
- * and it finds with one multi-search, the words of each ask in the body of the call, apart from its
+ * it counts what a collection holds from the engine's record of the collection; and it finds with one multi-search, the words of each ask in the body of the call, apart from its
  * conditions ({@see TypesenseFilter}), every word needed, a word's beginning found, and typing mistakes
  * forgiven only in a field that says so, so never in an id. From a hit it takes the id and the words
  * that matched, and nothing else; it never answers the engine's count. The minus the engine reads before
@@ -284,6 +284,33 @@ final readonly class TypesenseSearchEngine implements SearchEngine
         usort($ids, strcmp(...));
 
         return array_map(static fn (string $id): SearchHeld => new SearchHeld($id, $digests[$id]), array_slice($ids, 0, max(1, $limit)));
+    }
+
+    /**
+     * How many documents the collection holds, as the engine's own record of the collection counts them.
+     *
+     * @param  SearchCollection  $collection  The collection.
+     * @return int|Refusal A refusal with code `notFound` or `unavailable`.
+     */
+    #[\Override]
+    public function size(SearchCollection $collection): int|Refusal
+    {
+        $answer = $this->call(HttpMethod::Get, '/collections/'.self::name($collection), null, self::CALL_SECONDS);
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+        if ($answer->status === 404) {
+            return self::notFitted();
+        }
+        if (! $answer->succeeded()) {
+            return self::unavailable($answer, 'read a collection');
+        }
+        $count = self::decoded($answer->body)['num_documents'] ?? null;
+        if (! is_int($count) || $count < 0) {
+            return new Refusal(RefusalCode::Unavailable, 'Search is not working right now.', 'The engine answered a collection with no count of its documents.');
+        }
+
+        return $count;
     }
 
     /**

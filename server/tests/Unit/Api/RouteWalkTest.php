@@ -218,7 +218,6 @@ final class RouteWalkTest extends TestCase
         $includes->add(SampleInclude::First, static fn (): RecordInclude => new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonList, $give, continuedBy: 'listPersonMessages'));
         $includes->add(PersonInclude::Messages, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Messages, Permission::MessagesRecordView, $give, continuedBy: 'listPersonMemberships'));
         $includes->add(PersonInclude::Agreements, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Agreements, Permission::MembersAgreementView, $give, continuedBy: 'readHousehold'));
-        $includes->add(PersonInclude::PossibleDuplicates, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::PossibleDuplicates, Permission::MembersPersonList, $give, scopes: [TokenScope::Everything], continuedBy: 'listPossibleDuplicates'));
         $this->app->instance(RecordIncludes::class, $includes);
 
         $findings = $walk->findings($walk->load(base_path('routes/api')));

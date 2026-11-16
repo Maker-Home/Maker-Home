@@ -99,6 +99,17 @@ final readonly class NoSearchEngine implements SearchEngine
     }
 
     /**
+     * Refused: there is no engine that holds anything to count.
+     *
+     * @param  SearchCollection  $collection  The collection.
+     */
+    #[\Override]
+    public function size(SearchCollection $collection): Refusal
+    {
+        return self::refusal();
+    }
+
+    /**
      * Refused: there is no engine to ask.
      *
      * @param  list<SearchAsk>  $asks  The asks.

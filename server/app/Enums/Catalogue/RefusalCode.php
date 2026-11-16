@@ -581,6 +581,12 @@ enum RefusalCode: string
     case AddressNotAllowed = 'addressNotAllowed';
 
     /**
+     * Another run is bringing the search copy in step with the records now, a rebuild or the hourly catch-up,
+     * so no rebuild is ordered (ADM-13, R602). Order it again once that run ends.
+     */
+    case SearchRunInProgress = 'searchRunInProgress';
+
+    /**
      * The kind of refusal this code is, so one code always leaves with one status.
      */
     public function kind(): RefusalKind
@@ -752,6 +758,8 @@ enum RefusalCode: string
             // The hardware part.
             self::AlreadySetUp => RefusalKind::Rule,
             self::AddressNotAllowed => RefusalKind::Forbidden,
+            // The search part.
+            self::SearchRunInProgress => RefusalKind::Conflict,
         };
     }
 }

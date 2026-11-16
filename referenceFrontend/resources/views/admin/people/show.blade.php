@@ -9,10 +9,9 @@
     so a group of fields is shown when the field of that group the API always sends with it is there
     (contactPoints for the contact details, secondFactorSetUp for the sign-in, suspended for the account,
     createdAt for the admin's). The household, the roles and the memberships not ended ($membershipsNow)
-    are the record's own, null where the API gave none. $duplicates and $messages are the two includes read
-    beside the record: null where the caller may not be given one, which draws no card, an IncludeStatus
-    where it waits or could not be read, a ShownRefusal where a later page of the messages was refused,
-    and otherwise the page. $memberships is every membership ever held, read only where $allMemberships
+    are the record's own, null where the API gave none. $messages is the one include read beside the record:
+    null where the caller may not be given it, which draws no card, an IncludeStatus where it waits or
+    could not be read, a ShownRefusal where a later page of it was refused, and otherwise the page. $memberships is every membership ever held, read only where $allMemberships
     says the page shows the ended ones too: null otherwise, a ShownRefusal when the API refused it. $may holds each permission the
     person has, and $showsHistory whether the ways to the person's history on the audit trail's screen are
     offered: the page reads no entry of the trail itself (R582). $chatTransports is null when no chat account can be tied here, and otherwise the chat
@@ -554,26 +553,6 @@
                     </x-card>
                 @endif
 
-                @if ($duplicates !== null)
-                    <x-card title="Possible duplicates" id="duplicatesTitle" testid="duplicates">
-                        @if ($duplicates instanceof IncludeStatus)
-                            <p class="mb-0" data-testid="duplicatesNotShown">{{ $duplicates->sentence() }}</p>
-                        @elseif ($duplicates->items === [])
-                            <p class="mb-0">Nobody on record looks like this person.</p>
-                        @else
-                            <ul class="list-unstyled mb-0">
-                                @foreach ($duplicates->items as $other)
-                                    <li class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                                        <a href="{{ route('admin.people.show', ['personId' => $other->id]) }}">{{ $other->name }}</a>
-                                        @if ($mayMerge)
-                                            <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.people.merge', ['personId' => $person->id, 'mergedPersonId' => $other->id]) }}">Review a merge</a>
-                                        @endif
-                                    </li>
-                                @endforeach
-                            </ul>
-                        @endif
-                    </x-card>
-                @endif
             </x-grid>
 
             @if ($messages !== null)

@@ -8274,6 +8274,42 @@ final readonly class ApiClient
     }
 
     /**
+     * Order the search copy rebuilt from the records.
+     *
+     * `POST /api/v1/searchRebuilds`, permission system.search.manage.
+     *
+     * @param  StartSearchRebuildRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function startSearchRebuild(StartSearchRebuildRequest $body): SearchRebuild|Refusal
+    {
+        $response = $this->transport->send('POST', '/api/v1/searchRebuilds', [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SearchRebuild::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read how search stands.
+     *
+     * `GET /api/v1/searchState`, permission system.search.view.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readSearchState(): SearchState|Refusal
+    {
+        $response = $this->transport->send('GET', '/api/v1/searchState', [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SearchState::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List a person's activity, one list in time order.
      *
      * `GET /api/v1/people/{personId}/activity`, permission members.activity.view.

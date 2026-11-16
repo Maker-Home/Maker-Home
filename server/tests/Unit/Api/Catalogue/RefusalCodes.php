@@ -163,5 +163,7 @@ final class RefusalCodes
         // The hardware part.
         'alreadySetUp' => 422,
         'addressNotAllowed' => 403,
+        // The search part.
+        'searchRunInProgress' => 409,
     ];
 }

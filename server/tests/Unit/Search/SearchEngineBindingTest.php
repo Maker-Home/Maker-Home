@@ -110,6 +110,7 @@ final class SearchEngineBindingTest extends TestCase
             $engine->write($collection, [new SearchDocument('one', ['name' => 'Lathe'])]),
             $engine->remove($collection, ['one']),
             $engine->held($collection, null, 10),
+            $engine->size($collection),
             $engine->find([new SearchAsk($collection, 'lathe', [new SearchWeight('name')], [], 5)]),
         ] as $answer) {
             $this->assertInstanceOf(Refusal::class, $answer);

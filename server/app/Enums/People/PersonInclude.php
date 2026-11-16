@@ -19,9 +19,6 @@ enum PersonInclude: string implements RecordIncludeName
     /** Where the person stands in each agreement, by the agreements' keys, fifty to a page, as listPersonAgreements lists them. */
     case Agreements = 'agreements';
 
-    /** The people the person looks like, by name, ten to a page, as listPossibleDuplicates lists them. */
-    case PossibleDuplicates = 'possibleDuplicates';
-
     /**
      * The person's read.
      */

@@ -7,9 +7,11 @@ namespace App\Http\Controllers\Api\People;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\People\Person;
-use App\Services\People\PersonPossibleDuplicatesInclude;
+use App\Services\People\PersonListing;
+use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
+use App\Support\People\PossibleDuplicate;
 use App\Support\Refusal;
 
 /**
@@ -17,18 +19,22 @@ use App\Support\Refusal;
  * name and date of birth, an email address, a phone number or a postal address, for an admin to review
  * and merge. It decides nothing. A person the caller may not name is in no page and no count, and a
  * caller who may not name the person the path names is answered not found, as for an id that names
- * nobody (R129). Its first ten are also an include of the person's read, `possibleDuplicates`, whose
- * cursor this list goes on from.
+ * nobody (R129). An admin asks for it when adding a person or merging two records, and not each time a
+ * person's page opens.
  */
 final readonly class ListPossibleDuplicates
 {
     /**
-     * @param  PersonPossibleDuplicatesInclude  $duplicates  Builds a page, as the include of the person's read does.
+     * @param  PersonListing  $listing  Pages the candidates.
+     * @param  PersonViews  $views  Whose names the caller may see.
      */
-    public function __construct(private PersonPossibleDuplicatesInclude $duplicates) {}
+    public function __construct(
+        private PersonListing $listing,
+        private PersonViews $views,
+    ) {}
 
     /**
-     * One page of the candidates.
+     * One page of the candidates, of those whose name the caller may see.
      *
      * @param  PagedListRequest  $request  The page.
      * @param  Person  $personId  The person the path named.
@@ -36,6 +42,12 @@ final readonly class ListPossibleDuplicates
      */
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
     {
-        return $this->duplicates->page($personId, Caller::of($request), $request->page());
+        $caller = Caller::of($request);
+        $candidates = $this->listing->duplicates($personId, $request->page(), fn (array $people): array => $this->views->nameable($people, $caller));
+        if ($candidates instanceof Refusal) {
+            return $candidates;
+        }
+
+        return new Page(array_map(static fn (PossibleDuplicate $duplicate): PersonSummary => PersonSummary::of($duplicate->person), $candidates->items), $candidates->nextCursor);
     }
 }
