@@ -234,6 +234,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Fully responsive | Launch | Asked | POR-1 |
 | Installs on a phone like an app | Launch | Asked | POR-2 |
 | Opens with no network; badge works offline | Launch | Asked | POR-3, POR-4 |
+| The badge's screen shows the code to scan and says nothing of membership or standing | Launch | Asked | POR-4, D263 |
 | Managing enrolled phones | Launch | Safe | POR-5 |
 | Sign-in and security, on the portal's own pages: seeing where they are signed in and ending any one or all, changing a password or the sign-in address, turning a second factor on or off | Launch | Safe | POR-16, SEC-21 |
 | Membership, services, payments, receipts | Launch | WA | POR-6 |
@@ -291,6 +292,7 @@ Slack is one of the message channels, beside email and text, not a separate kind
 | Who may do what, and which role gives it | Launch | Useful | PRM-8 |
 | Age bands set on the same permission screen, as limits no role lifts | Launch | Asked | PRM-9, PRM-10 |
 | Queues per role that empty by fact | Launch | Asked | QUE-1 to QUE-3 |
+| A role's home in three bands: shortcuts, cards under "Needs Attention" only while something waits, then the numbers | Launch | Asked | QUE-1, D262 |
 | Reports with written definitions | Launch | Asked | REP-1, D150 |
 | Any report for any past date | Launch | Asked | REP-2, D150 |
 | The report catalogue, board summary first | Launch | Asked | REP-4 |
