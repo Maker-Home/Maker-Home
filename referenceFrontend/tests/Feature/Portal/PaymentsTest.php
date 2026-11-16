@@ -199,6 +199,17 @@ final class PaymentsTest extends CheckoutTestCase
         $this->assertSame('/portal/payments', $kept[$this->checkoutId]['backTo'] ?? null);
     }
 
+    public function test_the_checkout_page_paying_with_a_new_card_leads_to_allows_the_hosts_its_plugin_names(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->answer('POST', '/api/v1/checkouts', 201, $this->started(true, 2500, self::fieldsWithHosts()));
+
+        $this->post('/portal/payments/invoices/'.$this->invoiceId.'/checkouts', ['saveMethod' => '1'])->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $this->assertTheCheckoutPageAllowsItsPluginsHosts($this->checkout('open', null, self::fieldsWithHosts(), true));
+    }
+
     public function test_a_plugin_at_the_companys_own_page_is_given_the_two_fixed_addresses_and_a_state(): void
     {
         $this->signInAsMember();
@@ -260,6 +271,17 @@ final class PaymentsTest extends CheckoutTestCase
         $this->post('/portal/payments/methodSaves')->assertRedirect('/checkout/'.$this->checkoutId);
 
         $this->assertSame(['pluginId' => $this->pluginId], $this->api->callsTo('POST', $this->person().'/paymentMethodSaves')[0]['body']);
+    }
+
+    public function test_the_checkout_page_saving_a_card_leads_to_allows_the_hosts_its_plugin_names(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->answer('POST', $this->person().'/paymentMethodSaves', 201, $this->started(true, 0, self::fieldsWithHosts()));
+
+        $this->post('/portal/payments/methodSaves')->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $this->assertTheCheckoutPageAllowsItsPluginsHosts($this->checkout('open', null, self::fieldsWithHosts(), true, 0));
     }
 
     public function test_replacing_the_card_asks_the_reauthentication_first_and_keeps_the_saved_card_until_then(): void

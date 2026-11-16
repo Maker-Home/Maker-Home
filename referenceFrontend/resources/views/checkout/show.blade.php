@@ -3,7 +3,8 @@
     stands. Open with fields: the payment company's fields, mounted into the element marked
     data-mh-checkout-fields by the plugin's own script, served from this site with its integrity value,
     and a form that public/assets/checkout.js sends with what the fields gave; the form refuses the
-    browser's saved values. Open at the company's own page: a link the payer presses. Pending: a sentence
+    browser's saved values. Its button shows once the fields are drawn; where they do not load in time,
+    or the browser runs no script, the page says so and offers to try again or to go back. Open at the company's own page: a link the payer presses. Pending: a sentence
     and a link that checks again, which public/assets/checkAgain.js follows by itself. Settled: what came
     of it, and the way back; a failure offers another try. Nothing here is the frontend's own card field.
     A purchase's checkout ($forPurchase) is never drawn paid, since the controller sends the browser back
@@ -74,10 +75,22 @@
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                         <input type="hidden" name="{{ \App\Http\Controllers\Checkout\CompleteCheckout::ENTRY_FIELD }}" value="" data-mh-checkout-entry>
                         <div class="mb-3" data-mh-checkout-fields data-mh-checkout-settings="{{ json_encode((object) $presentation->settings, JSON_THROW_ON_ERROR) }}" data-testid="checkoutFields">
-                            <p class="text-secondary mb-0" data-mh-checkout-loading>The payment fields need script switched on. They are loading.</p>
+                            <p class="text-secondary mb-0 d-none" data-mh-checkout-loading>The payment fields are loading.</p>
+                        </div>
+                        <noscript>
+                            <div class="alert alert-warning" role="alert" data-testid="checkoutNoScript">
+                                <p>The payment fields need scripts switched on in this browser. Nothing was charged. Switch them on and try again, or go back.</p>
+                                <a class="btn btn-primary" href="{{ $page }}">Try again</a>
+                                <a class="btn mh-btn--soft" href="{{ $kept->backTo }}">{{ $kept->backLabel }}</a>
+                            </div>
+                        </noscript>
+                        <div class="alert alert-warning d-none" role="alert" data-mh-checkout-stuck data-testid="checkoutStuck">
+                            <p>The payment fields did not load. Nothing was charged. Try again, or go back.</p>
+                            <a class="btn btn-primary" href="{{ $page }}" data-testid="checkoutStuckAgain">Try again</a>
+                            <a class="btn mh-btn--soft" href="{{ $kept->backTo }}" data-testid="checkoutStuckBack">{{ $kept->backLabel }}</a>
                         </div>
                         <p class="text-danger d-none" role="alert" data-mh-checkout-problem data-testid="checkoutProblem"></p>
-                        <button type="submit" class="btn btn-primary w-100" data-testid="checkoutPay">{{ $savesOnly ? 'Save this card' : 'Pay '.MoneyAmount::shown($checkout->amount->amount, $checkout->amount->currency) }}</button>
+                        <button type="submit" class="btn btn-primary w-100 d-none" data-mh-checkout-pay data-testid="checkoutPay">{{ $savesOnly ? 'Save this card' : 'Pay '.MoneyAmount::shown($checkout->amount->amount, $checkout->amount->currency) }}</button>
                     </form>
                 @elseif ($presentation?->type === PaymentPresentationType::Redirect && $presentation->address !== null)
                     @if ($turnedBack)

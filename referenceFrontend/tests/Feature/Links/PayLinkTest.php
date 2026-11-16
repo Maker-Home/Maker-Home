@@ -181,6 +181,18 @@ final class PayLinkTest extends CheckoutTestCase
         $this->assertSame($this->caseId, $kept[$this->checkoutId]['linkRecordId'] ?? null);
     }
 
+    public function test_the_checkout_page_a_pay_link_leads_to_allows_the_hosts_its_plugin_names(): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->answer('POST', '/api/v1/checkouts', 201, $this->started(true, 2500, self::fieldsWithHosts()));
+
+        $this->post('/pay/'.$this->caseId.'/checkouts', ['idempotencyKey' => str_repeat('0a', 16)])->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $this->assertTheCheckoutPageAllowsItsPluginsHosts($this->checkout('open', null, self::fieldsWithHosts(), true));
+    }
+
     public function test_a_refused_start_goes_back_to_the_links_page_in_plain_words(): void
     {
         $this->holdToken();

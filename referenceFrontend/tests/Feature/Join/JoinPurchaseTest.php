@@ -157,6 +157,19 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->assertSame([$this->purchasePath(), JoinSteps::BACK_LABEL], [$kept['backTo'] ?? null, $kept['backLabel'] ?? null], 'The checkout page comes back to the purchase.');
     }
 
+    public function test_the_checkout_page_a_purchase_leads_to_allows_the_hosts_its_plugin_names(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open'));
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $checkout = [...$this->checkout('open', null, self::fieldsWithHosts(), true, 5000), 'purpose' => 'purchase', 'purchaseId' => $this->purchaseId];
+        $this->api->answer('POST', $this->purchaseApi().'/checkouts', 201, ['checkout' => $checkout, 'secret' => self::SECRET]);
+
+        $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $this->assertTheCheckoutPageAllowsItsPluginsHosts($checkout);
+    }
+
     public function test_a_refused_start_of_the_checkout_comes_back_in_the_servers_words_with_the_way_to_sign_in(): void
     {
         $this->keepPurchase();

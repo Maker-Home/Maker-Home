@@ -131,6 +131,17 @@ final class SaveLinkTest extends CheckoutTestCase
         $this->assertSame([$this->requestId, 'saveMethod', '/'], [$kept[$this->checkoutId]['linkRecordId'] ?? null, $kept[$this->checkoutId]['linkType'] ?? null, $kept[$this->checkoutId]['backTo'] ?? null]);
     }
 
+    public function test_the_checkout_page_the_link_that_saves_a_card_leads_to_allows_the_hosts_its_plugin_names(): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->answer('POST', '/api/v1/methodRequests/current/checkouts', 201, $this->started(true, 0, self::fieldsWithHosts()));
+
+        $this->post('/saveCard/'.$this->requestId.'/checkouts', ['idempotencyKey' => str_repeat('0b', 16)])->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $this->assertTheCheckoutPageAllowsItsPluginsHosts($this->checkout('open', null, self::fieldsWithHosts(), true, 0));
+    }
+
     public function test_a_press_refused_as_a_card_on_file_leads_to_the_page_that_says_the_link_no_longer_works(): void
     {
         $this->holdToken();

@@ -38,10 +38,10 @@ final class CheckoutPageTest extends CheckoutTestCase
 
     public function test_an_open_checkout_of_fields_mounts_the_plugins_script_from_here_and_allows_only_the_hosts_it_names(): void
     {
-        $presentation = self::fields(['https://js.pay.example.com'], [['address' => 'https://js.pay.example.com/v3.js', 'integrity' => 'sha384-outsideValue']]);
+        $presentation = self::fields(['js.pay.example.com'], [['address' => 'https://js.pay.example.com/v3.js', 'integrity' => 'sha384-outsideValue']]);
         $this->keepCheckout($presentation);
         $this->api->answer('GET', $this->api(), 200, $this->checkout('open'));
-        $this->api->answer('GET', '/api/v1/paymentPlugins/'.$this->pluginId.'/checkoutScript', 200, self::script(['script' => [], 'frame' => ['https://frames.pay.example.com'], 'connect' => [], 'image' => [], 'style' => [], 'font' => []]));
+        $this->api->answer('GET', '/api/v1/paymentPlugins/'.$this->pluginId.'/checkoutScript', 200, self::script(['script' => [], 'frame' => ['frames.pay.example.com'], 'connect' => [], 'image' => [], 'style' => [], 'font' => []]));
 
         $page = $this->get($this->path());
 
@@ -60,6 +60,22 @@ final class CheckoutPageTest extends CheckoutTestCase
         $this->assertStringContainsString("connect-src 'self';", $policy);
         $this->assertStringContainsString("frame-ancestors 'none'", $policy);
         $this->assertSame([['secret' => self::SECRET]], array_map(static fn (array $call): array => $call['query'], $this->api->callsTo('GET', $this->api())));
+    }
+
+    public function test_an_open_checkout_of_fields_says_plainly_where_they_do_not_load_or_scripts_are_off_and_offers_again_or_back(): void
+    {
+        $this->keepCheckout(self::fields());
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('open'));
+        $this->api->answer('GET', '/api/v1/paymentPlugins/'.$this->pluginId.'/checkoutScript', 200, self::script());
+
+        $page = $this->get($this->path());
+
+        $html = (string) $page->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<p class="[^"]*d-none" data-mh-checkout-loading>The payment fields are loading.</p>#', $html, 'The loading sentence shows only while script runs.');
+        $this->assertMatchesRegularExpression('#<div class="alert alert-warning d-none" role="alert" data-mh-checkout-stuck[^>]*>\s*<p>The payment fields did not load. Nothing was charged. Try again, or go back.</p>\s*<a class="btn btn-primary" href="'.preg_quote($this->path(), '#').'"[^>]*>Try again</a>\s*<a class="btn mh-btn--soft" href="/portal/payments"[^>]*>Back to Payments</a>#', $html);
+        $this->assertMatchesRegularExpression('#<noscript>\s*<div[^>]*data-testid="checkoutNoScript">\s*<p>The payment fields need scripts switched on in this browser. Nothing was charged. Switch them on and try again, or go back.</p>\s*<a class="btn btn-primary" href="'.preg_quote($this->path(), '#').'">Try again</a>\s*<a class="btn mh-btn--soft" href="/portal/payments">Back to Payments</a>#', $html);
+        $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary w-100 d-none" data-mh-checkout-pay#', $html, 'The button shows once the fields are drawn.');
+        $this->assertStringNotContainsString('They are loading', $html);
     }
 
     public function test_an_open_checkout_at_the_companys_own_page_is_a_link_the_payer_presses_and_the_policy_stays_strict(): void
@@ -204,14 +220,14 @@ final class CheckoutPageTest extends CheckoutTestCase
     public function test_a_retry_keeps_the_fresh_presentation_for_the_page(): void
     {
         $this->keepCheckout(self::fields());
-        $this->api->answer('POST', $this->api().'/retries', 200, $this->checkout('open', null, self::fields(['https://new.pay.example.com'])));
+        $this->api->answer('POST', $this->api().'/retries', 200, $this->checkout('open', null, self::fields(['new.pay.example.com'])));
 
         $this->post($this->path().'/retries')->assertStatus(303)->assertRedirect($this->path());
 
         $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('POST', $this->api().'/retries')[0]['body']);
         $kept = session(CheckoutSessions::SESSION);
         $this->assertIsArray($kept);
-        $this->assertSame(['https://new.pay.example.com'], $kept[$this->checkoutId]['presentation']['hosts']['script'] ?? null);
+        $this->assertSame(['new.pay.example.com'], $kept[$this->checkoutId]['presentation']['hosts']['script'] ?? null);
     }
 
     public function test_coming_back_from_the_companys_page_completes_the_checkout_its_state_names_with_the_query(): void

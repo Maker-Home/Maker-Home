@@ -14,9 +14,11 @@ use Illuminate\Http\Request;
  * plugin names added, each under the directive it is for: scripts, frames, connections, images, styles and
  * fonts. The checkout page names the hosts on its own request ({@see allow()}), and the one middleware that
  * writes the policy ({@see ContentSecurityHeaders}) asks for it here, for a page under `/checkout` alone:
- * every other page keeps the strict policy whatever its request carries. A host is taken only as an HTTPS
- * address of a host, with a port where it names one, and a wildcard only before two labels or more, so
- * nothing a plugin names can open the policy wider than that host or the hosts under one domain.
+ * every other page keeps the strict policy whatever its request carries. A host comes as the server gives
+ * it, a host's name in lower case such as `js.example.com`, with a wildcard only as its first label and
+ * only before two labels or more, and is allowed over HTTPS alone, written `https://js.example.com`: so
+ * nothing a plugin names can open the policy wider than that host, or the hosts under one domain, over
+ * HTTPS. Anything else, such as an address with a scheme or a path, is left out.
  */
 final class CheckoutPageHosts
 {
@@ -37,11 +39,14 @@ final class CheckoutPageHosts
     ];
 
     /**
-     * What a host must be to be allowed: an HTTPS address of a host, with a port where it names one, and a
-     * wildcard only as its first label and only before at least two labels more, so it never covers a
-     * whole top-level domain.
+     * What a host must be to be allowed, as the server's checkout hosts hold one: labels of letters,
+     * digits and hyphens joined by dots, the last beginning with a letter, and a wildcard only as the
+     * first label and only before at least two labels more, so it never covers a whole top-level domain.
      */
-    private const string HOST = '#^https://(?:\*\.(?=[a-z0-9-]+\.[a-z0-9]))?[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?(?::[0-9]{1,5})?$#';
+    private const string HOST = '/^(?:\*\.(?=[a-z0-9-]+\.[a-z0-9]))?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?\z/';
+
+    /** The longest host name. */
+    private const int HOST_MAX_LENGTH = 253;
 
     /**
      * Let the answer to this request allow the hosts given, in addition to any named already.
@@ -55,8 +60,9 @@ final class CheckoutPageHosts
         foreach ($hosts as $given) {
             foreach (array_keys(self::DIRECTIVES) as $list) {
                 foreach ($given->{$list} as $host) {
-                    if (preg_match(self::HOST, strtolower($host)) === 1) {
-                        $allowed[$list][] = strtolower($host);
+                    $host = strtolower($host);
+                    if (strlen($host) <= self::HOST_MAX_LENGTH && preg_match(self::HOST, $host) === 1) {
+                        $allowed[$list][] = 'https://'.$host;
                     }
                 }
             }

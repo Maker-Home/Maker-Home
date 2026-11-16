@@ -7,6 +7,7 @@ namespace Tests\Feature\Checkout;
 use App\ApiClient\CheckoutsPresentation;
 use App\Contracts\Pause;
 use App\Contracts\RandomSource;
+use App\Http\Middleware\ContentSecurityHeaders;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Checkout\KeptCheckout;
 use Tests\Feature\Portal\PortalTestCase;
@@ -23,6 +24,20 @@ abstract class CheckoutTestCase extends PortalTestCase
 {
     /** The secret a checkout of these tests started with. */
     public const string SECRET = 'aCheckoutSecretOfTheTestsThatNoBrowserHolds0123';
+
+    /**
+     * The hosts a payment plugin names for its checkout, as the server gives them: host names, as the
+     * server's checkout hosts hold them and its contract lists them, with no scheme.
+     */
+    protected const array PLUGIN_HOSTS = ['script' => ['js.pay.example.com'], 'frame' => ['frames.pay.example.com'], 'connect' => ['api.pay.example.com'], 'image' => [], 'style' => ['css.pay.example.com'], 'font' => ['*.fonts.pay.example.com']];
+
+    /** The hosts the plugin's own checkout script names, as the server gives them. */
+    protected const array SCRIPT_HOSTS = ['script' => [], 'frame' => [], 'connect' => ['events.pay.example.com'], 'image' => [], 'style' => [], 'font' => []];
+
+    /** The policy a checkout page of that plugin is given: the strict one, each host over HTTPS under its own directive. */
+    protected const string PLUGIN_POLICY = "default-src 'self'; script-src 'self' https://js.pay.example.com; frame-src 'self' https://frames.pay.example.com; "
+        ."connect-src 'self' https://api.pay.example.com https://events.pay.example.com; img-src 'self' data:; style-src 'self' https://css.pay.example.com; "
+        ."font-src 'self' https://*.fonts.pay.example.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
     /** The development payment plugin's id. */
     protected string $pluginId;
@@ -148,10 +163,39 @@ abstract class CheckoutTestCase extends PortalTestCase
      *
      * @param  bool  $savesMethod  Whether it saves the card entered.
      * @param  int  $amount  What it charges, in cents.
+     * @param  ?array<string, mixed>  $presentation  How it is shown; a checkout of fields naming no host where null.
      * @return array<string, mixed>
      */
-    protected function started(bool $savesMethod = false, int $amount = 2500): array
+    protected function started(bool $savesMethod = false, int $amount = 2500, ?array $presentation = null): array
     {
-        return ['checkout' => $this->checkout('open', null, self::fields(), $savesMethod, $amount), 'secret' => self::SECRET];
+        return ['checkout' => $this->checkout('open', null, $presentation ?? self::fields(), $savesMethod, $amount), 'secret' => self::SECRET];
+    }
+
+    /**
+     * How a checkout of fields is shown by a plugin that names hosts for every directive ({@see PLUGIN_HOSTS}).
+     *
+     * @return array<string, mixed>
+     */
+    protected static function fieldsWithHosts(): array
+    {
+        return [...self::fields(), 'hosts' => self::PLUGIN_HOSTS, 'scripts' => [['address' => 'https://js.pay.example.com/v1/pay.js', 'integrity' => null]]];
+    }
+
+    /**
+     * Ask for the checkout page this session was sent to, as a browser does, with the checkout open and its
+     * plugin's script naming hosts too, and hold the policy it is given to the plugin's hosts, each over
+     * HTTPS under its own directive.
+     *
+     * @param  array<string, mixed>  $checkout  The checkout as the page reads it, shown with {@see fieldsWithHosts()}.
+     */
+    protected function assertTheCheckoutPageAllowsItsPluginsHosts(array $checkout): void
+    {
+        $this->api->answer('GET', '/api/v1/checkouts/'.$this->checkoutId, 200, $checkout);
+        $this->api->answer('GET', '/api/v1/paymentPlugins/'.$this->pluginId.'/checkoutScript', 200, self::script(self::SCRIPT_HOSTS));
+
+        $page = $this->get('/checkout/'.$this->checkoutId);
+
+        $page->assertOk()->assertSee('src="https://js.pay.example.com/v1/pay.js"', false);
+        $this->assertSame(self::PLUGIN_POLICY, $page->headers->get(ContentSecurityHeaders::HEADER), 'The checkout page allows the hosts its plugin names, and no other.');
     }
 }
