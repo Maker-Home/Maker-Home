@@ -12,6 +12,7 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Search\GoToEntries;
 use App\Support\Api\ShownRefusal;
+use App\Support\Search\ResultsGroup;
 use App\Support\Search\TypedWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -22,8 +23,9 @@ use Illuminate\Routing\Router;
 /**
  * `GET /admin/search` and `GET /portal/search`: the results page of the search box (docs/design.md
  * D212, listSearchGroups). It holds the box at full width, and under it the groups that have lines,
- * under their headings in the server's fixed order, each line a link to its record's own page in the
- * same area where the frontend has one, and "See all" where the server offers a further page. Then
+ * under their headings in the server's fixed order, each cut to its own limit with past lines last
+ * ({@see ResultsGroup}), each line a link to its record's own page in the same area where the frontend
+ * has one, and a last line, "See all", where the group has more than is drawn. Then
  * "Go to", the area's own menu entries that the words match, which works when the server's search does
  * not. The member's area asks for the member's groups alone and adds a line to the directory, where the
  * frontend has a directory page.
@@ -68,11 +70,17 @@ final readonly class ShowSearchResults
         $found = null;
         $refusal = null;
         if ($words->askable()) {
-            $answer = $this->api->listSearchGroups($words->text, $area->groupsAsked());
+            $answer = $this->api->listSearchGroups($words->text, $area->groupsAsked(), ResultsGroup::ASKED);
             if ($answer instanceof Refusal) {
                 $refusal = $this->refusals->forPerson($answer, 'listSearchGroups');
             } else {
-                $found = $answer->items;
+                $found = [];
+                foreach ($answer->items as $item) {
+                    $group = ResultsGroup::from($item);
+                    if ($group !== null) {
+                        $found[] = $group;
+                    }
+                }
             }
         }
         $directory = $area === SearchArea::Member && $words->askable() && $this->router->has(self::DIRECTORY_ROUTE)

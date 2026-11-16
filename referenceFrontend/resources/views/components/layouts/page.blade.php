@@ -26,7 +26,9 @@
     that shows many things, or `reading` for a page that is read or filled in. The page never writes a
     measurement; the stylesheet holds them.
 
-    `search`, a slot, is the area's search box (<x-search-box>), drawn in the header before `actions`.
+    `search`, a slot, is the area's search box (<x-search-box>), drawn in the header after the brand and
+    the menu along the top, before the space. `searchLink`, a slot, is the magnifier that stands for it
+    on a phone (<x-search-link>), drawn apart from it, before `actions`.
 
     `lead`, a slot, is what leads the page, such as the headline block (<x-hero>): it is drawn first in
     the main region, flush under the header at the full width, and the page's own block follows it. A
@@ -43,7 +45,7 @@
     On a development site alone, the foot of the page is the development bar (<x-dev-bar>, D236, R571),
     with its own stylesheet and script; on any other site neither is drawn nor loaded.
 --}}
-@props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null, 'siteName' => 'MakerHome', 'area' => 'public', 'width' => 'full', 'home' => null, 'menu' => null, 'actions' => null, 'lead' => null, 'search' => null])
+@props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null, 'siteName' => 'MakerHome', 'area' => 'public', 'width' => 'full', 'home' => null, 'menu' => null, 'actions' => null, 'lead' => null, 'search' => null, 'searchLink' => null])
 @php
     $pageArea = \App\Enums\PageArea::from($area);
     $pageWidth = \App\Enums\PageWidth::from($width);
@@ -124,9 +126,12 @@
                 @if ($hasMenu && ! $pageArea->menuDownTheSide())
                     {{ $menu }}
                 @endif
-                <span class="mh-header__space"></span>
                 @if ($search !== null)
                     {{ $search }}
+                @endif
+                <span class="mh-header__space"></span>
+                @if ($searchLink !== null)
+                    {{ $searchLink }}
                 @endif
                 @if ($actions !== null)
                     <div class="mh-header__actions">{{ $actions }}</div>

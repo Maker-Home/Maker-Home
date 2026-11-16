@@ -14,7 +14,7 @@
     App\Providers\AdminServiceProvider. `width` is the page's word for its width (App\Enums\PageWidth). The
     dialog that confirms it is you is drawn by the page shell.
 
-    The header holds the search box (<x-search-box>), which sends its words to the admin area's results
+    The header holds the search box (<x-search-box>) and its magnifier for a phone (<x-search-link>), which sends its words to the admin area's results
     page, with its script, assets/search.js, ahead of the page's own `scripts`.
 --}}
 @props(['title', 'scripts' => null, 'width' => 'full'])
@@ -27,6 +27,9 @@
     <x-slot:search>
         <x-search-box :action="route('admin.search')" />
     </x-slot:search>
+    <x-slot:searchLink>
+        <x-search-link :action="route('admin.search')" />
+    </x-slot:searchLink>
     <x-slot:menu>
         <x-menu variant="side" label="Admin screens" testid="adminNavigation">
             @if ($showsSwitch)

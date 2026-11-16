@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Support\Search;
+
+use App\ApiClient\MarkedText;
+use App\ApiClient\SearchGroup;
+use App\ApiClient\SearchGroupLines;
+use App\ApiClient\SearchLine;
+use App\ApiClient\SearchLineList;
+use App\Support\Search\ResultsGroup;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * A group as the results page draws it: past lines last, cut to the group's own limit, and whether it
+ * has more than it draws, which "See all" leads to.
+ */
+final class ResultsGroupTest extends TestCase
+{
+    /**
+     * A line with a title alone.
+     *
+     * @param  string  $title  Its title, which is its id too.
+     * @param  bool  $past  Whether it is past.
+     */
+    private static function line(string $title, bool $past = false): SearchLine
+    {
+        return new SearchLine($title, new MarkedText($title, []), null, $past);
+    }
+
+    /**
+     * The titles of a group's lines, in the order drawn.
+     *
+     * @param  ResultsGroup  $group  The group.
+     * @return list<string>
+     */
+    private static function titles(ResultsGroup $group): array
+    {
+        return array_map(static fn (SearchLine $line): string => $line->title->text, $group->lines);
+    }
+
+    public function test_people_draw_eight_events_and_invoices_five_and_every_other_group_three(): void
+    {
+        $this->assertSame(8, ResultsGroup::limitOf(SearchGroup::People));
+        $this->assertSame(5, ResultsGroup::limitOf(SearchGroup::Events));
+        $this->assertSame(5, ResultsGroup::limitOf(SearchGroup::Invoices));
+        foreach (SearchGroup::cases() as $group) {
+            if (! in_array($group, [SearchGroup::People, SearchGroup::Events, SearchGroup::Invoices], true)) {
+                $this->assertSame(3, ResultsGroup::limitOf($group), $group->value);
+            }
+        }
+        $this->assertSame(8, ResultsGroup::ASKED, 'The page asks for as many lines as the most any group draws.');
+    }
+
+    public function test_past_lines_go_after_the_others_each_part_in_the_servers_order_before_the_cut(): void
+    {
+        $found = new SearchGroupLines(SearchGroup::Plans, new SearchLineList([
+            self::line('old one', true), self::line('new one'), self::line('old two', true), self::line('new two'),
+        ], null));
+
+        $group = ResultsGroup::from($found);
+
+        $this->assertNotNull($group);
+        $this->assertSame(['new one', 'new two', 'old one'], self::titles($group));
+        $this->assertTrue($group->more, 'A line cut off is more.');
+    }
+
+    public function test_a_group_has_more_where_the_server_gave_a_cursor_or_more_lines_than_it_draws(): void
+    {
+        $three = [self::line('a'), self::line('b'), self::line('c')];
+
+        $whole = ResultsGroup::from(new SearchGroupLines(SearchGroup::Rooms, new SearchLineList($three, null)));
+        $further = ResultsGroup::from(new SearchGroupLines(SearchGroup::Rooms, new SearchLineList($three, 'next')));
+
+        $this->assertNotNull($whole);
+        $this->assertNotNull($further);
+        $this->assertFalse($whole->more);
+        $this->assertSame(['a', 'b', 'c'], self::titles($whole));
+        $this->assertTrue($further->more);
+    }
+
+    public function test_a_group_this_frontend_does_not_know_or_with_no_lines_is_not_drawn(): void
+    {
+        $this->assertNull(ResultsGroup::from(new SearchGroupLines('somethingNew', new SearchLineList([self::line('a')], null))));
+        $this->assertNull(ResultsGroup::from(new SearchGroupLines(SearchGroup::Rooms, new SearchLineList([], null))));
+    }
+
+    public function test_see_all_names_the_group_in_its_own_words(): void
+    {
+        $this->assertSame('See all people', (new ResultsGroup(SearchGroup::People, [], true))->seeAll());
+        $this->assertSame('See all integration keys', (new ResultsGroup(SearchGroup::IntegrationKeys, [], true))->seeAll());
+    }
+}

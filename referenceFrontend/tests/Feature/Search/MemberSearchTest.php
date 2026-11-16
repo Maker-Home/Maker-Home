@@ -56,12 +56,12 @@ final class MemberSearchTest extends PortalTestCase
         $page->assertOk();
         $calls = $this->api->callsTo('GET', self::GROUPS);
         $this->assertCount(1, $calls);
-        $this->assertSame(['search' => 'open', 'groups' => 'events,pages'], $calls[0]['query']);
+        $this->assertSame(['search' => 'open', 'groups' => 'events,pages', 'lineLimit' => '8'], $calls[0]['query']);
         $page->assertSeeInOrder(['>Events<', '>Pages<'], false);
-        $page->assertSee('href="http://localhost/events/'.A::id('open').'" data-testid="searchLine"', false);
+        $page->assertSee('href="http://localhost/events/'.A::id('open').'" data-mh-search-line data-testid="searchLine"', false);
         $page->assertSee('<mark>Open</mark> night', false);
-        $page->assertSee('<div class="list-group-item" data-testid="searchLine" >', false)->assertDontSee(A::id('rules'));
-        $page->assertSee('href="http://localhost/portal/search/events?search=open">See all', false);
+        $page->assertSee('<div class="list-group-item mh-search__line" data-testid="searchLine" >', false)->assertDontSee(A::id('rules'));
+        $page->assertSee('href="http://localhost/portal/search/events?search=open" data-mh-search-line data-testid="searchSeeAll"', false)->assertSee('See all events');
         $page->assertDontSee('/admin/', false);
     }
 
@@ -75,7 +75,8 @@ final class MemberSearchTest extends PortalTestCase
 
         $page->assertOk();
         $page->assertSee('data-testid="searchDirectory"', false);
-        $page->assertSee('<a class="list-group-item list-group-item-action" href="http://localhost/portal/directory?search=sam%20sample">Look for “sam sample” in the member directory</a>', false);
+        $page->assertSee('<a class="list-group-item list-group-item-action mh-search__line" href="http://localhost/portal/directory?search=sam%20sample" data-mh-search-line>', false);
+        $page->assertSee('Look for “sam sample” in the member directory');
     }
 
     public function test_with_no_directory_page_no_line_leads_to_one(): void
@@ -98,7 +99,7 @@ final class MemberSearchTest extends PortalTestCase
 
         $page->assertOk();
         $page->assertSee('Search is not set up yet.');
-        $page->assertSee('<a class="list-group-item list-group-item-action" href="http://localhost/portal/profile" data-testid="goToLine">', false);
+        $page->assertSee('<a class="list-group-item list-group-item-action mh-search__line" href="http://localhost/portal/profile" data-mh-search-line data-testid="goToLine">', false);
         $page->assertDontSee('href="http://localhost/admin', false);
     }
 

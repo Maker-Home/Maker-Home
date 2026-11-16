@@ -1,71 +1,172 @@
-// The search box in the admin's header (docs/design.md D212), driven as an admin does: words typed show
-// what was found under the box as the person types, the arrow keys move into the lines and back, Enter
-// opens a line, Escape closes them, and Enter in the box opens the results page. "Go to" comes from the
-// admin's own menu, so it answers whether or not the stage has a search plugin in use. With script off the
-// box is a plain form that opens the results page. At 360 pixels the header holds a link to the results
-// page in place of the box, and that page holds the box at full width.
+// The search box in the admin's header (docs/design.md D212), driven as an admin does. The stage has no
+// search engine, so where a spec needs groups the results page, as the box's script fetches it, is
+// answered by a page of three groups that carries the results template's marks; every other request
+// reaches the stage. Groups show under the box after the pause, and nothing from one character. The
+// focus stays in the box: Down and Up move the choice, wrap, and pass from one group to the next; Enter
+// opens the chosen line, or the results page with none chosen; Escape closes the list and empties the
+// box; "/" puts the focus in it. With script off the box is a plain form that opens the results page.
+// At 360 pixels the header holds the magnifier in place of the box, and typing on the results page
+// draws its results in place.
 
 import { NARROWEST, checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { expect, test } from '../../helpers/watch.js';
 import { signInAsAdmin } from '../adminSession.js';
 
-test('words typed in the box show the menu entries they match under it, and the keys move through them', async ({ page, request }) => {
-    await signInAsAdmin(page, request, { path: '/admin/search' });
-    await openPage(page, '/admin/search');
+/** The results page as the template draws it, with three groups: two lines, one line and See all, one line. */
+const THREE_GROUPS = `<!doctype html><html lang="en"><head><title>Search</title></head><body>
+<div id="searchResults" class="d-flex flex-column gap-3" data-mh-search-results data-testid="searchResults">
+<section class="card mh-card" aria-labelledby="searchGroup-people" data-testid="searchGroup" data-mh-search-group>
+<div class="card-header"><h2 class="card-title" id="searchGroup-people">People</h2></div>
+<div class="list-group list-group-flush">
+<a class="list-group-item list-group-item-action mh-search__line" href="/admin" data-mh-search-line data-testid="searchLine"><span class="mh-search__head"><span class="mh-search__title"><mark>Sam</mark>ple Person</span></span><span class="mh-search__detail">Sample plan · In good standing</span></a>
+<a class="list-group-item list-group-item-action mh-search__line" href="/admin/rooms" data-mh-search-line data-testid="searchLine"><span class="mh-search__head"><span class="mh-search__title"><mark>Sam</mark>ple Other</span></span><span class="mh-search__detail">No plan</span></a>
+</div></section>
+<section class="card mh-card" aria-labelledby="searchGroup-plans" data-testid="searchGroup" data-mh-search-group>
+<div class="card-header"><h2 class="card-title" id="searchGroup-plans">Plans</h2></div>
+<div class="list-group list-group-flush">
+<a class="list-group-item list-group-item-action mh-search__line" href="/admin/plans" data-mh-search-line data-testid="searchLine"><span class="mh-search__head"><span class="mh-search__title"><mark>Sam</mark>ple plan</span></span></a>
+<a class="list-group-item list-group-item-action mh-search__line mh-search__see-all" href="/admin/search/plans?search=sample" data-mh-search-line data-testid="searchSeeAll"><span class="mh-search__title">See all plans</span></a>
+</div></section>
+<section class="card mh-card" aria-labelledby="searchGroup-goTo" data-testid="searchGoTo" data-mh-search-group>
+<div class="card-header"><h2 class="card-title" id="searchGroup-goTo">Go to</h2></div>
+<div class="list-group list-group-flush">
+<a class="list-group-item list-group-item-action mh-search__line" href="/admin/rooms" data-mh-search-line data-testid="goToLine"><span class="mh-search__title">Events › Rooms</span></a>
+</div></section>
+</div></body></html>`;
+
+/**
+ * Answer the results page with the three groups wherever a script fetches it, for the whole test, and
+ * let a page the browser opens reach the stage.
+ *
+ * @param {import('@playwright/test').Page} page The page.
+ * @returns {Promise<string[]>} The words of each fetch answered, as they come.
+ */
+async function answerThreeGroups(page) {
+    const asked = [];
+    await page.route(/\/admin\/search\?/, async (route) => {
+        if (route.request().resourceType() !== 'fetch') {
+            await route.fallback();
+            return;
+        }
+        asked.push(new URL(route.request().url()).searchParams.get('search'));
+        await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: THREE_GROUPS });
+    });
+    return asked;
+}
+
+/**
+ * The words of the line the box names as chosen, or null where none is.
+ *
+ * @param {import('@playwright/test').Page} page The page.
+ * @param {import('@playwright/test').Locator} field The box's field.
+ * @returns {Promise<string|null>}
+ */
+async function chosenLine(page, field) {
+    const id = await field.getAttribute('aria-activedescendant');
+    return id === null ? null : await page.locator(`[id="${id}"]`).textContent();
+}
+
+test('groups show under the box after the pause, and one character shows nothing', async ({ page, request }) => {
+    const asked = await answerThreeGroups(page);
+    await signInAsAdmin(page, request, { path: '/admin' });
+    await openPage(page, '/admin');
     const box = page.getByTestId('searchBox');
     const field = box.getByRole('combobox', { name: 'Search' });
 
-    await field.fill('home');
-    const under = box.getByTestId('goToLine').filter({ hasText: 'Home' });
-    await expect(under).toHaveCount(1);
+    await field.pressSequentially('s');
+    await expect(field).toHaveAttribute('aria-expanded', 'false');
+    await expect(box.getByTestId('searchGroup')).toHaveCount(0);
+
+    await field.pressSequentially('am');
+    const list = box.getByRole('listbox');
+    await expect(list.getByRole('group')).toHaveCount(3);
+    await expect(list.getByRole('group', { name: 'People' }).getByRole('option')).toHaveCount(2);
     await expect(field).toHaveAttribute('aria-expanded', 'true');
+    await expect(box.getByText('↑ ↓ to move · Enter to open')).toBeVisible();
+    expect(asked).toEqual(['sam']);
     await checkAccessibility(page);
+});
+
+test('Down and Up keep the focus in the box, pass between groups and wrap, and Enter opens the chosen line', async ({ page, request }) => {
+    await answerThreeGroups(page);
+    await signInAsAdmin(page, request, { path: '/admin' });
+    await openPage(page, '/admin');
+    const box = page.getByTestId('searchBox');
+    const field = box.getByRole('combobox', { name: 'Search' });
+    const lines = box.getByRole('listbox').locator('[data-mh-search-line]');
+
+    await field.fill('sample');
+    await expect(lines).toHaveCount(5);
 
     await field.press('ArrowDown');
-    await expect(box.getByRole('link').first()).toBeFocused();
-    await page.keyboard.press('ArrowUp');
+    await expect(field).toBeFocused();
+    expect(await chosenLine(page, field)).toContain('Sample Person');
+    await expect(lines.nth(0)).toHaveAttribute('aria-selected', 'true');
+    await field.press('ArrowDown');
+    await field.press('ArrowDown');
+    expect(await chosenLine(page, field)).toContain('Sample plan');
+    await field.press('ArrowDown');
+    await field.press('ArrowDown');
+    expect(await chosenLine(page, field)).toContain('Events › Rooms');
+    await field.press('ArrowDown');
+    expect(await chosenLine(page, field)).toContain('Sample Person');
+    await field.press('ArrowUp');
+    expect(await chosenLine(page, field)).toContain('Events › Rooms');
+    await field.press('ArrowUp');
+    expect(await chosenLine(page, field)).toContain('See all plans');
     await expect(field).toBeFocused();
 
-    await page.keyboard.press('Escape');
-    await expect(box.getByTestId('goToLine')).toHaveCount(0);
+    await field.press('Enter');
+    await expect(page).toHaveURL(/\/admin\/search\/plans\?search=sample$/);
+});
+
+test('Enter with no line chosen opens the results page, Escape closes the list and empties the box, and / puts the focus in it', async ({ page, request }) => {
+    await answerThreeGroups(page);
+    await signInAsAdmin(page, request, { path: '/admin' });
+    await openPage(page, '/admin');
+    const box = page.getByTestId('searchBox');
+    const field = box.getByRole('combobox', { name: 'Search' });
+
+    await page.locator('body').press('/');
+    await expect(field).toBeFocused();
+
+    await field.fill('sample');
+    await expect(box.getByTestId('searchGroup')).toHaveCount(2);
+    await field.press('Escape');
+    await expect(box.getByTestId('searchGroup')).toHaveCount(0);
+    await expect(field).toHaveValue('');
     await expect(field).toHaveAttribute('aria-expanded', 'false');
     await expect(field).toBeFocused();
 
-    await field.fill('h');
-    await expect(box.getByTestId('goToLine')).toHaveCount(0);
     await field.fill('home');
-    await expect(under).toHaveCount(1);
-    await under.focus();
-    await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/admin$/);
-});
-
-test('Enter in the box opens the results page with the words, the box at full width and Go to', async ({ page, request }) => {
-    await signInAsAdmin(page, request, { path: '/admin/search' });
-    const field = page.getByTestId('searchBox').getByRole('combobox', { name: 'Search' });
-
-    await field.fill('home');
+    await expect(box.getByTestId('searchGroup')).toHaveCount(2);
     await field.press('Enter');
-
     await expect(page).toHaveURL(/\/admin\/search\?search=home$/);
     await expect(page.getByRole('heading', { name: 'Search', level: 1 })).toBeVisible();
-    await expect(page.getByLabel('Words to find')).toHaveValue('home');
+    await expect(page.getByTestId('searchPageBox').getByRole('searchbox', { name: 'Search', exact: true })).toHaveValue('home');
     await expect(page.getByTestId('searchResults').getByTestId('goToLine').filter({ hasText: 'Home' })).toHaveCount(1);
     await checkAccessibility(page);
     await checkNoSidewaysScroll(page);
 });
 
-test('at 360 pixels the header holds a link to the results page, which holds the box', async ({ page, request }) => {
+test('at 360 pixels the magnifier opens the results page, and typing there draws the results in place', async ({ page, request }) => {
+    const asked = await answerThreeGroups(page);
     await page.setViewportSize({ width: NARROWEST, height: 740 });
     await signInAsAdmin(page, request, { path: '/admin' });
 
     await expect(page.getByTestId('searchBox')).toBeHidden();
     await page.getByTestId('searchLink').click();
     await expect(page).toHaveURL(/\/admin\/search$/);
-    await page.getByLabel('Words to find').fill('home');
-    await page.getByRole('button', { name: 'Search' }).click();
-    await expect(page.getByTestId('goToLine').filter({ hasText: 'Home' })).toHaveCount(1);
+    const field = page.getByTestId('searchPageBox').getByRole('searchbox', { name: 'Search', exact: true });
+    await expect(field).toBeFocused();
+
+    await field.pressSequentially('sample');
+    const results = page.getByTestId('searchResults');
+    await expect(results.getByTestId('searchGroup')).toHaveCount(2);
+    await expect(results.getByTestId('searchSeeAll')).toHaveText('See all plans');
+    await expect(page).toHaveURL(/\/admin\/search\?search=sample$/);
+    expect(asked.at(-1)).toBe('sample');
     await checkAccessibility(page);
     await checkNoSidewaysScroll(page);
 });

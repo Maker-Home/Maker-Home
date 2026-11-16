@@ -108,6 +108,103 @@ final class AdminSearchTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<script src="/assets/search\.js\?v=\d+" defer></script>#', (string) $page->getContent());
     }
 
+    public function test_the_box_stands_after_the_brand_before_the_space_and_the_phones_magnifier_apart_before_the_account_menu(): void
+    {
+        $this->signInHolding(['events.room.view']);
+        $this->api->answer('GET', '/api/v1/rooms', 200, A::list([]));
+
+        $content = (string) $this->get('/admin/rooms')->getContent();
+
+        $at = static fn (string $text): int|false => strpos($content, $text);
+        $this->assertNotFalse($at('data-testid="organizationName"'));
+        $this->assertNotFalse($at('class="mh-header__actions"'));
+        $this->assertLessThan($at('data-testid="searchBox"'), $at('data-testid="organizationName"'));
+        $this->assertLessThan($at('class="mh-header__space"'), $at('data-testid="searchBox"'));
+        $this->assertLessThan($at('data-testid="searchLink"'), $at('class="mh-header__space"'));
+        $this->assertLessThan($at('class="mh-header__actions"'), $at('data-testid="searchLink"'));
+        $this->assertMatchesRegularExpression('#<div class="input-icon">\s*<span class="input-icon-addon"><svg[^>]*>.*?</svg>\s*</span>\s*<input class="form-control" type="search" id="headerSearch"#s', $content, 'The magnifier stands inside the field at its start.');
+        $this->assertStringContainsString('<div class="dropdown-menu show mh-search__under" id="headerSearchUnder" data-mh-search-under hidden></div>', $content);
+    }
+
+    public function test_each_group_draws_its_own_number_of_lines_and_see_all_as_its_last_line_where_it_has_more(): void
+    {
+        $this->signInHolding(['members.person.list', 'events.event.viewAll', 'members.plan.view', 'money.invoice.list']);
+        $lines = static fn (string $word, int $count): array => array_map(static fn (int $at): array => self::line($word.$at, 'Sample '.$word.' '.$at), range(1, $count));
+        $this->api->answer('GET', self::GROUPS, 200, self::found([
+            self::group('people', $lines('person', 9)),
+            self::group('events', $lines('event', 5)),
+            self::group('invoices', $lines('invoice', 5), 'invoicesNext'),
+            self::group('plans', $lines('plan', 4)),
+            self::group('rooms', $lines('room', 3)),
+        ]));
+
+        $page = $this->get('/admin/search?search=sample');
+
+        self::assertAdminPage($page);
+        $document = HTMLDocument::createFromString((string) $page->getContent(), LIBXML_NOERROR);
+        $drawn = [];
+        foreach ($document->querySelectorAll('[data-testid="searchGroup"]') as $group) {
+            $last = null;
+            foreach ($group->querySelectorAll('.list-group-item') as $line) {
+                $last = $line;
+            }
+            $drawn[trim((string) $group->querySelector('.card-title')?->textContent)] = [
+                count($group->querySelectorAll('[data-testid="searchLine"]')),
+                $last?->getAttribute('data-testid') === 'searchSeeAll' ? trim((string) $last->textContent) : null,
+            ];
+        }
+        $this->assertSame([
+            'People' => [8, 'See all people'],
+            'Events' => [5, null],
+            'Invoices' => [5, 'See all invoices'],
+            'Plans' => [3, 'See all plans'],
+            'Rooms' => [3, null],
+        ], $drawn, 'More lines than are drawn, or a further page, is shown as See all, the group\'s last line.');
+        $page->assertSee('href="http://localhost/admin/search/people?search=sample" data-mh-search-line data-testid="searchSeeAll"', false);
+        $page->assertDontSee('Sample person 9')->assertDontSee('Sample plan 4');
+    }
+
+    public function test_past_lines_come_after_the_others_each_in_the_servers_order_before_the_group_is_cut(): void
+    {
+        $this->signInHolding(['events.course.view']);
+        $this->api->answer('GET', self::GROUPS, 200, self::found([self::group('courses', [
+            self::line('first', 'First gone', past: true),
+            self::line('second', 'Second kept'),
+            self::line('third', 'Third gone', past: true),
+            self::line('fourth', 'Fourth kept'),
+        ])]));
+
+        $page = $this->get('/admin/search?search=course');
+
+        self::assertAdminPage($page);
+        $this->assertSame(['Second kept', 'Fourth kept', 'First gone Retired'], self::texts($page, '[data-testid="searchLine"]'));
+        $this->assertSame(['See all courses'], self::texts($page, '[data-testid="searchSeeAll"]'));
+    }
+
+    public function test_the_page_with_words_does_not_take_the_focus_from_them(): void
+    {
+        $this->signInHolding([]);
+        $this->api->answer('GET', self::GROUPS, 200, self::found([]));
+
+        $page = $this->get('/admin/search?search=anything');
+
+        self::assertAdminPage($page);
+        $page->assertSee('data-mh-search-page data-testid="searchPageBox"', false)->assertSee('value="anything"', false)->assertDontSee('autofocus', false);
+    }
+
+    public function test_a_match_is_marked_inside_a_search_line_whose_stylesheet_leaves_the_word_whole(): void
+    {
+        $this->signInHolding(['members.plan.view']);
+        $this->api->answer('GET', self::GROUPS, 200, self::found([self::group('plans', [self::line('plan', 'Sample plan', [['start' => 0, 'length' => 3]])])]));
+
+        $page = $this->get('/admin/search?search=sam');
+
+        self::assertAdminPage($page);
+        $page->assertSee('<span class="mh-search__title"><mark>Sam</mark>ple plan</span>', false);
+        $sheet = (string) file_get_contents(public_path('assets/app.css'));
+        $this->assertMatchesRegularExpression('/\.mh-search__line mark \{[^}]*padding: 0;[^}]*background: none;[^}]*\}/', $sheet, 'A mark has no padding and no background, so a word is never split.');
+    }
+
     public function test_lines_in_several_groups_stand_under_their_headings_in_the_servers_order_each_a_link_to_its_page(): void
     {
         $this->signInHolding(['members.person.list', 'events.event.viewAll', 'members.plan.view']);
@@ -121,17 +218,18 @@ final class AdminSearchTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $this->assertSame(['People', 'Events', 'Plans'], self::texts($page, '[data-testid="searchGroup"] .card-title'));
-        $page->assertSee('href="http://localhost/admin/people/'.A::id('alex').'" data-testid="searchLine"', false);
-        $page->assertSee('href="http://localhost/admin/events/'.A::id('open').'" data-testid="searchLine"', false);
-        $page->assertSee('href="http://localhost/admin/plans/'.A::id('plan').'" data-testid="searchLine"', false);
+        $page->assertSee('href="http://localhost/admin/people/'.A::id('alex').'" data-mh-search-line data-testid="searchLine"', false);
+        $page->assertSee('href="http://localhost/admin/events/'.A::id('open').'" data-mh-search-line data-testid="searchLine"', false);
+        $page->assertSee('href="http://localhost/admin/plans/'.A::id('plan').'" data-mh-search-line data-testid="searchLine"', false);
         $page->assertSee('<mark>Alex</mark> Sample', false);
         $page->assertSee('Sample plan · In good standing');
-        $this->assertSame(1, substr_count((string) $page->getContent(), '>See all<'), 'Only the group the server offers a further page of has See all.');
-        $page->assertSee('<a class="mh-card__more" href="http://localhost/admin/search/events?search=alex">See all', false);
+        $this->assertSame(['See all events'], self::texts($page, '[data-testid="searchSeeAll"]'), 'Only the group the server offers a further page of has See all.');
+        $page->assertSee('href="http://localhost/admin/search/events?search=alex" data-mh-search-line data-testid="searchSeeAll"', false);
+        $page->assertDontSee('mh-card__more', false);
         $page->assertSee('value="alex"', false)->assertDontSee(self::NOTHING);
         $calls = $this->api->callsTo('GET', self::GROUPS);
         $this->assertCount(1, $calls);
-        $this->assertSame(['search' => 'alex'], $calls[0]['query'], 'The admin\'s area asks for every group, and the server leaves out what the person may not search.');
+        $this->assertSame(['search' => 'alex', 'lineLimit' => '8'], $calls[0]['query'], 'The admin\'s area asks for every group, eight lines of each, and the server leaves out what the person may not search.');
     }
 
     public function test_one_group_alone_is_drawn_when_one_has_lines(): void
@@ -177,7 +275,8 @@ final class AdminSearchTest extends AdminScreenTestCase
         $page = $this->get('/admin/search');
 
         self::assertAdminPage($page);
-        $page->assertSee('data-testid="searchPageBox"', false)->assertSee('<label class="form-label" for="searchWords">Words to find</label>', false);
+        $page->assertSee('data-mh-search-page data-testid="searchPageBox"', false)->assertSee('<label class="visually-hidden" for="searchWords">Search</label>', false);
+        $page->assertSee('autocomplete="off"  autofocus', false)->assertDontSee('Words to find');
         $this->assertSame([], $this->api->callsTo('GET', self::GROUPS));
         $page->assertDontSee('data-testid="searchTooShort"', false)->assertDontSee(self::NOTHING);
     }
@@ -191,8 +290,8 @@ final class AdminSearchTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('data-testid="searchUnavailable"', false)->assertSee(self::NOT_SET_UP);
-        $this->assertSame(['Plans in People'], self::texts($page, '[data-testid="goToLine"]'));
-        $page->assertSee('href="http://localhost/admin/plans" data-testid="goToLine"', false);
+        $this->assertSame(['People › Plans'], self::texts($page, '[data-testid="goToLine"]'));
+        $page->assertSee('href="http://localhost/admin/plans" data-mh-search-line data-testid="goToLine"', false);
         $page->assertDontSee(self::NOTHING)->assertDontSee('A developer\'s message the page never shows.');
     }
 
@@ -242,8 +341,8 @@ final class AdminSearchTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $this->assertSame(['Past', 'Retired'], self::texts($page, '[data-testid="searchLinePast"]'));
-        $page->assertSee('<a class="list-group-item list-group-item-action text-secondary" href="http://localhost/admin/courses/'.A::id('gone').'" data-testid="searchLine"  data-past >', false);
-        $page->assertSee('<a class="list-group-item list-group-item-action" href="http://localhost/admin/courses/'.A::id('kept').'" data-testid="searchLine" >', false);
+        $page->assertSee('<a class="list-group-item list-group-item-action mh-search__line text-secondary" href="http://localhost/admin/courses/'.A::id('gone').'" data-mh-search-line data-testid="searchLine"  data-past >', false);
+        $page->assertSee('<a class="list-group-item list-group-item-action mh-search__line" href="http://localhost/admin/courses/'.A::id('kept').'" data-mh-search-line data-testid="searchLine" >', false);
     }
 
     public function test_a_group_with_no_page_of_its_own_draws_its_lines_without_a_link(): void
@@ -257,7 +356,7 @@ final class AdminSearchTest extends AdminScreenTestCase
         $page = $this->get('/admin/search?search=sample');
 
         self::assertAdminPage($page);
-        $page->assertSee('<div class="list-group-item" data-testid="searchLine" >', false);
+        $page->assertSee('<div class="list-group-item mh-search__line" data-testid="searchLine" >', false);
         $page->assertDontSee(A::id('bill'))->assertDontSee(A::id('room'));
     }
 
@@ -289,7 +388,7 @@ final class AdminSearchTest extends AdminScreenTestCase
         $this->api->answer('GET', self::GROUPS, 200, self::found([]));
         $rooms = $this->get('/admin/search?search=roo');
 
-        $this->assertSame(['Rooms in Events'], self::texts($rooms, '[data-testid="goToLine"]'));
+        $this->assertSame(['Events › Rooms'], self::texts($rooms, '[data-testid="goToLine"]'));
         $rooms->assertDontSee(self::NOTHING);
     }
 

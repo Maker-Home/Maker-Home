@@ -30,7 +30,7 @@
     and no sign-out form, so the page the worker keeps holds no forgery secret and no name, and asks the
     API nothing.
 
-    The header holds the search box (<x-search-box>), which sends its words to the member's results page,
+    The header holds the search box (<x-search-box>) and its magnifier for a phone (<x-search-link>), which sends its words to the member's results page,
     with its script, assets/search.js; the offline page draws neither, since a search needs the network.
 --}}
 @props(['title', 'offline' => false, 'scripts' => null, 'width' => 'full', 'lead' => null])
@@ -59,6 +59,9 @@
         <x-slot:search>
             <x-search-box :action="route('portal.search')" />
         </x-slot:search>
+        <x-slot:searchLink>
+            <x-search-link :action="route('portal.search')" />
+        </x-slot:searchLink>
     @endunless
     @if ($lead !== null)
         <x-slot:lead>{{ $lead }}</x-slot:lead>

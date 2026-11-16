@@ -24,7 +24,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 final readonly class GoToEntries
 {
     /** The most lines the group shows. */
-    public const int MOST = 5;
+    public const int MOST = 3;
 
     /**
      * @param  AdminMenu  $adminMenu  The admin area's menu.

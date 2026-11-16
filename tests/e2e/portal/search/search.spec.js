@@ -15,7 +15,7 @@ test('the header leads a member to the results page, whose box finds the member\
     await expect(page.getByTestId('searchBox')).toBeHidden();
     await page.getByTestId('searchLink').click();
     await expect(page).toHaveURL(/\/portal\/search$/);
-    await page.getByLabel('Words to find').fill('profile');
+    await page.getByTestId('searchPageBox').getByRole('searchbox', { name: 'Search', exact: true }).fill('profile');
     await page.getByRole('button', { name: 'Search' }).click();
 
     await expect(page).toHaveURL(/\/portal\/search\?search=profile$/);
