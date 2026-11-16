@@ -2527,6 +2527,7 @@ In the order they were made.
 | D289 | The plugin that imports from Wild Apricot has a dev mode, in which it is locked to reading, which is all it ever does. So a development site uses it as it uses any plugin that has a dev mode (D278). The list of plugins allowed on one machine is withdrawn. Replaces D279. |
 | D290 | Every plugin has a clean and secure notion of its sandbox against production. On a development site a plugin works only against its outside company's sandbox, on a production site it never does, and neither is left to a switch that a person can set wrongly (D278). How each plugin's sandbox is told from the real thing, and proven, is written once for all plugins. Not written yet. |
 | D291 | A payment plugin does not write its own client where the payment company publishes an official library for it: it uses that library. A library by anyone else, however widely used, is not what is meant. Not built yet: the Square and PayPal plugins call their companies' APIs by a client of the project's own. |
+| D292 | The Slack plugin has a dev mode: on a development site it is given the credentials of a workspace kept for testing, and it is made plain there that only such credentials are to be given. Not built yet: the plugin is held back on a development site. |
 
 ### Proposed in this draft, not yet confirmed
 
