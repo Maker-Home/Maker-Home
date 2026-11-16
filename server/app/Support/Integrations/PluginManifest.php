@@ -32,7 +32,8 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  *       "listensTo": [],
  *       "local": false,
  *       "devModeSetting": null,
- *       "devModeReadsOnly": false
+ *       "devModeReadsOnly": false,
+ *       "devModeCredentials": null
  *     }
  *
  * A payment plugin's manifest also says how its checkout is shown (docs/design.md section 8.2, PAY-2,
@@ -64,7 +65,11 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  * names a yes-or-no setting of its own is a question the registry asks. `devModeReadsOnly`, false when it
  * is left out, says instead that its dev mode is reading alone, which is all it ever does (D289): a
  * development site uses it as it is. Only a plugin whose type of work cannot write may say it
- * ({@see Capability::onlyReads()}), which the registry asks too. Reading refuses a manifest whose fields are missing or of the wrong type, whose name is not its
+ * ({@see Capability::onlyReads()}), which the registry asks too. `devModeCredentials`, left out or null for
+ * a plugin that has none, is the words that say which credentials a development site is to give it, for a
+ * plugin whose company marks no account as a test one (D290, D292): a development site uses it by them,
+ * and nothing checks them. A manifest names a dev mode setting or dev mode credentials, never both, and
+ * reading refuses one that names both. Reading refuses a manifest whose fields are missing or of the wrong type, whose name is not its
  * folder's, whose capability, ability, setting type or hook is not one there is, or whose settings repeat
  * a key; a payment plugin's that does not say how it presents, or whose script or hosts are not of
  * their shape; one with a secret setting that states no least authority (INT-6); one that keeps a header that
@@ -102,6 +107,7 @@ final readonly class PluginManifest
      * @param  ?int  $webhookResendDays  The longest, in days, its sender may send a call again; null where it says none.
      * @param  ?string  $devModeSetting  The key of the setting that confines it to its company's test account; null where it has none.
      * @param  bool  $devModeReadsOnly  Whether it says its dev mode is reading alone, as it is.
+     * @param  ?string  $devModeCredentials  The words that say which credentials a development site is to give it; null where it has none.
      */
     public function __construct(
         public string $name,
@@ -124,6 +130,7 @@ final readonly class PluginManifest
         public ?int $webhookResendDays = null,
         public ?string $devModeSetting = null,
         public bool $devModeReadsOnly = false,
+        public ?string $devModeCredentials = null,
     ) {}
 
     /**
@@ -184,6 +191,13 @@ final readonly class PluginManifest
         if ($devModeSetting !== null && (! is_string($devModeSetting) || trim($devModeSetting) === '')) {
             throw new ManifestRefused("The manifest of {$folder} names the setting of its dev mode as something other than a setting's key.");
         }
+        $devModeCredentials = $data['devModeCredentials'] ?? null;
+        if ($devModeCredentials !== null && (! is_string($devModeCredentials) || trim($devModeCredentials) === '')) {
+            throw new ManifestRefused("The manifest of {$folder} gives the credentials of its dev mode as something other than words.");
+        }
+        if ($devModeCredentials !== null && $devModeSetting !== null) {
+            throw new ManifestRefused("The manifest of {$folder} names both a dev mode setting and dev mode credentials, and a plugin has one or the other.");
+        }
         $devModeReadsOnly = $data['devModeReadsOnly'] ?? false;
         if (! is_bool($devModeReadsOnly)) {
             throw new ManifestRefused("The manifest of {$folder} says whether its dev mode only reads as something other than true or false.");
@@ -210,6 +224,7 @@ final readonly class PluginManifest
             $resendDays,
             $devModeSetting,
             $devModeReadsOnly,
+            $devModeCredentials,
         );
     }
 

@@ -219,20 +219,29 @@ final readonly class IntegrationWords
     }
 
     /**
-     * The same, as one plain sentence for the plugin's own page; null for a plugin used as on any site. An
-     * import source only ever reads, so its dev mode is reading alone; any other's is its company's test
-     * account.
+     * What its dev mode is, for the plugin's own page after "Dev mode:"; null for a plugin used as on any
+     * site. Its manifest's words on which credentials to give it, where it has them; otherwise the
+     * description of the setting the site decides for it; otherwise, for an import source, which only ever
+     * reads, that it only reads.
      *
      * @param  PluginSettings  $plugin  The settings section of the plugin.
      * @param  Capability|string  $capability  The type of work it does, or a value the client does not know.
      */
-    public static function siteUseSentence(PluginSettings $plugin, Capability|string $capability): ?string
+    public static function devModeWords(PluginSettings $plugin, Capability|string $capability): ?string
     {
-        return match (true) {
-            ! $plugin->devMode => null,
-            $capability === Capability::ImportSourceInterface => 'Dev mode: on this development site it only reads, and changes nothing at the outside system.',
-            default => 'Dev mode: on this development site it uses the company\'s test account.',
-        };
+        if (! $plugin->devMode) {
+            return null;
+        }
+        if ($plugin->devModeCredentials !== null) {
+            return $plugin->devModeCredentials;
+        }
+        foreach ($plugin->settings as $setting) {
+            if (! $setting->changeable) {
+                return $setting->description;
+            }
+        }
+
+        return $capability === Capability::ImportSourceInterface ? 'It only reads, and changes nothing at the outside system.' : null;
     }
 
     /**

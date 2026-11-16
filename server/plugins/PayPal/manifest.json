@@ -7,7 +7,7 @@
   "class": "Plugins\\PayPal\\PayPalPayments",
   "abilities": ["chargesSavedMethod", "refundsInPart", "reportsDisputes", "reportsSubscriptions", "asksBack"],
   "settings": [
-    {"key": "sandbox", "type": "boolean", "secret": false, "description": "Whether every call goes to PayPal's sandbox, PayPal's own test system, for a test account. Off for the real account. It fixes every address the plugin calls."},
+    {"key": "sandbox", "type": "boolean", "secret": false, "description": "Every call goes to PayPal's sandbox, with the credentials of a sandbox REST app. It fixes every address the plugin calls. A development site always uses the sandbox, and a production site never does."},
     {"key": "clientId", "type": "text", "secret": false, "description": "The client id of the account's REST app, from the Apps and Credentials page of PayPal's developer dashboard, for the environment above."},
     {"key": "clientSecret", "type": "text", "secret": true, "description": "The secret of that REST app."},
     {"key": "webhookId", "type": "text", "secret": false, "description": "The id PayPal gave the webhook when this plugin's address was added to the app, which every signed notification is signed for. A notification signed for any other webhook is refused."},

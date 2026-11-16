@@ -38,6 +38,8 @@ final readonly class InstalledPlugin
      *                               with no such setting.
      * @param  bool  $readsOnlyInDevMode  Whether this development site uses it in a dev mode that is reading
      *                                    alone, as it is (D289).
+     * @param  ?string  $devModeCredentials  The manifest's words on which credentials to give it, where this
+     *                                       development site uses it by them (D290, D292); null elsewhere.
      */
     public function __construct(
         public PluginManifest $manifest,
@@ -50,6 +52,7 @@ final readonly class InstalledPlugin
         public bool $heldOnDevelopment = false,
         public ?bool $devModeValue = null,
         public bool $readsOnlyInDevMode = false,
+        public ?string $devModeCredentials = null,
     ) {}
 
     /**
@@ -61,12 +64,12 @@ final readonly class InstalledPlugin
     }
 
     /**
-     * Whether this site runs it in its dev mode: reaching only its company's test account (D278), or
-     * reading alone (D289).
+     * Whether this site runs it in its dev mode: reaching only its company's test account (D278), reading
+     * alone (D289), or by the credentials its manifest says to give it (D292).
      */
     public function devMode(): bool
     {
-        return $this->devModeValue === true || $this->readsOnlyInDevMode;
+        return $this->devModeValue === true || $this->readsOnlyInDevMode || $this->devModeCredentials !== null;
     }
 
     /**
@@ -134,6 +137,6 @@ final readonly class InstalledPlugin
     {
         $waiting = $this->updateWaiting && ! $accepted;
 
-        return new self($this->manifest, $this->id, $state, $recordId, $this->updateWaiting && ! $waiting ? null : $this->unfit, $this->manifestHash, $waiting, $this->heldOnDevelopment, $this->devModeValue, $this->readsOnlyInDevMode);
+        return new self($this->manifest, $this->id, $state, $recordId, $this->updateWaiting && ! $waiting ? null : $this->unfit, $this->manifestHash, $waiting, $this->heldOnDevelopment, $this->devModeValue, $this->readsOnlyInDevMode, $this->devModeCredentials);
     }
 }

@@ -53,13 +53,15 @@ use Psr\Log\LoggerInterface;
  * Any other does not fit, whatever an admin gave it: it is listed with the reason, cannot be given in
  * use, and is handed to nothing, so no worker there sends through it (OPS-6). The machine
  * runs on the development plugins instead. A plugin that has a dev mode runs there in it (D278, D289),
- * of one of two sorts. One whose manifest names a dev mode setting fits, and that setting reads as on for
+ * of one of three sorts. One whose manifest names a dev mode setting fits, and that setting reads as on for
  * every call it makes, whatever is stored: it reaches only its company's test account. A production site
  * reads the same setting as off, whatever is stored, so it never runs a plugin in that mode; where the
  * site decides it, an admin cannot save it the other way ({@see PluginAdministration}), and a test run
  * leaves it to the test. One whose manifest says its dev mode is reading alone, which only a plugin whose
  * type of work cannot write may say ({@see PluginFolders::unfit()}), fits there and is used as it is,
- * as on any site.
+ * as on any site. One whose manifest says in words which credentials a development site is to give it,
+ * where its company marks no account as a test one, fits there too and is used by what is given: nothing
+ * is forced and nothing checks them (D292). Elsewhere those words change nothing.
  */
 final readonly class PluginRegistry
 {
@@ -109,17 +111,19 @@ final readonly class PluginRegistry
         $installed = [];
         foreach ($this->folders->found() as $found) {
             $readsOnly = $development && $found->unfit === null && $found->manifest->devModeReadsOnly;
+            // D292: a plugin whose company marks no test account is used by the credentials its manifest says to give it; nothing checks them.
+            $credentials = $development && $found->unfit === null ? $found->manifest->devModeCredentials : null;
             $devModeValue = $found->unfit !== null || $found->manifest->devModeSetting === null ? null : match ($this->environment->name) {
                 EnvironmentName::Local => true,
                 EnvironmentName::Production => false,
                 EnvironmentName::Testing => null,
             };
-            $held = $development && $found->unfit === null && ! $readsOnly && $devModeValue === null && ! PluginFolders::runsOnDevelopment($found);
+            $held = $development && $found->unfit === null && ! $readsOnly && $credentials === null && $devModeValue === null && ! PluginFolders::runsOnDevelopment($found);
             // OPS-6: a development site runs on fake plugins, so one that may reach an outside system is held back here.
             $heldReason = $held ? 'No dev mode available. This plugin\'s developer did not give it a mode for development sites, so it is not used on this one. On a real server it is used as its state says.' : null;
             $record = $records[$found->manifest->name] ?? null;
             if ($record === null) {
-                $installed[] = new InstalledPlugin($found->manifest, $this->ids->forName($found->manifest->name), PluginState::Off, null, $heldReason ?? $found->unfit, $found->manifestHash, false, $held, $devModeValue, $readsOnly);
+                $installed[] = new InstalledPlugin($found->manifest, $this->ids->forName($found->manifest->name), PluginState::Off, null, $heldReason ?? $found->unfit, $found->manifestHash, false, $held, $devModeValue, $readsOnly, $credentials);
 
                 continue;
             }
@@ -127,7 +131,7 @@ final readonly class PluginRegistry
             $unfit = $changed
                 ? "It was updated (version {$record->manifest_version} before, {$found->manifest->version} now), and an admin has not approved the update yet. Change its state to approve it: choosing the state it has now is enough."
                 : $heldReason ?? $found->unfit;
-            $installed[] = new InstalledPlugin($found->manifest, $record->publicId(), $record->state, $record->id, $unfit, $found->manifestHash, $changed, $held, $devModeValue, $readsOnly);
+            $installed[] = new InstalledPlugin($found->manifest, $record->publicId(), $record->state, $record->id, $unfit, $found->manifestHash, $changed, $held, $devModeValue, $readsOnly, $credentials);
         }
 
         return $installed;

@@ -14,5 +14,6 @@
   "leastAuthority": "A bot token with the scopes chat:write (to post as the app to a channel it is a member of and in its direct messages), users:read and users:read.email (to find a person's account by their email address), and nothing else. It cannot read messages, join channels, invite people or change the workspace.",
   "webhook": {"contractVersion": "3", "resendDays": 1},
   "services": ["Illuminate\\Http\\Client\\Factory", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
+  "devModeCredentials": "Give this plugin only the bot token and the signing secret of a workspace kept for testing, never those of the workspace people really use. Slack marks no workspace as a test one, so nothing here can check it. Run the plugin's test and read the workspace it names.",
   "listensTo": []
 }

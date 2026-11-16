@@ -28,7 +28,7 @@ use Tests\TestCase;
 /**
  * The PayPal plugin against PayPal's own sandbox, in the sandbox group, which the default run leaves
  * out: run on purpose with `mh test sandbox`, with `MH_SANDBOX_PAY_PAL` set to a JSON object of the
- * plugin's settings (`settings`) for a sandbox REST app, its `sandbox` setting true. It proves the
+ * plugin's settings (`settings`) for a sandbox REST app; it sets the `sandbox` setting on itself. It proves the
  * credentials and begins checkouts, which nobody approves, so they run out at PayPal and take nothing.
  * Skipped when it is not set.
  *
@@ -217,7 +217,7 @@ final class PayPalSandboxTest extends TestCase
     {
         $given = $this->app->make(Repository::class)->get('sandbox.PayPal');
         $sandbox = is_string($given) ? json_decode($given, true) : null;
-        if (! is_array($sandbox) || ! is_array($sandbox['settings'] ?? null) || ($sandbox['settings'][PayPalSettings::SANDBOX_SETTING] ?? null) !== true) {
+        if (! is_array($sandbox) || ! is_array($sandbox['settings'] ?? null)) {
             $this->markTestSkipped('MH_SANDBOX_PAY_PAL is not set to the settings of a sandbox REST app.');
         }
         $settings = [];
@@ -226,6 +226,8 @@ final class PayPalSandboxTest extends TestCase
                 $settings[$key] = $value;
             }
         }
+        // The checks against the sandbox hold the plugin to it themselves, as a development site does.
+        $settings[PayPalSettings::SANDBOX_SETTING] = true;
 
         return $settings;
     }

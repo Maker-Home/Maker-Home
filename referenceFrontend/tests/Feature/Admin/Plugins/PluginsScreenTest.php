@@ -184,7 +184,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys, PermissionKey::SystemPluginManage);
         $settings = self::flat()['settings'];
-        $settings[3] = [...$settings[3], 'changeable' => false];
+        $settings[3] = [...$settings[3], 'description' => 'Every call goes to the company\'s sandbox.', 'changeable' => false];
         $plugin = self::plugin(['devMode' => true, 'settings' => $settings]);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, $plugin);
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
@@ -194,7 +194,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $list = $this->get('/admin/plugins');
 
         $page->assertOk()->assertSee('data-testid="settingsForm"', false)
-            ->assertSeeInOrder(['data-testid="pluginSiteUseSentence"', 'Dev mode: on this development site it uses the company&#039;s test account.'], false)
+            ->assertSeeInOrder(['data-testid="pluginDevMode"', '<strong>Dev mode:</strong> Every call goes to the company&#039;s sandbox.', 'data-testid="settingsForm"'], false)->assertDontSee('test account')
             ->assertSee('data-key="batchSize"', false)->assertDontSee('data-key="sandbox"', false)->assertDontSee('No dev mode');
         $list->assertOk()->assertSeeInOrder(['data-testid="pluginSiteUse"', 'Dev mode'], false)->assertDontSee('No dev mode');
     }
@@ -210,7 +210,23 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $page = $this->get('/admin/plugins/'.self::PLUGIN_ID);
         $list = $this->get('/admin/plugins');
 
-        $page->assertOk()->assertSeeInOrder(['data-testid="pluginSiteUseSentence"', 'Dev mode: on this development site it only reads, and changes nothing at the outside system.'], false)->assertDontSee('test account');
+        $page->assertOk()->assertSeeInOrder(['data-testid="pluginDevMode"', '<strong>Dev mode:</strong> It only reads, and changes nothing at the outside system.'], false)->assertDontSee('test account');
+        $list->assertOk()->assertSeeInOrder(['data-testid="pluginSiteUse"', 'Dev mode'], false);
+    }
+
+    public function test_a_plugin_kept_by_the_credentials_given_shows_its_manifests_words_above_the_form(): void
+    {
+        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys, PermissionKey::SystemPluginManage);
+        $words = 'Give this plugin only the bot token and the signing secret of a workspace kept for testing.';
+        $plugin = self::plugin(['devMode' => true, 'devModeCredentials' => $words]);
+        $this->api->answer('GET', self::PLUGIN_PATH, 200, $plugin);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [$plugin], 'nextCursor' => null]);
+
+        $page = $this->get('/admin/plugins/'.self::PLUGIN_ID);
+        $list = $this->get('/admin/plugins');
+
+        $page->assertOk()->assertSeeInOrder(['data-testid="pluginDevMode"', '<strong>Dev mode:</strong> '.$words, 'data-testid="settingsForm"', 'data-key="sandbox"'], false)->assertDontSee('test account');
         $list->assertOk()->assertSeeInOrder(['data-testid="pluginSiteUse"', 'Dev mode'], false);
     }
 
@@ -220,7 +236,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
 
-        $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk()->assertDontSee('pluginSiteUse', false)->assertSeeInOrder(['data-testid="settingsList"', 'Sandbox'], false);
+        $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk()->assertDontSee('pluginSiteUse', false)->assertDontSee('pluginDevMode', false)->assertSeeInOrder(['data-testid="settingsList"', 'Sandbox'], false);
     }
 
     public function test_a_setting_the_site_decides_is_never_sent_even_if_a_form_carries_it(): void
@@ -648,7 +664,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
             'state' => 'inUse',
             'fits' => true,
             'unfitReason' => null,
-            'noDevelopmentMode' => false, 'devMode' => false,
+            'noDevelopmentMode' => false, 'devMode' => false, 'devModeCredentials' => null,
             'abilities' => ['bounceReports'],
             'settings' => [
                 ['key' => 'senderAddress', 'type' => 'text', 'description' => 'The address mail is sent from.', 'secret' => false, 'isSet' => true, 'value' => 'sender@example.org', 'changeable' => true],

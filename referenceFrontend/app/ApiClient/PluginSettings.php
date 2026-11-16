@@ -19,7 +19,8 @@ final readonly class PluginSettings
      * @param  bool  $fits  Whether it is used at all. A plugin that does not fit is used for nothing, in any state: one built for another version of its interface, one whose folder has changed since an admin accepted it (an update waiting), and on a development site one that may reach an outside system.
      * @param  string|null  $unfitReason  Why it does not fit, for an admin, saying what to do where there is something to do; null when it fits.
      * @param  bool  $noDevelopmentMode  Whether it is not used only because this is a development site and its developer gave it no mode for one; it is then used on a real server as its state says.
-     * @param  bool  $devMode  Whether this development site uses it in its dev mode: either it reaches only its outside company's test account, the setting of that mode then reading as on whatever is saved and not changeable here, or its dev mode is reading alone, which only a plugin whose type of work never writes may have. Always false on a production site, which uses a plugin as it is and never in a dev mode of a setting.
+     * @param  bool  $devMode  Whether this development site uses it in its dev mode: either it reaches only its outside company's test account, the setting of that mode then reading as on whatever is saved and not changeable here, or its dev mode is reading alone, which only a plugin whose type of work never writes may have, or it is used by the credentials its manifest says to give it (devModeCredentials). Always false on a production site, which uses a plugin as it is and never in a dev mode of a setting.
+     * @param  string|null  $devModeCredentials  Where this development site uses it by the credentials given, its manifest's words on which credentials to give it, such as those of a workspace kept for testing; nothing checks them. Null everywhere else.
      * @param  list<string>  $abilities  The optional abilities it declares (INT-4).
      * @param  list<PluginSetting>  $settings  The settings its manifest declares, whether each is set, and no secret.
      * @param  string|null  $leastAuthority  The least authority its key needs at the outside system (INT-6).
@@ -34,6 +35,7 @@ final readonly class PluginSettings
         public ?string $unfitReason,
         public bool $noDevelopmentMode,
         public bool $devMode,
+        public ?string $devModeCredentials,
         public array $abilities,
         public array $settings,
         public ?string $leastAuthority,
@@ -58,6 +60,7 @@ final readonly class PluginSettings
             unfitReason: (Decode::field($data, 'unfitReason')) === null ? null : Decode::asString(Decode::field($data, 'unfitReason')),
             noDevelopmentMode: Decode::asBool(Decode::field($data, 'noDevelopmentMode')),
             devMode: Decode::asBool(Decode::field($data, 'devMode')),
+            devModeCredentials: (Decode::field($data, 'devModeCredentials')) === null ? null : Decode::asString(Decode::field($data, 'devModeCredentials')),
             abilities: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'abilities'))),
             settings: array_map(static fn (mixed $item): PluginSetting => PluginSetting::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'settings'))),
             leastAuthority: (Decode::field($data, 'leastAuthority')) === null ? null : Decode::asString(Decode::field($data, 'leastAuthority')),
@@ -81,6 +84,7 @@ final readonly class PluginSettings
         $fields['unfitReason'] = $this->unfitReason;
         $fields['noDevelopmentMode'] = $this->noDevelopmentMode;
         $fields['devMode'] = $this->devMode;
+        $fields['devModeCredentials'] = $this->devModeCredentials;
         $fields['abilities'] = $this->abilities;
         $fields['settings'] = array_map(static fn (PluginSetting $item): array => $item->toArray(), $this->settings);
         $fields['leastAuthority'] = $this->leastAuthority;

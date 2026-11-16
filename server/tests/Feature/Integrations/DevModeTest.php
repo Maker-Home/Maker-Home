@@ -29,6 +29,9 @@ use Tests\Support\MemoryLogger;
  */
 final class DevModeTest extends IntegrationsTestCase
 {
+    /** The words a manifest gives for the credentials of its dev mode. */
+    private const string CREDENTIALS = 'Give it only the credentials of a workspace kept for testing.';
+
     public function test_on_a_development_site_a_plugin_with_a_dev_mode_is_not_held_and_is_put_in_use_in_it(): void
     {
         $name = $this->placeWithDevMode();
@@ -164,6 +167,49 @@ final class DevModeTest extends IntegrationsTestCase
         $this->assertSame([[Capability::ImportSourceInterface, null]], $saying);
     }
 
+    public function test_on_a_development_site_a_plugin_kept_by_the_credentials_given_is_not_held_and_says_which_to_give(): void
+    {
+        $name = $this->placeByCredentials();
+        $this->onMachine(EnvironmentName::Local);
+        [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView, Permission::SystemPluginManage]);
+        $this->permissions->reach($adminId, $this->plugin($name)->id);
+
+        $read = $this->callOperation('GET', '/api/v1/plugins/'.$this->plugin($name)->id->value, null, $as)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(200);
+
+        $this->assertSame([true, null, false, true, self::CREDENTIALS], [
+            $read->json('sections.0.settings.fits'), $read->json('sections.0.settings.unfitReason'), $read->json('sections.0.settings.noDevelopmentMode'),
+            $read->json('sections.0.settings.devMode'), $read->json('sections.0.settings.devModeCredentials'),
+        ]);
+        $this->assertNull($this->plugin($name)->devModeValue, 'Nothing is forced for it.');
+        $this->assertSame([true], array_values(array_unique(array_map(static fn (array $setting): bool => $setting['changeable'], (array) $read->json('sections.0.settings.settings')))), 'Every setting stays an admin\'s to give.');
+    }
+
+    public function test_production_and_a_test_run_ignore_the_credentials_words(): void
+    {
+        $name = $this->placeByCredentials();
+        [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
+        $this->permissions->reach($adminId, $this->plugin($name)->id);
+
+        foreach ([EnvironmentName::Production, EnvironmentName::Testing] as $environment) {
+            $this->onMachine($environment);
+            $read = $this->callOperation('GET', '/api/v1/plugins/'.$this->plugin($name)->id->value, null, $as)->assertStatus(200);
+            $this->assertSame([true, false, null], [$read->json('sections.0.settings.fits'), $read->json('sections.0.settings.devMode'), $read->json('sections.0.settings.devModeCredentials')], $environment->value);
+        }
+    }
+
+    public function test_credentials_words_that_are_not_text_or_a_manifest_that_names_both_ways_are_not_listed(): void
+    {
+        $number = $this->placeByCredentials(['devModeCredentials' => 5]);
+        $blank = $this->placeByCredentials(['devModeCredentials' => '   ']);
+        $both = $this->placeWithDevMode(['devModeCredentials' => self::CREDENTIALS]);
+        $listed = array_map(static fn (InstalledPlugin $plugin): string => $plugin->name(), $this->app->make(PluginRegistry::class)->installed());
+
+        foreach ([$number, $blank, $both] as $name) {
+            $this->assertNotContains($name, $listed);
+        }
+    }
+
     /**
      * Place a plugin that may reach an outside system and names a yes-or-no setting as its dev mode.
      *
@@ -181,6 +227,18 @@ final class DevModeTest extends IntegrationsTestCase
             'devModeSetting' => 'sandbox',
             ...$changes,
         ]);
+    }
+
+    /**
+     * Place a plugin that may reach an outside system and says in words which credentials a development
+     * site is to give it.
+     *
+     * @param  array<string, mixed>  $changes  What differs.
+     * @return string Its name.
+     */
+    private function placeByCredentials(array $changes = []): string
+    {
+        return $this->placePlugin(['services' => [ClockInterface::class, OutboundHttp::class], 'devModeCredentials' => self::CREDENTIALS, ...$changes]);
     }
 
     /**

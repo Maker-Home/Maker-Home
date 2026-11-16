@@ -18,6 +18,7 @@
     $abilities = array_values(array_filter(array_map(static fn (string $ability): ?string => IntegrationWords::ability($plugin->capability, $ability), $settings->abilities)));
     // A setting the site decides, such as a plugin's dev mode, is not an admin's to set, so it is not offered.
     $changeable = array_values(array_filter($settings->settings, static fn (PluginSetting $setting): bool => $setting->changeable));
+    $devModeWords = IntegrationWords::devModeWords($settings, $plugin->capability);
 @endphp
 <x-split>
     <x-slot:side>
@@ -25,10 +26,6 @@
             <dl class="mb-0" data-testid="manifest">
                 <dt>Status</dt>
                 <dd>{{ IntegrationWords::pluginState($settings->state) }}@if (! $settings->fits), but not used here @endif</dd>
-                @if (IntegrationWords::siteUseSentence($settings, $plugin->capability) !== null)
-                    <dt>On this site</dt>
-                    <dd data-testid="pluginSiteUseSentence">{{ IntegrationWords::siteUseSentence($settings, $plugin->capability) }}</dd>
-                @endif
                 <dt>Used for</dt>
                 <dd>{{ IntegrationWords::capability($plugin->capability) }}</dd>
                 <dt>What it can do</dt>
@@ -54,6 +51,9 @@
     </x-slot:side>
 
     <x-card title="Settings and keys" id="settingsTitle">
+        @if ($devModeWords !== null)
+            <p data-testid="pluginDevMode"><strong>Dev mode:</strong> {{ $devModeWords }}</p>
+        @endif
         @if ($changeable === [])
             <p class="mb-0">This plugin has no settings.</p>
         @elseif ($mayChangeSettings)
