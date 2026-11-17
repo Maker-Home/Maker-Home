@@ -10,7 +10,7 @@ Project map for MakerHome, the Tampa Hackerspace member system: where things are
 MakerHome is a member management system for Tampa Hackerspace that replaces Wild Apricot: the member roll, payments, certifications, access to doors and machines, classes and events, and messages. `docs/overview.md` is the plan in brief. Read it first.
 
 ## Stage
-The status line at the top of `docs/design.md` says what stage the project is at and which phase is being built (`docs/design.md` section 18). Code is written for that phase and for no later one. The documents stay the authority: a change of mind is written in the documents before it is written in code. An operation declares itself in its code, and the API contract, `api/openapi.json`, is generated from the code and never written by hand (`docs/design.md` API-1).
+The status line at the top of `docs/design.md` says what stage the project is at and which phases are being built (`docs/design.md` section 18, D304). Code is written for those and for no later one. The documents stay the authority: a change of mind is written in the documents before it is written in code. An operation declares itself in its code, and the API contract, `api/openapi.json`, is generated from the code and never written by hand (`docs/design.md` API-1).
 
 `proofOfConceptsToTestFirst/` is apart from the build: small throwaway tests that answer a question before the design relies on the answer. Its `README.md` says what each is for and the rules they keep. Nothing there is a starting point for the member system's code, and a new test needs a decision in `docs/design.md` section 19.
 
