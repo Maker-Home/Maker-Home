@@ -267,6 +267,7 @@ final class SampleSetWords
     public const array ITEMS = [
         'totes' => ['Storage tote', 6000, null, 40, 'The tote shelves in unit 4933'],
         'pallets' => ['Pallet space', null, 3000, 6, 'The pallet racks out back'],
+        'lockers' => ['Locker', null, 1500, 12, 'The lockers by the front door'],
     ];
 
     /**
@@ -327,7 +328,18 @@ final class SampleSetWords
         'canceledEarly' => 'Cannot come after all, said in good time.',
         'canceledLate' => 'Cannot come after all, said the morning of the class.',
         'refunded' => 'Given back for a registration canceled in good time.',
+        'caseNote' => 'The member wrote that a new card is on its way.',
+        'caseHold' => 'Promised to pay by the end of the week.',
+        'lockerGiven' => 'A locker given for a project.',
+        'awaitingDecision' => 'Paid at the front desk for a class that was full.',
+        'termReplaced' => 'Billed again from the day the member paid again.',
     ];
+
+    /** The integration keys expected to call every day that have gone quiet: their names. */
+    public const array QUIET_KEYS = ['Lobby status screen', 'Laser room sign-in tablet'];
+
+    /** How often each quiet key is expected to call, in seconds: once a day. */
+    public const int QUIET_KEY_EVERY_SECONDS = 86_400;
 
     /**
      * The people with a record and no membership who register for events, each by their first name: their

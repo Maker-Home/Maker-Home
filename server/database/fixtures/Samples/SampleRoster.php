@@ -14,12 +14,19 @@ namespace Database\Fixtures\Samples;
  * family households (eight paid by the month, four by the year), 6 given a membership at no charge and 4
  * whose joining is not finished. Thirty more took a class and hold no membership, and six are on record
  * with nothing else, two of them likely duplicates of a member by their number. Every lapsed member pays
- * by the month, so each has two terms overdue.
+ * by the month, so each has two terms overdue. Three members are suspended, and three lapsed members kept
+ * their printed code.
  */
 final class SampleRoster
 {
     /** The starting roles five members hold, by their keys. */
     public const array ROLES = ['boardMember', 'membership', 'treasurer', 'events', 'communications'];
+
+    /**
+     * The days before today the unpaid term of some members in grace began, by roster number: members
+     * whose cases of a failed payment have come to the admins, each at a step of its own.
+     */
+    public const array PHASES = [38 => 10, 40 => 9, 65 => 11, 70 => 12];
 
     /** The roster numbers the small set holds. */
     private const array SMALL = [0, 1, 2, 3, 4, 9, 50, 67, 72, 73, 74, 104, 110, 114, 144];
@@ -51,6 +58,7 @@ final class SampleRoster
                 'phase' => ($number * 5) % 27,
                 'inSmall' => in_array($number, self::SMALL, true),
                 ...$facts,
+                ...(isset(self::PHASES[$number]) ? ['phase' => self::PHASES[$number]] : []),
             ]);
         };
 
@@ -64,12 +72,12 @@ final class SampleRoster
                 'phase' => self::phaseOf($standing, $place),
                 'signsIn' => $place < 4,
                 'role' => $place >= 4 && $place < 9 ? self::ROLES[$place - 4] : null,
-                'suspended' => $place === 9 || $place === 10,
+                'suspended' => in_array($place, [9, 10, 30], true),
                 'age' => $place === 11 ? 17 : 24 + ($place * 7) % 45,
                 'listed' => $standing === SamplePerson::GOOD && $place < 33 && $place !== 11,
                 'photo' => $standing === SamplePerson::GOOD && $place < 12 && $place !== 11,
                 // A lapsed member who kept their code is on the Leaving queue.
-                'printedCode' => ($standing === SamplePerson::GOOD && $place < 13) || $place === 2,
+                'printedCode' => ($standing === SamplePerson::GOOD && $place < 13) || in_array($place, [2, 42, 43], true),
                 'changesNotices' => $place < 20,
                 'signsMemberAgreement' => $place < 30 || $place >= 36,
                 'takesClass' => $standing === SamplePerson::GOOD && $place >= 12 && $place < 20,

@@ -17,6 +17,10 @@ final readonly class SampleSize
      * @param  int  $weeksAhead  How many weeks after now the last events fall.
      * @param  bool  $setsOrganization  Whether the organization's settings are set where none is stored:
      *                                  not in a test run, whose settings every test shares.
+     * @param  bool  $bringsBackGrace  Whether a later load brings a member whose grace ran out back into
+     *                                 grace: not in a test run, whose tests move the clock on and back
+     *                                 again over one database, where a term paid on a later day would
+     *                                 stand on the earlier one.
      */
     public function __construct(
         public bool $whole,
@@ -24,6 +28,7 @@ final readonly class SampleSize
         public int $weeksBack,
         public int $weeksAhead,
         public bool $setsOrganization,
+        public bool $bringsBackGrace = false,
     ) {}
 
     /**
@@ -32,12 +37,13 @@ final readonly class SampleSize
      */
     public static function whole(): self
     {
-        return new self(true, 54, 8, 12, true);
+        return new self(true, 54, 8, 12, true, true);
     }
 
     /**
      * The small set: fifteen people, eight weeks of money, and events from four weeks back to four ahead.
-     * It leaves the organization's settings as they are, since the tests that load it share them.
+     * It leaves the organization's settings as they are, since the tests that load it share them, and
+     * leaves a member whose grace ran out as they are.
      */
     public static function small(): self
     {

@@ -7,8 +7,10 @@ namespace Tests\Feature\Samples;
 use App\Contracts\ActorContext;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
+use App\Enums\Catalogue\QueueKey;
 use App\Enums\CredentialType;
 use App\Enums\People\ContactPointType;
+use App\Enums\Queues\QueueRecordType;
 use App\Models\People\Person;
 use App\Providers\IntegrationsServiceProvider;
 use App\Services\Integrations\PluginFolders;
@@ -17,10 +19,13 @@ use App\Services\Settings\StoredSettings;
 use App\Services\SignIn\SigningKeys;
 use App\Support\Audit\Actor;
 use App\Support\Payments\PaymentsQueue;
+use App\Support\Queues\QueueDeclarations;
+use App\Support\Queues\QueueFact;
 use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\CallerFixture;
 use Database\Fixtures\Samples\OrganizationSamples;
+use Database\Fixtures\Samples\SampleRoster;
 use Database\Fixtures\Samples\SampleSetWords;
 use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +39,9 @@ use Tests\ApiTestCase;
  * payment plugin is, and gives the sample member and each sample member who pays by the month a saved
  * card, which the operation that lists a person's methods reads as a card ending 4242; registering her
  * for a priced class through the API charges it, and the charge confirms her; a second load saves no
- * card and makes no registration. The test reads the development plugins' folder as a developer's
+ * card and makes no registration. Three of those members' card payments are disputed, one of them for a
+ * seat in a class, and a payment the plugin took for a subscription that matched nobody is held; a
+ * second load charges and disputes nothing more. The test reads the development plugins' folder as a developer's
  * machine does.
  */
 final class SampleCardsTest extends ApiTestCase
@@ -87,8 +94,24 @@ final class SampleCardsTest extends ApiTestCase
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$made->json('registrations.0.id'), headers: $signedIn['headers'])->assertStatus(200)->assertJsonPath('state', 'confirmed');
     }
 
+    public function test_three_card_payments_are_disputed_and_a_payment_that_matched_nobody_is_held(): void
+    {
+        $disputes = $this->items(QueueKey::Disputes);
+        $people = array_values(array_unique(array_map(static fn (QueueFact $fact): ?string => $fact->person?->public_id, $disputes)));
+        sort($people);
+        $expected = [$this->person('Dev')->public_id, $this->person('Eli')->public_id, $this->person($this->firstName(4))->public_id];
+        sort($expected);
+
+        $this->assertSame($expected, $people, 'Each of the three members has a dispute open.');
+        $this->assertSame(1, DB::table('disputes')->join('charges', 'charges.id', '=', 'disputes.charge_id')->join('charge_lines', 'charge_lines.charge_id', '=', 'charges.id')->join('invoice_lines', 'invoice_lines.id', '=', 'charge_lines.invoice_line_id')->where('invoice_lines.type', 'classSeat')->count(), 'One dispute is of a seat in a class.');
+        $held = array_filter($this->items(QueueKey::PaymentsWithNoMember), static fn (QueueFact $fact): bool => $fact->type === QueueRecordType::HeldPayment);
+        $this->assertCount(1, $held, 'The payment that matched nobody is held.');
+    }
+
     public function test_a_second_load_saves_no_card_and_makes_no_registration(): void
     {
+        $disputes = DB::table('disputes')->count();
+        $charges = DB::table('charges')->count();
         $cards = DB::table('payment_methods')->count();
         $registrations = DB::table('event_registrations')->count();
         $this->assertGreaterThan(0, $cards);
@@ -99,6 +122,37 @@ final class SampleCardsTest extends ApiTestCase
         $this->assertStringContainsString('development payment plugin', $output);
         $this->assertSame($cards, DB::table('payment_methods')->count());
         $this->assertSame($registrations, DB::table('event_registrations')->count());
+        $this->assertSame($charges, DB::table('charges')->count(), 'No member is charged again.');
+        $this->assertSame($disputes, DB::table('disputes')->count(), 'No payment is disputed again.');
+    }
+
+    /**
+     * The items of one queue now.
+     *
+     * @param  QueueKey  $key  The queue.
+     * @return list<QueueFact>
+     */
+    private function items(QueueKey $key): array
+    {
+        $declaration = $this->app->make(QueueDeclarations::class)->find($key);
+        $this->assertNotNull($declaration, $key->value);
+
+        return $declaration->reader()->items();
+    }
+
+    /**
+     * The first name of the sample person of a roster number.
+     *
+     * @param  int  $number  The roster number.
+     */
+    private function firstName(int $number): string
+    {
+        foreach (SampleRoster::people() as $sample) {
+            if ($sample->number === $number) {
+                return $sample->firstName;
+            }
+        }
+        $this->fail("No sample person is numbered {$number}.");
     }
 
     /**

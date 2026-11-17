@@ -10,7 +10,7 @@ use Psr\Clock\ClockInterface;
 /**
  * Loads the sample set of a development site, styled after the organization itself (docs/codingStandards.md,
  * Containers): the areas its events are held in, its courses and a calendar of events, its plans, its people with a year of money
- * behind them, and the rest an admin keeps, through the services as every fixture writes, as whoever the
+ * behind them, the rest an admin keeps, and work left in every queue an admin opens, through the services as every fixture writes, as whoever the
  * caller sets as acting.
  *
  * The past is built by moving the clock. It is set back to where the walk begins, and each chapter makes
@@ -46,6 +46,8 @@ final readonly class SampleSetLoader
      * @param  ShadowBillingSamples  $shadowBilling  The memberships the import source bills, and shadow billing beside them.
      * @param  RecoverySamples  $recovery  The cases of the members behind on their dues.
      * @param  CertificationSamples  $certifications  The certifications and who holds them.
+     * @param  QueueSamples  $queues  The items left in the queues of work an admin opens.
+     * @param  ReportedPaymentSamples  $reportedPayments  The disputes and the payment held, as the development payment plugin reports them.
      * @param  SearchSamples  $search  The search engine of a development site, given its copy.
      */
     public function __construct(
@@ -67,9 +69,11 @@ final readonly class SampleSetLoader
         ShadowBillingSamples $shadowBilling,
         RecoverySamples $recovery,
         CertificationSamples $certifications,
+        QueueSamples $queues,
+        ReportedPaymentSamples $reportedPayments,
         SearchSamples $search,
     ) {
-        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $payouts, $classRequests, $shadowBilling, $recovery, $certifications, $search];
+        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $payouts, $classRequests, $shadowBilling, $recovery, $certifications, $queues, $reportedPayments, $search];
     }
 
     /**

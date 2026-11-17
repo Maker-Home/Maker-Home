@@ -50,9 +50,9 @@ use Carbon\CarbonImmutable;
  * young people tied to them as their guardian; a person who took a class just before it. As each is made
  * they sign the liability waiver, a guardian for a young person, and a member the member agreement, but
  * for six. Six sign in with the sample admin's password, five members hold a starting role, forty are in
- * the directory with values of the organization's profile fields, ten of them with a photo, ten hold a
- * printed code and twenty changed a notification preference. Two members are suspended part way through
- * the walk. A person who is there already is left as they are.
+ * the directory with values of the organization's profile fields, ten of them with a photo, fourteen hold a
+ * printed code and twenty changed a notification preference. Three members are suspended part way through
+ * the walk. A person who is there already is left as they are, but for what an earlier load did not make.
  */
 final readonly class PeopleSamples implements SampleChapter
 {
@@ -184,7 +184,7 @@ final readonly class PeopleSamples implements SampleChapter
     }
 
     /**
-     * Nothing about a person changes with the clock.
+     * Mend what an earlier load left as the set no longer makes it: a password, and a suspension.
      *
      * @param  SampleContext  $context  The load.
      */
@@ -199,6 +199,12 @@ final readonly class PeopleSamples implements SampleChapter
             // a password a person chose since is theirs and left as it is.
             if ($sample->signsIn && $person !== null && ! isset($context->newPeople[$sample->number]) && $this->passwords->matches($person, SampleAdmin::PASSWORD)) {
                 $this->givePassword($person);
+                $mended++;
+            }
+            // A member the set suspends whom an earlier load, made before the set suspended them, never
+            // suspended is suspended once; one an admin reinstated since is left as they are.
+            if ($sample->suspended && $person !== null && ! isset($context->newPeople[$sample->number]) && $this->suspensions->lastBegan($person) === null) {
+                self::accepted($this->suspensions->suspend($person, SampleSetWords::REASONS['suspension'], $context->admin()));
                 $mended++;
             }
         }

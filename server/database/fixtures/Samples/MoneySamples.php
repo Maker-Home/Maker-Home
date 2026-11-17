@@ -48,7 +48,10 @@ use Psr\Clock\ClockInterface;
  * recorded as cash or by check; and three people in credit.
  *
  * A later load brings each paying member in good standing up to today: each term from the day after
- * their last paid day, invoiced and paid at the real now.
+ * their last paid day, invoiced and paid at the real now. A member in grace whose grace ran out since an
+ * earlier load is brought back into grace as on the first load, where the size says so: on the day their unpaid term would have
+ * begun, the term left unpaid is voided, the days from their last paid day to that day are invoiced and
+ * paid, and a new term from that day is invoiced and left unpaid.
  */
 final readonly class MoneySamples implements SampleChapter
 {
@@ -142,6 +145,56 @@ final readonly class MoneySamples implements SampleChapter
                     return 0;
                 });
             }
+        }
+        array_push($actions, ...$this->backInGrace($context));
+
+        return $actions;
+    }
+
+    /**
+     * The acts that bring each member in grace whose grace ran out since an earlier load back into grace,
+     * each on the day their unpaid term begins again, as many days before today as on a first load.
+     *
+     * @param  SampleContext  $context  The load.
+     * @return list<SampleAction>
+     */
+    private function backInGrace(SampleContext $context): array
+    {
+        if (! $context->size->bringsBackGrace) {
+            return [];
+        }
+        $plans = [];
+        foreach ($context->plans as $plan) {
+            $plans[$plan->id] = $plan;
+        }
+        $actions = [];
+        foreach (SampleRoster::of($context->size) as $sample) {
+            $person = $context->people[$sample->number] ?? null;
+            if ($person === null || isset($context->newPeople[$sample->number]) || ! $sample->pays() || $sample->standing !== SamplePerson::GRACE) {
+                continue;
+            }
+            $standing = $this->standings->personAt($person, $context->now);
+            $membership = $standing->membership;
+            if ($standing->standing !== Standing::Lapsed || $membership === null || ! isset($plans[$membership->plan_id])) {
+                continue;
+            }
+            $plan = $plans[$membership->plan_id];
+            $start = CarbonImmutable::parse($context->today())->subDays($sample->phase)->format('Y-m-d');
+            $actions[] = new SampleAction($context->morningOf($start), $this->key(), function () use ($context, $person, $membership, $plan, $start): int {
+                $invoiceKeys = array_values(array_unique(array_map(static fn (InvoiceLine $line): int => $line->invoice_id, $this->reader->openLinesFor(InvoiceLineType::MembershipTerm, $membership->public_id))));
+                foreach ((new Invoice)->newQuery()->whereIn('id', $invoiceKeys)->orderBy('id')->get() as $invoice) {
+                    self::accepted($this->ledger->voidWhole($invoice, SampleSetWords::REASONS['termReplaced'], $context->admin()));
+                }
+                $through = $this->standings->factsOf([$membership])[$membership->id]->paidThrough();
+                $made = 1;
+                if ($through !== null && $through < CarbonImmutable::parse($start)->subDay()->format('Y-m-d')) {
+                    $this->term($context, $person, $membership, $plan, self::dayAfter($through), CarbonImmutable::parse($start)->subDay()->format('Y-m-d'), LedgerInvoiceType::Renewal, true, null);
+                    $made++;
+                }
+                $this->term($context, $person, $membership, $plan, $start, self::termEnd($start, $plan->term), LedgerInvoiceType::Renewal, false, null);
+
+                return $made;
+            });
         }
 
         return $actions;

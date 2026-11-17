@@ -8,11 +8,14 @@ use App\Contracts\ActorContext;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
+use App\Enums\Catalogue\QueueKey;
 use App\Enums\CredentialType;
 use App\Enums\Memberships\Standing;
 use App\Enums\People\ContactPointType;
 use App\Models\People\Person;
 use App\Support\Audit\Actor;
+use App\Support\Queues\QueueDeclarations;
+use App\Support\Queues\QueueFact;
 use Database\Fixtures\Samples\ChapterCount;
 use Database\Fixtures\Samples\SamplePerson;
 use Database\Fixtures\Samples\SampleRoster;
@@ -68,6 +71,7 @@ final class SampleSetWholeTest extends TestCase
             $this->assertEqualsWithDelta(730, DB::table('payments')->count(), 60);
             $this->assertStands();
             $this->assertRegistrations();
+            $this->assertQueues();
         } finally {
             DB::disconnect();
             $guard->exec('DROP DATABASE IF EXISTS "'.$name.'" WITH (FORCE)');
@@ -89,6 +93,33 @@ final class SampleSetWholeTest extends TestCase
             ->join('event_registrations as guardian', static fn (JoinClause $join): JoinClause => $join->on('guardian.event_id', '=', 'child.event_id')->on('guardian.person_id', '=', 'guardianships.guardian_person_id'))
             ->whereNull('child.canceled_at')->count();
         $this->assertGreaterThan(0, $together, 'A young person is registered with their guardian.');
+    }
+
+    /**
+     * The work the whole set leaves in each queue an admin opens, counted of the set's own people, keys
+     * and counts.
+     */
+    private function assertQueues(): void
+    {
+        $samples = DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', 'like', '%.sample@'.SampleSetWords::EMAIL_DOMAIN)->pluck('person_id')->all();
+        $expected = [
+            QueueKey::PaymentsToRecover->value => 6,
+            QueueKey::Disputes->value => 0,
+            QueueKey::PaymentsWithNoMember->value => 2,
+            QueueKey::Leaving->value => 4,
+            QueueKey::ExpiredServices->value => 4,
+            QueueKey::GuardianMissing->value => 3,
+            QueueKey::Unreachable->value => 3,
+        ];
+        foreach ($expected as $key => $count) {
+            $items = $this->app->make(QueueDeclarations::class)->find(QueueKey::from($key))?->reader()->items() ?? [];
+            $about = array_filter($items, static fn (QueueFact $fact): bool => in_array($fact->person?->id, $samples, false));
+            $this->assertCount($count, $about, $key);
+        }
+        $quiet = $this->app->make(QueueDeclarations::class)->find(QueueKey::GoneQuiet)?->reader()->items() ?? [];
+        $this->assertCount(2, $quiet, 'The two quiet keys.');
+        $security = $this->app->make(QueueDeclarations::class)->find(QueueKey::SecurityEvents)?->reader()->items() ?? [];
+        $this->assertCount(2, $security, 'The two runs of wrong passwords.');
     }
 
     /**
@@ -117,9 +148,9 @@ final class SampleSetWholeTest extends TestCase
             }
             $counted[$standing->value ?? 'none'] = ($counted[$standing->value ?? 'none'] ?? 0) + 1;
         }
-        $this->assertSame(2, $counted[Standing::Suspended->value] ?? 0);
+        $this->assertSame(3, $counted[Standing::Suspended->value] ?? 0);
         // A household's people stand with its membership: one household each in grace and lapsed.
-        $this->assertSame(86, $counted[Standing::Good->value] ?? 0);
+        $this->assertSame(85, $counted[Standing::Good->value] ?? 0);
         $this->assertSame(8 + 2, $counted[Standing::Grace->value] ?? 0);
         $this->assertSame(10 + 2, $counted[Standing::Lapsed->value] ?? 0);
         $this->assertSame(4, $counted[Standing::Pending->value] ?? 0);

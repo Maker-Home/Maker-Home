@@ -177,7 +177,8 @@ final class CardSamples implements SampleChapterOutside
     }
 
     /**
-     * The sample member and each sample member who pays by the month, in the set's order.
+     * The sample member and each sample member who pays by the month, in the set's order, but for the
+     * members whose cases of a failed payment the admins follow, who pay without a saved card.
      *
      * @param  SampleContext  $context  The load.
      * @return list<Person>
@@ -189,7 +190,8 @@ final class CardSamples implements SampleChapterOutside
             $person = $context->people[$sample->number] ?? null;
             $monthly = $sample->planKey !== null && (SampleSetWords::PLANS[$sample->planKey][2] ?? null) === 'monthly';
             $standing = in_array($sample->standing, [SamplePerson::GOOD, SamplePerson::GRACE], true) || ($sample->household !== null && $sample->standing === null);
-            if ($person !== null && ($sample->firstName === 'Ada' || ($sample->pays() && $monthly && $standing && ! $sample->suspended))) {
+            $withoutCard = isset(RecoverySamples::CASES[$sample->number]);
+            if ($person !== null && ($sample->firstName === 'Ada' || ($sample->pays() && $monthly && $standing && ! $sample->suspended && ! $withoutCard))) {
                 $payers[] = $person;
             }
         }

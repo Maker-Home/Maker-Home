@@ -4,49 +4,74 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
+use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\Recovery\RecoveryCases;
 use App\Contracts\Recovery\RecoveryOpening;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Recovery\RecoveryCause;
+use App\Enums\Recovery\RecoveryMethodRequestReason;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
+use App\Models\Recovery\MethodRequest;
 use App\Models\Recovery\RecoveryCase;
-use App\Models\Recovery\RecoveryCaseNote;
+use App\Models\Recovery\RecoveryHold;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Recovery\MethodRequests;
 use App\Services\Recovery\RecoveryCaseNotes;
 use App\Services\Recovery\RecoveryHolds;
 use App\Services\Recovery\RecoveryReader;
+use Carbon\CarbonImmutable;
 
 /**
- * The cases of failed payments of the sample set (docs/design.md PAY-22, PAY-26, PAY-35): one for each
- * member whose dues the set left unpaid and who pays without a saved card, so the payments board has rows
- * to show: the member by the year in grace, whose case is open, and the members who lapsed, whose cases
- * have ended with their memberships. An admin has logged a contact on the open case and holds it for a
- * promise to pay a few days on.
+ * The cases of failed payments of the sample set (docs/design.md PAY-22, PAY-23, PAY-26, PAY-35, PAY-49),
+ * so the payments board has rows to show and the queue Payments to recover has items, each at a step of
+ * its own. The members in grace whose cases the admins follow pay without a saved card, and each case is
+ * opened on the morning their unpaid term began, as the renewal that found nothing to charge opens it:
+ * one came to the admins today; one holds a note an admin logged that is not a contact; one was held for
+ * a promise to pay whose day has passed; one is the case of a member by the year, held for a promise and
+ * contacted before its day for a contact came; one is at its last step, its grace ending within days.
+ * A member by the year who holds no saved card was asked to save one nine days ago. The members who
+ * lapsed have cases too, ended with their memberships, opened as the load ends.
  *
- * Opened as the load ends, at the real now, so a case is never retried by a card saved earlier in the
- * load. A load makes what is not there: a membership that has a case keeps it, and a note or a hold
- * already written is not written again.
+ * A load makes what is not there: a membership with a case open on that morning keeps it, and the notes
+ * and the hold are written only on a case this load opened, so a second load on the same day adds
+ * nothing; a member brought back into grace by a later load has a new case for the new term. A person
+ * asked already is not asked again.
  */
 final readonly class RecoverySamples implements SampleChapter
 {
-    /** What the admin's note on the open case says. */
+    /** What the admin's contact on the case of the member by the year says. */
     private const string CONTACT = 'Called the member, who will pay on payday.';
 
-    /** Why the admin holds the open case. */
-    private const string PROMISE = 'Promised to pay on payday.';
+    /**
+     * The cases the admins follow, by roster number: on which day after it opened an admin logged a note
+     * that is not a contact, logged a contact, and held it for a promise to pay a few days on; null for
+     * none. Each member pays without a saved card.
+     */
+    public const array CASES = [
+        39 => ['note' => null, 'contact' => null, 'hold' => null],
+        40 => ['note' => 3, 'contact' => null, 'hold' => null],
+        38 => ['note' => null, 'contact' => null, 'hold' => 2],
+        65 => ['note' => null, 'contact' => 1, 'hold' => 1],
+        70 => ['note' => null, 'contact' => null, 'hold' => null],
+    ];
 
-    /** How many days on the member promised to pay. */
-    private const int PROMISED_IN_DAYS = 5;
+    /** How many days on from a hold the member promised to pay. */
+    private const int PROMISED_IN_DAYS = 3;
+
+    /** The member asked to save a card, by roster number, and how many days ago. */
+    private const array ASKED = [50 => 9];
 
     /**
      * @param  RecoveryCases  $cases  Opens each case.
-     * @param  RecoveryReader  $reader  Each case's notes and hold.
-     * @param  RecoveryCaseNotes  $notes  Writes the admin's note.
-     * @param  RecoveryHolds  $holds  Holds the open case.
+     * @param  RecoveryReader  $reader  Each case and where it stands.
+     * @param  RecoveryCaseNotes  $notes  Writes the admin's notes.
+     * @param  RecoveryHolds  $holds  Holds a case.
      * @param  LedgerReader  $ledger  What each unpaid line still owes.
+     * @param  MethodRequests  $requests  Asks a member to save a card.
+     * @param  MembershipStandings  $standings  The membership of a member found already.
      */
     public function __construct(
         private RecoveryCases $cases,
@@ -54,6 +79,8 @@ final readonly class RecoverySamples implements SampleChapter
         private RecoveryCaseNotes $notes,
         private RecoveryHolds $holds,
         private LedgerReader $ledger,
+        private MethodRequests $requests,
+        private MembershipStandings $standings,
     ) {}
 
     /**
@@ -71,7 +98,7 @@ final readonly class RecoverySamples implements SampleChapter
     #[\Override]
     public function words(): string
     {
-        return 'recovery cases of the members behind on their dues, with a contact logged and a hold';
+        return 'recovery cases and a request to save a card, with notes and holds';
     }
 
     /**
@@ -86,7 +113,8 @@ final readonly class RecoverySamples implements SampleChapter
     }
 
     /**
-     * Nothing through the walk.
+     * The cases the admins follow, each opened on the morning its member's unpaid term began, an hour
+     * after it was invoiced, with its notes and hold on their days; and the request to save a card.
      *
      * @param  SampleContext  $context  The load.
      * @return list<SampleAction>
@@ -94,12 +122,49 @@ final readonly class RecoverySamples implements SampleChapter
     #[\Override]
     public function actions(SampleContext $context): array
     {
-        return [];
+        $actions = [];
+        $opened = new \ArrayObject(array_map(static fn (array $steps): bool => false, self::CASES));
+        foreach (SampleRoster::of($context->size) as $sample) {
+            $steps = self::CASES[$sample->number] ?? null;
+            if ($steps === null) {
+                continue;
+            }
+            $day = CarbonImmutable::parse($context->today())->subDays($sample->phase)->format('Y-m-d');
+            $actions[] = new SampleAction($context->morningOf($day)->modify('+1 hour'), $this->key(), function () use ($context, $sample, $opened): int {
+                if (! $this->open($context, $sample)) {
+                    return 0;
+                }
+                $opened[$sample->number] = true;
+
+                return 1;
+            });
+            foreach ($steps as $step => $after) {
+                if ($after === null) {
+                    continue;
+                }
+                $on = CarbonImmutable::parse($day)->addDays($after)->format('Y-m-d');
+                $actions[] = new SampleAction($context->morningOf($on)->modify('+10 hours'), $this->key(), fn (): int => ($opened[$sample->number] ?? false) ? $this->follow($context, $sample, $step, $on) : 0);
+            }
+        }
+        foreach (self::ASKED as $number => $days) {
+            $person = $context->people[$number] ?? null;
+            $inSet = array_filter(SampleRoster::of($context->size), static fn (SamplePerson $sample): bool => $sample->number === $number) !== [];
+            if (! $inSet || ($person !== null && (new MethodRequest)->newQuery()->where('person_id', $person->id)->exists())) {
+                continue;
+            }
+            $actions[] = new SampleAction($context->now->modify('-'.$days.' days'), $this->key(), function () use ($context, $number): int {
+                $this->requests->start([$context->people[$number]], RecoveryMethodRequestReason::CardNotTakenOver, $context->admin());
+
+                return 1;
+            });
+        }
+
+        return $actions;
     }
 
     /**
-     * Open a case for each member behind on dues who pays without a saved card, and follow the open one
-     * through, at the real now.
+     * Open a case for each member who lapsed that this load makes, at the real now: one that ends with
+     * the membership.
      *
      * @param  SampleContext  $context  The load.
      */
@@ -110,20 +175,12 @@ final readonly class RecoverySamples implements SampleChapter
         foreach (SampleRoster::of($context->size) as $sample) {
             $person = $context->people[$sample->number] ?? null;
             $membership = $context->memberships[$sample->number] ?? null;
-            $yearlyInGrace = $sample->standing === SamplePerson::GRACE && (SampleSetWords::PLANS[(string) $sample->planKey][2] ?? null) === 'yearly';
-            if (! $person instanceof Person || ! $membership instanceof Membership || ! ($yearlyInGrace || $sample->standing === SamplePerson::LAPSED)) {
+            if (! $person instanceof Person || ! $membership instanceof Membership || $sample->standing !== SamplePerson::LAPSED) {
                 continue;
             }
-            $case = (new RecoveryCase)->newQuery()->where('type', InvoiceLineType::MembershipTerm->value)->where('for_record', $membership->public_id)->orderByDesc('id')->first();
-            if ($case === null) {
-                $case = $this->open($person, $membership);
-                if ($case === null) {
-                    continue;
-                }
+            $has = (new RecoveryCase)->newQuery()->where('type', InvoiceLineType::MembershipTerm->value)->where('for_record', $membership->public_id)->exists();
+            if (! $has && $this->openFor($person, $membership)) {
                 $made++;
-            }
-            if ($yearlyInGrace && $context->admin !== null && $this->reader->standing($case)->isOpen()) {
-                $made += $this->followThrough($context, $case, $context->admin);
             }
         }
 
@@ -131,46 +188,84 @@ final readonly class RecoverySamples implements SampleChapter
     }
 
     /**
-     * Open the case of a membership's unpaid dues; null where nothing of it is owed.
+     * Open the case of a member's unpaid dues at the moment the walk is at, where none is open.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  SamplePerson  $sample  The member.
+     * @return bool Whether a case was opened.
+     */
+    private function open(SampleContext $context, SamplePerson $sample): bool
+    {
+        $person = $context->people[$sample->number] ?? null;
+        $membership = $this->membershipOf($context, $sample);
+        if ($person === null || $membership === null || $this->reader->openCaseFor(InvoiceLineType::MembershipTerm, $membership->public_id) !== null) {
+            return false;
+        }
+
+        return $this->openFor($person, $membership);
+    }
+
+    /**
+     * One step an admin took on a member's open case: a note, a contact or a hold.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  SamplePerson  $sample  The member.
+     * @param  string  $step  `note`, `contact` or `hold`.
+     * @param  string  $on  The day it is taken, `Y-m-d`.
+     * @return int How many records it made.
+     *
+     * @throws \LogicException When the hold is refused.
+     */
+    private function follow(SampleContext $context, SamplePerson $sample, string $step, string $on): int
+    {
+        $membership = $this->membershipOf($context, $sample);
+        $case = $membership === null ? null : $this->reader->openCaseFor(InvoiceLineType::MembershipTerm, $membership->public_id);
+        if ($case === null) {
+            return 0;
+        }
+        if ($step === 'hold') {
+            $hold = $this->holds->hold($case, $context->admin(), SampleSetWords::REASONS['caseHold'], CarbonImmutable::parse($on)->addDays(self::PROMISED_IN_DAYS)->format('Y-m-d'));
+            if (! $hold instanceof RecoveryHold) {
+                throw new \LogicException("A sample hold was refused: {$hold->devMessage}");
+            }
+
+            return 1;
+        }
+        $this->notes->add($case, $context->admin(), $step === 'contact' ? self::CONTACT : SampleSetWords::REASONS['caseNote'], $step === 'contact');
+
+        return 1;
+    }
+
+    /**
+     * The membership a member pays: the one this load opened, or the one their standing comes from.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  SamplePerson  $sample  The member.
+     */
+    private function membershipOf(SampleContext $context, SamplePerson $sample): ?Membership
+    {
+        $person = $context->people[$sample->number] ?? null;
+
+        return $person === null ? null : ($context->memberships[$sample->number] ?? $this->standings->personAt($person, $context->now)->membership);
+    }
+
+    /**
+     * Open the case of a membership's unpaid dues, as a renewal that found no saved method does.
      *
      * @param  Person  $payer  Who pays the dues.
      * @param  Membership  $membership  The membership.
+     * @return bool Whether a case was opened; false where nothing of it is owed.
      */
-    private function open(Person $payer, Membership $membership): ?RecoveryCase
+    private function openFor(Person $payer, Membership $membership): bool
     {
         $lines = array_values((new InvoiceLine)->newQuery()->where('type', InvoiceLineType::MembershipTerm->value)->where('for_record', $membership->public_id)
             ->whereIn('invoice_id', (new Invoice)->newQuery()->where('payer_person_id', $payer->id)->select('id'))->orderBy('id')->get()->all());
         $owed = $this->ledger->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
         $owing = array_values(array_filter($lines, static fn (InvoiceLine $line): bool => ($owed[$line->id] ?? null)?->owed() > 0));
         if ($owing === []) {
-            return null;
-        }
-        $caseId = $this->cases->open(new RecoveryOpening(InvoiceLineType::MembershipTerm, $membership->public_id, $payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $owing), RecoveryCause::NoSavedMethod, null));
-
-        return is_string($caseId) ? $this->reader->find($caseId) : null;
-    }
-
-    /**
-     * Log the admin's contact on the open case, and hold it for the member's promise, each once.
-     *
-     * @param  SampleContext  $context  The load.
-     * @param  RecoveryCase  $case  The case, open.
-     * @param  Person  $admin  The sample admin.
-     * @return int How many records it made.
-     */
-    private function followThrough(SampleContext $context, RecoveryCase $case, Person $admin): int
-    {
-        $made = 0;
-        if (! (new RecoveryCaseNote)->newQuery()->where('recovery_case_id', $case->id)->where('words', self::CONTACT)->exists()) {
-            $this->notes->add($case, $admin, self::CONTACT, true);
-            $made++;
-        }
-        $promised = (new \DateTimeImmutable($context->today()))->modify('+'.self::PROMISED_IN_DAYS.' days')->format('Y-m-d');
-        if ($this->reader->liveHoldOf($case) === null) {
-            $this->holds->hold($case, $admin, self::PROMISE, $promised);
-            $made++;
+            return false;
         }
 
-        return $made;
+        return is_string($this->cases->open(new RecoveryOpening(InvoiceLineType::MembershipTerm, $membership->public_id, $payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $owing), RecoveryCause::NoSavedMethod, null)));
     }
 }
