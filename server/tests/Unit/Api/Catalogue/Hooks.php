@@ -40,6 +40,7 @@ final class Hooks
         'integrationKey.created' => 'signInAndSecurity',
         'integrationKey.revoked' => 'signInAndSecurity',
         'integrationKey.replaced' => 'signInAndSecurity',
+        'badgeEnrollment.created' => 'signInAndSecurity',
         'webhookSubscription.changed' => 'integrations',
         'agreement.signed' => 'people',
         'agreement.versionPublished' => 'people',

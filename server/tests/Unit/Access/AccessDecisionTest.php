@@ -33,6 +33,26 @@ final class AccessDecisionTest extends TestCase
         $this->assertSame([], $standings->askedAt);
     }
 
+    public function test_a_credential_of_the_person_that_does_not_work_is_refused_for_its_own_reason_before_any_standing(): void
+    {
+        $standings = new ScriptedStandings;
+        $standings->standing = Standing::Suspended;
+        $decision = new AccessDecision($standings);
+
+        foreach ([AccessReason::BadgeExpired, AccessReason::BadgeReplayed, AccessReason::EnrollmentRevoked] as $reason) {
+            $answer = $decision->decide(new AccessQuestion(new Person, new \DateTimeImmutable('@0'), false, $reason));
+
+            $this->assertSame([false, [$reason]], [$answer->allowed, $answer->reasons], $reason->value);
+        }
+        $this->assertSame([], $standings->askedAt, 'The first step answers it, and no standing is asked.');
+    }
+
+    public function test_only_a_reason_of_a_credential_is_asked_as_one(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new AccessQuestion(new Person, new \DateTimeImmutable('@0'), true, AccessReason::Suspended);
+    }
+
     public function test_each_standing_is_answered_with_its_reason_or_notice(): void
     {
         $standings = new ScriptedStandings;

@@ -25,8 +25,15 @@ use Psr\Log\LoggerInterface;
 /**
  * The access check made with start (docs/design.md ACC-8, ACC-13, SEC-10, LOG-3): a credential was
  * scanned, and the caller acts on the answer. It asks the registry whose the credential is, then the
- * people part for that person if they still stand, then the one decider, writes the record, logs the
- * answer and words it. It decides nothing itself.
+ * people part for that person if they still stand, then, for a credential that works, has the registry
+ * use it once, then asks the one decider, writes the record, logs the answer and words it. It decides
+ * nothing itself: a credential that is a person's and does not work now (a badge's code too old, used
+ * already, or from a revoked phone) is a reason the decider answers at the first step of ACC-2.
+ *
+ * Using a credential is done in the caller's transaction, before the decider is asked, so a badge's code
+ * is used whatever the decision, and of two checks of one code at the same moment the second waits on
+ * the first's claim and is refused as used once that commits. What using it also tells, such as a phone
+ * newly enrolled, is put in the second line of an answer that allows.
  *
  * A key whose hardware is in a demonstration is refused before anything is asked (R576, D240): the
  * hardware plays the demonstration by itself, so no credential it sends is looked up and the decider is
@@ -91,6 +98,7 @@ final readonly class AccessCheck
         }
         $person = null;
         $type = null;
+        $notice = null;
         $hardware = $key instanceof IntegrationKey ? $this->hardware->ofKey($key) : null;
         $place = $hardware === null ? null : $this->hardware->locationOf($hardware);
         $chainStart = $place instanceof Tool ? ($place->area_id === null ? null : $place->area) : $place;
@@ -101,7 +109,13 @@ final readonly class AccessCheck
             $resolved = $this->resolvers->resolve($presented, $at);
             $person = $this->people->find(($resolved === null ? $this->ids->next() : $resolved->personId)->value);
             $type = $person === null ? null : $resolved?->type;
-            $answer = $this->decision->decide(new AccessQuestion($person, $at, $mark === null));
+            $refusal = $person === null ? null : $resolved?->refusal;
+            if ($person !== null && $resolved !== null && $refusal === null) {
+                $use = $this->resolvers->useOnce($resolved, $at);
+                $refusal = $use->refusal;
+                $notice = $use->notice;
+            }
+            $answer = $this->decision->decide(new AccessQuestion($person, $at, $mark === null, $refusal));
         }
 
         $record = new AccessRecord([
@@ -123,6 +137,6 @@ final readonly class AccessCheck
             ...($person === null ? [] : ['personId' => $person->public_id]),
         ]);
 
-        return new AccessCheckOutcome($answer, AccessWords::of($answer, $person === null ? '' : $person->name, $mark->out_of_service_reason ?? ''));
+        return new AccessCheckOutcome($answer, AccessWords::of($answer, $person === null ? '' : $person->name, $mark->out_of_service_reason ?? '', $notice));
     }
 }

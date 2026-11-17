@@ -6,14 +6,15 @@ namespace App\Services\Access;
 
 use App\Contracts\Access\CredentialResolver;
 use App\Enums\Access\AccessCredentialType;
+use App\Support\Access\CredentialUse;
 use App\Support\Access\ResolvedCredential;
 use Illuminate\Container\Attributes\Singleton;
 
 /**
  * Every type of credential a reader may be shown, each with what finds whose it is (docs/design.md
  * ACC-4, SEC-10, LOG-3). The part that owns a type adds its resolver once, under its case of
- * {@see AccessCredentialType}, from its own service provider's `boot()`; phase 4 adds the badge, the
- * access card and the class pass the same way, and the access check changes no line.
+ * {@see AccessCredentialType}, from its own service provider's `boot()`, as the printed code and the
+ * badge are; phase 4 adds the access card and the class pass the same way.
  *
  * A part adds a closure that makes its resolver, so nothing a resolver depends on is built at boot in
  * every process: it is made the first time a credential is resolved, and once.
@@ -21,7 +22,8 @@ use Illuminate\Container\Attributes\Singleton;
  * {@see resolve()} asks every resolver, every time, in the order of the enum's cases, and answers the
  * first that found a person. It goes on asking after one has, so the work done for a text that is
  * nobody's is the work done for one that is somebody's, and the answer's time says nothing of which it
- * was (SEC-10). It answers nobody while no resolver is added. What was shown is a secret: this class
+ * was (SEC-10). It answers nobody while no resolver is added. {@see useOnce()} hands a credential found to
+ * the resolver of its type, to be used once in the check's transaction. What was shown is a secret: this class
  * never logs it, keeps it, or puts it in an exception's message.
  *
  * One per process, so what the parts added is kept.
@@ -74,6 +76,26 @@ final class CredentialResolvers
         }
 
         return $found;
+    }
+
+    /**
+     * Use a credential found, once, by the resolver of its type, in the check's transaction.
+     *
+     * @param  ResolvedCredential  $credential  What {@see resolve()} answered, with no reason.
+     * @param  \DateTimeImmutable  $at  The moment of the check, in UTC.
+     *
+     * @throws \InvalidArgumentException When the credential carries a reason, or no resolver of its type is added.
+     */
+    public function useOnce(ResolvedCredential $credential, \DateTimeImmutable $at): CredentialUse
+    {
+        if ($credential->refusal !== null) {
+            throw new \InvalidArgumentException('Only a credential that works is used.');
+        }
+        if (! isset($this->makers[$credential->type->value])) {
+            throw new \InvalidArgumentException("No resolver of {$credential->type->value} is added.");
+        }
+
+        return $this->resolverOf($credential->type)->useOnce($credential, $at);
     }
 
     /**

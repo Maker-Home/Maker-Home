@@ -6,6 +6,7 @@ namespace App\Services\PrintedCodes;
 
 use App\Contracts\Access\CredentialResolver;
 use App\Enums\Access\AccessCredentialType;
+use App\Support\Access\CredentialUse;
 use App\Support\Access\ResolvedCredential;
 
 /**
@@ -13,7 +14,8 @@ use App\Support\Access\ResolvedCredential;
  * code names now, or nobody. It answers that and decides nothing else, leaving to the check whether that
  * person still stands and to the one decider whether they may come in. Every text costs one read by the
  * fingerprint, whatever its shape, so a text of another shape, a code never made and a revoked code are
- * told apart by nothing. It writes nothing and logs nothing of the text.
+ * told apart by nothing. A printed code is the same every time it is shown, so using it writes nothing.
+ * It writes nothing and logs nothing of the text.
  */
 final readonly class PrintedCodeResolver implements CredentialResolver
 {
@@ -40,5 +42,23 @@ final readonly class PrintedCodeResolver implements CredentialResolver
         $holder = $this->codes->holderAt($presented, $at);
 
         return $holder === null ? null : new ResolvedCredential(AccessCredentialType::PrintedCode, $holder);
+    }
+
+    /**
+     * Use a printed code: it may be shown again and again, so nothing is claimed and nothing is told.
+     *
+     * @param  ResolvedCredential  $credential  The code as resolved.
+     * @param  \DateTimeImmutable  $at  The moment of the check.
+     *
+     * @throws \InvalidArgumentException When the credential is not a printed code.
+     */
+    #[\Override]
+    public function useOnce(ResolvedCredential $credential, \DateTimeImmutable $at): CredentialUse
+    {
+        if ($credential->type !== AccessCredentialType::PrintedCode) {
+            throw new \InvalidArgumentException('Only a printed code is used here.');
+        }
+
+        return CredentialUse::used();
     }
 }

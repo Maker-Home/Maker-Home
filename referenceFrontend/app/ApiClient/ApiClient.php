@@ -7450,6 +7450,79 @@ final readonly class ApiClient
     }
 
     /**
+     * List a person's phones enrolled for the badge.
+     *
+     * `GET /api/v1/people/{personId}/badgeEnrollments`, permission access.badgeEnrollment.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listBadgeEnrollments(string $personId, ?string $cursor = null, ?int $limit = null): BadgeEnrollmentList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/badgeEnrollments', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return BadgeEnrollmentList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Enroll a phone for one's own badge.
+     *
+     * `POST /api/v1/people/{personId}/badgeEnrollments`, permission access.badgeEnrollment.enroll.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  EnrollBadgeRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function enrollBadge(string $personId, EnrollBadgeRequest $body, ?string $idempotencyKey = null): BadgeEnrollment|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/badgeEnrollments', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return BadgeEnrollment::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Revoke a phone enrolled for a person's badge.
+     *
+     * `DELETE /api/v1/people/{personId}/badgeEnrollments/{badgeEnrollmentId}`, permission access.badgeEnrollment.revoke.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $badgeEnrollmentId  The badge enrollment's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function revokeBadgeEnrollment(string $personId, string $badgeEnrollmentId): BadgeEnrollment|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/badgeEnrollments/{badgeEnrollmentId}', ['{personId}' => rawurlencode((string) $personId), '{badgeEnrollmentId}' => rawurlencode((string) $badgeEnrollmentId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return BadgeEnrollment::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the hardware.
      *
      * `GET /api/v1/hardware`, permission access.hardware.view.

@@ -17,7 +17,8 @@ use App\Support\Access\AccessQuestion;
  * asks it, not the words a reader shows, not the record of a check. It reads and never writes.
  *
  * It takes these steps of ACC-2 now. Step 1: a credential that resolved to nobody on record is refused as
- * unknown. Step 2: a suspended person is refused. Then a place that is out of service refuses everyone
+ * unknown, and one that is the person's and does not work now is refused for its own reason: a badge's
+ * code too old or too far ahead, used already, or from a phone whose enrollment was revoked (ACC-5). Step 2: a suspended person is refused. Then a place that is out of service refuses everyone
  * (ACC-12); nobody passes a mark yet, since who may maintain a tool comes with certifications. Step 4, of its reasons only a membership: standing at
  * the moment, worked out by {@see MembershipStandings::personAt()} alone, where good standing allows,
  * grace allows and says the payment is overdue (MEM-6, PAY-23), pending and lapsed each refuse with
@@ -45,6 +46,9 @@ final readonly class AccessDecision
     {
         if ($question->person === null) {
             return AccessAnswer::refused(AccessReason::CredentialUnknown);
+        }
+        if ($question->credentialRefusal !== null) {
+            return AccessAnswer::refused($question->credentialRefusal);
         }
         $standing = $this->standings->personAt($question->person, $question->at)->standing;
         if ($standing === Standing::Suspended) {

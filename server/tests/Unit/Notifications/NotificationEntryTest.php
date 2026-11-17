@@ -137,7 +137,7 @@ final class NotificationEntryTest extends TestCase
         $catalogue->declare(self::entry(key: 'zeta.notice'));
     }
 
-    public function test_the_security_notices_cannot_be_switched_off_and_two_go_everywhere(): void
+    public function test_the_security_notices_cannot_be_switched_off_and_three_go_everywhere(): void
     {
         $entries = SecurityNotices::entries();
         $catalogue = new NotificationCatalogue;
@@ -145,9 +145,9 @@ final class NotificationEntryTest extends TestCase
             $catalogue->declare($entry);
         }
 
-        $this->assertCount(19, $catalogue->all());
+        $this->assertCount(20, $catalogue->all());
         $this->assertSame([], array_filter($entries, static fn (NotificationEntry $entry): bool => $entry->canBeTurnedOff));
-        $this->assertSame(['security.secondFactorReset', 'security.signInAddressChanged'], array_values(array_map(static fn (NotificationEntry $entry): string => $entry->key, array_filter($catalogue->all(), static fn (NotificationEntry $entry): bool => $entry->everywhere))));
+        $this->assertSame(['security.badgeEnrollmentCreated', 'security.secondFactorReset', 'security.signInAddressChanged'], array_values(array_map(static fn (NotificationEntry $entry): string => $entry->key, array_filter($catalogue->all(), static fn (NotificationEntry $entry): bool => $entry->everywhere))));
         foreach ($entries as $entry) {
             $this->assertSame([], $entry->secretParameters, "{$entry->key} carries no link.");
             $this->assertSame(str_starts_with($entry->key, 'board.') ? Audience::Role : Audience::Person, $entry->audience);

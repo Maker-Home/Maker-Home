@@ -24,7 +24,7 @@ use App\Support\Permissions\StartingRoles;
  *
  * None can be switched off, since each is about the person's own security; a changed sign-in address
  * and a reset second factor go on every channel the person has, whatever they chose, since the one
- * channel they chose may be the one an intruder reads. Each goes at once, by email or a chat direct
+ * channel they chose may be the one an intruder reads; so does a phone set up for the badge (ACC-26). Each goes at once, by email or a chat direct
  * message, and is filled with the person's name, the organization's name and when it happened. None
  * carries a link. A notice of a person's goes to their sign-in address as well as to the address their
  * messages go to ({@see PersonOfHook}); one about an integration key goes to its maker
@@ -89,6 +89,9 @@ final readonly class SecurityNotices
             self::notice('security.integrationKeyRevoked', HookName::IntegrationKeyRevoked, 'An API key was revoked',
                 'Hello {name}. An API key created with your {organization} account was revoked at {when}.',
                 KeyMakerOfHook::class),
+            self::notice('security.badgeEnrollmentCreated', HookName::BadgeEnrollmentCreated, 'A phone was set up for your badge',
+                'Hello {name}. A phone was set up to show your {organization} badge at {when}. If it was not you, revoke it under Sign-in and security and tell an admin at once.',
+                everywhere: true),
             self::notice('people.merged', HookName::PersonMerged, 'Your records were merged',
                 'Hello {name}. Two records of yours at {organization} were merged into one at {when}. Where one of them signed in with an address of its own, that address no longer signs in. If this is wrong, tell an admin.',
                 MergeReceivers::class),

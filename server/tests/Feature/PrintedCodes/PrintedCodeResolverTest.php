@@ -24,7 +24,7 @@ final class PrintedCodeResolverTest extends PrintedCodesTestCase
         $person = $this->people->person();
         $made = $this->codes->code($person);
 
-        $this->assertSame([AccessCredentialType::PrintedCode], $this->app->make(CredentialResolvers::class)->types());
+        $this->assertContains(AccessCredentialType::PrintedCode, $this->app->make(CredentialResolvers::class)->types());
         $resolved = $this->app->make(CredentialResolvers::class)->resolve($made->text->text(), now()->toDateTimeImmutable());
         $this->assertInstanceOf(ResolvedCredential::class, $resolved);
         $this->assertSame([AccessCredentialType::PrintedCode, $person->public_id], [$resolved->type, $resolved->personId->value]);

@@ -21,6 +21,9 @@ final class AccessWordsTest extends TestCase
     {
         $expected = [
             'credentialUnknown' => ['Code not known', 'Ask for a new one'],
+            'badgeExpired' => ['Code too old', 'Show the badge again'],
+            'badgeReplayed' => ['Code already used', 'Wait for a new code'],
+            'enrollmentRevoked' => ['Phone not enrolled', 'Set up phone again'],
             'suspended' => ['Access suspended', 'Ask an admin'],
             'noMembership' => ['No membership', 'Join to use this'],
             'membershipPending' => ['Not a member yet', 'Finish joining'],
@@ -54,6 +57,17 @@ final class AccessWordsTest extends TestCase
 
         $this->assertSame(['Sample O.', 'Go ahead'], [$good->line1, $good->line2]);
         $this->assertSame(['Sample O.', 'Payment overdue'], [$grace->line1, $grace->line2]);
+    }
+
+    public function test_a_newly_enrolled_phone_is_told_on_the_second_line_before_a_payment_overdue(): void
+    {
+        $good = AccessWords::of(AccessAnswer::allowed(), 'Sample Member One', '', AccessNotice::NewPhoneEnrolled);
+        $grace = AccessWords::of(AccessAnswer::allowed(AccessNotice::PaymentOverdue), 'Sample Member One', '', AccessNotice::NewPhoneEnrolled);
+        $refused = AccessWords::of(AccessAnswer::refused(AccessReason::MembershipLapsed), 'Sample Member One', '', AccessNotice::NewPhoneEnrolled);
+
+        $this->assertSame(['Sample O.', 'New phone enrolled'], [$good->line1, $good->line2]);
+        $this->assertSame(['Sample O.', 'New phone enrolled'], [$grace->line1, $grace->line2]);
+        $this->assertSame(['Dues not paid', 'Pay to use this'], [$refused->line1, $refused->line2], 'A refusal tells nothing of the phone.');
     }
 
     public function test_a_name_is_cut_to_fit_a_line_whatever_its_length_and_its_words(): void

@@ -6,6 +6,7 @@ namespace Tests\Support\Access;
 
 use App\Contracts\Access\CredentialResolver;
 use App\Enums\Access\AccessCredentialType;
+use App\Support\Access\CredentialUse;
 use App\Support\Access\ResolvedCredential;
 use App\Support\PublicId;
 
@@ -14,7 +15,8 @@ use App\Support\PublicId;
  * test said holds a text, and nobody for any other text, as its contract says. Like a real one it throws
  * for no text, writes nothing, and compares the text shown with every text it holds each time, so it does
  * the same work whether or not the text is one. It keeps the texts a test gave it, and counts how often it
- * was asked, so a test can see that a registry asks it every time.
+ * was asked, so a test can see that a registry asks it every time. Using a credential it found writes
+ * nothing and is counted.
  */
 final class FakeCredentialResolver implements CredentialResolver
 {
@@ -23,6 +25,9 @@ final class FakeCredentialResolver implements CredentialResolver
 
     /** How many times it was asked. */
     private int $asked = 0;
+
+    /** How many times a credential it found was used. */
+    private int $used = 0;
 
     /**
      * @param  AccessCredentialType  $type  The type it resolves.
@@ -63,6 +68,33 @@ final class FakeCredentialResolver implements CredentialResolver
         }
 
         return $found;
+    }
+
+    /**
+     * Use a credential it found: nothing is claimed and nothing is told.
+     *
+     * @param  ResolvedCredential  $credential  The credential as resolved.
+     * @param  \DateTimeImmutable  $at  The moment, which a fake does not read.
+     *
+     * @throws \InvalidArgumentException When the credential is not of its type.
+     */
+    #[\Override]
+    public function useOnce(ResolvedCredential $credential, \DateTimeImmutable $at): CredentialUse
+    {
+        if ($credential->type !== $this->type) {
+            throw new \InvalidArgumentException('Only a credential of its own type is used here.');
+        }
+        $this->used++;
+
+        return CredentialUse::used();
+    }
+
+    /**
+     * How many times a credential it found was used.
+     */
+    public function timesUsed(): int
+    {
+        return $this->used;
     }
 
     /**

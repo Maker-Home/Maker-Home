@@ -17,6 +17,15 @@ enum AccessReason: string
     /** The credential belongs to nobody: text that is no code, a code never made or no longer working, or a code of a person no longer on record. */
     case CredentialUnknown = 'credentialUnknown';
 
+    /** The badge's code was made more than 15 seconds before the check, or more than 5 after it (ACC-5). */
+    case BadgeExpired = 'badgeExpired';
+
+    /** The badge's code, or a later one of the same phone, was accepted already (ACC-5). */
+    case BadgeReplayed = 'badgeReplayed';
+
+    /** The badge's code is signed by a phone whose enrollment was revoked (ACC-28). */
+    case EnrollmentRevoked = 'enrollmentRevoked';
+
     /** The person is suspended. */
     case Suspended = 'suspended';
 
@@ -34,4 +43,17 @@ enum AccessReason: string
 
     /** The tool or area the hardware is located at is out of service; the second line is the reason given with the mark (ACC-12). */
     case OutOfService = 'outOfService';
+
+    /**
+     * Whether the reason is one a credential that belongs to a person gives by itself, whoever the person
+     * is: the first step of ACC-2, which the one decider answers.
+     */
+    public function isOfCredential(): bool
+    {
+        return match ($this) {
+            self::BadgeExpired, self::BadgeReplayed, self::EnrollmentRevoked => true,
+            self::None, self::CredentialUnknown, self::Suspended, self::NoMembership, self::MembershipPending,
+            self::MembershipLapsed, self::KeyInDemonstration, self::OutOfService => false,
+        };
+    }
 }

@@ -1036,6 +1036,23 @@ enum Permission: string
      */
     case AccessPrintedCodeManage = 'access.printedCode.manage';
 
+    // The badges part.
+
+    /**
+     * Enroll a phone for one's own badge (ACC-26, PRM-14). A person's own alone, from a sign-in session:
+     * no role gives it, no key holds it, and no personal token, link or hand-over reaches it.
+     */
+    case AccessBadgeEnrollmentEnroll = 'access.badgeEnrollment.enroll';
+
+    /** List a person's phones enrolled for the badge, the revoked ones included, but never a key (POR-5). */
+    case AccessBadgeEnrollmentView = 'access.badgeEnrollment.view';
+
+    /**
+     * Revoke a phone enrolled for a person's badge (ACC-18, ACC-28, POR-5): a person their own, and a role
+     * for anyone. For a person only, as making a way in is.
+     */
+    case AccessBadgeEnrollmentRevoke = 'access.badgeEnrollment.revoke';
+
     // The hardware part.
 
     /**
@@ -1434,7 +1451,10 @@ enum Permission: string
             self::AccessCheckStart => Area::Access,
             // The printed codes part.
             self::AccessPrintedCodeView,
-            self::AccessPrintedCodeManage => Area::Access,
+            self::AccessPrintedCodeManage,
+            self::AccessBadgeEnrollmentEnroll,
+            self::AccessBadgeEnrollmentView,
+            self::AccessBadgeEnrollmentRevoke => Area::Access,
             // The hardware part.
             self::AccessHardwareView,
             self::AccessHardwareManage => Area::Access,
@@ -1646,6 +1666,10 @@ enum Permission: string
             // The printed codes part.
             self::AccessPrintedCodeView => Level::View,
             self::AccessPrintedCodeManage => Level::Manage,
+            // The badges part: enrolling is one's own alone, which no level gives.
+            self::AccessBadgeEnrollmentEnroll => Level::None,
+            self::AccessBadgeEnrollmentView => Level::View,
+            self::AccessBadgeEnrollmentRevoke => Level::Manage,
             // The hardware part.
             self::AccessHardwareView => Level::View,
             self::AccessHardwareManage => Level::Manage,
@@ -1749,6 +1773,10 @@ enum Permission: string
             // The printed codes part: a person neither lists nor makes their own.
             self::AccessPrintedCodeView,
             self::AccessPrintedCodeManage => [],
+            // The badges part: a person enrolls, lists and revokes their own phones.
+            self::AccessBadgeEnrollmentEnroll,
+            self::AccessBadgeEnrollmentView,
+            self::AccessBadgeEnrollmentRevoke => [Relationship::Own],
             // The hardware part: hardware is the organization's, and nobody's own.
             self::AccessHardwareView,
             self::AccessHardwareManage => [],
@@ -1838,6 +1866,10 @@ enum Permission: string
             // The printed codes part: listing reads whose codes they are.
             self::AccessPrintedCodeView => true,
             self::AccessPrintedCodeManage => false,
+            // The badges part: listing reads whose phones they are.
+            self::AccessBadgeEnrollmentView => true,
+            self::AccessBadgeEnrollmentEnroll,
+            self::AccessBadgeEnrollmentRevoke => false,
             // The hardware part: a piece's answer names who added it, and nothing else of a person.
             self::AccessHardwareView,
             self::AccessHardwareManage => false,
@@ -1900,6 +1932,10 @@ enum Permission: string
             // The printed codes part.
             self::AccessPrintedCodeView,
             self::AccessPrintedCodeManage => [],
+            // The badges part.
+            self::AccessBadgeEnrollmentEnroll,
+            self::AccessBadgeEnrollmentView,
+            self::AccessBadgeEnrollmentRevoke => [],
             // The hardware part: an area's steward keeps the hardware of their area (D126, D284).
             self::AccessHardwareView,
             self::AccessHardwareManage => [HoldingLimitType::Area],
@@ -2095,6 +2131,11 @@ enum Permission: string
             // The printed codes part: making a way in is not for a key, as making a key is not.
             self::AccessPrintedCodeManage => true,
             self::AccessPrintedCodeView => false,
+            // The badges part: enrolling a phone is a person's own act, and revoking one changes who may
+            // come in, so neither is for a key.
+            self::AccessBadgeEnrollmentEnroll,
+            self::AccessBadgeEnrollmentRevoke => true,
+            self::AccessBadgeEnrollmentView => false,
             // The hardware part: making a way for hardware to get a key is not for a key.
             self::AccessHardwareManage => true,
             self::AccessHardwareView => false,

@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Relationship;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
 use PHPUnit\Framework\TestCase;
@@ -22,7 +23,7 @@ use Tests\Unit\Api\Catalogue\AccessPermissions;
 final class AccessPermissionsTest extends TestCase
 {
     /** The thirteen keys, by their values. */
-    private const array KEYS = ['access.check.start', 'access.printedCode.view', 'access.printedCode.manage', 'access.hardware.view', 'access.hardware.manage', 'access.tool.view', 'access.tool.manage', 'access.area.view', 'access.area.manage', 'access.outOfService.mark', 'access.record.view'];
+    private const array KEYS = ['access.check.start', 'access.printedCode.view', 'access.printedCode.manage', 'access.badgeEnrollment.enroll', 'access.badgeEnrollment.view', 'access.badgeEnrollment.revoke', 'access.hardware.view', 'access.hardware.manage', 'access.tool.view', 'access.tool.manage', 'access.area.view', 'access.area.manage', 'access.outOfService.mark', 'access.record.view'];
 
     public function test_each_key_has_its_area_level_and_marks_and_its_row(): void
     {
@@ -36,7 +37,7 @@ final class AccessPermissionsTest extends TestCase
             $permission = Permission::from($key);
             $row = AccessPermissions::ROWS[$key];
             $this->assertSame($row['level'], $permission->level()?->value, $key);
-            $this->assertSame([], $permission->relationships(), "{$key}: no relationship gives it.");
+            $this->assertSame($row['relationships'], array_map(static fn (Relationship $relationship): string => $relationship->value, $permission->relationships()), "{$key}: only the relationships its row names give it.");
             $this->assertSame($row['personOnly'], $permission->personOnly(), $key);
             $this->assertSame($row['readsPersonalData'], $permission->readsPersonalData(), $key);
             $this->assertFalse($permission->heldInGoodStanding(), "{$key}: good standing does not give it.");
@@ -75,7 +76,19 @@ final class AccessPermissionsTest extends TestCase
         $given = array_map(static fn (Permission $permission): string => $permission->value, $roles[0]->gives());
 
         foreach (self::KEYS as $key) {
+            if ($key === Permission::AccessBadgeEnrollmentEnroll->value) {
+                $this->assertNotContains($key, $given, 'Enrolling a phone is a person\'s own alone, which no role gives.');
+
+                continue;
+            }
             $this->assertContains($key, $given, $key);
         }
+    }
+
+    public function test_enrolling_a_phone_is_ones_own_alone_and_listing_and_revoking_are_also_a_roles(): void
+    {
+        $this->assertSame([Level::None, [Relationship::Own], true], [Permission::AccessBadgeEnrollmentEnroll->level(), Permission::AccessBadgeEnrollmentEnroll->relationships(), Permission::AccessBadgeEnrollmentEnroll->personOnly()]);
+        $this->assertSame([Level::View, [Relationship::Own], true], [Permission::AccessBadgeEnrollmentView->level(), Permission::AccessBadgeEnrollmentView->relationships(), Permission::AccessBadgeEnrollmentView->readsPersonalData()]);
+        $this->assertSame([Level::Manage, [Relationship::Own], true], [Permission::AccessBadgeEnrollmentRevoke->level(), Permission::AccessBadgeEnrollmentRevoke->relationships(), Permission::AccessBadgeEnrollmentRevoke->personOnly()]);
     }
 }

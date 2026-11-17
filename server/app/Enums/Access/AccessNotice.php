@@ -12,4 +12,7 @@ enum AccessNotice: string
 {
     /** The membership is in its grace period: the person is let in and told the payment is overdue. */
     case PaymentOverdue = 'paymentOverdue';
+
+    /** The badge was accepted for the first time from a newly enrolled phone (ACC-26). */
+    case NewPhoneEnrolled = 'newPhoneEnrolled';
 }

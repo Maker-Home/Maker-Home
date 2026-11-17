@@ -152,6 +152,9 @@ enum PermissionKey: string
     case AccessCheckStart = 'access.check.start';
     case AccessPrintedCodeView = 'access.printedCode.view';
     case AccessPrintedCodeManage = 'access.printedCode.manage';
+    case AccessBadgeEnrollmentEnroll = 'access.badgeEnrollment.enroll';
+    case AccessBadgeEnrollmentView = 'access.badgeEnrollment.view';
+    case AccessBadgeEnrollmentRevoke = 'access.badgeEnrollment.revoke';
     case AccessHardwareView = 'access.hardware.view';
     case AccessHardwareManage = 'access.hardware.manage';
     case AccessToolView = 'access.tool.view';

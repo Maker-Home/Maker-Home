@@ -184,5 +184,8 @@ final class RefusalCodes
         'notRenewing' => 409,
         // The refund of a payment the old system took.
         'chargeNotMatched' => 422,
+        // The badges part.
+        'badgeEnrollmentLimitReached' => 422,
+        'publicKeyTaken' => 409,
     ];
 }

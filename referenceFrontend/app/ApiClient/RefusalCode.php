@@ -166,4 +166,6 @@ enum RefusalCode: string
     case MembershipEnded = 'membershipEnded';
     case NotRenewing = 'notRenewing';
     case ChargeNotMatched = 'chargeNotMatched';
+    case BadgeEnrollmentLimitReached = 'badgeEnrollmentLimitReached';
+    case PublicKeyTaken = 'publicKeyTaken';
 }

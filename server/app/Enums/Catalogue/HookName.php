@@ -98,6 +98,9 @@ enum HookName: string
     /** An integration key was replaced by a new one (SEC-28, R72). */
     case IntegrationKeyReplaced = 'integrationKey.replaced';
 
+    /** A phone was enrolled for a person's badge. It carries the person's id and the enrollment's (ACC-26, NTF-9). */
+    case BadgeEnrollmentCreated = 'badgeEnrollment.created';
+
     /** An outgoing webhook subscription was added, changed or removed (INT-8, R143, R219). */
     case WebhookSubscriptionChanged = 'webhookSubscription.changed';
 
@@ -250,7 +253,8 @@ enum HookName: string
             self::RoleEnded,
             self::IntegrationKeyCreated,
             self::IntegrationKeyRevoked,
-            self::IntegrationKeyReplaced => HookArea::SignInAndSecurity,
+            self::IntegrationKeyReplaced,
+            self::BadgeEnrollmentCreated => HookArea::SignInAndSecurity,
             // The agreements part.
             self::AgreementSigned,
             self::AgreementVersionPublished => HookArea::People,

@@ -7,6 +7,7 @@ namespace Tests\Unit\Access;
 use App\Contracts\Access\CredentialResolver;
 use App\Enums\Access\AccessCredentialType;
 use App\Services\Access\CredentialResolvers;
+use App\Support\Access\CredentialUse;
 use App\Support\Access\ResolvedCredential;
 use App\Support\PublicId;
 use Tests\Support\Access\FakeCredentialResolver;
@@ -129,6 +130,20 @@ final class CredentialResolversTest extends TestCase
              */
             #[\Override]
             public function resolve(#[\SensitiveParameter] string $presented, \DateTimeImmutable $at): ?ResolvedCredential
+            {
+                throw new \RuntimeException('The store of codes cannot be reached.');
+            }
+
+            /**
+             * Fails the same way.
+             *
+             * @param  ResolvedCredential  $credential  The credential.
+             * @param  \DateTimeImmutable  $at  The moment.
+             *
+             * @throws \RuntimeException Always.
+             */
+            #[\Override]
+            public function useOnce(ResolvedCredential $credential, \DateTimeImmutable $at): CredentialUse
             {
                 throw new \RuntimeException('The store of codes cannot be reached.');
             }

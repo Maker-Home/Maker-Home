@@ -639,6 +639,14 @@ enum RefusalCode: string
     /** The payment company's charge of that id does not match this payment, or another payment carries it; `fields.companyReference` names the fact (PAY-10, D217). */
     case ChargeNotMatched = 'chargeNotMatched';
 
+    // The badges part.
+
+    /** The person has as many phones enrolled for the badge as a person may have. Revoke one first (ACC-26). */
+    case BadgeEnrollmentLimitReached = 'badgeEnrollmentLimitReached';
+
+    /** That public key is enrolled already, so it is not enrolled again. Make a new key (ACC-5). */
+    case PublicKeyTaken = 'publicKeyTaken';
+
     /**
      * The type of refusal this code is, so one code always leaves with one status.
      */
@@ -833,6 +841,9 @@ enum RefusalCode: string
             self::NotRenewing => RefusalType::Conflict,
             // The refund of a payment the old system took.
             self::ChargeNotMatched => RefusalType::Rule,
+            // The badges part.
+            self::BadgeEnrollmentLimitReached => RefusalType::Rule,
+            self::PublicKeyTaken => RefusalType::Conflict,
         };
     }
 }

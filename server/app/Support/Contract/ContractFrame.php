@@ -267,6 +267,7 @@ TEXT;
         'billingSwitch' => 'Switching a membership\'s biller, matching saved cards and handing back (MIG-13, MIG-14, MIG-16, MIG-17).',
         'access' => 'The access check: whether the person who showed a code may use what it guards now, and if not why not (ACC-1, ACC-3, ACC-8).',
         'printedCodes' => 'The printed codes people carry, which an admin makes for a person and revokes (ACC-4).',
+        'badges' => 'The phones enrolled for a person\'s badge, the QR code a phone makes anew every few seconds: enrolling one\'s own, listing them and revoking one (ACC-5, ACC-26, ACC-28, POR-5).',
         'hardware' => 'What the organization attaches or places, such as a reader: adding it, setting it up with a one-time code that the hardware hands in for its key, cutting it off and retiring it, what it shows and its demonstration (D38, R586).',
         'tools' => 'The tools that access is controlled to, each in one area or in none, and taking one out of service (ACC-29, ACC-12, D284).',
         'areas' => 'The places that access is controlled to, each inside another area or at the top, where it is a building or a site, and taking one out of service with everything inside it (ACC-29, ACC-12, D284, D285).',

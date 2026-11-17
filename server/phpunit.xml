@@ -67,7 +67,7 @@
     </source>
 
     <php>
-        <ini name="memory_limit" value="512M"/>
+        <ini name="memory_limit" value="1G"/>
         <env name="MH_CACHE_STORE" value="array" force="true"/>
         <env name="MH_SESSION_DRIVER" value="array" force="true"/>
     </php>
