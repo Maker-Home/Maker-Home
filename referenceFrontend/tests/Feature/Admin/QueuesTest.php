@@ -449,6 +449,7 @@ final class QueuesTest extends AdminTestCase
             'securityEvent' => null,
             'pluginId' => null,
             'staleBackup' => null,
+            'held' => null,
             ...$fields,
         ];
     }

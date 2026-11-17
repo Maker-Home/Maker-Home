@@ -22,7 +22,8 @@ use App\Support\Queues\QueueItemState;
  * worked is given as far as the caller may see it (W-62): an item of security events gives its counts,
  * what they were counted against only to a caller who may see what is limited; a plugin's fault names
  * its plugin to a caller who may see plugins; and a line of the log says whether it is the backup
- * watch's to a caller who may see backups.
+ * watch's to a caller who may see backups. An item of the Leaving queue counts what the person still
+ * holds, by type.
  */
 final readonly class QueueItem
 {
@@ -38,6 +39,7 @@ final readonly class QueueItem
      * @param  ?QueueItemSecurityEvent  $securityEvent  The counts of an item of security events; null for any other item.
      * @param  ?PublicId  $pluginId  The plugin a plugin's fault was at; null for any other item, and when the caller may not see plugins.
      * @param  ?bool  $staleBackup  For a line of the log, whether it is the backup watch's report that the backup is stale, which Backups shows; null for any other item, and when the caller may not see backups.
+     * @param  ?list<QueueItemHeld>  $held  For an item of the Leaving queue, how many things of each type the person still holds; null for any other item.
      */
     public function __construct(
         public PublicId $id,
@@ -51,6 +53,7 @@ final readonly class QueueItem
         public ?QueueItemSecurityEvent $securityEvent,
         public ?PublicId $pluginId,
         public ?bool $staleBackup,
+        public ?array $held,
     ) {}
 
     /**
@@ -79,6 +82,7 @@ final readonly class QueueItem
             $fact->securityEvent === null ? null : QueueItemSecurityEvent::of($fact->securityEvent, $factsShown->subjects),
             $factsShown->plugins ? $fact->pluginId : null,
             $fact->type === QueueRecordType::LogEntry && $factsShown->backups ? $fact->staleBackup : null,
+            $queueKey === QueueKey::Leaving ? array_map(QueueItemHeld::of(...), $fact->held) : null,
         );
     }
 }

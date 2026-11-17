@@ -411,7 +411,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/queues/paymentsWithNoMember/items', 200, A::list([[
             'id' => A::id('item'), 'queueKey' => 'paymentsWithNoMember', 'record' => ['type' => 'payment', 'id' => A::id('payment')],
             'person' => A::personSummary('payer', 'Sample Payer'), 'since' => A::MOMENT, 'takenBy' => null, 'takenAt' => null, 'notes' => [],
-            'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null,
+            'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null,
         ]]));
 
         $page = $this->get('/admin/queues/paymentsWithNoMember');

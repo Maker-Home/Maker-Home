@@ -16,6 +16,7 @@ use App\Models\Reports\Export;
 use App\Services\Metrics\MetricSources;
 use App\Services\Reports\Lists\MembershipListReport;
 use App\Services\Reports\Lists\PeopleListReport;
+use App\Services\Reports\Lists\VotingRollReport;
 use App\Services\Reports\ReportDefinitions;
 use App\Services\Reports\ReportExports;
 use App\Services\Reports\ReportKeyPathResolver;
@@ -94,6 +95,7 @@ final class ReportsServiceProvider extends ServiceProvider
         $definitions = $this->app->make(ReportDefinitions::class);
         $definitions->add(fn (): ReportDefinition => $this->app->make(PeopleListReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(MembershipListReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(VotingRollReport::class));
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('reportKey', fn (): PathRecordResolver => $this->app->make(ReportKeyPathResolver::class));

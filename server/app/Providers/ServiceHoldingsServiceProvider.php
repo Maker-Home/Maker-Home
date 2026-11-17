@@ -8,14 +8,18 @@ use App\Contracts\Billing\DueItemSource;
 use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\Queues\LeavingSource;
 use App\Contracts\Services\UnitOccupancy;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Payments\PaymentsChargeOrigin;
+use App\Enums\Queues\HeldType;
 use App\Jobs\Services\AnnounceServiceMoments;
 use App\Models\Payments\Charge;
 use App\Services\Ledger\PaidLineHandlers;
+use App\Services\Queues\Facts\LeavingSources;
 use App\Services\Services\HeldUnits;
+use App\Services\Services\LeavingUnits;
 use App\Services\Services\ServiceHoldingDues;
 use App\Services\Services\ServiceHoldingNotices;
 use App\Services\Services\ServiceHoldingPaidLines;
@@ -73,6 +77,7 @@ final class ServiceHoldingsServiceProvider extends ServiceProvider
 
         $this->app->make(PathRecords::class)->register('serviceHoldingId', fn (): PathRecordResolver => $this->app->make(ServiceHoldingPathResolver::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ServiceHoldingsReferenceHolder::class));
+        $this->app->make(LeavingSources::class)->add(HeldType::Unit, fn (): LeavingSource => $this->app->make(LeavingUnits::class));
 
         foreach (ServiceHoldingSettings::declarations() as $declaration) {
             $this->app->make(SettingDeclarations::class)->declare($declaration);

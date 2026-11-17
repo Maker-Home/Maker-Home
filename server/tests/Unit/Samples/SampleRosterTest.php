@@ -90,7 +90,8 @@ final class SampleRosterTest extends TestCase
         $this->assertSame(SampleRoster::ROLES, array_values(array_filter(array_map(static fn (SamplePerson $person): ?string => $person->role, $people))));
         $this->assertSame(41, $count(static fn (SamplePerson $person): bool => $person->listed));
         $this->assertSame(11, $count(static fn (SamplePerson $person): bool => $person->photo && $person->listed));
-        $this->assertSame(11, $count(static fn (SamplePerson $person): bool => $person->printedCode && $person->isCovered()));
+        $this->assertSame(12, $count(static fn (SamplePerson $person): bool => $person->printedCode && $person->isCovered()));
+        $this->assertSame(1, $count(static fn (SamplePerson $person): bool => $person->printedCode && $person->standing === SamplePerson::LAPSED), 'A lapsed member kept their code, for the Leaving queue.');
         $this->assertSame(20, $count(static fn (SamplePerson $person): bool => $person->changesNotices));
         $this->assertSame(6, $count(static fn (SamplePerson $person): bool => $person->isCovered() && $person->standing !== null && ! $person->signsMemberAgreement));
         $this->assertSame(6, array_sum(array_map(static fn (SamplePerson $person): int => $person->noShows, $people)));

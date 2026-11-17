@@ -10,7 +10,9 @@ use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\Metrics\MetricSource;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\Queues\QueueReader;
 use App\Contracts\Search\SearchSource;
+use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\SearchGroup;
 use App\Jobs\Memberships\AnnounceStandingChanges;
 use App\Models\Memberships\Membership;
@@ -27,12 +29,15 @@ use App\Services\Memberships\PlanSearchSource;
 use App\Services\Memberships\PlanService;
 use App\Services\Memberships\StandingService;
 use App\Services\Metrics\MetricSources;
+use App\Services\Queues\Facts\Leaving;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Audit\PersonRecordReferences;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\Queues\QueueDeclaration;
+use App\Support\Queues\QueueDeclarations;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\Search\SearchSources;
 use Illuminate\Console\Scheduling\Schedule;
@@ -81,6 +86,7 @@ final class MembershipsServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(MembershipReferenceHolder::class));
         $this->app->make(PersonFieldRecords::class)->add(Membership::class);
         $this->app->make(PersonRecordReferences::class)->add(Membership::class);
+        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::Leaving, 'Leaving', [QueueKey::Leaving->startingRole()], fn (): QueueReader => $this->app->make(Leaving::class)));
 
         $catalogue = $this->app->make(NotificationCatalogue::class);
         foreach (MembershipNotices::entries() as $entry) {
