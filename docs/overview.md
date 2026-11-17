@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 127 of 307. Partly built: 81. Not started: 99.
+In the whole section, built: 125 of 307. Partly built: 83. Not started: 99.
 
 ### Members and plans
 Built: 10 of 31.
@@ -206,7 +206,7 @@ Built: 11 of 32.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 13 of 24.
+Built: 11 of 24.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -228,8 +228,8 @@ Built: 13 of 24.
 | Requirements checked at registration, with the way forward | Launch | Asked | EVT-12 | Part: members only, age and the waiver; not certifications or an unpaid fee |
 | Series and repeating events, and an event started from an earlier one, which is how every event is made today | Launch | WA | EVT-15 | ✓ |
 | Drop-in events with no registration, and events the hackerspace lists and does not run, where a person signs up elsewhere | Launch | WA | EVT-28 | ✓ |
-| Categories, rooms and online events | Launch | WA | EVT-29 | ✓ |
-| Room clashes refused; private room bookings | Launch | Hand | EVT-25, EVT-26 | ✓ |
+| Categories, online events, and events held in an area of the hackerspace: the same record that its doors and tools belong to, so a place is entered once | Launch | WA | EVT-29, D305 | Part: built on a list of rooms of its own; the areas take its place |
+| Two events cannot hold one area at the same time; an area booked for a private use | Launch | Hand | EVT-25, EVT-26, D305 | Part: built on a list of rooms of its own; the areas take its place |
 | Posted to Meetup, a Slack channel, Google Calendar and social media: by program where the place allows it, as prepared text for an admin where it does not. The Meetup listing is posted by hand | Launch | Asked | EVT-13, EVT-38 | |
 | Calendar feeds anyone can subscribe to | Launch | Asked | EVT-14 | |
 | Calendar embedded in the hackerspace's website | Launch | WA | EVT-16 | Part: the public operations; no embed |
