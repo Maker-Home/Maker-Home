@@ -62,10 +62,10 @@ final class InvoicesScreensTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/invoices');
 
-        self::assertMenuEntryIn($page, 'Invoices', 'Money');
-        self::assertMenuEntryIn($page, 'Payments', 'Money');
-        self::assertMenuEntryIn($page, 'Disputes', 'Money');
-        self::assertMenuGroup($page, 'Money', true);
+        self::assertMenuEntryIn($page, 'Invoices', 'Financials');
+        self::assertMenuEntryIn($page, 'Payments', 'Financials');
+        self::assertMenuEntryIn($page, 'Disputes', 'Financials');
+        self::assertMenuGroup($page, 'Financials', true);
         $page->assertSeeInOrder(['>Invoices<', '>Payments<', '>Disputes<'], false);
     }
 

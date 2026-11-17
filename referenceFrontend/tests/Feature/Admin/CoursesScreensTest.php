@@ -120,12 +120,12 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/courses');
 
         self::assertAdminPage($page);
-        self::assertMenuOffers($page, 'All courses');
-        self::assertMenuOffers($page, 'Add a course');
+        self::assertMenuOffers($page, 'Courses');
+        self::assertMenuLacks($page, 'Add a course');
         $entries = array_values(array_filter($this->app->make(AdminMenu::class)->entries(), static fn (AdminMenuEntry $entry): bool => str_starts_with($entry->routeName, 'admin.courses.')));
-        $this->assertSame(['admin.courses.index', 'admin.courses.create'], array_map(static fn (AdminMenuEntry $entry): string => $entry->routeName, $entries));
+        $this->assertSame(['admin.courses.index'], array_map(static fn (AdminMenuEntry $entry): string => $entry->routeName, $entries));
         foreach ($entries as $entry) {
-            $this->assertSame(AdminMenuGroup::Courses, $entry->shownIn(), 'Courses is a group of its own.');
+            $this->assertSame(AdminMenuGroup::Events, $entry->shownIn(), 'Courses stand with the events.');
         }
         $this->assertTrue($entries[0]->holdsRoute('admin.courses.show') && $entries[0]->holdsRoute('admin.courses.edit'), 'A course\'s page and its editing stand under it.');
         $page->assertSee('Safety class one')->assertSee('Make and take class');
@@ -166,7 +166,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
 
         $this->signInHolding(['system.setting.view']);
         $other = $this->get('/admin');
-        self::assertMenuLacks($other, 'All courses');
+        self::assertMenuLacks($other, 'Courses');
     }
 
     public function test_the_new_course_form_is_a_modal_page_with_prices_in_the_organizations_currency(): void

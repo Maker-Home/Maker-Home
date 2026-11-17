@@ -57,8 +57,8 @@ final class MenuGroupsTest extends TestCase
         $this->assertSame(AdminMenuGroup::System, $groups['Public checkout'], 'Pausing public checkout stands beside the limits.');
         $this->assertSame(AdminMenuGroup::Events, $groups['Events']);
         $this->assertArrayNotHasKey('Rooms', $groups, 'A room is an area.');
-        $this->assertSame(AdminMenuGroup::Courses, $groups['All courses']);
-        $this->assertSame(AdminMenuGroup::Courses, $groups['Add a course']);
+        $this->assertSame(AdminMenuGroup::Events, $groups['Courses'], 'Courses stand with the events, and adding one is a button on their page.');
+        $this->assertArrayNotHasKey('Add a course', $groups);
         $this->assertSame(AdminMenuGroup::Access, $groups['Hardware']);
         $this->assertArrayNotHasKey('Shops', $groups, 'A shop is an area.');
         foreach (['Tools', 'Areas', 'Access record'] as $label) {
@@ -66,12 +66,15 @@ final class MenuGroupsTest extends TestCase
         }
         $this->assertArrayNotHasKey('Readers', $groups, 'The Hardware page stands in place of the readers.');
         $this->assertSame(AdminMenuGroup::System, $groups['Search'], 'How search stands is the system\'s.');
-        foreach (['Invoices', 'Payments', 'Disputes', 'Payments board', 'Billing runs', 'Upcoming renewals', 'Discount codes', 'Tax rates', 'Payment method requests'] as $label) {
+        foreach (['Invoices', 'Payments', 'Disputes', 'Billing', 'Discount codes', 'Tax rates'] as $label) {
             $this->assertSame(AdminMenuGroup::Money, $groups[$label], "{$label} stand in the money group.");
         }
         $this->assertSame(AdminMenuGroup::SetUp, $groups['Store'], 'The Store stands where what is offered is set up.');
         $this->assertSame(AdminMenuGroup::BillingSwitch, $groups['Shadow billing'], 'Shadow billing stands in the group of the switch.');
-        $this->assertCount(43, $groups, 'Today\'s entries but the person\'s own sign-in sessions, the memberships, the second factor resets and the imports.');
+        foreach (['Payments board', 'Payment method requests', 'Billing runs', 'Upcoming renewals'] as $label) {
+            $this->assertArrayNotHasKey($label, $groups, "{$label} is reached from a page of the group, not from the menu.");
+        }
+        $this->assertCount(39, $groups, 'Today\'s entries but the person\'s own sign-in sessions, the memberships, the second factor resets and the imports.');
         $this->assertArrayNotHasKey('Sign-in sessions', $groups, 'The person\'s own sessions are reached from the account menu.');
         $this->assertSame(['Home'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
             $this->app->make(AdminMenu::class)->entries(),
@@ -79,14 +82,9 @@ final class MenuGroupsTest extends TestCase
         ))));
     }
 
-    public function test_the_group_events_holds_its_two_entries_in_order_and_courses_is_a_group_of_its_own_after_it(): void
+    public function test_the_group_events_holds_the_events_the_courses_and_the_categories_in_order(): void
     {
-        $this->assertSame(AdminMenuGroup::Events->order() + 1, AdminMenuGroup::Courses->order());
-        $this->assertSame(['All courses', 'Add a course'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
-            $this->app->make(AdminMenu::class)->entries(),
-            static fn (AdminMenuEntry $entry): bool => $entry->group === AdminMenuGroup::Courses,
-        ))));
-        $this->assertSame(['Events', 'Event categories'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
+        $this->assertSame(['Events', 'Courses', 'Event categories'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
             $this->app->make(AdminMenu::class)->entries(),
             static fn (AdminMenuEntry $entry): bool => $entry->group === AdminMenuGroup::Events,
         ))));

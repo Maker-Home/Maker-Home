@@ -18,6 +18,10 @@
         Every payment received, the newest first. Open one to refund it or to see what it paid.
         <x-slot:actions>
             <div class="btn-list">
+                @if (app(\App\Services\Admin\CurrentPerson::class)->holds(\App\ApiClient\PermissionKey::MoneyRecoveryList))
+                    <a class="btn btn-outline-secondary" href="{{ route('admin.recoveryCases.index') }}" data-testid="toRecoverLink">To recover</a>
+                    <a class="btn btn-outline-secondary" href="{{ route('admin.methodRequests.index') }}" data-testid="cardRequestsLink">Card requests</a>
+                @endif
                 <a class="btn btn-outline-secondary" href="{{ route('admin.charges.stuck') }}" data-testid="stuckChargesLink">Stuck charges</a>
                 <a class="btn btn-outline-secondary" href="{{ route('admin.refundOrders.stuck') }}" data-testid="stuckRefundsLink">Stuck refunds</a>
                 <x-admin.list-report :report="\App\Http\Controllers\Admin\Money\Payments\ListPayments::REPORT" :filters="$kept" :list="route('admin.payments.index', [], false)" />

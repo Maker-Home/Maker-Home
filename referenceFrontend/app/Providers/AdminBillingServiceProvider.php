@@ -26,14 +26,13 @@ final class AdminBillingServiceProvider extends ServiceProvider
     public const int POSITION = 40;
 
     /**
-     * Add the billing runs and the upcoming renewals to the menu.
+     * Add Billing to the menu: it opens the upcoming renewals, which lead to the billing runs.
      */
     #[\Override]
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Billing runs', 'admin.billing.runs', self::POSITION, PermissionKey::MoneyBillingView))->in(AdminMenuGroup::Money));
-            $menu->add((new AdminMenuEntry('Upcoming renewals', 'admin.billing.renewals', self::POSITION + 1, PermissionKey::MoneyBillingView))->in(AdminMenuGroup::Money));
+            $menu->add((new AdminMenuEntry('Billing', 'admin.billing.renewals', self::POSITION, PermissionKey::MoneyBillingView))->in(AdminMenuGroup::Money));
         });
     }
 

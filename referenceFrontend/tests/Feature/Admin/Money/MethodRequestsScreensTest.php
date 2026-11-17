@@ -31,7 +31,7 @@ final class MethodRequestsScreensTest extends AdminScreenTestCase
         $filtered = $this->get('/admin/methodRequests?state=pending&reason=legacySubscriber');
 
         self::assertAdminPage($page);
-        self::assertMenuOffers($page, 'Payment method requests');
+        self::assertMenuLacks($page, 'Payment method requests');
         $page->assertSeeInOrder(['Person', 'Reason', 'Asked', 'Status', 'Link last opened', 'Link expires',
             'Sample Payer', 'Their payment company is being replaced', 'Waiting', 'Send a reminder', 'Sample Payer', 'Their card was not moved over', 'Saved', 'Never', 'No link sent']);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="sendReminder"'), 'A request saved offers no reminder.');

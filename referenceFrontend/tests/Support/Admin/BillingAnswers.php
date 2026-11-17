@@ -86,8 +86,8 @@ final class BillingAnswers
         return [
             'id' => A::id('membership'), 'person' => A::personSummary('payer', 'Sample Payer'), 'plan' => ['id' => A::id('plan'), 'name' => 'Sample Plan'],
             'householdId' => null, 'startedOn' => M::DAY, 'paidThrough' => '2030-02-14', 'endsOn' => null, 'canceledAt' => null,
-            'standing' => 'good', 'assignment' => null, 'endReason' => null, 'inChargeElsewhere' => false, 'lastBroughtAt' => null,
-            'renewalHoldReasons' => $holds, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+            'standing' => 'good', 'assignedWithoutCharge' => false, 'assignment' => null, 'endReason' => null, 'inChargeElsewhere' => false, 'lastBroughtAt' => null,
+            'pendingPlanChange' => null, 'renewalHoldReasons' => $holds, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }
 

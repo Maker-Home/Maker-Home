@@ -23,11 +23,8 @@ use Illuminate\View\View as BladeView;
  */
 final class CoursesAdminServiceProvider extends ServiceProvider
 {
-    /** Where the list of courses stands in its group: first. */
+    /** Where Courses stands in the Events group: after the events and their categories. */
     public const int POSITION = 42;
-
-    /** Where adding a course stands in its group: after the list. */
-    public const int ADD_POSITION = 43;
 
     /**
      * Add Courses to the menu.
@@ -36,8 +33,7 @@ final class CoursesAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('All courses', 'admin.courses.index', self::POSITION, PermissionKey::EventsCourseView))->in(AdminMenuGroup::Courses));
-            $menu->add((new AdminMenuEntry('Add a course', 'admin.courses.create', self::ADD_POSITION, PermissionKey::EventsCourseManage))->in(AdminMenuGroup::Courses));
+            $menu->add((new AdminMenuEntry('Courses', 'admin.courses.index', self::POSITION, PermissionKey::EventsCourseView))->in(AdminMenuGroup::Events));
         });
     }
 

@@ -33,8 +33,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/billing/runs');
 
         self::assertAdminPage($page);
-        self::assertMenuOffers($page, 'Billing runs');
-        self::assertMenuOffers($page, 'Upcoming renewals');
+        self::assertMenuOffers($page, 'Billing');
         $this->assertSame(['from' => '2030-01-09', 'until' => M::DAY], $this->api->callsTo('GET', '/api/v1/billingRuns')[0]['query']);
         $page->assertSeeInOrder(['Day', 'Payer', 'Result', 'Why', 'Invoice', 'Charge', 'The payer', 'Charged', 'Membership dues were invoiced and charged.', 'The invoice', 'Paid',
             'Not shown to you', 'Failed', 'The price could not be worked out.', 'None', 'None', 'Charged, and the card was declined.', 'Failed']);
@@ -63,7 +62,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/billing/runs');
 
         $page->assertSee('You may not view billing. Ask for a role that holds the permission.');
-        self::assertMenuLacks($page, 'Billing runs');
+        self::assertMenuLacks($page, 'Billing');
     }
 
     public function test_the_upcoming_renewals_open_on_the_next_thirty_days_and_lead_to_each_payer(): void

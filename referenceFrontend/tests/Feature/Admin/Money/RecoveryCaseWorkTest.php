@@ -72,7 +72,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $page = $this->get('/admin/recoveryCases');
 
         self::assertAdminPage($page);
-        self::assertMenuOffers($page, 'Payments board');
+        self::assertMenuLacks($page, 'Payments board');
         $this->assertSame(['standing' => self::OPEN], $this->api->callsTo('GET', '/api/v1/recoveryCases')[0]['query']);
         $page->assertSeeInOrder(['Payer', 'For', 'Owed', 'Days overdue', 'Status', 'Last message', 'Link opened', 'Last contact', 'Next step']);
         $page->assertSeeInOrder(['Sample Payer', 'Sample Plan dues', '$50.00', '12', 'With admins', 'Contact the payer, 22 Jan 2030', 'Log a contact', 'Send a reminder']);

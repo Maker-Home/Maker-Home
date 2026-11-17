@@ -91,7 +91,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/eventCategories');
 
         self::assertAdminPage($page);
-        self::assertMenuOffers($page, 'All courses');
+        self::assertMenuOffers($page, 'Courses');
         self::assertMenuLacks($page, 'Event categories');
         $page->assertSee('<td data-label="Name">Sample category one</td>', false);
         $page->assertDontSee('New category')->assertDontSee('>Rename</a>', false)->assertDontSee('Delete')->assertDontSee('What can be done');

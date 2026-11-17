@@ -19,7 +19,6 @@ enum AdminMenuGroup: string
     case Billing = 'billing';
     case BillingSwitch = 'billingSwitch';
     case Events = 'events';
-    case Courses = 'courses';
     case Access = 'access';
     case MessagesAndPages = 'messagesAndPages';
     case ReportsAndRecords = 'reportsAndRecords';
@@ -35,11 +34,10 @@ enum AdminMenuGroup: string
         return match ($this) {
             self::Alone => null,
             self::People => 'People',
-            self::Money => 'Money',
+            self::Money => 'Financials',
             self::Billing => 'Billing',
             self::BillingSwitch => 'Billing switch',
             self::Events => 'Events',
-            self::Courses => 'Courses',
             self::Access => 'Access',
             self::MessagesAndPages => 'Messages and pages',
             self::ReportsAndRecords => 'Reports and records',
