@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Reports;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Area;
+use App\ApiClient\PermissionKey;
+use App\ApiClient\Refusal;
+use App\ApiClient\Report;
+use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /admin/reports`: the catalogue of reports (docs/design.md REP-4, REP-1), as `listReports` answers
+ * it for the caller: only the reports they may run. Each is listed by its name and what it shows, under
+ * the area of its own permission, in the order of the areas, and leads to its page. A person who manages
+ * schedules is offered the list of schedules.
+ */
+final readonly class ListReports
+{
+    /** The page's title. */
+    public const string TITLE = 'Reports';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  What the person may do.
+     * @param  AdminAnswers  $answers  The refused page.
+     * @param  Factory  $pages  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private CurrentPerson $access,
+        private AdminAnswers $answers,
+        private Factory $pages,
+    ) {}
+
+    /**
+     * The page.
+     */
+    public function __invoke(): Response
+    {
+        $reports = $this->api->listReports();
+        if ($reports instanceof Refusal) {
+            return $this->answers->refusedPage($reports, 'listReports', self::TITLE);
+        }
+
+        return new Response($this->pages->make('admin.reports.index', [
+            'areas' => self::byArea($reports->items),
+            'maySchedule' => $this->access->holds(PermissionKey::ReportsScheduleManage),
+        ])->render());
+    }
+
+    /**
+     * The reports under the area of each one's permission, the areas in their order and a permission of no
+     * known area last; inside an area, as the catalogue lists them.
+     *
+     * @param  list<Report>  $reports  The reports.
+     * @return list<array{heading: string, reports: list<Report>}>
+     */
+    public static function byArea(array $reports): array
+    {
+        $order = array_map(static fn (Area $area): string => $area->value, Area::cases());
+        $grouped = [];
+        foreach ($reports as $report) {
+            $grouped[ReportWords::area($report->permission)->value ?? ''][] = $report;
+        }
+        uksort($grouped, static function (string $one, string $other) use ($order): int {
+            $first = array_search($one, $order, true);
+            $second = array_search($other, $order, true);
+
+            return ($first === false ? PHP_INT_MAX : $first) <=> ($second === false ? PHP_INT_MAX : $second);
+        });
+        $areas = [];
+        foreach ($grouped as $area => $listed) {
+            $areas[] = ['heading' => ReportWords::areaHeading(Area::tryFrom($area)), 'reports' => $listed];
+        }
+
+        return $areas;
+    }
+}

@@ -1,0 +1,574 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\Http\Middleware\AnswerModal;
+use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\Reauthentications;
+use App\Support\Admin\AdminMenu;
+use App\Support\Admin\AdminMenuEntry;
+use App\Support\Admin\AdminMenuGroup;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * The admin's Reports screens (docs/design.md REP-1 to REP-9, ADM-1): the catalogue under the area of
+ * each report's permission; a report's page, drawn from what the report says of itself, with its form,
+ * its definitions and the run the address names; running, exporting (a report of personal data through
+ * the dialog that confirms it is you), saving, updating and deleting a view; and the schedules, listed,
+ * made and deleted. Which operations each page calls when it opens, and what each act sends.
+ */
+final class ReportsScreensTest extends AdminScreenTestCase
+{
+    private const string RUN = 'reports.report.run';
+
+    private const string VIEWS = 'reports.savedView.own';
+
+    private const string SCHEDULES = 'reports.schedule.manage';
+
+    private const string PERSONAL = 'reports.personalData.export';
+
+    /** The header the modal's script sends. */
+    private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
+
+    /**
+     * A report of one day that holds personal data, as the API answers it.
+     *
+     * @param  array<string, mixed>  $fields  Fields to put in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function peopleReport(array $fields = []): array
+    {
+        return [...[
+            'key' => 'peopleList',
+            'name' => 'People',
+            'description' => 'Everyone on record, with their standing.',
+            'numbers' => [['name' => 'Standing', 'definition' => 'Worked out from the payments on record at the end of the day.']],
+            'parameters' => [['name' => 'standing', 'description' => 'Only the people who stood so.', 'choices' => ['goodStanding', 'lapsed'], 'required' => false, 'filters' => 'account']],
+            'columns' => [
+                ['key' => 'name', 'title' => 'Name', 'type' => 'text', 'visibility' => 'name', 'totaled' => false],
+                ['key' => 'standing', 'title' => 'Standing', 'type' => 'text', 'visibility' => 'account', 'totaled' => false],
+            ],
+            'period' => 'day',
+            'comparesPeriods' => false,
+            'permission' => 'members.person.list',
+            'holdsPersonalData' => true,
+            'heavy' => false,
+            'rowClass' => 'name',
+            'pastDayClass' => 'account',
+        ], ...$fields];
+    }
+
+    /**
+     * A report of a period that compares periods and holds no personal data.
+     *
+     * @return array<string, mixed>
+     */
+    private static function incomeReport(): array
+    {
+        return [
+            'key' => 'incomeByType',
+            'name' => 'Income by type',
+            'description' => 'What was received in each month, by type.',
+            'numbers' => [],
+            'parameters' => [],
+            'columns' => [
+                ['key' => 'account', 'title' => 'Account', 'type' => 'text', 'visibility' => null, 'totaled' => false],
+                ['key' => 'payments', 'title' => 'Payments', 'type' => 'integer', 'visibility' => null, 'totaled' => true],
+                ['key' => 'received', 'title' => 'Received', 'type' => 'money', 'visibility' => null, 'totaled' => true],
+            ],
+            'period' => 'period',
+            'comparesPeriods' => true,
+            'permission' => 'money.payment.list',
+            'holdsPersonalData' => false,
+            'heavy' => false,
+            'rowClass' => 'name',
+            'pastDayClass' => null,
+        ];
+    }
+
+    /**
+     * A day, as the API writes one, some days before the tests' moment.
+     *
+     * @param  int  $daysBefore  How many days before.
+     */
+    private static function day(int $daysBefore = 0): string
+    {
+        return new \DateTimeImmutable(A::MOMENT)->modify(sprintf('%+d days', -$daysBefore))->format('Y-m-d');
+    }
+
+    /**
+     * A run of the income report, done, with two rows, its totals and the period before's.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  array<string, mixed>  $fields  Fields to put in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function incomeRun(string $word, array $fields = []): array
+    {
+        return [...[
+            'id' => A::id($word),
+            'reportKey' => 'incomeByType',
+            'state' => 'done',
+            'from' => self::day(30),
+            'to' => self::day(1),
+            'comparePrevious' => true,
+            'groupBy' => null,
+            'parameters' => new \stdClass,
+            'createdAt' => A::MOMENT,
+            'finishedAt' => A::MOMENT,
+            'result' => [
+                'columns' => self::incomeReport()['columns'],
+                'rows' => [
+                    ['personId' => null, 'cells' => [['column' => 'account', 'value' => 'Membership', 'currency' => null], ['column' => 'payments', 'value' => 1200, 'currency' => null], ['column' => 'received', 'value' => 450000, 'currency' => 'USD']], 'groupCount' => null],
+                    ['personId' => null, 'cells' => [['column' => 'account', 'value' => 'Classes', 'currency' => null], ['column' => 'payments', 'value' => 3, 'currency' => null], ['column' => 'received', 'value' => null, 'currency' => null]], 'groupCount' => null],
+                ],
+                'rowCount' => 2,
+                'totals' => [['column' => 'payments', 'value' => 1203, 'currency' => null], ['column' => 'received', 'value' => 450000, 'currency' => 'USD']],
+                'previousTotals' => [['column' => 'payments', 'value' => 900, 'currency' => null], ['column' => 'received', 'value' => 310050, 'currency' => 'USD']],
+                'truncated' => false,
+            ],
+        ], ...$fields];
+    }
+
+    /**
+     * A run of the people report, done, with one row.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  array<string, mixed>  $fields  Fields to put in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function peopleRun(string $word, array $fields = []): array
+    {
+        return [...[
+            'id' => A::id($word),
+            'reportKey' => 'peopleList',
+            'state' => 'done',
+            'from' => self::day(),
+            'to' => self::day(),
+            'comparePrevious' => false,
+            'groupBy' => null,
+            'parameters' => ['standing' => 'lapsed'],
+            'createdAt' => A::MOMENT,
+            'finishedAt' => A::MOMENT,
+            'result' => [
+                'columns' => self::peopleReport()['columns'],
+                'rows' => [['personId' => A::id('rowPerson'), 'cells' => [['column' => 'name', 'value' => 'Sample Maker', 'currency' => null], ['column' => 'standing', 'value' => null, 'currency' => null]], 'groupCount' => null]],
+                'rowCount' => 1,
+                'totals' => [],
+                'previousTotals' => null,
+                'truncated' => false,
+            ],
+        ], ...$fields];
+    }
+
+    /**
+     * A saved view of the people report.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  string  $reportKey  The report it is a view of.
+     * @return array<string, mixed>
+     */
+    private static function savedView(string $word, string $reportKey = 'peopleList'): array
+    {
+        return ['id' => A::id($word), 'reportKey' => $reportKey, 'name' => 'Lapsed by standing', 'groupBy' => 'standing', 'parameters' => ['standing' => 'lapsed'], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+    }
+
+    /**
+     * A schedule as the API answers it.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  array<string, mixed>  $fields  Fields to put in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function schedule(string $word, array $fields = []): array
+    {
+        return [...['id' => A::id($word), 'reportKey' => 'incomeByType', 'savedViewId' => null, 'frequency' => 'monthly', 'roleId' => A::id('treasurer'), 'place' => null, 'madeBy' => null, 'createdAt' => A::MOMENT, 'outlivedMaker' => false], ...$fields];
+    }
+
+    /**
+     * The operations called, by method and path, beside the read of who is calling and of the organization.
+     *
+     * @return list<string>
+     */
+    private function called(): array
+    {
+        return array_values(array_map(static fn (array $call): string => $call['method'].' '.$call['path'], array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => ! in_array($call['path'], ['/api/v1/tokens/current', '/api/v1/people/'.A::id('signedIn')], true))));
+    }
+
+    public function test_the_catalogue_lists_each_report_under_its_area_and_reports_stands_first_in_reports_and_records(): void
+    {
+        $this->signInHolding([self::RUN, self::SCHEDULES, 'system.audit.view']);
+        $this->api->answer('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport(), self::peopleReport()]]);
+
+        $page = $this->get('/admin/reports');
+
+        self::assertAdminPage($page);
+        $this->assertSame(['GET /api/v1/reports'], $this->called());
+        self::assertMenuOffers($page, 'Reports');
+        $entries = array_values(array_filter($this->app->make(AdminMenu::class)->entries(), static fn (AdminMenuEntry $entry): bool => $entry->shownIn() === AdminMenuGroup::ReportsAndRecords));
+        $this->assertSame('admin.reports.index', $entries[0]->routeName, 'Reports stands ahead of the audit trail.');
+        $this->assertTrue($entries[0]->holdsRoute('admin.reports.schedules.index') && $entries[0]->holdsRoute('admin.reports.run'));
+        $page->assertSeeInOrder(['<h2 class="card-title" id="reportsArea0">Members</h2>', '>People</a>', '<h2 class="card-title" id="reportsArea1">Money</h2>', '>Income by type</a>'], false);
+        $page->assertSee('href="http://localhost/admin/reports/incomeByType"', false)->assertSee('What was received in each month, by type.');
+        $page->assertSee('data-testid="schedulesLink"', false);
+        $page->assertDontSee('members.person.list')->assertDontSee('money.payment.list');
+    }
+
+    public function test_the_menu_offers_reports_only_to_a_person_who_may_run_them_and_schedules_only_to_who_manages_them(): void
+    {
+        $this->signInHolding([self::RUN]);
+        $this->api->answer('GET', '/api/v1/reports', 200, ['items' => []]);
+
+        $page = $this->get('/admin/reports');
+
+        self::assertAdminPage($page);
+        $page->assertDontSee('data-testid="schedulesLink"', false)->assertSee('data-testid="noReports"', false);
+
+        $this->signInHolding(['system.setting.view']);
+        self::assertMenuLacks($this->get('/admin'), 'Reports');
+    }
+
+    public function test_a_report_of_one_day_opens_with_its_form_its_definitions_and_the_ways_to_save_a_view(): void
+    {
+        $this->signInHolding([self::RUN, self::VIEWS]);
+        $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
+        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine'), self::savedView('other', 'incomeByType')]));
+
+        $page = $this->get('/admin/reports/peopleList');
+
+        self::assertAdminPage($page);
+        $this->assertSame(['GET /api/v1/reports/peopleList', 'GET /api/v1/savedViews'], $this->called());
+        $html = (string) $page->getContent();
+        $this->assertMatchesRegularExpression('/<input type="date" class="form-control" id="run-on" name="on"\s+value=""/', $html);
+        $this->assertStringNotContainsString('name="from"', $html);
+        $this->assertStringContainsString('<option value="goodStanding" >Good standing</option>', $html);
+        $this->assertStringContainsString('<option value="standing" >Standing</option>', $html, 'A column that is not added up is a group.');
+        $this->assertStringNotContainsString('comparePrevious', $html);
+        $page->assertSee('Worked out from the payments on record at the end of the day.');
+        $page->assertSee('href="http://localhost/admin/reports/peopleList/savedViews" data-mh-modal data-testid="savedViews"', false);
+        $page->assertSee('href="http://localhost/admin/reports/peopleList/savedViews/new" data-mh-modal data-testid="saveView"', false);
+        $page->assertDontSee('data-testid="updateView"', false)->assertDontSee('data-testid="exportForm"', false)->assertDontSee('data-testid="reportResult"', false);
+    }
+
+    public function test_a_report_of_a_period_asks_from_and_to_and_offers_the_comparison_and_no_views_to_who_keeps_none(): void
+    {
+        $this->signInHolding([self::RUN]);
+        $this->api->answer('GET', '/api/v1/reports/incomeByType', 200, self::incomeReport());
+
+        $page = $this->get('/admin/reports/incomeByType');
+
+        self::assertAdminPage($page);
+        $this->assertSame(['GET /api/v1/reports/incomeByType'], $this->called(), 'A person who keeps no views is not asked for them.');
+        $page->assertSee('name="from"', false)->assertSee('name="to"', false)->assertDontSee('name="on"', false);
+        $page->assertSee('name="comparePrevious" value="1"', false)->assertSee('Compare with the previous period');
+        $page->assertSee('This report gives no definitions.')->assertDontSee('data-testid="saveView"', false);
+    }
+
+    public function test_running_sends_only_what_was_given_and_goes_to_the_runs_page(): void
+    {
+        $this->signInHolding([self::RUN]);
+        $this->api->answer('POST', '/api/v1/reports/incomeByType/runs', 202, self::incomeRun('run'));
+
+        $sent = $this->post('/admin/reports/incomeByType/runs', ['on' => '', 'from' => self::day(30), 'to' => self::day(1), 'comparePrevious' => '1', 'groupBy' => '', 'parameters' => ['standing' => '']]);
+
+        $sent->assertRedirect('http://localhost/admin/reports/incomeByType/runs/'.A::id('run'));
+        $this->assertSame(['from' => self::day(30), 'to' => self::day(1), 'comparePrevious' => true], $this->api->callsTo('POST', '/api/v1/reports/incomeByType/runs')[0]['body']);
+    }
+
+    public function test_a_run_asked_from_a_view_goes_to_its_page_under_the_view(): void
+    {
+        $this->signInHolding([self::RUN, self::VIEWS]);
+        $this->api->answer('POST', '/api/v1/reports/peopleList/runs', 202, self::peopleRun('run'));
+
+        $sent = $this->post('/admin/reports/peopleList/runs', ['on' => self::day(3), 'groupBy' => 'standing', 'parameters' => ['standing' => 'lapsed'], 'savedViewId' => A::id('mine')]);
+
+        $sent->assertRedirect('http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine').'/runs/'.A::id('run'));
+        $this->assertSame(['on' => self::day(3), 'groupBy' => 'standing', 'parameters' => ['standing' => 'lapsed']], $this->api->callsTo('POST', '/api/v1/reports/peopleList/runs')[0]['body']);
+    }
+
+    public function test_a_refused_run_goes_back_to_the_form_with_the_servers_words_on_its_field(): void
+    {
+        $this->signInHolding([self::RUN]);
+        $this->api->answer('POST', '/api/v1/reports/peopleList/runs', 400, A::refusal('malformed', 'The day cannot be after today.', ['on' => 'Choose today or a day before.']));
+        $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
+
+        $sent = $this->from('/admin/reports/peopleList')->post('/admin/reports/peopleList/runs', ['on' => self::day(-2)]);
+
+        $this->assertBackWithRefusal($sent, 'http://localhost/admin/reports/peopleList', 'The day cannot be after today.', 'run-on');
+    }
+
+    public function test_a_done_run_shows_its_rows_its_total_and_the_period_before_and_offers_its_export(): void
+    {
+        $this->signInHolding([self::RUN]);
+        $this->api->answer('GET', '/api/v1/reports/incomeByType', 200, self::incomeReport());
+        $this->api->answer('GET', '/api/v1/reportRuns/'.A::id('run'), 200, self::incomeRun('run'));
+
+        $page = $this->get('/admin/reports/incomeByType/runs/'.A::id('run'));
+
+        self::assertAdminPage($page);
+        $this->assertSame(['GET /api/v1/reports/incomeByType', 'GET /api/v1/reportRuns/'.A::id('run')], $this->called());
+        $page->assertSee('From '.self::day(30).' to '.self::day(1));
+        $page->assertSee('value="'.self::day(30).'"', false)->assertSee('name="comparePrevious" value="1" checked', false);
+        $page->assertSeeInOrder(['Membership', '1,200', '$4,500.00', 'Classes', '3', '—'], false);
+        $page->assertSeeInOrder(['data-testid="totalRow"', 'Total', '1,203', '$4,500.00', 'data-testid="previousRow"', 'Previous period', '900', '$3,100.50'], false);
+        $page->assertSee('2 rows');
+        $page->assertSee('action="http://localhost/admin/reports/incomeByType/runs/'.A::id('run').'/export" data-testid="exportForm"', false);
+    }
+
+    public function test_a_run_being_worked_says_running_and_is_read_again_and_a_failed_one_says_so(): void
+    {
+        $this->signInHolding([self::RUN]);
+        $this->api->answer('GET', '/api/v1/reports/incomeByType', 200, self::incomeReport());
+        $this->api->answer('GET', '/api/v1/reportRuns/'.A::id('run'), 200, self::incomeRun('run', ['state' => 'waiting', 'finishedAt' => null, 'result' => null]));
+        $this->api->answer('GET', '/api/v1/reportRuns/'.A::id('run'), 200, self::incomeRun('run', ['state' => 'failed', 'result' => null]));
+
+        $page = $this->get('/admin/reports/incomeByType/runs/'.A::id('run'));
+
+        self::assertAdminPage($page);
+        $page->assertSee('data-mh-check-again="3" data-mh-check-again-for="'.A::id('run').'"', false)->assertSee('/assets/checkAgain.js', false);
+        $page->assertSee('href="http://localhost/admin/reports/incomeByType/runs/'.A::id('run').'">Check again</a>', false);
+        $page->assertDontSee('data-testid="exportForm"', false);
+
+        $failed = $this->get('/admin/reports/incomeByType/runs/'.A::id('run'));
+        $failed->assertSee('data-testid="runFailed"', false)->assertDontSee('/assets/checkAgain.js', false);
+    }
+
+    public function test_a_run_cut_short_says_to_narrow_it_and_offers_no_export(): void
+    {
+        $this->signInHolding([self::RUN]);
+        $run = self::incomeRun('run');
+        $run['result']['truncated'] = true;
+        $this->api->answer('GET', '/api/v1/reports/incomeByType', 200, self::incomeReport());
+        $this->api->answer('GET', '/api/v1/reportRuns/'.A::id('run'), 200, $run);
+
+        $page = $this->get('/admin/reports/incomeByType/runs/'.A::id('run'));
+
+        self::assertAdminPage($page);
+        $page->assertSee('Narrow the report to export it.')->assertDontSee('data-testid="exportForm"', false);
+    }
+
+    public function test_a_run_of_another_report_is_shown_at_its_own_reports_address(): void
+    {
+        $this->signInHolding([self::RUN]);
+        $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
+        $this->api->answer('GET', '/api/v1/reportRuns/'.A::id('run'), 200, self::incomeRun('run'));
+
+        $this->get('/admin/reports/peopleList/runs/'.A::id('run'))->assertRedirect('http://localhost/admin/reports/incomeByType/runs/'.A::id('run'));
+    }
+
+    public function test_a_report_of_personal_data_offers_no_export_to_who_may_not_export_it(): void
+    {
+        $this->signInHolding([self::RUN]);
+        $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
+        $this->api->answer('GET', '/api/v1/reportRuns/'.A::id('run'), 200, self::peopleRun('run'));
+
+        $page = $this->get('/admin/reports/peopleList/runs/'.A::id('run'));
+
+        self::assertAdminPage($page);
+        $page->assertSee('Sample Maker')->assertDontSee('data-testid="exportForm"', false);
+        $page->assertSee('Exporting this report needs the permission to export personal data.');
+        $page->assertSee('<option value="lapsed" selected>Lapsed</option>', false);
+    }
+
+    public function test_exporting_a_report_without_personal_data_gives_the_browser_its_file(): void
+    {
+        $this->signInHolding([self::RUN]);
+        $this->api->answer('GET', '/api/v1/reports/incomeByType', 200, self::incomeReport());
+        $this->api->answerFile('POST', '/api/v1/reportRuns/'.A::id('run').'/exports', "account,received\nMembership,4500.00\n", 'text/csv', 'incomeByType.csv');
+
+        $file = $this->post('/admin/reports/incomeByType/runs/'.A::id('run').'/export');
+
+        $file->assertOk()->assertHeader('Content-Type', 'text/csv; charset=utf-8')->assertHeader('Content-Disposition', 'attachment; filename="incomeByType.csv"');
+        $this->assertStringContainsString('no-store', (string) $file->headers->get('Cache-Control'));
+        $this->assertSame("account,received\nMembership,4500.00\n", $file->getContent());
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/reportRuns/'.A::id('run').'/personalExports'));
+    }
+
+    public function test_exporting_a_report_of_personal_data_asks_to_confirm_it_is_you_and_then_gives_the_file(): void
+    {
+        $this->signInHolding([self::RUN, self::PERSONAL]);
+        $this->api->fallback('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
+        $runPage = 'http://localhost/admin/reports/peopleList/runs/'.A::id('run');
+        $export = '/api/v1/reportRuns/'.A::id('run').'/personalExports';
+        $this->api->answer('POST', $export, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answerFile('POST', $export, "name\nSample Maker\n", 'text/csv', 'peopleList.csv');
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
+
+        $this->from($runPage)->post('/admin/reports/peopleList/runs/'.A::id('run').'/export')->assertRedirect($runPage);
+
+        $begun = $this->api->callsTo('POST', '/api/v1/frontendReauthentications');
+        $this->assertSame(['operationId' => 'exportPersonalReportRun', 'pathParameters' => ['reportRunId' => A::id('run')]], $begun[0]['body']);
+        $dialog = session(Reauthentications::DIALOG_KEY);
+        $this->assertIsArray($dialog, 'The run\'s page draws the dialog.');
+        $state = $dialog['state'];
+        $this->assertIsString($state);
+
+        $file = $this->from($runPage)->post('/admin/reports/peopleList/runs/'.A::id('run').'/export', [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456']);
+
+        $file->assertOk()->assertHeader('Content-Disposition', 'attachment; filename="peopleList.csv"');
+        $this->assertSame("name\nSample Maker\n", $file->getContent());
+        $this->assertCount(2, $this->api->callsTo('POST', $export), 'The export is asked again once the reauthentication is given.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/reportRuns/'.A::id('run').'/exports'));
+    }
+
+    public function test_a_saved_view_opens_the_report_with_its_filters_and_offers_to_update_and_delete_it(): void
+    {
+        $this->signInHolding([self::RUN, self::VIEWS]);
+        $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
+        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')]));
+
+        $page = $this->get('/admin/reports/peopleList/savedViews/'.A::id('mine'));
+
+        self::assertAdminPage($page);
+        $page->assertSee('<option value="lapsed" selected>Lapsed</option>', false)->assertSee('<option value="standing" selected>Standing</option>', false);
+        $page->assertSee('<input type="hidden" name="savedViewId" value="'.A::id('mine').'">', false);
+        $page->assertSee('href="http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine').'/edit?groupBy=standing&amp;parameters%5Bstanding%5D=lapsed" data-mh-modal data-testid="updateView"', false);
+        $page->assertSee('action="http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine').'"', false)->assertSee('data-testid="removeView"', false);
+    }
+
+    public function test_a_saved_view_that_is_not_the_callers_is_not_found(): void
+    {
+        $this->signInHolding([self::RUN, self::VIEWS]);
+        $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
+        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')]));
+
+        $this->get('/admin/reports/peopleList/savedViews/'.A::id('someoneElses'))->assertNotFound()->assertSee('This saved view was not found.');
+    }
+
+    public function test_the_saved_views_page_lists_the_views_of_the_report_alone(): void
+    {
+        $this->signInHolding([self::RUN, self::VIEWS]);
+        $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
+        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine'), self::savedView('other', 'incomeByType')]));
+
+        $page = $this->get('/admin/reports/peopleList/savedViews', self::FROM_MODAL);
+
+        self::assertAdminPage($page);
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'data-mh-modal-body'));
+        $page->assertSee('href="http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine').'"', false);
+        $page->assertDontSee(A::id('other'));
+    }
+
+    public function test_saving_a_view_keeps_the_filters_shown_and_sends_them_with_a_name_once(): void
+    {
+        $this->signInHolding([self::RUN, self::VIEWS]);
+        $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
+
+        $form = $this->get('/admin/reports/peopleList/savedViews/new?groupBy=standing&parameters%5Bstanding%5D=lapsed', self::FROM_MODAL);
+
+        self::assertAdminPage($form);
+        $html = (string) $form->getContent();
+        $this->assertStringContainsString('<input type="hidden" name="parameters[standing]" value="lapsed">', $html);
+        $this->assertStringContainsString('<input type="hidden" name="groupBy" value="standing">', $html);
+        $this->assertMatchesRegularExpression('/name="idempotencyKey" value="[^"]{16,}"/', $html);
+        $form->assertSeeInOrder(['It keeps', 'Standing', 'Lapsed', 'Group by', 'Standing']);
+
+        $this->api->answer('POST', '/api/v1/savedViews', 201, self::savedView('made'));
+        $sent = $this->post('/admin/reports/peopleList/savedViews', ['name' => 'Lapsed by standing', 'groupBy' => 'standing', 'parameters' => ['standing' => 'lapsed'], 'idempotencyKey' => str_repeat('k', 20)]);
+
+        $sent->assertRedirect('http://localhost/admin/reports/peopleList/savedViews/'.A::id('made'))->assertSessionHas(AdminFeedback::DONE, 'The view was saved.');
+        $call = $this->api->callsTo('POST', '/api/v1/savedViews')[0];
+        $this->assertSame(['reportKey' => 'peopleList', 'name' => 'Lapsed by standing', 'groupBy' => 'standing', 'parameters' => ['standing' => 'lapsed']], $call['body']);
+        $this->assertSame(str_repeat('k', 20), $call['headers']['Idempotency-Key']);
+    }
+
+    public function test_updating_a_view_puts_the_filters_shown_in_place_and_deleting_it_goes_back_to_the_report(): void
+    {
+        $this->signInHolding([self::RUN, self::VIEWS]);
+        $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
+        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')]));
+
+        $form = $this->get('/admin/reports/peopleList/savedViews/'.A::id('mine').'/edit', self::FROM_MODAL);
+
+        self::assertAdminPage($form);
+        $form->assertSee('value="Lapsed by standing"', false)->assertSee('No filters and no group: the report as it comes.');
+
+        $this->api->answer('PATCH', '/api/v1/savedViews/'.A::id('mine'), 200, self::savedView('mine'));
+        $this->patch('/admin/reports/peopleList/savedViews/'.A::id('mine'), ['name' => 'Everyone', 'groupBy' => ''])
+            ->assertRedirect('http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine'))
+            ->assertSessionHas(AdminFeedback::DONE, 'The view was updated.');
+        $this->assertSame(['name' => 'Everyone', 'groupBy' => null, 'parameters' => []], $this->api->callsTo('PATCH', '/api/v1/savedViews/'.A::id('mine'))[0]['body']);
+
+        $this->api->answer('DELETE', '/api/v1/savedViews/'.A::id('mine'), 204);
+        $this->delete('/admin/reports/peopleList/savedViews/'.A::id('mine'))
+            ->assertRedirect('http://localhost/admin/reports/peopleList')
+            ->assertSessionHas(AdminFeedback::DONE, 'The view was deleted.');
+    }
+
+    public function test_the_schedules_name_what_each_sends_and_to_whom_and_say_which_no_longer_send(): void
+    {
+        $this->signInHolding([self::RUN, self::VIEWS, self::SCHEDULES, 'system.role.view', 'system.pluginPage.view', 'members.person.view']);
+        $this->api->answer('GET', '/api/v1/reportSchedules', 200, A::list([
+            self::schedule('mineToRole', ['madeBy' => A::id('signedIn')]),
+            self::schedule('toChannel', ['reportKey' => 'peopleList', 'savedViewId' => A::id('mine'), 'frequency' => 'weekly', 'roleId' => null, 'place' => ['pluginId' => A::id('chat'), 'place' => 'board-reports'], 'madeBy' => A::id('another'), 'outlivedMaker' => true]),
+        ], 'schedulesNext'));
+        $this->api->answer('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport(), self::peopleReport()]]);
+        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')]));
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('treasurer', 'Treasurer')]));
+        $this->api->answer('GET', '/api/v1/plugins', 200, A::list([]));
+
+        $page = $this->get('/admin/reportSchedules');
+
+        self::assertAdminPage($page);
+        $this->assertSame(['GET /api/v1/reportSchedules', 'GET /api/v1/reports', 'GET /api/v1/savedViews', 'GET /api/v1/roles', 'GET /api/v1/plugins'], $this->called());
+        $page->assertSeeInOrder(['Income by type', 'None', 'Monthly', 'Role: Treasurer', 'You', 'Active'], false);
+        $page->assertSeeInOrder(['People', 'Lapsed by standing', 'Weekly', 'Chat: board-reports', 'Another admin', 'Not sending: its maker can no longer send it'], false);
+        $page->assertSee('href="http://localhost/admin/people/'.A::id('another').'"', false);
+        $page->assertSee('href="http://localhost/admin/reportSchedules?cursor=schedulesNext"', false);
+        $page->assertSee('href="http://localhost/admin/reportSchedules/new" data-mh-modal data-testid="newSchedule"', false);
+    }
+
+    public function test_the_new_schedule_form_offers_the_reports_views_and_roles_and_makes_a_schedule_after_the_reauthentication(): void
+    {
+        $this->signInHolding([self::RUN, self::VIEWS, self::SCHEDULES, 'system.role.view']);
+        $this->api->fallback('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport(), self::peopleReport()]]);
+        $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')]));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([A::role('treasurer', 'Treasurer')]));
+
+        $form = $this->get('/admin/reportSchedules/new', self::FROM_MODAL);
+
+        self::assertAdminPage($form);
+        $html = (string) $form->getContent();
+        $this->assertStringContainsString('<option value="incomeByType" >Income by type</option>', $html);
+        $this->assertStringContainsString('<option value="'.A::id('mine').'" >People: Lapsed by standing</option>', $html);
+        $this->assertStringContainsString('<option value="'.A::id('treasurer').'" >Treasurer</option>', $html);
+        $this->assertStringContainsString('Choosing a chat channel needs the permission to view plugins.', $html);
+        $this->assertStringContainsString('data-mh-shown-when="sendTo:place"', $html);
+
+        $input = ['reportKey' => 'peopleList', 'savedViewId' => A::id('mine'), 'frequency' => 'weekly', 'roleId' => A::id('treasurer'), 'pluginId' => '', 'place' => '', 'idempotencyKey' => str_repeat('s', 20)];
+        $made = $this->sendThroughReauthentication('POST', '/api/v1/reportSchedules', 201, self::schedule('made'), 'http://localhost/admin/reportSchedules/new', 'POST', '/admin/reportSchedules', $input, 'createReportSchedule', []);
+
+        $made->assertRedirect('http://localhost/admin/reportSchedules')->assertSessionHas(AdminFeedback::DONE, 'The schedule was created.');
+        $call = $this->api->callsTo('POST', '/api/v1/reportSchedules')[1];
+        $this->assertSame(['reportKey' => 'peopleList', 'frequency' => 'weekly', 'savedViewId' => A::id('mine'), 'roleId' => A::id('treasurer')], $call['body']);
+        $this->assertSame(str_repeat('s', 20), $call['headers']['Idempotency-Key']);
+    }
+
+    public function test_a_schedule_to_a_chat_channel_sends_the_place_and_no_role(): void
+    {
+        $this->signInHolding([self::RUN, self::SCHEDULES]);
+        $this->api->answer('POST', '/api/v1/reportSchedules', 201, self::schedule('made'));
+
+        $this->post('/admin/reportSchedules', ['reportKey' => 'incomeByType', 'savedViewId' => '', 'frequency' => 'daily', 'sendTo' => 'place', 'roleId' => A::id('treasurer'), 'pluginId' => A::id('chat'), 'place' => 'board-reports', 'idempotencyKey' => str_repeat('p', 20)])
+            ->assertRedirect('http://localhost/admin/reportSchedules');
+
+        $this->assertSame(['reportKey' => 'incomeByType', 'frequency' => 'daily', 'place' => ['pluginId' => A::id('chat'), 'place' => 'board-reports']], $this->api->callsTo('POST', '/api/v1/reportSchedules')[0]['body']);
+    }
+
+    public function test_a_schedule_with_no_frequency_is_not_sent_and_deleting_one_goes_back_to_the_list(): void
+    {
+        $this->signInHolding([self::RUN, self::SCHEDULES]);
+
+        $this->from('/admin/reportSchedules/new')->post('/admin/reportSchedules', ['reportKey' => 'incomeByType', 'frequency' => 'hourly', 'sendTo' => 'role'])
+            ->assertRedirect('http://localhost/admin/reportSchedules/new')->assertSessionHas(AdminFeedback::REFUSAL);
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/reportSchedules'));
+
+        $this->api->answer('DELETE', '/api/v1/reportSchedules/'.A::id('gone'), 204);
+        $this->delete('/admin/reportSchedules/'.A::id('gone'))
+            ->assertRedirect('http://localhost/admin/reportSchedules')
+            ->assertSessionHas(AdminFeedback::DONE, 'The schedule was deleted.');
+    }
+}

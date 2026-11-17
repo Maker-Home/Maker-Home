@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Reports;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
+use App\ApiClient\Refusal;
+use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
+use App\Support\Admin\QueryText;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /admin/reportSchedules`: the reports sent on a schedule (docs/design.md REP-5), as
+ * `listReportSchedules` answers them, the oldest first, a page at a time: the report, the saved view it
+ * was made from, how often, to which role or shared place, who made it, and whether it still sends, which
+ * the API derives. The report, the view, the role and the transport are named from their own lists
+ * ({@see ScheduleChoices}); the API names the maker by id alone, so the page says You, or links to the
+ * person's page. New schedule opens its form in a modal; Delete asks first.
+ */
+final readonly class ListReportSchedules
+{
+    /** The page's title. */
+    public const string TITLE = 'Report schedules';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  ScheduleChoices  $choices  The names of what a schedule points at.
+     * @param  CurrentPerson  $access  Who is signed in, and what they may see.
+     * @param  AdminAnswers  $answers  The refused page.
+     * @param  UrlGenerator  $urls  The pages' addresses.
+     * @param  Factory  $pages  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private ScheduleChoices $choices,
+        private CurrentPerson $access,
+        private AdminAnswers $answers,
+        private UrlGenerator $urls,
+        private Factory $pages,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  Request  $request  The request, with the list's cursor in its query.
+     */
+    public function __invoke(Request $request): Response
+    {
+        $cursor = QueryText::of($request, 'cursor');
+        $schedules = $this->api->listReportSchedules($cursor);
+        if ($schedules instanceof Refusal) {
+            return $this->answers->refusedPage($schedules, 'listReportSchedules', self::TITLE);
+        }
+
+        return new Response($this->pages->make('admin.reports.schedules', [
+            'schedules' => $schedules->items,
+            'reports' => $this->choices->reports(),
+            'views' => $this->choices->views(),
+            'roles' => $this->choices->roles(),
+            'transports' => $this->choices->transports(),
+            'me' => $this->access->id(),
+            'seesPeople' => $this->access->holds(PermissionKey::MembersPersonView),
+            'next' => $schedules->nextCursor === null ? null : $this->urls->route('admin.reports.schedules.index', ['cursor' => $schedules->nextCursor]),
+            'first' => $cursor === null ? null : $this->urls->route('admin.reports.schedules.index'),
+        ])->render());
+    }
+}
