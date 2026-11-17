@@ -150,7 +150,7 @@ Built: 0 of 13.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Certifications that tools and areas require | Launch | Asked | CERT-1, CERT-2 | |
+| Certifications that tools and areas require. One certification can be attached to many tools and areas, and a certification can stand for a whole shop. A person certified on anything inside a shop may come into that shop, with no list kept for the door | Launch | Asked | CERT-1, CERT-2 | |
 | Granted by completing a class | Launch | Asked | CERT-3 | |
 | Granted by hand after a one-to-one check | Launch | Hand | CERT-4 | |
 | Order: this class before that one | Launch | Asked | CERT-5 | |
