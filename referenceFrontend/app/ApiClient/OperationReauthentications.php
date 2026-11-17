@@ -73,6 +73,8 @@ final class OperationReauthentications
         'mergePeopleWithSignIn' => Reauthentication::Recent,
         'suspendPerson' => Reauthentication::Recent,
         'reinstatePerson' => Reauthentication::Recent,
+        'listIdentityChecks' => Reauthentication::None,
+        'recordIdentityCheck' => Reauthentication::None,
         'listMemberships' => Reauthentication::None,
         'assignMembership' => Reauthentication::Recent,
         'readMembership' => Reauthentication::None,

@@ -8,9 +8,10 @@ namespace Tests\Support\Standards;
  * Where the word "proof" may still stand, for the standards test's rule `reauthenticationWord`
  * ({@see StandardsChecker}): a person proving again who they are is a reauthentication, in the code, the
  * database, the contract and the screens (docs/design.md section 4). What keeps the word is a proof of
- * something else: a plugin's proof of where an incoming call came from, with the core's code and tests
- * that handle one, a second factor's proof in a token, the proofs of concept, a write that outlasts a
- * rollback, and the made-up ids of tests that merely spell it. The migration that renamed the old names
+ * something else: a proof of address, which is a type of identity document, a plugin's proof of where an
+ * incoming call came from, with the core's code and tests that handle one, a second factor's proof in a
+ * token, the proofs of concept, a write that outlasts a rollback, and the made-up ids of tests that
+ * merely spell it. The migration that renamed the old names
  * and its test name them on purpose.
  *
  * Each pattern is tried on the text of a line, and what it matches is taken out of the line before the
@@ -34,6 +35,8 @@ final class ReauthenticationWordAllowlist
         // What an outside system sends is its own proof, which its plugin reads.
         "/own proof, which (its|the) plugin's code reads|outside system's own proof|plugin's own proof|^\s*\* proof, for the plugin's code/",
         '/the proof that the mechanism/',
+        // A proof of address is a type of identity document, looked at in an identity check.
+        '/proofOfAddress|ProofOfAddress|proof of (a local |their |the person\'s )?address/i',
     ];
 
     /** @var list<string> The files that hold the word on purpose, by their path from the repository's root. */

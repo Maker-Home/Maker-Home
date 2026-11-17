@@ -1,0 +1,144 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\IdentityChecks;
+
+use App\Contracts\Includes\RecordInclude;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Reauthentication;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\People\PersonInclude;
+use App\Http\Resources\IdentityChecks\IdentityCheck;
+use App\Models\IdentityChecks\IdentityCheck as IdentityCheckRecord;
+use App\Models\People\Person;
+use App\Support\Api\Caller;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Refusal;
+
+/**
+ * A person's identity checks as an include of their read (docs/design.md API-25, R577, MEM-18): the first
+ * page of the list of their checks, newest first, at the list's own default size, which
+ * listIdentityChecks goes on from. Both build their page here, so a page and its cursor are the same
+ * wherever they are read.
+ */
+final readonly class PersonIdentityChecksInclude implements RecordInclude
+{
+    /**
+     * @param  IdentityChecks  $checks  The checks.
+     */
+    public function __construct(private IdentityChecks $checks) {}
+
+    /**
+     * One page of the person's checks, newest first, each with who made it.
+     *
+     * @param  Person  $person  The person.
+     * @param  PageRequest  $page  The page asked for.
+     * @return Page<IdentityCheck>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function page(Person $person, PageRequest $page): Page|Refusal
+    {
+        $found = $this->checks->page($person, $page);
+        if ($found instanceof Refusal) {
+            return $found;
+        }
+        $checkers = $this->checks->checkersOf($found->items);
+
+        return new Page(array_map(static fn (IdentityCheckRecord $check): IdentityCheck => IdentityCheck::of($check, $person, $checkers[$check->checked_by_person_id]), $found->items), $found->nextCursor);
+    }
+
+    /**
+     * Its name: identityChecks.
+     */
+    #[\Override]
+    public function name(): PersonInclude
+    {
+        return PersonInclude::IdentityChecks;
+    }
+
+    /**
+     * The list's own permission.
+     */
+    #[\Override]
+    public function permission(): Permission
+    {
+        return Permission::MembersIdentityCheckView;
+    }
+
+    /**
+     * It asks no reauthentication.
+     */
+    #[\Override]
+    public function reauthentication(): Reauthentication
+    {
+        return Reauthentication::None;
+    }
+
+    /**
+     * The list's own scopes.
+     *
+     * @return non-empty-list<TokenScope>
+     */
+    #[\Override]
+    public function scopes(): array
+    {
+        return [TokenScope::Everything];
+    }
+
+    /**
+     * The statements that read the page, which do not grow with the number of checks: the checks, and
+     * the people who made them.
+     */
+    #[\Override]
+    public function statements(): int
+    {
+        return 2;
+    }
+
+    /**
+     * The list that goes on from its cursor.
+     */
+    #[\Override]
+    public function continuedBy(): string
+    {
+        return 'listIdentityChecks';
+    }
+
+    /**
+     * The list's own default page.
+     */
+    #[\Override]
+    public function size(): int
+    {
+        return PageRequest::DEFAULT_LIMIT;
+    }
+
+    /**
+     * None: it is a list.
+     */
+    #[\Override]
+    public function resource(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * The first page of the person's checks.
+     *
+     * @param  object  $record  The person, a {@see Person}.
+     * @param  Caller  $caller  Who is calling.
+     * @return Page<IdentityCheck>|Refusal
+     *
+     * @throws \LogicException When the record is not a person.
+     */
+    #[\Override]
+    public function give(object $record, Caller $caller): Page|Refusal
+    {
+        if (! $record instanceof Person) {
+            throw new \LogicException('The identity checks are an include of a person.');
+        }
+
+        return $this->page($record, new PageRequest(null, PageRequest::DEFAULT_LIMIT));
+    }
+}

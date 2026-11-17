@@ -1281,6 +1281,24 @@ enum Permission: string
      */
     case AccessRecordView = 'access.record.view';
 
+    // The identity checks part.
+
+    /**
+     * Record that a person's identity document was looked at in person: its type, by whom and when. Apart
+     * from opening a stored image, and for a person only.
+     *
+     * @see docs/design.md MEM-18
+     */
+    case MembersIdentityCheckRecord = 'members.identityCheck.record';
+
+    /**
+     * List the identity checks recorded for a person, a person their own: each one's type, who checked
+     * and when, and never an image.
+     *
+     * @see docs/design.md MEM-18, SEC-35
+     */
+    case MembersIdentityCheckView = 'members.identityCheck.view';
+
     /**
      * The area the permission belongs to.
      */
@@ -1492,6 +1510,9 @@ enum Permission: string
             // The activity part.
             self::MembersActivityView => Area::Members,
             self::AccessRecordView => Area::Access,
+            // The identity checks part.
+            self::MembersIdentityCheckRecord,
+            self::MembersIdentityCheckView => Area::Members,
         };
     }
 
@@ -1709,6 +1730,9 @@ enum Permission: string
             // The activity part.
             self::MembersActivityView,
             self::AccessRecordView => Level::View,
+            // The identity checks part.
+            self::MembersIdentityCheckRecord => Level::Edit,
+            self::MembersIdentityCheckView => Level::View,
         };
     }
 
@@ -1804,6 +1828,8 @@ enum Permission: string
             self::EventsWaitlistAccept => [Relationship::Own, Relationship::ScopeSubject],
             // The search part.
             self::SystemSearchOwn => [Relationship::Own],
+            // The identity checks part: a person sees their own checks, and records none.
+            self::MembersIdentityCheckView => [Relationship::Own],
             default => [],
         };
     }
@@ -1886,6 +1912,9 @@ enum Permission: string
             // The activity part.
             self::MembersActivityView,
             self::AccessRecordView => true,
+            // The identity checks part: listing reads whose checks they are; recording reads nothing.
+            self::MembersIdentityCheckView => true,
+            self::MembersIdentityCheckRecord => false,
             // The registrations part: a registration names its person.
             self::EventsRegistrationView,
             self::EventsRegistrationViewAll,
@@ -2175,6 +2204,9 @@ enum Permission: string
             // The activity part.
             self::MembersActivityView,
             self::AccessRecordView => false,
+            // The identity checks part: a check is recorded by a person who saw the document, never by a key.
+            self::MembersIdentityCheckRecord => true,
+            self::MembersIdentityCheckView => false,
         };
     }
 }

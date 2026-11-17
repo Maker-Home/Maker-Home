@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\IdentityChecks;
+
+use App\Enums\IdentityChecks\IdentityDocumentType;
+use App\Models\IdentityChecks\IdentityCheck;
+use App\Models\People\Person;
+use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\People\PersonMerge;
+use App\Support\Refusal;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
+
+/**
+ * The identity checks made at orientation (docs/design.md MEM-18, MEM-14): the one place a check is
+ * recorded, a person's checks are listed, and a merge moves the people a check names.
+ *
+ * A check records that a person's identity document was looked at in person, its type, who looked and
+ * when, and nothing the document says. It is kept as it was written. Whether an image is kept beside it
+ * is a setting, and nothing here takes, reads or assumes one. The log names a check by its id alone.
+ */
+final readonly class IdentityChecks
+{
+    /**
+     * @param  ConnectionInterface  $database  The transaction of each change.
+     * @param  CursorPager  $pager  Pages a person's checks.
+     * @param  ClockInterface  $clock  The time now.
+     * @param  LoggerInterface  $log  Says that a check was recorded, by its id.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private CursorPager $pager,
+        private ClockInterface $clock,
+        private LoggerInterface $log,
+    ) {}
+
+    /**
+     * Record that a person's identity document was looked at now. The caller has its actor set.
+     *
+     * @param  Person  $person  Whose document it was.
+     * @param  IdentityDocumentType  $type  The type of document.
+     * @param  Person  $checkedBy  Who looked at it.
+     */
+    public function record(Person $person, IdentityDocumentType $type, Person $checkedBy): IdentityCheck
+    {
+        return $this->database->transaction(function () use ($person, $type, $checkedBy): IdentityCheck {
+            $check = new IdentityCheck([
+                'person_id' => $person->id,
+                'document_type' => $type,
+                'checked_by_person_id' => $checkedBy->id,
+                'checked_at' => CarbonImmutable::instance($this->clock->now())->utc(),
+            ]);
+            $check->save();
+            $this->log->info('Identity check recorded', ['identityCheckId' => $check->public_id, 'personId' => $person->public_id]);
+
+            return $check;
+        });
+    }
+
+    /**
+     * One page of a person's checks, the newest first.
+     *
+     * @param  Person  $person  Whose.
+     * @param  PageRequest  $page  The page asked for.
+     * @return Page<IdentityCheck>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function page(Person $person, PageRequest $page): Page|Refusal
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = IdentityCheck::query()->where('person_id', $person->id)->orderByDesc('id');
+        $found = $this->pager->page($query, $page);
+        if ($found instanceof Refusal) {
+            return $found;
+        }
+
+        return new Page(array_values(array_filter($found->items, static fn (mixed $check): bool => $check instanceof IdentityCheck)), $found->nextCursor);
+    }
+
+    /**
+     * The people who made some checks, in one read.
+     *
+     * @param  list<IdentityCheck>  $checks  The checks.
+     * @return array<int, Person> Each person by their row key.
+     */
+    public function checkersOf(array $checks): array
+    {
+        $keys = array_values(array_unique(array_map(static fn (IdentityCheck $check): int => $check->checked_by_person_id, $checks)));
+        if ($keys === []) {
+            return [];
+        }
+        $people = [];
+        foreach (Person::query()->whereKey($keys)->get() as $person) {
+            $people[$person->id] = $person;
+        }
+
+        return $people;
+    }
+
+    /**
+     * Move each check that names the person a merge merges away, as the person checked or as the one who
+     * checked, to the person kept, through the audit path (MEM-14).
+     *
+     * @param  PersonMerge  $merge  The merge.
+     */
+    public function moveReferences(PersonMerge $merge): void
+    {
+        foreach (IdentityCheck::personColumns() as $column) {
+            foreach (IdentityCheck::query()->where($column, $merge->from->id)->orderBy('id')->get() as $check) {
+                $check->movePersonReference($column, $merge);
+            }
+        }
+    }
+}

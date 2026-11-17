@@ -11,11 +11,15 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
+use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Enums\Notifications\Channel;
 use App\Models\Agreements\Agreement;
+use App\Models\IdentityChecks\IdentityCheck;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementBook;
 use App\Services\Agreements\PersonAgreementsInclude;
+use App\Services\IdentityChecks\IdentityChecks;
+use App\Services\IdentityChecks\PersonIdentityChecksInclude;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Notifications\MessageRecords;
 use App\Services\Notifications\PersonMessagesInclude;
@@ -42,7 +46,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class ReadPersonIncludesTest extends PeopleOperationsTestCase
 {
     /** Every include of a person, as a caller names them. */
-    private const string ALL = 'messages,agreements';
+    private const string ALL = 'messages,agreements,identityChecks';
 
     public function test_without_include_no_answer_carries_the_three_fields_and_nothing_of_an_include_is_read(): void
     {
@@ -87,12 +91,12 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $person = $this->person();
         $this->messages($person, 1);
 
-        foreach ([TokenScope::Everything, TokenScope::PersonalToken] as $scope) {
-            $answer = $this->read($person, $this->signedIn($person, $scope), self::ALL)->assertStatus(200);
+        foreach ([TokenScope::Everything->value => ['messages', 'agreements', 'identityChecks'], TokenScope::PersonalToken->value => ['messages', 'agreements']] as $scope => $given) {
+            $answer = $this->read($person, $this->signedIn($person, TokenScope::from($scope)), self::ALL)->assertStatus(200);
 
-            $this->assertSame(['messages', 'agreements'], $answer->json('includable'), $scope->value);
-            $this->assertSame(['messages', 'agreements'], array_keys((array) $answer->json('included')), $scope->value);
-            $this->assertSame([], $answer->json('includeWaiting'), $scope->value);
+            $this->assertSame($given, $answer->json('includable'), $scope);
+            $this->assertSame($given, array_keys((array) $answer->json('included')), $scope);
+            $this->assertSame([], $answer->json('includeWaiting'), $scope);
             $this->assertCount(1, (array) $answer->json('included.messages.items'));
         }
     }
@@ -130,10 +134,10 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $everything = $this->read($person, $this->signedIn($this->admin()), self::ALL)->assertStatus(200);
         $members = $this->read($person, $this->signedIn($this->staff(Level::View)), self::ALL)->assertStatus(200);
 
-        $this->assertSame(['messages', 'agreements'], $everything->json('includable'));
-        $this->assertSame(['messages', 'agreements'], array_keys((array) $everything->json('included')));
-        $this->assertSame(['agreements'], $members->json('includable'), 'A role of the members area alone gives no messages.');
-        $this->assertSame(['agreements'], array_keys((array) $members->json('included')));
+        $this->assertSame(['messages', 'agreements', 'identityChecks'], $everything->json('includable'));
+        $this->assertSame(['messages', 'agreements', 'identityChecks'], array_keys((array) $everything->json('included')));
+        $this->assertSame(['agreements', 'identityChecks'], $members->json('includable'), 'A role of the members area alone gives no messages.');
+        $this->assertSame(['agreements', 'identityChecks'], array_keys((array) $members->json('included')));
     }
 
     public function test_an_admin_whose_powers_are_not_live_is_given_what_a_relationship_gives_and_waits_for_what_only_a_role_gives(): void
@@ -146,8 +150,8 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $some = $this->read($minor, $notLive, 'agreements')->assertStatus(200);
 
         $this->assertSame(['agreements'], array_keys((array) $named->json('included')));
-        $this->assertSame(['messages', 'agreements'], $named->json('includable'));
-        $this->assertSame(['messages'], $named->json('includeWaiting'), 'Only a role gives it, and its powers are not live.');
+        $this->assertSame(['messages', 'agreements', 'identityChecks'], $named->json('includable'));
+        $this->assertSame(['messages', 'identityChecks'], $named->json('includeWaiting'), 'Only a role gives them, and its powers are not live.');
         $this->assertSame([], $some->json('includeWaiting'), 'One not named does not wait.');
     }
 
@@ -191,12 +195,15 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $includes = [
             'messages' => $this->app->make(PersonMessagesInclude::class),
             'agreements' => $this->app->make(PersonAgreementsInclude::class),
+            'identityChecks' => $this->app->make(PersonIdentityChecksInclude::class),
         ];
         $this->messages($person, 10);
         $this->agreements(10);
+        $this->identityChecks($person, 10);
         $few = array_map(fn (object $include): int => $this->statementsOf(fn (): object => $include->give($person, $caller)), $includes);
         $this->messages($person, 190);
         $this->agreements(50);
+        $this->identityChecks($person, 60);
         $many = array_map(fn (object $include): int => $this->statementsOf(fn (): object => $include->give($person, $caller)), $includes);
 
         $this->assertSame($few, $many, 'Ten records and two hundred cost the same.');
@@ -211,7 +218,7 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $person = $this->person();
         $admin = $this->admin();
 
-        $this->read($person, $this->signedIn($admin), 'agreements,messages')->assertStatus(200);
+        $this->read($person, $this->signedIn($admin), 'identityChecks,agreements,messages')->assertStatus(200);
         $this->read($person, $this->signedIn($person), self::ALL)->assertStatus(200);
 
         $reads = DB::table('audit_entries')->where('type', 'sensitiveRead')->where('record_public_id', $person->public_id)->get();
@@ -221,7 +228,7 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $this->assertSame($admin->public_id, $read->actor_person_id);
         $changes = json_decode((string) $read->changes, true);
         $this->assertIsArray($changes);
-        $this->assertSame([['field' => 'included', 'after' => 'messages,agreements']], array_map(static fn (array $change): array => ['field' => $change['field'] ?? null, 'after' => $change['after'] ?? null], $changes));
+        $this->assertSame([['field' => 'included', 'after' => 'messages,agreements,identityChecks']], array_map(static fn (array $change): array => ['field' => $change['field'] ?? null, 'after' => $change['after'] ?? null], $changes));
     }
 
     public function test_a_call_with_both_includes_counts_once_against_the_limit(): void
@@ -268,6 +275,22 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
                 $records->record('security.roleGiven', Recipient::person($person), Channel::Email, new Destination('sample@example.org', null, null), [], 'sample-'.$this->ids->next()->value);
             }
         });
+    }
+
+    /**
+     * Some identity checks of a person, recorded as the identity checks part records one, each by a
+     * checker of its own.
+     *
+     * @param  Person  $person  Whose.
+     * @param  int  $count  How many.
+     */
+    private function identityChecks(Person $person, int $count): void
+    {
+        $checks = $this->app->make(IdentityChecks::class);
+        for ($made = 0; $made < $count; $made++) {
+            $checker = $this->person();
+            $this->asSomeone(fn (): IdentityCheck => $checks->record($person, IdentityDocumentType::Passport, $checker));
+        }
     }
 
     /**
