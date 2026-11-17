@@ -1,0 +1,294 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\ReadIn;
+
+use App\Contracts\Capabilities\PaymentReport;
+use App\Contracts\Capabilities\PaymentSettlement;
+use App\Contracts\Reports\ReportDefinition;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Integrations\PaymentAbility;
+use App\Enums\Integrations\PaymentFailureReason;
+use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentReportType;
+use App\Enums\ReadIn\ReadInType;
+use App\Models\Payments\Charge;
+use App\Services\Memberships\MembershipDays;
+use App\Services\ReadIn\PayoutReconciliationReport;
+use App\Services\ReadIn\Payouts;
+use App\Services\ReadIn\ReadInMarks;
+use App\Services\ReadIn\ReconciliationDifferencesReport;
+use App\Support\Integrations\InstalledPlugin;
+use App\Support\Memberships\Money;
+use App\Support\Reports\ReportQuery;
+use App\Support\Reports\ReportRowValues;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Tests\Feature\PaymentReports\PaymentReportsTestCase;
+
+/**
+ * The reconciliation of payouts with the ledger (docs/design.md PAY-14, REP-1, REP-2, P6, P7): each payout
+ * of a period is set beside the payments here for the charges it carried, and each difference is named by
+ * its type: a charge that is no payment here, a payment in no payout, a payout whose gross is not the
+ * ledger's, a kept report, a report that contradicts a settled charge, payouts not read to the period's
+ * end, and a payment plugin that reports no payouts. A run is kept to one plugin when asked, reads only
+ * the payouts read by a past period's end, needs the reconciliation's permission, and writes nothing.
+ */
+final class PayoutReconciliationTest extends PaymentReportsTestCase
+{
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Carbon::setTestNow(Carbon::now());
+    }
+
+    public function test_a_payout_whose_charges_are_payments_here_matches_the_ledger_with_no_difference(): void
+    {
+        $paid = $this->paid([1800]);
+        $plugin = $paid['plugin'];
+        $this->payout($plugin, 'po-match', 1800, [$this->companyId($paid['charge'])]);
+        $this->readUpToDate($plugin);
+
+        $rows = $this->rows(PayoutReconciliationReport::class, $plugin);
+
+        $this->assertCount(1, $rows);
+        $cells = $rows[0]->cells;
+        $this->assertNull($rows[0]->personId, 'A payout names nobody.');
+        $this->assertSame(['po-match', 1, $plugin->name()], [$cells['companyReference'], $cells['charges'], $cells['company']]);
+        $this->assertEquals([new Money(1800, 'USD'), new Money(1800, 'USD'), new Money(0, 'USD'), new Money(1800 - 82, 'USD')], [$cells['gross'], $cells['onLedger'], $cells['difference'], $cells['net']]);
+        $this->assertSame([], $this->types($this->rows(ReconciliationDifferencesReport::class, $plugin)), 'Nothing differs.');
+    }
+
+    public function test_a_charge_that_is_no_payment_here_and_a_gross_the_ledger_does_not_have_are_named(): void
+    {
+        $paid = $this->paid([1800]);
+        $plugin = $paid['plugin'];
+        $this->payout($plugin, 'po-more', 2300, [$this->companyId($paid['charge']), 'fake-ch-taken-elsewhere']);
+        $this->readUpToDate($plugin);
+
+        $row = $this->rows(PayoutReconciliationReport::class, $plugin)[0]->cells;
+        $differences = $this->rows(ReconciliationDifferencesReport::class, $plugin);
+
+        $this->assertEquals([new Money(2300, 'USD'), new Money(1800, 'USD'), new Money(500, 'USD')], [$row['gross'], $row['onLedger'], $row['difference']]);
+        $this->assertSame(['amountDiffers', 'notOnLedger'], $this->types($differences));
+        $this->assertSame('po-more', $differences[0]->cells['companyReference']);
+        $this->assertEquals([new Money(1800, 'USD'), new Money(2300, 'USD')], [$differences[0]->cells['ledgerAmount'], $differences[0]->cells['reportedAmount']]);
+        $this->assertSame('fake-ch-taken-elsewhere', $differences[1]->cells['companyReference']);
+    }
+
+    public function test_a_payment_in_no_payout_read_so_far_is_named_with_its_payer(): void
+    {
+        $paid = $this->paid([1800]);
+        $this->readUpToDate($paid['plugin']);
+
+        $differences = $this->rows(ReconciliationDifferencesReport::class, $paid['plugin']);
+
+        $this->assertSame(['notPaidOut'], $this->types($differences));
+        $this->assertSame($paid['payer']->public_id, $differences[0]->personId?->value);
+        $this->assertSame([$paid['payment']->public_id, $paid['payer']->name, $this->companyId($paid['charge'])], [$differences[0]->cells['payment'], $differences[0]->cells['payer'], $differences[0]->cells['companyReference']]);
+        $this->assertEquals(new Money(1800, 'USD'), $differences[0]->cells['ledgerAmount']);
+    }
+
+    public function test_a_kept_report_and_one_that_contradicts_a_settled_charge_are_named(): void
+    {
+        $paid = $this->paid([1800]);
+        $plugin = $paid['plugin'];
+        $this->payout($plugin, 'po-reported', 1800, [$this->companyId($paid['charge'])]);
+        $this->readUpToDate($plugin);
+
+        $this->report($plugin,
+            new PaymentReport(PaymentReportType::Charge, 'fake-ch-never-seen', Carbon::now()->subMinute()->toDateTimeImmutable(), null, null, PaymentOutcome::Succeeded, amount: new Money(700, 'USD')),
+            new PaymentReport(PaymentReportType::Charge, $this->companyId($paid['charge']), Carbon::now()->subMinute()->toDateTimeImmutable(), $paid['charge']->public_id, null, PaymentOutcome::Failed, PaymentFailureReason::CompanyFault),
+        );
+        $differences = $this->rows(ReconciliationDifferencesReport::class, $plugin);
+
+        $this->assertSame(['reportUnmatched', 'reportContradicts'], $this->types($differences));
+        $this->assertSame('fake-ch-never-seen', $differences[0]->cells['companyReference']);
+        $this->assertEquals(new Money(700, 'USD'), $differences[0]->cells['reportedAmount']);
+        $this->assertSame([$this->companyId($paid['charge']), $paid['payment']->public_id], [$differences[1]->cells['companyReference'], $differences[1]->cells['payment']]);
+        $this->assertSame($paid['payer']->public_id, $differences[1]->personId?->value);
+    }
+
+    public function test_payouts_not_read_to_the_end_and_a_plugin_that_reports_none_are_named_and_a_run_keeps_to_one_plugin(): void
+    {
+        $reading = $this->fakePlugin();
+        $silent = $this->fakePlugin(['abilities' => array_values(array_map(static fn (PaymentAbility $ability): string => $ability->value, array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::ReportsSettlements)))]);
+
+        $this->assertSame(['readingBehind'], $this->types($this->rows(ReconciliationDifferencesReport::class, $reading)));
+        $this->assertSame(['notReported'], $this->types($this->rows(ReconciliationDifferencesReport::class, $silent)));
+        $every = $this->types($this->rows(ReconciliationDifferencesReport::class, null));
+        $this->assertContains('readingBehind', $every);
+        $this->assertContains('notReported', $every);
+
+        $this->readUpToDate($reading);
+        $this->assertSame([], $this->types($this->rows(ReconciliationDifferencesReport::class, $reading)), 'Read up to the end, it is behind no more.');
+    }
+
+    public function test_a_past_period_reads_only_the_payouts_read_by_its_end(): void
+    {
+        $paid = $this->paid([1800]);
+        $plugin = $paid['plugin'];
+        $days = $this->app->make(MembershipDays::class);
+        $paidOutDay = $days->today();
+        $this->travel(3)->days();
+        $this->payout($plugin, 'po-read-late', 1800, [$this->companyId($paid['charge'])], Carbon::now()->subDays(3)->toDateTimeImmutable());
+        $end = Carbon::parse($paidOutDay)->addDay()->format('Y-m-d');
+
+        $past = new ReportQuery($paidOutDay, $end, $days->momentOf($end), ['pluginId' => $plugin->id->value]);
+        $now = new ReportQuery($paidOutDay, $days->today(), $days->momentOf($days->today()), ['pluginId' => $plugin->id->value]);
+
+        $this->assertSame([], $this->definition(PayoutReconciliationReport::class)->rows($past, 10), 'The payout was read after the period ended.');
+        $this->assertSame(['notPaidOut'], array_values(array_diff($this->types($this->definition(ReconciliationDifferencesReport::class)->rows($past, 10)), ['readingBehind'])));
+        $this->assertCount(1, $this->definition(PayoutReconciliationReport::class)->rows($now, 10));
+    }
+
+    public function test_the_totals_are_each_currencys_over_every_payout_and_a_run_writes_nothing(): void
+    {
+        $paid = $this->paid([1800]);
+        $plugin = $paid['plugin'];
+        $this->payout($plugin, 'po-one', 1800, [$this->companyId($paid['charge'])]);
+        $this->payout($plugin, 'po-two', 400, ['fake-ch-other'], Carbon::now()->subHours(2)->toDateTimeImmutable());
+        $counts = $this->counts();
+
+        $totals = $this->definition(PayoutReconciliationReport::class)->moneyTotals($this->weekOf($plugin));
+        $rows = $this->rows(PayoutReconciliationReport::class, $plugin);
+        $this->rows(ReconciliationDifferencesReport::class, $plugin);
+
+        $this->assertCount(2, $rows);
+        $this->assertEquals([new Money(2200, 'USD')], $totals['gross']);
+        $this->assertEquals([new Money(1800, 'USD')], $totals['onLedger']);
+        $this->assertEquals([new Money(400, 'USD')], $totals['difference']);
+        $this->assertSame($counts, $this->counts(), 'Nothing is stored and nothing is written to the ledger.');
+    }
+
+    public function test_a_run_needs_the_reconciliations_permission_and_answers_as_declared(): void
+    {
+        $paid = $this->paid([1800]);
+        $this->payout($paid['plugin'], 'po-api', 1800, [$this->companyId($paid['charge'])]);
+        [, $without] = $this->signedIn([Permission::ReportsReportRun]);
+        [, $with] = $this->signedIn([Permission::ReportsReportRun, Permission::MoneyReconciliationView, Permission::MembersPersonView, Permission::MoneyPaymentView]);
+        $days = $this->app->make(MembershipDays::class);
+        $body = ['from' => Carbon::parse($days->today())->subDays(6)->format('Y-m-d'), 'to' => $days->today(), 'parameters' => ['pluginId' => $paid['plugin']->id->value]];
+
+        $this->callOperation('POST', '/api/v1/reports/payoutReconciliation/runs', $body, $without)->assertStatus(403)->assertJsonPath('error.permission', 'money.reconciliation.view');
+        $this->callOperation('POST', '/api/v1/reports/reconciliationDifferences/runs', $body, $without)->assertStatus(403);
+        $keys = array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $with)->assertStatus(200)->json('items'), 'key');
+        $this->assertContains('payoutReconciliation', $keys);
+        $this->assertContains('reconciliationDifferences', $keys);
+
+        $run = $this->callOperation('POST', '/api/v1/reports/payoutReconciliation/runs', $body, $with)->assertStatus(202);
+        $this->assertAnswersAsDeclared($run);
+        $this->assertSame('done', $run->json('state'));
+        $this->assertContains(['column' => 'companyReference', 'value' => 'po-api', 'currency' => null], (array) $run->json('result.rows.0.cells'));
+        $differences = $this->callOperation('POST', '/api/v1/reports/reconciliationDifferences/runs', $body, $with)->assertStatus(202);
+        $this->assertAnswersAsDeclared($differences);
+        $this->assertContains(['column' => 'type', 'value' => 'readingBehind', 'currency' => null], (array) $differences->json('result.rows.0.cells'));
+    }
+
+    /**
+     * Write a payout the plugin reported, as the reading job does.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @param  string  $reference  The company's id for it.
+     * @param  int  $gross  What its charges came to, in cents.
+     * @param  list<string>  $charges  The company's ids for its charges.
+     * @param  \DateTimeImmutable  $paidOutAt  When it was paid out; an hour ago when not given.
+     */
+    private function payout(InstalledPlugin $plugin, string $reference, int $gross, array $charges, ?\DateTimeImmutable $paidOutAt = null): void
+    {
+        $this->assertNotNull($plugin->recordId);
+        $fees = intdiv($gross * 29, 1_000) + 30;
+        $settlement = new PaymentSettlement($reference, $paidOutAt ?? Carbon::now()->subHour()->toDateTimeImmutable(), new Money($gross, 'USD'), new Money($fees, 'USD'), new Money($gross - $fees, 'USD'), $charges);
+        $this->assertNotNull(DB::transaction(fn (): mixed => $this->app->make(Payouts::class)->record($plugin->recordId, $settlement)));
+    }
+
+    /**
+     * Mark the plugin's payouts read up to a moment after now.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     */
+    private function readUpToDate(InstalledPlugin $plugin): void
+    {
+        $this->assertNotNull($plugin->recordId);
+        $this->app->make(ReadInMarks::class)->moveTo($plugin->recordId, ReadInType::Payouts, Carbon::now()->addHour()->toDateTimeImmutable());
+    }
+
+    /**
+     * A report's rows for the last week up to now, of one plugin or of every one.
+     *
+     * @param  class-string<ReportDefinition>  $report  The report's class.
+     * @param  ?InstalledPlugin  $plugin  The plugin; null for every one.
+     * @return list<ReportRowValues>
+     */
+    private function rows(string $report, ?InstalledPlugin $plugin): array
+    {
+        return $this->definition($report)->rows($this->weekOf($plugin), 100);
+    }
+
+    /**
+     * The query of the last week up to now, of one plugin or of every one.
+     *
+     * @param  ?InstalledPlugin  $plugin  The plugin; null for every one.
+     */
+    private function weekOf(?InstalledPlugin $plugin): ReportQuery
+    {
+        $days = $this->app->make(MembershipDays::class);
+        $today = $days->today();
+
+        return new ReportQuery(Carbon::parse($today)->subDays(6)->format('Y-m-d'), $today, $days->momentOf($today), $plugin === null ? [] : ['pluginId' => $plugin->id->value]);
+    }
+
+    /**
+     * A report's definition, made now, so it reads the plugins as they stand.
+     *
+     * @param  class-string<ReportDefinition>  $report  The report's class.
+     */
+    private function definition(string $report): ReportDefinition
+    {
+        $this->app->forgetInstance($report);
+
+        return $this->app->make($report);
+    }
+
+    /**
+     * The types of some rows of the differences, in order.
+     *
+     * @param  list<ReportRowValues>  $rows  The rows.
+     * @return list<string>
+     */
+    private function types(array $rows): array
+    {
+        $types = [];
+        foreach ($rows as $row) {
+            $type = $row->cells['type'] ?? null;
+            $this->assertIsString($type, 'Every difference has a type.');
+            $types[] = $type;
+        }
+
+        return $types;
+    }
+
+    /**
+     * The company's id for a charge, which the fake gives every charge it takes.
+     *
+     * @param  Charge  $charge  The charge.
+     */
+    private function companyId(Charge $charge): string
+    {
+        $this->assertNotNull($charge->company_reference);
+
+        return $charge->company_reference;
+    }
+
+    /**
+     * How many rows the ledger, the payouts and the audit trail hold.
+     *
+     * @return list<int>
+     */
+    private function counts(): array
+    {
+        return array_map(static fn (string $table): int => DB::table($table)->count(), ['payments', 'refunds', 'credits', 'payouts', 'payout_charges', 'read_in_marks', 'audit_entries']);
+    }
+}
