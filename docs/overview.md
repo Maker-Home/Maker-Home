@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 133 of 308. Partly built: 94. Not started: 81.
+In the whole section, built: 131 of 308. Partly built: 96. Not started: 81.
 
 ### Members and plans
 Built: 9 of 31.
@@ -96,7 +96,7 @@ Built: 5 of 9.
 | A service that opens a door | Next | Useful | SVC-9 | |
 
 ### Payments
-Built: 13 of 26.
+Built: 12 of 26.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -117,7 +117,7 @@ Built: 13 of 26.
 | A member moved from one payment company to another with the membership untouched | Launch | Asked | PAY-45 to PAY-47 | ✓ |
 | The whole hackerspace moved to a new payment company, with a list of who has moved | Launch | Asked | PAY-49, INT-15 | ✓ |
 | Refunds, outside payments, one-off charges. Money given back outside the system is recorded by hand | Launch | WA | PAY-10, PAY-12, PAY-19, D197 | ✓ |
-| A payment that was received and could be applied to nothing waits in the treasurer's queue until it is refunded, whole or in part, or released as credit that the payer can spend | Launch | Safe | PAY-24, R644 | ✓ |
+| A payment received for something that cannot be given is refunded at once to the method that paid. Only where no refund can be made does it wait in the treasurer's queue until it is refunded, whole or in part, or released as credit that the payer can spend | Launch | Asked | PAY-24, R644 | Part: the treasurer's queue, with the refund or release of what waits there; the refund at once is not built, so every such payment waits for the treasurer |
 | A term of dues that was given back is not charged again: its renewal is held until an admin lets it go on | Launch | Safe | PAY-10, R636 | ✓ |
 | Plan changes prorated to the day, with the figures shown before confirming. A move up is charged at once. For a move down the admin chooses: the member finishes the paid term, or it changes now with a prorated refund | Launch | Asked | PAY-38 to PAY-44 | Part: the arithmetic; no operation changes a plan |
 | Disputes recorded and queued. A lost dispute goes on the ledger as a refund that names it, and a disputed payment is not refunded here | Launch | Safe | PAY-11 | ✓ |
@@ -206,7 +206,7 @@ Built: 10 of 32.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 11 of 24.
+Built: 10 of 24.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -224,7 +224,7 @@ Built: 11 of 24.
 | Seat holds, and waitlists that offer a freed seat by themselves | Launch | WA | EVT-6 | Part: seat holds, and the waitlist on the server; no screen for the waitlist |
 | A waitlist offer must be confirmed in time, or it passes to the next person | Launch | Asked | EVT-31 | Part: the server; no page takes an offered seat |
 | Cancellation deadline and refund policy per event. A person cancels their own registration until the event starts, and an admin at any time | Launch | WA | EVT-7 | ✓ |
-| Moving or canceling an event tells everyone and refunds | Launch | WA | EVT-8 | ✓ |
+| A canceled event cancels and refunds every registration in full. A moved event tells everyone registered and keeps their seats, and whoever cannot make the new time cancels for a full refund until it starts | Launch | Asked | EVT-8, EVT-7 | Part: a canceled event cancels and refunds every registration, and a moved one tells everyone; the full refund on request after a move is not built |
 | Requirements checked at registration, with the way forward | Launch | Asked | EVT-12 | Part: members only, age and the waiver; not certifications or an unpaid fee |
 | Series and repeating events, and an event started from an earlier one, which is how every event is made today | Launch | WA | EVT-15 | ✓ |
 | Drop-in events with no registration, and events the hackerspace lists and does not run, where a person signs up elsewhere | Launch | WA | EVT-28 | ✓ |
