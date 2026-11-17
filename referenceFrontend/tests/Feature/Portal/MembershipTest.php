@@ -81,10 +81,14 @@ final class MembershipTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#action="http://localhost/portal/memberships/'.A::id('membershipgood').'/cancellation" data-testid="keepMembershipForm">.*value="DELETE".*Keep membership</button>#s', (string) $page->getContent());
     }
 
-    public function test_one_an_admin_gave_does_not_renew_and_has_no_cancel_page(): void
+    public function test_one_an_admin_gave_shows_its_plan_with_no_sentence_about_it_and_no_cancel_page(): void
     {
         $this->signInAsMember([], [['assignment' => ['type' => 'volunteer']] + self::membershipAnswer('good')]);
-        $this->get('/portal/membership')->assertOk()->assertSeeText('An admin gave you this membership, so it does not renew')->assertDontSee('data-testid="cancelMembershipLink"', false);
+        $this->get('/portal/membership')->assertOk()
+            ->assertSee('data-testid="membershipPlan"', false)
+            ->assertDontSeeText('An admin gave you this membership')
+            ->assertDontSee('data-testid="membershipGiven"', false)
+            ->assertDontSee('data-testid="cancelMembershipLink"', false);
         $this->signInAsMember([], [['assignment' => ['type' => 'volunteer']] + self::membershipAnswer('good')]);
         $this->get('/portal/membership/cancel')->assertStatus(303)->assertRedirect('/portal/membership');
     }

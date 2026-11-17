@@ -2,7 +2,7 @@
     Manage membership (App\Http\Controllers\Portal\Membership\ShowMembership): the membership told, with its
     standing in plain words, its plan and its last paid day or the day it ends. One that renews offers "Cancel
     membership", a link to the page that says what canceling means; one canceled says when it ends and offers
-    "Keep membership"; one an admin gave says it does not renew; one that lapsed or ended offers "Join again";
+    "Keep membership"; one an admin gave offers nothing more; one that lapsed or ended offers "Join again";
     with none, "Become a member". The sentence that says what was done, or the API's refusal, is at the top.
 --}}
 @use('App\Http\Controllers\Portal\Membership\ReactivateMembership')
@@ -47,8 +47,6 @@
                     </form>
                 @elseif ($membership->inChargeElsewhere)
                     <p class="text-secondary mb-0" data-testid="membershipElsewhere">Your membership is still managed in the old member system, so it cannot be changed here yet.</p>
-                @elseif ($membership->assignment !== null)
-                    <p class="text-secondary mb-0" data-testid="membershipGiven">An admin gave you this membership, so it does not renew and there is nothing to cancel. Ask an admin if it should end.</p>
                 @elseif (MembershipChoices::mayCancel($membership))
                     <a class="btn btn-outline-danger" href="{{ route('portal.membership.cancelPage') }}" data-testid="cancelMembershipLink">Cancel membership</a>
                 @endif
