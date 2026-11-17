@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Access;
 
-use App\Contracts\People\PersonRecords;
 use App\Enums\Access\AccessReason;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area;
@@ -18,15 +17,14 @@ use App\Support\Access\AccessQuestion;
 use App\Support\Access\AccessWords;
 use App\Support\Areas\AreaChain;
 use App\Support\PublicId;
-use App\Support\PublicIdGenerator;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * The access check made with start (docs/design.md ACC-8, ACC-13, SEC-10, LOG-3): a credential was
- * scanned, and the caller acts on the answer. It asks the registry whose the credential is, then the
- * people part for that person if they still stand, then, for a credential that works, has the registry
- * use it once, then asks the one decider, writes the record, logs the answer and words it. It decides
+ * scanned, and the caller acts on the answer. It has {@see CredentialScan} find whose the credential is,
+ * read that person if they still stand and, for a credential that works, use it once, then asks the one
+ * decider, writes the record, logs the answer and words it. It decides
  * nothing itself: a credential that is a person's and does not work now (a badge's code too old, used
  * already, or from a revoked phone) is a reason the decider answers at the first step of ACC-2.
  *
@@ -41,10 +39,9 @@ use Psr\Log\LoggerInterface;
  * type, and the reason `keyInDemonstration`. A demonstration past its end is none, from the clock.
  *
  * Nobody's is one answer. Text that is no credential, a credential nobody holds and a credential of a
- * person no longer on record (one merged into another) each leave by the same path: the registry is
- * asked, the people part is asked for a person by an id, which for nobody's text is a fresh random id
- * that names nobody, so the same read is made, and the same record, the same log line and the same
- * answer follow, with no person and no type.
+ * person no longer on record (one merged into another) each leave by the same path: the scan does the
+ * same work for each, and the same record, the same log line and the same answer follow, with no person
+ * and no type.
  *
  * The hardware's location is asked whether it is in service, and a place out of service refuses after a
  * suspension and before a membership is looked at (ACC-12). A place is out of service by its own mark or
@@ -59,22 +56,18 @@ use Psr\Log\LoggerInterface;
 final readonly class AccessCheck
 {
     /**
-     * @param  CredentialResolvers  $resolvers  Whose a credential is.
-     * @param  PersonRecords  $people  A person who stands, by their id.
+     * @param  CredentialScan  $scan  Whose a credential is, and its use.
      * @param  AccessDecision  $decision  The one decider.
      * @param  IntegrationKeyService  $keys  The key that asked, by its id.
      * @param  HardwareService  $hardware  The hardware the key stands for, and its demonstration.
-     * @param  PublicIdGenerator  $ids  The id asked for where a credential belongs to nobody.
      * @param  ClockInterface  $clock  The moment of the check.
      * @param  LoggerInterface  $log  Where each answer is logged.
      */
     public function __construct(
-        private CredentialResolvers $resolvers,
-        private PersonRecords $people,
+        private CredentialScan $scan,
         private AccessDecision $decision,
         private IntegrationKeyService $keys,
         private HardwareService $hardware,
-        private PublicIdGenerator $ids,
         private ClockInterface $clock,
         private LoggerInterface $log,
     ) {}
@@ -106,16 +99,11 @@ final readonly class AccessCheck
         if ($hardware?->demonstrationAt($at) !== null) {
             $answer = AccessAnswer::refused(AccessReason::KeyInDemonstration);
         } else {
-            $resolved = $this->resolvers->resolve($presented, $at);
-            $person = $this->people->find(($resolved === null ? $this->ids->next() : $resolved->personId)->value);
-            $type = $person === null ? null : $resolved?->type;
-            $refusal = $person === null ? null : $resolved?->refusal;
-            if ($person !== null && $resolved !== null && $refusal === null) {
-                $use = $this->resolvers->useOnce($resolved, $at);
-                $refusal = $use->refusal;
-                $notice = $use->notice;
-            }
-            $answer = $this->decision->decide(new AccessQuestion($person, $at, $mark === null, $refusal));
+            $scanned = $this->scan->scan($presented, $at);
+            $person = $scanned->person;
+            $type = $scanned->type;
+            $notice = $scanned->notice;
+            $answer = $this->decision->decide(new AccessQuestion($person, $at, $mark === null, $scanned->refusal));
         }
 
         $record = new AccessRecord([
