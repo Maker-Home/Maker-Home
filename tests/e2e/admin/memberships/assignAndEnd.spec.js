@@ -61,6 +61,8 @@ test('an end the API refuses is shown beside its form in the API\'s words', asyn
     await openPage(page, `/admin/people/${person.publicId}/memberships/new`);
     const form = page.getByTestId('assignForm');
     await form.getByLabel('Plan').selectOption(plan.publicId);
+    await form.getByLabel('Paid by the member').check();
+    await expect(form.getByLabel('Reason')).toBeHidden();
     await form.getByLabel('Sponsored').check();
     await form.getByLabel('Reason').fill('A sponsor pays for a month.');
     await form.getByLabel('Ends on').fill(day(30));
@@ -89,7 +91,11 @@ test('a membership paid by the member starts not started and is in good standing
     await openPage(page, `/admin/people/${person.publicId}/memberships/new`);
     const form = page.getByTestId('assignForm');
     await form.getByLabel('Plan').selectOption(plan.publicId);
+    await expect(form.getByLabel('Reason')).toBeVisible();
     await form.getByLabel('Paid by the member').check();
+    // Reason and Ends on are for a sponsored membership, so they go while Paid by the member is chosen.
+    await expect(form.getByLabel('Reason')).toBeHidden();
+    await expect(form.getByLabel('Ends on')).toBeHidden();
     await form.getByRole('button', { name: 'Assign', exact: true }).click();
     await answerReauthentication(page, admin);
     await expect(page.getByTestId('done')).toHaveText('The membership was assigned.');
