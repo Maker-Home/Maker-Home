@@ -32,7 +32,7 @@ final readonly class PersonView
      * @param  bool  $secondFactorSetUp  Whether they have a second factor set up.
      * @param  ?PublicId  $householdId  The household they are in.
      * @param  ?Suspension  $suspension  The suspension that holds now.
-     * @param  ?PublicId  $suspendedById  Who made that suspension.
+     * @param  ?Person  $suspendedBy  Who made that suspension; null where there is none.
      * @param  ?Standing  $standing  Where they stand now; null where no membership covers them.
      * @param  bool  $emailConfirmed  Whether the address messages go to is known to be theirs: their sign-in
      *                                address, confirmed by its link, or brought by the import.
@@ -55,7 +55,7 @@ final readonly class PersonView
         public bool $secondFactorSetUp,
         public ?PublicId $householdId,
         public ?Suspension $suspension,
-        public ?PublicId $suspendedById,
+        public ?Person $suspendedBy,
         public ?Standing $standing,
         public bool $emailConfirmed = false,
         public array $untiedChatAccounts = [],

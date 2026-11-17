@@ -16,12 +16,12 @@ final readonly class Suspension
      *
      * @param  string  $reason  Why, as the admin wrote it.
      * @param  \DateTimeImmutable  $suspendedAt  When it took effect.
-     * @param  string  $suspendedByPersonId  Who suspended the person.
+     * @param  PersonSummary|null  $suspendedBy  Who suspended the person; null where the caller may not see their name, or there is none.
      */
     public function __construct(
         public string $reason,
         public \DateTimeImmutable $suspendedAt,
-        public string $suspendedByPersonId,
+        public ?PersonSummary $suspendedBy,
     ) {}
 
     /**
@@ -36,7 +36,7 @@ final readonly class Suspension
         return new self(
             reason: Decode::asString(Decode::field($data, 'reason')),
             suspendedAt: Decode::asMoment(Decode::field($data, 'suspendedAt')),
-            suspendedByPersonId: Decode::asString(Decode::field($data, 'suspendedByPersonId')),
+            suspendedBy: (Decode::field($data, 'suspendedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'suspendedBy'))),
         );
     }
 
@@ -50,7 +50,7 @@ final readonly class Suspension
         $fields = [];
         $fields['reason'] = $this->reason;
         $fields['suspendedAt'] = Decode::moment($this->suspendedAt);
-        $fields['suspendedByPersonId'] = $this->suspendedByPersonId;
+        $fields['suspendedBy'] = $this->suspendedBy === null ? null : $this->suspendedBy->toArray();
 
         return $fields;
     }

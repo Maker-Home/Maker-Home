@@ -171,7 +171,7 @@ final readonly class PersonViews
             $this->secondFactors->isSetUp($person),
             $this->households->of($person)?->publicId(),
             $suspension,
-            $suspendedBy?->publicId(),
+            $suspendedBy,
             $standing->standing,
             $email !== null && ($email->for_sign_in || $email->confirmed_at !== null),
             $this->chatAccounts->untiedOf($person),

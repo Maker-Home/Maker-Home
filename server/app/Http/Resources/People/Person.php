@@ -213,7 +213,7 @@ final readonly class Person implements PersonRecordAnswer
         $this->standing = $view->standing;
         $this->plan = $view->plan === null ? null : PlanSummary::of($view->plan);
         $this->paidThrough = $view->paidThrough;
-        $this->suspension = Suspension::of($view->suspension, $view->suspendedById);
+        $this->suspension = Suspension::of($view->suspension, $view->suspendedBy);
         $this->createdAt = $person->created_at;
         $this->updatedAt = $person->updated_at;
         $this->untiedChatAccounts = array_map(UntiedChatAccount::of(...), $view->untiedChatAccounts);

@@ -329,7 +329,7 @@ final class PeopleTest extends AdminTestCase
         $this->api->answer('GET', $person, 200, self::person(self::OTHER, [
             'householdId' => 'HouseHouseHouseHouse01',
             'suspended' => true,
-            'suspension' => ['reason' => 'Left the door propped open.', 'suspendedAt' => self::at('-3 days'), 'suspendedByPersonId' => self::ME],
+            'suspension' => ['reason' => 'Left the door propped open.', 'suspendedAt' => self::at('-3 days'), 'suspendedBy' => ['id' => self::ME, 'name' => 'Sample Admin']],
             'household' => ['id' => 'HouseHouseHouseHouse01', 'payer' => ['id' => self::THIRD, 'name' => 'The Payer'], 'people' => [['id' => self::OTHER, 'name' => 'Sample Person'], ['id' => self::THIRD, 'name' => 'The Payer']], 'plan' => null],
             'roles' => [A::givenRole('holding', 'other', 'Sample Person', 'front', 'Sample front desk role')],
             'memberships' => [self::membership('MemberMemberMember0001')],

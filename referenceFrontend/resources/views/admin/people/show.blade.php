@@ -173,8 +173,10 @@
                         <dd data-testid="suspensionReason">{{ $person->suspension->reason }}</dd>
                         <dt>Since</dt>
                         <dd><x-moment :at="$person->suspension->suspendedAt" /></dd>
-                        <dt>By</dt>
-                        <dd><a href="{{ route('admin.people.show', ['personId' => $person->suspension->suspendedByPersonId]) }}">Who suspended them</a></dd>
+                        @if ($person->suspension->suspendedBy !== null)
+                            <dt>By</dt>
+                            <dd><a href="{{ route('admin.people.show', ['personId' => $person->suspension->suspendedBy->id]) }}">Who suspended them</a></dd>
+                        @endif
                     @endif
                     @if ($person->createdAt !== null)
                         <dt>Created</dt>
