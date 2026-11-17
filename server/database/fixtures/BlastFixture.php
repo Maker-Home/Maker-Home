@@ -77,7 +77,7 @@ final readonly class BlastFixture
      */
     public function ordered(Blast $blast, CarbonImmutable $sendAt): Blast
     {
-        $ordered = $this->blasts->orderSend($blast, $sendAt, null);
+        $ordered = $this->blasts->orderSend($blast, $sendAt, null, static fn (Blast $locked): ?Refusal => null);
         if ($ordered instanceof Refusal) {
             throw new \LogicException('A sample send was refused: '.$ordered->devMessage);
         }

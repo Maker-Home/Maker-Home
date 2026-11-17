@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Blasts;
 
 use App\Enums\Blasts\BlastChannel;
+use App\Enums\Catalogue\Permission;
 use App\Enums\MailingLists\ListUnsubscribeWay;
+use App\Enums\Notifications\NotificationTextConsentEnding;
 use App\Enums\People\NotWorkingReason;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Notifications\Message;
@@ -15,7 +17,9 @@ use App\Services\MailingLists\ListSubscriptions;
 use App\Services\MailingLists\MailingListRecipients;
 use App\Services\MailingLists\SubscriptionLinks;
 use App\Services\Notifications\DoNotSendList;
+use App\Services\Notifications\TextConsentBook;
 use App\Support\PeopleSets\PeopleSetChoice;
+use App\Support\System\SystemSettings;
 use Database\Fixtures\BlastFixture;
 use Illuminate\Support\Facades\DB;
 
@@ -87,6 +91,93 @@ final class BlastSendTest extends BlastsTestCase
         $text = $this->outbox->to($number)[0];
         $this->assertSame(BlastFixture::SHORT."\n\n".BlastWords::STOP_LINE, $text->text);
         $this->assertNull($text->unsubscribeAddress);
+    }
+
+    public function test_a_confirmed_number_without_consent_or_whose_consent_was_withdrawn_is_not_texted(): void
+    {
+        $list = $this->lists->subscribed();
+        $numbers = [];
+        foreach ([true, false, true] as $index => $consents) {
+            [$person, $address] = $this->knownMember();
+            $this->lists->subscribedTo($list, $this->app->make(ListSubscriptions::class)->address($address));
+            $numbers[$index] = $this->textable($person, $consents);
+            if ($index === 2) {
+                $this->assertNotNull($this->app->make(TextConsentBook::class)->withdraw($person, NotificationTextConsentEnding::Withdrawn));
+            }
+        }
+        $blast = $this->blasts->ordered($this->blasts->draft([$list], [BlastChannel::Text]), now()->toImmutable());
+
+        $this->tick();
+        $this->work($blast);
+
+        $this->assertSame([['text', $numbers[0]]], $this->carried(), 'Only the number whose person agreed, and did not withdraw, is texted.');
+    }
+
+    public function test_what_changes_between_the_start_and_the_hand_over_is_asked_again(): void
+    {
+        $list = $this->lists->subscribed();
+        $kept = $this->lists->subscribedTo($list);
+        $left = $this->lists->subscribedTo($list);
+        $bounced = $this->lists->subscribedTo($list);
+        [$texted, $textedAddress] = $this->knownMember();
+        $this->lists->subscribedTo($list, $this->app->make(ListSubscriptions::class)->address($textedAddress));
+        $number = $this->textable($texted);
+        $blast = $this->blasts->ordered($this->blasts->draft([$list], [BlastChannel::Email, BlastChannel::Text]), now()->toImmutable());
+        $this->tick();
+        $this->assertCount(5, $this->messagesOf($blast), 'Each was reached at the start.');
+
+        $this->app->make(ListSubscriptions::class)->unsubscribe($left, $list, ListUnsubscribeWay::Link);
+        DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($bounced->address, NotWorkingReason::Bounced, null));
+        $this->assertNotNull($this->app->make(TextConsentBook::class)->withdraw($texted, NotificationTextConsentEnding::Withdrawn));
+        $this->work($blast);
+
+        $this->assertEqualsCanonicalizing([['email', $kept->address], ['email', $textedAddress]], $this->carried());
+        $this->assertNotContains(['text', $number], $this->carried(), 'A consent withdrawn after the start ends the text.');
+    }
+
+    public function test_an_address_that_leaves_a_subscribed_list_after_the_start_is_not_kept_by_a_computed_list_it_was_never_in(): void
+    {
+        $subscribed = $this->lists->subscribed();
+        $stranger = $this->lists->subscribedTo($subscribed);
+        [, $memberAddress] = $this->knownMember();
+        $computed = $this->lists->computed(new PeopleSetChoice(PeopleSetKey::GoodStanding));
+        $blast = $this->blasts->ordered($this->blasts->draft([$subscribed, $computed]), now()->toImmutable());
+        $this->tick();
+
+        $this->app->make(ListSubscriptions::class)->unsubscribe($stranger, $subscribed, ListUnsubscribeWay::Link);
+        $this->work($blast);
+
+        $to = array_column($this->carried(), 1);
+        $this->assertNotContains($stranger->address, $to, 'An address in no computed list\'s set is not sent the blast once it left the list it was on.');
+        $this->assertContains($memberAddress, $to);
+    }
+
+    public function test_an_email_whose_postal_address_was_emptied_after_the_send_was_set_is_not_handed_over(): void
+    {
+        $list = $this->lists->subscribed();
+        $this->lists->subscribedTo($list);
+        $blast = $this->blasts->ordered($this->blasts->draft([$list]), now()->toImmutable());
+        $this->tick();
+
+        $this->settings->set(SystemSettings::ORGANIZATION_POSTAL_ADDRESS, '');
+        $this->work($blast);
+
+        $this->assertSame([], $this->carried(), 'No email of a blast leaves without the postal address.');
+        $this->assertSame(['failed'], array_map(static fn (Message $message): string => $message->state->value, $this->messagesOf($blast)));
+    }
+
+    public function test_a_member_reading_their_own_messages_is_told_the_blast_s_name_only_once_they_may_read_blasts(): void
+    {
+        [$member] = $this->knownMember();
+        $blast = $this->blasts->ordered($this->blasts->draft([$this->lists->computed(new PeopleSetChoice(PeopleSetKey::GoodStanding))]), now()->toImmutable());
+        $this->tick();
+        $this->work($blast);
+        $path = '/api/v1/people/'.$member->public_id.'/messages';
+
+        $this->callOperation('GET', $path, headers: $this->signedIn([], person: $member)[1])->assertStatus(200)
+            ->assertJsonCount(1, 'items')->assertJsonPath('items.0.blast', null);
+        $this->callOperation('GET', $path, headers: $this->signedIn([Permission::MessagesRecordView, Permission::MessagesBlastView], person: $member)[1])->assertStatus(200)
+            ->assertJsonPath('items.0.blast', ['id' => $blast->public_id, 'name' => $blast->name]);
     }
 
     public function test_a_post_goes_to_each_shared_place_once_as_the_short_version_alone(): void
@@ -200,7 +291,7 @@ final class BlastSendTest extends BlastsTestCase
         $this->assertSame([], $this->carried());
     }
 
-    public function test_a_run_reaches_three_hundred_emails_and_the_rest_wait_for_the_next(): void
+    public function test_a_run_reaches_three_hundred_emails_and_the_rest_wait_until_those_are_handed_over(): void
     {
         $list = $this->lists->subscribed();
         for ($count = 0; $count < BlastSending::EMAILS_PER_RUN + 3; $count++) {
@@ -209,6 +300,8 @@ final class BlastSendTest extends BlastsTestCase
         $blast = $this->blasts->ordered($this->blasts->draft([$list]), now()->toImmutable());
 
         $this->assertSame(BlastSending::EMAILS_PER_RUN, $this->tick()->reached);
+        $this->assertSame(0, $this->tick()->reached, 'While an email of the send waits to be handed over, no more are put in line.');
+        $this->work($blast);
         $this->assertSame(3, $this->tick()->reached);
         $this->assertCount(BlastSending::EMAILS_PER_RUN + 3, $this->messagesOf($blast));
     }

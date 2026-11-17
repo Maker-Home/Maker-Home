@@ -39,7 +39,9 @@ use Psr\Log\LoggerInterface;
  * and its job queued in the same transaction, so a run that dies leaves either both or neither, and a
  * recipient reached once is never reached again. Of all the sends together a run reaches
  * {@see self::EMAILS_PER_RUN} emails and {@see self::TEXTS_PER_RUN} texts, and texts only in the decent
- * hours; every post to a shared place goes at once. The worker hands each message over
+ * hours; every post to a shared place goes at once. A send reaches no further on a channel while a
+ * message of it on that channel still waits to be handed over, so while a transport cannot take messages,
+ * or texts wait for the decent hours, no more of them are put in line to run out of tries. The worker hands each message over
  * ({@see BlastHandOver}). A send whose every recipient was reached and none of whose messages still waits
  * is finished.
  *
@@ -151,7 +153,8 @@ final readonly class BlastSending
     }
 
     /**
-     * Reach the next recipients of one channel of a send: record each one's message and queue its job.
+     * Reach the next recipients of one channel of a send, unless a message of it on that channel still
+     * waits: record each one's message and queue its job.
      *
      * @param  Blast  $blast  The blast, under way.
      * @param  BlastChannel  $channel  The channel.
@@ -160,6 +163,9 @@ final readonly class BlastSending
      */
     private function reach(Blast $blast, BlastChannel $channel, int $most): int
     {
+        if ($most <= 0 || $this->results->anyMessageWaitingOn($blast, $channel)) {
+            return 0;
+        }
         $waiting = $this->recipients->waiting($blast->id, $channel, $most);
         if ($waiting === []) {
             return 0;

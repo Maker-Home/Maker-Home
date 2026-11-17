@@ -13,6 +13,7 @@ use App\Enums\Blasts\BlastChannel;
 use App\Enums\Blasts\BlastStatus;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\MessageChannel;
+use App\Enums\MailingLists\MailingListType;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\MessageState;
 use App\Enums\SignIn\SinglePurposeLinkType;
@@ -21,6 +22,7 @@ use App\Models\MailingLists\MessageAddress;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
 use App\Services\MailingLists\ListSubscriptions;
+use App\Services\MailingLists\MailingListRecipients;
 use App\Services\MailingLists\SubscriptionLinks;
 use App\Services\Notifications\MessageDelivery;
 use App\Services\Notifications\MessageRecords;
@@ -67,6 +69,7 @@ final readonly class BlastHandOver
      * @param  SinglePurposeLinkService  $links  The id of the link made.
      * @param  OneClickAddresses  $oneClick  The one-click unsubscribe address.
      * @param  ListSubscriptions  $subscriptions  Whether an address is still sent a list.
+     * @param  MailingListRecipients  $listRecipients  Whether an address's person is in a computed list's set now.
      * @param  DoNotSend  $doNotSend  The addresses nothing goes to.
      * @param  TextConsents  $texts  The number a person may be texted at now.
      * @param  TextHours  $hours  The decent hours.
@@ -84,6 +87,7 @@ final readonly class BlastHandOver
         private SinglePurposeLinkService $links,
         private OneClickAddresses $oneClick,
         private ListSubscriptions $subscriptions,
+        private MailingListRecipients $listRecipients,
         private DoNotSend $doNotSend,
         private TextConsents $texts,
         private TextHours $hours,
@@ -199,12 +203,13 @@ final readonly class BlastHandOver
         $unsubscribe = null;
         $managePage = null;
         if ($message->channel === Channel::Email) {
-            $link = $this->subscriptionLinks->manageLink((string) $message->address);
+            $needed = array_keys($this->words->settingsNeeded());
+            $link = $needed === [] ? $this->subscriptionLinks->manageLink((string) $message->address) : null;
             if ($link === null) {
                 $this->records->markFailed($message, null);
-                $this->log->warning('A message of a blast was not handed over: no frontend address is set for its link to open', $context);
+                $this->log->warning('A message of a blast was not handed over: a setting an email of a blast needs is empty', [...$context, 'settings' => $needed]);
 
-                return new Refusal(RefusalCode::NoWorkingChannel, 'No page of the website can be linked to.', 'No frontend address is set for the link to manage subscriptions.');
+                return new Refusal(RefusalCode::NoWorkingChannel, 'An email of a blast needs settings that are not set: the postal address and the website\'s address.', 'A setting an email of a blast needs is empty.');
             }
             $managePage = $link['page'];
             $unsubscribe = $this->oneClick->for($link['secret']);
@@ -277,15 +282,22 @@ final readonly class BlastHandOver
 
     /**
      * Whether an address on record is still sent at least one of the blast's lists: a subscribed list it is
-     * subscribed to, or a computed list it did not leave, its person taken to be in the set still.
+     * subscribed to, or a computed list a person the address is for is in the set of now and that the
+     * address did not leave.
      *
      * @param  Blast  $blast  The blast.
      * @param  MessageAddress  $address  The address.
      */
     private function stillSentOneOf(Blast $blast, MessageAddress $address): bool
     {
+        $people = null;
         foreach ($this->blasts->listsOf($blast) as $list) {
-            if ($this->subscriptions->isOn($list, $address, true)) {
+            $inSet = false;
+            if ($list->type === MailingListType::Computed) {
+                $people ??= $this->listRecipients->peopleAt($address);
+                $inSet = $this->listRecipients->anyInSet($list, $people);
+            }
+            if ($this->subscriptions->isOn($list, $address, $inSet)) {
                 return true;
             }
         }

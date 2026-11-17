@@ -5,18 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Blasts;
 
 use App\Enums\Blasts\BlastChannel;
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Models\Permissions\Role;
 use App\Services\Blasts\BlastWords;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
-use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\RoleDefinition;
 use App\Support\System\SystemSettings;
 use Database\Fixtures\BlastFixture;
 use Illuminate\Support\Facades\DB;
@@ -266,19 +257,41 @@ final class BlastOperationsTest extends BlastsTestCase
         $mine = $this->lists->subscribed();
         $this->lists->subscribedTo($mine);
         $theirs = $this->lists->subscribed();
-        [$steward, $as] = $this->signedIn([Permission::MessagesBlastView]);
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Messages ? Level::Edit : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Sender '.$this->unknownId()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(Role::class, $role);
-        $this->app->make(RoleGrantService::class)->give($steward, $role, null, null, new HoldingLimit(HoldingLimitType::MailingList, $mine->public_id));
+        [, $as] = $this->limitedSender($mine);
         $within = $this->blasts->draft([$mine]);
         $beyond = $this->blasts->draft([$mine, $theirs]);
 
         $this->callOperation('PUT', '/api/v1/blasts/'.$beyond->public_id.'/send', ['sendAt' => null], $as)->assertStatus(403)->assertJsonPath('error.permission', 'messages.blast.send');
         $this->callOperation('PUT', '/api/v1/blasts/'.$within->public_id.'/send', ['sendAt' => null], $as)->assertStatus(202);
         $this->assertNull(DB::table('blasts')->where('id', $beyond->id)->value('send_at'));
+    }
+
+    public function test_a_holder_limited_to_a_list_does_not_send_a_blast_that_posts_to_a_shared_place_and_a_holder_for_every_list_does(): void
+    {
+        $mine = $this->lists->subscribed();
+        $this->lists->subscribedTo($mine);
+        [, $limited] = $this->limitedSender($mine);
+        [, $everyList] = $this->signedIn(self::ADMIN);
+        $posts = $this->blasts->draft([$mine], [BlastChannel::Email, BlastChannel::ChatChannel], [$this->place()]);
+        $path = '/api/v1/blasts/'.$posts->public_id.'/send';
+
+        $this->callOperation('PUT', $path, ['sendAt' => null], $limited)->assertStatus(403)->assertJsonPath('error.permission', 'messages.blast.send');
+        $this->callOperation('PUT', $path, ['sendAt' => now()->addHour()->toIso8601String()], $limited)->assertStatus(403)->assertJsonPath('error.permission', 'messages.blast.send');
+        $this->assertNull(DB::table('blasts')->where('id', $posts->id)->value('send_at'), 'A post reaches whoever is in the place, so no list\'s limit covers it.');
+        $this->callOperation('PUT', $path, ['sendAt' => null], $everyList)->assertStatus(202);
+    }
+
+    public function test_a_short_version_is_as_long_as_a_text_with_its_stop_line_can_be_and_no_longer(): void
+    {
+        [, $as] = $this->signedIn(self::ADMIN);
+        $list = $this->lists->subscribed();
+        $blast = $this->blasts->draft([$list]);
+        $path = '/api/v1/blasts/'.$blast->public_id;
+        $longest = 1600 - mb_strlen("\n\n".BlastWords::STOP_LINE);
+
+        $this->callOperation('PATCH', $path, ['shortVersion' => ['body' => str_repeat('a', $longest + 1)]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['shortVersion.body']]]);
+        $this->callOperation('PATCH', $path, ['shortVersion' => ['body' => str_repeat('a', $longest)]], $as)->assertStatus(200);
+        $text = $this->app->make(BlastWords::class)->message(BlastChannel::Text, null, str_repeat('a', $longest), null)->text;
+        $this->assertSame(1600, mb_strlen($text), 'The longest short version and its stop line fill a text transport\'s 1,600 characters.');
     }
 }

@@ -14,6 +14,7 @@ use App\Models\People\Person;
 use App\Services\Blasts\BlastBook;
 use App\Services\MailingLists\ListSubscriptions;
 use App\Services\SignIn\SinglePurposeLinkService;
+use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Audit\AuditedModelCensus;
@@ -59,7 +60,7 @@ final class BlastsCensusTest extends BlastsTestCase
         $list = $this->lists->subscribed();
         $this->lists->subscribedTo($list, $this->app->make(ListSubscriptions::class)->address($address));
         $blast = $this->blasts->draft([$list], [BlastChannel::Text]);
-        $this->app->make(BlastBook::class)->orderSend($blast, now()->addMinute()->toImmutable(), $merged);
+        $this->app->make(BlastBook::class)->orderSend($blast, now()->addMinute()->toImmutable(), $merged, static fn (Blast $locked): ?Refusal => null);
         $this->travel(2)->minutes();
         $this->assertSame(1, $this->tick()->started);
         $this->assertSame(1, DB::table('blast_recipients')->where('blast_id', $blast->id)->where('person_id', $merged->id)->count());

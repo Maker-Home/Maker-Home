@@ -18,8 +18,8 @@ use App\Support\Refusal;
  * API-10): its page's "Send now" and Schedule. The send is carried out afterwards, at the pace the
  * transports allow, and the answer is the blast, whose status and results follow it. Who it goes to is
  * worked out once, when it starts. The caller must hold the permission to send for every list of the
- * blast, so a holding limited to one list sends to that list alone, and must have confirmed it is them a
- * little while ago. Sent again, it sets the same send; once the send started it is refused.
+ * blast, so a holding limited to one list sends to that list alone and posts to no shared place, and must
+ * have confirmed it is them a little while ago. Sent again, it sets the same send; once the send started it is refused.
  */
 final readonly class SendBlast
 {
@@ -39,18 +39,19 @@ final readonly class SendBlast
      *
      * @param  SendBlastRequest  $request  When.
      * @param  BlastRecord  $blastId  The blast the path names.
-     * @return Blast|Refusal A refusal with code `alreadySent` once its send started; `malformed` for a blast
-     *                       with no list or no channel, a channel without its version, a post with no
-     *                       place, or a time that has passed; `inChargeElsewhere` for a list the import
-     *                       source is still in charge of; `settingsNeeded` naming each setting of the
-     *                       system an email needs that is empty; `noWorkingChannel` for a channel no
-     *                       transport in use carries now.
+     * @return Blast|Refusal A refusal with code `alreadySent` once its send started; `permissionMissing`
+     *                       where the blast was changed, as the send was set, to go beyond what the caller
+     *                       may send to; `malformed` for a blast with no list or no channel, a channel
+     *                       without its version, a post with no place, or a time that has passed;
+     *                       `inChargeElsewhere` for a list the import source is still in charge of;
+     *                       `settingsNeeded` naming each setting of the system an email needs that is
+     *                       empty; `noWorkingChannel` for a channel no transport in use carries now.
      */
     public function __invoke(SendBlastRequest $request, BlastRecord $blastId): Blast|Refusal
     {
         $caller = Caller::of($request);
         $orderedBy = $caller->personId === null ? null : $this->people->find($caller->personId->value);
-        $blast = $this->orders->order($blastId, $request->sendAt(), $orderedBy);
+        $blast = $this->orders->order($blastId, $request->sendAt(), $caller, $orderedBy);
 
         return $blast instanceof Refusal ? $blast : $this->answers->one($blast, $caller);
     }

@@ -18,7 +18,7 @@ use App\Support\PublicId;
 /**
  * One message to a person, as the API gives it (docs/design.md MSG-8, NTF-8): the notification, the
  * channel, when it was sent, its delivery state, whether it was a test an admin sent themselves, and the
- * blast it was a message of. The body is not kept, so it is not here.
+ * blast it was a message of, for a caller who may read blasts. The body is not kept, so it is not here.
  */
 final readonly class MessageRecord implements PersonRecordAnswer
 {
@@ -30,7 +30,7 @@ final readonly class MessageRecord implements PersonRecordAnswer
      * @param  ?\DateTimeInterface  $sentAt  When a transport took it; null when none did.
      * @param  MessageState  $state  Its delivery state.
      * @param  bool  $test  Whether it was a test an admin sent themselves (NTF-1, R81).
-     * @param  ?BlastSummary  $blast  The blast it was a message of, a test of one included (MSG-4); null for a notification.
+     * @param  ?BlastSummary  $blast  The blast it was a message of, a test of one included (MSG-4), told only to a caller who may read blasts; null for a notification, and for any other caller.
      */
     public function __construct(
         private PublicId $personId,

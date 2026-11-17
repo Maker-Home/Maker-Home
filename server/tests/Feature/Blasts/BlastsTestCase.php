@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Blasts;
 
 use App\Contracts\People\PersonRecords;
+use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\HoldingLimitType;
+use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Notifications\NotificationTextConsentPlace;
@@ -17,21 +20,28 @@ use App\Http\Requests\Blasts\SendBlastTestRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Jobs\Blasts\SendBlastMessage;
 use App\Models\Blasts\Blast;
+use App\Models\MailingLists\MailingList;
 use App\Models\Notifications\Message;
 use App\Models\Notifications\TextConsent;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
+use App\Models\Permissions\Role;
 use App\Services\Blasts\BlastSending;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Notifications\QueuedJobTries;
 use App\Services\Notifications\TextConsentBook;
+use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleService;
 use App\Support\Blasts\BlastSendRun;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\SharedPlace;
 use App\Support\People\DetailsChange;
+use App\Support\Permissions\AreaLevels;
+use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\RoleDefinition;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\BlastFixture;
@@ -207,12 +217,13 @@ abstract class BlastsTestCase extends MailingListsTestCase
     }
 
     /**
-     * Give a person a confirmed number for messages and their consent to texts at it.
+     * Give a person a confirmed number for messages and, unless asked not to, their consent to texts at it.
      *
      * @param  Person  $person  The person.
+     * @param  bool  $consents  Whether they agree to texts at it; false leaves the number confirmed alone.
      * @return string The number, in its international form.
      */
-    protected function textable(Person $person): string
+    protected function textable(Person $person, bool $consents = true): string
     {
         $number = sprintf('+1555%03d%04d', random_int(100, 999), random_int(0, 9999));
         $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(changesPhone: true, phone: $number));
@@ -223,11 +234,35 @@ abstract class BlastsTestCase extends MailingListsTestCase
 
             return true;
         }));
+        if (! $consents) {
+            return $number;
+        }
         $book = $this->app->make(TextConsentBook::class);
         $consent = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $book->give($person, $number, $book->wordingVersion(), NotificationTextConsentPlace::Portal)));
         $this->assertInstanceOf(TextConsent::class, $consent);
 
         return $number;
+    }
+
+    /**
+     * A person signed in who may read blasts, and send them only to one list, by a role held under a limit
+     * to that list.
+     *
+     * @param  MailingList  $list  The list.
+     * @return array{0: Person, 1: array<string, string>} The person and their headers.
+     */
+    protected function limitedSender(MailingList $list): array
+    {
+        [$sender, $as] = $this->signedIn([Permission::MessagesBlastView]);
+        $levels = [];
+        foreach (Area::cases() as $area) {
+            $levels[$area->value] = $area === Area::Messages ? Level::Edit : Level::None;
+        }
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Sender '.$this->unknownId()->value, new AreaLevels($levels), []));
+        $this->assertInstanceOf(Role::class, $role);
+        $this->app->make(RoleGrantService::class)->give($sender, $role, null, null, new HoldingLimit(HoldingLimitType::MailingList, $list->public_id));
+
+        return [$sender, $as];
     }
 
     /**

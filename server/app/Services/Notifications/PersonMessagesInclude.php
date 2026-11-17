@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Notifications;
 
 use App\Contracts\Includes\RecordInclude;
+use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
@@ -31,27 +32,34 @@ final readonly class PersonMessagesInclude implements RecordInclude
     /**
      * @param  MessageRecords  $records  The messages.
      * @param  BlastBook  $blasts  The blasts the page's messages were of.
+     * @param  PermissionAnswer  $permissions  Whether the caller may read blasts, and so which blast a message was of.
      */
     public function __construct(
         private MessageRecords $records,
         private BlastBook $blasts,
+        private PermissionAnswer $permissions,
     ) {}
 
     /**
-     * One page of the person's messages, newest first.
+     * One page of the person's messages, newest first. Which blast a message was of, whose name is the
+     * admins' own, is told only to a caller who may read blasts; to anyone else, the person themselves
+     * among them, it is null.
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
+     * @param  Caller  $caller  Who is calling.
      * @return Page<MessageRecord>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(Person $person, PageRequest $page): Page|Refusal
+    public function page(Person $person, PageRequest $page, Caller $caller): Page|Refusal
     {
         $messages = $this->records->pageFor($person, $page);
         if ($messages instanceof Refusal) {
             return $messages;
         }
         $owner = $person->publicId();
-        $blasts = $this->blasts->findManyByKey(array_values(array_filter(array_map(static fn (Message $message): ?int => $message->blast_id, $messages->items))));
+        $blastKeys = array_values(array_filter(array_map(static fn (Message $message): ?int => $message->blast_id, $messages->items)));
+        $seesBlasts = $blastKeys !== [] && $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBlastView) === true;
+        $blasts = $seesBlasts ? $this->blasts->findManyByKey($blastKeys) : [];
 
         return new Page(array_map(static fn (Message $message): MessageRecord => MessageRecord::of($message, $owner, $message->blast_id === null ? null : ($blasts[$message->blast_id] ?? null)), $messages->items), $messages->nextCursor);
     }
@@ -95,13 +103,13 @@ final readonly class PersonMessagesInclude implements RecordInclude
     }
 
     /**
-     * One statement reads the page, the messages, one more than the size; and one more the blasts they
-     * were of, where any was.
+     * One statement reads the page, the messages, one more than the size; and, where any was of a blast,
+     * one may note the caller's use of the permission to read blasts and one reads the blasts.
      */
     #[\Override]
     public function statements(): int
     {
-        return 2;
+        return 3;
     }
 
     /**
@@ -147,6 +155,6 @@ final readonly class PersonMessagesInclude implements RecordInclude
             throw new \LogicException('The messages are an include of a person.');
         }
 
-        return $this->page($record, new PageRequest(null, self::SIZE));
+        return $this->page($record, new PageRequest(null, self::SIZE), $caller);
     }
 }

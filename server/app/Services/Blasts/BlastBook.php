@@ -186,19 +186,28 @@ final readonly class BlastBook
     }
 
     /**
-     * Order the send of a blast, or move it, for a moment.
+     * Order the send of a blast, or move it, for a moment, where the judge finds nothing against it. The
+     * judge is asked of the blast's row locked, so what it judges is what is sent: a change made beside it
+     * comes wholly before the judgement or waits until the send is set, and is then refused.
      *
      * @param  Blast  $blast  The blast.
      * @param  CarbonImmutable  $sendAt  When it is to start; now for at once.
      * @param  ?Person  $orderedBy  Who orders it; null for a caller who is no person.
-     * @return Blast|Refusal The blast; a refusal with code `alreadySent` once its send started.
+     * @param  \Closure(Blast): ?Refusal  $judge  Why the blast, given locked with its lists known, is not to
+     *                                            be sent; null where nothing stops it.
+     * @return Blast|Refusal The blast; a refusal with code `alreadySent` once its send started; what the
+     *                       judge answered.
      */
-    public function orderSend(Blast $blast, CarbonImmutable $sendAt, ?Person $orderedBy): Blast|Refusal
+    public function orderSend(Blast $blast, CarbonImmutable $sendAt, ?Person $orderedBy, \Closure $judge): Blast|Refusal
     {
-        return $this->database->transaction(function () use ($blast, $sendAt, $orderedBy): Blast|Refusal {
+        return $this->database->transaction(function () use ($blast, $sendAt, $orderedBy, $judge): Blast|Refusal {
             $locked = $this->lock($blast);
             if ($locked->started_at !== null) {
                 return self::alreadySent();
+            }
+            $refused = $judge($locked);
+            if ($refused !== null) {
+                return $refused;
             }
             $locked->send_at = $sendAt->utc();
             $locked->ordered_by_person_id = $orderedBy?->id;

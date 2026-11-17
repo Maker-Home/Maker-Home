@@ -6,15 +6,21 @@ namespace Tests\Feature\Blasts;
 
 use App\Models\Blasts\Blast;
 use App\Models\Notifications\Message;
+use App\Services\Blasts\BlastBook;
+use App\Services\Blasts\BlastPathResolver;
+use App\Support\Blasts\BlastChange;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Blasts\BlastChangedAfterRead;
 use Tests\Support\Blasts\ConcurrentBlastAct;
 
 /**
  * Acts on one blast's send at the same moment (docs/design.md MSG-4, MSG-8): each runs in a process of its
  * own, released together from a gate, so they truly meet. Two runs of the pace at once start the send once
  * and reach each recipient once; a cancel beside the start leaves either a draft that sent nothing or a
- * canceled send whose messages are never handed over.
+ * canceled send whose messages are never handed over. A change of a blast that lands just after a send
+ * read it, before its permission and its checks are asked, is judged with the send, so a holder limited to
+ * one list never sets a send beyond it.
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -54,6 +60,42 @@ final class BlastRacesTest extends BlastsTestCase
         if ($status === 'draft') {
             $this->assertSame([], $this->messagesOf($blast), 'A send canceled before it started reached nobody.');
         }
+    }
+
+    public function test_a_change_of_lists_beside_a_limited_holder_s_send_never_orders_a_send_beyond_the_limit(): void
+    {
+        $mine = $this->lists->subscribed();
+        $theirs = $this->lists->subscribed();
+        [, $as] = $this->limitedSender($mine);
+        $blast = $this->blasts->draft([$mine]);
+        $this->changedAfterRead(new BlastChange(listIds: [$mine->public_id, $theirs->public_id]));
+
+        $this->callOperation('PUT', '/api/v1/blasts/'.$blast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(403)->assertJsonPath('error.permission', 'messages.blast.send');
+
+        $this->assertNull(DB::table('blasts')->where('id', $blast->id)->value('send_at'), 'No send is set to a list beyond the limit.');
+        $this->assertSame(2, DB::table('blast_lists')->where('blast_id', $blast->id)->count(), 'The change beside it stands.');
+    }
+
+    public function test_a_change_beside_a_send_is_judged_with_it(): void
+    {
+        [, $as] = $this->signedIn(self::ADMIN);
+        $blast = $this->blasts->draft([$this->lists->subscribed()]);
+        $this->changedAfterRead(new BlastChange(changesLongVersion: true, longVersion: null));
+
+        $this->callOperation('PUT', '/api/v1/blasts/'.$blast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['longVersion']]]);
+
+        $this->assertNull(DB::table('blasts')->where('id', $blast->id)->value('send_at'), 'No email is set to go without its long version.');
+    }
+
+    /**
+     * Make every blast the path names be changed just after it is read, before the permission step and
+     * the operation, as a change sent at the same moment would land.
+     *
+     * @param  BlastChange  $change  The change.
+     */
+    private function changedAfterRead(BlastChange $change): void
+    {
+        $this->app->bind(BlastPathResolver::class, fn (): BlastChangedAfterRead => new BlastChangedAfterRead($this->app->make(BlastBook::class), $change));
     }
 
     /**

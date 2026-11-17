@@ -70,6 +70,18 @@ final readonly class BlastResults
     }
 
     /**
+     * Whether a message of a blast's send on one channel still waits to be handed over.
+     *
+     * @param  Blast  $blast  The blast.
+     * @param  BlastChannel  $channel  The channel.
+     */
+    public function anyMessageWaitingOn(Blast $blast, BlastChannel $channel): bool
+    {
+        return Message::query()->where('blast_id', $blast->id)->where('test', false)->where('channel', $channel->channel()->value)
+            ->where('state', MessageState::Waiting->value)->exists();
+    }
+
+    /**
      * Whether any message of a blast is on record, a test included.
      *
      * @param  Blast  $blast  The blast.

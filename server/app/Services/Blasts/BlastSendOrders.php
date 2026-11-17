@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services\Blasts;
 
+use App\Contracts\PermissionAnswer;
 use App\Enums\Blasts\BlastChannel;
 use App\Enums\Blasts\BlastStatus;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\MailingLists\MailingListCharge;
 use App\Models\Blasts\Blast;
 use App\Models\People\Person;
 use App\Services\Notifications\MessageTransports;
+use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Notifications\Destination;
 use App\Support\Notifications\SharedPlace;
@@ -26,8 +29,8 @@ use Psr\Clock\ClockInterface;
  * version it carries and a post has a place to go to, and the time has not passed; where none of its lists
  * is still kept in the system the import brings it from; where an email can end with the organization's
  * postal address and link to the page that manages subscriptions; and where a transport in use carries
- * each of its channels now. Who may send to its lists is the permission function's, asked of the blast
- * before this is reached.
+ * each of its channels now. Who may send to its lists is the permission function's: asked of the blast
+ * the path named before this is reached, and asked again here of the blast locked, which is what is sent.
  */
 final readonly class BlastSendOrders
 {
@@ -36,34 +39,57 @@ final readonly class BlastSendOrders
      * @param  BlastWords  $words  The settings an email needs.
      * @param  MessageTransports  $transports  Whether a transport carries each channel now.
      * @param  ClockInterface  $clock  The time now.
+     * @param  PermissionAnswer  $permissions  Whether the caller may send to the blast as it stands locked.
      */
     public function __construct(
         private BlastBook $blasts,
         private BlastWords $words,
         private MessageTransports $transports,
         private ClockInterface $clock,
+        private PermissionAnswer $permissions,
     ) {}
 
     /**
-     * Order the send, or move it.
+     * Order the send, or move it. Every check, the caller's permission to send to the blast's lists among
+     * them, is made of the blast as it stands under its lock, so a change made beside the send is judged
+     * with it and never slips past what was judged.
      *
-     * @param  Blast  $blast  The blast.
+     * @param  Blast  $blast  The blast the path named.
      * @param  ?CarbonImmutable  $sendAt  When it is to start; null for now.
-     * @param  ?Person  $orderedBy  Who orders it; null for a caller who is no person.
+     * @param  Caller  $caller  Who orders it, asked again of the blast locked.
+     * @param  ?Person  $orderedBy  Who orders it, the person; null for a caller who is no person.
      * @return Blast|Refusal The blast; a refusal with code `alreadySent` once its send started;
-     *                       `malformed` for a blast with no list or no channel, a channel without its
+     *                       `permissionMissing` where the caller may not send to what the blast now goes
+     *                       to; `malformed` for a blast with no list or no channel, a channel without its
      *                       version, a post with no place, or a time that has passed; `inChargeElsewhere`
      *                       for a list the import source is still in charge of; `settingsNeeded` naming each
      *                       setting of the system an email needs that is empty; `noWorkingChannel` for a
      *                       channel no transport in use carries now.
      */
-    public function order(Blast $blast, ?CarbonImmutable $sendAt, ?Person $orderedBy): Blast|Refusal
+    public function order(Blast $blast, ?CarbonImmutable $sendAt, Caller $caller, ?Person $orderedBy): Blast|Refusal
+    {
+        $now = CarbonImmutable::instance($this->clock->now())->utc();
+
+        return $this->blasts->orderSend($blast, $sendAt ?? $now, $orderedBy, function (Blast $locked) use ($sendAt, $now, $caller): ?Refusal {
+            $allowed = $this->permissions->forRecord($caller, Permission::MessagesBlastSend, $locked);
+
+            return $allowed instanceof Refusal ? $allowed : $this->judge($locked, $sendAt, $now);
+        });
+    }
+
+    /**
+     * Why a blast is not to be sent as it stands; null where nothing stops it.
+     *
+     * @param  Blast  $blast  The blast, locked.
+     * @param  ?CarbonImmutable  $sendAt  When it is to start; null for now.
+     * @param  CarbonImmutable  $now  The time now.
+     */
+    private function judge(Blast $blast, ?CarbonImmutable $sendAt, CarbonImmutable $now): ?Refusal
     {
         $status = $blast->status();
         if (! in_array($status, [BlastStatus::Draft, BlastStatus::Scheduled], true)) {
             return BlastBook::alreadySent();
         }
-        $now = CarbonImmutable::instance($this->clock->now())->utc();
         $lists = $this->blasts->listsOf($blast);
         $places = $this->blasts->placesOf($blast);
         $problems = [];
@@ -106,7 +132,7 @@ final readonly class BlastSendOrders
             }
         }
 
-        return $this->blasts->orderSend($blast, $sendAt ?? $now, $orderedBy);
+        return null;
     }
 
     /**

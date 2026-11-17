@@ -32,7 +32,8 @@ use Illuminate\Database\Eloquent\Model;
  *
  * Once a send is ordered its words and its lists are not changed, so what was sent is what it says. A
  * holding limited to a mailing list sends a blast only where every list of the blast is under the
- * caller's limits taken together (MSG-7, PRM-5): the book tells the blast its lists when it reads it.
+ * caller's limits taken together and the blast posts to no shared place (MSG-7, PRM-5): the book tells
+ * the blast its lists when it reads it.
  *
  * @property int $id
  * @property string $public_id
@@ -142,8 +143,9 @@ final class Blast extends Model implements AuditedRecord, LimitedRecord
     }
 
     /**
-     * Whether it is under the limits taken together: it goes to at least one list, and each of its lists is
-     * under one of the limits.
+     * Whether it is under the limits taken together: it goes to at least one list, each of its lists is
+     * under one of the limits, and it posts to no shared place. A post reaches whoever is in the place,
+     * whatever list they are on, so a blast that posts is under no list's limit (MSG-7).
      *
      * @param  list<HoldingLimit>  $limits  The limits the caller's holdings carry.
      *
@@ -153,7 +155,7 @@ final class Blast extends Model implements AuditedRecord, LimitedRecord
     public function isUnderLimits(array $limits): bool
     {
         $listIds = $this->listIds ?? throw new \LogicException('A blast is asked about its limits once its lists are read.');
-        if ($listIds === []) {
+        if ($listIds === [] || $this->by_chat_channel) {
             return false;
         }
         foreach ($listIds as $listId) {

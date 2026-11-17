@@ -8,6 +8,7 @@ use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Messages\MessageRecord;
 use App\Models\People\Person;
 use App\Services\Notifications\PersonMessagesInclude;
+use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
 
@@ -32,6 +33,6 @@ final readonly class ListPersonMessages
      */
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
     {
-        return $this->messages->page($personId, $request->page());
+        return $this->messages->page($personId, $request->page(), Caller::of($request));
     }
 }
