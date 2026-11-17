@@ -8,7 +8,7 @@ var reasonWords = map[string][2]string{
 	"credentialUnknown":    {"Code not known", "Ask for a new one"},
 	"badgeExpired":         {"Code too old", "Show the badge again"},
 	"badgeReplayed":        {"Code already used", "Wait for a new code"},
-	"enrollmentRevoked":    {"Phone not enrolled", "Open the badge in the portal again"},
+	"enrollmentRevoked":    {"Phone not enrolled", "Set up phone again"},
 	"suspended":            {"Access suspended", "Ask an admin"},
 	"outOfService":         {"Out of service", "Use it when it is back in service"},
 	"inUse":                {"In use", "Wait until it is free"},

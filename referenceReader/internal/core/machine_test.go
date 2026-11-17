@@ -698,7 +698,7 @@ func TestABadgesRefusalsHaveTheReadersOwnWordsAndANewPhoneIsShownAsSent(t *testi
 	for reason, want := range map[string][2]string{
 		"badgeExpired":      {"Code too old", "Show the badge again"},
 		"badgeReplayed":     {"Code already used", "Wait for a new code"},
-		"enrollmentRevoked": {"Phone not enrolled", "Open the badge in the portal again"},
+		"enrollmentRevoked": {"Phone not enrolled", "Set up phone again"},
 	} {
 		b := newBench(t)
 		b.checker.answer = Answer{Reason: reason}
