@@ -22,7 +22,7 @@ use Tests\Support\FakeActorContext;
 
 /**
  * The bench's sample class pass (docs/design.md EVT-33, EVT-34), as `mh db load-samples` makes it: a
- * nonmember's pass of the text the samples name, for a class held at no room whose access names the area
+ * nonmember's pass of the text the samples name, for a class held in no area whose access names the area
  * the bench reader is placed at; let in there from the load through its meeting, and "Not valid here" at
  * an area the class does not name; made once however often the samples are loaded.
  */
@@ -40,7 +40,7 @@ final class ClassPassBenchFixtureTest extends EventPurchasesTestCase
         $person = $this->stored(Person::class)->whereKey($registration->person_id)->sole();
         $this->assertInstanceOf(Person::class, $person);
         $this->assertSame([ClassPassBenchFixture::PERSON, 'nonmember'], [$person->name, $registration->price_for->value]);
-        $this->assertNull($this->stored(Event::class)->whereKey($registration->event_id)->value('room_id'), 'The class names no room.');
+        $this->assertNull($this->stored(Event::class)->whereKey($registration->event_id)->value('area_id'), 'The class is held in no area.');
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $registration->event_id)->sole();
         $this->assertInstanceOf(EventMeeting::class, $meeting);
         foreach ([$first, $second] as $lines) {
