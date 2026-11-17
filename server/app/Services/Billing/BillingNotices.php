@@ -13,6 +13,7 @@ use App\Enums\Notifications\Timing;
 use App\Models\People\Person;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Billing\CardExpiringReason;
+use App\Support\Billing\NoSavedMethodReason;
 use App\Support\Billing\RenewalComingReason;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Notifications\NotificationEntry;
@@ -22,12 +23,13 @@ use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 
 /**
- * The billing schedule's two notices to a payer, sent ahead of a renewal (docs/design.md PAY-20, MSG-2): a
- * yearly renewal coming, with the day and the amount, since the amount is large and long forgotten; and a
- * saved card that runs out before the next renewal, with the way to save another. Each is sent by a job
- * the announcer pushes once for that renewal, and checks its reason when it is sent: a renewal that will
- * not fall on that day after all, and a card no longer the saved one, tell nothing. Neither may be switched
- * off, since each is about the person's own money (NTF-3).
+ * The billing schedule's three notices to a payer, sent ahead of a renewal (docs/design.md PAY-20, R669,
+ * MSG-2): a yearly renewal coming, with the day and the amount, since the amount is large and long
+ * forgotten; a saved card that runs out before the next renewal, with the way to save another; and a payer
+ * who holds no saved method that can be charged, with the way to save one. Each is sent by a job the
+ * announcer pushes once for that renewal, and checks its reason when it is sent: a renewal that will not
+ * fall on that day after all, a card no longer the saved one, and a payer who saved a method meanwhile,
+ * tell nothing. None may be switched off, since each is about the person's own money (NTF-3).
  */
 final readonly class BillingNotices
 {
@@ -36,6 +38,9 @@ final readonly class BillingNotices
 
     /** A saved card that runs out before the next renewal. */
     public const string CARD_EXPIRING = 'billing.cardExpiring';
+
+    /** A payer who holds no saved method that can be charged before the next renewal. */
+    public const string NO_SAVED_METHOD = 'billing.noSavedMethod';
 
     /** The made-up values a preview and a test send are filled with. */
     private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'plan' => 'Sample Plan', 'renewsOn' => 'the day it renews', 'amount' => '$250.00', 'lastFour' => '4242', 'payAt' => 'the portal\'s address'];
@@ -56,7 +61,7 @@ final readonly class BillingNotices
     ) {}
 
     /**
-     * The two, as the catalogue of notifications holds them.
+     * The three, as the catalogue of notifications holds them.
      *
      * @return list<NotificationEntry>
      */
@@ -67,24 +72,27 @@ final readonly class BillingNotices
                 'Hello {name}. Your {plan} membership with {organization} renews on {renewsOn}, and {amount} will be charged then.'),
             self::entry(self::CARD_EXPIRING, 'Your saved card expires before your renewal', CardExpiringReason::class,
                 'Hello {name}. The card ending {lastFour} that {organization} charges expires before your next renewal on {renewsOn}. You can save another at {payAt}.'),
+            self::entry(self::NO_SAVED_METHOD, 'Save a payment method before your renewal', NoSavedMethodReason::class,
+                'Hello {name}. Your next renewal with {organization} is on {renewsOn}, and there is no saved payment method to charge it to. You can save one at {payAt}.'),
         ];
     }
 
     /**
      * Send one notice about a renewal, where its reason still holds.
      *
-     * @param  string  $key  One of the two keys.
-     * @param  string  $subjectId  The public id of the membership that renews, or of the saved card.
+     * @param  string  $key  One of the three keys.
+     * @param  string  $subjectId  The public id of the membership that renews, of the saved card, or of the payer with none that can be charged.
      * @param  string  $renewsOn  The day it renews, `Y-m-d`.
      * @return bool Whether it was handed to the notifier: false for a record gone.
      *
-     * @throws \LogicException For a key that is not one of the two, or a transaction open.
+     * @throws \LogicException For a key that is not one of the three, or a transaction open.
      */
     public function send(string $key, string $subjectId, string $renewsOn): bool
     {
         $values = match ($key) {
             self::RENEWAL_COMING => $this->renewalValues($subjectId),
             self::CARD_EXPIRING => $this->cardValues($subjectId),
+            self::NO_SAVED_METHOD => $this->payerValues($subjectId),
             default => throw new \LogicException("The billing part sends no notice {$key}."),
         };
         if ($values === null) {
@@ -137,8 +145,30 @@ final readonly class BillingNotices
 
         return [$person, [
             'lastFour' => $method->last_four ?? '',
-            'payAt' => rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/').'/portal',
+            'payAt' => $this->payAt(),
         ]];
+    }
+
+    /**
+     * What the notice to a payer with no saved method that can be charged says: the payer, and where to
+     * save one.
+     *
+     * @param  string  $payerId  The payer.
+     * @return ?array{0: Person, 1: array<string, string>}
+     */
+    private function payerValues(string $payerId): ?array
+    {
+        $payer = Person::query()->where('public_id', $payerId)->first();
+
+        return $payer === null ? null : [$payer, ['payAt' => $this->payAt()]];
+    }
+
+    /**
+     * Where a payer saves a payment method: the portal.
+     */
+    private function payAt(): string
+    {
+        return rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/').'/portal';
     }
 
     /**
@@ -146,7 +176,7 @@ final readonly class BillingNotices
      *
      * @param  string  $key  Its key.
      * @param  string  $subject  The email's subject.
-     * @param  class-string<RenewalComingReason|CardExpiringReason>  $reason  Its reason check.
+     * @param  class-string<RenewalComingReason|CardExpiringReason|NoSavedMethodReason>  $reason  Its reason check.
      * @param  string  $body  Its words.
      */
     private static function entry(string $key, string $subject, string $reason, string $body): NotificationEntry

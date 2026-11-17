@@ -11,6 +11,7 @@ use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Http\Resources\Billing\BillingAccountSummary;
@@ -22,6 +23,7 @@ use App\Http\Resources\Billing\BillingSavedMethodHints;
 use App\Http\Resources\Billing\BillingThing;
 use App\Http\Resources\Billing\BillingUpcomingRenewal;
 use App\Http\Resources\Memberships\Money as MoneyAnswer;
+use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Memberships\Membership;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
@@ -39,13 +41,17 @@ use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use App\Support\Seams\RenewalHolds;
 
 /**
  * What the billing schedule answers about accounts, for the operations that read it (docs/design.md
  * PAY-32, PAY-33): one payer's account, the renewals expected between two days, and what each run did.
  * Everything is read from what every source answers of a payer's billed things, so a part's things are in
- * them the day the part registers its source. A payer is named in a list only to a caller who may be
- * given their name, and the saved method's hints only to one the permission to view it gives them to.
+ * them the day the part registers its source. A payer is named whole in a list only to a caller who may
+ * be given their name, and the saved method's hints only to one the permission to view it gives them to.
+ * A thing billed and a thing due say whether it renews by invoice and why its renewal is held, and a
+ * renewal held is listed on its day and left out of its total, while what falls due is read as the
+ * schedule reads it.
  */
 final readonly class BillingAccounts
 {
@@ -62,6 +68,8 @@ final readonly class BillingAccounts
      * @param  HoldingNames  $names  Whom the caller may be given.
      * @param  MembershipDays  $days  Today.
      * @param  LegacySubscriptionAnswers  $legacySubscriptions  The subscriptions that pay or paid for its memberships.
+     * @param  MembershipDueItems  $due  The memberships whose renewal is held.
+     * @param  RenewalHolds  $holds  Why a membership is not renewed by itself.
      */
     public function __construct(
         private BillingSchedule $schedule,
@@ -76,6 +84,8 @@ final readonly class BillingAccounts
         private HoldingNames $names,
         private MembershipDays $days,
         private LegacySubscriptionAnswers $legacySubscriptions,
+        private MembershipDueItems $due,
+        private RenewalHolds $holds,
     ) {}
 
     /**
@@ -112,44 +122,62 @@ final readonly class BillingAccounts
             MoneyAnswer::of($balance->overdue),
             MoneyAnswer::of($balance->inCredit),
             $hints,
-            array_map(static fn (BilledThing $thing): BillingThing => BillingThing::of($thing, in_array($thing->forId, $byInvoice, true)), $things),
+            array_map(fn (BilledThing $thing): BillingThing => BillingThing::of(
+                $thing,
+                in_array($thing->forId, $byInvoice, true),
+                isset($memberships[$thing->forId]) && $thing->nextDueOn !== null ? $this->holds->heldFor($memberships[$thing->forId], $today) : [],
+            ), $things),
             $this->legacySubscriptions->forMemberships(array_values(array_map(static fn (Membership $membership): int => $membership->id, $memberships))),
         );
     }
 
     /**
      * The renewals expected on the days from one day to another, both included, the soonest first, at
-     * list price: each payer's things that fall due on a day of them, as things stand now.
+     * list price: each payer's things that fall due on a day of them, as things stand now, and each
+     * membership whose renewal is held on its day, listed with its reasons and left out of the total.
      *
      * @param  string  $from  The first day, `Y-m-d`.
-     * @param  string  $to  The last day, `Y-m-d`.
+     * @param  string  $until  The last day, `Y-m-d`.
      * @param  Caller  $caller  Who asks.
      * @return list<BillingUpcomingRenewal>
      */
-    public function upcoming(string $from, string $to, Caller $caller): array
+    public function upcoming(string $from, string $until, Caller $caller): array
     {
-        $shown = $this->names->idsShownTo($caller);
-        $currency = $this->ledger->currency();
-        $renewals = [];
-        foreach ($this->schedule->payersDue($to, MembershipBiller::Here) as $payerId) {
-            $byDay = [];
+        /** @var array<string, array<string, array{due: list<DueItem>, held: list<array{item: DueItem, reasons: list<RenewalHoldReason>}>}>> $byPayer What falls due and what is held, by payer and day. */
+        $byPayer = [];
+        foreach ($this->schedule->payersDue($until, MembershipBiller::Here) as $payerId) {
+            $days = [];
             foreach ($this->schedule->billedThings($payerId, $from) as $thing) {
-                if ($thing->nextDueOn !== null && $thing->nextDueOn >= $from && $thing->nextDueOn <= $to) {
-                    $byDay[$thing->nextDueOn] = true;
+                if ($thing->nextDueOn !== null && $thing->nextDueOn >= $from && $thing->nextDueOn <= $until) {
+                    $days[$thing->nextDueOn] = true;
                 }
             }
-            foreach (array_keys($byDay) as $day) {
+            foreach (array_keys($days) as $day) {
                 $day = (string) $day;
                 $items = array_values(array_filter($this->schedule->itemsDue($payerId, $day, MembershipBiller::Here), static fn (DueItem $item): bool => $item->term === null || $item->term->startsOn === $day));
-                if ($items === []) {
-                    continue;
+                if ($items !== []) {
+                    $byPayer[$payerId][$day] = ['due' => $items, 'held' => []];
                 }
-                $id = self::idOf($payerId);
+            }
+        }
+        foreach ($this->due->heldBetween($from, $until) as $held) {
+            $byPayer[$held['payer']->public_id][$held['renewsOn']] ??= ['due' => [], 'held' => []];
+            $byPayer[$held['payer']->public_id][$held['renewsOn']]['held'][] = ['item' => $held['item'], 'reasons' => $held['reasons']];
+        }
+        $byInvoice = $this->byInvoiceAmong($byPayer);
+        $payers = $this->payersNamed(array_map(strval(...), array_keys($byPayer)), $caller);
+        $currency = $this->ledger->currency();
+        $renewals = [];
+        foreach ($byPayer as $payerId => $days) {
+            foreach ($days as $day => $found) {
                 $renewals[] = new BillingUpcomingRenewal(
-                    $day,
-                    $id !== null && $shown($id) ? $id : null,
-                    array_map(static fn (DueItem $item): BillingDueThing => BillingDueThing::of($item), $items),
-                    new MoneyAnswer(array_sum(array_map(static fn (DueItem $item): int => $item->amount->amount, $items)), $currency),
+                    (string) $day,
+                    $payers[(string) $payerId] ?? null,
+                    [
+                        ...array_map(static fn (DueItem $item): BillingDueThing => BillingDueThing::of($item, isset($byInvoice[$item->forId]), []), $found['due']),
+                        ...array_map(static fn (array $held): BillingDueThing => BillingDueThing::of($held['item'], isset($byInvoice[$held['item']->forId]), $held['reasons']), $found['held']),
+                    ],
+                    new MoneyAnswer(array_sum(array_map(static fn (DueItem $item): int => $item->amount->amount, $found['due'])), $currency),
                 );
             }
         }
@@ -163,18 +191,18 @@ final readonly class BillingAccounts
      * who may be given them, and each charge with where it stands now.
      *
      * @param  string  $from  The first day, `Y-m-d`.
-     * @param  string  $to  The last day, `Y-m-d`.
+     * @param  string  $until  The last day, `Y-m-d`.
      * @param  PageRequest  $page  The page.
      * @param  Caller  $caller  Who asks.
      * @return Page<BillingRunEntry>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function runs(string $from, string $to, PageRequest $page, Caller $caller): Page|Refusal
+    public function runs(string $from, string $until, PageRequest $page, Caller $caller): Page|Refusal
     {
-        $found = $this->rows->between($from, $to, $page);
+        $found = $this->rows->between($from, $until, $page);
         if ($found instanceof Refusal) {
             return $found;
         }
-        $shown = $this->names->idsShownTo($caller);
+        $payers = $this->payersNamed(array_values(array_unique(array_map(static fn (BillingRunRow $row): string => $row->payerPersonId, $found->items))), $caller);
         $chargeIds = array_values(array_filter(array_map(static fn (BillingRunRow $row): ?string => $row->chargeId, $found->items)));
         /** @var array<string, PaymentsChargeState> $states */
         $states = [];
@@ -182,12 +210,10 @@ final readonly class BillingAccounts
             $states[$charge->public_id] = $charge->state;
         }
 
-        return new Page(array_map(static function (BillingRunRow $row) use ($shown, $states): BillingRunEntry {
-            $payer = self::idOf($row->payerPersonId);
-
+        return new Page(array_map(static function (BillingRunRow $row) use ($payers, $states): BillingRunEntry {
             return new BillingRunEntry(
                 $row->onDay,
-                $payer !== null && $shown($payer) ? $payer : null,
+                $payers[$row->payerPersonId] ?? null,
                 $row->outcome,
                 self::idOf($row->invoiceId),
                 self::idOf($row->chargeId),
@@ -263,6 +289,57 @@ final readonly class BillingAccounts
             MoneyAnswer::of(new Money($tax, $currency)),
             MoneyAnswer::of(new Money($total, $currency)),
         );
+    }
+
+    /**
+     * The payers a caller may be given, each named whole, read in one statement: by public id, with
+     * anyone the caller may not be given, or who is not on file, left out.
+     *
+     * @param  list<string>  $payerIds  The payers' public ids.
+     * @param  Caller  $caller  Who asks.
+     * @return array<string, PersonSummary>
+     */
+    private function payersNamed(array $payerIds, Caller $caller): array
+    {
+        if ($payerIds === []) {
+            return [];
+        }
+        $shown = $this->names->shownTo($caller);
+        $named = [];
+        foreach (Person::query()->whereIn('public_id', $payerIds)->get() as $person) {
+            if ($shown($person)) {
+                $named[$person->public_id] = PersonSummary::of($person);
+            }
+        }
+
+        return $named;
+    }
+
+    /**
+     * Of the memberships among the things due and held, those that renew by invoice now, read in a fixed
+     * number of statements.
+     *
+     * @param  array<string, array<string, array{due: list<DueItem>, held: list<array{item: DueItem, reasons: list<RenewalHoldReason>}>}>>  $byPayer  What falls due and what is held, by payer and day.
+     * @return array<string, true> The memberships' public ids.
+     */
+    private function byInvoiceAmong(array $byPayer): array
+    {
+        $ids = [];
+        foreach ($byPayer as $days) {
+            foreach ($days as $found) {
+                foreach ([...$found['due'], ...array_map(static fn (array $held): DueItem => $held['item'], $found['held'])] as $item) {
+                    if ($item->type === InvoiceLineType::MembershipTerm) {
+                        $ids[$item->forId] = true;
+                    }
+                }
+            }
+        }
+        if ($ids === []) {
+            return [];
+        }
+        $memberships = Membership::query()->whereIn('public_id', array_keys($ids))->get()->all();
+
+        return array_fill_keys($this->byInvoice->byInvoiceOf(array_values($memberships)), true);
     }
 
     /**

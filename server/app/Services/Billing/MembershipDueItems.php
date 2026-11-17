@@ -10,6 +10,7 @@ use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\Memberships\TermPlans;
 use App\Contracts\People\Households;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\Standing;
 use App\Models\Ledger\Invoice;
@@ -196,6 +197,33 @@ final readonly class MembershipDueItems implements DueItemSource
         }
 
         return $renewing;
+    }
+
+    /**
+     * The memberships billed here whose next term falls due on a day from one day to another, both
+     * included, and whose renewal a renewal hold holds on that day, each with its payer, the day, why it is
+     * held and the thing it would be billed as were nothing holding it: what the list of renewals expected
+     * shows on its day and leaves out of its total. It reads what falls due as {@see self::itemsDue()} does
+     * and changes nothing of it.
+     *
+     * @param  string  $from  The first day, `Y-m-d`.
+     * @param  string  $through  The last day, `Y-m-d`.
+     * @return list<array{membership: Membership, payer: Person, renewsOn: string, reasons: non-empty-list<RenewalHoldReason>, item: DueItem}>
+     */
+    public function heldBetween(string $from, string $through): array
+    {
+        $held = [];
+        foreach ($this->evaluate($through, MembershipBiller::Here, null) as $due) {
+            if ($due['lapsedFirst'] || $due['from'] < $from) {
+                continue;
+            }
+            $reasons = $this->holds->heldFor($due['membership'], $due['from']);
+            if ($reasons !== []) {
+                $held[] = ['membership' => $due['membership'], 'payer' => $due['payer'], 'renewsOn' => $due['from'], 'reasons' => $reasons, 'item' => $this->itemOf($due['membership'], $due['from'])];
+            }
+        }
+
+        return $held;
     }
 
     /**

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\People;
 
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Memberships\Standing;
 use App\Enums\People\PersonSort;
+use App\Enums\People\SavedMethodFilter;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Contract\QueryBoolean;
 use App\Support\People\PersonFilter;
@@ -16,7 +18,8 @@ use Illuminate\Validation\Rule;
  * The fields that say which people a list of them keeps and in what order (docs/design.md ADM-1, API-5):
  * words to search for, the filters and the order, each optional, as a list of people and a person's
  * place in it both read them. Each filter and the order is on a field of a person, whose visibility class
- * {@see asked()} names, so the operation can refuse one the caller may not see.
+ * {@see asked()} names, so the operation can refuse one the caller may not see; a filter on what no
+ * visibility class shows names the permission it asks for everyone ({@see permissionsAsked()}).
  */
 trait PersonListFields
 {
@@ -28,6 +31,11 @@ trait PersonListFields
         'suspended' => VisibilityClass::Account,
         'hasSignIn' => VisibilityClass::SignIn,
         'hasChatAccount' => VisibilityClass::Profile,
+    ];
+
+    /** The permission each filter asks for everyone, where it is on what no visibility class shows. */
+    private const array FILTER_PERMISSIONS = [
+        'savedMethod' => Permission::MoneyPaymentMethodView,
     ];
 
     /**
@@ -44,6 +52,7 @@ trait PersonListFields
             'suspended' => ['sometimes', new QueryBoolean],
             'hasSignIn' => ['sometimes', new QueryBoolean],
             'hasChatAccount' => ['sometimes', new QueryBoolean],
+            'savedMethod' => ['sometimes', Rule::enum(SavedMethodFilter::class)],
             'sort' => ['sometimes', Rule::enum(PersonSort::class)],
         ];
     }
@@ -70,6 +79,24 @@ trait PersonListFields
     }
 
     /**
+     * The permission each filter the call asks for needs for everyone, where it is on what no visibility
+     * class shows.
+     *
+     * @return list<Permission>
+     */
+    public function permissionsAsked(): array
+    {
+        $asked = [];
+        foreach (self::FILTER_PERMISSIONS as $field => $permission) {
+            if ($this->has($field)) {
+                $asked[] = $permission;
+            }
+        }
+
+        return $asked;
+    }
+
+    /**
      * The people asked for.
      *
      * @param  bool  $searchesEmail  Whether a word may be found in the address messages go to, which the
@@ -80,6 +107,7 @@ trait PersonListFields
         $search = $this->validated('search');
         $standing = $this->validated('standing');
         $planId = $this->validated('planId');
+        $savedMethod = $this->validated('savedMethod');
         $words = is_string($search) ? preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY) : [];
 
         return new PersonFilter(
@@ -91,6 +119,7 @@ trait PersonListFields
             hasSignIn: $this->has('hasSignIn') ? $this->boolean('hasSignIn') : null,
             hasChatAccount: $this->has('hasChatAccount') ? $this->boolean('hasChatAccount') : null,
             sort: $this->sort() ?? PersonSort::Name,
+            savedMethod: is_string($savedMethod) ? SavedMethodFilter::from($savedMethod) : null,
         );
     }
 

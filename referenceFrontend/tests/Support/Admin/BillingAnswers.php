@@ -24,7 +24,7 @@ final class BillingAnswers
     {
         return [...[
             'onDay' => M::DAY,
-            'payerPersonId' => A::id('payer'),
+            'payer' => A::personSummary('payer', 'Sample Payer'),
             'outcome' => 'charged',
             'invoiceId' => A::id('invoice'),
             'chargeId' => A::id('charge'),
@@ -43,10 +43,11 @@ final class BillingAnswers
     {
         return [...[
             'dueOn' => M::DAY,
-            'payerPersonId' => A::id('payer'),
+            'payer' => A::personSummary('payer', 'Sample Payer'),
             'things' => [[
                 'type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => 'Sample Plan dues',
                 'listPrice' => M::money(5000), 'termStartsOn' => M::DAY, 'termEndsOn' => '2030-02-14',
+                'renewsByInvoice' => false, 'renewalHoldReasons' => [],
             ]],
             'listTotal' => M::money(5000),
         ], ...$fields];
@@ -70,6 +71,7 @@ final class BillingAnswers
             'paidThrough' => '2030-02-14',
             'nextDueOn' => '2030-02-15',
             'renewsByInvoice' => false,
+            'renewalHoldReasons' => [],
         ], ...$fields];
     }
 

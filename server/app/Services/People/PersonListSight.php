@@ -6,6 +6,7 @@ namespace App\Services\People;
 
 use App\Contracts\PermissionAnswer;
 use App\Contracts\RateLimits\RefusedPermissions;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
@@ -15,7 +16,8 @@ use App\Support\Refusal;
  * Whether a caller may read a list of people as asked (docs/design.md ADM-1, API-5, SEC-10): the one
  * answer for the list itself and for a person's place in it. A list names no one record, so it is read
  * only by a caller who may see the names of everyone, and it is filtered and sorted only on fields whose
- * visibility class the caller may see for everyone, as the permission function says. A refusal names the
+ * visibility class the caller may see for everyone, as the permission function says, and on what no
+ * class shows only with the permission that filter asks for everyone. A refusal names the
  * permission that would show its field, and is counted as a security event, as a refusal for a missing
  * permission always is (SEC-28), once the operation's transaction has ended, so the count stands although
  * the operation answers a refusal.
@@ -34,18 +36,21 @@ final readonly class PersonListSight
     ) {}
 
     /**
-     * Whether the caller may read the list, filtered and ordered on fields of these classes.
+     * Whether the caller may read the list, filtered and ordered on fields of these classes, and filtered
+     * on what these permissions show.
      *
      * @param  Caller  $caller  The caller.
      * @param  list<VisibilityClass>  $asked  The class of each field the call filters or sorts on.
+     * @param  list<Permission>  $permissions  The permission each other filter asks for everyone.
      * @return true|Refusal A refusal with code `permissionMissing` naming the permission that would show
      *                      a field, or `secondFactorNeeded` where only the caller's roles would show it
      *                      and those powers are not live.
      */
-    public function mayRead(Caller $caller, array $asked): true|Refusal
+    public function mayRead(Caller $caller, array $asked, array $permissions = []): true|Refusal
     {
-        foreach ([VisibilityClass::Name, ...$asked] as $class) {
-            $everyone = $this->permissions->holdsForEveryRecord($caller, $class->seenWith());
+        $needed = [...array_map(static fn (VisibilityClass $class): Permission => $class->seenWith(), [VisibilityClass::Name, ...$asked]), ...$permissions];
+        foreach ($needed as $permission) {
+            $everyone = $this->permissions->holdsForEveryRecord($caller, $permission);
             if ($everyone !== true) {
                 $this->after->run(function () use ($caller): void {
                     $this->refusals->refusedPermission($caller->logName());

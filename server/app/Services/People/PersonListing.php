@@ -9,10 +9,12 @@ use App\Contracts\People\ChatAccounts;
 use App\Contracts\People\PossibleDuplicates;
 use App\Contracts\People\Suspensions;
 use App\Enums\People\ContactPointType;
+use App\Enums\People\SavedMethodFilter;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
+use App\Services\Billing\ChargeableMethods;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
@@ -53,6 +55,7 @@ final readonly class PersonListing
      * @param  PossibleDuplicates  $duplicates  Whom a person looks like.
      * @param  Suspensions  $suspensions  Who is suspended now.
      * @param  ClockInterface  $clock  Now, for who is suspended.
+     * @param  ChargeableMethods  $chargeable  Whose saved payment method can be charged, and whose is at a closing plugin.
      */
     public function __construct(
         private CursorPager $pager,
@@ -62,6 +65,7 @@ final readonly class PersonListing
         private PossibleDuplicates $duplicates,
         private Suspensions $suspensions,
         private ClockInterface $clock,
+        private ChargeableMethods $chargeable,
     ) {}
 
     /**
@@ -165,6 +169,13 @@ final readonly class PersonListing
         }
         if ($filter->hasChatAccount !== null) {
             $query->whereIn('id', $this->chatAccounts->holders(), 'and', ! $filter->hasChatAccount);
+        }
+        if ($filter->savedMethod !== null) {
+            match ($filter->savedMethod) {
+                SavedMethodFilter::None => $query->whereNotIn('id', $this->chargeable->holders()),
+                SavedMethodFilter::Chargeable => $query->whereIn('id', $this->chargeable->holders()),
+                SavedMethodFilter::AtClosingPlugin => $query->whereIn('id', $this->chargeable->holdersAtClosing()),
+            };
         }
         $direction = $filter->sort->isDescending() ? 'desc' : 'asc';
 

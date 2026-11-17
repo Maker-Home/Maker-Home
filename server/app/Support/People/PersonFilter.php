@@ -6,6 +6,7 @@ namespace App\Support\People;
 
 use App\Enums\Memberships\Standing;
 use App\Enums\People\PersonSort;
+use App\Enums\People\SavedMethodFilter;
 
 /**
  * Which people a list keeps, and in what order (docs/design.md ADM-1, API-5): each filter optional,
@@ -23,6 +24,7 @@ final readonly class PersonFilter
      * @param  ?bool  $hasSignIn  Only people who have, or have not, a sign-in address.
      * @param  ?bool  $hasChatAccount  Only people who have, or have not, an account tied at a chat transport.
      * @param  PersonSort  $sort  The order.
+     * @param  ?SavedMethodFilter  $savedMethod  Only people whose saved payment method is so now.
      */
     public function __construct(
         public array $words = [],
@@ -33,5 +35,6 @@ final readonly class PersonFilter
         public ?bool $hasSignIn = null,
         public ?bool $hasChatAccount = null,
         public PersonSort $sort = PersonSort::Name,
+        public ?SavedMethodFilter $savedMethod = null,
     ) {}
 }

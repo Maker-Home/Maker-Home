@@ -986,13 +986,14 @@ final readonly class ApiClient
      * @param  bool|null  $suspended  Only people who are, or are not, suspended.
      * @param  bool|null  $hasSignIn  Only people who have, or have not, a sign-in.
      * @param  bool|null  $hasChatAccount  Only people who have, or have not, an account tied at a chat transport (SLK-2).
+     * @param  SavedMethodFilter|null  $savedMethod  Only people whose saved payment method is so now: none that can be charged, one that can be charged, or one kept by a payment company whose plugin is closing. It asks the permission to view payment methods for everyone.
      * @param  PersonSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPeople(?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?bool $hasChatAccount = null, ?PersonSort $sort = null, ?string $cursor = null, ?int $limit = null): PersonList|Refusal
+    public function listPeople(?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?bool $hasChatAccount = null, ?SavedMethodFilter $savedMethod = null, ?PersonSort $sort = null, ?string $cursor = null, ?int $limit = null): PersonList|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -1012,6 +1013,9 @@ final readonly class ApiClient
         }
         if ($hasChatAccount !== null) {
             $query['hasChatAccount'] = $hasChatAccount ? 'true' : 'false';
+        }
+        if ($savedMethod !== null) {
+            $query['savedMethod'] = $savedMethod->value;
         }
         if ($sort !== null) {
             $query['sort'] = $sort->value;
@@ -1210,11 +1214,12 @@ final readonly class ApiClient
      * @param  bool|null  $suspended  Only people who are, or are not, suspended.
      * @param  bool|null  $hasSignIn  Only people who have, or have not, a sign-in.
      * @param  bool|null  $hasChatAccount  Only people who have, or have not, an account tied at a chat transport (SLK-2).
+     * @param  SavedMethodFilter|null  $savedMethod  Only people whose saved payment method is so now: none that can be charged, one that can be charged, or one kept by a payment company whose plugin is closing. It asks the permission to view payment methods for everyone.
      * @param  PersonSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readPersonNeighbors(string $personId, ?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?bool $hasChatAccount = null, ?PersonSort $sort = null): ListNeighbors|Refusal
+    public function readPersonNeighbors(string $personId, ?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?bool $hasChatAccount = null, ?SavedMethodFilter $savedMethod = null, ?PersonSort $sort = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -1234,6 +1239,9 @@ final readonly class ApiClient
         }
         if ($hasChatAccount !== null) {
             $query['hasChatAccount'] = $hasChatAccount ? 'true' : 'false';
+        }
+        if ($savedMethod !== null) {
+            $query['savedMethod'] = $savedMethod->value;
         }
         if ($sort !== null) {
             $query['sort'] = $sort->value;
@@ -7233,17 +7241,17 @@ final readonly class ApiClient
      * `GET /api/v1/billingRuns`, permission money.billing.view.
      *
      * @param  string  $from  The first day whose runs are listed, `Y-m-d` in the organization's time zone.
-     * @param  string  $to  The last day whose runs are listed, `Y-m-d`: on or after the first, and at most 92 days on from it.
+     * @param  string  $until  The last day whose runs are listed, `Y-m-d`: on or after the first, and at most 92 days on from it.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listBillingRuns(string $from, string $to, ?string $cursor = null, ?int $limit = null): BillingRunEntryList|Refusal
+    public function listBillingRuns(string $from, string $until, ?string $cursor = null, ?int $limit = null): BillingRunEntryList|Refusal
     {
         $query = [];
         $query['from'] = $from;
-        $query['to'] = $to;
+        $query['until'] = $until;
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }
@@ -7362,15 +7370,15 @@ final readonly class ApiClient
      * `GET /api/v1/upcomingRenewals`, permission money.billing.view.
      *
      * @param  string  $from  The first day whose renewals are listed, `Y-m-d` in the organization's time zone.
-     * @param  string  $to  The last day whose renewals are listed, `Y-m-d`: on or after the first, and at most 92 days on from it.
+     * @param  string  $until  The last day whose renewals are listed, `Y-m-d`: on or after the first, and at most 92 days on from it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listUpcomingRenewals(string $from, string $to): BillingUpcomingRenewalList|Refusal
+    public function listUpcomingRenewals(string $from, string $until): BillingUpcomingRenewalList|Refusal
     {
         $query = [];
         $query['from'] = $from;
-        $query['to'] = $to;
+        $query['until'] = $until;
         $response = $this->transport->send('GET', '/api/v1/upcomingRenewals', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);

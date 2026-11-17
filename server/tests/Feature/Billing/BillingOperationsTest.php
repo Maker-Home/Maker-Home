@@ -34,6 +34,7 @@ final class BillingOperationsTest extends BillingTestCase
             ->assertJsonPath('things.0.paidThrough', MembershipTermDays::after($today, 30))
             ->assertJsonPath('things.0.nextDueOn', MembershipTermDays::after($today, 31))
             ->assertJsonPath('things.0.renewsByInvoice', false)
+            ->assertJsonPath('things.0.renewalHoldReasons', [])
             ->assertJsonPath('nextCharge.dueOn', MembershipTermDays::after($today, 31))
             ->assertJsonPath('savedMethod.lastFour', '4242')
             ->assertJsonPath('inCredit.amount', 0);
@@ -53,23 +54,26 @@ final class BillingOperationsTest extends BillingTestCase
         [, $named] = $this->signedIn([Permission::MoneyBillingView, Permission::MembersPersonView]);
         [, $unnamed] = $this->signedIn([Permission::MoneyBillingView]);
         [, $member] = $this->signedIn();
-        $query = '/api/v1/upcomingRenewals?from='.$today.'&to='.MembershipTermDays::after($today, 10);
+        $query = '/api/v1/upcomingRenewals?from='.$today.'&until='.MembershipTermDays::after($today, 10);
 
         $items = $this->callOperation('GET', $query, headers: $named)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->json('items');
         $this->assertIsArray($items);
         $mine = array_values(array_filter($items, static fn (array $item): bool => ($item['things'][0]['forId'] ?? null) === $membership->public_id));
         $this->assertCount(1, $mine);
-        $this->assertSame([$due, $payer->public_id, 2500], [$mine[0]['dueOn'], $mine[0]['payerPersonId'], $mine[0]['listTotal']['amount']]);
+        $this->assertSame([$due, ['id' => $payer->public_id, 'name' => $payer->name], 2500], [$mine[0]['dueOn'], $mine[0]['payer'], $mine[0]['listTotal']['amount']]);
+        $this->assertArrayNotHasKey('payerPersonId', $mine[0]);
+        $this->assertSame([false, []], [$mine[0]['things'][0]['renewsByInvoice'], $mine[0]['things'][0]['renewalHoldReasons']]);
 
         $items = $this->callOperation('GET', $query, headers: $unnamed)->assertStatus(200)->json('items');
         $this->assertIsArray($items);
         $mine = array_values(array_filter($items, static fn (array $item): bool => ($item['things'][0]['forId'] ?? null) === $membership->public_id));
-        $this->assertNull($mine[0]['payerPersonId']);
+        $this->assertNull($mine[0]['payer']);
 
         $this->callOperation('GET', $query, headers: $member)->assertStatus(403);
-        $this->callOperation('GET', '/api/v1/upcomingRenewals?from='.$today.'&to='.MembershipTermDays::after($today, -1), headers: $named)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('GET', '/api/v1/upcomingRenewals?from='.$today.'&to='.MembershipTermDays::after($today, 92), headers: $named)->assertStatus(400);
+        $this->callOperation('GET', '/api/v1/upcomingRenewals?from='.$today.'&until='.MembershipTermDays::after($today, -1), headers: $named)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/upcomingRenewals?from='.$today.'&until='.MembershipTermDays::after($today, 92), headers: $named)->assertStatus(400);
         $this->callOperation('GET', $query.'&payer=1', headers: $named)->assertStatus(400);
+        $this->callOperation('GET', '/api/v1/upcomingRenewals?from='.$today.'&to='.MembershipTermDays::after($today, 10), headers: $named)->assertStatus(400);
     }
 
     public function test_an_admin_bills_an_account_now_under_their_own_name_once_for_a_key_and_reads_the_run(): void
@@ -91,15 +95,15 @@ final class BillingOperationsTest extends BillingTestCase
         $this->assertContains(['recent', 'chargeAccountNow'], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1]], $this->reauthentications->asked));
 
         $this->work();
-        $rows = $this->callOperation('GET', '/api/v1/billingRuns?from='.$today.'&to='.$today, headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->json('items');
+        $rows = $this->callOperation('GET', '/api/v1/billingRuns?from='.$today.'&until='.$today, headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->json('items');
         $this->assertIsArray($rows);
         $mine = array_values(array_filter($rows, static fn (array $row): bool => $row['chargeId'] === $charge->public_id));
-        $this->assertSame([$payer->public_id, 'charged', 'succeeded'], [$mine[0]['payerPersonId'], $mine[0]['outcome'], $mine[0]['chargeState']]);
+        $this->assertSame([['id' => $payer->public_id, 'name' => $payer->name], 'charged', 'succeeded'], [$mine[0]['payer'], $mine[0]['outcome'], $mine[0]['chargeState']]);
         [, $unnamed] = $this->signedIn([Permission::MoneyBillingView]);
-        $rows = $this->callOperation('GET', '/api/v1/billingRuns?from='.$today.'&to='.$today, headers: $unnamed)->assertStatus(200)->json('items');
+        $rows = $this->callOperation('GET', '/api/v1/billingRuns?from='.$today.'&until='.$today, headers: $unnamed)->assertStatus(200)->json('items');
         $this->assertIsArray($rows);
         $mine = array_values(array_filter($rows, static fn (array $row): bool => $row['chargeId'] === $charge->public_id));
-        $this->assertNull($mine[0]['payerPersonId']);
+        $this->assertNull($mine[0]['payer']);
         $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, $as)->assertStatus(202)->assertJsonPath('chargeId', $charge->public_id)->assertJsonPath('chargeState', 'succeeded');
         $this->travel(1)->days();
         [, $as] = $this->signedIn([Permission::MoneyBillingRun, Permission::MoneyInvoicePay, Permission::MembersPersonView]);

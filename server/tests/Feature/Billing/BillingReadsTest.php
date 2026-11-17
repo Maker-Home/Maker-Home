@@ -1,0 +1,282 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Billing;
+
+use App\Contracts\Capabilities\SubscriptionReport;
+use App\Contracts\Capabilities\SubscriptionReports;
+use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipStandings;
+use App\Enums\Billing\BillingRunOutcome;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Integrations\PluginState;
+use App\Enums\Integrations\SubscriptionReportType;
+use App\Enums\Memberships\MembershipBiller;
+use App\Enums\People\SavedMethodFilter;
+use App\Jobs\Billing\SendBillingNotice;
+use App\Models\Memberships\Membership;
+use App\Models\People\Person;
+use App\Services\Billing\BillingNotices;
+use App\Services\Billing\ComingCharges;
+use App\Services\Billing\RenewalsByInvoice;
+use App\Services\People\PersonListing;
+use App\Services\People\SignInAddressService;
+use App\Support\Api\PageRequest;
+use App\Support\Billing\BillingSettings;
+use App\Support\Billing\NoSavedMethodReason;
+use App\Support\Memberships\Money;
+use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Notifications\NotificationTarget;
+use App\Support\Notifications\Recipient;
+use App\Support\People\PersonFilter;
+use App\Support\Refusal;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeActorContext;
+
+/**
+ * Billing's reads and the notice of a missing method (docs/design.md PAY-20, PAY-32, PAY-33, PAY-49,
+ * MIG-27, R129, R173, R669): the renewals expected list a held renewal on its day with its reasons and
+ * leave it out of the total, say which renew by invoice and name the payer whole; the account says why a
+ * thing's renewal is held; the run of a held day writes the row it always did; the people are filtered by
+ * their saved method only with the permission to view it, at a cost that does not grow with the people;
+ * and a payer with no saved method that can be charged is told once before a renewal that would be
+ * charged, while one billed by invoice, one billed by the import source and one held are told nothing.
+ */
+final class BillingReadsTest extends BillingTestCase
+{
+    public function test_a_held_renewal_is_listed_on_its_day_with_its_reasons_outside_the_total_and_its_run_writes_the_same_row(): void
+    {
+        $today = $this->billingToday();
+        [$payer, $held, $heldOn] = $this->heldByLegacySubscription($this->payer(), $today);
+        $other = $this->payer();
+        $due = MembershipTermDays::after($today, 3);
+        $byInvoice = $this->paidMembership($other, $this->planOf(), MembershipTermDays::monthBefore($due), MembershipTermDays::after($today, 2));
+        $this->app->make(RenewalsByInvoice::class)->change($byInvoice, true);
+        [, $as] = $this->signedIn([Permission::MoneyBillingView, Permission::MembersPersonView, Permission::MoneyAccountView]);
+
+        $items = $this->callOperation('GET', '/api/v1/upcomingRenewals?from='.$today.'&until='.MembershipTermDays::after($today, 45), headers: $as)->assertStatus(200)->json('items');
+        $this->assertIsArray($items);
+        $mine = $this->renewalsOf($items, $held->public_id);
+        $this->assertCount(1, $mine, 'A held renewal is listed on its day.');
+        $this->assertSame(
+            [$heldOn, ['id' => $payer->public_id, 'name' => $payer->name], 0, ['legacySubscription'], 2500],
+            [$mine[0]['dueOn'], $mine[0]['payer'], $mine[0]['listTotal']['amount'], $mine[0]['things'][0]['renewalHoldReasons'], $mine[0]['things'][0]['listPrice']['amount']],
+        );
+        $invoiced = $this->renewalsOf($items, $byInvoice->public_id);
+        $this->assertCount(1, $invoiced);
+        $this->assertSame([$due, true, [], 2500], [$invoiced[0]['dueOn'], $invoiced[0]['things'][0]['renewsByInvoice'], $invoiced[0]['things'][0]['renewalHoldReasons'], $invoiced[0]['listTotal']['amount']]);
+
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account', headers: $as)->assertStatus(200)
+            ->assertJsonPath('things.0.forId', $held->public_id)->assertJsonPath('things.0.renewalHoldReasons', ['legacySubscription']);
+        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/account', headers: $as)->assertStatus(200)
+            ->assertJsonPath('things.0.renewsByInvoice', true)->assertJsonPath('things.0.renewalHoldReasons', []);
+
+        $this->onDay($heldOn);
+        $this->runHour();
+        $this->assertCount(1, $this->renewals($payer), 'The held term is not invoiced.');
+        $row = DB::table('billing_run_rows')->where('payer_person_id', $payer->id)->where('on_day', $heldOn)->first(['outcome', 'words']);
+        $this->assertSame([BillingRunOutcome::LeftOut->value, 'Renewal is held: a subscription at the payment company still pays for it.'], [$row?->outcome, $row?->words]);
+        [, $as] = $this->signedIn([Permission::MoneyBillingView, Permission::MembersPersonView]);
+        $rows = $this->callOperation('GET', '/api/v1/billingRuns?from='.$heldOn.'&until='.$heldOn, headers: $as)->assertStatus(200)->json('items');
+        $this->assertIsArray($rows);
+        $named = array_values(array_filter($rows, static fn (array $one): bool => ($one['payer']['id'] ?? null) === $payer->public_id));
+        $this->assertSame([['id' => $payer->public_id, 'name' => $payer->name], 'leftOut', null], [$named[0]['payer'], $named[0]['outcome'], $named[0]['invoiceId']]);
+        $this->assertArrayNotHasKey('payerPersonId', $named[0]);
+    }
+
+    public function test_people_are_filtered_by_their_saved_method_only_with_the_permission_to_view_it(): void
+    {
+        $tag = 'Method'.$this->ids->next()->value;
+        $none = $this->people->person(name: "Sample {$tag} None");
+        $chargeable = $this->people->person(name: "Sample {$tag} Chargeable");
+        $this->savedFake($chargeable, $this->plugin);
+        $closingPlugin = $this->fakePlugin();
+        $closing = $this->people->person(name: "Sample {$tag} Closing");
+        $this->savedFake($closing, $closingPlugin);
+        $this->enable($closingPlugin->name(), PluginState::Closing);
+        $historyPlugin = $this->fakePlugin();
+        $history = $this->people->person(name: "Sample {$tag} History");
+        $this->savedFake($history, $historyPlugin);
+        $this->enable($historyPlugin->name(), PluginState::HistoryOnly);
+        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MoneyPaymentMethodView]);
+        [, $blind] = $this->signedIn([Permission::MembersPersonView]);
+        $ids = function (string $value) use ($tag, $as): array {
+            $items = $this->callOperation('GET', '/api/v1/people?search='.$tag.'&savedMethod='.$value.'&limit=50', headers: $as)->assertStatus(200)->json('items');
+            $this->assertIsArray($items);
+            $found = array_map(static fn (array $item): string => (string) $item['id'], $items);
+            sort($found);
+
+            return $found;
+        };
+        $sorted = static function (Person ...$people): array {
+            $found = array_map(static fn (Person $person): string => $person->public_id, $people);
+            sort($found);
+
+            return $found;
+        };
+
+        $this->assertSame($sorted($none, $history), $ids('none'), 'A method whose plugin cannot charge it counts as none.');
+        $this->assertSame($sorted($chargeable, $closing), $ids('chargeable'), 'A closing plugin still charges what it keeps.');
+        $this->assertSame([$closing->public_id], $ids('atClosingPlugin'));
+        $this->callOperation('GET', '/api/v1/people/'.$none->public_id.'/neighbors?search='.$tag.'&savedMethod=none', headers: $as)->assertStatus(200);
+
+        $this->callOperation('GET', '/api/v1/people?search='.$tag.'&savedMethod=none', headers: $blind)->assertStatus(403)
+            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::MoneyPaymentMethodView->value);
+        $this->callOperation('GET', '/api/v1/people/'.$none->public_id.'/neighbors?savedMethod=none', headers: $blind)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/people?search='.$tag, headers: $blind)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/people?savedMethod=expired', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+
+        $listing = $this->app->make(PersonListing::class);
+        $one = $this->statementsOf(fn (): mixed => $listing->page(new PersonFilter(words: [$tag, 'None'], savedMethod: SavedMethodFilter::None), new PageRequest));
+        $all = $this->statementsOf(fn (): mixed => $listing->page(new PersonFilter(words: [$tag], savedMethod: SavedMethodFilter::None), new PageRequest));
+        $this->assertSame($one, $all, 'The filter costs no statement for each person.');
+    }
+
+    public function test_a_payer_with_no_method_that_can_be_charged_is_told_once_and_one_billed_by_invoice_or_elsewhere_is_not(): void
+    {
+        $today = $this->billingToday();
+        $this->settings->set(BillingSettings::CARD_EXPIRY_NOTICE_DAYS, 25);
+        $due = MembershipTermDays::after($today, 20);
+        $none = $this->payer(null);
+        $this->paidMembership($none, $this->planOf(), MembershipTermDays::monthBefore($due), MembershipTermDays::after($due, -1));
+        $charged = $this->payer();
+        $this->paidMembership($charged, $this->planOf(), MembershipTermDays::monthBefore($due), MembershipTermDays::after($due, -1));
+        $byInvoice = $this->payer(null);
+        $this->app->make(RenewalsByInvoice::class)->change($this->paidMembership($byInvoice, $this->planOf(), MembershipTermDays::monthBefore($due), MembershipTermDays::after($due, -1)), true);
+        $elsewhere = $this->payer(null);
+        $this->app->make(Memberships::class)->changeBiller($this->paidMembership($elsewhere, $this->planOf(), MembershipTermDays::monthBefore($due), MembershipTermDays::after($due, -1)), MembershipBiller::ImportSource);
+        $later = $this->payer(null);
+        $laterDue = MembershipTermDays::after($today, 40);
+        $this->paidMembership($later, $this->planOf(), MembershipTermDays::monthBefore($laterDue), MembershipTermDays::after($laterDue, -1));
+        $all = array_map(static fn (Person $person): string => $person->public_id, [$none, $charged, $byInvoice, $elsewhere, $later]);
+
+        $this->announce();
+        $this->announce();
+
+        $this->assertSame([[BillingNotices::NO_SAVED_METHOD, $none->public_id, $due]], $this->noticesFor($all));
+        $this->assertSame(1, DB::table('coming_charge_announcements')->where('type', 'noSavedMethod')->where('subject_id', $none->public_id)->count());
+        $this->runNotices([$none->public_id]);
+        $sent = array_values(array_filter($this->notifier->sent, static fn (array $sent): bool => $sent['key'] === BillingNotices::NO_SAVED_METHOD));
+        $this->assertCount(1, $sent);
+        $this->assertSame([$none->id, $due], [$sent[0]['target']->recipient->person?->id, $sent[0]['target']->parameters['renewsOn']]);
+        $this->assertStringEndsWith('/portal', $sent[0]['target']->parameters['payAt']);
+
+        $entry = $this->app->make(NotificationCatalogue::class)->find(BillingNotices::NO_SAVED_METHOD);
+        $this->assertNotNull($entry);
+        $this->assertFalse($entry->canBeTurnedOff);
+        $reason = $this->app->make(NoSavedMethodReason::class);
+        $target = new NotificationTarget(Recipient::person($none), ['subjectId' => $none->public_id, 'renewsOn' => $due]);
+        $this->assertTrue($reason->stillHolds($entry, $target));
+        $this->savedFake($none, $this->plugin);
+        $this->assertFalse($reason->stillHolds($entry, $target), 'A payer who saved a method meanwhile is told nothing.');
+    }
+
+    public function test_a_payer_with_no_method_whose_renewal_is_held_is_told_nothing(): void
+    {
+        $today = $this->billingToday();
+        [$payer, , $heldOn] = $this->heldByLegacySubscription($this->payer(null), $today);
+        $this->settings->set(BillingSettings::CARD_EXPIRY_NOTICE_DAYS, (int) CarbonImmutable::parse($today)->diffInDays(CarbonImmutable::parse($heldOn)) + 5);
+
+        $this->announce();
+
+        $this->assertSame([], $this->noticesFor([$payer->public_id]));
+    }
+
+    /**
+     * A membership of a payer that a subscription at the payment company paid the term of, so the next
+     * renewal is held, with the day that renewal falls due.
+     *
+     * @param  Person  $payer  The payer.
+     * @param  string  $today  Today, `Y-m-d`: the day the term the subscription paid fell due.
+     * @return array{0: Person, 1: Membership, 2: string}
+     */
+    private function heldByLegacySubscription(Person $payer, string $today): array
+    {
+        $this->onDay($today);
+        $email = 'held-'.$this->ids->next()->value.'@example.org';
+        $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(SignInAddressService::class)->changeOwn($payer, $email)));
+        $membership = $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
+        $this->assertTrue($this->actors->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): true|Refusal => DB::transaction(fn (): true|Refusal => $this->app->make(SubscriptionReports::class)->record(
+            $this->plugin,
+            new SubscriptionReport(SubscriptionReportType::PaymentReceived, 'I-HELD-'.$this->ids->next()->value, CarbonImmutable::now()->toDateTimeImmutable(), 'PAY-HELD-'.$this->ids->next()->value, 'Completed', new Money(2500, self::CURRENCY), 1, $email),
+        ))));
+        $paidThrough = (string) $this->app->make(MembershipStandings::class)->factsOf([$membership])[$membership->id]->paidThrough();
+        $this->assertGreaterThan($today, $paidThrough);
+
+        return [$payer, $membership, MembershipTermDays::after($paidThrough, 1)];
+    }
+
+    /**
+     * The renewals expected that bill a thing.
+     *
+     * @param  array<mixed>  $items  The list's items.
+     * @param  string  $forId  The thing's public id.
+     * @return list<array<string, mixed>>
+     */
+    private function renewalsOf(array $items, string $forId): array
+    {
+        /** @var list<array<string, mixed>> */
+        return array_values(array_filter($items, static fn (mixed $item): bool => is_array($item) && in_array($forId, array_column((array) $item['things'], 'forId'), true)));
+    }
+
+    /**
+     * How many statements something sends to the database.
+     *
+     * @param  \Closure(): mixed  $work  The work.
+     */
+    private function statementsOf(\Closure $work): int
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $work();
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $count;
+    }
+
+    /**
+     * Run the daily announcer, as the scheduler does.
+     */
+    private function announce(): void
+    {
+        $this->actors->actingAs(FakeActorContext::job('scheduledJob:billing.announceComingCharges'), fn (): array => $this->app->make(ComingCharges::class)->announce());
+    }
+
+    /**
+     * The billing notices waiting on the job queue about some subjects, in the order they were pushed.
+     *
+     * @param  list<string>  $subjectIds  The subjects' public ids.
+     * @return list<array{0: string, 1: string, 2: string}> Each notice's key, subject and day.
+     */
+    private function noticesFor(array $subjectIds): array
+    {
+        $found = [];
+        foreach (DB::table('jobs')->where('payload', 'like', '%SendBillingNotice%')->orderBy('id')->get(['payload']) as $row) {
+            $command = unserialize((string) (json_decode((string) $row->payload, true, 512, JSON_THROW_ON_ERROR)['data']['command'] ?? ''), ['allowed_classes' => [SendBillingNotice::class]]);
+            if ($command instanceof SendBillingNotice && in_array($command->subjectId, $subjectIds, true)) {
+                $found[] = [$command->notice, $command->subjectId, $command->renewsOn];
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Work the billing notices waiting about some subjects, as the worker would.
+     *
+     * @param  list<string>  $subjectIds  The subjects' public ids.
+     */
+    private function runNotices(array $subjectIds): void
+    {
+        foreach (DB::table('jobs')->where('payload', 'like', '%SendBillingNotice%')->orderBy('id')->get(['id', 'payload']) as $row) {
+            $command = unserialize((string) (json_decode((string) $row->payload, true, 512, JSON_THROW_ON_ERROR)['data']['command'] ?? ''), ['allowed_classes' => [SendBillingNotice::class]]);
+            if ($command instanceof SendBillingNotice && in_array($command->subjectId, $subjectIds, true)) {
+                DB::table('jobs')->where('id', $row->id)->delete();
+                $command->handle($this->app->make(BillingNotices::class));
+            }
+        }
+    }
+}

@@ -16,7 +16,7 @@ final class SendBillingNotice extends QueuedJob
 {
     /**
      * @param  string  $notice  The notice's key, one of {@see BillingNotices}'s.
-     * @param  string  $subjectId  The public id of the membership that renews, or of the saved card.
+     * @param  string  $subjectId  The public id of the membership that renews, of the saved card, or of the payer with none that can be charged.
      * @param  string  $renewsOn  The day it renews, `Y-m-d`.
      */
     public function __construct(

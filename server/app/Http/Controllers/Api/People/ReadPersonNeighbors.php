@@ -46,7 +46,7 @@ final readonly class ReadPersonNeighbors
     public function __invoke(ReadPersonNeighborsRequest $request, Person $personId): ListNeighbors|Refusal
     {
         $caller = Caller::of($request);
-        $may = $this->sight->mayRead($caller, array_values($request->asked()));
+        $may = $this->sight->mayRead($caller, array_values($request->asked()), $request->permissionsAsked());
         if ($may !== true) {
             return $may;
         }

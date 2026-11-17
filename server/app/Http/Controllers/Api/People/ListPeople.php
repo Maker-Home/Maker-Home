@@ -48,7 +48,7 @@ final readonly class ListPeople
     public function __invoke(ListPeopleRequest $request): Page|Refusal
     {
         $caller = Caller::of($request);
-        $may = $this->sight->mayRead($caller, array_values($request->asked()));
+        $may = $this->sight->mayRead($caller, array_values($request->asked()), $request->permissionsAsked());
         if ($may !== true) {
             return $may;
         }

@@ -17,6 +17,7 @@ use App\Support\Contract\Describes;
 #[Describes('Only people who are, or are not, suspended.', field: 'suspended')]
 #[Describes('Only people who have, or have not, a sign-in.', field: 'hasSignIn')]
 #[Describes('Only people who have, or have not, an account tied at a chat transport (SLK-2).', field: 'hasChatAccount')]
+#[Describes('Only people whose saved payment method is so now: none that can be charged, one that can be charged, or one kept by a payment company whose plugin is closing. It asks the permission to view payment methods for everyone.', field: 'savedMethod')]
 #[Describes('The field to sort on. A leading minus sorts from last to first.', field: 'sort')]
 final class ReadPersonNeighborsRequest extends ApiRequest
 {

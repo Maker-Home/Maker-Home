@@ -29,7 +29,7 @@ trait BillingDayBounds
     {
         return [
             'from' => ['required', 'string', self::DAY_FORMAT],
-            'to' => ['required', 'string', self::DAY_FORMAT],
+            'until' => ['required', 'string', self::DAY_FORMAT],
         ];
     }
 
@@ -40,14 +40,14 @@ trait BillingDayBounds
      */
     public function after(): array
     {
-        return ['to' => function (Validator $validator): void {
+        return ['until' => function (Validator $validator): void {
             $from = $this->input('from');
-            $to = $this->input('to');
-            if (! is_string($from) || ! is_string($to) || $validator->errors()->has('from') || $validator->errors()->has('to')) {
+            $until = $this->input('until');
+            if (! is_string($from) || ! is_string($until) || $validator->errors()->has('from') || $validator->errors()->has('until')) {
                 return;
             }
-            if ($to < $from || $to > Term::addDays($from, self::MOST_DAYS - 1)) {
-                $validator->errors()->add('to', 'The last day is on or after the first, and at most '.self::MOST_DAYS.' days on.');
+            if ($until < $from || $until > Term::addDays($from, self::MOST_DAYS - 1)) {
+                $validator->errors()->add('until', 'The last day is on or after the first, and at most '.self::MOST_DAYS.' days on.');
             }
         }];
     }
@@ -63,8 +63,8 @@ trait BillingDayBounds
     /**
      * The last day, `Y-m-d`.
      */
-    public function to(): string
+    public function until(): string
     {
-        return (string) $this->validated('to');
+        return (string) $this->validated('until');
     }
 }

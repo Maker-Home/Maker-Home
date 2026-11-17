@@ -6,10 +6,12 @@ namespace App\Http\Resources\Billing;
 
 use App\Contracts\Billing\BilledThing;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\RenewalHoldReason;
 
 /**
  * One thing billed to a payer (docs/design.md PAY-32): a membership, a service, a recurring donation, with
- * its present term, how it stands, the last day paid for and the day it next falls due.
+ * its present term, how it stands, the last day paid for and the day it next falls due, and why its
+ * renewal is held, where it is.
  */
 final readonly class BillingThing
 {
@@ -23,6 +25,7 @@ final readonly class BillingThing
      * @param  ?string  $paidThrough  The last day paid for, `Y-m-d`; null where nothing is paid yet.
      * @param  ?string  $nextDueOn  The next day it falls due, `Y-m-d`; null where it falls due no more.
      * @param  bool  $renewsByInvoice  Whether it is invoiced on that day and paid by hand, never charged to the saved method.
+     * @param  list<RenewalHoldReason>  $renewalHoldReasons  Why the billing schedule does not renew it by itself now, each reason that holds it; empty where nothing does.
      */
     public function __construct(
         public InvoiceLineType $type,
@@ -34,6 +37,8 @@ final readonly class BillingThing
         public ?string $paidThrough,
         public ?string $nextDueOn,
         public bool $renewsByInvoice,
+        /** @var list<RenewalHoldReason> Why the billing schedule does not renew it by itself now, each reason that holds it; empty where nothing does. */
+        public array $renewalHoldReasons,
     ) {}
 
     /**
@@ -41,9 +46,10 @@ final readonly class BillingThing
      *
      * @param  BilledThing  $thing  The thing.
      * @param  bool  $renewsByInvoice  Whether it renews by invoice.
+     * @param  list<RenewalHoldReason>  $renewalHoldReasons  Why its renewal is held now; empty where it is not.
      */
-    public static function of(BilledThing $thing, bool $renewsByInvoice): self
+    public static function of(BilledThing $thing, bool $renewsByInvoice, array $renewalHoldReasons): self
     {
-        return new self($thing->type, $thing->forId, $thing->words, $thing->term?->startsOn, $thing->term?->endsOn, $thing->state, $thing->paidThrough, $thing->nextDueOn, $renewsByInvoice);
+        return new self($thing->type, $thing->forId, $thing->words, $thing->term?->startsOn, $thing->term?->endsOn, $thing->state, $thing->paidThrough, $thing->nextDueOn, $renewsByInvoice, $renewalHoldReasons);
     }
 }

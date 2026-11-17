@@ -15,13 +15,13 @@ final readonly class BillingUpcomingRenewal
      * The fields, as the contract names them.
      *
      * @param  string  $dueOn  The day it falls due, `Y-m-d`.
-     * @param  string|null  $payerPersonId  Who pays; null where the caller may not be given that person.
+     * @param  PersonSummary|null  $payer  Who pays, named whole; null where the caller may not be given that person.
      * @param  list<BillingDueThing>  $things  What falls due, in the order it would be invoiced.
-     * @param  Money  $listTotal  What it comes to at list price, before any discount or tax.
+     * @param  Money  $listTotal  What it comes to at list price, before any discount or tax: a held renewal is left out, since it will not be invoiced on the day while it is held.
      */
     public function __construct(
         public string $dueOn,
-        public ?string $payerPersonId,
+        public ?PersonSummary $payer,
         public array $things,
         public Money $listTotal,
     ) {}
@@ -37,7 +37,7 @@ final readonly class BillingUpcomingRenewal
     {
         return new self(
             dueOn: Decode::asString(Decode::field($data, 'dueOn')),
-            payerPersonId: (Decode::field($data, 'payerPersonId')) === null ? null : Decode::asString(Decode::field($data, 'payerPersonId')),
+            payer: (Decode::field($data, 'payer')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             things: array_map(static fn (mixed $item): BillingDueThing => BillingDueThing::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'things'))),
             listTotal: Money::fromArray(Decode::asObject(Decode::field($data, 'listTotal'))),
         );
@@ -52,7 +52,7 @@ final readonly class BillingUpcomingRenewal
     {
         $fields = [];
         $fields['dueOn'] = $this->dueOn;
-        $fields['payerPersonId'] = $this->payerPersonId;
+        $fields['payer'] = $this->payer === null ? null : $this->payer->toArray();
         $fields['things'] = array_map(static fn (BillingDueThing $item): array => $item->toArray(), $this->things);
         $fields['listTotal'] = $this->listTotal->toArray();
 

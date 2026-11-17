@@ -7,28 +7,35 @@ namespace App\Services\Billing;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\WorkingTable;
 use App\Jobs\Billing\SendBillingNotice;
+use App\Models\Memberships\Membership;
 use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
 use App\Services\Audit\WorkingStore;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Billing\BillingSettings;
+use App\Support\Ledger\DueItem;
 use App\Support\Memberships\MembershipFacts;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * Heads off what a renewal would meet (docs/design.md PAY-20, MSG-2): a yearly renewal coming within a
- * setting's days is told to its payer, since the amount is large and long forgotten; and a saved card that
+ * Heads off what a renewal would meet (docs/design.md PAY-20, R669, MSG-2): a yearly renewal coming within
+ * a setting's days is told to its payer, since the amount is large and long forgotten; a saved card that
  * runs out before a renewal within a setting's days is announced as `paymentMethod.expiring` and told to
- * its holder. Each is claimed once for that renewal in the working table `coming_charge_announcements`, in
- * the transaction that announces the hook and pushes the notice's job, so a run made twice tells nobody
- * twice. It reads when a renewal falls from the billing schedule, and decides nothing of its own.
+ * its holder; and a payer who holds no saved method that can be charged is told within the same days
+ * before a renewal that would be charged. Only what this system bills is asked about, so a member the
+ * import source bills is told nothing. A renewal held, and one that renews by invoice and so is never
+ * charged, are not told of a missing method. Each is claimed once for that renewal in the working table
+ * `coming_charge_announcements`, in the transaction that announces any hook and pushes the notice's job,
+ * so a run made twice tells nobody twice. It reads when a renewal falls from the billing schedule, and
+ * decides nothing of its own.
  */
 final readonly class ComingCharges
 {
@@ -37,6 +44,9 @@ final readonly class ComingCharges
 
     /** The claim of a card that runs out before a renewal. */
     private const string CARD = 'cardExpiring';
+
+    /** The claim of a payer with no saved method that can be charged before a renewal. */
+    private const string NO_METHOD = 'noSavedMethod';
 
     /** How a moment is given to the database. */
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
@@ -51,6 +61,8 @@ final readonly class ComingCharges
      * @param  Dispatcher  $jobs  Pushes each notice's job.
      * @param  MembershipDays  $days  Today.
      * @param  SettingsReader  $settings  How many days ahead.
+     * @param  ChargeableMethods  $chargeable  Whether a payer's saved method can be charged.
+     * @param  RenewalsByInvoice  $byInvoice  Which memberships renew by invoice.
      */
     public function __construct(
         private BillingSchedule $schedule,
@@ -62,12 +74,14 @@ final readonly class ComingCharges
         private Dispatcher $jobs,
         private MembershipDays $days,
         private SettingsReader $settings,
+        private ChargeableMethods $chargeable,
+        private RenewalsByInvoice $byInvoice,
     ) {}
 
     /**
      * Announce what is coming, each once.
      *
-     * @return array{renewals: int, cards: int} How many of each were announced now.
+     * @return array{renewals: int, cards: int, noSavedMethod: int} How many of each were announced now.
      */
     public function announce(): array
     {
@@ -84,9 +98,13 @@ final readonly class ComingCharges
             });
         }
         $cards = 0;
+        $noMethod = 0;
         $through = MembershipFacts::addDays($today, $this->settings->integer(BillingSettings::CARD_EXPIRY_NOTICE_DAYS));
         foreach ($this->schedule->payersDue($through, MembershipBiller::Here) as $payerId) {
             $payer = Person::query()->where('public_id', $payerId)->first();
+            if ($payer !== null && ! $this->chargeable->holdsOne($payer)) {
+                $noMethod += $this->noMethodAhead($payer, $today, $through);
+            }
             $method = $payer === null ? null : $this->methods->savedFor($payer);
             $renewsOn = $this->nextRenewal($payerId, $today, $through);
             if ($payer === null || $method === null || $renewsOn === null || ! self::runsOutBefore($method, $renewsOn)) {
@@ -98,7 +116,57 @@ final readonly class ComingCharges
             });
         }
 
-        return ['renewals' => $renewals, 'cards' => $cards];
+        return ['renewals' => $renewals, 'cards' => $cards, 'noSavedMethod' => $noMethod];
+    }
+
+    /**
+     * Tell a payer with no saved method that can be charged of their next renewal that would be charged,
+     * once for that renewal: the soonest day after today and on or before a day on which something billed
+     * here falls due that is not held and does not renew by invoice.
+     *
+     * @param  Person  $payer  The payer.
+     * @param  string  $today  Today, `Y-m-d`.
+     * @param  string  $through  The last day, `Y-m-d`.
+     * @return int 1 where it was announced now, 0 where it was before or there is no such renewal.
+     */
+    private function noMethodAhead(Person $payer, string $today, string $through): int
+    {
+        $days = [];
+        foreach ($this->schedule->billedThings($payer->public_id, $today) as $thing) {
+            $due = $thing->nextDueOn;
+            if ($due !== null && $due > $today && $due <= $through) {
+                $days[$due] = true;
+            }
+        }
+        ksort($days, SORT_STRING);
+        foreach (array_keys($days) as $day) {
+            $day = (string) $day;
+            $items = array_values(array_filter($this->schedule->itemsDue($payer->public_id, $day, MembershipBiller::Here), static fn (DueItem $item): bool => $item->term === null || $item->term->startsOn === $day));
+            if ($this->charged($items) === []) {
+                continue;
+            }
+            $payerId = $payer->public_id;
+
+            return $this->once(self::NO_METHOD, $payerId, $day, function () use ($payerId, $day): void {
+                $this->jobs->dispatch(new SendBillingNotice(BillingNotices::NO_SAVED_METHOD, $payerId, $day));
+            });
+        }
+
+        return 0;
+    }
+
+    /**
+     * Of some things due, those a run would charge: every one but a membership that renews by invoice.
+     *
+     * @param  list<DueItem>  $items  The things.
+     * @return list<DueItem>
+     */
+    private function charged(array $items): array
+    {
+        $ids = array_values(array_unique(array_map(static fn (DueItem $item): string => $item->forId, array_filter($items, static fn (DueItem $item): bool => $item->type === InvoiceLineType::MembershipTerm))));
+        $byInvoice = $ids === [] ? [] : array_flip($this->byInvoice->byInvoiceOf(array_values(Membership::query()->whereIn('public_id', $ids)->get()->all())));
+
+        return array_values(array_filter($items, static fn (DueItem $item): bool => $item->type !== InvoiceLineType::MembershipTerm || ! isset($byInvoice[$item->forId])));
     }
 
     /**

@@ -41,8 +41,8 @@
                     <tr data-testid="renewalRow">
                         <td>{{ MembershipWords::day($renewal->dueOn) }}</td>
                         <td>
-                            @if ($renewal->payerPersonId !== null)
-                                <a href="{{ route('admin.billing.payer', ['personId' => $renewal->payerPersonId]) }}" data-testid="renewalPayer">The payer</a>
+                            @if ($renewal->payer !== null)
+                                <a href="{{ route('admin.billing.payer', ['personId' => $renewal->payer->id]) }}" data-testid="renewalPayer">The payer</a>
                             @else
                                 <span class="text-secondary">Not shown to you</span>
                             @endif

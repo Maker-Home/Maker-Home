@@ -15,7 +15,7 @@ final readonly class BillingRunEntry
      * The fields, as the contract names them.
      *
      * @param  string  $onDay  The day, `Y-m-d`.
-     * @param  string|null  $payerPersonId  The payer; null where the caller may not be given that person.
+     * @param  PersonSummary|null  $payer  The payer, named whole; null where the caller may not be given that person.
      * @param  BillingRunOutcome|string  $outcome  What the schedule did.
      * @param  string|null  $invoiceId  The invoice it raised; null for none.
      * @param  string|null  $chargeId  The charge it ordered; null for none.
@@ -24,7 +24,7 @@ final readonly class BillingRunEntry
      */
     public function __construct(
         public string $onDay,
-        public ?string $payerPersonId,
+        public ?PersonSummary $payer,
         public BillingRunOutcome|string $outcome,
         public ?string $invoiceId,
         public ?string $chargeId,
@@ -43,7 +43,7 @@ final readonly class BillingRunEntry
     {
         return new self(
             onDay: Decode::asString(Decode::field($data, 'onDay')),
-            payerPersonId: (Decode::field($data, 'payerPersonId')) === null ? null : Decode::asString(Decode::field($data, 'payerPersonId')),
+            payer: (Decode::field($data, 'payer')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             outcome: Decode::caseOrValue(BillingRunOutcome::class, Decode::asString(Decode::field($data, 'outcome'))),
             invoiceId: (Decode::field($data, 'invoiceId')) === null ? null : Decode::asString(Decode::field($data, 'invoiceId')),
             chargeId: (Decode::field($data, 'chargeId')) === null ? null : Decode::asString(Decode::field($data, 'chargeId')),
@@ -61,7 +61,7 @@ final readonly class BillingRunEntry
     {
         $fields = [];
         $fields['onDay'] = $this->onDay;
-        $fields['payerPersonId'] = $this->payerPersonId;
+        $fields['payer'] = $this->payer === null ? null : $this->payer->toArray();
         $fields['outcome'] = ($this->outcome instanceof BillingRunOutcome ? $this->outcome->value : $this->outcome);
         $fields['invoiceId'] = $this->invoiceId;
         $fields['chargeId'] = $this->chargeId;
