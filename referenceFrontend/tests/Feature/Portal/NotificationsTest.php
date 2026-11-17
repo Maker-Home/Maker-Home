@@ -168,6 +168,9 @@ final class NotificationsTest extends PortalTestCase
     public function test_the_consent_form_shows_the_servers_words_and_the_number_and_agreeing_sends_both(): void
     {
         $this->signInAsMember();
+        $this->api->fallback('GET', $this->person(), 200, self::personAnswer($this->personId));
+        $this->api->answer('POST', $this->person().'/phoneConfirmations', 202, ['phone' => '+15555550100', 'confirmed' => true, 'codeExpiresAt' => null]);
+        $this->post('/portal/notifications/texts/confirmations', ['idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/portal/notifications/texts');
         $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
 
         $this->get('/portal/notifications/texts')->assertOk()->assertSeeText('Texts about your own business only.')->assertSeeText('Reply STOP to stop them.')
@@ -186,15 +189,16 @@ final class NotificationsTest extends PortalTestCase
         $this->get('/portal/notifications/texts')->assertOk()->assertSee('data-testid="textConsentNoPhone"', false)->assertDontSee('I agree to texts');
     }
 
-    public function test_a_number_not_confirmed_is_refused_in_the_servers_words(): void
+    public function test_a_number_not_confirmed_is_refused_in_the_servers_words_at_the_step_that_asks_for_a_code(): void
     {
         $this->signInAsMember();
         $this->api->answer('PUT', $this->person().'/textConsent', 422, A::refusal('phoneNotConfirmed', 'Confirm your phone number first, from the code we text to it.'));
 
         $this->put('/portal/notifications/texts', ['phone' => '+15555550100', 'wordingVersion' => '3'])->assertRedirect('/portal/notifications/texts');
 
-        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
-        $this->get('/portal/notifications/texts')->assertSeeText('Confirm your phone number first, from the code we text to it.');
+        $this->get('/portal/notifications/texts')->assertSeeText('Confirm your phone number first, from the code we text to it.')
+            ->assertSee('data-testid="beginPhoneConfirmationForm"', false)->assertDontSee('I agree to texts');
+        $this->assertCount(0, $this->api->callsTo('GET', $this->person().'/textConsent'), 'The first step draws no wording, so reads none.');
     }
 
     public function test_withdrawing_the_consent_says_so(): void

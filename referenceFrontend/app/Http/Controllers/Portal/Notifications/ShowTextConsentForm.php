@@ -10,19 +10,24 @@ use App\ApiClient\Refusal;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/notifications/texts`: the form that gives consent to texts (docs/design.md MSG-9, D94), a
- * form's own page, which the Notifications page opens in a modal over itself. It shows the words the
- * server gives for the consent (`readPersonTextConsent`) and the number texts would go to, the person's
- * own phone number from their record (`readPerson`), and one button that agrees to those words at that
- * number. With no phone number on record it says to add one on the profile, and draws no button. Two
- * calls.
+ * `GET /portal/notifications/texts`: the form that confirms the person's phone number and gives consent
+ * to texts (docs/design.md MSG-9, D94, D230), a form's own page, which the Notifications page opens in a
+ * modal over itself. Each step is drawn here, at this one address, as {@see TextConsentSteps} keeps it:
+ * first the number texts would go to, the person's own phone number from their record (`readPerson`),
+ * with Continue, which asks for a code; then the field for the code, with Confirm and "Send a new code";
+ * and, once the number is confirmed, the words the server gives for the consent
+ * (`readPersonTextConsent`) with one button that agrees to them at that number. The first two steps draw
+ * the answers of their forms in a modal opened here; the wording is read only at its own step. With no
+ * phone number on record it says to add one on the profile, and draws no button.
  */
 final readonly class ShowTextConsentForm
 {
@@ -34,6 +39,8 @@ final readonly class ShowTextConsentForm
      * @param  PortalPerson  $person  Whose consent it is.
      * @param  PortalAnswers  $answers  The page when the API refuses.
      * @param  Session  $session  What the last form left.
+     * @param  TextConsentSteps  $steps  Which step the form is at.
+     * @param  IdempotencyKeys  $keys  The key the form that asks for a code carries.
      * @param  UrlGenerator  $urls  The Notifications page, the profile and where the form is sent.
      * @param  Factory  $views  Blade.
      */
@@ -42,18 +49,36 @@ final readonly class ShowTextConsentForm
         private PortalPerson $person,
         private PortalAnswers $answers,
         private Session $session,
+        private TextConsentSteps $steps,
+        private IdempotencyKeys $keys,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}
 
     /**
      * The page.
+     *
+     * @param  Request  $request  The request, with what the last form left.
      */
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response
     {
         $record = $this->person->record();
         if (! $record instanceof Person) {
             return $this->answers->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
+        }
+        $phone = $record->phone !== null && trim($record->phone) !== '' ? $record->phone : null;
+        $step = $phone === null ? TextConsentSteps::START : $this->steps->stepFor($phone);
+        if ($phone === null || $step !== TextConsentSteps::WORDING) {
+            return new Response($this->views->make('portal.notifications.texts', [
+                'step' => $step,
+                'phone' => $phone,
+                'textedTo' => $phone === null ? null : ($this->steps->textedTo($phone) ?? $phone),
+                'begin' => $this->urls->route('portal.notifications.texts.confirm'),
+                'answer' => $this->urls->route('portal.notifications.texts.answer'),
+                'key' => $this->keys->forForm($request, BeginPhoneConfirmation::FORM),
+                'back' => $this->urls->route('portal.notifications'),
+                'faults' => FormFaults::fromSession($this->session),
+            ])->render());
         }
         $consent = $this->api->readPersonTextConsent($record->id);
         if ($consent instanceof Refusal) {
@@ -61,9 +86,10 @@ final readonly class ShowTextConsentForm
         }
 
         return new Response($this->views->make('portal.notifications.texts', [
+            'step' => $step,
             'consent' => $consent,
             'wording' => array_values(array_filter(array_map(trim(...), explode("\n", $consent->wording)), static fn (string $line): bool => $line !== '')),
-            'phone' => $record->phone !== null && trim($record->phone) !== '' ? $record->phone : null,
+            'phone' => $phone,
             'action' => $this->urls->route('portal.notifications.texts.give'),
             'back' => $this->urls->route('portal.notifications'),
             'faults' => FormFaults::fromSession($this->session),

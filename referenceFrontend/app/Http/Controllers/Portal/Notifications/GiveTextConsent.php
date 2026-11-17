@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\GiveTextConsentRequest;
 use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
@@ -20,7 +21,9 @@ use Illuminate\Http\Request;
  * `PUT /portal/notifications/texts`: agree to texts (docs/design.md MSG-9, D94, `giveTextConsent`), at
  * the number and under the version of the words the form showed. A number not confirmed as the person's,
  * or words changed since the form was drawn, are refused by the API; its words go back to the form's own
- * page, which then shows the words as they now stand. Agreed goes to the Notifications page, which says so.
+ * page, which then shows the words as they now stand, or, for a number not confirmed, starts again at
+ * the step that asks for a code ({@see TextConsentSteps}). Agreed goes to the Notifications page, which
+ * says so, and the steps are forgotten.
  */
 final readonly class GiveTextConsent
 {
@@ -37,12 +40,14 @@ final readonly class GiveTextConsent
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose consent it is.
      * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  TextConsentSteps  $steps  Which step the form is at.
      * @param  UrlGenerator  $urls  The Notifications page and the form's own page.
      */
     public function __construct(
         private ApiClient $api,
         private PortalPerson $person,
         private FormOutcome $outcome,
+        private TextConsentSteps $steps,
         private UrlGenerator $urls,
     ) {}
 
@@ -63,8 +68,13 @@ final readonly class GiveTextConsent
             FormInput::text($request, self::VERSION_FIELD),
         ));
         if ($given instanceof Refusal) {
+            if ($given->error->code === RefusalCode::PhoneNotConfirmed->value) {
+                $this->steps->forget();
+            }
+
             return $this->outcome->refused($request, $given, 'giveTextConsent', self::FORM, $backTo);
         }
+        $this->steps->forget();
 
         return $this->outcome->done($request, $this->urls->route('portal.notifications'), 'You agreed to texts at '.($given->phone ?? FormInput::text($request, self::PHONE_FIELD)).'.');
     }

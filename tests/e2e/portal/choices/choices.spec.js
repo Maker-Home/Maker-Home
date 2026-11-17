@@ -1,4 +1,4 @@
-// A member's own choices, on a phone (docs/design.md NTF-3, MSG-5, POR-9, POR-14, POR-15, MEM-13): how
+// A member's own choices, on a phone (docs/design.md NTF-3, MSG-5, MSG-9, POR-9, POR-14, POR-15, MEM-13): how
 // they are told, changed in a modal over the Notifications page; their mailing lists; the directory, in
 // the menu for a member in good standing, with their own listing changed in a modal; a photo added on the
 // profile and removed; and the pages for members. With script off each form is a page of its own.
@@ -28,7 +28,7 @@ test('the Notifications page is in the account menu and a notice is changed in t
     await expect(page.getByTestId('modalDialog')).not.toBeVisible();
 });
 
-test('the consent to texts shows the server\'s words before it is given', async ({ page, request }) => {
+test('the consent to texts first confirms the number by a code, each step in the same modal', async ({ page, request }) => {
     await signInAsPortalMember(page, request, '/portal/notifications');
     await openPortalPage(page, '/portal/notifications');
 
@@ -36,7 +36,14 @@ test('the consent to texts shows the server\'s words before it is given', async 
     await page.getByTestId('agreeToTexts').click();
     const modal = page.getByTestId('modalDialog');
     await expect(modal).toBeVisible();
-    await expect(modal.getByTestId('textConsentWording').or(modal.getByTestId('textConsentNoPhone'))).toBeVisible();
+    const start = modal.getByTestId('beginPhoneConfirmationForm');
+    await expect(start.or(modal.getByTestId('textConsentNoPhone'))).toBeVisible();
+    if (await start.isVisible()) {
+        await start.getByRole('button', { name: 'Continue' }).click();
+        await expect(modal.getByTestId('answerPhoneConfirmationForm').or(modal.getByTestId('textConsentWording')).or(modal.locator('[data-mh-modal-refusal]'))).toBeVisible();
+        await expect(modal).toBeVisible();
+        await expect(page).toHaveURL(/\/portal\/notifications$/);
+    }
 });
 
 test('the mailing lists page says what the member gets', async ({ page, request }) => {
