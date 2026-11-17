@@ -8,6 +8,7 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Tools\ToolSummary;
 use App\Support\PublicId;
 
 /**
