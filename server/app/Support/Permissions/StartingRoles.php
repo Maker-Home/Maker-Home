@@ -40,6 +40,7 @@ final class StartingRoles
     /** The name of the starting role of membership, which is asked to invite a new member to chat (SLK-3). */
     /** The name of the starting role that runs events, which is told of a class suggested (EVT-17). */
     public const string MEMBERSHIP = 'Membership';
+
     public const string EVENTS = 'Events';
 
     /**
