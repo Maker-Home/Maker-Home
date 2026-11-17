@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Items;
 
+use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Items\ItemTakenBy;
 use App\Enums\Payments\PaymentsChargeState;
+use App\Enums\SignIn\SignInFactor;
 use App\Jobs\Items\SendRecurringItemNotice;
 use App\Models\Items\RecurringItem;
 use App\Models\Items\RecurringItemPeriod;
@@ -14,9 +16,14 @@ use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
+use App\Models\Permissions\RoleGrant;
 use App\Services\Items\RecurringItemNotices;
 use App\Services\Items\RecurringItemReader;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleService;
+use App\Support\Permissions\RoleDefinition;
+use App\Support\Permissions\StartingRoles;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -25,7 +32,9 @@ use Illuminate\Support\Facades\DB;
  * the saved method of the person who pays; a repeat with the same key takes nothing more; the charge
  * recorded paid records the span; a charge that fails undoes the take, frees the unit and voids the line,
  * with no case opened; a take refused part way leaves no holding, invoice, charge, job or hook; a take
- * priced at nothing orders no charge; and the operation answers what it declares.
+ * priced at nothing orders no charge; an admin of a household another person pays for charges the payer's
+ * method only where their roles manage an item's matter (PAY-19); and the operation answers what it
+ * declares.
  */
 final class TakeItemTest extends RecurringItemsTestCase
 {
@@ -156,6 +165,27 @@ final class TakeItemTest extends RecurringItemsTestCase
         $this->assertNull($charge->ordered_by_person_id, 'The payer orders a charge of their own method.');
     }
 
+    public function test_an_admin_of_a_household_another_pays_for_takes_an_item_only_where_their_roles_manage_its_matter(): void
+    {
+        $item = $this->items->item(numbered: false);
+        $term = $this->yearly($item);
+        $events = $this->fixture->family();
+        $this->savedFake($events['payer'], $this->plugin);
+        $asEvents = $this->holdingStartingRole($events['adult'], StartingRoles::EVENTS);
+        $membership = $this->fixture->family();
+        $this->savedFake($membership['payer'], $this->plugin);
+        $asMembership = $this->holdingStartingRole($membership['adult'], StartingRoles::MEMBERSHIP);
+
+        $this->callOperation('POST', '/api/v1/people/'.$events['adult']->public_id.'/itemTakes', ['itemPriceId' => $term->public_id], $asEvents)
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.membership.assign');
+        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $events['payer']->id)->count(), "Nothing is charged to the payer's method.");
+        $this->assertSame(0, $this->stored(RecurringItem::class)->where('holder_person_id', $events['adult']->id)->count());
+
+        $this->callOperation('POST', '/api/v1/people/'.$membership['adult']->public_id.'/itemTakes', ['itemPriceId' => $term->public_id], $asMembership)
+            ->assertStatus(202)->assertJsonPath('holding.payer.id', $membership['payer']->public_id);
+        $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $membership['payer']->id)->count());
+    }
+
     public function test_an_admin_takes_nothing_for_a_member_through_the_member_s_own_operation(): void
     {
         $member = $this->member();
@@ -221,5 +251,24 @@ final class TakeItemTest extends RecurringItemsTestCase
         }
 
         return $keys;
+    }
+
+    /**
+     * A person signed in with a second factor proven, who holds one starting role, made under a name of the
+     * test's own.
+     *
+     * @param  Person  $person  Who.
+     * @param  string  $name  The starting role's name.
+     * @return array<string, string> The headers that name them.
+     */
+    private function holdingStartingRole(Person $person, string $name): array
+    {
+        $made = $this->callers->signedIn($person);
+        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $starting = array_values(array_filter(StartingRoles::all(), static fn (RoleDefinition $role): bool => $role->name === $name))[0];
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition($name.' '.$this->ids->next()->value, $starting->levels, $starting->permissionsApart));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, null));
+
+        return $made['headers'];
     }
 }

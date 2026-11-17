@@ -32,12 +32,12 @@ use Illuminate\Http\Request;
  * admin's role gives it: a household's payer never charges another person's saved method, and is
  * answered that the invoice is not found. That admin is asked for a recent reauthentication by the layer, as
  * one who reaches the invoice by a role and not as its payer, and the charge is recorded under them. An admin
- * charges only for the matters their roles manage (D268): each line that still owes asks the permission of
- * its matter, a membership's, a service's, a donation's or a general fee's the permission that assigns a
- * membership, a class's the permission that registers a person for an event, and the permission that bills
- * an account now stands for either. A line already paid is not asked. One the admin may not charge for
+ * charges only for the matters their roles manage (PAY-19): each line that still owes asks the permission of
+ * its matter, a membership's or a service's the permission that assigns a membership, a class's the
+ * permission that registers a person for an event, and a donation or a general fee, which belong to no
+ * matter, the permission that bills an account now, which also stands for every matter. A line already paid is not asked. One the admin may not charge for
  * refuses the whole invoice with `permissionMissing`, naming the permission, and nothing is charged, so an
- * invoice with lines of both matters is charged only by one who may do both. Charging is for a person only:
+ * invoice with lines of more than one matter is charged only by one who may do each. Charging is for a person only:
  * no integration key is given the permission (PRM-14, R306). It is refused without an `Idempotency-Key`, and an invoice whose lines a charge not yet
  * settled is already paying is answered with that charge, so a second press charges nothing more (API-4,
  * PAY-16).

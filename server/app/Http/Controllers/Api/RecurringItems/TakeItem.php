@@ -8,12 +8,14 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Requests\RecurringItems\TakeItemRequest;
 use App\Http\Resources\RecurringItems\RecurringItemTaken;
 use App\Models\People\Person;
 use App\Services\Items\Items;
 use App\Services\Items\RecurringItemAnswers;
 use App\Services\Items\RecurringItems;
+use App\Services\Payments\ChargeMatters;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Items\ItemTake;
@@ -32,7 +34,9 @@ use App\Support\Refusal;
  * the permission to charge every record, as an admin's role gives it, and the charge is recorded under them. A
  * caller who is neither the holder nor the person who pays for them is asked a recent reauthentication by the
  * layer; so a member of a household who does not pay for it takes nothing that costs
- * money by themselves (PRM-14, D197). Two people taking the last unit at once: one holds it and the other
+ * money by themselves (PRM-14, PAY-19). That admin charges an item's line only where their roles manage
+ * the matter it belongs to, as every admin who charges another person's saved method (PAY-19). Two people
+ * taking the last unit at once: one holds it and the other
  * is answered that none is free. The units the item's waitlist asks are free to nobody else; a person
  * offered a unit takes it here, which ends their entry whether or not the charge then succeeds, and one
  * whose offer ran out is answered so, and keeps their place (SVC-10). An item only admins give is not taken this way. It is refused without an
@@ -46,6 +50,7 @@ final readonly class TakeItem
      * @param  RecurringItemAnswers  $answers  The answer.
      * @param  PersonRecords  $people  The caller.
      * @param  PermissionAnswer  $permissions  Whether a caller who does not pay holds the permission to charge every record.
+     * @param  ChargeMatters  $matters  Whether that caller may charge for an item's line.
      */
     public function __construct(
         private Items $items,
@@ -53,6 +58,7 @@ final readonly class TakeItem
         private RecurringItemAnswers $answers,
         private PersonRecords $people,
         private PermissionAnswer $permissions,
+        private ChargeMatters $matters,
     ) {}
 
     /**
@@ -65,7 +71,8 @@ final readonly class TakeItem
      *                                    `notInGoodStanding` for a person not in good standing;
      *                                    `noUnitFree` where every unit is taken; `permissionMissing` for a
      *                                    caller who does not pay for the holder and may not charge every
-     *                                    record; what the price quote, the ledger and the charger refuse,
+     *                                    record, or the permission of an item's matter, naming it;
+     *                                    what the price quote, the ledger and the charger refuse,
      *                                    `noSavedMethod` among them.
      */
     public function __invoke(TakeItemRequest $request, Person $personId): RecurringItemTaken|Refusal
@@ -87,6 +94,10 @@ final readonly class TakeItem
             $everyRecord = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInvoicePay);
             if ($everyRecord !== true) {
                 return $everyRecord;
+            }
+            $matters = $this->matters->allows($caller, [InvoiceLineType::ItemTerm]);
+            if ($matters !== true) {
+                return $matters;
             }
         }
         $taken = $this->holdings->take(new ItemTake($personId, $found[0], $by));

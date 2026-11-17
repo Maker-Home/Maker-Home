@@ -1777,9 +1777,11 @@ enum Permission: string
             self::MoneyInvoiceView,
             self::MoneyPaymentList,
             self::MoneyPaymentView => Level::View,
-            self::MoneyInvoiceRaise,
             self::MoneyInvoicePay,
             self::MoneyPaymentRecordOutside => Level::Edit,
+            // Every line raised by hand carries an amount the admin types, which only the treasurer's
+            // level gives (PAY-19).
+            self::MoneyInvoiceRaise,
             self::MoneyInvoiceAdjust,
             self::MoneyCreditPayOut => Level::Manage,
             // The payments part.

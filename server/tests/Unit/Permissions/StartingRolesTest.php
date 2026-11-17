@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * The starting roles are PRM-3's table (docs/design.md PRM-3, question 52's recommendation, D175, R59):
  * the levels row by row, the permissions apart where PRM-3 puts them, only the treasurer's role and the
- * system admin able to create and change a plan, and the system admin given every permission (D295).
+ * system admin able to create and change a plan and to raise an invoice by hand, and the system admin given every permission (D295).
  * The instructor's and the shop steward's rows are left out until a holding can carry its limit
  * (PRM-5).
  */
@@ -73,6 +73,18 @@ final class StartingRolesTest extends TestCase
         }
 
         $this->assertSame(['System admin', 'Treasurer'], $giving);
+    }
+
+    public function test_only_the_system_admin_and_the_treasurer_s_role_raise_an_invoice_by_hand(): void
+    {
+        $giving = [];
+        foreach (StartingRoles::all() as $role) {
+            if (in_array(Permission::MoneyInvoiceRaise, $role->gives(), true)) {
+                $giving[] = $role->name;
+            }
+        }
+
+        $this->assertSame(['System admin', 'Treasurer'], $giving, 'Every line raised by hand carries a typed amount (PAY-19).');
     }
 
     public function test_the_system_admin_has_every_permission_a_role_can_give(): void
