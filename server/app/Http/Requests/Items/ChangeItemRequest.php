@@ -22,7 +22,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Only the properties sent are changed. Whether an item hands out numbered units, and whether it is a donation, are never changed.')]
 #[Describes('What the item is called; an item always has a name.', field: 'name', checkedBeyondRules: true)]
 #[Describes('What it is, in a sentence or two; null clears it.', field: 'description', checkedBeyondRules: true)]
-#[Describes('The prices it is offered at from now, at most one for each term, each as given. A term left out is taken off, and kept as not offered. Only a donation is offered once, or at an amount the giver chooses; for any other item the change is refused with malformed.', field: 'prices', checkedBeyondRules: true)]
+#[Describes('The prices it is offered at from now, at most one for each term, each as given. A term left out is taken off, and kept as not offered. An item with numbered units is offered by the month or by the year, and only a donation at an amount the giver chooses; anything else is refused with malformed.', field: 'prices', checkedBeyondRules: true)]
 #[Describes('How the price is paid: once, or each month or each year while it recurs.', field: 'prices.*.term')]
 #[Describes('The amount of one term, a count of minor units of the organization\'s currency, nothing or more; null where the giver chooses the amount, which only a donation may.', field: 'prices.*.price')]
 #[Describes('Who may take it.', field: 'takenBy')]

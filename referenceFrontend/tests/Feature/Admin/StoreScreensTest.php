@@ -133,8 +133,9 @@ final class StoreScreensTest extends AdminScreenTestCase
         $form->assertDontSee('name="currency"', false);
         $form->assertSee('value="membersInGoodStanding" required checked', false)->assertSee('name="donation" value="0" checked', false);
         $content = (string) $form->getContent();
-        $this->assertMatchesRegularExpression('/data-testid="price-once"\s+data-mh-shown-when="donation:1"/', $content, 'A price paid once is for a donation.');
-        $this->assertMatchesRegularExpression('/data-testid="price-yearly"\s+data-mh-shown-when="donation:0"/', $content, 'A donation is given once or monthly, never by the year.');
+        $this->assertMatchesRegularExpression('/data-testid="price-once"\s+data-mh-shown-when="numbered:0"\s*>/', $content, 'Any item but one with numbered units is offered one time.');
+        $this->assertMatchesRegularExpression('/data-testid="price-monthly"\s*>/', $content, 'Every item may be offered monthly.');
+        $this->assertMatchesRegularExpression('/data-testid="price-yearly"\s*>/', $content, 'Every item, a donation among them, may be offered yearly.');
         $this->assertMatchesRegularExpression('/data-mh-shown-when="donation:0"\s+data-testid="numberedField"/', $content, 'A donation has no numbered units.');
         $this->assertMatchesRegularExpression('/data-mh-shown-when="donation:0"\s+data-testid="taxClassField"/', $content, 'A donation has no tax class of its own.');
         $this->assertSame(3, preg_match_all('/<label class="form-check"\s+data-mh-shown-when="donation:1"\s*>/', $content), 'Any amount is for a donation, at each term.');
@@ -221,10 +222,10 @@ final class StoreScreensTest extends AdminScreenTestCase
     public function test_a_refused_item_goes_back_to_its_form_in_the_apis_words(): void
     {
         $this->signInHolding(['money.item.manage']);
-        $this->api->answer('POST', '/api/v1/items', 400, A::refusal('malformed', 'Only a donation is paid once. Offer this item by the month or by the year.', ['prices' => 'Monthly or yearly.']));
+        $this->api->answer('POST', '/api/v1/items', 400, A::refusal('malformed', 'An item with numbered units is offered by the month or by the year.', ['prices' => 'Monthly or yearly, for an item with numbered units.']));
 
-        $this->assertBackWithRefusal($this->post('/admin/store', ['name' => 'Tote', 'donation' => '0', 'price' => ['once' => '5'], 'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '0']),
-            '/admin/store/new', 'Only a donation is paid once. Offer this item by the month or by the year.', 'item-price-once');
+        $this->assertBackWithRefusal($this->post('/admin/store', ['name' => 'Tote', 'donation' => '0', 'numbered' => '1', 'price' => ['once' => '5'], 'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '0']),
+            '/admin/store/new', 'An item with numbered units is offered by the month or by the year.', 'item-price-once');
     }
 
     public function test_a_refused_tax_class_is_shown_on_the_form_of_the_item_added_in_the_apis_words(): void
@@ -273,6 +274,25 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertSame('Storage tote was saved.', session('admin.done'));
     }
 
+    public function test_editing_an_item_with_no_numbered_units_offers_one_time_beside_monthly_and_yearly(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $kitId = A::id('kit');
+        $this->api->answer('GET', '/api/v1/items/'.$kitId, 200, S::item('kit', 'Sticker pack', ['numbered' => false, 'units' => null, 'freeUnits' => null,
+            'prices' => [S::term('kitO', 'once', 2500), S::term('kitM', 'monthly', 300)]]));
+
+        $form = $this->get('/admin/store/'.$kitId.'/edit');
+
+        $form->assertSeeInOrder(['One time', 'value="25.00"', 'Monthly', 'value="3.00"', 'Yearly'], false)->assertSee('name="price[once]"', false)->assertDontSee('Any amount');
+        $form->assertDontSee('data-mh-shown-when="numbered', false);
+        $this->api->answer('PATCH', '/api/v1/items/'.$kitId, 200, S::item('kit', 'Sticker pack', ['numbered' => false]));
+        $this->patch('/admin/store/'.$kitId, ['name' => 'Sticker pack', 'price' => ['once' => '20', 'monthly' => '', 'yearly' => ''], 'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '0', 'offered' => '1'])
+            ->assertRedirect('/admin/store/'.$kitId);
+
+        $this->assertSame(['name' => 'Sticker pack', 'description' => null, 'prices' => [['term' => 'once', 'price' => 2000]], 'takenBy' => 'membersInGoodStanding',
+            'gracePeriodSeconds' => 0, 'offered' => true], $this->api->callsTo('PATCH', '/api/v1/items/'.$kitId)[0]['body']);
+    }
+
     public function test_editing_a_donation_offers_any_amount_at_each_term_and_no_tax_class(): void
     {
         $this->signInHolding(self::ALL);
@@ -280,7 +300,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         $form = $this->get('/admin/store/'.A::id('fund').'/edit');
 
-        $form->assertSeeInOrder(['One time', 'Any amount', 'Monthly', 'value="5.00"', 'Any amount'], false)->assertDontSee('data-testid="price-yearly"', false);
+        $form->assertSeeInOrder(['One time', 'Any amount', 'Monthly', 'value="5.00"', 'Any amount', 'Yearly', 'Any amount'], false)->assertSee('data-testid="price-yearly"', false);
         $form->assertSee('name="anyAmount[once]" value="1" checked', false)->assertDontSee('name="anyAmount[monthly]" value="1" checked', false);
         $form->assertDontSee('Tax class')->assertDontSee('data-mh-shown-when', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/taxTable'));

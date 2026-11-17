@@ -41,7 +41,8 @@ use Tests\Support\FakeActorContext;
 
 /**
  * Items made general (docs/design.md D307, POR-20, PAY-18, PAY-33, SVC-1, SVC-5): an item is a donation or
- * not, and is paid once or recurring. Making and changing an item refuse what only a donation may have; a
+ * not, and is paid once or recurring. Making and changing an item refuse what only a donation may have, and
+ * a price paid once on an item with numbered units, and take one on any other; a
  * price paid once raises one line charged to the saved method and holds nothing; a donation of a chosen
  * amount, given once or monthly, is charged whole on the day and then on that day each month, has ended at
  * once when stopped, and has expired with its line voided when unpaid past its grace; a lapsed membership
@@ -50,7 +51,7 @@ use Tests\Support\FakeActorContext;
  */
 final class ItemsGeneralizedTest extends RecurringItemsTestCase
 {
-    public function test_making_and_changing_an_item_refuse_what_only_a_donation_may_have(): void
+    public function test_making_and_changing_an_item_refuse_what_only_a_donation_may_have_and_sell_any_other_once(): void
     {
         [, $as] = $this->signedIn([Permission::MoneyItemManage]);
         $base = ['name' => 'Snacks', 'prices' => [['term' => 'monthly', 'price' => 500]], 'numbered' => false, 'takenBy' => 'anyone', 'gracePeriodSeconds' => 0];
@@ -58,8 +59,9 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
 
         $this->callOperation('POST', '/api/v1/items', [...$base, 'donation' => true, 'numbered' => true], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['numbered']]]);
-        $this->callOperation('POST', '/api/v1/items', [...$base, 'prices' => [['term' => 'once', 'price' => 500]]], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['prices']]]);
+        $this->callOperation('POST', '/api/v1/items', [...$base, 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'prices' => [['term' => 'once', 'price' => 500], ['term' => 'monthly', 'price' => 500]]], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.message', 'An item with numbered units is offered by the month or by the year.')
+            ->assertJsonStructure(['error' => ['fields' => ['prices']]]);
         $this->callOperation('POST', '/api/v1/items', [...$base, 'prices' => [['term' => 'monthly', 'price' => null]]], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['prices']]]);
         $this->callOperation('POST', '/api/v1/items', [...$base, 'description' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['description']]]);
@@ -72,6 +74,14 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
         $donation = '/api/v1/items/'.$made->json('id');
         $this->callOperation('PATCH', $donation, ['donation' => false], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['donation']]]);
         $this->callOperation('PATCH', $donation, ['description' => null], $as)->assertStatus(200)->assertJsonPath('description', null)->assertJsonPath('donation', true);
+
+        $this->callOperation('POST', '/api/v1/items', [...$base, 'name' => 'Sample pack '.$this->unknownId()->value, 'prices' => [['term' => 'monthly', 'price' => 300], ['term' => 'once', 'price' => 2500]]], $as)
+            ->assertStatus(201)->assertJsonPath('donation', false)->assertJsonPath('numbered', false)
+            ->assertJsonPath('prices.0.term', 'once')->assertJsonPath('prices.0.price', ['amount' => 2500, 'currency' => self::CURRENCY])
+            ->assertJsonPath('prices.1.term', 'monthly')->assertJsonPath('prices.1.price.amount', 300);
+        $pack = '/api/v1/items/'.$this->items->item(monthly: 600, numbered: false)->public_id;
+        $this->callOperation('PATCH', $pack, ['prices' => [['term' => 'once', 'price' => 900], ['term' => 'yearly', 'price' => 6000]]], $as)
+            ->assertStatus(200)->assertJsonPath('prices.0.term', 'once')->assertJsonPath('prices.0.price.amount', 900)->assertJsonPath('prices.0.offered', true);
 
         $tote = '/api/v1/items/'.$this->items->item(monthly: 600)->public_id;
         $this->callOperation('PATCH', $tote, ['prices' => [['term' => 'once', 'price' => 500]]], $as)

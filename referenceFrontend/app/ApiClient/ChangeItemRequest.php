@@ -16,7 +16,7 @@ final readonly class ChangeItemRequest
      *
      * @param  string|Omitted  $name  What the item is called; an item always has a name.
      * @param  string|null|Omitted  $description  What it is, in a sentence or two; null clears it.
-     * @param  list<ChangeItemRequestPrices>|Omitted  $prices  The prices it is offered at from now, at most one for each term, each as given. A term left out is taken off, and kept as not offered. Only a donation is offered once, or at an amount the giver chooses; for any other item the change is refused with malformed.
+     * @param  list<ChangeItemRequestPrices>|Omitted  $prices  The prices it is offered at from now, at most one for each term, each as given. A term left out is taken off, and kept as not offered. An item with numbered units is offered by the month or by the year, and only a donation at an amount the giver chooses; anything else is refused with malformed.
      * @param  ItemTakenBy|Omitted  $takenBy  Who may take it.
      * @param  int|Omitted  $gracePeriodSeconds  How long past the last paid day a recurring item of it is in grace, in seconds.
      * @param  bool|Omitted  $offered  Whether it may be taken now. A recurring item of it already made is not ended by this.

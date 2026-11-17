@@ -253,8 +253,8 @@ final class StoreTest extends CheckoutTestCase
         $this->scriptBuy($item, self::oncePreview(2500));
         $page = '/portal/store/'.A::id('class').'/prices/'.A::id('classOnce');
 
-        $this->get($page)->assertSeeInOrder(['Laser class fee', '$25.00', 'Price', '$25.00', 'Charged now', '$25.00', 'Buy and pay $25.00'])
-            ->assertDontSee('data-testid="buyDays"', false)->assertDontSee('After that');
+        $this->get($page)->assertSeeInOrder(['Laser class fee', '$25.00', 'Price', '$25.00', 'Tax', '$0.00', 'Charged now', '$25.00', '>Buy</button>'], false)
+            ->assertDontSee('data-testid="buyDays"', false)->assertDontSee('After that')->assertDontSee('Buy and pay');
 
         $this->api->answer('POST', $this->person().'/itemTakes', 202, ['recurringItem' => null, 'charge' => S::charge('ordered', 'signedIn')]);
         $this->post($page.'/purchases', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('/portal/store/charges/'.A::id('charge'));
@@ -263,7 +263,8 @@ final class StoreTest extends CheckoutTestCase
         $this->get('/portal/store/charges/'.A::id('charge'))->assertRedirect('/portal/store');
 
         $this->scriptStore([], [$item]);
-        $this->get('/portal/store')->assertSeeInOrder(['Paid. Thank you.', 'You have nothing recurring.', 'Laser class fee']);
+        $this->get('/portal/store')->assertSeeInOrder(['Paid. Thank you.', 'You have nothing recurring.', 'Laser class fee', 'Buy for $25.00'])
+            ->assertSee($page, false);
     }
 
     public function test_a_donation_at_a_set_amount_is_given_with_one_press(): void

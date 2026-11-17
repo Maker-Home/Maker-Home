@@ -203,7 +203,8 @@ final readonly class RestSamples implements SampleChapter
     }
 
     /**
-     * The items: the donations anyone may give to, and the storage items with their units.
+     * The items: the donations anyone may give to, the items sold once, and the storage items with their
+     * units.
      */
     private function items(): int
     {
@@ -221,6 +222,13 @@ final readonly class RestSamples implements SampleChapter
                 $terms[] = new ItemPriceInput(ItemPriceTerm::from($term), $amount);
             }
             self::accepted($this->items->create(new NewItem($name, $terms, false, ItemTakenBy::Anyone, self::ITEM_GRACE_SECONDS, true, $description, true)));
+            $made++;
+        }
+        foreach (SampleSetWords::SOLD_ONCE as [$name, $description, $price]) {
+            if (isset($named[$name])) {
+                continue;
+            }
+            self::accepted($this->items->create(new NewItem($name, [new ItemPriceInput(ItemPriceTerm::Once, $price)], false, ItemTakenBy::MembersInGoodStanding, 0, true, $description)));
             $made++;
         }
         foreach (SampleSetWords::ITEMS as [$name, $yearly, $monthly, $units, $where]) {

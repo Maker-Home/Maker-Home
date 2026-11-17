@@ -61,6 +61,26 @@ final readonly class ItemFixture
     }
 
     /**
+     * An item that is no donation, with no numbered units, sold once at the price given, and by the month
+     * too where a monthly price is given.
+     *
+     * @param  int  $once  Its price paid once, in minor units.
+     * @param  ?int  $monthly  Its monthly price; null for none.
+     * @param  ItemTakenBy  $takenBy  Who may buy it.
+     * @param  ?string  $taxClassKey  The tax class its lines are set apart in; null for none.
+     */
+    public function soldOnce(int $once = 2500, ?int $monthly = null, ItemTakenBy $takenBy = ItemTakenBy::MembersInGoodStanding, ?string $taxClassKey = null): Item
+    {
+        $terms = [new ItemPriceInput(ItemPriceTerm::Once, $once)];
+        if ($monthly !== null) {
+            $terms[] = new ItemPriceInput(ItemPriceTerm::Monthly, $monthly);
+        }
+        $item = $this->accepted($this->items->create(new NewItem('Sample item '.bin2hex($this->random->bytes(4)), $terms, false, $takenBy, 0, true)));
+
+        return $taxClassKey === null ? $item : $this->accepted($this->items->setTaxClass($item, $taxClassKey, PricingFixture::ADVICE));
+    }
+
+    /**
      * A donation, given once and monthly at the amounts given, a null amount being the giver's choice.
      *
      * @param  ?int  $once  The amount given once; null for the giver's choice.

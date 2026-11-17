@@ -4,9 +4,9 @@
     buying it now charges, the tax and, for a recurring price, for which days, or null with $previewRefused
     where the API refused it; and $method, the member's saved card, or null, with $methodsRefused where the
     list was refused. With no unit free, or a refusal, the page says so in the server's words and offers no
-    press. Otherwise one that charges nothing, or one with a saved card, has one press, Buy, or Give for a
-    donation, its words carrying what is charged; one with no saved card has Save a card, which goes to the
-    checkout page and comes back here. Each form sends $buyKey once, and the amount chosen. The refusal of a
+    press. Otherwise one that charges nothing, or one with a saved card, has one press: Give for a
+    donation, Buy for a price paid once, and for a recurring price words carrying what is charged; one with
+    no saved card has Save a card, which goes to the checkout page and comes back here. Each form sends $buyKey once, and the amount chosen. The refusal of a
     press is drawn at the top. Works with script off.
 --}}
 @use('App\Http\Controllers\Portal\Payments\PaymentWords')
@@ -18,7 +18,7 @@
     $noneFree = $preview !== null && $preview->freeUnits !== null && $preview->freeUnits <= 0;
     $pathOnly = ['itemId' => $route['itemId'], 'itemPriceId' => $route['itemPriceId']];
     $verb = $item->donation ? 'Give' : 'Buy';
-    $press = $item->donation ? 'Give' : ($preview !== null && $preview->charges ? 'Buy and pay '.MembershipWords::money($preview->total) : 'Buy');
+    $press = $item->donation || StoreWords::once($price->term) || $preview === null || ! $preview->charges ? $verb : 'Buy and pay '.MembershipWords::money($preview->total);
 @endphp
 <x-layouts.portal :title="$verb" width="reading">
     <x-page-header :title="$verb" :back="route('portal.store')" back-label="Store" />

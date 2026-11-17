@@ -73,6 +73,30 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         $this->assertSame([], $this->runReceipts(), 'One receipt for one gift.');
     }
 
+    public function test_a_visitor_buys_an_item_that_is_no_donation_once_and_one_paid_line_of_the_item_is_made_and_no_receipt_of_a_donation(): void
+    {
+        $item = $this->items->soldOnce(once: 2500, takenBy: ItemTakenBy::Anyone);
+        $body = $this->visitor(['term' => 'once']);
+        $started = $this->buy($item, $body)->assertStatus(201)->assertJsonPath('purchase.type', 'item')->assertJsonPath('purchase.subject.id', $item->public_id)
+            ->assertJsonPath('purchase.savesMethod', false)->assertJsonPath('purchase.price.total.amount', 2500)->assertJsonPath('purchase.price.lines.0.type', 'fee');
+        [$purchaseId, $secret] = [(string) $started->json('purchase.id'), (string) $started->json('secret')];
+
+        $this->payFor($purchaseId, $secret);
+
+        $purchase = $this->purchase($purchaseId);
+        $this->assertNotNull($purchase->completed_at);
+        $person = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();
+        $this->assertInstanceOf(Person::class, $person);
+        $lines = $this->stored(InvoiceLine::class)->whereIn('invoice_id', $this->stored(Invoice::class)->where('payer_person_id', $person->id)->select('id'))->get();
+        $this->assertCount(1, $lines);
+        $line = $lines->sole();
+        $this->assertInstanceOf(InvoiceLine::class, $line);
+        $this->assertSame([InvoiceLineType::Fee, $item->public_id, 2500, null], [$line->type, $line->for_record, $line->amount, $line->term_starts_on]);
+        $this->assertSame(0, $this->stored(RecurringItem::class)->where('holder_person_id', $person->id)->count(), 'Nothing recurring is made.');
+        $this->assertNull($this->app->make(PaymentMethods::class)->savedFor($person), 'A price paid once saves no card.');
+        $this->assertSame([], $this->runReceipts(), 'An item that is no donation sends no receipt of a donation.');
+    }
+
     public function test_a_visitor_gives_monthly_and_one_person_one_recurring_item_and_one_saved_card_are_made_and_the_link_stops_it(): void
     {
         $donation = $this->items->donation(once: 500, monthly: null);

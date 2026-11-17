@@ -40,11 +40,14 @@ final class ItemsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register an item's term as a thing to quote, and the part's path parameters.
+     * Register an item's recurring price and its price paid once as things to quote, and the part's path
+     * parameters.
      */
     public function boot(): void
     {
-        $this->app->make(QuotableThings::class)->add(InvoiceLineType::ItemTerm, fn (QuoteAsk $ask): ?DueItem => $this->app->make(ItemQuotes::class)->dueItem($ask));
+        $things = $this->app->make(QuotableThings::class);
+        $things->add(InvoiceLineType::ItemTerm, fn (QuoteAsk $ask): ?DueItem => $this->app->make(ItemQuotes::class)->dueItem($ask));
+        $things->add(InvoiceLineType::Fee, fn (QuoteAsk $ask): ?DueItem => $this->app->make(ItemQuotes::class)->onceDueItem($ask));
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('itemId', fn (): PathRecordResolver => $this->app->make(ItemPathResolver::class));

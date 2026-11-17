@@ -32,8 +32,9 @@ use Illuminate\Database\Eloquent\Model;
  * An item is offered at one or more prices, each paid once, by the month or by the year, at an amount in
  * the organization's currency, which is the one currency every price is in, and never below nothing (the
  * plan's decision 3). A donation's price may have no amount, so the giver chooses it. A donation hands out
- * no numbered units, and only a donation is paid once for now: an item sold once that is no donation is
- * kept open, not built. Setting the prices sets them whole: each term given is offered at its amount, and
+ * no numbered units. Any item without numbered units may be paid once, beside any recurring prices it has;
+ * an item with numbered units is offered by the month or by the year, since a unit is held for a term.
+ * Setting the prices sets them whole: each term given is offered at its amount, and
  * each term not given is taken off and kept as not offered, since a recurring item may name it. The tax
  * class an item's lines are set apart in is set apart from its other facts, through the tax table, under
  * the tax table's own permission and on advice where the class is taxed (PAY-72); a donation's lines are in
@@ -60,15 +61,15 @@ final readonly class Items
      *
      * @param  NewItem  $item  Its facts.
      * @return Item|Refusal A refusal with code `malformed`: naming `numbered` for a donation that hands out
-     *                      numbered units; naming `prices` for a price paid once, or one with no amount, on
-     *                      an item that is no donation.
+     *                      numbered units; naming `prices` for a price paid once on an item with numbered
+     *                      units, or one with no amount on an item that is no donation.
      */
     public function create(NewItem $item): Item|Refusal
     {
         if ($item->donation && $item->numbered) {
             return new Refusal(RefusalCode::Malformed, 'A donation hands out no numbered units.', 'An item with numbered units is no donation.', ['numbered' => 'A donation is not numbered.']);
         }
-        $refusal = $this->pricesRefusal($item->donation, $item->terms);
+        $refusal = $this->pricesRefusal($item->donation, $item->numbered, $item->terms);
         if ($refusal !== null) {
             return $refusal;
         }
@@ -95,12 +96,12 @@ final readonly class Items
      *
      * @param  Item  $item  The item; it is given the stored values after the change.
      * @param  ItemChange  $change  What changes.
-     * @return Item|Refusal A refusal with code `malformed` naming `prices` for a price paid once, or one
-     *                      with no amount, on an item that is no donation.
+     * @return Item|Refusal A refusal with code `malformed` naming `prices` for a price paid once on an item
+     *                      with numbered units, or one with no amount on an item that is no donation.
      */
     public function change(Item $item, ItemChange $change): Item|Refusal
     {
-        $refusal = $change->terms === null ? null : $this->pricesRefusal($item->donation, $change->terms);
+        $refusal = $change->terms === null ? null : $this->pricesRefusal($item->donation, $item->numbered, $change->terms);
         if ($refusal !== null) {
             return $refusal;
         }
@@ -291,22 +292,20 @@ final readonly class Items
     }
 
     /**
-     * The refusal of prices an item may not be offered at, if they are: a price paid once, or one with no
-     * amount, on an item that is no donation.
+     * The refusal of prices an item may not be offered at, if they are: a price paid once on an item with
+     * numbered units, whose unit is held for a term; a price with no amount on an item that is no donation.
      *
      * @param  bool  $donation  Whether the item is a donation.
+     * @param  bool  $numbered  Whether the item hands out numbered units.
      * @param  list<ItemPriceInput>  $terms  The prices.
      */
-    private function pricesRefusal(bool $donation, array $terms): ?Refusal
+    private function pricesRefusal(bool $donation, bool $numbered, array $terms): ?Refusal
     {
-        if ($donation) {
-            return null;
-        }
         foreach ($terms as $term) {
-            if ($term->term === ItemPriceTerm::Once) {
-                return new Refusal(RefusalCode::Malformed, 'Only a donation is paid once. Offer this item by the month or by the year.', 'A price paid once is a donation\'s alone for now.', ['prices' => 'Monthly or yearly, for an item that is no donation.']);
+            if ($numbered && $term->term === ItemPriceTerm::Once) {
+                return new Refusal(RefusalCode::Malformed, 'An item with numbered units is offered by the month or by the year.', 'A unit is held for a term, so an item with numbered units has no price paid once.', ['prices' => 'Monthly or yearly, for an item with numbered units.']);
             }
-            if ($term->amount === null) {
+            if (! $donation && $term->amount === null) {
                 return new Refusal(RefusalCode::Malformed, 'Give each price an amount. Only a donation leaves the amount to the giver.', 'A price with no amount is a donation\'s alone.', ['prices' => 'Each price has an amount.']);
             }
         }

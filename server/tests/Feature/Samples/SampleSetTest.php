@@ -121,6 +121,9 @@ final class SampleSetTest extends ApiTestCase
         $this->assertCount(count(SampleSetWords::DONATIONS), $donations, 'Each donation is there, anyone may give to it, once.');
         $this->assertTrue(DB::table('item_prices')->whereIn('item_id', $donations)->whereNull('price_amount')->exists(), 'A donation is given at an amount the giver chooses.');
         $this->assertTrue(DB::table('item_prices')->whereIn('item_id', $donations)->where('term', 'once')->whereNotNull('price_amount')->exists(), 'An item is paid once at a set amount.');
+        $soldOnce = DB::table('items')->whereIn('name', array_column(SampleSetWords::SOLD_ONCE, 0))->where('donation', false)->where('numbered', false)->where('taken_by', 'membersInGoodStanding')->pluck('id')->all();
+        $this->assertCount(count(SampleSetWords::SOLD_ONCE), $soldOnce, 'Each item sold once is there, for members in good standing.');
+        $this->assertSame(count($soldOnce), DB::table('item_prices')->whereIn('item_id', $soldOnce)->where('term', 'once')->whereNotNull('price_amount')->count(), 'An item that is no donation is sold once at a set amount.');
         $this->assertSame(2, DB::table('agreements')->whereIn('key', array_keys(SampleSetWords::AGREEMENTS))->count());
         $this->assertGreaterThanOrEqual(2, DB::table('invoices')->where('payer_person_id', $this->person('Ada')->id)->count(), 'Eight weeks of dues are behind the sample member.');
     }

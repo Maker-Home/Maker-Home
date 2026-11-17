@@ -13,7 +13,7 @@ final readonly class CreateItemRequest
      * The fields, as the contract names them.
      *
      * @param  string  $name  What the item is called.
-     * @param  list<CreateItemRequestPrices>  $prices  The prices it is offered at, at most one for each term: a small item may be offered by the year alone, or by the month and by the year. Only a donation is offered once, or at an amount the giver chooses; any other item is refused with malformed.
+     * @param  list<CreateItemRequestPrices>  $prices  The prices it is offered at, at most one for each term: once, by the month or by the year, in any mix: a sticker pack may be sold once, a small item offered by the year alone. An item with numbered units is offered by the month or by the year, and only a donation at an amount the giver chooses; anything else is refused with malformed.
      * @param  bool  $numbered  Whether it hands out numbered units, such as totes, so that it is limited to them. It never changes once the item is made.
      * @param  ItemTakenBy  $takenBy  Who may take it: members in good standing, as most items are, only a person an admin gives it to, or anyone, a member or not.
      * @param  int  $gracePeriodSeconds  How long past the last paid day a recurring item of it is in grace, in seconds.

@@ -270,6 +270,11 @@ final class SampleSetWords
         'lockers' => ['Locker', null, 1500, 12, 'The lockers by the front door'],
     ];
 
+    /** The items sold once, by key, each to members in good standing: name, description, its price paid once. */
+    public const array SOLD_ONCE = [
+        'stickers' => ['Sticker pack', 'Five vinyl stickers of the space\'s gear logo, cut on the vinyl cutter.', 500],
+    ];
+
     /**
      * The donations, by key, each anyone may give to: name, description, and its prices by term, an amount
      * of null being the giver's choice.

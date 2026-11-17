@@ -80,4 +80,22 @@ final class ItemQuotesTest extends ItemsTestCase
         }
         $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'itemTerm', 'thingId' => $this->items->term($takenOff, PlanTerm::Yearly)->public_id])->assertStatus(200);
     }
+
+    public function test_a_price_paid_once_of_an_item_that_is_no_donation_is_quoted_with_its_tax(): void
+    {
+        $class = $this->pricing->taxClass(['Sales tax' => 75000]);
+        $item = $this->items->soldOnce(once: 2500, monthly: 300, taxClassKey: $class->key);
+        $once = $this->items->term($item, ItemPriceTerm::Once);
+
+        $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'fee', 'thingId' => $once->public_id])->assertStatus(200)
+            ->assertJsonPath('lines.0.type', 'fee')->assertJsonPath('lines.0.forId', $once->public_id)->assertJsonPath('lines.0.words', $item->name)
+            ->assertJsonPath('lines.0.listPrice', ['amount' => 2500, 'currency' => 'USD'])
+            ->assertJsonPath('lines.0.taxes', [['name' => 'Sales tax', 'rateMillionths' => 75000, 'amount' => ['amount' => 188, 'currency' => 'USD']]])
+            ->assertJsonPath('total.amount', 2688);
+        $monthly = $this->items->term($item, ItemPriceTerm::Monthly);
+        $donation = $this->items->term($this->items->donation(once: 500), ItemPriceTerm::Once);
+        foreach ([[$monthly->public_id, 'fee'], [$once->public_id, 'itemTerm'], [$donation->public_id, 'fee']] as [$thingId, $type]) {
+            $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => $type, 'thingId' => $thingId])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        }
+    }
 }
