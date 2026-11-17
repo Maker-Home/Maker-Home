@@ -8,7 +8,7 @@ use App\Enums\ClassRequests\ClassRequestStatus;
 use App\Http\Resources\ClassRequests\ClassRequest as ClassRequestAnswer;
 use App\Http\Resources\ClassRequests\ClassSuggestion;
 use App\Http\Resources\ClassRequests\ClassSummary;
-use App\Http\Resources\ClassRequests\CourseSummary;
+use App\Http\Resources\Courses\CourseSummary;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\ClassRequests\ClassRequest;
 use App\Models\Courses\Course;

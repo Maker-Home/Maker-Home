@@ -7,6 +7,7 @@ namespace App\Http\Resources\Certifications;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\Contract\StringFormat;
 use App\Http\Resources\Areas\AreaSummary;
+use App\Http\Resources\Courses\CourseSummary;
 use App\Models\Certifications\Certification as CertificationRecord;
 use App\Support\Contract\Format;
 use App\Support\PublicId;

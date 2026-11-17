@@ -177,12 +177,14 @@ enum PermissionKey: string
     case EventsRegistrationRegister = 'events.registration.register';
     case EventsRegistrationView = 'events.registration.view';
     case EventsRegistrationCancel = 'events.registration.cancel';
+    case EventsRegistrationReissuePass = 'events.registration.reissuePass';
     case EventsRegistrationViewAll = 'events.registration.viewAll';
     case EventsRegistrationManage = 'events.registration.manage';
     case EventsRegistrationConfirmAddress = 'events.registration.confirmAddress';
     case EventsWaitlistView = 'events.waitlist.view';
     case EventsWaitlistLeave = 'events.waitlist.leave';
     case EventsWaitlistAccept = 'events.waitlist.accept';
+    case EventsCalendarFeedManage = 'events.calendarFeed.manage';
     case EventsClassRequestRequest = 'events.classRequest.request';
     case EventsClassRequestView = 'events.classRequest.view';
     case EventsClassRequestManage = 'events.classRequest.manage';
@@ -191,6 +193,8 @@ enum PermissionKey: string
     case SystemSearchManage = 'system.search.manage';
     case MembersActivityView = 'members.activity.view';
     case AccessRecordView = 'access.record.view';
+    case MembersIdentityCheckRecord = 'members.identityCheck.record';
+    case MembersIdentityCheckView = 'members.identityCheck.view';
     case CertificationsCertificationView = 'certifications.certification.view';
     case CertificationsCertificationManage = 'certifications.certification.manage';
     case CertificationsHoldingView = 'certifications.holding.view';

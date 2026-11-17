@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Courses;
 
+use App\Models\Courses\Course;
 use App\Support\PublicId;
 
 /**
- * A course named in another record's answer, as a course a member completed in their directory entry
- * (docs/design.md DIR-1): its id and its name together.
+ * A course named in another record's answer: a course a member completed, in their directory entry
+ * (docs/design.md DIR-1), the course that grants or refreshes a certification (CERT-1), the course a class
+ * request asks for (EVT-17). Its id and its name together.
  */
 final readonly class CourseSummary
 {
@@ -20,4 +22,14 @@ final readonly class CourseSummary
         public PublicId $id,
         public string $name,
     ) {}
+
+    /**
+     * The summary of a course; null for none.
+     *
+     * @param  ?Course  $course  The course, saved; null for none.
+     */
+    public static function of(?Course $course): ?self
+    {
+        return $course === null ? null : new self($course->publicId(), $course->name);
+    }
 }

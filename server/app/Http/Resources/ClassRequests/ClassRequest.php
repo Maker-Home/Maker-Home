@@ -7,6 +7,7 @@ namespace App\Http\Resources\ClassRequests;
 use App\Enums\ClassRequests\ClassRequestStatus;
 use App\Enums\ClassRequests\TimeOfDay;
 use App\Enums\ClassRequests\Weekday;
+use App\Http\Resources\Courses\CourseSummary;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\PublicId;
