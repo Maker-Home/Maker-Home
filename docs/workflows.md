@@ -293,13 +293,13 @@ A member's invoice paid with the saved card needs none of this: it is charged fr
 **Needs:** PAY-2, PAY-9, PAY-16, PAY-24, PAY-25, SEC-12, SEC-18, SEC-32.
 
 ### W-9 Changing plan
-**Who:** a member. **Starts when:** they choose another plan in the portal.
-1. The page shows what changes and the proration: the credit, the charge, the difference, when it takes effect and what the next renewal will be.
-2. The member confirms.
-3. Moving up: the difference is charged at once and the plan changes. Moving down: the change waits for the next renewal, or leaves a credit on the account, as the hackerspace has set.
-4. The ledger gains one invoice for the proration (PAY-42). Included services are added or end.
+**Who:** a member, for a move up; an admin, for a move up or down. **Starts when:** the member chooses a dearer plan, or yearly in place of monthly, in the portal, or an admin opens the member's membership and chooses any plan.
+1. For a move up, the page shows the proration: the credit, the charge, the difference charged today and what the next renewal will be. For a move down, the admin's page shows both ways: the day the paid term ends, with nothing refunded, and the amount refunded if it changes today.
+2. The member confirms a move up. The admin chooses one of the two ways for a move down and confirms, proving again who they are where a refund is made.
+3. Moving up: the difference is charged at once and the plan changes. Moving down at the end of the paid term: the plan changes on the day after the paid-through day, and until then an admin can take the change back. Moving down at once: the plan changes and the prorated difference is refunded to the method that paid.
+4. The ledger gains one invoice for the proration (PAY-42), and for a move down made at once the refund that names it. Included services are added or end.
 
-**Goes wrong:** the charge for moving up is declined (the plan stays as it was and the member is told why); a change between monthly and yearly is asked for a day that is not the billing day (refused, with the next billing day named, PAY-44).
+**Goes wrong:** the charge for moving up is declined (the plan stays as it was and the member is told why); a member asks for a move down (refused: it is an admin's, MEM-7); an admin's refund for a move down made at once cannot go back to the method that paid (the difference stays on the account as a credit, PAY-41).
 **Needs:** MEM-7, MEM-3, PAY-38 to PAY-44, SVC-11.
 
 ### W-10 Withdrawn

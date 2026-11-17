@@ -47,7 +47,7 @@ Built: 10 of 31.
 | Each person signs in with an email address of their own; a payer or a guardian acts for another person from their own sign-in, as far as the relationship on record allows, and any adult on a family account can view the whole account | Launch | Asked | MEM-20, PRM-15, D142 | Part: the server, and a guardian's pages for a child; no portal page for a family account |
 | Changing a sign-in address: by the person, proving again who they are, or by an admin who first checks a photo ID; the old address is told | Launch | Asked | MEM-21 | ✓ |
 | Standing worked out from dates, never set by hand | Launch | Useful | MEM-6 | ✓ |
-| Change plan and cancel from the portal | Launch | WA | MEM-7, MEM-9 | Part: cancel; changing plan is not built |
+| A member moves up to a dearer plan or from monthly to yearly, and cancels, from the portal. A move down is an admin's | Launch | WA | MEM-7, MEM-9 | Part: cancel; changing plan is not built |
 | Suspend a person at once | Launch | Hand | MEM-10 | ✓ |
 | Sponsored and volunteer memberships | Launch | WA | MEM-11 | ✓ |
 | An admin ends a membership, paid or assigned, at once or from a later last day, with a reason that only admins read. Ending moves no money: a refund is an act of its own | Launch | Useful | MEM-9, MEM-11 | ✓ |
@@ -119,7 +119,7 @@ Built: 13 of 26.
 | Refunds, outside payments, one-off charges. Money given back outside the system is recorded by hand | Launch | WA | PAY-10, PAY-12, PAY-19, D197 | ✓ |
 | A payment that was received and could be applied to nothing waits in the treasurer's queue until it is refunded, whole or in part, or released as credit that the payer can spend | Launch | Safe | PAY-24, R644 | ✓ |
 | A term of dues that was given back is not charged again: its renewal is held until an admin lets it go on | Launch | Safe | PAY-10, R636 | ✓ |
-| Plan changes prorated to the day, with the figures shown before confirming | Launch | Asked | PAY-38 to PAY-44 | Part: the arithmetic; no operation changes a plan |
+| Plan changes prorated to the day, with the figures shown before confirming. A move up is charged at once. For a move down the admin chooses: the member finishes the paid term, or it changes now with a prorated refund | Launch | Asked | PAY-38 to PAY-44 | Part: the arithmetic; no operation changes a plan |
 | Disputes recorded and queued. A lost dispute goes on the ledger as a refund that names it, and a disputed payment is not refunded here | Launch | Safe | PAY-11 | ✓ |
 | Reconciliation against the payment companies' payouts | Launch | Hand | PAY-14 | Part: Square's plugin reads its payouts; nothing compares them with the ledger |
 | Plain file export for accounting | Launch | WA | PAY-15 | |
