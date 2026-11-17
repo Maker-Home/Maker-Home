@@ -17,6 +17,7 @@ final readonly class PersonIncluded
     public function __construct(
         public ?MessageRecordList $messages,
         public ?PersonAgreementList $agreements,
+        public ?IdentityCheckList $identityChecks,
         public ?AccessCardList $accessCards,
     ) {}
 
@@ -32,6 +33,7 @@ final readonly class PersonIncluded
         return new self(
             messages: ($data['messages'] ?? null) === null ? null : MessageRecordList::fromArray(Decode::asObject($data['messages'] ?? null)),
             agreements: ($data['agreements'] ?? null) === null ? null : PersonAgreementList::fromArray(Decode::asObject($data['agreements'] ?? null)),
+            identityChecks: ($data['identityChecks'] ?? null) === null ? null : IdentityCheckList::fromArray(Decode::asObject($data['identityChecks'] ?? null)),
             accessCards: ($data['accessCards'] ?? null) === null ? null : AccessCardList::fromArray(Decode::asObject($data['accessCards'] ?? null)),
         );
     }
@@ -46,6 +48,7 @@ final readonly class PersonIncluded
         $fields = [];
         $fields['messages'] = $this->messages === null ? null : $this->messages->toArray();
         $fields['agreements'] = $this->agreements === null ? null : $this->agreements->toArray();
+        $fields['identityChecks'] = $this->identityChecks === null ? null : $this->identityChecks->toArray();
         $fields['accessCards'] = $this->accessCards === null ? null : $this->accessCards->toArray();
 
         return $fields;
