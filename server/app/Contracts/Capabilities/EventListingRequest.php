@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contracts\Capabilities;
+
+use App\Enums\Events\EventRegistration;
+
+/**
+ * What a listing of an event says, for a publisher to post, change or cancel (docs/design.md EVT-13,
+ * EVT-38). It is what the public may read of the event and nothing of a person: no one registered, no
+ * instructor and no link to an online meeting, which registered people alone are sent.
+ *
+ * The wording is the core's. The title and the text are plain text, with nothing escaped for any place: the
+ * publisher escapes what its place reads as markup, so every character shows as written.
+ */
+final readonly class EventListingRequest
+{
+    /**
+     * @param  string  $idempotencyKey  Made by the core from the listing it serves, so a call asked again
+     *                                  posts nothing twice.
+     * @param  string  $title  The event's title.
+     * @param  string  $text  What the listing says of the event, as plain text.
+     * @param  string  $link  The address of the event's page here, where a person registers and pays.
+     * @param  list<EventListingMeeting>  $meetings  Each meeting the listing names, in time order: one
+     *                                               event's, or a run of repeats' dates to come (R421).
+     * @param  string  $place  Where it is, in words, as the event's page names it (EVT-29).
+     * @param  EventRegistration  $registration  How a person comes, in the event's own terms (EVT-28).
+     *
+     * @throws PluginNonsense When the key, the title or the link is empty.
+     */
+    public function __construct(
+        public string $idempotencyKey,
+        public string $title,
+        public string $text,
+        public string $link,
+        public array $meetings,
+        public string $place,
+        public EventRegistration $registration,
+    ) {
+        if (trim($idempotencyKey) === '' || trim($title) === '' || trim($link) === '') {
+            throw new PluginNonsense('A listing has an idempotency key, a title and a link.');
+        }
+    }
+}

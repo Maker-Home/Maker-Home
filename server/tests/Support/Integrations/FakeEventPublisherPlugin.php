@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Integrations;
+
+use App\Contracts\Capabilities\EventListingRequest;
+use App\Contracts\Capabilities\EventPublisherInterface;
+use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginFactReporter;
+use App\Contracts\Capabilities\PostedEventListing;
+use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Support\Api\StandardRefusals;
+use App\Support\Refusal;
+
+/**
+ * A working event publisher in memory (docs/design.md INT-5, EVT-13): it keeps each listing it posted by
+ * its own id, with what the listing says now and whether it is canceled. A post asked again with the same
+ * idempotency key answers the listing the first one posted, as a place that takes a key does. A listing it
+ * never posted is not found.
+ */
+final class FakeEventPublisherPlugin implements EventPublisherInterface, PluginFactReporter
+{
+    /** The address its listings are at, before each one's id. */
+    public const string ADDRESS = 'https://listings.example.org/events/';
+
+    /** @var array<string, array{listing: EventListingRequest, canceled: bool}> What it holds, by its own id. */
+    private array $held = [];
+
+    /** @var array<string, string> Its own id for each listing, by the key it was posted with. */
+    private array $byKey = [];
+
+    /**
+     * It always passes.
+     */
+    #[\Override]
+    public function selfTest(): SelfTestOutcome
+    {
+        return new SelfTestOutcome(true, 'The fake listing site is ready.');
+    }
+
+    /**
+     * Post a listing once for its key.
+     *
+     * @param  EventListingRequest  $listing  What the listing says.
+     */
+    #[\Override]
+    public function post(EventListingRequest $listing): PostedEventListing
+    {
+        $id = $this->byKey[$listing->idempotencyKey] ?? 'listing-'.(count($this->held) + 1);
+        if (! isset($this->held[$id])) {
+            $this->byKey[$listing->idempotencyKey] = $id;
+            $this->held[$id] = ['listing' => $listing, 'canceled' => false];
+        }
+
+        return new PostedEventListing($id, self::ADDRESS.$id);
+    }
+
+    /**
+     * Change a listing it holds.
+     *
+     * @param  string  $outsideId  Its id for the listing.
+     * @param  EventListingRequest  $listing  What the listing now says.
+     */
+    #[\Override]
+    public function change(string $outsideId, EventListingRequest $listing): true|Refusal
+    {
+        if (! isset($this->held[$outsideId])) {
+            return StandardRefusals::notFound();
+        }
+        $this->held[$outsideId]['listing'] = $listing;
+
+        return true;
+    }
+
+    /**
+     * Mark a listing it holds as canceled.
+     *
+     * @param  string  $outsideId  Its id for the listing.
+     * @param  EventListingRequest  $listing  What the listing says.
+     */
+    #[\Override]
+    public function cancel(string $outsideId, EventListingRequest $listing): true|Refusal
+    {
+        if (! isset($this->held[$outsideId])) {
+            return StandardRefusals::notFound();
+        }
+        $this->held[$outsideId] = ['listing' => $listing, 'canceled' => true];
+
+        return true;
+    }
+
+    /**
+     * What a listing it holds says now; null for one it never posted.
+     *
+     * @param  string  $outsideId  Its id for the listing.
+     */
+    public function listing(string $outsideId): ?EventListingRequest
+    {
+        return ($this->held[$outsideId] ?? null)['listing'] ?? null;
+    }
+
+    /**
+     * Whether a listing it holds is canceled.
+     *
+     * @param  string  $outsideId  Its id for the listing.
+     */
+    public function isCanceled(string $outsideId): bool
+    {
+        return ($this->held[$outsideId] ?? null)['canceled'] ?? false;
+    }
+
+    /**
+     * How many listings it holds.
+     */
+    public function count(): int
+    {
+        return count($this->held);
+    }
+
+    /**
+     * It says one line of itself, as a plugin that declares it may.
+     *
+     * @return list<PluginFact>
+     */
+    #[\Override]
+    public function facts(): array
+    {
+        return [new PluginFact('Type', 'A fake listing site in memory')];
+    }
+}

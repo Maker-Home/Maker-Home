@@ -29,10 +29,12 @@ use Psr\Log\LoggerInterface;
  * answer its contract allows is nonsense. A call that takes longer than its limit allows is a fault of
  * the type `timedOut` even when it then answered, and its answer is not used, so the core asks again.
  * The one exception is a call whose answer says the outside system did something that cannot be undone
- * or repeated safely, which the caller names with `$keepLateAnswer`: a message a transport took. No
- * transport takes an idempotency key or keeps an answer (R101), so a send asked again would go twice and
- * the outside system's id for the first would be lost. Its late answer is still recorded as a fault, and
- * is passed on, so the message is recorded as sent. A throw is recorded by its
+ * or repeated safely, which the caller names with `$keepLateAnswer`: a message a transport took, and a
+ * listing a publisher posted. No transport takes an idempotency key or keeps an answer (R101), so a send
+ * asked again would go twice and the outside system's id for the first would be lost; a post asked again
+ * would be posted twice at a place that takes no key, and the place's id for the first would be lost. Its
+ * late answer is still recorded as a fault, and is passed on, so the message is recorded as sent and the
+ * listing as posted. A throw is recorded by its
  * class, and by its message only when it is one of the contracts' own exceptions, whose messages are
  * written to be safe to keep (LOG-3). The limit is the setting `pluginCallSeconds`, unless the call
  * names a setting of its own: storing a backup and giving one back move a whole backup, and are held to

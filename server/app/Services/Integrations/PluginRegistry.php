@@ -6,6 +6,7 @@ namespace App\Services\Integrations;
 
 use App\Contracts\Capabilities\BackupDestinationInterface;
 use App\Contracts\Capabilities\ChallengeInterface;
+use App\Contracts\Capabilities\EventPublisherInterface;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\PaymentInterface;
@@ -243,6 +244,21 @@ final readonly class PluginRegistry
         $made = $this->make($plugin, Capability::MessageTransportInterface, $work);
 
         return $made instanceof MessageTransportInterface ? new GuardedMessageTransportPlugin($this->guard, $plugin, $made) : $this->refusalOf($made);
+    }
+
+    /**
+     * An event publisher, guarded.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @param  PluginWork  $work  What it is wanted for: a new listing is new work, changing or canceling a
+     *                            listing it posted is work on what it has.
+     * @return EventPublisherInterface|Refusal As {@see messageTransport()}.
+     */
+    public function eventPublisher(InstalledPlugin $plugin, PluginWork $work = PluginWork::New): EventPublisherInterface|Refusal
+    {
+        $made = $this->make($plugin, Capability::EventPublisherInterface, $work);
+
+        return $made instanceof EventPublisherInterface ? new GuardedEventPublisherPlugin($this->guard, $plugin, $made) : $this->refusalOf($made);
     }
 
     /**

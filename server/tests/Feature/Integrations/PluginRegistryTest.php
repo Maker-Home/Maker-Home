@@ -63,7 +63,7 @@ final class PluginRegistryTest extends IntegrationsTestCase
     public function test_the_reason_a_plugin_does_not_fit_is_in_plain_words_and_its_capability_key_is_in_the_log_alone(): void
     {
         $oldVersion = $this->placePlugin(['contractVersion' => '0']);
-        $noContract = $this->placePlugin(['capability' => 'eventPublisherInterface', 'abilities' => []]);
+        $noContract = $this->placePlugin(['capability' => 'learningInterface', 'abilities' => []]);
         $notImplemented = $this->placePlugin(['capability' => 'challengeInterface', 'contractVersion' => ChallengeInterface::VERSION, 'abilities' => []]);
         $log = new MemoryLogger;
 
@@ -85,7 +85,7 @@ final class PluginRegistryTest extends IntegrationsTestCase
             }
         }
         $this->assertSame(['debug', 'messageTransportInterface', $found[$oldVersion]], $logged[$oldVersion] ?? null);
-        $this->assertSame(['debug', 'eventPublisherInterface', $found[$noContract]], $logged[$noContract] ?? null);
+        $this->assertSame(['debug', 'learningInterface', $found[$noContract]], $logged[$noContract] ?? null);
         $this->assertSame(['debug', 'challengeInterface', $found[$notImplemented]], $logged[$notImplemented] ?? null);
     }
 
@@ -93,7 +93,7 @@ final class PluginRegistryTest extends IntegrationsTestCase
     {
         $oldWebhook = $this->placePlugin(['webhook' => ['contractVersion' => '0']]);
         $noClass = $this->placePlugin(['class' => 'Plugins\\Nowhere\\Missing']);
-        $noContract = $this->placePlugin(['capability' => 'eventPublisherInterface', 'abilities' => []]);
+        $noContract = $this->placePlugin(['capability' => 'learningInterface', 'abilities' => []]);
 
         $this->assertStringContainsString('it takes calls from its outside system the way version', (string) $this->plugin($oldWebhook)->unfit);
         $this->assertSame('Its code is not all there. Install the plugin again, or ask its developer for a version that works.', $this->plugin($noClass)->unfit);

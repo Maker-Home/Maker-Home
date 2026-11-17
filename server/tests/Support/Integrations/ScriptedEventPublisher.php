@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Integrations;
+
+use App\Contracts\Capabilities\EventListingRequest;
+use App\Contracts\Capabilities\EventPublisherInterface;
+use App\Contracts\Capabilities\PluginContext;
+use App\Contracts\Capabilities\PostedEventListing;
+use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Enums\Catalogue\RefusalCode;
+use App\Support\Refusal;
+
+/**
+ * An event publisher whose behaviour a test scripts ({@see PluginScript}), for the guard's tests: each call
+ * throws, answers nonsense, takes too long or refuses as the script says, and otherwise posts a listing whose
+ * id is made of its key. Each call it was asked is kept in the script, as its action and the listing's key,
+ * so a test reads whether it was asked.
+ */
+final readonly class ScriptedEventPublisher implements EventPublisherInterface
+{
+    /**
+     * @param  PluginContext  $context  Its name, settings and store.
+     * @param  PluginScript  $script  What the test says it does.
+     */
+    public function __construct(
+        private PluginContext $context,
+        private PluginScript $script,
+    ) {}
+
+    /**
+     * It always passes.
+     */
+    #[\Override]
+    public function selfTest(): SelfTestOutcome
+    {
+        $this->script->before($this->context->name, 'selfTest');
+
+        return new SelfTestOutcome(true, 'The scripted listing site is ready.');
+    }
+
+    /**
+     * Post a listing, as the script says.
+     *
+     * @param  EventListingRequest  $listing  What the listing says.
+     */
+    #[\Override]
+    public function post(EventListingRequest $listing): PostedEventListing|Refusal
+    {
+        return $this->asked('post', $listing) ?? new PostedEventListing('scripted-'.$listing->idempotencyKey, 'https://listings.example.org/scripted-'.$listing->idempotencyKey);
+    }
+
+    /**
+     * Change a listing, as the script says.
+     *
+     * @param  string  $outsideId  The place's id for the listing.
+     * @param  EventListingRequest  $listing  What the listing now says.
+     */
+    #[\Override]
+    public function change(string $outsideId, EventListingRequest $listing): true|Refusal
+    {
+        return $this->asked('change', $listing) ?? true;
+    }
+
+    /**
+     * Cancel a listing, as the script says.
+     *
+     * @param  string  $outsideId  The place's id for the listing.
+     * @param  EventListingRequest  $listing  What the listing says.
+     */
+    #[\Override]
+    public function cancel(string $outsideId, EventListingRequest $listing): true|Refusal
+    {
+        return $this->asked('cancel', $listing) ?? true;
+    }
+
+    /**
+     * Keep that it was asked, then do what the script says before the call: throw, answer nonsense, let the
+     * time run past the limit, or refuse.
+     *
+     * @param  string  $action  The method.
+     * @param  EventListingRequest  $listing  What it was handed.
+     * @return ?Refusal Its own refusal where the script says it refuses; null to answer as it would.
+     */
+    private function asked(string $action, EventListingRequest $listing): ?Refusal
+    {
+        $this->script->processed[$this->context->name][] = $action.':'.$listing->idempotencyKey;
+        $this->script->before($this->context->name, $action);
+        if ($this->script->refuses($this->context->name, $action)) {
+            return new Refusal(RefusalCode::PermissionMissing, 'The account at the listing site may not post events.', 'The scripted publisher was told to refuse.');
+        }
+
+        return null;
+    }
+}
