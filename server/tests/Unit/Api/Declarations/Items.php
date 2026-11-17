@@ -17,6 +17,18 @@ final class Items
 {
     /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
+        'addItemPicture' => [
+            'permission' => 'money.item.manage',
+            'rateLimitClass' => 'admin',
+            'reauthentication' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => true,
+            'refusals' => ['fileRefused', 'itemPictureLimitReached', 'unavailable'],
+            'answerStatus' => 201,
+            'idempotencyKeyRequired' => true,
+        ],
         'addItemUnit' => [
             'permission' => 'members.itemUnit.manage',
             'rateLimitClass' => 'admin',
@@ -84,6 +96,26 @@ final class Items
             'rateLimitClass' => 'publicReading',
             'reauthentication' => 'none',
             'scopes' => [],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'readItemPicture' => [
+            'permission' => 'public',
+            'rateLimitClass' => 'publicReading',
+            'reauthentication' => 'none',
+            'scopes' => [],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['unavailable'],
+        ],
+        'removeItemPicture' => [
+            'permission' => 'money.item.manage',
+            'rateLimitClass' => 'admin',
+            'reauthentication' => 'none',
+            'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,

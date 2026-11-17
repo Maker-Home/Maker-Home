@@ -15,8 +15,8 @@ use App\Support\Api\Caller;
 
 /**
  * The answers of the items operations, each read with what it carries beside the record: an item with
- * its terms, its counts of units and the length of its waitlist, a unit with its item's id and whether it is held. A page is read
- * together, one query for each type of fact.
+ * its terms, its pictures, its counts of units and the length of its waitlist, a unit with its item's id
+ * and whether it is held. A page is read together, one query for each type of fact.
  *
  * An item is answered whole only to a caller who may manage items, for every item (SVC-1, SVC-2).
  * Anyone else is given an item only while it is offered, with only the terms it is offered on and
@@ -29,12 +29,14 @@ final readonly class ItemAnswers
      * @param  Items  $items  The items' terms.
      * @param  ItemUnits  $units  The units, their counts and which are held.
      * @param  ItemWaitlistReader  $waitlists  The units each waitlist asks, and its length.
+     * @param  ItemPictures  $pictures  Each item's pictures.
      * @param  PermissionAnswer  $permissions  Whether a caller may manage every item.
      */
     public function __construct(
         private Items $items,
         private ItemUnits $units,
         private ItemWaitlistReader $waitlists,
+        private ItemPictures $pictures,
         private PermissionAnswer $permissions,
     ) {}
 
@@ -63,8 +65,9 @@ final readonly class ItemAnswers
         $counts = $this->units->countsOf($items);
         $asked = $this->waitlists->askedOf($items);
         $lengths = $this->waitlists->lengthsOf(array_map(static fn (Item $item): int => $item->id, $items));
+        $pictures = $this->pictures->of(array_map(static fn (Item $item): int => $item->id, $items));
 
-        return array_map(static function (Item $item) use ($terms, $counts, $asked, $lengths, $whole): ItemAnswer {
+        return array_map(static function (Item $item) use ($terms, $counts, $asked, $lengths, $pictures, $whole): ItemAnswer {
             $count = $counts[$item->id];
 
             return ItemAnswer::of(
@@ -72,6 +75,7 @@ final readonly class ItemAnswers
                 $whole ? $terms[$item->id] : array_values(array_filter($terms[$item->id], static fn (ItemPrice $term): bool => $term->offered)),
                 $count === null ? null : ['units' => $count['units'], 'free' => max(0, $count['free'] - ($asked[$item->id] ?? 0)), 'waiting' => $lengths[$item->id] ?? 0],
                 $whole,
+                $pictures[$item->id] ?? [],
             );
         }, $items);
     }

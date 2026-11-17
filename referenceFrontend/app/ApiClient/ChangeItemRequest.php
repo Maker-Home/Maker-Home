@@ -20,6 +20,7 @@ final readonly class ChangeItemRequest
      * @param  ItemTakenBy|Omitted  $takenBy  Who may take it.
      * @param  int|Omitted  $gracePeriodSeconds  How long past the last paid day a recurring item of it is in grace, in seconds.
      * @param  bool|Omitted  $offered  Whether it may be taken now. A recurring item of it already made is not ended by this.
+     * @param  list<string>|Omitted  $pictureIds  The ids of its pictures, every one and each once, in the order to show; the first is the one the Store shows. Any other list is refused with malformed.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
@@ -28,6 +29,7 @@ final readonly class ChangeItemRequest
         public ItemTakenBy|Omitted $takenBy = Omitted::Field,
         public int|Omitted $gracePeriodSeconds = Omitted::Field,
         public bool|Omitted $offered = Omitted::Field,
+        public array|Omitted $pictureIds = Omitted::Field,
     ) {}
 
     /**
@@ -46,6 +48,7 @@ final readonly class ChangeItemRequest
             takenBy: array_key_exists('takenBy', $data) ? (Decode::case(ItemTakenBy::class, Decode::asString($data['takenBy']))) : Omitted::Field,
             gracePeriodSeconds: array_key_exists('gracePeriodSeconds', $data) ? (Decode::asInt($data['gracePeriodSeconds'])) : Omitted::Field,
             offered: array_key_exists('offered', $data) ? (Decode::asBool($data['offered'])) : Omitted::Field,
+            pictureIds: array_key_exists('pictureIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['pictureIds']))) : Omitted::Field,
         );
     }
 
@@ -74,6 +77,9 @@ final readonly class ChangeItemRequest
         }
         if ($this->offered !== Omitted::Field) {
             $fields['offered'] = $this->offered;
+        }
+        if ($this->pictureIds !== Omitted::Field) {
+            $fields['pictureIds'] = $this->pictureIds;
         }
 
         return $fields;

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Files\FileRefusalReason;
 use App\Enums\Files\StoredFileType;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
@@ -14,6 +13,7 @@ use App\Services\Files\StoredFiles;
 use App\Support\Api\StandardRefusals;
 use App\Support\Files\FilePurpose;
 use App\Support\Files\FileRefused;
+use App\Support\Files\PictureMeasure;
 use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
@@ -47,9 +47,6 @@ final readonly class PersonPhotos
 
     /** The tallest picture taken, in pixels, as its header gives it. */
     public const int MAX_HEIGHT = 8192;
-
-    /** The types of picture PHP reads a header of, by the stored type each is. */
-    private const array HEADER_TYPES = [\IMAGETYPE_PNG => StoredFileType::Png, \IMAGETYPE_JPEG => StoredFileType::Jpeg, \IMAGETYPE_WEBP => StoredFileType::Webp];
 
     /**
      * @param  StoredFiles  $files  Keeps, gives and removes the picture.
@@ -89,7 +86,7 @@ final readonly class PersonPhotos
      */
     public function put(Person $person, \SplFileObject $picture): StoredFile|FileRefused|Refusal
     {
-        $measured = $this->measured($picture);
+        $measured = new PictureMeasure(self::MAX_BYTES, self::MAX_WIDTH, self::MAX_HEIGHT)->of($picture);
         if ($measured instanceof FileRefused) {
             return $measured;
         }
@@ -242,31 +239,5 @@ final readonly class PersonPhotos
     private function locked(Person $person): bool
     {
         return Person::query()->whereKey($person->id)->whereNull('merged_into_person_id')->lockForUpdate()->first() !== null;
-    }
-
-    /**
-     * Refuse a picture whose header gives no width and height of a type taken here, or more than the
-     * largest taken; null for one that passes, or for one the stored files will refuse anyway, empty or
-     * too large. The picture is read from its start and left at its start.
-     *
-     * @param  \SplFileObject  $picture  The picture.
-     */
-    private function measured(\SplFileObject $picture): ?FileRefused
-    {
-        $picture->rewind();
-        $bytes = $picture->fread(self::MAX_BYTES + 1);
-        $picture->rewind();
-        if ($bytes === false || $bytes === '' || strlen($bytes) > self::MAX_BYTES) {
-            return null;
-        }
-        $size = getimagesizefromstring($bytes);
-        if ($size === false || ! isset(self::HEADER_TYPES[$size[2]]) || $size[0] < 1 || $size[1] < 1) {
-            return new FileRefused(FileRefusalReason::TypeNotTaken, 'That file is not a picture whose width and height can be read. Send a PNG, JPEG or WebP picture.');
-        }
-        if ($size[0] > self::MAX_WIDTH || $size[1] > self::MAX_HEIGHT) {
-            return new FileRefused(FileRefusalReason::TooLarge, 'That picture is larger than taken here: at most '.self::MAX_WIDTH.' by '.self::MAX_HEIGHT.' pixels.');
-        }
-
-        return null;
     }
 }

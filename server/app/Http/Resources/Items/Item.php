@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Resources\Items;
 
 use App\Enums\Items\ItemTakenBy;
+use App\Models\Files\StoredFile;
 use App\Models\Items\Item as ItemRecord;
+use App\Models\Items\ItemPicture as ItemPictureRecord;
 use App\Models\Items\ItemPrice as ItemPriceRecord;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\PublicId;
 
 /**
  * An item of the Store, as the API gives it (docs/design.md D307, POR-20, SVC-1, SVC-3, PAY-18, PAY-67):
- * its description, whether it is a donation, the prices it is offered at, who may take it, its grace, the tax class its lines are set apart in, and for an item that
+ * its description, whether it is a donation, the prices it is offered at, its pictures, who may take it, its grace, the tax class its lines are set apart in, and for an item that
  * hands out numbered units how many it has, how many are free and how many people wait for one. A unit
  * is free while it is neither retired, held nor asked by the item's waitlist. A caller who may not manage items is given only an offered item, with only the
  * prices it is offered at and never its tax class. Its units themselves, and where each is, are listed
@@ -36,6 +38,8 @@ final readonly class Item
      * @param  bool  $offered  Whether it may be taken now.
      * @param  list<ItemPrice>  $prices  The prices it is or was offered at, once first, then monthly; to a
      *                                   caller who may not manage items, only those it is offered at now.
+     * @param  list<ItemPicture>  $pictures  Its pictures, in the order the admin set, the first the one
+     *                                       the Store shows; empty where it has none.
      * @param  ?int  $units  How many units it has that are not retired; null for an item that hands out
      *                       no numbered units.
      * @param  ?int  $freeUnits  How many of those may be taken now: neither retired nor held, less one for
@@ -57,6 +61,7 @@ final readonly class Item
         #[MayBeLeftOut] public ?string $taxClassKey,
         public bool $offered,
         public array $prices,
+        public array $pictures,
         public ?int $units,
         public ?int $freeUnits,
         public ?int $waitlistLength,
@@ -73,8 +78,10 @@ final readonly class Item
      *                                                               the people on its waitlist; null for a
      *                                                               item that hands out no numbered units.
      * @param  bool  $whole  Whether the caller may manage items, and so is told its tax class.
+     * @param  list<array{0: ItemPictureRecord, 1: StoredFile}>  $pictures  Its pictures in order, each
+     *                                                                      with its file.
      */
-    public static function of(ItemRecord $item, array $terms, ?array $counts, bool $whole): self
+    public static function of(ItemRecord $item, array $terms, ?array $counts, bool $whole, array $pictures): self
     {
         return new self(
             $item->publicId(),
@@ -87,6 +94,7 @@ final readonly class Item
             $whole ? $item->tax_class_key : null,
             $item->offered,
             array_map(static fn (ItemPriceRecord $term): ItemPrice => ItemPrice::of($term), $terms),
+            array_map(static fn (array $picture): ItemPicture => ItemPicture::of($picture[0], $picture[1]), $pictures),
             $counts['units'] ?? null,
             $counts['free'] ?? null,
             $counts['waiting'] ?? null,

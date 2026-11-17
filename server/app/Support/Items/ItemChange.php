@@ -23,6 +23,8 @@ final readonly class ItemChange
      * @param  ?bool  $offered  Whether it may be taken; null to keep it.
      * @param  bool  $describes  Whether the description is given, to be set or cleared.
      * @param  ?string  $description  The description given; null to clear it, where it is given.
+     * @param  ?list<string>  $pictureIds  Its pictures' ids, every one, in the order to show; null to keep
+     *                                     the order.
      */
     public function __construct(
         public ?string $name = null,
@@ -32,5 +34,6 @@ final readonly class ItemChange
         public ?bool $offered = null,
         public bool $describes = false,
         public ?string $description = null,
+        public ?array $pictureIds = null,
     ) {}
 }

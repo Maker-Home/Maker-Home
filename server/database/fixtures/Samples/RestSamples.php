@@ -16,6 +16,7 @@ use App\Models\Items\Item;
 use App\Models\Pages\Page;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementBook;
+use App\Services\Items\ItemPictures;
 use App\Services\Items\Items;
 use App\Services\Items\ItemUnits;
 use App\Services\Items\ItemWaitlistReader;
@@ -47,7 +48,8 @@ use Carbon\CarbonImmutable;
  * one of any amount, once or monthly, snacks at a set amount once, and drinks at a set amount once or
  * monthly. Two storage items, totes by the year and pallets by the month, each with its numbered units. At the real now every pallet is given to a member
  * in good standing, without charge, and the next few members wait for one on the waitlist, so the set has
- * a full service with people waiting. The liability waiver, whose second
+ * a full service with people waiting. Two donations and two storage items have a picture, a flat colour
+ * made here. The liability waiver, whose second
  * version is published three months before the real now, when everyone who signed the first signs it
  * again, and the member agreement. The organization's three profile fields. Six pages, one of them
  * retired and one given a second version. Three discount codes: one live, one for an amount, one ended.
@@ -66,6 +68,12 @@ final readonly class RestSamples implements SampleChapter
     private const int WAITING = 3;
 
     /**
+     * The items given a picture, by their keys in the set's words, each a flat colour made here, red,
+     * green and blue, with nothing in it.
+     */
+    private const array PICTURES = ['giving' => [0x2F, 0x6F, 0xB3], 'drinks' => [0x3A, 0x9E, 0x8C], 'totes' => [0xD9, 0x8B, 0x2B], 'lockers' => [0x7A, 0x5C, 0xA8]];
+
+    /**
      * @param  Items  $items  The services.
      * @param  ItemUnits  $units  Their units.
      * @param  AgreementBook  $agreements  The agreements.
@@ -80,6 +88,7 @@ final readonly class RestSamples implements SampleChapter
      * @param  ItemWaitlists  $waitlists  Puts members on its waitlist.
      * @param  ItemWaitlistReader  $waitlist  Whether anyone waits for it already.
      * @param  MembershipStandings  $standings  Who is in good standing at the real now.
+     * @param  ItemPictures  $pictures  Gives a few items a picture.
      */
     public function __construct(
         private Items $items,
@@ -96,6 +105,7 @@ final readonly class RestSamples implements SampleChapter
         private ItemWaitlists $waitlists,
         private ItemWaitlistReader $waitlist,
         private MembershipStandings $standings,
+        private ItemPictures $pictures,
     ) {}
 
     /**
@@ -213,7 +223,7 @@ final readonly class RestSamples implements SampleChapter
             $named[$item->name] = true;
         }
         $made = 0;
-        foreach (SampleSetWords::DONATIONS as [$name, $description, $prices]) {
+        foreach (SampleSetWords::DONATIONS as $key => [$name, $description, $prices]) {
             if (isset($named[$name])) {
                 continue;
             }
@@ -221,8 +231,8 @@ final readonly class RestSamples implements SampleChapter
             foreach ($prices as $term => $amount) {
                 $terms[] = new ItemPriceInput(ItemPriceTerm::from($term), $amount);
             }
-            self::accepted($this->items->create(new NewItem($name, $terms, false, ItemTakenBy::Anyone, self::ITEM_GRACE_SECONDS, true, $description, true)));
-            $made++;
+            $donation = self::accepted($this->items->create(new NewItem($name, $terms, false, ItemTakenBy::Anyone, self::ITEM_GRACE_SECONDS, true, $description, true)));
+            $made += 1 + $this->picture($donation, $key);
         }
         foreach (SampleSetWords::SOLD_ONCE as [$name, $description, $price]) {
             if (isset($named[$name])) {
@@ -231,7 +241,7 @@ final readonly class RestSamples implements SampleChapter
             self::accepted($this->items->create(new NewItem($name, [new ItemPriceInput(ItemPriceTerm::Once, $price)], false, ItemTakenBy::MembersInGoodStanding, 0, true, $description)));
             $made++;
         }
-        foreach (SampleSetWords::ITEMS as [$name, $yearly, $monthly, $units, $where]) {
+        foreach (SampleSetWords::ITEMS as $key => [$name, $yearly, $monthly, $units, $where]) {
             if (isset($named[$name])) {
                 continue;
             }
@@ -243,7 +253,7 @@ final readonly class RestSamples implements SampleChapter
                 $terms[] = new ItemPriceInput(ItemPriceTerm::Yearly, $yearly);
             }
             $item = self::accepted($this->items->create(new NewItem($name, $terms, true, ItemTakenBy::MembersInGoodStanding, self::ITEM_GRACE_SECONDS, true)));
-            $made++;
+            $made += 1 + $this->picture($item, $key);
             for ($unit = 1; $unit <= $units; $unit++) {
                 self::accepted($this->units->add($item, (string) $unit, $where));
                 $made++;
@@ -251,6 +261,31 @@ final readonly class RestSamples implements SampleChapter
         }
 
         return $made;
+    }
+
+    /**
+     * Give an item its picture where the set gives it one: a flat colour, drawn here as a PNG of four by
+     * three, never a photograph. A picture the stored files cannot keep now is left out, as a person's
+     * photo is.
+     *
+     * @param  Item  $item  The item, just made.
+     * @param  string  $key  Its key in the set's words.
+     * @return int One where it was given its picture, else nought.
+     */
+    private function picture(Item $item, string $key): int
+    {
+        $colour = self::PICTURES[$key] ?? null;
+        if ($colour === null) {
+            return 0;
+        }
+        [$width, $height] = [400, 300];
+        $chunk = static fn (string $type, string $data): string => pack('N', strlen($data)).$type.$data.pack('N', crc32($type.$data));
+        $row = "\0".str_repeat(pack('C3', ...$colour), $width);
+        $picture = new \SplTempFileObject;
+        $picture->fwrite("\x89PNG\r\n\x1A\n".$chunk('IHDR', pack('NNCCCCC', $width, $height, 8, 2, 0, 0, 0)).$chunk('IDAT', (string) gzcompress(str_repeat($row, $height))).$chunk('IEND', ''));
+        $picture->rewind();
+
+        return is_array($this->pictures->add($item, $picture)) ? 1 : 0;
     }
 
     /**

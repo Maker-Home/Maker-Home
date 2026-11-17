@@ -46,7 +46,7 @@ final class ItemAnswers
     {
         return [
             'id' => A::id($word), 'name' => $name, 'description' => null, 'donation' => false, 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 14 * 86400,
-            'offered' => true, 'prices' => [self::term($word.'M', 'monthly', 500), self::term($word.'Y', 'yearly', 5000)],
+            'offered' => true, 'prices' => [self::term($word.'M', 'monthly', 500), self::term($word.'Y', 'yearly', 5000)], 'pictures' => [],
             'units' => 10, 'freeUnits' => 3, 'waitlistLength' => 0, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields,
         ];
     }

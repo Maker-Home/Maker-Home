@@ -313,6 +313,9 @@ enum RefusalCode: string
     /** A unit of the service is free, so it is taken at once and there is no waitlist to join (SVC-10). */
     case ItemNotFull = 'itemNotFull';
 
+    /** The item has as many pictures as an item may have. Remove one first (SVC-1). */
+    case ItemPictureLimitReached = 'itemPictureLimitReached';
+
     /** No holding holds the unit, so it is free already and there is nothing to find empty (SVC-8). */
     case UnitNotHeld = 'unitNotHeld';
 
@@ -821,7 +824,8 @@ enum RefusalCode: string
             self::RecurringItemStillRuns,
             self::ItemNotOffered,
             self::ItemNotFull => RefusalType::Conflict,
-            self::ItemNotNumbered => RefusalType::Rule,
+            self::ItemNotNumbered,
+            self::ItemPictureLimitReached => RefusalType::Rule,
             // The reports part.
             self::SavedViewNameTaken => RefusalType::Conflict,
             self::RunTruncated => RefusalType::Rule,

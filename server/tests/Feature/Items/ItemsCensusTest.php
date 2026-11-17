@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Items;
 
 use App\Models\Items\Item;
+use App\Models\Items\ItemPicture;
 use App\Models\Items\ItemPrice;
 use App\Models\Items\ItemUnit;
 use Illuminate\Support\Facades\DB;
@@ -19,10 +20,10 @@ use Tests\TestCase;
 final class ItemsCensusTest extends TestCase
 {
     /** The part's record tables. */
-    private const array TABLES = ['items', 'item_prices', 'item_units'];
+    private const array TABLES = ['items', 'item_prices', 'item_units', 'item_pictures'];
 
     /** The part's record models. */
-    private const array MODELS = [Item::class, ItemPrice::class, ItemUnit::class];
+    private const array MODELS = [Item::class, ItemPrice::class, ItemUnit::class, ItemPicture::class];
 
     public function test_every_items_model_declares_every_column_and_reference(): void
     {

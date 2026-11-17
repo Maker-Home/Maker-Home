@@ -34,7 +34,8 @@ final readonly class ChangeItem
      * @param  ChangeItemRequest  $request  What changes.
      * @param  ItemRecord  $itemId  The item the path names.
      * @return Item|Refusal A refusal with code `currencyRefused` naming `terms` for a price in another
-     *                      currency than the organization's.
+     *                      currency than the organization's; `malformed` naming `pictureIds` for a list
+     *                      that is not exactly the item's pictures.
      */
     public function __invoke(ChangeItemRequest $request, ItemRecord $itemId): Item|Refusal
     {

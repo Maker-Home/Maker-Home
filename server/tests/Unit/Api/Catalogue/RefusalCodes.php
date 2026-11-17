@@ -98,6 +98,7 @@ final class RefusalCodes
         'unitHeld' => 409,
         'itemNotNumbered' => 422,
         'itemNotFull' => 409,
+        'itemPictureLimitReached' => 422,
         'unitNotHeld' => 409,
         'recurringItemStillRuns' => 409,
         'itemNotOffered' => 409,

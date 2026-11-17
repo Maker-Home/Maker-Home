@@ -2,8 +2,9 @@
 
 /*
  * The operations of the items tag (docs/design.md SVC-1 to SVC-3, SVC-12, POR-20, PAY-18): extra items with
- * the terms each is offered on and how many units are free, which anyone may read, their numbered units, and
- * a purchase of one that anyone may take, paid with a card entered. Loaded under /api/v1 in the api group.
+ * the terms each is offered on and how many units are free, which anyone may read, their pictures, their
+ * numbered units, and a purchase of one that anyone may take, paid with a card entered. Loaded under /api/v1
+ * in the api group.
  */
 
 declare(strict_types=1);
@@ -13,6 +14,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Items\AddItemPicture;
 use App\Http\Controllers\Api\Items\AddItemUnit;
 use App\Http\Controllers\Api\Items\ChangeItem;
 use App\Http\Controllers\Api\Items\ChangeItemUnit;
@@ -20,6 +22,8 @@ use App\Http\Controllers\Api\Items\CreateItem;
 use App\Http\Controllers\Api\Items\ListItems;
 use App\Http\Controllers\Api\Items\ListItemUnits;
 use App\Http\Controllers\Api\Items\ReadItem;
+use App\Http\Controllers\Api\Items\ReadItemPicture;
+use App\Http\Controllers\Api\Items\RemoveItemPicture;
 use App\Http\Controllers\Api\Items\RetireItemUnit;
 use App\Http\Controllers\Api\Purchases\StartItemPurchase;
 use App\Http\Middleware\AnswerStatus;
@@ -29,6 +33,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIdempotencyKey;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/items', [ListItems::class, '__invoke'])->middleware([
@@ -51,6 +56,32 @@ Route::get('/items/{itemId}', [ReadItem::class, '__invoke'])->middleware([
     CheckScope::none(),
 ]);
 Route::patch('/items/{itemId}', [ChangeItem::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyItemManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// An item's pictures (SVC-1, POR-20, SEC-17): added and removed by an admin, read by whoever may read the
+// item, and by nobody else, who is answered not found as for an item that is not there.
+Route::post('/items/{itemId}/pictures', [AddItemPicture::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyItemManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::ItemPictureLimitReached, RefusalCode::Unavailable),
+    KeepIdempotency::class,
+    // A picture sent twice by an admin's hand is added once (API-4).
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(201),
+]);
+Route::get('/items/{itemId}/pictures/{itemPictureId}', [ReadItemPicture::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicReading),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::Unavailable),
+]);
+Route::delete('/items/{itemId}/pictures/{itemPictureId}', [RemoveItemPicture::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyItemManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),

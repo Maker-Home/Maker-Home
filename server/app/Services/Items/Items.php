@@ -48,12 +48,14 @@ final readonly class Items
      * @param  CursorPager  $pager  Pages the list.
      * @param  SettingsReader  $settings  The organization's currency, which every price is in.
      * @param  TaxTable  $taxTable  Sets an item apart in a tax class.
+     * @param  ItemPictures  $pictures  Puts an item's pictures in order.
      */
     public function __construct(
         private ConnectionInterface $database,
         private CursorPager $pager,
         private SettingsReader $settings,
         private TaxTable $taxTable,
+        private ItemPictures $pictures,
     ) {}
 
     /**
@@ -97,7 +99,9 @@ final readonly class Items
      * @param  Item  $item  The item; it is given the stored values after the change.
      * @param  ItemChange  $change  What changes.
      * @return Item|Refusal A refusal with code `malformed` naming `prices` for a price paid once on an item
-     *                      with numbered units, or one with no amount on an item that is no donation.
+     *                      with numbered units, or one with no amount on an item that is no donation;
+     *                      naming `pictureIds` for a list that is not exactly the item's pictures; and
+     *                      nothing changed.
      */
     public function change(Item $item, ItemChange $change): Item|Refusal
     {
@@ -106,8 +110,12 @@ final readonly class Items
             return $refusal;
         }
 
-        return $this->database->transaction(function () use ($item, $change): Item {
+        return $this->database->transaction(function () use ($item, $change): Item|Refusal {
             $stored = Item::query()->whereKey($item->id)->lockForUpdate()->firstOrFail();
+            $ordered = $change->pictureIds === null ? null : $this->pictures->order($stored, $change->pictureIds);
+            if ($ordered !== null) {
+                return $ordered;
+            }
             $stored->fill(array_filter([
                 'name' => $change->name,
                 'taken_by' => $change->takenBy,

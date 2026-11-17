@@ -164,7 +164,7 @@ final class BillingAnswers
     {
         $item = [
             'id' => A::id('item'), 'name' => 'Sample Locker', 'description' => null, 'donation' => false, 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0,
-            'offered' => true, 'prices' => [], 'units' => 4, 'freeUnits' => 2, 'waitlistLength' => 0, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+            'offered' => true, 'prices' => [], 'pictures' => [], 'units' => 4, 'freeUnits' => 2, 'waitlistLength' => 0, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
 
         return $taxClassKey === null ? $item : [...$item, 'taxClassKey' => $taxClassKey];

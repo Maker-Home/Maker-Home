@@ -97,6 +97,7 @@ enum RefusalCode: string
     case UnitHeld = 'unitHeld';
     case ItemNotNumbered = 'itemNotNumbered';
     case ItemNotFull = 'itemNotFull';
+    case ItemPictureLimitReached = 'itemPictureLimitReached';
     case UnitNotHeld = 'unitNotHeld';
     case RecurringItemStillRuns = 'recurringItemStillRuns';
     case ItemNotOffered = 'itemNotOffered';

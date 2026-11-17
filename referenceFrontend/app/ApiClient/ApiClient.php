@@ -7133,6 +7133,70 @@ final readonly class ApiClient
     }
 
     /**
+     * Add a picture to an item, after the ones it has.
+     *
+     * `POST /api/v1/items/{itemId}/pictures`, permission money.item.manage.
+     *
+     * @param  string  $itemId  The item's id.
+     * @param  string  $file  The file's bytes, sent as they are.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function addItemPicture(string $itemId, string $file, string $idempotencyKey): ItemPicture|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $headers['Content-Type'] = 'application/octet-stream';
+        $response = $this->transport->send('POST', strtr('/api/v1/items/{itemId}/pictures', ['{itemId}' => rawurlencode((string) $itemId)]), [], $file, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ItemPicture::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a picture of an item, as the file.
+     *
+     * `GET /api/v1/items/{itemId}/pictures/{itemPictureId}`, public.
+     *
+     * @param  string  $itemId  The item's id.
+     * @param  string  $itemPictureId  The item picture's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readItemPicture(string $itemId, string $itemPictureId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/items/{itemId}/pictures/{itemPictureId}', ['{itemId}' => rawurlencode((string) $itemId), '{itemPictureId}' => rawurlencode((string) $itemPictureId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
+     * Remove a picture of an item.
+     *
+     * `DELETE /api/v1/items/{itemId}/pictures/{itemPictureId}`, permission money.item.manage.
+     *
+     * @param  string  $itemId  The item's id.
+     * @param  string  $itemPictureId  The item picture's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function removeItemPicture(string $itemId, string $itemPictureId): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/items/{itemId}/pictures/{itemPictureId}', ['{itemId}' => rawurlencode((string) $itemId), '{itemPictureId}' => rawurlencode((string) $itemPictureId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
      * List the units of an extra item.
      *
      * `GET /api/v1/items/{itemId}/units`, permission members.itemUnit.view.

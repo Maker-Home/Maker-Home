@@ -6,6 +6,7 @@ namespace App\Http\Requests\Items;
 
 use App\Enums\Items\ItemTakenBy;
 use App\Http\Requests\ApiRequest;
+use App\Services\Items\ItemPictures;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
 use App\Support\Items\ItemChange;
@@ -28,6 +29,8 @@ use Illuminate\Validation\Validator;
 #[Describes('Who may take it.', field: 'takenBy')]
 #[Describes('How long past the last paid day a recurring item of it is in grace, in seconds.', field: 'gracePeriodSeconds')]
 #[Describes('Whether it may be taken now. A recurring item of it already made is not ended by this.', field: 'offered')]
+#[Describes('The ids of its pictures, every one and each once, in the order to show; the first is the one the Store shows. Any other list is refused with malformed.', field: 'pictureIds', checkedBeyondRules: true)]
+#[Describes('The id of one of its pictures.', field: 'pictureIds.*')]
 final class ChangeItemRequest extends ApiRequest
 {
     /**
@@ -45,12 +48,14 @@ final class ChangeItemRequest extends ApiRequest
             'takenBy' => ['sometimes', Rule::enum(ItemTakenBy::class)],
             'gracePeriodSeconds' => ['sometimes', 'integer:strict', 'min:0', 'max:'.ItemFields::MOST_GRACE_SECONDS],
             'offered' => ['sometimes', 'boolean:strict'],
+            'pictureIds' => ['sometimes', 'array', 'list', 'max:'.ItemPictures::MOST],
+            'pictureIds.*' => ['string', 'max:64'],
         ];
     }
 
     /**
-     * The checks the rules cannot state: a name or a description sent is not empty, and no term is given
-     * twice.
+     * The checks the rules cannot state: a name or a description sent is not empty, and no term and no
+     * picture is given twice.
      *
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
@@ -60,6 +65,12 @@ final class ChangeItemRequest extends ApiRequest
             'name' => ItemFields::notEmpty($this->input('name') === '', 'name', 'An item has a name.'),
             'description' => ItemFields::notEmpty($this->input('description') === '', 'description', 'A description says something, or is null.'),
             'prices' => ItemFields::termsOnceEach($this->input('prices')),
+            'pictureIds' => function (Validator $validator): void {
+                $ids = $this->input('pictureIds');
+                if (is_array($ids) && count($ids) !== count(array_unique(array_map(serialize(...), $ids)))) {
+                    $validator->errors()->add('pictureIds', 'Each picture is given once.');
+                }
+            },
         ];
     }
 
@@ -82,6 +93,7 @@ final class ChangeItemRequest extends ApiRequest
             offered: is_bool($offered) ? $offered : null,
             describes: $this->has('description'),
             description: is_string($description) ? $description : null,
+            pictureIds: $this->has('pictureIds') ? array_values(array_map(strval(...), (array) $this->validated('pictureIds'))) : null,
         );
     }
 }

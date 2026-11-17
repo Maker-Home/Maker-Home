@@ -8,9 +8,12 @@ use App\Contracts\Items\UnitOccupancy;
 use App\Contracts\PathRecordResolver;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Services\Items\ItemPathResolver;
+use App\Services\Items\ItemPicturePathResolver;
+use App\Services\Items\ItemPictures;
 use App\Services\Items\ItemQuotes;
 use App\Services\Items\ItemUnitPathResolver;
 use App\Support\Api\PathRecords;
+use App\Support\Files\FilePurposes;
 use App\Support\Items\NoUnitsHeld;
 use App\Support\Ledger\DueItem;
 use App\Support\Pricing\QuotableThings;
@@ -24,8 +27,9 @@ use Illuminate\Support\ServiceProvider;
  * It declares the seam {@see UnitOccupancy}, which units are held, and binds its default with
  * `singletonIf()`, so the holdings part's own, bound with `singleton()` in its own service provider,
  * stands whichever runs first. It registers a term of an item in {@see QuotableThings}, under the type
- * of line `itemTerm`, and resolves the path parameters `itemId` and `itemUnitId`. No column of
- * its tables refers to a person, so it holds nothing a merge moves.
+ * of line `itemTerm`, declares the purpose an item's pictures are kept under, and resolves the path
+ * parameters `itemId`, `itemPictureId` and `itemUnitId`. No column of its tables refers to a person, so
+ * it holds nothing a merge moves.
  */
 final class ItemsServiceProvider extends ServiceProvider
 {
@@ -40,8 +44,8 @@ final class ItemsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register an item's recurring price and its price paid once as things to quote, and the part's path
-     * parameters.
+     * Register an item's recurring price and its price paid once as things to quote, the pictures'
+     * purpose, and the part's path parameters.
      */
     public function boot(): void
     {
@@ -49,8 +53,11 @@ final class ItemsServiceProvider extends ServiceProvider
         $things->add(InvoiceLineType::ItemTerm, fn (QuoteAsk $ask): ?DueItem => $this->app->make(ItemQuotes::class)->dueItem($ask));
         $things->add(InvoiceLineType::Fee, fn (QuoteAsk $ask): ?DueItem => $this->app->make(ItemQuotes::class)->onceDueItem($ask));
 
+        $this->app->make(FilePurposes::class)->declare(ItemPictures::purpose());
+
         $paths = $this->app->make(PathRecords::class);
         $paths->register('itemId', fn (): PathRecordResolver => $this->app->make(ItemPathResolver::class));
+        $paths->register('itemPictureId', fn (): PathRecordResolver => $this->app->make(ItemPicturePathResolver::class));
         $paths->register('itemUnitId', fn (): PathRecordResolver => $this->app->make(ItemUnitPathResolver::class));
     }
 }
