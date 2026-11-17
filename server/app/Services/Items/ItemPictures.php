@@ -15,6 +15,7 @@ use App\Support\Files\FilePurpose;
 use App\Support\Files\FileRefused;
 use App\Support\Files\PictureMeasure;
 use App\Support\Files\StoredFileDownload;
+use App\Support\Items\PictureRefused;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 
@@ -86,7 +87,8 @@ final readonly class ItemPictures
      *                                                                  code `itemPictureLimitReached` where
      *                                                                  the item has six, or `unavailable`
      *                                                                  when no storage plugin can take it
-     *                                                                  now; and nothing changed.
+     *                                                                  now; and nothing changed, no
+     *                                                                  audit entry either.
      */
     public function add(Item $item, \SplFileObject $picture): array|FileRefused|Refusal
     {
@@ -95,25 +97,28 @@ final readonly class ItemPictures
             return $measured;
         }
 
-        return $this->database->transaction(function () use ($item, $picture, $measured): array|FileRefused|Refusal {
-            self::lock($item);
-            $count = ItemPicture::query()->where('item_id', $item->id)->count();
-            if ($count >= self::MOST) {
-                return new Refusal(RefusalCode::ItemPictureLimitReached, 'An item has at most six pictures. Remove one before adding another.', 'The item has as many pictures as an item may have, '.self::MOST.'.');
-            }
-            // A picture not measured is empty or too large, which the stored files refuse below.
-            [$width, $height] = $measured ?? [1, 1];
-            $record = new ItemPicture(['item_id' => $item->id, 'position' => $count, 'width' => $width, 'height' => $height]);
-            $record->save();
-            $kept = $this->files->keep(self::PURPOSE, $record, $picture);
-            if (! $kept instanceof StoredFile) {
-                $record->delete();
+        try {
+            return $this->database->transaction(function () use ($item, $picture, $measured): array|Refusal {
+                self::lock($item);
+                $count = ItemPicture::query()->where('item_id', $item->id)->count();
+                if ($count >= self::MOST) {
+                    return new Refusal(RefusalCode::ItemPictureLimitReached, 'An item has at most six pictures. Remove one before adding another.', 'The item has as many pictures as an item may have, '.self::MOST.'.');
+                }
+                // A picture not measured is empty or too large, which the stored files refuse below.
+                [$width, $height] = $measured ?? [1, 1];
+                $record = new ItemPicture(['item_id' => $item->id, 'position' => $count, 'width' => $width, 'height' => $height]);
+                $record->save();
+                $kept = $this->files->keep(self::PURPOSE, $record, $picture);
+                if (! $kept instanceof StoredFile) {
+                    // Undone whole, the record and its audit entries with it.
+                    throw new PictureRefused($kept);
+                }
 
-                return $kept;
-            }
-
-            return [$record, $kept];
-        });
+                return [$record, $kept];
+            });
+        } catch (PictureRefused $refused) {
+            return $refused->refusal;
+        }
     }
 
     /**

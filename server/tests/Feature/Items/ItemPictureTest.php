@@ -234,24 +234,39 @@ final class ItemPictureTest extends DirectoryTestCase
         $this->callOperationWithBody('POST', $this->path($item, 'pictures'), $picture, 'image/png', $this->admin)->assertStatus(400);
     }
 
-    public function test_the_samples_give_two_donations_and_two_storage_items_a_flat_colour_picture(): void
+    public function test_the_samples_give_two_donations_and_two_storage_items_a_flat_colour_picture_on_any_load_and_add_none_where_one_is(): void
     {
         $now = CarbonImmutable::now()->toDateTimeImmutable();
         $size = SampleSize::small();
         $context = new SampleContext($size, $now, $now->modify('-'.($size->weeksWalked * 7).' days'));
         $context->admin = $this->people->person();
-
-        $before = (int) $this->stored(Item::class)->max('id');
-
-        DB::transaction(fn (): int => $this->app->make(RestSamples::class)->start($context));
-
-        // An item the set finds by its name, left by an earlier load in the run, is not made again.
+        $load = fn (): int => DB::transaction(fn (): int => $this->app->make(RestSamples::class)->start($context));
+        // The load finds each item by its name, the newest of that name where another test left one.
+        $found = fn (string $name): Item => $this->stored(Item::class)->where('name', $name)->orderByDesc('id')->firstOrFail();
+        $pictures = fn (string $name): array => $this->stored(ItemPicture::class)->where('item_id', $found($name)->id)->orderBy('position')->get()->map(static fn (ItemPicture $one): array => [$one->public_id, $one->width, $one->height, $one->position])->all();
         $names = [SampleSetWords::DONATIONS['giving'][0], SampleSetWords::DONATIONS['drinks'][0], SampleSetWords::ITEMS['totes'][0], SampleSetWords::ITEMS['lockers'][0]];
-        $made = $this->stored(Item::class)->where('id', '>', $before)->get();
-        $this->assertNotEmpty($made->filter(static fn (Item $item): bool => in_array($item->name, $names, true)));
-        foreach ($made as $item) {
-            $pictures = $this->stored(ItemPicture::class)->where('item_id', $item->id)->get()->map(static fn (ItemPicture $one): array => [$one->width, $one->height, $one->position])->all();
-            $this->assertSame(in_array($item->name, $names, true) ? [[400, 300, 0]] : [], $pictures, $item->name);
+
+        $load();
+
+        $first = [];
+        foreach ($names as $name) {
+            $first[$name] = $pictures($name);
+            $this->assertCount(1, $first[$name], $name);
+            $this->assertSame([400, 300, 0], array_slice($first[$name][0], 1), $name);
+        }
+        $locker = $found(SampleSetWords::ITEMS['lockers'][0]);
+        $this->assertTrue($this->app->make(ItemPictures::class)->remove($locker, $this->stored(ItemPicture::class)->where('item_id', $locker->id)->sole()));
+
+        $load();
+
+        foreach ($names as $name) {
+            $again = $pictures($name);
+            $this->assertCount(1, $again, $name);
+            if ($name === $locker->name) {
+                $this->assertNotSame($first[$name][0][0], $again[0][0], 'An item found with no picture is given one again.');
+            } else {
+                $this->assertSame($first[$name], $again, 'An item with a picture is given nothing.');
+            }
         }
     }
 

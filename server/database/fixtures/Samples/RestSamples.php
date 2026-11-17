@@ -220,11 +220,13 @@ final readonly class RestSamples implements SampleChapter
     {
         $named = [];
         foreach (AreaSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->items->page($page, false)) as $item) {
-            $named[$item->name] = true;
+            $named[$item->name] = $item;
         }
         $made = 0;
         foreach (SampleSetWords::DONATIONS as $key => [$name, $description, $prices]) {
             if (isset($named[$name])) {
+                $made += $this->picture($named[$name], $key);
+
                 continue;
             }
             $terms = [];
@@ -243,6 +245,8 @@ final readonly class RestSamples implements SampleChapter
         }
         foreach (SampleSetWords::ITEMS as $key => [$name, $yearly, $monthly, $units, $where]) {
             if (isset($named[$name])) {
+                $made += $this->picture($named[$name], $key);
+
                 continue;
             }
             $terms = [];
@@ -264,18 +268,19 @@ final readonly class RestSamples implements SampleChapter
     }
 
     /**
-     * Give an item its picture where the set gives it one: a flat colour, drawn here as a PNG of four by
-     * three, never a photograph. A picture the stored files cannot keep now is left out, as a person's
+     * Give an item its picture where the set gives it one and it has none, on any load, the first or a
+     * later one: a flat colour, drawn here as a PNG of four by three, never a photograph. An item with a
+     * picture is given nothing. A picture the stored files cannot keep now is left out, as a person's
      * photo is.
      *
-     * @param  Item  $item  The item, just made.
+     * @param  Item  $item  The item, just made or found by its name.
      * @param  string  $key  Its key in the set's words.
      * @return int One where it was given its picture, else nought.
      */
     private function picture(Item $item, string $key): int
     {
         $colour = self::PICTURES[$key] ?? null;
-        if ($colour === null) {
+        if ($colour === null || $this->pictures->of([$item->id]) !== []) {
             return 0;
         }
         [$width, $height] = [400, 300];
