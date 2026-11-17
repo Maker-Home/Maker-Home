@@ -15,9 +15,11 @@
     apart where a page draws two; `level` is the title's heading level, 1 for a page of its own; `files`
     marks a form that sends a file, which is then sent as multipart form data, by the browser and by the
     script alike. The script never sends a form that holds a password field, so a page that changes a
-    sign-in secret is never drawn with this (a test of the views holds to that).
+    sign-in secret is never drawn with this (a test of the views holds to that). `shownOnce` marks a form
+    whose answer shows a secret once (data-mh-shown-once): the script leaves it to the browser, so that
+    answer is always a whole page of its own and never drawn in the modal.
 --}}
-@props(['title', 'back', 'action', 'save', 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'level' => 1, 'files' => false])
+@props(['title', 'back', 'action', 'save', 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'level' => 1, 'files' => false, 'shownOnce' => false])
 @php
     $verb = strtoupper($method);
 @endphp
@@ -33,7 +35,7 @@
             <x-refusal :refusal="$refusal" />
         </div>
     @endif
-    <form class="mh-modal__form" method="post" action="{{ $action }}"{!! $files ? ' enctype="multipart/form-data"' : '' !!}@if ($testid !== null) data-testid="{{ $testid }}"@endif>
+    <form class="mh-modal__form" method="post" action="{{ $action }}"{!! $files ? ' enctype="multipart/form-data"' : '' !!}{!! $shownOnce ? ' data-mh-shown-once' : '' !!}@if ($testid !== null) data-testid="{{ $testid }}"@endif>
         @csrf
         @if ($verb !== 'POST')
             @method($verb)

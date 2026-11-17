@@ -117,6 +117,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $form->assertSee('value="tool:'.A::id('laser').'"', false)->assertSee('value="area:'.A::id('wood').'"', false);
         $form->assertDontSee('name="areaId"', false)->assertDontSee('<optgroup', false);
         $form->assertSee('value="reader" checked', false)->assertSee('name="idempotencyKey"', false);
+        $form->assertSee('action="http://localhost/admin/hardware" data-mh-shown-once data-testid="hardwareForm"', false);
         $form->assertSee('<legend class="form-label required">Type</legend>', false);
         preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $form->getContent(), $key);
         $added = ['hardware' => $this->piece('new', 'Laser 2', 'notSetUp'), 'setUp' => ['code' => 'mhs_7KQ2XW9MPA4T', 'expiresAt' => $this->at('+10 minutes'), 'qrCode' => self::IMAGE]];

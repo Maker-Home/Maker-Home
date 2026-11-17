@@ -11,8 +11,9 @@
 //
 // Send. Save sends the form with the header MH-Modal, its buttons switched off, so a double press sends
 // once. A form that holds a password field is never sent here: it is left to the browser, as an ordinary
-// form. The answer is read by its status (App\Http\Middleware\AnswerModal): 204 with MH-Go is a save, or a
-// reauthentication asked, and the modal closes before the browser goes there, so the page under it is drawn again by
+// form, and so is a form marked data-mh-shown-once, whose answer shows a secret once and is always a
+// page of its own. The answer is read by its status (App\Http\Middleware\AnswerModal): 204 with MH-Go
+// is a save, or a reauthentication asked, and the modal closes before the browser goes there, so the page under it is drawn again by
 // the server with its sentence, or with the one dialog that confirms it is you; a page that holds a
 // data-mh-modal-body is the form refused, redrawn in the modal with the server's words and the focus on
 // them; any other page (the forgery check, a limit, a fault) has its main part shown in the modal, with
@@ -529,7 +530,7 @@
         if (!(form instanceof HTMLFormElement) || !dialog.open || !frame.contains(form) || shown !== 'page') {
             return;
         }
-        if (form.method !== 'post' || form.querySelector('input[type="password"]') || !ownAddress(form.action)) {
+        if (form.method !== 'post' || form.querySelector('input[type="password"]') || form.hasAttribute('data-mh-shown-once') || !ownAddress(form.action)) {
             return;
         }
         event.preventDefault();

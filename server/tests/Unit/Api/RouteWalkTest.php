@@ -153,7 +153,7 @@ final class RouteWalkTest extends TestCase
         }
         sort($each);
 
-        // The printed code is named until it is withdrawn (D308); every other action asks a standing reauthentication (D208, R424).
+        // The printed code is named until it is withdrawn; every other action asks a standing reauthentication (SEC-59).
         $this->assertSame(['beginAuthenticatorSetUp', 'beginPasskeySetUp', 'changeOwnPassword', 'makePrintedCode', 'makeRecoveryCodes', 'removeAuthenticator', 'removePasskey', 'requestOwnSignInAddressChange'], $each);
     }
 

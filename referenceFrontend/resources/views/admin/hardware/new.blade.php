@@ -4,9 +4,10 @@
     under the one it is inside with its tools beneath it, or none, with $location chosen to start with where
     a tool's or an area's page opened it. The area it belongs to follows from where it is. It is a form's own page (<x-modal-page>): the Hardware page
     opens it in a modal, and it is a page of its own with script off. Its set-up code is never shown on
-    this form: adding asks a recent reauthentication; where one is asked, the modal closes and the code is
-    shown on the whole page that answers the dialog, and where one stands, the page that answers is shown
-    in the modal. $idempotencyKey is the key the form sends, so a second press adds nothing more.
+    this form nor in the modal: the form is marked as one whose answer shows a secret once, so the browser
+    sends it as an ordinary form and the code is shown on the whole page that answers, or on the one that
+    answers the dialog where a recent reauthentication is asked. $idempotencyKey is the key the form sends,
+    so a second press adds nothing more.
 --}}
 @use('App\Support\Admin\HardwareWords')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -19,6 +20,7 @@
     <x-modal-page title="Add hardware" id="addHardware" testid="hardwareForm" save="Add it"
                   :back="route('admin.hardware.index')"
                   :action="route('admin.hardware.add')"
+                  :shown-once="true"
                   :refusal="$refused">
         <x-slot:line>You may be asked to confirm it is you. Its set-up code is shown once, on the next page.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
