@@ -18,10 +18,10 @@ use App\Enums\Recovery\RecoveryCause;
 use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Models\LegacySubscriptions\LegacySubscriptionReport;
 use App\Models\Memberships\Membership;
-use App\Models\Memberships\Plan;
 use App\Models\Recovery\RecoveryCaseLine;
 use App\Services\Billing\MembershipDueItems;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Memberships\MembershipPlans;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\LegacySubscriptions\LegacySubscriptionSettings;
 use App\Support\Memberships\MembershipFacts;
@@ -62,6 +62,7 @@ final readonly class LegacySubscriptionsNotPaid
      * @param  MembershipDays  $days  Today, and the payment company's day of a moment.
      * @param  SettingsReader  $settings  How many days late a payment opens a case.
      * @param  LoggerInterface  $log  The log.
+     * @param  MembershipPlans  $plans  The plan a membership is on today.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -74,6 +75,7 @@ final readonly class LegacySubscriptionsNotPaid
         private MembershipDays $days,
         private SettingsReader $settings,
         private LoggerInterface $log,
+        private MembershipPlans $plans,
     ) {}
 
     /**
@@ -210,7 +212,8 @@ final readonly class LegacySubscriptionsNotPaid
      */
     private function planMonths(LegacySubscription $subscription): ?int
     {
-        $plan = Plan::query()->whereIn('id', Membership::query()->whereKey($subscription->membership_id)->select('plan_id'))->first();
+        $membership = Membership::query()->whereKey($subscription->membership_id)->first();
+        $plan = $membership === null ? null : $this->plans->now($membership);
 
         return match ($plan?->term) {
             PlanTerm::Monthly => 1,

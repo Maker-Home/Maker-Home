@@ -9,10 +9,9 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
-use App\Models\Memberships\Membership;
-use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Services\Memberships\ContinuousStanding;
+use App\Services\Memberships\MembershipPlans;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
@@ -41,8 +40,9 @@ final readonly class VotingRollReport implements ReportDefinition
 
     /**
      * @param  ContinuousStanding  $standing  Who is covered on a day, and since when each has been in good standing.
+     * @param  MembershipPlans  $plans  The plan each membership is on, on the day.
      */
-    public function __construct(private ContinuousStanding $standing) {}
+    public function __construct(private ContinuousStanding $standing, private MembershipPlans $plans) {}
 
     /**
      * Its key.
@@ -206,10 +206,7 @@ final readonly class VotingRollReport implements ReportDefinition
         if ($covered === []) {
             return [];
         }
-        $plans = [];
-        foreach (Plan::query()->whereIn('id', array_values(array_unique(array_map(static fn (Membership $membership): int => $membership->plan_id, $covered))))->get() as $plan) {
-            $plans[$plan->id] = $plan->name;
-        }
+        $plans = $this->plans->plansOn(array_values($covered), $day);
         $from = CarbonImmutable::createFromFormat('!Y-m-d', $day)?->subMonthsNoOverflow($months)->format('Y-m-d')
             ?? throw new \LogicException("{$day} is not a day written Y-m-d.");
         $dayBefore = MembershipFacts::addDays($day, -1);
@@ -224,7 +221,7 @@ final readonly class VotingRollReport implements ReportDefinition
                 $before = $sinceBefore[$person->id] ?? null;
                 $rows[] = new ReportRowValues($person->publicId(), [
                     'name' => $person->name,
-                    'plan' => $plans[$covered[$person->id]->plan_id] ?? null,
+                    'plan' => ($plans[$covered[$person->id]->id] ?? null)?->name,
                     'mayVote' => ($since[$person->id] ?? null) !== null,
                     'mayStand' => $before !== null && $before <= $from,
                     'inGoodStandingSince' => $since[$person->id] ?? null,
