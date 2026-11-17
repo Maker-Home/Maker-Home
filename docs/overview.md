@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 127 of 308. Partly built: 82. Not started: 99.
+In the whole section, built: 126 of 308. Partly built: 83. Not started: 99.
 
 ### Members and plans
 Built: 9 of 31.
@@ -128,13 +128,13 @@ Built: 13 of 26.
 | Donations taken by the member system: a donate page, buttons there for small set amounts toward a named purpose, such as snacks for the space, and a line at checkout, with receipts; register donations read in | Launch | Asked | PAY-18 | |
 
 ### Failed payments
-Built: 7 of 12.
+Built: 6 of 12.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | Warning before a card expires; notice before a yearly renewal | Launch | Asked | PAY-20, D150 | ✓ |
 | Retries chosen by the reason for the failure | Launch | Asked | PAY-21 | ✓ |
-| A recovery case that stays open until resolved | Launch | Asked | PAY-22 | ✓ |
+| A recovery case that stays open until resolved. A renewal by invoice that is not paid gets one too, the day after its invoice was due, and follows the same recovery path with nothing charged | Launch | Asked | PAY-22 | Part: a failed charge opens a case that stays open until resolved; a renewal by invoice that is not paid does not open one yet |
 | A separate follow-up for each thing on a failed charge: dues and each service have their own case, messages and link | Launch | Asked | PAY-34 | ✓ |
 | A sequence that widens: email, portal, Slack, text, the door | Launch | Asked | PAY-23 | Part: email, direct message, text and the reader; no banner in the portal |
 | One-tap link to fix it: the card entered is charged at once and becomes the saved card | Launch | Asked | PAY-24 | ✓ |
@@ -458,7 +458,7 @@ Built: 9 of 26.
 | Members asked for a card, then switched in groups, each watched | Launch | Safe | MIG-16, MIG-17 | Part: members are asked for a card; the switch in groups is not built |
 | A person brought over from Wild Apricot signs in with the email address on their record there. They set a password by the ordinary "forgot password" link, which is sent to that address. A person whose address is dead or shared is given a sign-in at the door, after a photo ID check | Launch | Asked | MIG-4, MEM-21, D283, D286 | ✓ |
 | Legacy PayPal subscribers keep paying as they do: the field that ties each to their subscription is named and confirmed, and is checked against the live subscriptions at PayPal, and the small program that keeps them current in Wild Apricot today is replaced in one step | Launch | Asked | MIG-33 to MIG-39 | |
-| Wild Apricot's member roll kept in step while it is still used: active at no charge, ended the day a member lapses, new members added | Launch | Safe | MIG-26, MIG-42 | |
+| Wild Apricot's member roll kept in step while it is still used: active at no charge, ended the day a member lapses, new members added. In production MakerHome writes these three changes to Wild Apricot itself, every hour, with a key used for nothing else, and what it could not write is a queue for the membership role. A development site never writes there | Launch | Asked | MIG-26, MIG-42, D311 | |
 | Whatever Wild Apricot taxes today stays taxed, unless the treasurer decides it should stop | Launch | Safe | MIG-40 | |
 | No other service is left depending on Wild Apricot to sign people in | Launch | Safe | MIG-41 | |
 
@@ -516,7 +516,7 @@ The full plan is `migrationPlan.md`. Whether the move goes in its stages or in o
 - Billing moves first. Members are switched in groups, the admins first, and each group is watched.
 - Each member who renews by card is asked to give a card again, and stays billed by Wild Apricot until they do. Nothing is charged when they give it.
 - AffiniPay, which Wild Apricot charges through today, is kept only to refund what Wild Apricot charged. Payments from here on are taken through PayPal, for now, and Square's plugin is kept for history (D277, D294).
-- While classes and members-only pages are still in Wild Apricot, or the doors still follow it, a member already billed by MakerHome is kept active there at no charge. One who stops paying is ended there the same day, so their access card stops working, because the card system follows Wild Apricot.
+- While classes and members-only pages are still in Wild Apricot, or the doors still follow it, a member already billed by MakerHome is kept active there at no charge. One who stops paying is ended there the same day, so their access card stops working, because the card system follows Wild Apricot. In production MakerHome writes these changes to Wild Apricot itself, and a development site never does (D311).
 - Existing members need to do nothing new to keep getting in. Their access cards go on working.
 - Members who pay through a PayPal subscription go on paying exactly as they do.
 - Each stage ends with a short written result that two people accept: the treasurer and a second board member where money moves.

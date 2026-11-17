@@ -227,16 +227,16 @@ Adding a person to a plan is not built yet, and neither is the invitation or the
 2. It asks the payment company to charge the saved method.
 3. The paid-through date moves forward. A receipt is sent.
 
-A legacy PayPal subscriber's payment is W-101.
+A legacy PayPal subscriber's payment is W-101. A membership that renews by invoice is invoiced on its due day and nothing is charged: the payer is told, and pays the invoice as any invoice is paid (PAY-13, MIG-27). Where it is not paid, W-6.
 
 **Ends with:** nothing for anyone to do.
 **Goes wrong:** the payment company never answers a charge that was sent (it is never charged again; past a set age since it was first sent it is reported as a fault on every run, and an admin settles it by hand, with a reauthentication, W-108: they state what the payment company's own records show, taken, with its reference and the day, or not taken, PAY-16).
 A term that falls due is invoiced on its due day whatever the plan's grace, and only up to the day the membership ends. A term that was refunded whole with the paid-through day moved back, or voided whole, is not charged again: the renewal is held, and the run leaves the membership out, until an admin resumes it or the membership ends (PAY-7, PAY-10). The admin's membership page says that renewal is on hold and why, and resumes it (W-124).
 
-**Needs:** PAY-5, PAY-6, PAY-7, PAY-10, PAY-13, PAY-16.
+**Needs:** PAY-5, PAY-6, PAY-7, PAY-10, PAY-13, PAY-16, MIG-27.
 
 ### W-6 A renewal fails and is recovered
-**Who:** the member, the system, and admins if it comes to that. **Starts when:** the payment company declines a renewal charge.
+**Who:** the member, the system, and admins if it comes to that. **Starts when:** the payment company declines a renewal charge, or a renewal by invoice is still not paid on the day after its invoice was due.
 1. The system reads the reason. "Try again later" schedules retries on days 3 and 7; "this method will never work" skips them. "Payment company fault" is retried the same way, and "the payer must act" is not retried (proposed, PAY-21).
 2. A recovery case opens for the dues, and a separate one for each service that was on the same charge (PAY-34). The membership's standing becomes **grace** for 14 days: the member still gets in.
 3. The member gets an email and sees a banner in the portal, each with a one-tap link.
@@ -247,11 +247,13 @@ A term that falls due is invoiced on its due day whatever the plan's grace, and 
 8. In that one step the card pays what is overdue and becomes their saved card for later renewals, with nothing more to prove. Anything else overdue in their billing is tried on it at once, each case closing as its part is paid.
 9. Standing is **good** again. The case closes. Every pending message is dropped.
 
+A member who renews by invoice has no charge to decline, so step 1 does not apply. Their invoice is raised on its due day and told to them (W-5). Where it is still not paid on the day after, a recovery case opens for it, with a cause of its own. Standing is **grace** by the dates, and the steps from 3 on follow as for any case. Nothing is charged, and the case closes when the invoice is paid, by the link or by cash or a check that an admin records (W-15). Not built yet: today no case opens for such a renewal (PAY-22).
+
 Replacing a saved card any other way asks for a reauthentication, and is W-8. The page that the link opens is built: it shows what is owed on the case and for what, and its press leads to the checkout page (W-122).
 
 **Ends with:** dues collected and a record of what it took.
 **Goes wrong:** the link is opened after the case was paid (it no longer works); the new card is also declined (the case stays open, the reason is shown); card after card is tried through one link (the declines are counted against that link, which is refused past its number until the window passes, and in the one count of every public payment form together, W-69); the member says they will pay on a certain day (admins record the promise and the sequence holds until then); the card was replaced, or a part was paid by hand, while the renewal's charge waited to be sent (nothing failed, so the charge is ordered once more on the present card with no failure message, and where it cannot be the cases open, PAY-22).
-**Needs:** PAY-8, PAY-9, PAY-20 to PAY-27, PAY-31, PAY-34, NTF-3, NTF-4, NTF-6, MSG-9, SEC-12, SEC-32, QUE-3, SLK-6, SLK-9.
+**Needs:** PAY-8, PAY-9, PAY-12, PAY-13, PAY-20 to PAY-27, PAY-31, PAY-34, MIG-27, NTF-3, NTF-4, NTF-6, MSG-9, SEC-12, SEC-32, QUE-3, SLK-6, SLK-9.
 
 ### W-7 A renewal fails and is never fixed
 **Who:** the system and admins. **Starts when:** the grace period runs out with the case still open (W-6).
@@ -1515,14 +1517,15 @@ The inventory has been run, and its result is in the design (MIG-21). It changed
 3. The first group, admins, is told what is coming and is then asked for a card. Asked: the payer of each membership that renews automatically, a household's payer once. Not asked: a payer who already holds a card here that can be charged, a member who pays by invoice, cash or check, and a legacy PayPal subscriber (W-104). Each gives a card by the link in the message (W-73).
 4. The group is told again before it is switched: the day, the card that will be charged, and what their statement will show.
 5. An admin switches each membership, one at a time, with a reauthentication (W-108). The member's record is refreshed from Wild Apricot first. The switch is refused while Wild Apricot still renews the membership automatically, so its renewal there is stopped first. It is refused as well while the payer has no card here that can be charged. The step writes the biller and the billing day, which is the day after the last day paid in Wild Apricot.
-6. The group's first charges are watched daily. Then a small group is asked and switched, then everyone else, each watched before the next. Members who pay by invoice, cash or check are switched as a group of their own, with no card.
+6. The group's first charges are watched daily. Then a small group is asked and switched, then everyone else, each watched before the next. Members who pay by invoice, cash or check are switched as a group of their own, with no card. A renewal of theirs that is not paid is followed as a failed one is (W-6).
 7. A member who has saved no card stays billed by Wild Apricot, which goes on charging the card that it holds, until the last group (W-74).
+8. From its switch, a membership is kept in step in Wild Apricot for as long as Wild Apricot is still used: in force there at no charge while it stands good or in grace here, and not in force otherwise. In production the member system writes this there itself, every hour, and a development site never writes. What is out of step is an item of the "Wild Apricot out of step" queue, and the membership role works by hand whatever a write could not do (MIG-42).
 
-The request for a card and its link are built. The list of the move and the switch are not built yet. Who is asked, the switch and the list are proposed (MIG-5, MIG-14, MIG-16).
+The request for a card and its link are built. The list of the move and the switch are not built yet, and neither are the queue of step 8 and the writing. Who is asked, the switch and the list are proposed (MIG-5, MIG-14, MIG-16).
 
 **Ends with:** every membership billed by exactly one system at every moment.
 **Goes wrong:** a member is charged twice or not at all (flagged the same day and put right; that membership can be handed back to Wild Apricot, W-86); Wild Apricot takes a payment for a membership that is already switched (it is listed the same day and given back through AffiniPay's plugin, W-15); the member system is asked to charge a membership Wild Apricot still bills (it refuses); a member gives no card (W-73); a schedule at a payment company stands behind a renewal (it is canceled in the switch; none was found behind the one renewal read so far, which is to confirm for every member, question 43).
-**Needs:** MIG-2, MIG-5, MIG-14 to MIG-17, MIG-19, MIG-20, MIG-26, MIG-27, MIG-28, MIG-29, PAY-14, PAY-49, PAY-51, SEC-59. **Open:** questions 43 and 95.
+**Needs:** MIG-2, MIG-5, MIG-14 to MIG-17, MIG-19, MIG-20, MIG-26, MIG-27, MIG-28, MIG-29, MIG-42, PAY-14, PAY-22, PAY-49, PAY-51, QUE-3, SEC-59. **Open:** questions 43 and 95.
 
 ### W-73 A member gives a card again
 **Who:** a member who renews by card, and the membership role. **Starts when:** their group is asked (W-78).
