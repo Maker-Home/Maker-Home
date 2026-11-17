@@ -81,7 +81,7 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
 
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('newToken', 'newRenewal', time() + 600))->toArray()]);
         $this->reauthenticationAddressAnswered();
-        $this->api->answer('PUT', self::PLUGIN_PATH, 409, self::refusal('stillDependedOn', 'This plugin is in use and cannot be switched off.'));
+        $this->api->answer('PUT', self::PLUGIN_PATH, 409, self::refusal('stillDependedOn', 'This plugin is in use and cannot be disabled.'));
         $again = $this->get('/confirm/again');
 
         $again->assertRedirect('/admin/plugins/PluginId00000000000001');
@@ -115,7 +115,7 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
 
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('newToken', 'newRenewal', time() + 600))->toArray()]);
         $this->reauthenticationAddressAnswered();
-        $this->api->answer('PUT', self::PLUGIN_PATH, 409, self::refusal('stillDependedOn', 'This plugin is in use and cannot be switched off.'));
+        $this->api->answer('PUT', self::PLUGIN_PATH, 409, self::refusal('stillDependedOn', 'This plugin is in use and cannot be disabled.'));
         $this->get('/confirm/again')->assertRedirect('/admin/plugins/PluginId00000000000001');
 
         $begun = $this->api->callsTo('POST', '/api/v1/frontendReauthentications');
@@ -177,7 +177,7 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
         $state = $this->askedState();
         $session = $this->app->make('session.store');
         $stored = null;
-        $this->api->answer('PUT', self::PLUGIN_PATH, 409, self::refusal('stillDependedOn', 'This plugin is in use and cannot be switched off.'));
+        $this->api->answer('PUT', self::PLUGIN_PATH, 409, self::refusal('stillDependedOn', 'This plugin is in use and cannot be disabled.'));
         $this->assertInstanceOf(EncryptedStore::class, $session);
         $this->api->observe(static function (string $method, string $path) use ($session, &$stored): void {
             if ($method === 'PUT' && $path === self::PLUGIN_PATH) {
@@ -215,12 +215,12 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
         $this->api->answer('PUT', self::PLUGIN_PATH, 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
         $this->put(self::FORM, ['state' => 'off']);
-        $this->api->answer('PUT', self::PLUGIN_PATH, 409, self::refusal('stillDependedOn', 'This plugin is in use and cannot be switched off.'));
+        $this->api->answer('PUT', self::PLUGIN_PATH, 409, self::refusal('stillDependedOn', 'This plugin is in use and cannot be disabled.'));
 
         $again = $this->sendAgainAfterTheReauthentication('PUT', self::FORM);
 
         $again->assertRedirect('http://localhost/admin/plugins/PluginId00000000000001');
-        $again->assertSessionHas('admin.refusal.code', 'stillDependedOn')->assertSessionHas('admin.refusal.message', 'This plugin is in use and cannot be switched off.');
+        $again->assertSessionHas('admin.refusal.code', 'stillDependedOn')->assertSessionHas('admin.refusal.message', 'This plugin is in use and cannot be disabled.');
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendReauthentications'));
     }
 

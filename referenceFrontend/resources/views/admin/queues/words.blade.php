@@ -31,7 +31,7 @@
             'methodRequest' => 'A request to save a payment method',
             'serviceHolding' => 'An extra service',
             'dispute' => 'A payment dispute',
-            'heldPayment' => 'An unmatched payment',
+            'heldPayment' => 'Unmatched payment',
             'payment' => 'A payment waiting for a decision',
         ],
         'per' => [

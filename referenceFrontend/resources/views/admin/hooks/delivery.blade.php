@@ -33,7 +33,7 @@
                     <dd>{{ $delivery->attempts }}</dd>
                     <dt>Last attempt</dt>
                     <dd><x-moment :at="$delivery->lastAttemptAt" /></dd>
-                    <dt>Response</dt>
+                    <dt>Last response</dt>
                     <dd>{{ IntegrationWords::reply($delivery->lastStatus) }}</dd>
                     <dt>Next attempt</dt>
                     <dd class="mb-0"><x-moment :at="$delivery->nextAttemptAt" /></dd>

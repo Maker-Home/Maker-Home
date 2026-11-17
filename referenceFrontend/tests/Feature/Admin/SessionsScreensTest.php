@@ -100,7 +100,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
     public function test_a_token_the_api_refuses_comes_back_with_its_field_marked(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/personalTokens', 400, A::refusal('malformed', 'The token could not be made.', ['name' => 'Say what the token is for.']));
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/personalTokens', 400, A::refusal('malformed', 'The token could not be created.', ['name' => 'Say what the token is for.']));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSessions', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/personalTokens', 200, A::list([]));
 

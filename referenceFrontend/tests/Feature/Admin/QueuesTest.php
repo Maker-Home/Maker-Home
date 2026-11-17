@@ -202,6 +202,18 @@ final class QueuesTest extends AdminTestCase
         $this->assertSame(5, substr_count((string) $page->getContent(), 'data-testid="itemLeadsTo"'), 'A plugin fault leads nowhere for a person who may not see plugins.');
     }
 
+    public function test_an_item_about_a_payment_with_no_member_is_headed_unmatched_payment(): void
+    {
+        $this->holding();
+        $this->api->answer('GET', '/api/v1/queues/systemFaults/items', 200, self::page([
+            self::item(['id' => 'PaymentPaymentPaymen01', 'queueKey' => 'systemFaults', 'record' => ['type' => 'heldPayment', 'id' => 'PaymentPaymentPaymen01'], 'person' => null]),
+        ]));
+
+        $page = $this->get('/admin/queues/systemFaults')->assertOk();
+
+        $page->assertSee('id="item-PaymentPaymentPaymen01">', false)->assertSeeInOrder(['id="item-PaymentPaymentPaymen01"', 'Unmatched payment', '</h2>'], false);
+    }
+
     public function test_a_plugins_fault_leads_to_its_plugin_and_the_backup_watchs_line_to_backups(): void
     {
         $this->holding(PermissionKey::SystemLogView, PermissionKey::SystemPluginView, PermissionKey::SystemBackupView);

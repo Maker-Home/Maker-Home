@@ -287,12 +287,12 @@ final class RoomsScreensTest extends AdminScreenTestCase
     public function test_a_refused_retire_is_shown_at_the_top_of_the_list_in_the_apis_words(): void
     {
         $this->signInKeepingRooms();
-        $this->api->answer('DELETE', self::ROOMS.'/'.A::id('first'), 404, A::refusal('notFound', 'That room is not on file.'));
+        $this->api->answer('DELETE', self::ROOMS.'/'.A::id('first'), 404, A::refusal('notFound', 'That room was not found.'));
         $this->api->answer('GET', self::ROOMS, 200, A::list([self::room('second', 'Room two')]));
 
         $this->from('/admin/rooms')->delete('/admin/rooms/'.A::id('first'))->assertRedirect('http://localhost/admin/rooms');
         $page = $this->get('/admin/rooms');
 
-        $page->assertSee('data-testid="refusal"', false)->assertSee('That room is not on file.')->assertDontSee('A developer\'s message the page never shows.');
+        $page->assertSee('data-testid="refusal"', false)->assertSee('That room was not found.')->assertDontSee('A developer\'s message the page never shows.');
     }
 }

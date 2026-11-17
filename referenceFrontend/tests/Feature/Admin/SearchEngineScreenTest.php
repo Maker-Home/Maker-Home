@@ -72,10 +72,10 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
     public function test_a_rebuild_the_api_refuses_is_shown_in_its_words_and_a_type_it_does_not_know_is_not_sent(): void
     {
         $this->signInHolding(PermissionKey::SystemSearchView, PermissionKey::SystemSearchManage);
-        $this->refuse('POST', '/api/v1/searchRebuilds', 409, 'searchRunInProgress', 'The search copy is being brought up to date now. Try again when that is done.');
+        $this->refuse('POST', '/api/v1/searchRebuilds', 409, 'searchRunInProgress', 'The search index is being brought up to date now. Try again when that is done.');
 
         $this->from('/admin/searchEngine')->post('/admin/searchEngine/rebuilds', ['group' => 'people'])->assertRedirect('http://localhost/admin/searchEngine');
-        $this->assertSame('The search copy is being brought up to date now. Try again when that is done.', session('admin.refusal')['message'] ?? null);
+        $this->assertSame('The search index is being brought up to date now. Try again when that is done.', session('admin.refusal')['message'] ?? null);
         $this->from('/admin/searchEngine')->post('/admin/searchEngine/rebuilds', ['group' => 'everything'])->assertRedirect('http://localhost/admin/searchEngine');
 
         $this->assertCount(1, $this->sent('POST', '/api/v1/searchRebuilds'), 'A type it does not know rebuilds nothing.');

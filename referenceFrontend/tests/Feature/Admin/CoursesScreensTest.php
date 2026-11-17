@@ -328,7 +328,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW, self::MANAGE]);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('PATCH', $this->coursePath('members'), 422, A::refusal('ageBandUnknown', 'No age band starts at 13. The bands start at 0, 16.', ['whoCanCome.ageLines.1.fromAge' => 'No age band starts at 13.']));
+        $this->api->answer('PATCH', $this->coursePath('members'), 422, A::refusal('ageBandUnknown', 'No age group starts at 13. The groups start at 0, 16.', ['whoCanCome.ageLines.1.fromAge' => 'No age group starts at 13.']));
 
         $this->from('/admin/courses/'.A::id('members').'/edit')->patch('/admin/courses/'.A::id('members'), [...self::edited([]), 'whoCanCome' => ['audience' => 'members', 'ageLines' => [
             ['fromAge' => '0', 'line' => 'notAtAll'], ['fromAge' => '13', 'line' => 'alone'], ['fromAge' => '18', 'line' => 'alone'],
@@ -336,8 +336,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/courses/'.A::id('members').'/edit');
 
         $html = (string) $page->getContent();
-        $page->assertSee('No age band starts at 13. The bands start at 0, 16.');
-        $this->assertStringContainsString('<div class="invalid-feedback d-block mb-3">No age band starts at 13.</div>', $html);
+        $page->assertSee('No age group starts at 13. The groups start at 0, 16.');
+        $this->assertStringContainsString('<div class="invalid-feedback d-block mb-3">No age group starts at 13.</div>', $html);
         $this->assertStringContainsString('name="whoCanCome[ageLines][1][line]" value="alone" checked', $html, 'The row is drawn as it was sent.');
     }
 

@@ -366,14 +366,14 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $path = '/api/v1/charges/'.A::id('charge').'/handSettlements';
         $this->api->answer('POST', $path, 200, M::charge('charge', ['state' => 'failed', 'failureReason' => 'neverWorks', 'paymentId' => null]));
-        $this->api->answer('POST', $path, 409, A::refusal('chargeNotStuck', 'This charge has not waited long enough to settle by hand.'));
+        $this->api->answer('POST', $path, 409, A::refusal('chargeNotStuck', 'This charge has not waited long enough to settle manually.'));
         $this->api->fallback('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge', ['state' => 'sending', 'settledAt' => null, 'paymentId' => null]));
 
         $this->post('/admin/charges/'.A::id('charge').'/handSettlement', ['outcome' => 'notTaken', 'takenOn' => '2030-01-14']);
         $this->assertSame(['outcome' => 'notTaken'], $this->api->callsTo('POST', $path)[0]['body']);
 
         $this->assertBackWithRefusal($this->post('/admin/charges/'.A::id('charge').'/handSettlement', ['outcome' => 'taken', 'companyReference' => 'ch_1', 'takenOn' => '2030-01-14']),
-            '/admin/charges/'.A::id('charge').'/settle', 'This charge has not waited long enough to settle by hand.');
+            '/admin/charges/'.A::id('charge').'/settle', 'This charge has not waited long enough to settle manually.');
     }
 
     public function test_a_failed_or_contradicted_charge_says_so_and_a_role_that_may_not_settle_is_offered_nothing(): void
@@ -505,7 +505,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     {
         return [
             'a charge that does not match' => ['chargeNotMatched', 'That charge is for $45.00, and this payment is $50.00.'],
-            'a payment that cannot be refunded here' => ['notRefundableHere', 'The payment company this payment was taken through is not set up here to give payments back.'],
+            'a payment that cannot be refunded here' => ['notRefundableHere', 'The payment company this payment was charged through is not set up here to refund payments.'],
         ];
     }
 

@@ -251,6 +251,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $response->assertOk();
         self::assertAnAdminPage($response);
+        $response->assertSeeInOrder(['>Last attempt</th>', '>Last response</th>', '>Next attempt</th>'], false);
         $response->assertSeeInOrder(['person.created', 'Failed', '3', self::shown('-30 minutes'), '500']);
         $this->assertSame(['webhookSubscriptionId' => self::SUBSCRIPTION_ID, 'state' => 'failed', 'hookName' => 'person.created'], $this->onlyCallTo('GET', '/api/v1/webhookDeliveries')['query']);
         $response->assertSee('href="http://localhost/admin/webhookDeliveries?webhookSubscriptionId='.self::SUBSCRIPTION_ID.'&amp;state=failed&amp;hookName=person.created&amp;cursor=nextDeliveries"', false);
@@ -288,6 +289,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         self::assertAnAdminPage($response);
         $response->assertSee('HookId0000000000000001')->assertSee('Person: <code>PersonId00000000000001</code>', false);
         $response->assertSee('A &lt;b&gt;sample&lt;/b&gt; person', false)->assertDontSee('<b>sample</b>', false);
+        $response->assertSee('<dt>Last response</dt>', false);
         $response->assertSee('data-testid="replayForm"', false);
         $this->api->answer('POST', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID.'/replays', 202, self::delivery(['state' => 'waiting']));
 
