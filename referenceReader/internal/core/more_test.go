@@ -129,7 +129,7 @@ func enrolBench(t *testing.T) (*bench, *fakeEnroler, *string) {
 	saved := new(string)
 	b.machine.o.Enrol = enroler
 	b.machine.o.CanShowCode = func() bool { return true }
-	b.machine.o.SaveKey = func(key string) error { *saved = key; b.hasKey = true; return nil }
+	b.machine.o.SaveKey = func(key, _ string) error { *saved = key; b.hasKey = true; return nil }
 	return b, enroler, saved
 }
 

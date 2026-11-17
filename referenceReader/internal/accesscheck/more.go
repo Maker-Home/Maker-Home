@@ -231,6 +231,24 @@ func (e *Enroler) TakeCode(ctx context.Context, code string) (string, error) {
 	return aKey(answer.Key)
 }
 
+// Codes hands set-up codes in at whichever server the reader belongs to, or the one a code names at a
+// reader that belongs to none, over the same checked HTTPS as every other call. The code goes in the
+// body of a request that is sent only once the server's certificate is checked, so a server the reader
+// does not trust is never given it.
+type Codes struct {
+	Version string
+	HTTP    *http.Client
+}
+
+// TakeCode hands a set-up code to the server at the address given, as Enroler.TakeCode does.
+func (c Codes) TakeCode(ctx context.Context, server, code string) (string, error) {
+	enroler, err := NewEnroler(server, c.Version, c.HTTP)
+	if err != nil {
+		return "", err
+	}
+	return enroler.TakeCode(ctx, code)
+}
+
 func (e *Enroler) post(ctx context.Context, path string, body []byte, into any) (int, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, e.server+path, strings.NewReader(string(body)))
 	if err != nil {

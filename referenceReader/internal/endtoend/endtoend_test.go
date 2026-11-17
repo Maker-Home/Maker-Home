@@ -1,11 +1,13 @@
 package endtoend
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"strings"
@@ -16,6 +18,7 @@ import (
 
 	"makerhome/referenceReader/internal/accesscheck"
 	"makerhome/referenceReader/internal/core"
+	"makerhome/referenceReader/internal/paths"
 	"makerhome/referenceReader/internal/standin"
 	"makerhome/referenceReader/plugins"
 	"makerhome/referenceReader/plugins/inputs/typedlines"
@@ -83,6 +86,39 @@ type rig struct {
 	stopsAs string
 	// everOn counts every time the loop switched the latch on.
 	everOn atomic.Int32
+	// handedIn is the body of every set-up code handed to the stand-in, as it was sent, and calls counts
+	// every call the stand-in was made.
+	handedIn bodies
+	calls    atomic.Int32
+	// options are what the loop was started with, so that it can be started again.
+	options core.Options
+}
+
+// bodies keeps the body of every request it is handed.
+type bodies struct {
+	mu   sync.Mutex
+	sent []string
+}
+
+func (b *bodies) add(body string) { b.mu.Lock(); b.sent = append(b.sent, body); b.mu.Unlock() }
+
+func (b *bodies) all() []string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return append([]string(nil), b.sent...)
+}
+
+// keeping keeps the body of every set-up code handed in, then hands the request on.
+func (r *rig) keeping(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
+		r.calls.Add(1)
+		if request.Method == http.MethodPost && request.URL.Path == paths.HardwareKeys {
+			body, _ := io.ReadAll(io.LimitReader(request.Body, 1<<16))
+			r.handedIn.add(string(body))
+			request.Body = io.NopCloser(bytes.NewReader(body))
+		}
+		next.ServeHTTP(w, request)
+	})
 }
 
 // watched is the rig's latch, counting every time it is switched on.
@@ -113,12 +149,11 @@ func start(t *testing.T, o standin.Options, key, device string, more ...func(*ri
 	}
 	r := &rig{t: t, stand: standin.New(o), latch: &latch.Latch{}, output: &recording{}, done: make(chan struct{}),
 		faults: make(chan core.FaultChange, 16), ready: make(chan struct{}, 1), stopsAs: "stopped"}
-	r.web = httptest.NewTLSServer(r.stand.Handler())
-	reading, typed := io.Pipe()
-	r.typed = typed
+	r.web = httptest.NewTLSServer(r.keeping(r.stand.Handler()))
 	log := slog.New(slog.DiscardHandler)
 	options := core.Options{
 		Latch: watched{r.latch, &r.everOn}, Log: log, Address: func() string { return "192.0.2.1" },
+		Server:    func() string { return r.web.URL },
 		Heartbeat: 150 * time.Millisecond, Misses: 2, RefusedFor: 300 * time.Millisecond, RepeatGuard: 100 * time.Millisecond,
 		KeyCheck: 100 * time.Millisecond, CallTimeout: 2 * time.Second, OpenFor: time.Second,
 		Connect: func() (core.Checker, error) {
@@ -128,15 +163,11 @@ func start(t *testing.T, o standin.Options, key, device string, more ...func(*ri
 	for _, change := range more {
 		change(r, &options)
 	}
-	ctx, cancel := context.WithCancel(context.Background())
-	r.stop, r.ctx = cancel, ctx
-	go func() {
-		core.Run(ctx, options, r.faults, r.ready, []plugins.Input{typedlines.Input{From: reading}}, []plugins.Output{r.output}, 5*time.Second)
-		close(r.done)
-	}()
+	r.options = options
+	r.run()
 	t.Cleanup(func() {
 		r.stop()
-		_ = typed.Close()
+		_ = r.typed.Close()
 		<-r.done
 		r.web.Close()
 		if r.latch.IsOn() {
@@ -147,6 +178,33 @@ func start(t *testing.T, o standin.Options, key, device string, more ...func(*ri
 		}
 	})
 	return r
+}
+
+// run starts the loop with the rig's options.
+func (r *rig) run() {
+	reading, typed := io.Pipe()
+	r.typed = typed
+	ctx, cancel := context.WithCancel(context.Background())
+	r.stop, r.ctx = cancel, ctx
+	done := make(chan struct{})
+	r.done = done
+	go func() {
+		core.Run(ctx, r.options, r.faults, r.ready, []plugins.Input{typedlines.Input{From: reading}}, []plugins.Output{r.output}, 5*time.Second)
+		close(done)
+	}()
+}
+
+// restart stops the loop and starts it again with the same options, against the same stand-in, as a
+// restart of the reader's program does. What the options keep, such as a saved key, is kept.
+func (r *rig) restart() {
+	r.t.Helper()
+	r.stop()
+	_ = r.typed.Close()
+	<-r.done
+	r.output.mu.Lock()
+	r.output.shown = nil
+	r.output.mu.Unlock()
+	r.run()
 }
 
 // scan types one line, as a scanner would hand it over.

@@ -48,3 +48,19 @@ func TestTheFlagsThatDescribedAScenePieceByPieceAreGone(t *testing.T) {
 		}
 	}
 }
+
+func TestTheAddressFlagIsAServersAddressAndIsNeverGuessed(t *testing.T) {
+	run, err := read(nil)
+	if err != nil || run.options.Address != "" {
+		t.Fatalf("with no -address: %q, %v", run.options.Address, err)
+	}
+	run, err = read([]string{"-address", "https://localhost:8443"})
+	if err != nil || run.options.Address != "https://localhost:8443" {
+		t.Fatalf("with -address: %q, %v", run.options.Address, err)
+	}
+	for _, bad := range []string{"localhost:8443", "http://localhost:8443", "https://localhost:8443/api"} {
+		if _, err := read([]string{"-address", bad}); err == nil {
+			t.Errorf("-address %s was taken", bad)
+		}
+	}
+}

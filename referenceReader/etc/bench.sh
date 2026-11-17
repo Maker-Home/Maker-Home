@@ -14,6 +14,11 @@
 # /etc/makerhome-reader/bench/standIn as settings.json and key, mode 0600, owned by root. Before it puts a pair in place it saves the settings and key in use back into the pair they
 # came from, so a change made to the settings meanwhile is kept with that pair. It never prints a key,
 # and refuses to do anything if a pair it needs is not all there.
+#
+# A pair's settings must name its server. A reader whose settings name none takes the server of the
+# first set-up code it is shown and keeps it in /var/lib/makerhome-reader, which is no part of a pair,
+# so a pair with no server would not say where the reader points. While the settings name a server, a
+# server the reader learned is not used.
 set -eu
 
 folder=/etc/makerhome-reader
@@ -33,16 +38,21 @@ named() {
 	esac
 }
 
-# whole checks that a pair has both its files.
+# learned is the server the reader learned from a set-up code, where it learned one.
+learned=/var/lib/makerhome-reader/server
+
+# whole checks that a pair has both its files, and that its settings name its server.
 whole() {
 	[ -f "$pairs/$1/settings.json" ] || fail "the pair $1 has no settings: $pairs/$1/settings.json is not there"
 	[ -s "$pairs/$1/key" ] || fail "the pair $1 has no key: $pairs/$1/key is not there or is empty"
+	[ -n "$(server "$pairs/$1/settings.json")" ] || fail "the pair $1's settings name no server: give them \"server\", so the pair says where the reader points"
 }
 
 # keep copies the settings and key in use into a pair, readable by root only.
 keep() {
 	[ -f "$folder/settings.json" ] || fail "there are no settings in use at $folder/settings.json to save"
 	[ -s "$folder/key" ] || fail "there is no key in use at $folder/key to save"
+	[ -n "$(server "$folder/settings.json")" ] || fail "the settings in use name no server: give them \"server\" before saving them as a pair"
 	install -d -o root -g root -m 0700 "$pairs" "$pairs/$1"
 	install -o root -g root -m 0600 "$folder/settings.json" "$pairs/$1/settings.json"
 	install -o root -g root -m 0600 "$folder/key" "$pairs/$1/key"
@@ -98,6 +108,9 @@ show)
 			say "the pair $name is missing its settings or its key"
 		fi
 	done
+	if [ -f "$learned" ]; then
+		say "the reader also learned the server $(cat "$learned") from a set-up code; it is used only while the settings name none"
+	fi
 	;;
 *)
 	fail "say what to do: save <name>, use <name> or show"

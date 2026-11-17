@@ -76,13 +76,18 @@ type bench struct {
 	checker *fakeChecker
 	hasKey  bool
 	address string
-	shown   []plugins.Status
-	now     time.Time
+	// server is the server the reader belongs to, and empty for none.
+	server string
+	shown  []plugins.Status
+	now    time.Time
 }
+
+// benchServer is the server a bench's reader belongs to unless a test says otherwise.
+const benchServer = "https://members.example.org"
 
 func newBench(t *testing.T) *bench {
 	t.Helper()
-	b := &bench{latch: &fakeLatch{}, checker: &fakeChecker{inService: true}, hasKey: true, address: "192.0.2.1", now: time.Unix(1000, 0)}
+	b := &bench{latch: &fakeLatch{}, checker: &fakeChecker{inService: true}, hasKey: true, address: "192.0.2.1", server: benchServer, now: time.Unix(1000, 0)}
 	b.machine = NewMachine(Options{
 		Latch: b.latch,
 		Show:  func(status plugins.Status) { b.shown = append(b.shown, status) },
@@ -93,6 +98,7 @@ func newBench(t *testing.T) *bench {
 			return b.checker, nil
 		},
 		Address:     func() string { return b.address },
+		Server:      func() string { return b.server },
 		Log:         slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Heartbeat:   60 * time.Second,
 		Misses:      2,

@@ -187,6 +187,20 @@ func TestALatchAndAnInputAreNeeded(t *testing.T) {
 	}
 }
 
+func TestTheServerMayBeLeftOutAndWhereGivenIsHttps(t *testing.T) {
+	s, err := Read(write(t, `{"keyFile":"k","inputs":[{"type":"typedLines"}],"latch":{"type":"standIn"}}`))
+	if err != nil || s.Server != "" {
+		t.Fatalf("settings with no server: %+v, %v", s, err)
+	}
+	s, err = Read(write(t, `{"server":"https://members.example.org","keyFile":"k","inputs":[{"type":"typedLines"}],"latch":{"type":"standIn"}}`))
+	if err != nil || s.Server != "https://members.example.org" {
+		t.Fatalf("settings with a server: %+v, %v", s, err)
+	}
+	if _, err := Read(write(t, `{"server":"members.example.org","keyFile":"k","inputs":[{"type":"typedLines"}],"latch":{"type":"standIn"}}`)); err == nil || !strings.Contains(err.Error(), "server must begin https://") {
+		t.Fatalf("a server with no https:// was answered %v", err)
+	}
+}
+
 func TestEveryOutputIsOptional(t *testing.T) {
 	s, err := Read(write(t, `{"server":"https://x","keyFile":"k","inputs":[{"type":"typedLines"}],"latch":{"type":"standIn"}}`))
 	if err != nil {

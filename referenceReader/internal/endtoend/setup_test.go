@@ -3,8 +3,16 @@ package endtoend
 import (
 	"bytes"
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"io"
 	"log/slog"
+	"math/big"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -40,13 +48,17 @@ func (l *lockedBuffer) String() string {
 }
 
 // settingUp is a reader that takes a set-up code the server shows, starting with the key given or none,
-// and saves the key a code brings where it reads it again. It has no screen of its own code to show, so
-// the scanned code is its one way. Its log is kept.
+// and saves the key a code brings where it reads it again. Its server is fixed as the stand-in's own,
+// unless noServer is set, where it belongs to none until a code names one, and then keeps that one as
+// learned. It has no screen of its own code to show, so the scanned code is its one way. Its log is
+// kept.
 type settingUp struct {
-	mu    sync.Mutex
-	key   string
-	saved []string
-	log   lockedBuffer
+	mu       sync.Mutex
+	key      string
+	saved    []string
+	noServer bool
+	learned  string
+	log      lockedBuffer
 }
 
 func (s *settingUp) current() string {
@@ -55,27 +67,40 @@ func (s *settingUp) current() string {
 	return s.key
 }
 
+// server is the server the reader belongs to.
+func (s *settingUp) server(r *rig) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.noServer {
+		return r.web.URL
+	}
+	return s.learned
+}
+
 func (s *settingUp) rig(r *rig, o *core.Options) {
 	o.Log = slog.New(slog.NewTextHandler(&s.log, nil))
+	o.Server = func() string { return s.server(r) }
 	o.Connect = func() (core.Checker, error) {
-		key := s.current()
-		if key == "" {
+		server, key := s.server(r), s.current()
+		switch {
+		case server == "":
+			return nil, core.ErrNoServer
+		case key == "":
 			return nil, core.ErrNoKey
 		}
-		return accesscheck.New(r.web.URL, key, "", "endToEnd", r.web.Client())
+		return accesscheck.New(server, key, "", "endToEnd", r.web.Client())
 	}
 	o.KeyRefused = func() { s.mu.Lock(); s.key = ""; s.mu.Unlock() }
-	o.SaveKey = func(key string) error {
+	o.SaveKey = func(key, learned string) error {
 		s.mu.Lock()
 		defer s.mu.Unlock()
+		if learned != "" {
+			s.learned = learned
+		}
 		s.key, s.saved = key, append(s.saved, key)
 		return nil
 	}
-	taker, err := accesscheck.NewEnroler(r.web.URL, "endToEnd", r.web.Client())
-	if err != nil {
-		r.t.Fatal(err)
-	}
-	o.TakeCode = taker
+	o.TakeCode = accesscheck.Codes{Version: "endToEnd", HTTP: r.web.Client()}
 }
 
 // neverShown fails if any status shown, or the log, holds a set-up code or a key the stand-in gave.
@@ -461,4 +486,184 @@ func rawState(t *testing.T, r *rig) string {
 		t.Fatal(err)
 	}
 	return string(body)
+}
+
+// codeNaming is a set-up code as scanned with a server's address after it.
+func codeNaming(code, server string) string { return code + " " + server }
+
+// handedInAlone fails unless every set-up code the stand-in was handed is the code alone, as JSON, and
+// nothing else: never the address the code carried.
+func (r *rig) handedInAlone(codes ...string) {
+	r.t.Helper()
+	sent := r.handedIn.all()
+	if len(sent) != len(codes) {
+		r.t.Fatalf("handed in %d times, not %d: %q", len(sent), len(codes), sent)
+	}
+	for i, code := range codes {
+		if sent[i] != `{"code":"`+code+`"}` {
+			r.t.Fatalf("handed in %s, not the code alone", sent[i])
+		}
+	}
+}
+
+func TestAReaderWithNoServerIsSetUpByACodeThatNamesItAndKeepsItAfterARestart(t *testing.T) {
+	s := &settingUp{noServer: true}
+	r := start(t, standin.Options{Seconds: 1}, "", "", s.rig)
+	shown := r.waitForState(plugins.NotSetUp)
+	if shown.Line1 != "Not set up" || shown.Line2 != "Add it on the server, then scan the code the server shows" {
+		t.Fatalf("shown %+v", shown)
+	}
+	time.Sleep(400 * time.Millisecond)
+	r.scan("member-one")
+	if r.latchOnWithin(300*time.Millisecond) || r.calls.Load() != 0 {
+		t.Fatalf("a reader with no server called the stand-in %d times", r.calls.Load())
+	}
+	code, _ := r.stand.AddHardware()
+	r.scan(code)
+	bare := r.waitFor("a code with no server", func(st plugins.Status) bool { return st.Reason == "setUpNoServer" })
+	if bare.Line1 != "Code has no server" || bare.Line2 != "Scan the code from the server's set-up page" || r.calls.Load() != 0 {
+		t.Fatalf("shown %+v, calls %d", bare, r.calls.Load())
+	}
+	r.waitFor("not set up again", func(st plugins.Status) bool { return st.Reason == "notSetUp" })
+	r.scan(codeNaming(code, r.web.URL))
+	r.waitForState(plugins.Ready)
+	if s.server(r) != r.web.URL || r.stand.KeysTaken() != 1 || r.stand.Checks() != 0 {
+		t.Fatalf("server %q, keys taken %d, checks %d", s.server(r), r.stand.KeysTaken(), r.stand.Checks())
+	}
+	r.handedInAlone(code)
+	r.restart()
+	r.waitForState(plugins.Ready)
+	r.scan("member-two")
+	r.waitForState(plugins.Allowed)
+	if r.stand.KeysTaken() != 1 || s.server(r) != r.web.URL {
+		t.Fatalf("after a restart: keys taken %d, server %q", r.stand.KeysTaken(), s.server(r))
+	}
+	r.neverShown(s, code)
+}
+
+func TestAReaderWhoseServerIsFixedIgnoresTheOtherAddressACodeCarries(t *testing.T) {
+	s := &settingUp{}
+	r := start(t, standin.Options{Seconds: 1}, "", "", s.rig)
+	r.waitForState(plugins.NotSetUp)
+	code, _ := r.stand.AddHardware()
+	r.scan(codeNaming(code, "https://192.0.2.1:8443"))
+	wrong := r.waitFor("another server's code", func(st plugins.Status) bool { return st.Reason == "setUpAnotherServer" })
+	if wrong.Line1 != "Wrong server" || wrong.Line2 != "It belongs to another server: reset it at the reader to move it" {
+		t.Fatalf("shown %+v", wrong)
+	}
+	r.handedInAlone()
+	r.waitFor("not set up again", func(st plugins.Status) bool { return st.Reason == "notSetUp" })
+	r.scan(codeNaming(code, strings.Replace(r.web.URL, "https://", "HTTPS://", 1)+"/"))
+	r.waitForState(plugins.Ready)
+	r.handedInAlone(code)
+	r.neverShown(s, code)
+}
+
+func TestALearnedServerRefusesAnotherServersCodeAndTakesItsOwnAfterARevoke(t *testing.T) {
+	s := &settingUp{noServer: true}
+	r := start(t, standin.Options{Seconds: 1}, "", "", s.rig)
+	r.waitForState(plugins.NotSetUp)
+	first, _ := r.stand.AddHardware()
+	r.scan(codeNaming(first, r.web.URL))
+	r.waitForState(plugins.Ready)
+	r.stand.Revoke()
+	r.waitForState(plugins.NotSetUp)
+	second, _ := r.stand.AddHardware()
+	r.scan(codeNaming(second, "https://members.example.org"))
+	r.waitFor("another server's code", func(st plugins.Status) bool { return st.Reason == "setUpAnotherServer" })
+	if s.server(r) != r.web.URL {
+		t.Fatalf("the server is now %q", s.server(r))
+	}
+	r.waitFor("not set up again", func(st plugins.Status) bool { return st.Reason == "notSetUp" })
+	r.scan(second)
+	r.waitForState(plugins.Ready)
+	r.handedInAlone(first, second)
+	r.neverShown(s, first, second)
+}
+
+func TestAReaderWhoseKeyCannotReachItsServerSaysToResetItAndKeepsTheKey(t *testing.T) {
+	s := &settingUp{key: "benchKey"}
+	r := start(t, standin.Options{Seconds: 1}, "", "", s.rig)
+	r.waitForState(plugins.Ready)
+	code, _ := r.stand.AddHardware()
+	r.web.CloseClientConnections()
+	r.web.Listener.Close()
+	r.waitForState(plugins.Unreachable)
+	r.scan(code)
+	stuck := r.waitFor("the stuck words", func(st plugins.Status) bool { return st.Reason == "setUpCannotReachServer" })
+	if stuck.Line1 != "Cannot reach its server" || stuck.Line2 != "To set it up again, reset it at the reader" || stuck.State != plugins.Unreachable {
+		t.Fatalf("shown %+v", stuck)
+	}
+	r.waitFor("out of reach again", func(st plugins.Status) bool { return st.Reason == "unreachable" })
+	if s.current() != "benchKey" {
+		t.Fatal("the key was dropped")
+	}
+	r.handedInAlone()
+	r.neverShown(s, code)
+}
+
+// untrusted is an HTTPS server with a certificate of its own, which no client of the stand-in's
+// trusts, counting every request that reaches it.
+func untrusted(t *testing.T) (*httptest.Server, *atomic.Int32) {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	template := &x509.Certificate{
+		SerialNumber: big.NewInt(7), Subject: pkix.Name{CommonName: "untrusted"}, NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour),
+		IPAddresses: []net.IP{net.ParseIP("127.0.0.1")}, KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+	}
+	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reached := &atomic.Int32{}
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		reached.Add(1)
+		w.WriteHeader(http.StatusCreated)
+		_, _ = w.Write([]byte(`{"key":"mhk_untrusted"}`))
+	}))
+	server.TLS = &tls.Config{Certificates: []tls.Certificate{{Certificate: [][]byte{der}, PrivateKey: key}}}
+	server.StartTLS()
+	t.Cleanup(server.Close)
+	return server, reached
+}
+
+func TestAServerTheReaderDoesNotTrustIsNeverHandedTheCode(t *testing.T) {
+	s := &settingUp{noServer: true}
+	r := start(t, standin.Options{Seconds: 1}, "", "", s.rig)
+	r.waitForState(plugins.NotSetUp)
+	other, reached := untrusted(t)
+	code, _ := r.stand.AddHardware()
+	r.scan(codeNaming(code, other.URL))
+	refused := r.waitFor("not trusted", func(st plugins.Status) bool { return st.Reason == "setUpNotTrusted" })
+	if refused.Line1 != "Server not trusted" || refused.State != plugins.NotSetUp {
+		t.Fatalf("shown %+v", refused)
+	}
+	if reached.Load() != 0 || s.server(r) != "" || s.current() != "" {
+		t.Fatalf("the untrusted server was reached %d times, server %q", reached.Load(), s.server(r))
+	}
+	r.neverShown(s, code)
+}
+
+func TestTheStandInsSetUpPageShowsTheCodeWithTheAddressItIsGivenAndNeverGuessesOne(t *testing.T) {
+	for _, address := range []string{"https://localhost:8443", ""} {
+		stand := standin.New(standin.Options{Address: address})
+		code, _ := stand.AddHardware()
+		page := httptest.NewRecorder()
+		stand.PagesHandler().ServeHTTP(page, httptest.NewRequest(http.MethodGet, "/bench/hardware", nil))
+		text := page.Body.String()
+		scanned := stand.Scanned(code)
+		switch {
+		case address != "" && scanned != code+" "+address:
+			t.Fatalf("the code to scan is %q", scanned)
+		case address == "" && scanned != code:
+			t.Fatalf("with no address the code to scan is %q", scanned)
+		case !strings.Contains(text, "<code>"+scanned+"</code>") || !strings.Contains(text, "data:image/png;base64,"):
+			t.Fatalf("the page does not show %q and its QR code:\n%s", scanned, text)
+		case address == "" && strings.Contains(text, "https://"):
+			t.Fatalf("with no address the page names one:\n%s", text)
+		}
+	}
 }

@@ -382,11 +382,17 @@ func refused(response *http.Response) *StatusError {
 	return e
 }
 
-// clockOr is a failed call, told apart where it failed because the Pi's clock is not set yet.
+// clockOr is a failed call, told apart where it failed because the Pi's clock is not set yet, and where
+// the server's certificate is not one the reader trusts.
 func clockOr(err error) error {
 	var invalid x509.CertificateInvalidError
 	if errors.As(err, &invalid) && invalid.Reason == x509.Expired && invalid.Cert != nil && time.Now().Before(invalid.Cert.NotBefore) {
 		return fmt.Errorf("calling the server: its certificate is valid from %s: %w", invalid.Cert.NotBefore.UTC().Format(time.RFC3339), core.ErrClockNotSet)
+	}
+	var unknown x509.UnknownAuthorityError
+	var host x509.HostnameError
+	if errors.As(err, &unknown) || errors.As(err, &host) || errors.As(err, &invalid) {
+		return fmt.Errorf("calling the server: %w: %w", core.ErrNotTrusted, err)
 	}
 	return fmt.Errorf("calling the server: %w", err)
 }

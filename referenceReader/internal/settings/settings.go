@@ -18,7 +18,9 @@ import (
 
 // Settings is the whole file, read and checked.
 type Settings struct {
-	// Server is the server's address, beginning https://.
+	// Server is the server's address, beginning https://, which fixes the reader's server: an address
+	// in a set-up code never changes it. It is empty where the settings give none, and the reader then
+	// takes the server named by the first set-up code it is set up with.
 	Server string
 	// KeyFile is the file that holds the reader's key and nothing else.
 	KeyFile string
@@ -87,7 +89,7 @@ func Read(path string) (Settings, error) {
 func (f file) read() (Settings, plugins.Problems) {
 	s := Settings{Server: f.Server, KeyFile: f.KeyFile, Device: f.Device, SetUpLink: f.SetUpLink, Timing: f.Timing.withDefaults()}
 	problems := plugins.Problems(plugins.Faults())
-	if !strings.HasPrefix(f.Server, "https://") {
+	if f.Server != "" && !strings.HasPrefix(f.Server, "https://") {
 		problems.Add("server must begin https://")
 	}
 	if f.SetUpLink != "" && !strings.HasPrefix(f.SetUpLink, "https://") {

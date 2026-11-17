@@ -7,7 +7,8 @@
 #   makerhome-reader.service    the reader's service
 #   makerhome-update.service    the check of a program on trial, and its timer:
 #   makerhome-update.timer
-#   settings.json               optional: used only if the Pi has no settings yet
+#   makerhome-reader-reset      the command that resets the reader at the device
+#   settings.json              optional: used only if the Pi has no settings yet
 #   key                         optional: used only if the Pi has no key yet
 #   release.pub                 optional: the release key's public half, so the reader can be updated
 #                               from the server; it replaces the one the Pi has
@@ -28,7 +29,7 @@ say() { echo "install: $*"; }
 fail() { echo "install: $*" >&2; exit 1; }
 
 [ "$(id -u)" = 0 ] || fail "run it as root, with sudo"
-for file in reader update makerhome-reader.service makerhome-update.service makerhome-update.timer; do
+for file in reader update makerhome-reader.service makerhome-update.service makerhome-update.timer makerhome-reader-reset; do
 	[ -f "$here/$file" ] || fail "$file is not beside this script"
 done
 
@@ -55,8 +56,10 @@ install -m 0755 "$here/reader" /usr/local/bin/makerhome-reader.new
 mv /usr/local/bin/makerhome-reader.new /usr/local/bin/makerhome-reader
 install -m 0755 "$here/update" /usr/local/bin/makerhome-update.new
 mv /usr/local/bin/makerhome-update.new /usr/local/bin/makerhome-update
+install -m 0755 "$here/makerhome-reader-reset" /usr/local/sbin/makerhome-reader-reset.new
+mv /usr/local/sbin/makerhome-reader-reset.new /usr/local/sbin/makerhome-reader-reset
 version=$(/usr/local/bin/makerhome-reader -version)
-say "installed /usr/local/bin/makerhome-reader, version $version, and /usr/local/bin/makerhome-update"
+say "installed /usr/local/bin/makerhome-reader, version $version, /usr/local/bin/makerhome-update, and /usr/local/sbin/makerhome-reader-reset, which resets the reader at the device: sudo makerhome-reader-reset"
 # A program installed by hand is the one in place: any update on trial or put back is forgotten.
 /usr/local/bin/makerhome-update record -version "$version"
 
@@ -73,6 +76,9 @@ else
 	say "there are no settings yet: write $folder/settings.json, starting from settings.example.json"
 fi
 [ -f "$folder/settings.json" ] && chown root:"$user" "$folder/settings.json" && chmod 0640 "$folder/settings.json"
+if [ -f "$folder/settings.json" ] && ! grep -q '"server"[[:space:]]*:[[:space:]]*"[^"]' "$folder/settings.json"; then
+	say "the settings fix no server: the reader takes the server named by the first set-up code it is shown, and keeps it until it is reset with: sudo makerhome-reader-reset"
+fi
 if [ -f "$folder/key" ]; then
 	say "kept the key already in $folder/key"
 elif [ -f "$here/key" ]; then

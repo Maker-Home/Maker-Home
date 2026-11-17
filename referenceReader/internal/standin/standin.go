@@ -77,6 +77,9 @@ type Options struct {
 	// http://192.0.2.1:8080, and CodeSeconds how long a code is good for.
 	SetUpLink   string
 	CodeSeconds int
+	// Address is the address a reader reaches the stand-in's API at, such as https://localhost:8443,
+	// which its set-up page puts after a set-up code. Empty puts none.
+	Address string
 
 	// Name is the key's name in the state read, and ExpectedEvery how often the server expects to
 	// hear from the key, in seconds, with 0 sent as null.

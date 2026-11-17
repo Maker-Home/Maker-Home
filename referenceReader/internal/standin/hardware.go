@@ -81,6 +81,16 @@ func (s *Server) AddHardware() (string, time.Time) {
 	return s.waiting.code, s.waiting.ends
 }
 
+// Scanned is a set-up code as the stand-in's set-up page shows it to be scanned: the code, then one
+// space and the address a reader reaches the stand-in at, where its options give one, and the code
+// alone where they do not. The stand-in never guesses its own address.
+func (s *Server) Scanned(code string) string {
+	if s.o.Address == "" || code == "" {
+		return code
+	}
+	return code + " " + s.o.Address
+}
+
 // Revoke refuses every key the hardware has, as revoking it does on the server, until a new set-up
 // code is handed in.
 func (s *Server) Revoke() {
@@ -319,7 +329,9 @@ var hardwarePage = template.Must(template.New("hardware").Parse(`<!doctype html>
 <h1>Set up the bench reader</h1>
 {{if .Code}}<p>Hold this up to the reader's scanner. It works once, until {{.Ends}}.</p>
 <p><img src="data:image/png;base64,{{.Picture}}" alt="The set-up code as a QR code"></p>
-<p><code>{{.Code}}</code></p>
+<p><code>{{.Scanned}}</code></p>
+{{if .Address}}<p>The code carries this server's address, so a reader that belongs to no server yet takes this server as its own. To type it at a reader instead, the code alone works where the reader's server is set: <code>{{.Code}}</code></p>
+{{else}}<p>The code carries no server's address, since the stand-in was not told the address a reader reaches it at: start it with <code>-address</code>. A reader takes it only where its server is set.</p>{{end}}
 <p>A reader that is set up already does not take it. Revoke it first to set it up again.</p>
 {{else}}<p>No set-up code is waiting. Add hardware on the bench page to make one.</p>{{end}}
 <p><a href="/bench">Back to the bench page</a></p>
@@ -343,15 +355,16 @@ func (s *Server) hardwarePages(mux *http.ServeMux) {
 		}
 		s.mu.Unlock()
 		var picture string
+		scanned := s.Scanned(code)
 		if code != "" {
-			png, err := qrcode.Encode(code, qrcode.Medium, 320)
+			png, err := qrcode.Encode(scanned, qrcode.Medium, 320)
 			if err == nil {
 				picture = base64.StdEncoding.EncodeToString(png)
 			}
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
-		_ = hardwarePage.Execute(w, map[string]any{"Code": code, "Ends": ends, "Picture": picture})
+		_ = hardwarePage.Execute(w, map[string]any{"Code": code, "Scanned": scanned, "Address": s.o.Address, "Ends": ends, "Picture": picture})
 	})
 	mux.HandleFunc("POST /bench/revoke", func(w http.ResponseWriter, r *http.Request) {
 		s.Revoke()
