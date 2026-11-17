@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Areas;
 
+use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\Level;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
-use App\Models\People\Person;
-use Database\Fixtures\MembershipFixture;
 
 /**
  * Locating hardware (docs/design.md HW-5, SEC-59, R605): a piece is located at a tool or an area, moved and
@@ -105,14 +105,13 @@ final class HardwareLocationTest extends AreasTestCase
         $toolId = $this->tool($admin['headers'], $areaId);
         $reader = $this->addReader($admin['headers'], 'Reader at '.$toolId);
         $this->locate($admin['headers'], $reader['id'], 'tool', $toolId)->assertStatus(200);
-        $member = $this->app->make(MembershipFixture::class)->inGoodStanding();
-        $toolsOnly = $this->callers->signedIn($this->stored(Person::class)->findOrFail($member->person_id));
+        $toolsOnly = $this->makeKey($this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::View])['headers'], ['access.tool.view']);
 
         $read = $this->callOperation('GET', '/api/v1/tools/'.$toolId, headers: $admin['headers'])->assertStatus(200);
         $this->assertSame([$reader['id'], 'notSetUp'], [$read->json('hardware.0.id'), $read->json('hardware.0.state')]);
         $row = $this->callOperation('GET', '/api/v1/tools?areaId='.$areaId, headers: $admin['headers'])->assertStatus(200);
         $this->assertArrayNotHasKey('hardware', (array) $row->json('items.0'), 'A row leaves it out.');
-        $byKey = $this->callOperation('GET', '/api/v1/tools/'.$toolId, headers: $toolsOnly['headers'])->assertStatus(200);
+        $byKey = $this->callOperation('GET', '/api/v1/tools/'.$toolId, headers: $this->withKey($toolsOnly['key']))->assertStatus(200);
         $this->assertSame($toolId, $byKey->json('id'));
         $this->assertArrayNotHasKey('hardware', (array) $byKey->json(), 'Left out for a caller who may not see hardware.');
     }

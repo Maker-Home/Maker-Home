@@ -41,7 +41,7 @@ final class FoldShopsIntoAreasMigrationTest extends AreasTestCase
     public function test_every_shop_area_tool_hardware_holding_and_permission_comes_across_as_the_design_says(): void
     {
         $admin = $this->manager();
-        $key = $this->makeKey($this->admin([CatalogueArea::System->value => Level::Manage, CatalogueArea::Access->value => Level::View])['headers'], ['access.area.view']);
+        $key = $this->makeKey($this->admin([CatalogueArea::System->value => Level::Manage, CatalogueArea::Access->value => Level::View])['headers'], ['access.tool.view', 'access.area.view']);
         $levels = [];
         foreach (CatalogueArea::cases() as $area) {
             $levels[$area->value] = $area === CatalogueArea::Access ? Level::Manage : Level::None;

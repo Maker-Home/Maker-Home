@@ -23,6 +23,7 @@ use App\Services\Permissions\RoleService;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\RoleDefinition;
+use Database\Fixtures\MembershipFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -141,6 +142,33 @@ final class EventAccessTest extends EventsTestCase
         $this->callOperation('PUT', $path, self::body([$seen], [], 900, 900, true), $blind)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
 
         $this->assertSame([$this->areaKey($seen)], $this->stored(EventAccessArea::class)->where('event_id', $event->id)->pluck('area_id')->all());
+    }
+
+    public function test_a_member_in_good_standing_who_sees_tools_in_one_area_names_no_tool_elsewhere_on_a_class_or_a_course(): void
+    {
+        $event = $this->generalEvent();
+        $seen = $this->area('Seen');
+        $unseen = $this->area('Unseen');
+        $seenTool = $this->tool('Seen tool', $seen);
+        $unseenTool = $this->tool('Unseen tool', $unseen);
+        $loose = $this->tool('Tool in no area');
+        [$admin, $as] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::EventsCourseManage, Permission::EventsCourseView]);
+        $this->seeOnly($admin, $seen);
+        $this->app->make(MembershipFixture::class)->inGoodStanding(null, $admin);
+        $path = '/api/v1/events/'.$event->public_id.'/access';
+
+        $this->callOperation('PUT', $path, self::body([], [[$seenTool, false]], 900, 900, true), $as)->assertStatus(200)->assertJsonPath('access.tools.0.tool.id', $seenTool);
+        foreach ([$unseenTool, $loose] as $toolId) {
+            $this->callOperation('PUT', $path, self::body([], [[$toolId, false]], 900, 900, true), $as)->assertStatus(422)
+                ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['tools.0.toolId']]]);
+            $this->callOperation('POST', '/api/v1/courses', [
+                'name' => 'Course '.$this->unknownId()->value,
+                'lengthSeconds' => 3600,
+                'access' => self::body([], [[$toolId, false]], 900, 900, true),
+            ], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(422)
+                ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['access.tools.0.toolId']]]);
+        }
+        $this->assertSame([$this->toolKey($seenTool)], $this->stored(EventAccessTool::class)->where('event_id', $event->id)->pluck('tool_id')->all(), 'Seeing every tool by standing names none on a class.');
     }
 
     public function test_an_input_it_does_not_take_is_refused_and_changes_nothing(): void
@@ -314,6 +342,16 @@ final class EventAccessTest extends EventsTestCase
     private function areaKey(string $areaId): int
     {
         return (int) DB::table('areas')->where('public_id', $areaId)->value('id');
+    }
+
+    /**
+     * A tool's row key.
+     *
+     * @param  string  $toolId  Its public id.
+     */
+    private function toolKey(string $toolId): int
+    {
+        return (int) DB::table('tools')->where('public_id', $toolId)->value('id');
     }
 
     /**

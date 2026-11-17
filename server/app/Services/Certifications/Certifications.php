@@ -6,8 +6,10 @@ namespace App\Services\Certifications;
 
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\RenewalMethod;
+use App\Models\Areas\Area;
 use App\Models\Areas\AreaCertification;
 use App\Models\Certifications\Certification;
+use App\Models\Tools\Tool;
 use App\Models\Tools\ToolCertification;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\CursorPager;
@@ -127,7 +129,7 @@ final readonly class Certifications
 
     /**
      * Delete a certification now: it is kept, and granted to nobody. One deleted already is left as it is.
-     * One a tool or an area still requires is refused: setting what they require takes the certification
+     * One a tool or an area that is not retired still requires is refused, as the decider counts it: setting what they require takes the certification
      * for update too, so the two take turns (CERT-2). The caller has its actor set.
      *
      * @param  Certification  $certification  The certification the path named.
@@ -138,7 +140,7 @@ final readonly class Certifications
     {
         return $this->database->transaction(function () use ($certification): Certification|Refusal {
             $locked = $this->locked($certification->id) ?? throw new \LogicException('A certification is never removed.');
-            if ($locked->retired_at === null && (ToolCertification::query()->where('certification_id', $locked->id)->exists() || AreaCertification::query()->where('certification_id', $locked->id)->exists())) {
+            if ($locked->retired_at === null && (ToolCertification::query()->where('certification_id', $locked->id)->whereIn('tool_id', Tool::query()->whereNull('retired_at')->select('id'))->exists() || AreaCertification::query()->where('certification_id', $locked->id)->whereIn('area_id', Area::query()->whereNull('retired_at')->select('id'))->exists())) {
                 return new Refusal(
                     RefusalCode::CertificationInUse,
                     'A tool or an area still requires this certification. Remove it from what they require first.',

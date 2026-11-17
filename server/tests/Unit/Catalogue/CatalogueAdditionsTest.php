@@ -145,8 +145,8 @@ final class CatalogueAdditionsTest extends TestCase
             $entry = $permissions[$permission->value];
             $this->assertSame($permission->heldInGoodStanding(), $entry['heldInGoodStanding'] ?? false, $permission->value);
             $this->assertSame(array_map(static fn (HoldingLimitType $type): string => $type->value, $permission->mayBeLimitedTo()), $entry['mayBeLimitedTo'] ?? [], $permission->value);
-            if ($permission->heldInGoodStanding()) {
-                $this->assertTrue($permission->personOnly(), "{$permission->value} cannot be harvested by a key.");
+            if ($permission->heldInGoodStanding() && $permission->readsPersonalData()) {
+                $this->assertTrue($permission->personOnly(), "{$permission->value} reads people's data and cannot be harvested by a key.");
             }
         }
         $this->assertTrue($permissions[Permission::MembersDirectorySearch->value]['heldInGoodStanding'] ?? false);

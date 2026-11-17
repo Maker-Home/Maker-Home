@@ -19,8 +19,10 @@ use App\Support\Refusal;
 
 /**
  * The places an event's or a course's access names (docs/design.md EVT-34, SEC-10, PRM-5): each area and
- * tool sent is found, not retired, and one the caller may see, with `access.area.view` or
- * `access.tool.view` for that record. One that does not exist, is retired or is not the caller's to see is
+ * tool sent is found, not retired, and in the caller's reach by `access.area.view`: an area itself, and a
+ * tool by its area, or for a tool in no area for every record. What a class opens is named by someone with
+ * a say over the place, so `access.tool.view`, which every member in good standing holds, reaches no tool
+ * here. One that does not exist, is retired or is not the caller's to see is
  * answered alike, `unknownReference`, so nobody learns of a place outside their reach. And the answer of a
  * stored arrangement, each place by its summary, by name.
  */
@@ -54,7 +56,7 @@ final readonly class EventAccessPlaces
         }
         $tools = [];
         foreach ($input->tools as $index => $line) {
-            $tool = $this->places->tool($caller, Permission::AccessToolView, $line['toolId'], "{$prefix}tools.{$index}.toolId");
+            $tool = $this->places->tool($caller, Permission::AccessAreaView, $line['toolId'], "{$prefix}tools.{$index}.toolId");
             if ($tool instanceof Refusal) {
                 return $tool;
             }

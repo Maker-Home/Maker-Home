@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Certifications;
 
+use App\Enums\Catalogue\Area as CatalogueArea;
+use App\Enums\Catalogue\Level;
 use App\Http\Requests\Areas\SetAreaRequirementsRequest;
 use App\Http\Requests\Tools\SetToolRequirementsRequest;
 use App\Models\Areas\AreaCertification;
@@ -139,6 +141,23 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $this->assertSame(0, $this->stored(AreaCertification::class)->where('certification_id', $this->key($id))->count());
     }
 
+    public function test_a_certification_required_only_by_retired_tools_and_areas_is_deleted(): void
+    {
+        $admin = $this->keeper();
+        $area = $this->area($admin['headers']);
+        $tool = $this->tool($admin['headers'], $area);
+        $id = $this->certification($admin['headers']);
+        $this->requireOnTool($admin['headers'], $tool, [$id])->assertStatus(200);
+        $this->requireOnArea($admin['headers'], $area, [[$id, true]])->assertStatus(200);
+
+        $this->callOperation('DELETE', '/api/v1/tools/'.$tool, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperation('DELETE', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
+        $this->callOperation('DELETE', '/api/v1/areas/'.$area, headers: $admin['headers'])->assertStatus(200);
+
+        $this->callOperation('DELETE', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(200);
+        $this->assertNotNull($this->stored(Certification::class)->where('public_id', $id)->value('retired_at'));
+    }
+
     public function test_a_member_reads_a_tool_with_what_it_would_take_to_use_it_and_a_lapsed_person_reads_none(): void
     {
         $admin = $this->keeper();
@@ -158,6 +177,10 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $this->grant($admin['headers'], $member['person'], $id)->assertStatus(200);
         $allowed = $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $member['headers'])->assertStatus(200);
         $this->assertSame([true, [], []], [$allowed->json('yours.allowed'), $allowed->json('yours.reasons'), $allowed->json('yours.missing')]);
+
+        $key = $this->makeKey($this->admin([CatalogueArea::System->value => Level::Manage, CatalogueArea::Access->value => Level::View])['headers'], ['access.tool.view']);
+        $byKey = $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $this->withKey($key['key']))->assertStatus(200);
+        $this->assertSame([$tool, false], [$byKey->json('id'), array_key_exists('yours', (array) $byKey->json())], 'A key reads the tool, with nothing that is a person\'s.');
 
         $lapsed = $this->callers->signedIn($this->app->make(AccessCheckFixture::class)->lapsed());
         $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $lapsed['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'access.tool.view');

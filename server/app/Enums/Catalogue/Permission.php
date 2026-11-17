@@ -2434,9 +2434,8 @@ enum Permission: string
             // The hardware part: making a way for hardware to get a key is not for a key.
             self::AccessHardwareManage => true,
             self::AccessHardwareView => false,
-            // The tools and areas part: none makes a way in or reads people. Seeing tools is held in good
-            // standing, so it is not for a key.
-            self::AccessToolView => true,
+            // The tools and areas part: none makes a way in or reads people.
+            self::AccessToolView,
             self::AccessToolManage,
             self::AccessAreaView,
             self::AccessAreaManage,
