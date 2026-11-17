@@ -7,17 +7,20 @@ namespace App\Providers;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Checkouts\CheckoutPurpose;
+use App\Enums\Pricing\ClaimingOrderType;
 use App\Jobs\Purchases\PurgePurchaseDetails;
 use App\Models\Checkouts\Checkout;
 use App\Services\Purchases\PurchaseDetailsStore;
 use App\Services\Purchases\PurchaseNotices;
 use App\Services\Purchases\PurchasePathResolver;
 use App\Services\Purchases\PurchasePlacing;
+use App\Services\Purchases\Purchases;
 use App\Services\Purchases\PurchasesReferenceHolder;
 use App\Support\Api\PathRecords;
 use App\Support\Checkouts\CheckoutPurposes;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\Pricing\ClaimingOrders;
 use App\Support\Purchases\PurchasesSettings;
 use App\Support\Purchases\PurchaseTypes;
 use App\Support\SettingDeclarations;
@@ -33,7 +36,8 @@ use Illuminate\Support\ServiceProvider;
  * It binds the registry the parts that sell a type add to ({@see PurchaseTypes}). It declares its
  * settings and its notice, resolves `purchaseId`, registers what follows a paid checkout of a purchase
  * ({@see CheckoutPurposes}), registers what was typed as a re-encryptable store, moves a merged person's
- * purchases to the person kept, and schedules the purge of what was typed for purchases left behind.
+ * purchases to the person kept, answers whether a purchase that claimed a discount code is still live
+ * ({@see ClaimingOrders}), and schedules the purge of what was typed for purchases left behind.
  */
 final class PurchasesServiceProvider extends ServiceProvider
 {
@@ -48,7 +52,8 @@ final class PurchasesServiceProvider extends ServiceProvider
 
     /**
      * Declare the settings, the notice, the path parameter, what follows a paid checkout, the store of
-     * what was typed, the holder of references to people and the purge's schedule.
+     * what was typed, the holder of references to people, the answer for a purchase's claims of codes and
+     * the purge's schedule.
      */
     public function boot(): void
     {
@@ -74,6 +79,8 @@ final class PurchasesServiceProvider extends ServiceProvider
         });
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PurchasesReferenceHolder::class));
+
+        $this->app->make(ClaimingOrders::class)->register(ClaimingOrderType::Purchase, fn (array $references): array => $this->app->make(Purchases::class)->openOrCompleted($references));
 
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(PurgePurchaseDetails::class)->hourly();

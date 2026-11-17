@@ -12,14 +12,16 @@ final readonly class QuotePriceRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  InvoiceLineType  $type  The type of thing whose price is asked.
+     * @param  InvoiceLineType|Omitted  $type  The type of the one thing whose price is asked. Sent with no items, and never with them.
      * @param  string|Omitted  $thingId  The id of the thing, such as a plan the public can buy, for a type priced by what it is. A type whose amount is the payer's, such as a donation, takes amount instead.
+     * @param  list<QuotePriceRequestItems>|Omitted  $items  Several things priced together as one invoice is, 1 to 25, in the order they are billed: an amount off is shared across the lines it applies to. Sent in place of type, thingId and amount.
      * @param  string|Omitted  $code  A discount code the payer typed, in any case. A code that cannot be used is refused, whatever the reason, and counted as a wrong guess against the caller's address.
      */
     public function __construct(
-        public InvoiceLineType $type,
+        public InvoiceLineType|Omitted $type = Omitted::Field,
         public string|Omitted $thingId = Omitted::Field,
         public MoneyInput|Omitted $amount = Omitted::Field,
+        public array|Omitted $items = Omitted::Field,
         public string|Omitted $code = Omitted::Field,
     ) {}
 
@@ -33,9 +35,10 @@ final readonly class QuotePriceRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            type: Decode::case(InvoiceLineType::class, Decode::asString(Decode::field($data, 'type'))),
+            type: array_key_exists('type', $data) ? (Decode::case(InvoiceLineType::class, Decode::asString($data['type']))) : Omitted::Field,
             thingId: array_key_exists('thingId', $data) ? (Decode::asString($data['thingId'])) : Omitted::Field,
             amount: array_key_exists('amount', $data) ? (MoneyInput::fromArray(Decode::asObject($data['amount']))) : Omitted::Field,
+            items: array_key_exists('items', $data) ? (array_map(static fn (mixed $item): QuotePriceRequestItems => QuotePriceRequestItems::fromArray(Decode::asObject($item)), Decode::asList($data['items']))) : Omitted::Field,
             code: array_key_exists('code', $data) ? (Decode::asString($data['code'])) : Omitted::Field,
         );
     }
@@ -48,12 +51,17 @@ final readonly class QuotePriceRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['type'] = $this->type->value;
+        if ($this->type !== Omitted::Field) {
+            $fields['type'] = $this->type->value;
+        }
         if ($this->thingId !== Omitted::Field) {
             $fields['thingId'] = $this->thingId;
         }
         if ($this->amount !== Omitted::Field) {
             $fields['amount'] = $this->amount->toArray();
+        }
+        if ($this->items !== Omitted::Field) {
+            $fields['items'] = array_map(static fn (QuotePriceRequestItems $item): array => $item->toArray(), $this->items);
         }
         if ($this->code !== Omitted::Field) {
             $fields['code'] = $this->code;

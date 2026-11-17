@@ -411,7 +411,7 @@ final class PriceQuotesTest extends PricingTestCase
      */
     private function claim(string $code, Person $payer, string $order): void
     {
-        $claimed = DB::transaction(fn (): DiscountRedemption|Refusal => $this->app->make(DiscountRedemptions::class)->claim($code, $payer, new ClaimingOrder(ClaimingOrderType::Charge, $order.$this->ids->next()->value), $this->fixture->day(0)));
+        $claimed = DB::transaction(fn (): DiscountRedemption|Refusal => $this->app->make(DiscountRedemptions::class)->claim($code, $payer, new ClaimingOrder(ClaimingOrderType::EventRegistration, $order.$this->ids->next()->value), $this->fixture->day(0)));
         $this->assertNotInstanceOf(Refusal::class, $claimed);
     }
 

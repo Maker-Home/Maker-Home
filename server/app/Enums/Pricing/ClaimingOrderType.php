@@ -15,6 +15,12 @@ use App\Support\Pricing\ClaimingOrders;
  */
 enum ClaimingOrderType: string
 {
-    /** The order of a charge for invoices of the ledger, which the charger of payments makes. */
-    case Charge = 'charge';
+    /**
+     * A purchase (R617): it claims the code kept with it when its charge is ordered, or when it is completed
+     * with nothing to pay, and holds the use while it is open or completed.
+     */
+    case Purchase = 'purchase';
+
+    /** A member's registration for an event, which the registrations part registers how to answer for. */
+    case EventRegistration = 'eventRegistration';
 }

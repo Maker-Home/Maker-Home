@@ -29,6 +29,7 @@ use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\Charger;
 use App\Services\Payments\PaymentMethods;
+use App\Services\Purchases\PurchasePrices;
 use App\Services\Purchases\Purchases;
 use App\Support\Api\StandardRefusals;
 use App\Support\Checkouts\CheckoutBeginning;
@@ -97,6 +98,7 @@ final readonly class Checkouts
      * @param  PaymentsQueue  $queue  The queue it goes on.
      * @param  Purchases  $purchases  The purchase a checkout pays, and whether it may be paid now.
      * @param  PurchaseTypes  $purchaseTypes  The locks of a purchase's type, taken before it is charged.
+     * @param  PurchasePrices  $purchasePrices  Claims the use of the discount code kept with a purchase as its charge is ordered.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
      */
@@ -116,6 +118,7 @@ final readonly class Checkouts
         private PaymentsQueue $queue,
         private Purchases $purchases,
         private PurchaseTypes $purchaseTypes,
+        private PurchasePrices $purchasePrices,
         private ClockInterface $clock,
         private LoggerInterface $log,
     ) {}
@@ -238,8 +241,8 @@ final readonly class Checkouts
      * @return CheckoutView|Refusal A refusal with code `malformed` for an entry that cannot be read or holds
      *                              what could be a card's number; `nothingOwed` where what it pays is owed
      *                              no more, or is being paid by another charge, or a purchase's total
-     *                              changed; `purchaseExpired`, `paymentUnderWay`, `agreementNeeded` or
-     *                              what its type answers, for a purchase; `pluginNotOffered`,
+     *                              changed; `purchaseExpired`, `paymentUnderWay`, `agreementNeeded`,
+     *                              `codeRefused` or what its type answers, for a purchase; `pluginNotOffered`,
      *                              `currencyRefused`, `inChargeElsewhere` or `notFound` as the charger
      *                              answers its order; `notFound` too where an invoice it pays has another
      *                              payer now; `checkoutExpired` past the time the payment company gave it;
@@ -553,13 +556,15 @@ final readonly class Checkouts
     /**
      * Order the charge of a checkout of a purchase, in the transaction that completes it: the type's locks
      * and the purchase's, then every check of paying it again, the checkout's amount held to the purchase's
-     * total, and the order of a charge with no lines.
+     * total, the use of the discount code kept with it claimed (PAY-17, R622), and the order of a charge
+     * with no lines.
      *
      * @param  Checkout  $checkout  The checkout, locked.
      * @param  InstalledPlugin  $plugin  Its plugin.
      * @return Charge|Refusal A refusal with code `purchaseExpired`, `paymentUnderWay`, `agreementNeeded` or
      *                        what its type answers; `nothingOwed` where the purchase's total is no longer what
-     *                        the checkout was begun for; and the charger's own.
+     *                        the checkout was begun for; `codeRefused` where its code can no longer be used;
+     *                        and the charger's own.
      */
     private function chargePurchase(Checkout $checkout, InstalledPlugin $plugin): Charge|Refusal
     {
@@ -568,6 +573,10 @@ final readonly class Checkouts
             return $refused;
         }
         $purchase = $this->purchases->byKey($checkout->purchase_id) ?? throw new \LogicException('A checkout of a purchase names its purchase.');
+        $unclaimed = $this->purchasePrices->claim($purchase);
+        if ($unclaimed !== null) {
+            return $unclaimed;
+        }
         $payer = $purchase->buyer_person_id === null ? null : Person::query()->whereKey($purchase->buyer_person_id)->first();
         $starter = $checkout->started_by_person_id;
         $orderedBy = $starter === null || $starter === $purchase->buyer_person_id ? null : Person::query()->whereKey($starter)->first();

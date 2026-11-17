@@ -16,14 +16,14 @@ final readonly class LedgerPaymentPurchase
      *
      * @param  string  $id  The purchase's id.
      * @param  PurchaseType|string  $type  What it buys.
-     * @param  PurchaseSubject  $subject  What it buys from: an event or a plan, with its name as it was when the purchase was made.
+     * @param  PurchaseSubject|null  $subject  What it buys from: an event or a plan, with its name as it was when the purchase was made; null for a donation's own purchase.
      * @param  PurchaseState|string  $state  Where it stands, worked out when asked.
      * @param  string|null  $unfulfilledReason  Why what it bought could not be given, in plain words; null unless it is unfulfilled.
      */
     public function __construct(
         public string $id,
         public PurchaseType|string $type,
-        public PurchaseSubject $subject,
+        public ?PurchaseSubject $subject,
         public PurchaseState|string $state,
         public ?string $unfulfilledReason,
     ) {}
@@ -40,7 +40,7 @@ final readonly class LedgerPaymentPurchase
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             type: Decode::caseOrValue(PurchaseType::class, Decode::asString(Decode::field($data, 'type'))),
-            subject: PurchaseSubject::fromArray(Decode::asObject(Decode::field($data, 'subject'))),
+            subject: (Decode::field($data, 'subject')) === null ? null : PurchaseSubject::fromArray(Decode::asObject(Decode::field($data, 'subject'))),
             state: Decode::caseOrValue(PurchaseState::class, Decode::asString(Decode::field($data, 'state'))),
             unfulfilledReason: (Decode::field($data, 'unfulfilledReason')) === null ? null : Decode::asString(Decode::field($data, 'unfulfilledReason')),
         );
@@ -56,7 +56,7 @@ final readonly class LedgerPaymentPurchase
         $fields = [];
         $fields['id'] = $this->id;
         $fields['type'] = ($this->type instanceof PurchaseType ? $this->type->value : $this->type);
-        $fields['subject'] = $this->subject->toArray();
+        $fields['subject'] = $this->subject === null ? null : $this->subject->toArray();
         $fields['state'] = ($this->state instanceof PurchaseState ? $this->state->value : $this->state);
         $fields['unfulfilledReason'] = $this->unfulfilledReason;
 

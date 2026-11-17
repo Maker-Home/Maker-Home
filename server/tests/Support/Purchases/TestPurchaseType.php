@@ -146,7 +146,8 @@ final class TestPurchaseType implements PurchaseType
         if ($this->withSecondPerson) {
             $people[1] = $this->people->create(new NewPerson('Sample Second Person'));
         }
-        $items = array_map(static fn (PricedLine $line): DueItem => new DueItem($line->item->type, $purchase->purchase->subject_reference, $line->item->words, $line->item->amount), $purchase->lines);
+        $subject = $purchase->purchase->subject_reference ?? throw new \LogicException('The test type sells seats, whose purchase names its subject.');
+        $items = array_map(static fn (PricedLine $line): DueItem => new DueItem($line->item->type, $subject, $line->item->words, $line->item->amount), $purchase->lines);
 
         return new PlacedPurchase($buyer, $people, LedgerInvoiceType::Checkout, $items, AgreementSigningPlace::Registering, []);
     }

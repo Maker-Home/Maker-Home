@@ -18,7 +18,7 @@ final readonly class DiscountCodeClaim
     /**
      * @param  PublicId  $id  The claim's id.
      * @param  string  $discountCodeId  The id of the code it is a use of.
-     * @param  string  $payerId  The id of the person who pays.
+     * @param  ?string  $payerId  The id of the person who pays; null for a purchase's buyer not yet on record, until the purchase is completed.
      * @param  ?ClaimingOrderType  $orderType  The type of the order that claimed it; null for a claim made before claims named their type, which always counts.
      * @param  string  $orderReference  The order's own reference, within its type.
      * @param  bool  $counts  Whether it counts as a use now: not released, and its order still live.
@@ -28,7 +28,7 @@ final readonly class DiscountCodeClaim
     public function __construct(
         public PublicId $id,
         public string $discountCodeId,
-        public string $payerId,
+        public ?string $payerId,
         public ?ClaimingOrderType $orderType,
         public string $orderReference,
         public bool $counts,
@@ -40,7 +40,7 @@ final readonly class DiscountCodeClaim
      * The answer for a claim.
      *
      * @param  DiscountRedemption  $claim  The claim, saved.
-     * @param  array{payer: string, code: string}  $publicIds  The public ids of its payer and its code.
+     * @param  array{payer: ?string, code: string}  $publicIds  The public ids of its payer and its code.
      * @param  bool  $counts  Whether it counts as a use now.
      */
     public static function of(DiscountRedemption $claim, array $publicIds, bool $counts): self

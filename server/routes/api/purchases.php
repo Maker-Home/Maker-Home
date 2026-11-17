@@ -1,8 +1,9 @@
 <?php
 
 /*
- * The operations of the purchases tag (docs/design.md PAY-2, AGR-2, SEC-12, SEC-13): a purchase read,
- * an agreement it asks signed, completed with nothing to pay, canceled, and a checkout of it started.
+ * The operations of the purchases tag (docs/design.md PAY-2, AGR-2, SEC-12, SEC-13, PAY-17, PAY-18): a
+ * purchase read, an agreement it asks signed, a discount code and a donation set and cleared, completed with
+ * nothing to pay, canceled, and a checkout of it started.
  * Loaded under /api/v1 in the api group. The operation that makes a purchase is its type's own.
  *
  * Every one is public: the purchase's secret, sent in the body or, for the read, in the query, is the
@@ -16,8 +17,12 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Controllers\Api\Purchases\CancelPurchase;
+use App\Http\Controllers\Api\Purchases\ClearPurchaseDiscountCode;
+use App\Http\Controllers\Api\Purchases\ClearPurchaseDonation;
 use App\Http\Controllers\Api\Purchases\CompletePurchase;
 use App\Http\Controllers\Api\Purchases\ReadPurchase;
+use App\Http\Controllers\Api\Purchases\SetPurchaseDiscountCode;
+use App\Http\Controllers\Api\Purchases\SetPurchaseDonation;
 use App\Http\Controllers\Api\Purchases\SignPurchaseAgreement;
 use App\Http\Controllers\Api\Purchases\StartPurchaseCheckout;
 use App\Http\Middleware\AnswerStatus;
@@ -52,12 +57,42 @@ Route::post('/purchases/{purchaseId}/agreementSignatures', [SignPurchaseAgreemen
     DeclareRefusals::using(RefusalCode::PurchaseExpired, RefusalCode::VersionNotCurrent, RefusalCode::GuardianNeeded),
     KeepIdempotency::class,
 ]);
+Route::put('/purchases/{purchaseId}/discountCode', [SetPurchaseDiscountCode::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicWriting),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    // overLimit: an address past its number of refused codes, each counted as a wrong guess.
+    DeclareRefusals::using(RefusalCode::CodeRefused, RefusalCode::OverLimit, RefusalCode::PurchaseExpired, RefusalCode::PaymentUnderWay, RefusalCode::CurrencyRefused, RefusalCode::PriceUnavailable),
+]);
+Route::delete('/purchases/{purchaseId}/discountCode', [ClearPurchaseDiscountCode::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicWriting),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::PurchaseExpired, RefusalCode::PaymentUnderWay, RefusalCode::CurrencyRefused, RefusalCode::PriceUnavailable),
+]);
+Route::put('/purchases/{purchaseId}/donation', [SetPurchaseDonation::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicWriting),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    // unavailable: donations are not taken on this server. codeRefused: the code kept with it can no longer be used.
+    DeclareRefusals::using(RefusalCode::Unavailable, RefusalCode::CurrencyRefused, RefusalCode::PurchaseExpired, RefusalCode::PaymentUnderWay, RefusalCode::CodeRefused, RefusalCode::PriceUnavailable),
+]);
+Route::delete('/purchases/{purchaseId}/donation', [ClearPurchaseDonation::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicWriting),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::PurchaseExpired, RefusalCode::PaymentUnderWay, RefusalCode::CodeRefused, RefusalCode::CurrencyRefused, RefusalCode::PriceUnavailable),
+]);
 Route::post('/purchases/{purchaseId}/completion', [CompletePurchase::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::PaymentNeeded, RefusalCode::Unavailable, ...$paying),
+    DeclareRefusals::using(RefusalCode::PaymentNeeded, RefusalCode::Unavailable, RefusalCode::CodeRefused, ...$paying),
     KeepIdempotency::class,
 ]);
 Route::post('/purchases/{purchaseId}/cancellation', [CancelPurchase::class, '__invoke'])->middleware([

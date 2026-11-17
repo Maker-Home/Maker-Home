@@ -94,7 +94,7 @@ final class WaitingSeamsTest extends TestCase
         $this->assertContains('No hold is registered for the reason legacySubscription, so the schedule renews a membership it should hold.', $waiting);
         $this->assertContains('No part owns the type of link stopDonation, so a link of it works for no record.', $waiting);
         $this->assertContains('No part declares the queue disputes, so what belongs in it reaches nobody.', $waiting);
-        $this->assertContains('No part answers whether an order of the type charge is live, so a claim of a discount code it holds counts until it is released.', $waiting);
+        $this->assertContains('No part answers whether an order of the type eventRegistration is live, so a claim of a discount code it holds counts until it is released.', $waiting);
         $this->assertContains('The seam App\Contracts\Permissions\ScopeSubjects is still answered by its default, App\Support\Permissions\NoScopeSubjects.', $waiting);
         $this->assertContains('No part answers for the records of the type mailingList, so no holding can be limited to one.', $waiting);
         $this->assertContains('No part finds the records of the type of link payOverdue, so no link of it is sent.', $waiting);

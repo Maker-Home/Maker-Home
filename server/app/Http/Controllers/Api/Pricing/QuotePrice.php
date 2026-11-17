@@ -19,9 +19,12 @@ use App\Support\Pricing\QuoteAsk;
 use App\Support\Refusal;
 
 /**
- * Ask the price of a thing (docs/design.md PAY-17, PAY-68, PAY-70, INT-10): a type of thing and its id, or
- * the amount the payer chose, and a discount code, priced for today as it would be invoiced, with each
- * discount and each tax by name, and the total. Prices are before tax, and tax is shown as its own
+ * Ask the price of a thing, or of several (docs/design.md PAY-17, PAY-68, PAY-70, INT-10): a type of thing
+ * and its id, or the amount the payer chose, or several such things in `items`, each as many times as its
+ * quantity, and a discount code, priced for today as they would be invoiced together, with each discount and
+ * each tax by name, and the total. Several things are one request to the price quote, as one invoice's lines
+ * are, so an amount off is shared across them as the invoice shares it, and the page that registers a member
+ * for a seat and its materials shows the price the invoice charges. Prices are before tax, and tax is shown as its own
  * amount. It is public, writes nothing and claims no use of the code: the use is claimed when a charge is
  * ordered. A signed-in caller is priced as the payer, so a code for one person works for that person; a
  * token issued for one record, such as a single-purpose link's, signs nobody in, and is priced as no caller.
@@ -50,16 +53,16 @@ final readonly class QuotePrice
     /**
      * Price it.
      *
-     * @param  QuotePriceRequest  $request  The type, the id or the amount, and the code.
-     * @return PricingQuote|RefusalResponse|Refusal A refusal: `unknownReference` for nothing of the type the
-     *                                              public can buy by that id or amount; `codeRefused` for a
+     * @param  QuotePriceRequest  $request  The thing or the items, and the code.
+     * @return PricingQuote|RefusalResponse|Refusal A refusal: `unknownReference` for a thing that is nothing
+     *                                              of its type the public can buy by that id or amount; `codeRefused` for a
      *                                              code that cannot be used; `currencyRefused` for an amount
      *                                              in another currency; `priceUnavailable` for a price a rule
      *                                              could not work out. The answer `overLimit`, with
      *                                              `Retry-After`, for an address past its number of refused
      *                                              codes.
      *
-     * @throws \LogicException When the price quote answers no line for the one thing asked, which it never does.
+     * @throws \LogicException When the price quote answers no line for what was asked, which it never does.
      */
     public function __invoke(QuotePriceRequest $request): PricingQuote|RefusalResponse|Refusal
     {
@@ -72,16 +75,24 @@ final readonly class QuotePrice
             }
         }
         $day = $this->days->today();
-        $item = $this->things->find($request->type(), new QuoteAsk($request->thingId(), $request->amount(), $day));
-        if ($item === null) {
-            return new Refusal(RefusalCode::UnknownReference, 'There is nothing of that type to price by what was sent.', 'No thing of the type the public can buy is named by thingId or amount.', ['thingId' => 'Nothing to price by this.']);
+        $items = [];
+        foreach ($request->items() as $position => $asked) {
+            $item = $this->things->find($asked['type'], new QuoteAsk($asked['thingId'], $asked['amount'], $day));
+            if ($item === null) {
+                $field = $request->has('items') ? "items.{$position}.thingId" : 'thingId';
+
+                return new Refusal(RefusalCode::UnknownReference, 'There is nothing of that type to price by what was sent.', 'No thing of the type the public can buy is named by thingId or amount.', [$field => 'Nothing to price by this.']);
+            }
+            for ($each = 0; $each < $asked['quantity']; $each++) {
+                $items[] = $item;
+            }
         }
-        $lines = $this->quotes->quote(new PriceRequest([$item], $day, Caller::of($request)->signedInPersonId()?->value, $code));
+        $lines = $this->quotes->quote(new PriceRequest($items, $day, Caller::of($request)->signedInPersonId()?->value, $code));
         if ($lines instanceof Refusal) {
             return $lines->code === RefusalCode::CodeRefused ? ($this->guesses->refusedCredential($address) ?? $lines) : $lines;
         }
         if ($lines === []) {
-            throw new \LogicException('The price quote answered no line for the one thing asked.');
+            throw new \LogicException('The price quote answered no line for what was asked.');
         }
 
         return PricingQuote::of($lines);

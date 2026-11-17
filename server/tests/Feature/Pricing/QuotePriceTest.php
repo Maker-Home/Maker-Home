@@ -4,13 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Pricing;
 
+use App\Contracts\Pricing\PriceQuotes;
+use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Pricing\ClaimingOrderType;
 use App\Models\Memberships\Plan;
 use App\Services\Memberships\PlanService;
 use App\Services\Pricing\DiscountRedemptions;
+use App\Support\Ledger\PricedLine;
+use App\Support\Memberships\Money;
 use App\Support\Memberships\PlanChange;
 use App\Support\Pricing\ClaimingOrder;
+use App\Support\Pricing\QuotableThings;
+use App\Support\Pricing\QuoteAsk;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +25,8 @@ use Illuminate\Support\Facades\DB;
  * The public operation quotePrice (docs/design.md PAY-17, PAY-68, PAY-70, SEC-7): the price of a plan the
  * public can buy, as it would be invoiced today, with its discount and its taxes by name; a code that
  * cannot be used is one answer whatever the reason, counted against the caller's address as a wrong
- * guess and limited; a signed-in caller is priced as the payer; nothing is written.
+ * guess and limited; a signed-in caller is priced as the payer; several things in `items` are priced
+ * together as one invoice is; nothing is written.
  */
 final class QuotePriceTest extends PricingTestCase
 {
@@ -41,6 +48,46 @@ final class QuotePriceTest extends PricingTestCase
             ->assertJsonPath('beforeTax.amount', 2250)->assertJsonPath('tax.amount', 169)->assertJsonPath('total.amount', 2419);
         $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $plan->public_id])->assertStatus(200)
             ->assertJsonPath('lines.0.adjustments', [])->assertJsonPath('total.amount', 2500 + 188);
+    }
+
+    public function test_several_things_are_priced_together_and_share_an_amount_off_as_one_invoice_does(): void
+    {
+        $small = $this->fixture->plan();
+        $large = $this->fixture->plan(2);
+        $code = $this->pricing->amountCode(new Money(1000, 'USD'));
+
+        $together = $this->callOperation('POST', '/api/v1/priceQuotes', ['items' => [['type' => 'membershipTerm', 'thingId' => $small->public_id], ['type' => 'membershipTerm', 'thingId' => $large->public_id]], 'code' => $code->code])
+            ->assertStatus(200)->assertJsonCount(2, 'lines')
+            ->assertJsonPath('lines.0.adjustments.0.amount.amount', -333)->assertJsonPath('lines.1.adjustments.0.amount.amount', -667)
+            ->assertJsonPath('beforeTax.amount', 6500);
+        $alone = $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'membershipTerm', 'thingId' => $small->public_id, 'code' => $code->code])->assertStatus(200);
+        $this->assertSame(1500, $alone->json('beforeTax.amount'), 'Alone, the one line takes the whole amount off.');
+        $things = $this->app->make(QuotableThings::class);
+        $first = $things->find(InvoiceLineType::MembershipTerm, new QuoteAsk($small->public_id, null, $this->fixture->day(0)));
+        $second = $things->find(InvoiceLineType::MembershipTerm, new QuoteAsk($large->public_id, null, $this->fixture->day(0)));
+        $this->assertNotNull($first);
+        $this->assertNotNull($second);
+        $invoiced = $this->app->make(PriceQuotes::class)->quote(new PriceRequest([$first, $second], $this->fixture->day(0), null, $code->code));
+        $this->assertIsArray($invoiced);
+        $this->assertSame(array_map(static fn (PricedLine $line): int => $line->total()->amount, $invoiced), [$together->json('lines.0.total.amount'), $together->json('lines.1.total.amount')], 'The quote is the price the invoice of the same things charges.');
+
+        $this->callOperation('POST', '/api/v1/priceQuotes', ['items' => [['type' => 'membershipTerm', 'thingId' => $small->public_id, 'quantity' => 2]], 'code' => $code->code])
+            ->assertStatus(200)->assertJsonCount(2, 'lines')->assertJsonPath('lines.0.adjustments.0.amount.amount', -500)->assertJsonPath('lines.1.adjustments.0.amount.amount', -500)
+            ->assertJsonPath('beforeTax.amount', 4000);
+    }
+
+    public function test_items_are_sent_in_place_of_one_thing_and_hold_at_most_twenty_five_lines(): void
+    {
+        $plan = $this->fixture->plan();
+        $item = ['type' => 'membershipTerm', 'thingId' => $plan->public_id];
+
+        $this->callOperation('POST', '/api/v1/priceQuotes', ['items' => [$item], 'type' => 'membershipTerm'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['items']]]);
+        $this->callOperation('POST', '/api/v1/priceQuotes', ['items' => []])->assertStatus(400);
+        $this->callOperation('POST', '/api/v1/priceQuotes', ['items' => [[...$item, 'quantity' => 20], [...$item, 'quantity' => 6]]])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['items']]]);
+        $this->callOperation('POST', '/api/v1/priceQuotes', ['items' => [[...$item, 'quantity' => 20], [...$item, 'quantity' => 5]]])->assertStatus(200)->assertJsonCount(25, 'lines');
+        $this->callOperation('POST', '/api/v1/priceQuotes', ['items' => [[...$item, 'extra' => 1]]])->assertStatus(400);
+        $this->callOperation('POST', '/api/v1/priceQuotes', ['items' => [$item, ['type' => 'membershipTerm', 'thingId' => $this->unknownId()->value]]])->assertStatus(422)
+            ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['items.1.thingId']]]);
     }
 
     public function test_quoting_writes_nothing_and_claims_no_use(): void
@@ -74,7 +121,7 @@ final class QuotePriceTest extends PricingTestCase
         $this->travelTo(now()->startOfMinute()->addSeconds(5));
         $plan = $this->fixture->plan();
         $usedUp = $this->pricing->shareCode(usesAllowed: 1);
-        $claimed = DB::transaction(fn (): object => $this->app->make(DiscountRedemptions::class)->claim($usedUp->code, $this->people->person(), new ClaimingOrder(ClaimingOrderType::Charge, 'sampleCharge'.$this->ids->next()->value), $this->fixture->day(0)));
+        $claimed = DB::transaction(fn (): object => $this->app->make(DiscountRedemptions::class)->claim($usedUp->code, $this->people->person(), new ClaimingOrder(ClaimingOrderType::EventRegistration, 'sampleOrder'.$this->ids->next()->value), $this->fixture->day(0)));
         $this->assertNotInstanceOf(Refusal::class, $claimed);
         $body = ['type' => 'membershipTerm', 'thingId' => $plan->public_id];
 

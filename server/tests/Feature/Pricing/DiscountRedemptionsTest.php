@@ -151,7 +151,7 @@ final class DiscountRedemptionsTest extends PricingTestCase
         $this->assertInstanceOf(DiscountRedemption::class, $this->claim($code->code, $this->people->person(), $stranded));
         $this->assertInstanceOf(Refusal::class, $this->claim($code->code, $this->people->person(), $this->order()), 'While no part answers for the type, the claim counts.');
         $asked = [];
-        $this->app->make(ClaimingOrders::class)->register(ClaimingOrderType::Charge, static function (array $references) use ($stranded, &$asked): array {
+        $this->app->make(ClaimingOrders::class)->register(ClaimingOrderType::EventRegistration, static function (array $references) use ($stranded, &$asked): array {
             $asked[] = $references;
 
             return array_values(array_diff($references, [$stranded->reference]));
@@ -171,7 +171,7 @@ final class DiscountRedemptionsTest extends PricingTestCase
         $code = $this->pricing->shareCode(usesAllowed: 1);
         $first = $this->order();
         $this->assertInstanceOf(DiscountRedemption::class, $this->claim($code->code, $payer, $first));
-        $this->app->make(ClaimingOrders::class)->register(ClaimingOrderType::Charge, static fn (array $references): array => array_values(array_diff($references, [$first->reference])));
+        $this->app->make(ClaimingOrders::class)->register(ClaimingOrderType::EventRegistration, static fn (array $references): array => array_values(array_diff($references, [$first->reference])));
         $second = $this->order();
         $this->assertInstanceOf(DiscountRedemption::class, $this->claim($code->code, $payer, $second));
 
@@ -193,7 +193,7 @@ final class DiscountRedemptionsTest extends PricingTestCase
             $this->assertInstanceOf(DiscountRedemption::class, $this->claim($code->code, $payer, $this->order()));
         }
         $asked = [];
-        $this->app->make(ClaimingOrders::class)->register(ClaimingOrderType::Charge, static function (array $references) use (&$asked): array {
+        $this->app->make(ClaimingOrders::class)->register(ClaimingOrderType::EventRegistration, static function (array $references) use (&$asked): array {
             $asked[] = $references;
 
             return $references;
@@ -208,11 +208,11 @@ final class DiscountRedemptionsTest extends PricingTestCase
 
     public function test_one_reference_of_two_types_is_two_orders(): void
     {
-        $this->assertTrue((new ClaimingOrder(ClaimingOrderType::Charge, 'sampleOne'))->is(new ClaimingOrder(ClaimingOrderType::Charge, 'sampleOne')));
-        $this->assertFalse((new ClaimingOrder(ClaimingOrderType::Charge, 'sampleOne'))->is(new ClaimingOrder(ClaimingOrderType::Charge, 'sampleTwo')));
-        $this->assertFalse((new ClaimingOrder(ClaimingOrderType::Charge, 'sampleOne'))->is(null));
+        $this->assertTrue((new ClaimingOrder(ClaimingOrderType::EventRegistration, 'sampleOne'))->is(new ClaimingOrder(ClaimingOrderType::EventRegistration, 'sampleOne')));
+        $this->assertFalse((new ClaimingOrder(ClaimingOrderType::EventRegistration, 'sampleOne'))->is(new ClaimingOrder(ClaimingOrderType::EventRegistration, 'sampleTwo')));
+        $this->assertFalse((new ClaimingOrder(ClaimingOrderType::EventRegistration, 'sampleOne'))->is(null));
         $this->expectException(\InvalidArgumentException::class);
-        new ClaimingOrder(ClaimingOrderType::Charge, ' ');
+        new ClaimingOrder(ClaimingOrderType::EventRegistration, ' ');
     }
 
     public function test_a_merge_moves_the_payer_of_a_claim_and_the_person_a_code_is_for(): void
@@ -243,11 +243,11 @@ final class DiscountRedemptionsTest extends PricingTestCase
     }
 
     /**
-     * An order, a charge, no other test uses.
+     * An order, a registration, no other test uses.
      */
     private function order(): ClaimingOrder
     {
-        return new ClaimingOrder(ClaimingOrderType::Charge, 'sampleCharge'.$this->ids->next()->value);
+        return new ClaimingOrder(ClaimingOrderType::EventRegistration, 'sampleOrder'.$this->ids->next()->value);
     }
 
     /**

@@ -20,14 +20,14 @@ final readonly class LedgerPaymentPurchase
     /**
      * @param  PublicId  $id  The purchase's id.
      * @param  PurchaseType  $type  What it buys.
-     * @param  PurchaseSubject  $subject  What it buys from: an event or a plan, with its name as it was when the purchase was made.
+     * @param  ?PurchaseSubject  $subject  What it buys from: an event or a plan, with its name as it was when the purchase was made; null for a donation's own purchase.
      * @param  PurchaseState  $state  Where it stands, worked out when asked.
      * @param  ?string  $unfulfilledReason  Why what it bought could not be given, in plain words; null unless it is unfulfilled.
      */
     public function __construct(
         public PublicId $id,
         public PurchaseType $type,
-        public PurchaseSubject $subject,
+        public ?PurchaseSubject $subject,
         public PurchaseState $state,
         public ?string $unfulfilledReason,
     ) {}
@@ -44,7 +44,7 @@ final readonly class LedgerPaymentPurchase
         return new self(
             $purchase->publicId(),
             $purchase->type,
-            new PurchaseSubject($purchase->subject_type, $purchase->subject_reference, $purchase->subject_name),
+            PurchaseSubject::of($purchase),
             $paid->state,
             $purchase->unfulfilled_reason,
         );

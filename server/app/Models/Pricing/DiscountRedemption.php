@@ -22,13 +22,14 @@ use Illuminate\Database\Eloquent\Model;
  * One use of a discount code, claimed by an order (docs/design.md PAY-17; the plan's decision 11): the
  * code, the person who pays, and the order's type and own reference, one claim an order and a code. A
  * claim not released is a use while its order is live; one released, because its order was dropped or
- * failed or an admin freed it, is not. The one change a row takes is its release, and a merge of two
- * people moving its payer (MEM-14). Written only through {@see DiscountRedemptions}.
+ * failed or an admin freed it, is not. The changes a row takes are its release, its payer given when the
+ * purchase that claimed it is completed, and a merge of two people moving its payer (MEM-14). Written only through {@see DiscountRedemptions}.
  *
  * @property int $id
  * @property string $public_id
  * @property int $discount_code_id
- * @property int $person_id The person who pays.
+ * @property ?int $person_id The person who pays; null for a purchase's buyer not yet on record, until the purchase
+ *                           is completed.
  * @property ?ClaimingOrderType $order_type The type of the order that claimed it; null for a claim made
  *                                          before claims named their type, which always counts.
  * @property string $order_reference The reference of the order that claimed it, within its type.

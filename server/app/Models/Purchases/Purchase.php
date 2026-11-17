@@ -37,9 +37,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $secret_fingerprint The fingerprint of its secret.
  * @property ?int $buyer_person_id The buyer, where on record; null until completing it makes them.
  * @property ?int $started_by_person_id The person who started it; null for a caller with no person.
- * @property PurchaseSubjectType $subject_type
- * @property string $subject_reference The public id of the event or the plan.
- * @property string $subject_name The event's title or the plan's name when it was made.
+ * @property ?PurchaseSubjectType $subject_type Null for a donation's own purchase, which buys from nothing.
+ * @property ?string $subject_reference The public id of the event or the plan; null with the type.
+ * @property ?string $subject_name The event's title or the plan's name when it was made; null with the type.
  * @property int $quantity Seats, or 1.
  * @property ?string $email_digest A keyed digest of the email typed; null where none was typed.
  * @property string $address_digest A keyed digest of the caller's address.

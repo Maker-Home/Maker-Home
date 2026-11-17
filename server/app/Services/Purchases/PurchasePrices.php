@@ -1,0 +1,255 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Purchases;
+
+use App\Contracts\Donations\DonationOffers;
+use App\Contracts\Pricing\PriceQuotes;
+use App\Contracts\Pricing\PriceRequest;
+use App\Enums\Pricing\ClaimingOrderType;
+use App\Enums\Purchases\PurchaseType;
+use App\Models\Pricing\DiscountCode;
+use App\Models\Purchases\Purchase;
+use App\Services\Memberships\MembershipDays;
+use App\Services\Pricing\DiscountRedemptions;
+use App\Support\Api\StandardRefusals;
+use App\Support\Ledger\DueItem;
+use App\Support\Ledger\PricedLine;
+use App\Support\Memberships\Money;
+use App\Support\Pricing\ClaimingOrder;
+use App\Support\Purchases\PurchaseFacts;
+use App\Support\Purchases\PurchaseView;
+use App\Support\Refusal;
+use Illuminate\Database\ConnectionInterface;
+
+/**
+ * A discount code and a donation on a purchase (docs/design.md PAY-17, PAY-18, R622): the buyer sets them
+ * and clears them before paying, and the code's use is claimed when the purchase is paid.
+ *
+ * Each setter prices every line of the purchase again, by the one price quote that prices an invoice and
+ * the price asked of `quotePrice`, so what the buyer is shown is what the invoice raised from the purchase's
+ * lines charges, to the smallest unit. The lines are the type's own, in their order, then the donation the
+ * buyer added. A code never takes anything off a donation (PAY-17), and a donation is taxed as the tax table
+ * classes its type. A setter claims nothing: its price asks as the purchase, so a use the purchase claimed
+ * at an earlier charge that failed is still its own and not counted against the code's limits.
+ *
+ * The use is claimed by {@see claim()}, in the transaction that orders the purchase's charge or that
+ * completes it with nothing to pay, under the code's lock, so of two purchases that want its last use one
+ * is refused there and nothing is charged for it. The claim names the purchase, and counts while the
+ * purchase is open or completed: one that expires, is canceled or ends unfulfilled frees its use, with no
+ * sweep (the purchases part registers that answer). A claim by a buyer not on record names no payer until
+ * the purchase is completed and gives it one.
+ */
+final readonly class PurchasePrices
+{
+    /**
+     * @param  ConnectionInterface  $database  The transaction of each setter.
+     * @param  Purchases  $purchases  The purchase, its checks and its lines.
+     * @param  PriceQuotes  $prices  Prices the lines.
+     * @param  DiscountRedemptions  $redemptions  Finds a code and claims its use.
+     * @param  DonationOffers  $donations  The thing to bill for a donation.
+     * @param  MembershipDays  $days  Today.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private Purchases $purchases,
+        private PriceQuotes $prices,
+        private DiscountRedemptions $redemptions,
+        private DonationOffers $donations,
+        private MembershipDays $days,
+    ) {}
+
+    /**
+     * The order a purchase claims a code as.
+     *
+     * @param  Purchase  $purchase  The purchase.
+     */
+    public static function orderOf(Purchase $purchase): ClaimingOrder
+    {
+        return new ClaimingOrder(ClaimingOrderType::Purchase, $purchase->public_id);
+    }
+
+    /**
+     * Keep a discount code with a purchase, in place of any it had, and price it again, in a transaction of
+     * its own.
+     *
+     * @param  Purchase  $purchase  The purchase, its secret proven.
+     * @param  string  $typed  The code as typed, in any case.
+     * @return PurchaseView|Refusal A refusal with code `purchaseExpired` for one no longer open,
+     *                              `paymentUnderWay` while a charge for it is not settled, `codeRefused` for a
+     *                              code that cannot be used by this buyer today or that takes nothing off
+     *                              any of its lines, `currencyRefused` or `priceUnavailable` as the price
+     *                              quote answers.
+     */
+    public function setCode(Purchase $purchase, string $typed): PurchaseView|Refusal
+    {
+        return $this->database->transaction(function () use ($purchase, $typed): PurchaseView|Refusal {
+            $locked = $this->purchases->locked($purchase);
+            $refused = $this->purchases->refusalToPayFirst($locked);
+            if ($refused !== null) {
+                return $refused;
+            }
+            $code = $this->redemptions->findByCode($typed);
+            if ($code === null) {
+                return DiscountRedemptions::refused();
+            }
+
+            $facts = $this->purchases->facts($locked);
+
+            return $this->priceAgain($facts, $code, $facts->donation?->item);
+        });
+    }
+
+    /**
+     * Take the discount code off a purchase and price it again, in a transaction of its own. One with no
+     * code is answered as it stands.
+     *
+     * @param  Purchase  $purchase  The purchase, its secret proven.
+     * @return PurchaseView|Refusal A refusal with code `purchaseExpired`, `paymentUnderWay`, or
+     *                              `currencyRefused` or `priceUnavailable` as the price quote answers.
+     */
+    public function clearCode(Purchase $purchase): PurchaseView|Refusal
+    {
+        return $this->database->transaction(function () use ($purchase): PurchaseView|Refusal {
+            $locked = $this->purchases->locked($purchase);
+            $refused = $this->purchases->refusalToPayFirst($locked);
+            if ($refused !== null) {
+                return $refused;
+            }
+            if ($locked->discount_code_id === null) {
+                return $this->purchases->view($locked);
+            }
+
+            $facts = $this->purchases->facts($locked);
+
+            return $this->priceAgain($facts, null, $facts->donation?->item);
+        });
+    }
+
+    /**
+     * Add a donation of an amount to a purchase, in place of any it had, and price it again, in a
+     * transaction of its own: one more line, which gives once (PAY-18).
+     *
+     * @param  Purchase  $purchase  The purchase, its secret proven.
+     * @param  Money  $amount  The amount given.
+     * @return PurchaseView|Refusal A refusal with code `purchaseExpired`, `paymentUnderWay`; `unavailable`
+     *                              where donations are not taken; `malformed` for an amount not above
+     *                              nothing, or for a donation's own purchase; `currencyRefused` for an
+     *                              amount in another currency; `codeRefused` where the code kept with the
+     *                              purchase can no longer be used; `priceUnavailable` as the price quote
+     *                              answers.
+     */
+    public function setDonation(Purchase $purchase, Money $amount): PurchaseView|Refusal
+    {
+        return $this->database->transaction(function () use ($purchase, $amount): PurchaseView|Refusal {
+            $locked = $this->purchases->locked($purchase);
+            $refused = $this->purchases->refusalToPayFirst($locked);
+            if ($refused !== null) {
+                return $refused;
+            }
+            if ($locked->type === PurchaseType::Donation) {
+                return StandardRefusals::malformed(['amount' => 'This is a donation already.'], 'A donation\'s own purchase takes no added donation: change the amount by starting it again.');
+            }
+            $facts = $this->purchases->facts($locked);
+            $donation = $this->donations->offer($amount, $facts->buyer?->public_id);
+            if ($donation instanceof Refusal) {
+                return $donation;
+            }
+
+            return $this->priceAgain($facts, $this->codeOf($locked), $donation);
+        });
+    }
+
+    /**
+     * Take the donation off a purchase and price it again, in a transaction of its own. One with no
+     * donation is answered as it stands.
+     *
+     * @param  Purchase  $purchase  The purchase, its secret proven.
+     * @return PurchaseView|Refusal A refusal with code `purchaseExpired`, `paymentUnderWay`; `codeRefused`
+     *                              where the code kept with the purchase can no longer be used;
+     *                              `currencyRefused` or `priceUnavailable` as the price quote answers.
+     */
+    public function clearDonation(Purchase $purchase): PurchaseView|Refusal
+    {
+        return $this->database->transaction(function () use ($purchase): PurchaseView|Refusal {
+            $locked = $this->purchases->locked($purchase);
+            $refused = $this->purchases->refusalToPayFirst($locked);
+            if ($refused !== null) {
+                return $refused;
+            }
+            $facts = $this->purchases->facts($locked);
+            if ($facts->donation === null) {
+                return $this->purchases->view($locked);
+            }
+
+            return $this->priceAgain($facts, $this->codeOf($locked), null);
+        });
+    }
+
+    /**
+     * Claim the use of the code kept with a purchase, inside the transaction that orders its charge or that
+     * completes it with nothing to pay, after every other check of paying it: a claim the purchase made of
+     * another code, at a charge that failed before the code was changed, is released first. A purchase with
+     * no code claims nothing, and releases any claim it made. The same purchase claiming again is answered
+     * the claim it made.
+     *
+     * @param  Purchase  $purchase  The purchase, locked.
+     * @return ?Refusal A refusal with code `codeRefused` where the code can no longer be used: its last use
+     *                  went to another order, it ended, its days are past, or this purchase's claim of it
+     *                  was released. Null where the use is claimed, or there is none to claim.
+     *
+     * @throws \LogicException Outside a transaction.
+     */
+    public function claim(Purchase $purchase): ?Refusal
+    {
+        if ($this->database->transactionLevel() === 0) {
+            throw new \LogicException('A purchase claims its code in the transaction that orders its charge.');
+        }
+        $order = self::orderOf($purchase);
+        $this->redemptions->releaseOthers($order, $purchase->discount_code_id);
+        $code = $this->codeOf($purchase);
+        if ($code === null) {
+            return $purchase->discount_code_id === null ? null : DiscountRedemptions::refused();
+        }
+        $claimed = $this->redemptions->claim($code->code, $this->purchases->facts($purchase)->buyer, $order, $this->days->today());
+
+        return $claimed instanceof Refusal ? $claimed : null;
+    }
+
+    /**
+     * Price a purchase's lines again, its type's own in their order and then a donation, with a code, and
+     * keep the price.
+     *
+     * @param  PurchaseFacts  $facts  The purchase, locked.
+     * @param  ?DiscountCode  $code  The code to keep with it; null for none.
+     * @param  ?DueItem  $donation  The donation added; null for none.
+     * @return PurchaseView|Refusal The refusal the price quote answers.
+     */
+    private function priceAgain(PurchaseFacts $facts, ?DiscountCode $code, ?DueItem $donation): PurchaseView|Refusal
+    {
+        $own = array_map(static fn (PricedLine $line): DueItem => $line->item, $facts->lines);
+        $items = $donation === null ? $own : [...$own, $donation];
+        $lines = [];
+        if ($items !== []) {
+            $priced = $this->prices->quote(new PriceRequest($items, $this->days->today(), $facts->buyer?->public_id, $code?->code, self::orderOf($facts->purchase)));
+            if ($priced instanceof Refusal) {
+                return $priced;
+            }
+            $lines = $priced;
+        }
+        $this->purchases->keepPrice($facts->purchase, $lines, $code?->id);
+
+        return $this->purchases->view($facts->purchase);
+    }
+
+    /**
+     * The code kept with a purchase; null for none, or for one that is no longer on record.
+     *
+     * @param  Purchase  $purchase  The purchase.
+     */
+    private function codeOf(Purchase $purchase): ?DiscountCode
+    {
+        return $purchase->discount_code_id === null ? null : $this->redemptions->byKey($purchase->discount_code_id);
+    }
+}

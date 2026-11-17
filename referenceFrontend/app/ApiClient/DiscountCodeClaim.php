@@ -16,7 +16,7 @@ final readonly class DiscountCodeClaim
      *
      * @param  string  $id  The claim's id.
      * @param  string  $discountCodeId  The id of the code it is a use of.
-     * @param  string  $payerId  The id of the person who pays.
+     * @param  string|null  $payerId  The id of the person who pays; null for a purchase's buyer not yet on record, until the purchase is completed.
      * @param  ClaimingOrderType|string|null  $orderType  The type of the order that claimed it; null for a claim made before claims named their type, which always counts.
      * @param  string  $orderReference  The order's own reference, within its type.
      * @param  bool  $counts  Whether it counts as a use now: not released, and its order still live.
@@ -26,7 +26,7 @@ final readonly class DiscountCodeClaim
     public function __construct(
         public string $id,
         public string $discountCodeId,
-        public string $payerId,
+        public ?string $payerId,
         public ClaimingOrderType|string|null $orderType,
         public string $orderReference,
         public bool $counts,
@@ -46,7 +46,7 @@ final readonly class DiscountCodeClaim
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             discountCodeId: Decode::asString(Decode::field($data, 'discountCodeId')),
-            payerId: Decode::asString(Decode::field($data, 'payerId')),
+            payerId: (Decode::field($data, 'payerId')) === null ? null : Decode::asString(Decode::field($data, 'payerId')),
             orderType: (Decode::field($data, 'orderType')) === null ? null : Decode::caseOrValue(ClaimingOrderType::class, Decode::asString(Decode::field($data, 'orderType'))),
             orderReference: Decode::asString(Decode::field($data, 'orderReference')),
             counts: Decode::asBool(Decode::field($data, 'counts')),

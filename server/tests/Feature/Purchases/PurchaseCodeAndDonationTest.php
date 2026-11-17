@@ -1,0 +1,327 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Purchases;
+
+use App\Contracts\Donations\DonationOffers;
+use App\Contracts\Pricing\PriceQuotes;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Pricing\ClaimingOrderType;
+use App\Enums\Purchases\PurchaseState;
+use App\Models\Ledger\Invoice;
+use App\Models\Ledger\InvoiceLine;
+use App\Models\Payments\Charge;
+use App\Models\Pricing\DiscountCode;
+use App\Models\Pricing\DiscountRedemption;
+use App\Services\Ledger\LedgerReader;
+use App\Services\Pricing\DiscountRedemptions;
+use App\Services\Pricing\PricingQuotes;
+use App\Services\Purchases\Purchases;
+use App\Support\Memberships\Money;
+use App\Support\Purchases\StartedPurchase;
+use App\Support\RateLimits\RateLimitSettings;
+use App\Support\Seams\RefusingDonationOffers;
+use Database\Fixtures\PricingFixture;
+use Database\Fixtures\PurchaseFixture;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Seams\FakeDonationOffers;
+
+/**
+ * A discount code and a donation on a purchase (docs/design.md PAY-17, PAY-18, R622): the four setters
+ * against what they declare, the price worked out again by the one quote, the code's use claimed when the
+ * purchase's charge is ordered or it is completed with nothing to pay, a claim freed by the purchase's own
+ * end, and the donation line carried onto the invoice beside the type's own lines.
+ */
+final class PurchaseCodeAndDonationTest extends PurchasesTestCase
+{
+    private PricingFixture $pricing;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->pricing = $this->app->make(PricingFixture::class);
+        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->app->instance(DonationOffers::class, new FakeDonationOffers(self::CURRENCY));
+    }
+
+    public function test_a_code_set_prices_every_line_again_and_cleared_prices_them_without_it(): void
+    {
+        $started = $this->purchases->made([2000, 1000]);
+        $code = $this->pricing->shareCode();
+
+        $this->setCode($started, strtolower($code->code))->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
+            ->assertJsonPath('discountCodeApplied', true)->assertJsonPath('price.total.amount', 2250)
+            ->assertJsonPath('price.lines.0.adjustments.0.amount.amount', -500)->assertJsonPath('price.lines.0.adjustments.0.reason', 'A sample discount')
+            ->assertJsonPath('price.lines.1.beforeTax.amount', 750);
+        $this->assertSame(2250, $this->stand($started)->total_amount);
+        $this->assertSame($code->id, $this->stand($started)->discount_code_id);
+        $this->assertSame(0, $this->claimsOf($code), 'Setting a code claims nothing.');
+
+        $this->setCode($started, $code->code)->assertStatus(200)->assertJsonPath('price.total.amount', 2250);
+        $this->clearCode($started)->assertStatus(200)->assertJsonPath('discountCodeApplied', false)->assertJsonPath('price.total.amount', 3000)
+            ->assertJsonPath('price.lines.0.adjustments', []);
+        $this->clearCode($started)->assertStatus(200)->assertJsonPath('price.total.amount', 3000);
+        $this->assertNull($this->stand($started)->discount_code_id);
+    }
+
+    public function test_the_setters_take_the_secret_alone_and_refuse_an_undeclared_field(): void
+    {
+        $started = $this->purchases->made([900]);
+        $id = $started->view->purchase->public_id;
+        $wrong = 'not-the-secret-'.$this->unknownId()->value;
+        $code = $this->pricing->shareCode();
+
+        $this->callOperation('PUT', "/api/v1/purchases/{$id}/discountCode", ['secret' => $wrong, 'code' => $code->code])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('PUT', '/api/v1/purchases/'.$this->unknownId()->value.'/discountCode', ['secret' => $wrong, 'code' => $code->code])->assertStatus(404);
+        $this->callOperation('DELETE', "/api/v1/purchases/{$id}/discountCode?secret={$wrong}")->assertStatus(404);
+        $this->callOperation('PUT', "/api/v1/purchases/{$id}/donation", ['secret' => $wrong, 'amount' => ['amount' => 500, 'currency' => self::CURRENCY]])->assertStatus(404);
+        $this->callOperation('DELETE', "/api/v1/purchases/{$id}/donation?secret={$wrong}")->assertStatus(404);
+        $this->callOperation('PUT', "/api/v1/purchases/{$id}/discountCode", ['secret' => $started->secret, 'code' => $code->code, 'extra' => true])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('PUT', "/api/v1/purchases/{$id}/discountCode", ['secret' => $started->secret, 'code' => ''])->assertStatus(400);
+        $this->callOperation('PUT', "/api/v1/purchases/{$id}/donation", ['secret' => $started->secret, 'amount' => ['amount' => 0, 'currency' => self::CURRENCY]])->assertStatus(400);
+
+        $this->assertNull($this->stand($started)->discount_code_id, 'A refused call changed nothing.');
+        $this->assertSame(900, $this->stand($started)->total_amount);
+    }
+
+    public function test_a_refused_code_is_one_answer_counted_as_a_wrong_guess_and_limited(): void
+    {
+        $this->settings->set(RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE, 2);
+        $this->travelTo(now()->startOfMinute()->addSeconds(5));
+        $started = $this->purchases->made([1500]);
+        $ended = $this->pricing->endedCode($this->fixture->day(-20), $this->fixture->day(-10));
+
+        $unknown = $this->setCode($started, 'NO-SUCH-CODE')->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
+        $over = $this->setCode($started, $ended->code)->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
+        $this->assertSame($unknown->getContent(), $over->getContent(), 'A stranger learns nothing of which.');
+        $this->setCode($started, $this->pricing->shareCode()->code)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+
+        $this->travelTo(now()->addMinutes(2));
+        $this->setCode($started, $this->pricing->shareCode()->code)->assertStatus(200);
+    }
+
+    public function test_a_code_for_one_person_is_refused_to_a_buyer_not_on_record_and_given_to_that_person(): void
+    {
+        $person = $this->people->person();
+        $named = $this->pricing->shareCode(forPersonId: $person->public_id);
+        $visitor = $this->purchases->made([1200]);
+        $theirs = $this->purchases->made([1200], buyer: $person);
+
+        $this->setCode($visitor, $named->code)->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
+        $this->setCode($theirs, $named->code)->assertStatus(200)->assertJsonPath('price.total.amount', 900);
+    }
+
+    public function test_a_code_that_takes_nothing_off_any_line_is_refused(): void
+    {
+        $started = $this->purchases->made([1200]);
+        $forSeats = $this->pricing->shareCode(type: InvoiceLineType::ClassSeat);
+
+        $this->setCode($started, $forSeats->code)->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
+    }
+
+    public function test_paying_claims_the_use_with_no_payer_and_placing_gives_it_the_buyer(): void
+    {
+        $started = $this->purchases->made([2000]);
+        $code = $this->pricing->amountCode(new Money(500, self::CURRENCY));
+        $preview = $this->setCode($started, $code->code)->assertStatus(200)->json('price.total.amount');
+
+        $begun = $this->startCheckout($started)->assertStatus(201)->assertJsonPath('checkout.amount.amount', 1500);
+        $this->complete((string) $begun->json('checkout.id'), (string) $begun->json('secret'))->assertStatus(202);
+        $claim = $this->stored(DiscountRedemption::class)->where('discount_code_id', $code->id)->sole();
+        $this->assertInstanceOf(DiscountRedemption::class, $claim);
+        $this->assertNull($claim->person_id, 'The buyer is not on record while the charge is under way.');
+        $this->assertSame([ClaimingOrderType::Purchase, $started->view->purchase->public_id], [$claim->order_type, $claim->order_reference]);
+
+        $this->work();
+
+        $purchase = $this->stand($started);
+        $this->assertSame(PurchaseState::Completed, $this->app->make(Purchases::class)->stateOf($purchase));
+        $claim->refresh();
+        $this->assertSame($purchase->buyer_person_id, $claim->person_id, 'Placing gives the claim its payer.');
+        $invoice = $this->stored(Invoice::class)->whereKey($purchase->invoice_id)->sole();
+        $this->assertInstanceOf(Invoice::class, $invoice);
+        $this->assertSame($preview, $this->app->make(LedgerReader::class)->view($invoice)->total(), 'The invoice charges what the buyer was shown.');
+        $this->assertSame(1, $this->app->make(DiscountRedemptions::class)->uses([$code])[$code->id]);
+    }
+
+    public function test_of_two_purchases_that_want_a_codes_last_use_the_second_is_refused_when_its_charge_is_ordered(): void
+    {
+        $code = $this->pricing->shareCode(usesAllowed: 1);
+        $first = $this->purchases->made([1000]);
+        $second = $this->purchases->made([1000]);
+        $this->setCode($first, $code->code)->assertStatus(200);
+        $this->setCode($second, $code->code)->assertStatus(200);
+        $charges = $this->stored(Charge::class)->count();
+
+        $this->pay($first);
+        $begun = $this->startCheckout($second)->assertStatus(201);
+        $this->complete((string) $begun->json('checkout.id'), (string) $begun->json('secret'))->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
+
+        $this->assertSame($charges + 1, $this->stored(Charge::class)->count(), 'Nothing is charged for the purchase refused.');
+        $this->assertSame(1, $this->claimsOf($code));
+        $this->assertSame(PurchaseState::Open, $this->app->make(Purchases::class)->stateOf($this->stand($second)));
+    }
+
+    public function test_a_purchase_that_expires_frees_its_use_with_no_sweep(): void
+    {
+        $code = $this->pricing->shareCode(usesAllowed: 1);
+        $first = $this->purchases->made([1000]);
+        $this->setCode($first, $code->code)->assertStatus(200);
+        $this->pay($first, 'declined');
+        $this->assertSame(1, $this->claimsOf($code), 'The charge that failed claimed the use, and the purchase stays open for another try.');
+
+        $second = $this->purchases->made([1000]);
+        $this->setCode($second, $code->code)->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
+        $this->setCode($first, $code->code)->assertStatus(200)->assertJsonPath('price.total.amount', 750);
+
+        $this->travel(PurchaseFixture::SECONDS + 1)->seconds();
+        $this->assertSame(PurchaseState::Expired, $this->app->make(Purchases::class)->stateOf($this->stand($first)));
+        $this->assertSame(0, $this->app->make(DiscountRedemptions::class)->uses([$code])[$code->id], 'The expired purchase holds no use.');
+        $third = $this->purchases->made([1000]);
+        $this->setCode($third, $code->code)->assertStatus(200);
+    }
+
+    public function test_a_code_changed_after_a_failed_charge_releases_the_first_claim_when_the_next_charge_is_ordered(): void
+    {
+        $first = $this->pricing->shareCode();
+        $second = $this->pricing->shareCode(shareOffMillionths: 500000);
+        $started = $this->purchases->made([1000]);
+        $this->setCode($started, $first->code)->assertStatus(200);
+        $this->pay($started, 'declined');
+        $this->setCode($started, $second->code)->assertStatus(200)->assertJsonPath('price.total.amount', 500);
+
+        $begun = $this->startCheckout($started)->assertStatus(201);
+        $this->complete((string) $begun->json('checkout.id'), (string) $begun->json('secret'))->assertStatus(202);
+
+        $this->assertNotNull($this->stored(DiscountRedemption::class)->where('discount_code_id', $first->id)->sole()->released_at);
+        $this->assertSame(1, $this->claimsOf($second));
+    }
+
+    public function test_a_purchase_with_nothing_to_pay_claims_its_code_when_it_is_completed(): void
+    {
+        $code = $this->pricing->shareCode(shareOffMillionths: 1000000, usesAllowed: 1);
+        $started = $this->purchases->made([1000]);
+        $this->setCode($started, $code->code)->assertStatus(200)->assertJsonPath('price.total.amount', 0);
+        $other = $this->purchases->made([1000]);
+        $this->setCode($other, $code->code)->assertStatus(200);
+
+        $this->callOperation('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/completion', ['secret' => $started->secret])->assertStatus(200)->assertJsonPath('state', 'completed');
+        $claim = $this->stored(DiscountRedemption::class)->where('discount_code_id', $code->id)->sole();
+        $this->assertSame($this->stand($started)->buyer_person_id, $claim->person_id);
+
+        $this->callOperation('POST', '/api/v1/purchases/'.$other->view->purchase->public_id.'/completion', ['secret' => $other->secret])->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
+        $this->assertNull($this->stand($other)->completed_at);
+    }
+
+    public function test_a_donation_is_one_more_line_no_code_takes_anything_off_and_the_invoice_carries_it(): void
+    {
+        $started = $this->purchases->made([2000]);
+        $code = $this->pricing->shareCode();
+        $this->setCode($started, $code->code)->assertStatus(200);
+
+        $this->setDonation($started, 1000)->assertStatus(200)->assertJsonPath('price.total.amount', 2500)
+            ->assertJsonPath('price.lines.1.type', 'donation')->assertJsonPath('price.lines.1.adjustments', [])->assertJsonPath('price.lines.1.total.amount', 1000);
+        $this->setDonation($started, 700)->assertStatus(200)->assertJsonPath('price.total.amount', 2200)->assertJsonCount(2, 'price.lines');
+        $this->clearDonation($started)->assertStatus(200)->assertJsonPath('price.total.amount', 1500)->assertJsonCount(1, 'price.lines');
+        $this->clearDonation($started)->assertStatus(200)->assertJsonCount(1, 'price.lines');
+        $this->setDonation($started, 300)->assertStatus(200)->assertJsonPath('price.total.amount', 1800);
+        $this->clearCode($started)->assertStatus(200)->assertJsonPath('price.total.amount', 2300)->assertJsonPath('price.lines.1.type', 'donation');
+
+        $this->pay($started);
+
+        $purchase = $this->stand($started);
+        $this->assertSame(PurchaseState::Completed, $this->app->make(Purchases::class)->stateOf($purchase));
+        $lines = $this->stored(InvoiceLine::class)->where('invoice_id', $purchase->invoice_id)->orderBy('id')->get();
+        $this->assertSame([InvoiceLineType::Fee, InvoiceLineType::Donation], array_map(static fn (InvoiceLine $line): InvoiceLineType => $line->type, array_values($lines->all())));
+        $this->assertSame(1, $this->type->places, 'The type placed its own line alone.');
+    }
+
+    public function test_a_donation_in_another_currency_is_refused(): void
+    {
+        $started = $this->purchases->made([2000]);
+
+        $this->setDonation($started, 500, 'EUR')->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
+        $this->assertSame(2000, $this->stand($started)->total_amount);
+    }
+
+    public function test_a_donation_is_refused_where_donations_are_not_taken(): void
+    {
+        $this->app->instance(DonationOffers::class, new RefusingDonationOffers);
+        $started = $this->purchases->made([2000]);
+
+        $this->setDonation($started, 500)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+        $this->assertSame(2000, $this->stand($started)->total_amount);
+    }
+
+    public function test_the_setters_are_refused_once_the_purchase_is_no_longer_open(): void
+    {
+        $started = $this->purchases->made([1000]);
+        $code = $this->pricing->shareCode();
+        $this->callOperation('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancellation', ['secret' => $started->secret])->assertStatus(200);
+
+        $this->setCode($started, $code->code)->assertStatus(409)->assertJsonPath('error.code', 'purchaseExpired');
+        $this->clearCode($started)->assertStatus(409)->assertJsonPath('error.code', 'purchaseExpired');
+        $this->setDonation($started, 500)->assertStatus(409)->assertJsonPath('error.code', 'purchaseExpired');
+        $this->clearDonation($started)->assertStatus(409)->assertJsonPath('error.code', 'purchaseExpired');
+    }
+
+    /**
+     * Keep a code with a purchase through the operation.
+     *
+     * @param  StartedPurchase  $started  The purchase and its secret.
+     * @param  string  $code  The code as typed.
+     * @return TestResponse<Response>
+     */
+    private function setCode(StartedPurchase $started, string $code): TestResponse
+    {
+        return $this->callOperation('PUT', '/api/v1/purchases/'.$started->view->purchase->public_id.'/discountCode', ['secret' => $started->secret, 'code' => $code]);
+    }
+
+    /**
+     * Take the code off a purchase through the operation.
+     *
+     * @param  StartedPurchase  $started  The purchase and its secret.
+     * @return TestResponse<Response>
+     */
+    private function clearCode(StartedPurchase $started): TestResponse
+    {
+        return $this->callOperation('DELETE', '/api/v1/purchases/'.$started->view->purchase->public_id.'/discountCode?secret='.urlencode($started->secret));
+    }
+
+    /**
+     * Add a donation to a purchase through the operation.
+     *
+     * @param  StartedPurchase  $started  The purchase and its secret.
+     * @param  int  $amount  The amount, in minor units.
+     * @param  string  $currency  Its currency.
+     * @return TestResponse<Response>
+     */
+    private function setDonation(StartedPurchase $started, int $amount, string $currency = self::CURRENCY): TestResponse
+    {
+        return $this->callOperation('PUT', '/api/v1/purchases/'.$started->view->purchase->public_id.'/donation', ['secret' => $started->secret, 'amount' => ['amount' => $amount, 'currency' => $currency]]);
+    }
+
+    /**
+     * Take the donation off a purchase through the operation.
+     *
+     * @param  StartedPurchase  $started  The purchase and its secret.
+     * @return TestResponse<Response>
+     */
+    private function clearDonation(StartedPurchase $started): TestResponse
+    {
+        return $this->callOperation('DELETE', '/api/v1/purchases/'.$started->view->purchase->public_id.'/donation?secret='.urlencode($started->secret));
+    }
+
+    /**
+     * How many claims of a code stand, released ones left out.
+     *
+     * @param  DiscountCode  $code  The code.
+     */
+    private function claimsOf(DiscountCode $code): int
+    {
+        return $this->stored(DiscountRedemption::class)->where('discount_code_id', $code->id)->whereNull('released_at')->count();
+    }
+}

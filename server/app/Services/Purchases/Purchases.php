@@ -12,9 +12,11 @@ use App\Contracts\Pricing\PriceRequest;
 use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Purchases\PurchaseState;
+use App\Enums\Purchases\PurchaseType;
 use App\Models\Agreements\Agreement;
 use App\Models\Checkouts\Checkout;
 use App\Models\Ledger\Invoice;
@@ -215,9 +217,9 @@ final readonly class Purchases
             'secret_fingerprint' => self::fingerprint($secret),
             'buyer_person_id' => $new->buyer?->id,
             'started_by_person_id' => $new->startedBy?->id,
-            'subject_type' => $new->subject->type,
-            'subject_reference' => $new->subject->id,
-            'subject_name' => $new->subject->name,
+            'subject_type' => $new->subject?->type,
+            'subject_reference' => $new->subject?->id,
+            'subject_name' => $new->subject?->name,
             'quantity' => $new->quantity,
             'email_digest' => $emailDigest,
             'address_digest' => $addressDigest,
@@ -318,8 +320,17 @@ final readonly class Purchases
     {
         $buyer = $purchase->buyer_person_id === null ? null : Person::query()->whereKey($purchase->buyer_person_id)->first();
         $made = array_map(static fn (PurchaseMade $row): PurchaseMadeItem => new PurchaseMadeItem($row->type, $row->made_reference), array_values(PurchaseMade::query()->where('purchase_id', $purchase->id)->orderBy('position')->get()->all()));
+        $own = [];
+        $donation = null;
+        foreach ($this->linesOf($purchase) as $line) {
+            if (self::isAddedDonation($purchase, $line)) {
+                $donation = $line;
+            } else {
+                $own[] = $line;
+            }
+        }
 
-        return new PurchaseFacts($purchase, $buyer, $this->details->of($purchase), $this->linesOf($purchase), $made);
+        return new PurchaseFacts($purchase, $buyer, $this->details->of($purchase), $own, $made, $donation);
     }
 
     /**
@@ -336,7 +347,7 @@ final readonly class Purchases
         return new PurchaseView(
             $purchase,
             $this->stateOf($purchase),
-            $facts->lines,
+            $facts->allLines(),
             $this->agreementStates($facts),
             $checkoutId instanceof PublicId ? $checkoutId : null,
             $facts->made,
@@ -541,6 +552,53 @@ final readonly class Purchases
     }
 
     /**
+     * Whether a line of a purchase is the donation its buyer added (PAY-18): a donation line of a purchase
+     * of any type but a donation's own, whose donation is its own line.
+     *
+     * @param  Purchase  $purchase  The purchase.
+     * @param  PricedLine  $line  One of its lines.
+     */
+    public static function isAddedDonation(Purchase $purchase, PricedLine $line): bool
+    {
+        return $purchase->type !== PurchaseType::Donation && $line->item->type === InvoiceLineType::Donation;
+    }
+
+    /**
+     * Keep a purchase's lines as priced again, with its new total and the discount code kept with it,
+     * inside the caller's transaction: each line is written at its place, and a line past the last is
+     * removed.
+     *
+     * @param  Purchase  $purchase  The purchase, locked.
+     * @param  list<PricedLine>  $lines  Its lines, in the order they are invoiced.
+     * @param  ?int  $discountCodeId  The row key of the code kept with it; null for none.
+     *
+     * @throws \LogicException Outside a transaction.
+     */
+    public function keepPrice(Purchase $purchase, array $lines, ?int $discountCodeId): void
+    {
+        if ($this->database->transactionLevel() === 0) {
+            throw new \LogicException('A purchase\'s price is kept inside the transaction that priced it.');
+        }
+        $stored = [];
+        foreach (PurchaseLine::query()->where('purchase_id', $purchase->id)->orderBy('position')->lockForUpdate()->get() as $row) {
+            $stored[$row->position] = $row;
+        }
+        foreach ($lines as $position => $line) {
+            $row = $stored[$position] ?? new PurchaseLine;
+            $row->fill(self::lineAttributes($purchase, $position, $line));
+            $row->save();
+            unset($stored[$position]);
+        }
+        foreach ($stored as $row) {
+            $row->delete();
+        }
+        $purchase->discount_code_id = $discountCodeId;
+        $purchase->total_amount = array_sum(array_map(static fn (PricedLine $line): int => $line->total()->amount, $lines));
+        $purchase->save();
+        $this->log->info('A purchase priced again', ['purchaseId' => $purchase->public_id, 'total' => $purchase->total_amount, 'lines' => count($lines)]);
+    }
+
+    /**
      * A line priced again as it was, with what a placing made it for: its own words and term where given.
      *
      * @param  PricedLine  $line  The line as priced.
@@ -645,6 +703,25 @@ final readonly class Purchases
     }
 
     /**
+     * Of some purchases by their public ids, those open now or completed, as {@see stateOf()} works it out:
+     * the answer for a claim of a discount code a purchase made (PAY-17). One that expired, was canceled or
+     * ended unfulfilled is never open or completed again, so its claim stops counting for good.
+     *
+     * @param  list<string>  $publicIds  The purchases' public ids.
+     * @return list<string> Those of them open or completed.
+     */
+    public function openOrCompleted(array $publicIds): array
+    {
+        if ($publicIds === []) {
+            return [];
+        }
+        $open = $this->openNow()->whereIn('public_id', $publicIds)->pluck('public_id')->all();
+        $completed = Purchase::query()->whereIn('public_id', $publicIds)->whereNotNull('completed_at')->whereNull('unfulfilled_reason')->pluck('public_id')->all();
+
+        return array_values(array_unique(array_map(strval(...), [...$open, ...$completed])));
+    }
+
+    /**
      * The purchases open now, as {@see stateOf()} works it out, for a type's part to count what its open
      * purchases hold, as the seats held at an event.
      *
@@ -743,7 +820,20 @@ final readonly class Purchases
      */
     private static function lineOf(Purchase $purchase, int $position, PricedLine $line): PurchaseLine
     {
-        return new PurchaseLine([
+        return new PurchaseLine(self::lineAttributes($purchase, $position, $line));
+    }
+
+    /**
+     * What a priced line is kept as, as a line of the purchase.
+     *
+     * @param  Purchase  $purchase  The purchase.
+     * @param  int  $position  Its place.
+     * @param  PricedLine  $line  The line.
+     * @return array<string, mixed>
+     */
+    private static function lineAttributes(Purchase $purchase, int $position, PricedLine $line): array
+    {
+        return [
             'purchase_id' => $purchase->id,
             'position' => $position,
             'type' => $line->item->type,
@@ -755,7 +845,7 @@ final readonly class Purchases
             'tax_class_key' => $line->taxClassKey,
             'adjustments' => array_map(static fn (PriceAdjustment $adjustment): array => ['amount' => $adjustment->amount->amount, 'reason' => $adjustment->reason, 'rule' => $adjustment->rule], $line->adjustments),
             'taxes' => array_map(static fn (LineTax $tax): array => ['name' => $tax->name, 'rateMillionths' => $tax->rateMillionths, 'amount' => $tax->amount->amount], $line->taxes),
-        ]);
+        ];
     }
 
     /**

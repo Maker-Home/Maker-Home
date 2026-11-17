@@ -18,7 +18,7 @@ final readonly class Purchase
      * @param  PurchaseType|string  $type  What it buys.
      * @param  PurchaseState|string  $state  Where it stands, worked out when asked.
      * @param  \DateTimeImmutable  $expiresAt  When it stops being payable; for a seat, when the seat is let go.
-     * @param  PurchaseSubject  $subject  What it buys from.
+     * @param  PurchaseSubject|null  $subject  What it buys from; null for a donation's own purchase, which buys from nothing.
      * @param  int  $quantity  Seats, or 1.
      * @param  PricingQuote  $price  Its lines with their discounts and taxes by name, and the total, as last priced.
      * @param  bool  $discountCodeApplied  Whether a discount code is kept with it; the code itself is never given.
@@ -37,7 +37,7 @@ final readonly class Purchase
         public PurchaseType|string $type,
         public PurchaseState|string $state,
         public \DateTimeImmutable $expiresAt,
-        public PurchaseSubject $subject,
+        public ?PurchaseSubject $subject,
         public int $quantity,
         public PricingQuote $price,
         public bool $discountCodeApplied,
@@ -66,7 +66,7 @@ final readonly class Purchase
             type: Decode::caseOrValue(PurchaseType::class, Decode::asString(Decode::field($data, 'type'))),
             state: Decode::caseOrValue(PurchaseState::class, Decode::asString(Decode::field($data, 'state'))),
             expiresAt: Decode::asMoment(Decode::field($data, 'expiresAt')),
-            subject: PurchaseSubject::fromArray(Decode::asObject(Decode::field($data, 'subject'))),
+            subject: (Decode::field($data, 'subject')) === null ? null : PurchaseSubject::fromArray(Decode::asObject(Decode::field($data, 'subject'))),
             quantity: Decode::asInt(Decode::field($data, 'quantity')),
             price: PricingQuote::fromArray(Decode::asObject(Decode::field($data, 'price'))),
             discountCodeApplied: Decode::asBool(Decode::field($data, 'discountCodeApplied')),
@@ -94,7 +94,7 @@ final readonly class Purchase
         $fields['type'] = ($this->type instanceof PurchaseType ? $this->type->value : $this->type);
         $fields['state'] = ($this->state instanceof PurchaseState ? $this->state->value : $this->state);
         $fields['expiresAt'] = Decode::moment($this->expiresAt);
-        $fields['subject'] = $this->subject->toArray();
+        $fields['subject'] = $this->subject === null ? null : $this->subject->toArray();
         $fields['quantity'] = $this->quantity;
         $fields['price'] = $this->price->toArray();
         $fields['discountCodeApplied'] = $this->discountCodeApplied;

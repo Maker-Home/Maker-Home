@@ -17,4 +17,7 @@ enum PurchaseMadeType: string
 
     /** A membership. */
     case Membership = 'membership';
+
+    /** A donation. */
+    case Donation = 'donation';
 }

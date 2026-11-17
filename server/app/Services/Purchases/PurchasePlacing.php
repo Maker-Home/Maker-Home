@@ -20,6 +20,7 @@ use App\Services\Agreements\AgreementBook;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Pricing\DiscountRedemptions;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Ledger\NewInvoice;
 use App\Support\People\NewPerson;
@@ -76,6 +77,8 @@ final readonly class PurchasePlacing
      * @param  Agreements  $agreements  Records the signatures.
      * @param  AgreementBook  $book  The versions signed.
      * @param  PersonRecords  $people  Puts a buyer on record in the last resort.
+     * @param  PurchasePrices  $prices  Claims the code kept with a purchase completed with nothing to pay.
+     * @param  DiscountRedemptions  $redemptions  Gives a purchase's claim of a code its payer.
      * @param  MembershipDays  $days  The time now and today.
      * @param  Dispatcher  $jobs  Pushes the notice of the last resort.
      * @param  LoggerInterface  $log  The log.
@@ -90,6 +93,8 @@ final readonly class PurchasePlacing
         private Agreements $agreements,
         private AgreementBook $book,
         private PersonRecords $people,
+        private PurchasePrices $prices,
+        private DiscountRedemptions $redemptions,
         private MembershipDays $days,
         private Dispatcher $jobs,
         private LoggerInterface $log,
@@ -178,7 +183,9 @@ final readonly class PurchasePlacing
      * @param  Purchase  $purchase  The purchase, its secret proven.
      * @return PurchaseView|Refusal A refusal with code `paymentNeeded` where it has something to pay;
      *                              `purchaseExpired`, `paymentUnderWay`, `agreementNeeded` or what its type
-     *                              answers; `unavailable` where its type answers that it cannot be given.
+     *                              answers; `codeRefused` where the discount code kept with it can no
+     *                              longer be used; `unavailable` where its type answers that it cannot be
+     *                              given.
      *                              One completed already is answered as it stands.
      *
      * @throws PlacingFailed When placing throws, after the transaction is rolled back.
@@ -197,7 +204,7 @@ final readonly class PurchasePlacing
                 if ($fresh->total_amount > 0) {
                     return new Refusal(RefusalCode::PaymentNeeded, 'This has something to pay, so it is completed by paying it.', 'The purchase\'s total is above nothing: begin a checkout for it with startPurchaseCheckout.');
                 }
-                $refused = $this->purchases->refusalToPay($fresh);
+                $refused = $this->purchases->refusalToPay($fresh) ?? $this->prices->claim($fresh);
                 if ($refused !== null) {
                     return $refused;
                 }
@@ -319,8 +326,9 @@ final readonly class PurchasePlacing
     }
 
     /**
-     * The steps after the type placed a purchase: its signatures, its invoice, the charge's lines, and
-     * what it made.
+     * The steps after the type placed a purchase: its signatures, its invoice from its own lines and then
+     * the donation added, as each was priced, the charge's lines, what it made, and its claim of a code
+     * given its payer.
      *
      * @param  PurchaseFacts  $facts  The purchase.
      * @param  PlacedPurchase  $placed  What the type made.
@@ -337,10 +345,13 @@ final readonly class PurchasePlacing
         }
         $this->recordSignatures($facts, $placed);
         $made = [];
-        if ($facts->lines !== []) {
+        if ($facts->allLines() !== []) {
             $lines = [];
             foreach ($facts->lines as $position => $line) {
                 $lines[] = Purchases::placedLine($line, $placed->items[$position]);
+            }
+            if ($facts->donation !== null) {
+                $lines[] = $facts->donation;
             }
             $invoice = $this->ledger->raise(new NewInvoice($placed->payer, $placed->invoiceType, $lines, $this->days->today(), originKey: 'purchase:'.$purchase->public_id, chargeOrdered: $charge !== null));
             if ($invoice instanceof Refusal) {
@@ -358,6 +369,7 @@ final readonly class PurchasePlacing
         $purchase->buyer_person_id = $placed->people[0]->id;
         $purchase->completed_at = CarbonImmutable::instance($this->days->now());
         $purchase->save();
+        $this->redemptions->givePayer(PurchasePrices::orderOf($purchase), $placed->payer);
         $this->log->info('Purchase placed', ['purchaseId' => $purchase->public_id, 'made' => count($made) + count($placed->made)]);
     }
 
@@ -435,6 +447,7 @@ final readonly class PurchasePlacing
         $purchase->buyer_person_id = $buyer->id;
         $purchase->unfulfilled_reason = $notGiven->reason;
         $purchase->save();
+        $this->redemptions->givePayer(PurchasePrices::orderOf($purchase), $buyer);
         $this->details->delete($purchase);
         $this->jobs->dispatch(new SendPurchaseNotice($purchase->public_id));
         $this->log->error('A purchase was paid and what it bought could not be given; the payment is kept as a credit awaiting a decision', ['purchaseId' => $purchase->public_id]);

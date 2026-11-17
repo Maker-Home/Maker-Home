@@ -236,11 +236,13 @@ final readonly class EventPurchaseType implements PurchaseType
      * The event's public id, which the checkout guard counts by.
      *
      * @param  PurchaseFacts  $purchase  The purchase.
+     *
+     * @throws \LogicException When the purchase names no event, which a purchase of seats always does.
      */
     #[\Override]
     public function eventIdOf(PurchaseFacts $purchase): string
     {
-        return $purchase->purchase->subject_reference;
+        return $purchase->purchase->subject_reference ?? throw new \LogicException('A purchase of seats names its event.');
     }
 
     /**

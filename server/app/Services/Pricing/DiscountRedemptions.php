@@ -87,6 +87,16 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
     }
 
     /**
+     * A code by its row key, or null.
+     *
+     * @param  int  $key  The row key.
+     */
+    public function byKey(int $key): ?DiscountCode
+    {
+        return DiscountCode::query()->whereKey($key)->first();
+    }
+
+    /**
      * A payer who stands, by their public id, or null.
      *
      * @param  ?string  $publicId  The id; null for a payer not on record.
@@ -212,15 +222,16 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      * The public ids each claim names: its payer's and its code's, read in two queries for any number.
      *
      * @param  list<DiscountRedemption>  $claims  The claims.
-     * @return array<int, array{payer: string, code: string}> By the claims' row keys.
+     * @return array<int, array{payer: ?string, code: string}> By the claims' row keys; the payer null for a
+     *                                                         purchase's buyer not yet on record.
      */
     public function publicIdsOf(array $claims): array
     {
-        $people = Person::query()->whereIn('id', array_map(static fn (DiscountRedemption $claim): int => $claim->person_id, $claims))->pluck('public_id', 'id')->all();
+        $people = Person::query()->whereIn('id', array_values(array_filter(array_map(static fn (DiscountRedemption $claim): ?int => $claim->person_id, $claims), static fn (?int $id): bool => $id !== null)))->pluck('public_id', 'id')->all();
         $codes = DiscountCode::query()->whereIn('id', array_map(static fn (DiscountRedemption $claim): int => $claim->discount_code_id, $claims))->pluck('public_id', 'id')->all();
         $ids = [];
         foreach ($claims as $claim) {
-            $ids[$claim->id] = ['payer' => (string) $people[$claim->person_id], 'code' => (string) $codes[$claim->discount_code_id]];
+            $ids[$claim->id] = ['payer' => $claim->person_id === null ? null : (string) $people[$claim->person_id], 'code' => (string) $codes[$claim->discount_code_id]];
         }
 
         return $ids;
@@ -231,7 +242,8 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      * same code again is answered the claim it made.
      *
      * @param  string  $typed  The code as the payer typed it.
-     * @param  Person  $payer  Who pays.
+     * @param  ?Person  $payer  Who pays; null for a buyer not yet on record, who is given the code only where
+     *                          it is for anyone, and whose claim is given its payer later ({@see givePayer()}).
      * @param  ClaimingOrder  $order  The order, by its type and its own reference.
      * @param  string  $day  The day the price was worked out for, `Y-m-d`.
      * @return DiscountRedemption|Refusal A refusal with code `codeRefused` where the code is unknown, ended,
@@ -241,7 +253,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      *
      * @throws \LogicException When no transaction is open: a claim stands or falls with its order.
      */
-    public function claim(string $typed, Person $payer, ClaimingOrder $order, string $day): DiscountRedemption|Refusal
+    public function claim(string $typed, ?Person $payer, ClaimingOrder $order, string $day): DiscountRedemption|Refusal
     {
         if ($this->database->transactionLevel() === 0) {
             throw new \LogicException('A discount code is claimed in the transaction that orders the charge.');
@@ -257,7 +269,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
         if (! $this->usable($code, $payer, $day)) {
             return self::refused();
         }
-        $claim = new DiscountRedemption(['discount_code_id' => $code->id, 'person_id' => $payer->id, 'order_type' => $order->type, 'order_reference' => $order->reference]);
+        $claim = new DiscountRedemption(['discount_code_id' => $code->id, 'person_id' => $payer?->id, 'order_type' => $order->type, 'order_reference' => $order->reference]);
         $claim->save();
 
         return $claim;
@@ -286,6 +298,60 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
         }
 
         return $released;
+    }
+
+    /**
+     * Release the claims an order made of every code but one, as a purchase whose code was changed or
+     * cleared after an earlier charge failed frees what that charge claimed, in the transaction that orders
+     * its next charge. A claim released already is left as it is.
+     *
+     * @param  ClaimingOrder  $order  The order.
+     * @param  ?int  $keptCodeId  The row key of the code whose claim is kept; null to release every claim.
+     * @return int How many claims were released now.
+     *
+     * @throws \LogicException When no transaction is open.
+     */
+    public function releaseOthers(ClaimingOrder $order, ?int $keptCodeId): int
+    {
+        if ($this->database->transactionLevel() === 0) {
+            throw new \LogicException('A claim is released in the transaction that orders its order\'s charge.');
+        }
+        $query = DiscountRedemption::query()->where('order_type', $order->type->value)->where('order_reference', $order->reference)->whereNull('released_at');
+        if ($keptCodeId !== null) {
+            $query->where('discount_code_id', '!=', $keptCodeId);
+        }
+        $released = 0;
+        foreach ($query->orderBy('id')->lockForUpdate()->get() as $claim) {
+            $this->releaseLocked($claim);
+            $released++;
+        }
+
+        return $released;
+    }
+
+    /**
+     * Give each claim an order made with no payer its payer, once the order puts them on record: in the
+     * transaction that completes a purchase whose buyer was not on record.
+     *
+     * @param  ClaimingOrder  $order  The order.
+     * @param  Person  $payer  Who paid.
+     * @return int How many claims were given their payer.
+     *
+     * @throws \LogicException When no transaction is open.
+     */
+    public function givePayer(ClaimingOrder $order, Person $payer): int
+    {
+        if ($this->database->transactionLevel() === 0) {
+            throw new \LogicException('A claim is given its payer in the transaction that completes its order.');
+        }
+        $given = 0;
+        foreach (DiscountRedemption::query()->where('order_type', $order->type->value)->where('order_reference', $order->reference)->whereNull('person_id')->orderBy('id')->lockForUpdate()->get() as $claim) {
+            $claim->person_id = $payer->id;
+            $claim->save();
+            $given++;
+        }
+
+        return $given;
     }
 
     /**

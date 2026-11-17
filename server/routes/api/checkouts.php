@@ -76,7 +76,8 @@ Route::post('/checkouts/{checkoutId}/completions', [CompleteCheckout::class, '__
     RateLimit::using(RateLimitClass::Checkout),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::PluginNotOffered, RefusalCode::CurrencyRefused, RefusalCode::InChargeElsewhere, RefusalCode::TermEnded, RefusalCode::CheckoutExpired, RefusalCode::OverLimit, RefusalCode::CheckoutPaused, RefusalCode::Unavailable, ...$purchase),
+    // codeRefused: the discount code kept with a purchase can no longer be used when its charge is ordered.
+    DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::PluginNotOffered, RefusalCode::CurrencyRefused, RefusalCode::InChargeElsewhere, RefusalCode::TermEnded, RefusalCode::CheckoutExpired, RefusalCode::OverLimit, RefusalCode::CheckoutPaused, RefusalCode::Unavailable, RefusalCode::CodeRefused, ...$purchase),
     KeepIdempotency::class,
     // A completion orders a charge (API-4, PAY-16).
     RequireIdempotencyKey::class,

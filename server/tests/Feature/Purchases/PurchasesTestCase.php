@@ -8,8 +8,12 @@ use App\Contracts\NamedLock;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Purchases\PurchaseType;
 use App\Http\Requests\Purchases\CancelPurchaseRequest;
+use App\Http\Requests\Purchases\ClearPurchaseDiscountCodeRequest;
+use App\Http\Requests\Purchases\ClearPurchaseDonationRequest;
 use App\Http\Requests\Purchases\CompletePurchaseRequest;
 use App\Http\Requests\Purchases\ReadPurchaseRequest;
+use App\Http\Requests\Purchases\SetPurchaseDiscountCodeRequest;
+use App\Http\Requests\Purchases\SetPurchaseDonationRequest;
 use App\Http\Requests\Purchases\SignPurchaseAgreementRequest;
 use App\Http\Requests\Purchases\StartPurchaseCheckoutRequest;
 use App\Models\Purchases\Purchase;
@@ -30,7 +34,7 @@ use Tests\Support\Purchases\TestPurchaseType;
 abstract class PurchasesTestCase extends CheckoutsTestCase
 {
     /** The part's form requests, forgotten after each call. */
-    private const array FORM_REQUESTS = [ReadPurchaseRequest::class, SignPurchaseAgreementRequest::class, CompletePurchaseRequest::class, CancelPurchaseRequest::class, StartPurchaseCheckoutRequest::class];
+    private const array FORM_REQUESTS = [ReadPurchaseRequest::class, SignPurchaseAgreementRequest::class, CompletePurchaseRequest::class, CancelPurchaseRequest::class, StartPurchaseCheckoutRequest::class, SetPurchaseDiscountCodeRequest::class, ClearPurchaseDiscountCodeRequest::class, SetPurchaseDonationRequest::class, ClearPurchaseDonationRequest::class];
 
     protected TestPurchaseType $type;
 

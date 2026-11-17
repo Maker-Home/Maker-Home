@@ -4507,7 +4507,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Ask the price of a thing.
+     * Ask the price of a thing, or of several.
      *
      * `POST /api/v1/priceQuotes`, public.
      *
@@ -5173,6 +5173,90 @@ final readonly class ApiClient
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
         $response = $this->transport->send('POST', strtr('/api/v1/purchases/{purchaseId}/completion', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Purchase::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Keep a discount code with a purchase.
+     *
+     * `PUT /api/v1/purchases/{purchaseId}/discountCode`, public.
+     *
+     * @param  string  $purchaseId  The purchase's id.
+     * @param  SetPurchaseDiscountCodeRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setPurchaseDiscountCode(string $purchaseId, SetPurchaseDiscountCodeRequest $body): Purchase|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/purchases/{purchaseId}/discountCode', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Purchase::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Take the discount code off a purchase.
+     *
+     * `DELETE /api/v1/purchases/{purchaseId}/discountCode`, public.
+     *
+     * @param  string  $purchaseId  The purchase's id.
+     * @param  string  $secret  The secret the purchase was made with, which is its credential: its id alone is none.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function clearPurchaseDiscountCode(string $purchaseId, string $secret): Purchase|Refusal
+    {
+        $query = [];
+        $query['secret'] = $secret;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/purchases/{purchaseId}/discountCode', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Purchase::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Add a donation to a purchase.
+     *
+     * `PUT /api/v1/purchases/{purchaseId}/donation`, public.
+     *
+     * @param  string  $purchaseId  The purchase's id.
+     * @param  SetPurchaseDonationRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setPurchaseDonation(string $purchaseId, SetPurchaseDonationRequest $body): Purchase|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/purchases/{purchaseId}/donation', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Purchase::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Take the donation off a purchase.
+     *
+     * `DELETE /api/v1/purchases/{purchaseId}/donation`, public.
+     *
+     * @param  string  $purchaseId  The purchase's id.
+     * @param  string  $secret  The secret the purchase was made with, which is its credential: its id alone is none.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function clearPurchaseDonation(string $purchaseId, string $secret): Purchase|Refusal
+    {
+        $query = [];
+        $query['secret'] = $secret;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/purchases/{purchaseId}/donation', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

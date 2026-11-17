@@ -19,4 +19,7 @@ enum PurchaseType: string
 
     /** A membership on a plan, from its first term (MEM-4). */
     case Membership = 'membership';
+
+    /** A donation given at the donate page, which buys from nothing, so its subject is null (PAY-18). */
+    case Donation = 'donation';
 }

@@ -14,7 +14,8 @@ use App\Support\Refusal;
 /**
  * Complete a purchase that has nothing to pay (docs/design.md PAY-2): the page that pays a purchase calls
  * it in place of a checkout where the price is nothing, as for a free event. What it bought is made at
- * once, as a paid purchase's is when its charge succeeds. A purchase with something to pay is completed by
+ * once, as a paid purchase's is when its charge succeeds, and the use of the discount code kept with it is
+ * claimed in the same transaction (PAY-17). A purchase with something to pay is completed by
  * paying it, and one completed already is answered as it stands. Where what it buys cannot be given now,
  * nothing of it is made, no person among it, and it stays open.
  *
@@ -40,8 +41,10 @@ final readonly class CompletePurchase
      * @return PurchaseAnswer|Refusal A refusal with code `notFound` for a wrong secret; `paymentNeeded` where
      *                                it has something to pay; `purchaseExpired` for one no longer open;
      *                                `paymentUnderWay` while a charge for it is not settled;
-     *                                `agreementNeeded` naming each agreement still to sign; `unavailable`
-     *                                where what it buys cannot be given now; and what its type refuses now.
+     *                                `agreementNeeded` naming each agreement still to sign; `codeRefused`
+     *                                where the discount code kept with it can no longer be used;
+     *                                `unavailable` where what it buys cannot be given now; and what its type
+     *                                refuses now.
      */
     public function __invoke(CompletePurchaseRequest $request, Purchase $purchaseId): PurchaseAnswer|Refusal
     {

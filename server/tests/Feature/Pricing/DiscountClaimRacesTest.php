@@ -33,7 +33,7 @@ final class DiscountClaimRacesTest extends PricingTestCase
         $payers = [$this->people->person(), $this->people->person()];
 
         $gate = 'test.gate:discountClaim-'.bin2hex(random_bytes(4));
-        $answers = $this->runTogether($gate, array_map(fn (Person $payer): string => ConcurrentDiscountClaim::command($code->code, $payer->public_id, 'sampleCharge'.$this->ids->next()->value, $this->fixture->day(0), $gate), $payers));
+        $answers = $this->runTogether($gate, array_map(fn (Person $payer): string => ConcurrentDiscountClaim::command($code->code, $payer->public_id, 'sampleOrder'.$this->ids->next()->value, $this->fixture->day(0), $gate), $payers));
 
         sort($answers);
         $this->assertSame(['claimed', 'codeRefused'], $answers);
