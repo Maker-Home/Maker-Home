@@ -84,6 +84,45 @@ final class PersonHeadTest extends AdminTestCase
         $page->assertDontSee('data-testid="suspensionLine"', false)->assertDontSee('You may be asked to confirm it is you');
     }
 
+    public function test_merge_stands_in_the_head_beside_suspend_on_every_tab_and_leads_to_merge_records(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonList, PermissionKey::MembersPersonMerge, PermissionKey::MembersPersonSuspend);
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
+
+        $overview = $this->get(self::PAGE)->assertOk();
+        $messages = $this->get(self::PAGE.'/messages')->assertOk();
+
+        foreach ([$overview, $messages] as $page) {
+            $page->assertSeeInOrder(['mh-page-header__actions', 'Suspend', 'href="http://localhost'.self::PAGE.'/merges" data-testid="merge">Merge</a>', 'aria-label="Pages of'], false);
+        }
+    }
+
+    public function test_merge_is_not_offered_to_a_caller_who_may_not_merge_or_may_not_search_the_roll(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonMerge);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+
+        $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="merge"', false)->assertDontSee('mh-page-header__actions', false);
+    }
+
+    public function test_merge_is_not_offered_to_a_caller_who_may_search_the_roll_but_not_merge(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonList);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+
+        $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="merge"', false);
+    }
+
+    public function test_each_tab_that_opens_a_form_in_a_modal_loads_the_script_that_fits_its_fields(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView);
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
+
+        foreach ([self::PAGE, self::PAGE.'/messages'] as $tab) {
+            $this->assertMatchesRegularExpression('#<script src="/assets/formFits\.js\?v=\d+" defer></script>#', (string) $this->get($tab)->assertOk()->getContent(), $tab);
+        }
+    }
+
     /**
      * A balance as the API answers it, in US dollars.
      *

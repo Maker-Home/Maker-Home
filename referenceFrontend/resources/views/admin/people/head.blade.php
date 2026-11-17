@@ -3,10 +3,12 @@
     back to People, the name, and a line with the standing, "Suspended" while they are, and the plan with
     the day it is paid through; while they are suspended, when and why under it. Its actions are the acts on
     the whole person, each an "are you sure" box: Suspend or Reinstate where $maySuspend, and Reset second
-    factor where $mayReset. Under it, the tabs ($tabs, an App\Support\Admin\PersonTabs), drawn where there is
+    factor where $mayReset. Merge, where $mayMerge, leads to Merge records, the search for the record to merge
+    into this one. Under it, the tabs ($tabs, an App\Support\Admin\PersonTabs), drawn where there is
     more than one. It reads nothing but $person, the record the page already read.
 --}}
 @php
+    $mayMerge ??= false;
     $paidThrough = $person->paidThrough === null ? null : (\DateTimeImmutable::createFromFormat('!Y-m-d', $person->paidThrough)?->format('j M Y') ?? $person->paidThrough);
 @endphp
 <x-page-header :title="$person->name" :back="route('admin.people.index')" back-label="People">
@@ -22,7 +24,7 @@
     @if ($person->suspension !== null)
         <span class="d-block mt-1" data-testid="suspensionLine">Suspended <x-moment :at="$person->suspension->suspendedAt" />. Reason: {{ $person->suspension->reason }}</span>
     @endif
-    @if ($maySuspend || $mayReset)
+    @if ($maySuspend || $mayReset || $mayMerge)
         <x-slot:actions>
             @if ($maySuspend && $person->suspended)
                 <x-confirm-action id="reinstate" testid="reinstate" label="Reinstate" tone="primary" confirm="Reinstate"
@@ -38,6 +40,9 @@
                     <p>They lose access now and are signed out everywhere.</p>
                     @include('admin.shared.field', ['form' => 'suspend', 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => ''])
                 </x-confirm-action>
+            @endif
+            @if ($mayMerge)
+                <a class="btn btn-outline-secondary" href="{{ route('admin.people.merges.find', ['personId' => $person->id]) }}" data-testid="merge">Merge</a>
             @endif
             @if ($mayReset)
                 <x-confirm-action id="resetSecondFactor" testid="resetSecondFactor" label="Reset second factor" confirm="Reset"

@@ -18,10 +18,14 @@
     $mayMerge = $may['members.person.merge'] || $may['members.person.mergeWithSignIn'];
 @endphp
 <x-layouts.admin :title="$person->name">
+    <x-slot:scripts>
+        <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+    </x-slot:scripts>
     @include('admin.people.head', [
         'tabs' => PersonTabs::of($person, $may['money.account.view']),
         'maySuspend' => $may['members.person.suspend'] && $person->suspended !== null,
         'mayReset' => $person->secondFactorSetUp === true && $may['members.secondFactor.reset'],
+        'mayMerge' => $may['members.person.list'] && ($may['members.person.merge'] || $may['members.person.mergeWithSignIn']),
     ])
 
     @include('admin.shared.done')
