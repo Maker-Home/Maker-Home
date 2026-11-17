@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\ApiClient\PermissionKey;
+use App\Support\Admin\AdminMenu;
+use App\Support\Admin\AdminMenuEntry;
+use App\Support\Admin\AdminMenuGroup;
+use App\Support\Admin\FormFaults;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\View\View as BladeView;
+
+/**
+ * The admin's discount codes (docs/design.md PAY-17), in routes/web/adminDiscountCodes.php: the list,
+ * one code with its claims, a claim released, and a code created, edited or ended. The menu offers
+ * Discount codes in the Money group, after the upcoming renewals, to a person who may view them. Each
+ * page is given what its last form left ({@see FormFaults}).
+ */
+final class AdminDiscountCodesServiceProvider extends ServiceProvider
+{
+    /** Where the discount codes stand in the menu: in the Money group, after the upcoming renewals. */
+    public const int POSITION = 50;
+
+    /**
+     * Add the discount codes to the menu.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
+            $menu->add((new AdminMenuEntry('Discount codes', 'admin.discountCodes.index', self::POSITION, PermissionKey::MoneyDiscountCodeView))->in(AdminMenuGroup::Money));
+        });
+    }
+
+    /**
+     * Give the pages what their last form left.
+     */
+    public function boot(): void
+    {
+        View::composer('admin.money.discountCodes.*', static function (BladeView $view): void {
+            $view->with('faults', FormFaults::fromSession(app(Session::class)));
+        });
+    }
+}

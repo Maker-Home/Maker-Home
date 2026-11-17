@@ -6,7 +6,10 @@
     credit, with the ways to their invoices ($listsInvoices) and payments ($listsPayments), each list kept
     to them. $orders is every order to pay their credit out, a page of the API's list ($cursor its cursor),
     the refusal in its place where the API refused it, or null for a person who may not pay credit out.
+    $cases is a page of their cases of a failed payment ($casesCursor its cursor), its refusal, or null
+    for a person who may not view them; $viewsBilling leads to their renewals.
 --}}
+@use('App\Support\Admin\BillingWords')
 @use('App\Support\Admin\MoneyWords')
 @use('App\Support\Api\ShownRefusal')
 <x-layouts.admin :title="$person->name.': account'">
@@ -34,7 +37,7 @@
                     <dt>In credit</dt><dd class="mb-0" data-testid="inCredit">{{ MoneyWords::money($account->inCredit) }}</dd>
                 </dl>
             </x-card>
-            @if ($listsInvoices || $listsPayments)
+            @if ($listsInvoices || $listsPayments || $viewsBilling)
                 <x-card title="Records" id="recordsTitle" testid="records">
                     <div class="btn-list">
                         @if ($listsInvoices)
@@ -43,10 +46,36 @@
                         @if ($listsPayments)
                             <a class="btn btn-outline-secondary" href="{{ route('admin.payments.index', ['personId' => $person->id]) }}" data-testid="theirPayments">Their payments</a>
                         @endif
+                        @if ($viewsBilling)
+                            <a class="btn btn-outline-secondary" href="{{ route('admin.billing.payer', ['personId' => $person->id]) }}" data-testid="theirBilling">Billing</a>
+                        @endif
                     </div>
                 </x-card>
             @endif
         </x-slot:side>
+        @if ($cases !== null)
+            <x-card title="Recovery cases" id="casesTitle" flush testid="recoveryCases">
+                @if ($cases instanceof ShownRefusal)
+                    <div class="card-body"><x-refusal :refusal="$cases" /></div>
+                @elseif ($cases->items === [])
+                    <x-empty testid="noCases">No payment of theirs has failed.</x-empty>
+                @else
+                    <x-table label="Recovery cases" :headings="['Opened', 'For', 'Owed', 'Reason', 'Status']">
+                        @foreach ($cases->items as $case)
+                            <tr data-testid="caseRow">
+                                <td><a href="{{ route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id]) }}" data-testid="caseLink"><x-moment :at="$case->openedAt" /></a></td>
+                                <td>{{ MoneyWords::lineType($case->type) }}</td>
+                                <td>{{ MoneyWords::money($case->owed) }}</td>
+                                <td>{{ BillingWords::cause($case->cause) }}</td>
+                                <td><span class="{{ BillingWords::caseBadge($case->standing) }}">{{ BillingWords::caseStanding($case->standing) }}</span></td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                    <x-admin.pager footer :first="$casesCursor !== null ? route('admin.accounts.show', ['personId' => $person->id]) : null"
+                                   :next="$cases->nextCursor !== null ? route('admin.accounts.show', ['personId' => $person->id, 'casesCursor' => $cases->nextCursor]) : null" label="Pages of the recovery cases" />
+                @endif
+            </x-card>
+        @endif
         @if ($orders !== null)
             <x-card title="Credit paid out" id="payoutsTitle" flush testid="payoutOrders">
                 @if ($orders instanceof ShownRefusal)

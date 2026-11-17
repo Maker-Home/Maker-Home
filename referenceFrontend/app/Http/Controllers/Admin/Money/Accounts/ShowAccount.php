@@ -7,6 +7,8 @@ namespace App\Http\Controllers\Admin\Money\Accounts;
 use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling;
+use App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
@@ -22,7 +24,10 @@ use Illuminate\Http\Response;
  * invoice for them; and paying out their credit in two steps, the order ({@see ShowOrderPayout}) and its
  * confirmation ({@see ShowPayoutOrder}), with every order made, confirmed, waiting or lapsed
  * (listPersonCreditPayoutOrders), a page at a time. It makes two calls, the person and the account, and
- * a third, the orders, for a person who may pay credit out.
+ * a third, the orders, for a person who may pay credit out. For a person who may view cases of a failed
+ * payment it lists theirs (listPersonRecoveryCases), a page at a time, each leading to its own page
+ * ({@see ShowRecoveryCase}), and for one who may view billing it leads to their renewals
+ * ({@see ShowPayerBilling}).
  */
 final readonly class ShowAccount
 {
@@ -64,12 +69,21 @@ final readonly class ShowAccount
             $read = $this->api->listPersonCreditPayoutOrders($personId, $cursor);
             $orders = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listPersonCreditPayoutOrders') : $read;
         }
+        $casesCursor = FormInput::query($request, 'casesCursor');
+        $cases = null;
+        if ($this->access->holds(PermissionKey::MoneyRecoveryView)) {
+            $read = $this->api->listPersonRecoveryCases($personId, $casesCursor);
+            $cases = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listPersonRecoveryCases') : $read;
+        }
 
         return new Response($this->views->make('admin.money.accounts.show', [
             'person' => $person,
             'account' => $account,
             'orders' => $orders,
             'cursor' => $cursor,
+            'cases' => $cases,
+            'casesCursor' => $casesCursor,
+            'viewsBilling' => $this->access->holds(PermissionKey::MoneyBillingView),
             'mayPayOut' => $mayPayOut && $account->inCredit->amount > 0,
             'mayRaise' => $this->access->holds(PermissionKey::MoneyInvoiceRaise),
             'listsInvoices' => $this->access->holds(PermissionKey::MoneyInvoiceList),

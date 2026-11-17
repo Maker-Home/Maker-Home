@@ -1,0 +1,128 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin\Money;
+
+use Tests\Feature\Admin\AdminScreenTestCase;
+use Tests\Support\Admin\BillingAnswers as B;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\Admin\MoneyAnswers as M;
+
+/**
+ * The admin's cases of a failed payment (docs/design.md PAY-21 to PAY-26, R647), with the client faked:
+ * a person's cases on their account page, one case's page with its lines, its charges and its next
+ * retry, closing it with a reason, and the queue of payments to recover leading to a case's page.
+ */
+final class RecoveryScreensTest extends AdminScreenTestCase
+{
+    /** Everything an admin who follows failed payments does. */
+    private const array FOLLOWS = ['money.recovery.view', 'money.recovery.work', 'money.account.view', 'members.person.view', 'money.billing.view'];
+
+    public function test_the_account_page_lists_the_persons_cases_and_leads_to_their_billing(): void
+    {
+        $this->signInHolding(self::FOLLOWS);
+        $this->api->answer('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
+        $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account());
+        $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/recoveryCases', 200, A::list([B::recoveryCase('case', ['standing' => 'withAdmins'])], 'nextCases'));
+
+        $page = $this->get('/admin/people/'.A::id('payer').'/account');
+
+        self::assertAdminPage($page);
+        $page->assertSeeInOrder(['Recovery cases', 'Opened', 'For', 'Owed', 'Reason', 'Status', 'Membership dues', '$50.00', 'Declined for now; it may work later', 'With admins']);
+        $page->assertSee('href="http://localhost/admin/recoveryCases/'.A::id('case').'"', false)
+            ->assertSee('href="http://localhost/admin/people/'.A::id('payer').'/account?casesCursor=nextCases"', false)
+            ->assertSee('href="http://localhost/admin/people/'.A::id('payer').'/billing"', false);
+    }
+
+    public function test_the_account_page_leaves_the_cases_out_for_a_person_who_may_not_view_them(): void
+    {
+        $this->signInHolding(['money.account.view', 'members.person.view']);
+        $this->api->answer('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
+        $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account());
+
+        $page = $this->get('/admin/people/'.A::id('payer').'/account');
+
+        $page->assertDontSee('Recovery cases')->assertDontSee('data-testid="theirBilling"', false);
+        $this->assertCount(0, $this->api->callsTo('GET', '/api/v1/people/'.A::id('payer').'/recoveryCases'));
+    }
+
+    public function test_a_case_shows_what_it_owes_its_charges_its_next_retry_and_offers_close(): void
+    {
+        $this->travelTo(new \DateTimeImmutable('2030-01-20T12:00:00Z'));
+        $this->signInHolding(self::FOLLOWS);
+        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case', ['held' => true]));
+
+        $page = $this->get('/admin/recoveryCases/'.A::id('case'));
+
+        self::assertAdminPage($page);
+        $page->assertSee('Recovery case: Sample Payer')->assertSee('Retrying');
+        $page->assertSeeInOrder(['Owed', '$50.00', 'Days overdue', '5,', 'Reason', 'Declined for now; it may work later', 'Messages', 'On hold, for a hardship', 'Next retry', '18 Jan 2030']);
+        $page->assertSeeInOrder(['What it owes', 'Sample Plan dues', 'The invoice', '$50.00', 'Charges and retries', '$50.00', 'Failed', 'The card was declined for now. It may work later.']);
+        $page->assertSee('is not shown here yet.')->assertSee('data-testid="closeCase"', false);
+        $page->assertSee('href="http://localhost/admin/memberships/'.A::id('membership').'"', false);
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/recoveryCases/'.A::id('case')));
+    }
+
+    public function test_a_recovered_case_offers_no_close_nor_does_one_to_a_person_who_may_not_work_cases(): void
+    {
+        $this->signInHolding(self::FOLLOWS);
+        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case', ['standing' => 'recovered', 'nextRetryOn' => null]));
+        $this->get('/admin/recoveryCases/'.A::id('case'))->assertSee('Recovered')->assertSee('None to come')->assertDontSee('data-testid="closeCase"', false);
+
+        $this->signInHolding(['money.recovery.view']);
+        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case'));
+        $this->get('/admin/recoveryCases/'.A::id('case'))->assertDontSee('data-testid="closeCase"', false);
+    }
+
+    public function test_a_case_of_another_is_answered_as_the_api_answers_it(): void
+    {
+        $this->signInHolding(self::FOLLOWS);
+        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 404, A::refusal('notFound', 'There is no such case.'));
+
+        $this->get('/admin/recoveryCases/'.A::id('case'))->assertStatus(404)->assertSee('There is no such case.');
+    }
+
+    public function test_a_case_is_closed_with_its_reason_and_an_empty_reason_sends_nothing(): void
+    {
+        $this->signInHolding(self::FOLLOWS);
+        $path = '/api/v1/recoveryCases/'.A::id('case').'/closure';
+        $this->api->answer('PUT', $path, 200, B::recoveryCase('case', ['standing' => 'ended', 'closedAt' => A::MOMENT]));
+        $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case'));
+
+        $form = $this->get('/admin/recoveryCases/'.A::id('case').'/close');
+        self::assertAdminPage($form);
+        $form->assertSee('Close the case of Sample Payer')->assertSee('The $50.00 it owes stays owed, and no money moves.');
+
+        $this->assertBackWithRefusal($this->post('/admin/recoveryCases/'.A::id('case').'/closure', ['reason' => '  ']),
+            '/admin/recoveryCases/'.A::id('case').'/close', 'Nothing was sent. Correct the fields marked.', 'closeRecoveryCase-reason');
+        $this->assertCount(0, $this->api->callsTo('PUT', $path));
+
+        $this->post('/admin/recoveryCases/'.A::id('case').'/closure', ['reason' => 'Moved away; agreed with the treasurer.'])
+            ->assertRedirect('http://localhost/admin/recoveryCases/'.A::id('case'));
+        $this->assertSame(['reason' => 'Moved away; agreed with the treasurer.'], $this->api->callsTo('PUT', $path)[0]['body']);
+        $this->assertSame('The case is closed. No more messages or retries follow, and what it owes stays owed.', session('admin.done'));
+    }
+
+    public function test_closing_a_recovered_case_is_refused_in_the_apis_words(): void
+    {
+        $this->signInHolding(self::FOLLOWS);
+        $this->api->answer('PUT', '/api/v1/recoveryCases/'.A::id('case').'/closure', 409, A::refusal('caseNotOpen', 'This case is recovered, so it is not closed.'));
+        $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case'));
+
+        $this->assertBackWithRefusal($this->post('/admin/recoveryCases/'.A::id('case').'/closure', ['reason' => 'Paid in cash.']),
+            '/admin/recoveryCases/'.A::id('case').'/close', 'This case is recovered, so it is not closed.');
+    }
+
+    public function test_the_queue_of_payments_to_recover_leads_each_case_to_its_page(): void
+    {
+        $this->signInHolding([...self::FOLLOWS, 'system.queue.work']);
+        $this->api->answer('GET', '/api/v1/queues/paymentsToRecover/items', 200, A::list([[
+            'id' => A::id('item'), 'queueKey' => 'paymentsToRecover', 'record' => ['type' => 'recoveryCase', 'id' => A::id('case')],
+            'person' => A::personSummary('payer', 'Sample Payer'), 'since' => A::MOMENT, 'takenBy' => null, 'takenAt' => null, 'notes' => [],
+            'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null,
+        ]]));
+
+        $this->get('/admin/queues/paymentsToRecover')->assertSee('href="http://localhost/admin/recoveryCases/'.A::id('case').'" data-testid="itemLeadsTo">The recovery case</a>', false);
+    }
+}

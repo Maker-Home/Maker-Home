@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 125 of 307. Partly built: 83. Not started: 99.
+In the whole section, built: 126 of 307. Partly built: 82. Not started: 99.
 
 ### Members and plans
 Built: 10 of 31.
@@ -96,7 +96,7 @@ Built: 4 of 9.
 | A service that opens a door | Next | Useful | SVC-9 | |
 
 ### Payments
-Built: 12 of 26.
+Built: 13 of 26.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -107,7 +107,7 @@ Built: 12 of 26.
 | A legacy PayPal subscription is recorded and never run. PayPal runs it as the member set it up, and the member system never charges it, retries it or changes its amount: it records each payment PayPal reports against the right member, in place of the legacy program | Launch | Asked | PAY-52 to PAY-58, PAY-60 | Part: the plugin receives the notices; they are not recorded against members |
 | A legacy PayPal subscriber moves to a saved card in three steps that their Payments page tracks: save a card (for anything they buy), cancel at PayPal, which PayPal's own notice confirms, then dues renew on the card. Never charged twice | Launch | Asked | PAY-59 | Part: the request to save a card, with its link; the rest waits for legacy subscriptions |
 | Sales at the Square register read into the one ledger; the store stays in Square | Launch | Asked | PAY-61 to PAY-64 | Part: Square's plugin reads the register's payments; nothing writes them to the ledger |
-| Sales tax worked out by the member system from a table the treasurer keeps: untaxed until switched on, shown as its own amount, with a report for the return | Launch | Asked | PAY-65 to PAY-72 | Part: the server; no screen for the table, and no tax report |
+| Sales tax worked out by the member system from a table the treasurer keeps: untaxed until switched on, shown as its own amount, with a report for the return | Launch | Asked | PAY-65 to PAY-72 | Part: the server and the treasurer's screen for the table; no tax report |
 | Append-only ledger of invoices, payments, refunds, credits. The database itself refuses a change to a row, but for the move that a merge of two records makes | Launch | WA | PAY-5 | ✓ |
 | One account page: membership, every service, method, history | Launch | Useful | PAY-32 | Part: the server, and the member's Payments page; the admin's account page shows money alone |
 | One billing day for an account, each item on its own term, and one charge and one receipt for whatever falls due together | Launch | Asked | PAY-33 | ✓ |
@@ -115,7 +115,7 @@ Built: 12 of 26.
 | Updating payment and details in the portal, with an admin's help in person, or with a new card from the link in a failed-payment message | Launch | Asked | PAY-36, PAY-9 | Part: the portal and the link; an admin's help in person waits for the hand-over |
 | For every new payer the member system owns the schedule: it decides when a renewal is due and tells the payment company to charge the saved method. No schedule is ever made at a payment company | Launch | Asked | PAY-6, PAY-7 | ✓ |
 | A member moved from one payment company to another with the membership untouched | Launch | Asked | PAY-45 to PAY-47 | ✓ |
-| The whole hackerspace moved to a new payment company, with a list of who has moved | Launch | Asked | PAY-49, INT-15 | Part: the server and the link's page; no admin screen sends the requests or lists who has moved |
+| The whole hackerspace moved to a new payment company, with a list of who has moved | Launch | Asked | PAY-49, INT-15 | ✓ |
 | Refunds, outside payments, one-off charges. Money given back outside the system is recorded by hand | Launch | WA | PAY-10, PAY-12, PAY-19, D197 | ✓ |
 | A payment that was received and could be applied to nothing waits in the treasurer's queue until it is refunded, whole or in part, or released as credit that the payer can spend | Launch | Safe | PAY-24, R644 | ✓ |
 | A term of dues that was given back is not charged again: its renewal is held until an admin lets it go on | Launch | Safe | PAY-10, R636 | ✓ |
@@ -124,7 +124,7 @@ Built: 12 of 26.
 | Reconciliation against the payment companies' payouts | Launch | Hand | PAY-14 | Part: Square's plugin reads its payouts; nothing compares them with the ledger |
 | Plain file export for accounting | Launch | WA | PAY-15 | |
 | Direct export to the accounting package, QuickBooks Online first | Next | Hand | PAY-15 | |
-| Discount codes | Launch | WA | PAY-17 | Part: the server; no screen, and no join, registration or purchase takes a code |
+| Discount codes | Launch | WA | PAY-17 | Part: the server and the admin's screens; no join, registration or purchase takes a code |
 | Donations taken by the member system: a donate page and a line at checkout, with receipts; register donations read in | Launch | Asked | PAY-18 | |
 
 ### Failed payments
@@ -138,7 +138,7 @@ Built: 7 of 12.
 | A separate follow-up for each thing on a failed charge: dues and each service have their own case, messages and link | Launch | Asked | PAY-34 | ✓ |
 | A sequence that widens: email, portal, Slack, text, the door | Launch | Asked | PAY-23 | Part: email, direct message, text and the reader; no banner in the portal |
 | One-tap link to fix it: the card entered is charged at once and becomes the saved card | Launch | Asked | PAY-24 | ✓ |
-| Handed to a person after a set time, with a queue and notes | Launch | Asked | PAY-26 | Part: a case comes to the admins, and an admin closes one; no queue, no notes and no screen |
+| Handed to a person after a set time, with a queue and notes | Launch | Asked | PAY-26 | Part: a case comes to the admins, has a page of its own and is closed with a reason; no board of everyone behind, no notes and no record of contacts |
 | Daily summary in the admin channel | Launch | Asked | PAY-27, D150 | |
 | Come-back messages after lapse | Launch | Asked | PAY-29, D150 | ✓ |
 | A member whose membership lapsed unpaid comes back by joining again, with a new term that starts that day. What is left of the old bill is dropped, and they are not asked for the term they were shut out of | Launch | Asked | PAY-29, MEM-4, D269 | ✓ |

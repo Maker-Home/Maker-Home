@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin\Money;
+
+use Tests\Feature\Admin\AdminScreenTestCase;
+use Tests\Support\Admin\BillingAnswers as B;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\Admin\MoneyAnswers as M;
+
+/**
+ * The admin's discount codes (docs/design.md PAY-17), with the client faked: the list with each code's
+ * status, one code with its limits and its claims, every claim of a code, a claim released through a
+ * reauthentication, and a code created, edited and ended now.
+ */
+final class DiscountCodesScreensTest extends AdminScreenTestCase
+{
+    /** Everything the treasurer does with discount codes. */
+    private const array TREASURER = ['money.discountCode.view', 'money.discountCode.manage'];
+
+    public function test_the_list_shows_each_code_what_it_takes_off_its_uses_and_its_status(): void
+    {
+        $this->travelTo(new \DateTimeImmutable(M::DAY.'T12:00:00Z'));
+        $this->signInHolding(self::TREASURER);
+        $this->api->answer('GET', '/api/v1/discountCodes', 200, A::list([
+            B::discountCode('code'),
+            B::discountCode('share', ['code' => 'QUARTER-OFF', 'amountOff' => null, 'shareOffMillionths' => 250000, 'lineType' => null, 'usesAllowed' => null, 'endedAt' => A::MOMENT]),
+        ], 'nextCodes'));
+
+        $page = $this->get('/admin/discountCodes');
+
+        self::assertAdminPage($page);
+        self::assertMenuOffers($page, 'Discount codes');
+        $page->assertSeeInOrder(['Code', 'Description', 'Discount', 'Applies to', 'Uses', 'Valid', 'Status',
+            'SAMPLE-CODE', 'Sample discount', '$10.00', 'Membership dues', '3 of 10', 'no end', 'Active',
+            'QUARTER-OFF', '25%', 'Any but a donation', '3', 'Ended']);
+        $page->assertSee('href="http://localhost/admin/discountCodes/'.A::id('code').'"', false)
+            ->assertSee('href="http://localhost/admin/discountCodes?cursor=nextCodes"', false)->assertSee('data-testid="createCode"', false);
+    }
+
+    public function test_a_person_who_may_only_view_is_offered_nothing_to_change(): void
+    {
+        $this->signInHolding(['money.discountCode.view']);
+        $this->api->answer('GET', '/api/v1/discountCodes', 200, A::list([B::discountCode('code')]));
+        $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, [...B::discountCode('code'), 'claims' => [B::claim('claim')]]);
+
+        $this->get('/admin/discountCodes')->assertDontSee('data-testid="createCode"', false);
+        $this->get('/admin/discountCodes/'.A::id('code'))->assertDontSee('data-testid="editCode"', false)
+            ->assertDontSee('data-testid="endCode"', false)->assertDontSee('data-testid="releaseClaim"', false);
+    }
+
+    public function test_a_code_shows_its_limits_and_its_claims_and_offers_edit_end_and_release(): void
+    {
+        $this->travelTo(new \DateTimeImmutable(M::DAY.'T12:00:00Z'));
+        $this->signInHolding(self::TREASURER);
+        $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, [...B::discountCode('code', ['forPersonId' => A::id('member')]), 'claims' => [
+            B::claim('claim'),
+            B::claim('old', ['counts' => false]),
+        ]]);
+
+        $page = $this->get('/admin/discountCodes/'.A::id('code'));
+
+        self::assertAdminPage($page);
+        $page->assertSee('Discount code SAMPLE-CODE')->assertSee('Active');
+        $page->assertSeeInOrder(['Discount', '$10.00, once across the lines it applies to', 'Applies to', 'Membership dues', 'Who may use it', 'One person', 'Uses', '3 of 10', 'Uses for each person', '1']);
+        $page->assertSeeInOrder(['Claims', 'All claims', 'The payer', 'A charge', 'Counts', 'Release', 'The payer', 'Does not count']);
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="releaseClaim"'), 'Only a claim that counts is released.');
+        $page->assertSee('href="http://localhost/admin/charges/'.A::id('charge').'"', false)->assertSee('href="http://localhost/admin/discountCodes/'.A::id('code').'/claims"', false);
+        $page->assertSee('data-testid="editCode"', false)->assertSee('data-testid="endCode"', false);
+    }
+
+    public function test_every_claim_of_a_code_is_listed_and_filtered_by_its_order(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $path = '/api/v1/discountCodes/'.A::id('code').'/claims';
+        $this->api->answer('GET', $path, 200, A::list([B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT])], 'nextClaims'));
+
+        $page = $this->get('/admin/discountCodes/'.A::id('code').'/claims?orderReference=ORDER-1');
+
+        self::assertAdminPage($page);
+        $this->assertSame(['orderReference' => 'ORDER-1'], $this->api->callsTo('GET', $path)[0]['query']);
+        $page->assertSee('Released')->assertSee('href="http://localhost/admin/discountCodes/'.A::id('code').'/claims?orderReference=ORDER-1&amp;cursor=nextClaims"', false);
+    }
+
+    public function test_a_claim_is_released_through_a_reauthentication(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $from = '/admin/discountCodes/'.A::id('code');
+
+        $again = $this->sendThroughReauthentication('POST', '/api/v1/discountCodeClaims/'.A::id('claim').'/release', 200, B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]),
+            $from, 'POST', $from.'/claims/'.A::id('claim').'/release', [], 'releaseDiscountCodeClaim', ['discountCodeClaimId' => A::id('claim')]);
+
+        $again->assertRedirect('http://localhost'.$from);
+        $this->assertSame('The use is released. It no longer counts against the code\'s limits.', session('admin.done'));
+    }
+
+    public function test_a_code_is_created_with_an_amount_off_and_a_field_that_cannot_be_sent_sends_nothing(): void
+    {
+        $this->travelTo(new \DateTimeImmutable(M::DAY.'T12:00:00Z'));
+        $this->signInHolding(self::TREASURER);
+        $this->api->answer('POST', '/api/v1/discountCodes', 201, B::discountCode('new'));
+
+        $form = $this->get('/admin/discountCodes/new');
+        self::assertAdminPage($form);
+        $form->assertSee('Create a discount code')->assertSee('value="'.M::DAY.'"', false);
+
+        $this->post('/admin/discountCodes', ['code' => 'ab', 'words' => 'Sample discount', 'off' => 'amount', 'amountOff' => '10', 'usesAllowed' => 'none'])
+            ->assertRedirect('http://localhost/admin/discountCodes/new');
+        $this->get('/admin/discountCodes/new')->assertSee('Enter six to forty letters, digits and dashes.')->assertSee('Enter a whole number from 1, or leave it empty for no limit.');
+        $this->assertCount(0, $this->api->callsTo('POST', '/api/v1/discountCodes'));
+
+        $this->post('/admin/discountCodes', ['code' => 'sample-code', 'words' => 'Sample discount', 'lineType' => 'membershipTerm', 'off' => 'amount', 'amountOff' => '10.00',
+            'currency' => 'USD', 'usesAllowed' => '10', 'usesPerPerson' => '', 'startsOn' => M::DAY, 'endsOn' => ''])
+            ->assertRedirect('http://localhost/admin/discountCodes/'.A::id('new'));
+        $this->assertSame(['code' => 'sample-code', 'words' => 'Sample discount', 'lineType' => 'membershipTerm', 'amountOff' => ['amount' => 1000, 'currency' => 'USD'],
+            'usesAllowed' => 10, 'usesPerPerson' => null, 'startsOn' => M::DAY, 'endsOn' => null], $this->api->callsTo('POST', '/api/v1/discountCodes')[0]['body']);
+        $this->assertSame('The code SAMPLE-CODE is created.', session('admin.done'));
+    }
+
+    public function test_a_code_with_a_share_off_sends_millionths_and_a_code_taken_is_refused_in_the_apis_words(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->answer('POST', '/api/v1/discountCodes', 409, A::refusal('codeTaken', 'That code is taken. Choose another.'));
+
+        $this->assertBackWithRefusal($this->post('/admin/discountCodes', ['code' => 'QUARTER-OFF', 'words' => 'A quarter off', 'off' => 'share', 'shareOff' => '25']),
+            '/admin/discountCodes/new', 'That code is taken. Choose another.');
+        $this->assertSame(['code' => 'QUARTER-OFF', 'words' => 'A quarter off', 'lineType' => null, 'shareOffMillionths' => 250000, 'usesAllowed' => null, 'usesPerPerson' => null, 'endsOn' => null],
+            $this->api->callsTo('POST', '/api/v1/discountCodes')[0]['body']);
+    }
+
+    public function test_a_code_is_edited_with_a_limit_lifted_and_ended_now(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $path = '/api/v1/discountCodes/'.A::id('code');
+        $this->api->fallback('GET', $path, 200, [...B::discountCode('code'), 'claims' => []]);
+        $this->api->answer('PATCH', $path, 200, B::discountCode('code', ['usesAllowed' => null]));
+        $this->api->answer('PATCH', $path, 200, B::discountCode('code', ['endedAt' => A::MOMENT]));
+
+        $form = $this->get('/admin/discountCodes/'.A::id('code').'/edit');
+        self::assertAdminPage($form);
+        $form->assertSee('Edit SAMPLE-CODE')->assertSee('It takes $10.00 off, which never changes.')->assertSee('value="10"', false);
+
+        $this->post('/admin/discountCodes/'.A::id('code'), ['words' => 'Sample discount', 'usesAllowed' => '', 'usesPerPerson' => '1', 'startsOn' => '2000-01-01', 'endsOn' => '2030-12-31'])
+            ->assertRedirect('http://localhost/admin/discountCodes/'.A::id('code'));
+        $this->post('/admin/discountCodes/'.A::id('code').'/end')->assertRedirect('http://localhost/admin/discountCodes/'.A::id('code'));
+
+        $calls = $this->api->callsTo('PATCH', $path);
+        $this->assertSame(['words' => 'Sample discount', 'usesAllowed' => null, 'usesPerPerson' => 1, 'startsOn' => '2000-01-01', 'endsOn' => '2030-12-31'], $calls[0]['body']);
+        $this->assertSame(['endNow' => true], $calls[1]['body']);
+        $this->assertSame('The code SAMPLE-CODE is ended. Nobody can use it from now on.', session('admin.done'));
+    }
+}

@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Money\DiscountCodes;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\ChangeDiscountCodeRequest;
+use App\ApiClient\Refusal;
+use App\Services\Admin\FormOutcome;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `POST /admin/discountCodes/{discountCodeId}/end`: end a discount code now and for good, as a code that
+ * leaked is stopped (docs/design.md PAY-17, changeDiscountCode with `endNow`): no price or claim takes it
+ * from then on, and the uses claimed stand. Back on the code's page, where a refusal is drawn in the API's
+ * words.
+ */
+final readonly class EndDiscountCode
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  UrlGenerator  $urls  The code's page.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private UrlGenerator $urls,
+        private FormOutcome $outcome,
+    ) {}
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The press, which carries nothing but its token.
+     * @param  string  $discountCodeId  The code's id, from the path.
+     */
+    public function __invoke(Request $request, string $discountCodeId): RedirectResponse
+    {
+        $backTo = $this->urls->route('admin.discountCodes.show', ['discountCodeId' => $discountCodeId]);
+        $ended = $this->api->changeDiscountCode($discountCodeId, new ChangeDiscountCodeRequest(endNow: true));
+        if ($ended instanceof Refusal) {
+            return $this->outcome->refused($request, $ended, 'changeDiscountCode', ShowDiscountCode::END_FORM, $backTo);
+        }
+
+        return $this->outcome->done($request, $backTo, 'The code '.$ended->code.' is ended. Nobody can use it from now on.');
+    }
+}

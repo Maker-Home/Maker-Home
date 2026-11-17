@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Money\Billing;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Refusal;
+use App\Services\Admin\FormOutcome;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `POST /admin/people/{personId}/billing/memberships/{membershipId}/resume`: resume a renewal held for a
+ * term refunded or voided (docs/design.md R636, resumeRenewal), once the admin has decided the member goes
+ * on: the billing schedule invoices the term at its next run. The API asks a recent reauthentication, so
+ * the first answer may draw the dialog that confirms it is you over the payer's billing page, and its one
+ * answer sends the press again. Back on that page, where a refusal is drawn beside the membership's row.
+ */
+final readonly class ResumeHeldRenewal
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  UrlGenerator  $urls  The payer's billing page.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private UrlGenerator $urls,
+        private FormOutcome $outcome,
+    ) {}
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The press, which carries nothing but its token.
+     * @param  string  $personId  The payer's id, from the path.
+     * @param  string  $membershipId  The membership's id, from the path.
+     */
+    public function __invoke(Request $request, string $personId, string $membershipId): RedirectResponse
+    {
+        $backTo = $this->urls->route('admin.billing.payer', ['personId' => $personId]);
+        $resumed = $this->api->resumeRenewal($membershipId);
+        if ($resumed instanceof Refusal) {
+            return $this->outcome->refused($request, $resumed, 'resumeRenewal', ShowPayerBilling::formFor($membershipId), $backTo, ['membershipId' => $membershipId]);
+        }
+
+        return $this->outcome->done($request, $backTo, 'Renewal is back on. The next term is billed at the next billing run.');
+    }
+}
