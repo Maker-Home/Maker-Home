@@ -127,7 +127,8 @@ final class FakePaymentCompany
      *                            `throwsWords` (a contract exception whose message holds one, of a charge or its own test) or
      *                            `swallowsDatabaseError` (it answers rightly after a statement of the
      *                            database failed under it and it kept going, as a careless plugin might),
-     *                            of a read of a charge, `unavailable` (it cannot be asked now),
+     *                            of a read of a charge or of payouts, `unavailable` (it cannot be asked now), of payouts,
+     *                            `unavailableAfterFirstPage` (it no longer takes a cursor),
      *                            of asking back, `unnamed` (a call proven with no sender's id for it),
      *                            of a checkout completed again, `savesAgain` (a method saved anew where
      *                            the one it saved was removed), of a refund, `byCompanyIdAlone` or

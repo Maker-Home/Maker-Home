@@ -635,9 +635,13 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
     }
 
     /**
-     * The payouts paid out in a period, all on one page.
+     * The payouts paid out in a period, in its company's order, a page of the limit asked at a time. A
+     * refusal with code `unavailable` where its company is told to answer one
+     * (`answersWrong['readSettlements'] = 'unavailable'`), as a company does for a payout still on its way,
+     * or for every page but the first (`'unavailableAfterFirstPage'`), as one does that no longer takes a
+     * cursor; with code `malformed` for a cursor it did not give.
      *
-     * @param  PaymentPeriodRequest  $request  The period.
+     * @param  PaymentPeriodRequest  $request  The period and the page.
      */
     #[\Override]
     public function readSettlements(PaymentPeriodRequest $request): PaymentSettlementPage|Refusal
@@ -646,11 +650,24 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
         if (! $this->company->has(PaymentAbility::ReportsSettlements)) {
             return $this->refused(PaymentAbility::ReportsSettlements->value);
         }
-
-        return new PaymentSettlementPage(array_values(array_filter(
+        $wrong = $this->company->answersWrong['readSettlements'] ?? null;
+        if ($wrong === 'unavailable' || ($wrong === 'unavailableAfterFirstPage' && $request->page->cursor !== null)) {
+            return new Refusal(RefusalCode::Unavailable, 'A payout of the period is still on its way.', 'The fake was told to answer that it cannot be read now.');
+        }
+        $offset = 0;
+        if ($request->page->cursor !== null) {
+            if (preg_match('/^payouts-from-(\d+)\z/', $request->page->cursor, $found) !== 1) {
+                return new Refusal(RefusalCode::Malformed, 'This page of payouts was not asked for here.', 'The fake did not give that cursor.');
+            }
+            $offset = (int) $found[1];
+        }
+        $inPeriod = array_values(array_filter(
             $this->company->settlements,
             static fn (PaymentSettlement $settlement): bool => $settlement->paidOutAt >= $request->from && $settlement->paidOutAt < $request->until,
-        )), null);
+        ));
+        $next = $offset + $request->page->limit;
+
+        return new PaymentSettlementPage(array_slice($inPeriod, $offset, $request->page->limit), $next < count($inPeriod) ? 'payouts-from-'.$next : null);
     }
 
     /**

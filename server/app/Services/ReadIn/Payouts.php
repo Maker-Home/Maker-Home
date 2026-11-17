@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\ReadIn;
+
+use App\Contracts\Capabilities\PaymentSettlement;
+use App\Contracts\NamedLock;
+use App\Models\ReadIn\Payout;
+use App\Models\ReadIn\PayoutCharge;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionInterface;
+
+/**
+ * The payouts read from the payment companies (docs/design.md PAY-14, PAY-51, P7): each written once, with
+ * the charges it carried, through the audit path, and never changed. A payout reported again, however
+ * often, is the one already written, whatever it says the second time. Nothing here writes to the ledger,
+ * and which payment here a charge was is worked out when asked, never kept.
+ */
+final readonly class Payouts
+{
+    /** How long a write waits for another write of the same payout, in seconds. */
+    private const float LOCK_WAIT_SECONDS = 5.0;
+
+    /**
+     * @param  ConnectionInterface  $database  The transaction of each payout.
+     * @param  NamedLock  $locks  Keeps two writes of one payout apart.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private NamedLock $locks,
+    ) {}
+
+    /**
+     * Write a payout a plugin reported, with the charges it carried, where it is not written already.
+     *
+     * @param  int  $pluginKey  The row key of the plugin that reported it.
+     * @param  PaymentSettlement  $settlement  The payout, as the plugin reported it.
+     * @return ?Payout The payout written; null where it was written already, and nothing was.
+     *
+     * @throws \RuntimeException When another write of the same payout holds its lock past the wait.
+     */
+    public function record(int $pluginKey, PaymentSettlement $settlement): ?Payout
+    {
+        return $this->database->transaction(function () use ($pluginKey, $settlement): ?Payout {
+            if (! $this->locks->takeForTransaction('readIn.payout.'.$pluginKey.'.'.hash('sha256', $settlement->companyReference), self::LOCK_WAIT_SECONDS)) {
+                throw new \RuntimeException('Another write of this payout is still at work.');
+            }
+            if ($this->find($pluginKey, $settlement->companyReference) !== null) {
+                return null;
+            }
+            $payout = new Payout([
+                'plugin_id' => $pluginKey,
+                'company_reference' => $settlement->companyReference,
+                'paid_out_at' => CarbonImmutable::instance($settlement->paidOutAt)->utc(),
+                'currency' => $settlement->net->currency,
+                'gross' => $settlement->gross->amount,
+                'returned' => $settlement->returned === null ? 0 : $settlement->returned->amount,
+                'fees' => $settlement->fees->amount,
+                'adjustments' => $settlement->adjustments === null ? 0 : $settlement->adjustments->amount,
+                'net' => $settlement->net->amount,
+            ]);
+            $payout->save();
+            foreach (array_values(array_unique($settlement->chargeCompanyReferences)) as $position => $charge) {
+                (new PayoutCharge([
+                    'payout_id' => $payout->id,
+                    'position' => $position,
+                    'company_reference' => $charge,
+                ]))->save();
+            }
+
+            return $payout;
+        });
+    }
+
+    /**
+     * A payout of a plugin, by the payment company's own id for it; null where none was read.
+     *
+     * @param  int  $pluginKey  The plugin's row key.
+     * @param  string  $companyReference  The company's id for the payout.
+     */
+    public function find(int $pluginKey, string $companyReference): ?Payout
+    {
+        return Payout::query()->where('plugin_id', $pluginKey)->where('company_reference', $companyReference)->first();
+    }
+
+    /**
+     * The company's ids for the charges a payout carried, in the plugin's order.
+     *
+     * @param  Payout  $payout  The payout.
+     * @return list<string>
+     */
+    public function chargesOf(Payout $payout): array
+    {
+        /** @var list<string> */
+        return PayoutCharge::query()->where('payout_id', $payout->id)->orderBy('position')->pluck('company_reference')->all();
+    }
+
+    /**
+     * How many payouts of a plugin were read.
+     *
+     * @param  int  $pluginKey  The plugin's row key.
+     */
+    public function countOf(int $pluginKey): int
+    {
+        return Payout::query()->where('plugin_id', $pluginKey)->count();
+    }
+}
