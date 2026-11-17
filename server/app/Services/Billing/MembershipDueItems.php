@@ -215,6 +215,23 @@ final readonly class MembershipDueItems implements DueItemSource
     }
 
     /**
+     * The thing to bill for the next term of a membership whose renewal here is held, as the schedule
+     * would bill it were nothing holding it: from the day after its last day paid for, at the plan that
+     * term is billed at (PAY-56). It is what a payment its payment company took pays, where nothing raised
+     * here is unpaid. Null where the membership is not renewed: assigned, canceled, ended before that term
+     * or never paid for.
+     *
+     * @param  Membership  $membership  The membership.
+     */
+    public function nextTermOfHeld(Membership $membership): ?DueItem
+    {
+        $facts = $this->standings->factsOf([$membership])[$membership->id];
+        $paidThrough = $facts->paidThrough();
+
+        return $paidThrough !== null && $this->renews($membership, $facts) ? $this->itemOf($membership, MembershipFacts::addDays($paidThrough, 1)) : null;
+    }
+
+    /**
      * Who pays for a membership: its household's payer where it covers one, its own payer otherwise.
      *
      * @param  Membership  $membership  The membership.

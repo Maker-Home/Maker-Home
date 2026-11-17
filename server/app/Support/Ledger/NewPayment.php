@@ -11,8 +11,8 @@ use App\Support\Memberships\Money;
 
 /**
  * A payment to record (docs/design.md PAY-5, PAY-12, PAY-16): who paid, how much, how, the system's own
- * reference for it, the day it was received, and the lines it pays, in the order they are paid. What it
- * pays beyond what those lines owe is kept as a credit to the payer.
+ * reference for it, the day it was received, the lines it pays, in the order they are paid, and whether
+ * its payer is sent a receipt. What it pays beyond what those lines owe is kept as a credit to the payer.
  */
 final readonly class NewPayment
 {
@@ -33,6 +33,9 @@ final readonly class NewPayment
      *                                 units: what a source allocated to each line of an invoice, where an
      *                                 import brings a payment split over several. A line not named is paid
      *                                 up to what it owes.
+     * @param  bool  $receipt  Whether its payer is sent the receipt of a payment received; false where the
+     *                         payment company sends its own and the setting says none is sent here. It is
+     *                         announced either way.
      *
      * @throws \InvalidArgumentException When the amount is not above nothing, the reference is empty, the
      *                                   day is not `Y-m-d`, a line is named twice, or the most it pays of
@@ -49,6 +52,7 @@ final readonly class NewPayment
         public ?string $note = null,
         public ?Person $recordedBy = null,
         public array $upTo = [],
+        public bool $receipt = true,
     ) {
         if ($amount->amount <= 0) {
             throw new \InvalidArgumentException('A payment is above nothing.');

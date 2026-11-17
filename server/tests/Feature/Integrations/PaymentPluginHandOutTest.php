@@ -22,7 +22,6 @@ use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentReports;
 use App\Contracts\Capabilities\PaymentSettlementPage;
-use App\Contracts\Capabilities\SubscriptionReport;
 use App\Contracts\Capabilities\SubscriptionReports;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
@@ -33,17 +32,16 @@ use App\Enums\Integrations\PaymentPresentationType;
 use App\Enums\Integrations\PaymentReportType;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Integrations\PluginWork;
-use App\Enums\Integrations\SubscriptionReportType;
 use App\Services\IncomingWebhooks\IncomingWebhookRows;
 use App\Services\Integrations\GuardedPaymentPlugin;
 use App\Services\Integrations\PaymentPluginWords;
 use App\Services\Integrations\PluginLog;
 use App\Services\Integrations\PluginRegistry;
+use App\Services\LegacySubscriptions\LegacySubscriptionReportTaker;
 use App\Services\PaymentReports\PaymentReportTaker;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Integrations\RefusingPaymentReports;
-use App\Support\Integrations\RefusingSubscriptionReports;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\Secrets\Keyring;
@@ -65,7 +63,7 @@ use Tests\Support\MemoryLogger;
  * to read, and one that is closing to save nothing new; refuses before the plugin is asked what its
  * manifest does not declare, a redirect with no way back and an entry that holds a card number; holds
  * every answer to what was asked, and a plugin's own words to plain text. The application boots with
- * both report seams at their refusing defaults, no plugin is handed either, and a report a plugin's
+ * both report takers bound in place of their refusing defaults, no plugin is handed either, and a report a plugin's
  * call brings in through the door twice is taken once, with the plugin's name.
  */
 final class PaymentPluginHandOutTest extends IntegrationsTestCase
@@ -86,21 +84,18 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $this->app->instance(FakePaymentCompany::class, $this->company);
     }
 
-    public function test_the_application_boots_with_the_payment_reports_taker_bound_and_the_subscription_seam_at_its_refusing_default(): void
+    public function test_the_application_boots_with_both_report_takers_bound_and_no_plugin_is_handed_either(): void
     {
         $payments = $this->app->make(PaymentReports::class);
         $subscriptions = $this->app->make(SubscriptionReports::class);
         $plugin = $this->enable($this->placePayments());
         $at = new \DateTimeImmutable('@1800000000');
 
-        // The payment reports part binds its taker in place of the refusing default (P2-29).
+        // The payment reports part and the legacy subscriptions part each bind a taker in place of the refusing default (P2-29).
         $this->assertInstanceOf(PaymentReportTaker::class, $payments);
-        $this->assertInstanceOf(RefusingSubscriptionReports::class, $subscriptions);
+        $this->assertInstanceOf(LegacySubscriptionReportTaker::class, $subscriptions);
         DB::transaction(static fn (): true => $payments->record($plugin, new PaymentReport(PaymentReportType::MethodRemoved, 'tok-removed', $at)));
         $this->assertSame(0, DB::table('unmatched_payment_reports')->where('company_reference', 'tok-removed')->count(), 'A report of a method kept nowhere is taken, let go and never kept.');
-        $refusedSubscription = $subscriptions->record($plugin, new SubscriptionReport(SubscriptionReportType::Ended, 'subscription-1', $at));
-        $this->assertInstanceOf(Refusal::class, $refusedSubscription);
-        $this->assertSame(RefusalCode::Unavailable, $refusedSubscription->code);
         $taker = $this->plugin($this->placePayments(['services' => [ClockInterface::class, PaymentReports::class]]));
         $this->assertStringContainsString('a part of this server that a plugin may not have', (string) $taker->unfit, 'A plugin answers its reports, and is never handed the core\'s taker of them.');
         $handed = $this->app->make(PluginRegistry::class)->paymentPlugin($taker);

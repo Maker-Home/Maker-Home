@@ -42,6 +42,7 @@ use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SubscriptionReport;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
@@ -50,6 +51,7 @@ use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationType;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\SubscriptionReportType;
 use App\Support\IncomingWebhooks\KeptFields;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
@@ -102,13 +104,16 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
     private const int TOLERANCE_SECONDS = 300;
 
     /** What it keeps of a call: the fields it reads, and of a card the display hints a saved method may carry. */
-    public const array KEPT = ['id', 'type', 'record', 'charge', 'reference', 'outcome', 'amount', 'currency', 'at', 'card' => ['brand', 'lastFour'], 'method' => ['token', 'brand', 'lastFour', 'expMonth', 'expYear']];
+    public const array KEPT = ['id', 'type', 'record', 'charge', 'reference', 'outcome', 'amount', 'currency', 'at', 'card' => ['brand', 'lastFour'], 'method' => ['token', 'brand', 'lastFour', 'expMonth', 'expYear'], 'subscription' => ['type', 'payment', 'status', 'refund', 'intervalMonths', 'payerEmail']];
 
     /** The type a call names that reports a refund. */
     public const string REFUND_CALL = 'refund';
 
     /** The type a call names that reports a saved card it updated. */
     public const string METHOD_CALL = 'methodUpdated';
+
+    /** The type a call names that reports a subscription the company runs itself. */
+    public const string SUBSCRIPTION_CALL = 'subscription';
 
     /** The card a call carries, as the company sends it: what it keeps of it and what it must never keep. */
     public const array CARD = [
@@ -202,6 +207,34 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
                 'cardholder' => self::CARD['cardholder'],
                 'billingAddress' => self::CARD['billingAddress'],
                 'fingerprint' => self::CARD['fingerprint'],
+            ],
+        ], JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * The body of a call reporting a subscription the company runs itself, as the company sends it: the
+     * subscription by its id, what happened and when, the payment, its status and the refund it names, the
+     * amount and interval, and the payer's email address.
+     *
+     * @param  string  $callId  The call's own id.
+     * @param  SubscriptionReport  $report  What it reports.
+     */
+    public static function subscriptionCallBody(string $callId, SubscriptionReport $report): string
+    {
+        return json_encode([
+            'id' => $callId,
+            'type' => self::SUBSCRIPTION_CALL,
+            'record' => $report->subscriptionKey,
+            'amount' => $report->amount?->amount,
+            'currency' => $report->amount?->currency,
+            'at' => $report->at->getTimestamp(),
+            'subscription' => [
+                'type' => $report->type->value,
+                'payment' => $report->paymentReference,
+                'status' => $report->companyStatus,
+                'refund' => $report->refundReference,
+                'intervalMonths' => $report->intervalMonths,
+                'payerEmail' => $report->payerAddress,
             ],
         ], JSON_THROW_ON_ERROR);
     }
@@ -763,6 +796,9 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
         if (($data['type'] ?? null) === self::METHOD_CALL) {
             return self::methodReported($data);
         }
+        if (($data['type'] ?? null) === self::SUBSCRIPTION_CALL) {
+            return self::subscriptionReported($data);
+        }
         $chosen = is_string($data['outcome'] ?? null) ? FakePaymentCompany::outcomeOf($data['outcome']) : null;
         $record = $data['record'] ?? null;
         if ($chosen === null || ! is_string($record) || ! is_int($data['at'] ?? null) || ! is_int($data['amount'] ?? null) || ! is_string($data['currency'] ?? null)) {
@@ -784,6 +820,34 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
             $chosen[0],
             $chosen[1],
             new Money($data['amount'], $data['currency']),
+        )]);
+    }
+
+    /**
+     * What a call reporting a subscription the company runs itself answers: the report, in the system's
+     * own terms.
+     *
+     * @param  array<array-key, mixed>  $data  The call's body.
+     */
+    private static function subscriptionReported(array $data): ProcessedCall
+    {
+        $subscription = is_array($data['subscription'] ?? null) ? $data['subscription'] : [];
+        $type = is_string($subscription['type'] ?? null) ? SubscriptionReportType::tryFrom($subscription['type']) : null;
+        if ($type === null || ! is_string($data['record'] ?? null) || ! is_int($data['at'] ?? null)) {
+            return new ProcessedCall('The call reports nothing this system takes.');
+        }
+        $text = static fn (string $key): ?string => is_string($subscription[$key] ?? null) ? $subscription[$key] : null;
+
+        return new ProcessedCall('It reports a subscription.', [new SubscriptionReport(
+            $type,
+            $data['record'],
+            new \DateTimeImmutable('@'.$data['at']),
+            $text('payment'),
+            $text('status'),
+            is_int($data['amount'] ?? null) && is_string($data['currency'] ?? null) ? new Money($data['amount'], $data['currency']) : null,
+            is_int($subscription['intervalMonths'] ?? null) ? $subscription['intervalMonths'] : null,
+            $text('payerEmail'),
+            $text('refund'),
         )]);
     }
 

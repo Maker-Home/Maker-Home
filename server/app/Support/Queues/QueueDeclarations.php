@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Queues;
 
+use App\Contracts\Queues\QueueReader;
 use App\Enums\Catalogue\QueueKey;
 
 /**
@@ -13,12 +14,18 @@ use App\Enums\Catalogue\QueueKey;
  *     $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::GoneQuiet, ...));
  *
  * A key is declared once; a queue of the catalogue that no part declares has no items and is not
- * listed.
+ * listed. A part whose records also belong in a queue another part declares adds its reader to it, before
+ * or after the declaration, whichever part boots first:
+ *
+ *     $this->app->make(QueueDeclarations::class)->addReader(QueueKey::PaymentsWithNoMember, ...);
  */
 final class QueueDeclarations
 {
     /** @var array<string, QueueDeclaration> By the queue's key. */
     private array $declared = [];
+
+    /** @var array<string, list<\Closure(): QueueReader>> The readers added to a queue not declared yet, by its key. */
+    private array $added = [];
 
     /**
      * Declare a queue.
@@ -32,7 +39,27 @@ final class QueueDeclarations
         if (isset($this->declared[$declaration->key->value])) {
             throw new \LogicException("The queue {$declaration->key->value} is declared twice.");
         }
+        foreach ($this->added[$declaration->key->value] ?? [] as $reader) {
+            $declaration = $declaration->joinedWith($reader);
+        }
+        unset($this->added[$declaration->key->value]);
         $this->declared[$declaration->key->value] = $declaration;
+    }
+
+    /**
+     * Add a second reader to a queue another part declares, so the queue's items are both readers'.
+     *
+     * @param  QueueKey  $key  The queue.
+     * @param  \Closure(): QueueReader  $reader  Makes the reader.
+     */
+    public function addReader(QueueKey $key, \Closure $reader): void
+    {
+        if (isset($this->declared[$key->value])) {
+            $this->declared[$key->value] = $this->declared[$key->value]->joinedWith($reader);
+
+            return;
+        }
+        $this->added[$key->value][] = $reader;
     }
 
     /**

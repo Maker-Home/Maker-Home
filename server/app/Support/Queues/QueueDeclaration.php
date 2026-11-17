@@ -43,4 +43,17 @@ final readonly class QueueDeclaration
     {
         return ($this->reader)();
     }
+
+    /**
+     * The same queue, with a second reader that another part gives its items by: its reader then reads
+     * the items of both ({@see JoinedQueueReader}).
+     *
+     * @param  \Closure(): QueueReader  $reader  Makes the second reader.
+     */
+    public function joinedWith(\Closure $reader): self
+    {
+        $first = $this->reader;
+
+        return new self($this->key, $this->name, $this->startingRoles, static fn (): QueueReader => new JoinedQueueReader([$first(), $reader()]));
+    }
 }

@@ -1,0 +1,233 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\LegacySubscriptions;
+
+use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\NamedLock;
+use App\Enums\Integrations\SubscriptionReportType;
+use App\Enums\LegacySubscriptions\HeldPaymentReason;
+use App\Enums\LegacySubscriptions\LegacySubscriptionLinkedBy;
+use App\Enums\Memberships\Standing;
+use App\Enums\People\ContactPointType;
+use App\Models\LegacySubscriptions\LegacySubscription;
+use App\Models\LegacySubscriptions\LegacySubscriptionReport;
+use App\Models\Memberships\Membership;
+use App\Models\People\ContactPoint;
+use App\Models\People\Person;
+use App\Services\Memberships\MembershipDays;
+use App\Support\LegacySubscriptions\LegacySubscriptionFacts;
+use App\Support\Memberships\Money;
+use Psr\Log\LoggerInterface;
+
+/**
+ * The legacy subscriptions on record (docs/design.md section 8.8, PAY-53, PAY-55, INT-16): each found by
+ * its plugin and the payment company's own id for it, or, where none has that id, by the payer's email
+ * address when exactly one person is known by it, as their sign-in address or as the address the import
+ * brought for the subscription (R242). That match keeps the company's id on the record, marked as linked by
+ * email, so the next notice matches directly, and the audit trail has it. It works out what a
+ * subscription's history says of it now, and whether one is a second subscription of its membership.
+ */
+final readonly class LegacySubscriptions
+{
+    /** How long a match waits for another match of the same person, in seconds. */
+    private const float LOCK_WAIT_SECONDS = 10.0;
+
+    /**
+     * @param  MembershipStandings  $standings  The membership in force that covers a person.
+     * @param  MembershipDays  $days  Now, and the day of a moment, in the organization's days.
+     * @param  NamedLock  $locks  Each person's lock while a subscription is linked to them.
+     * @param  LoggerInterface  $log  The log.
+     */
+    public function __construct(
+        private MembershipStandings $standings,
+        private MembershipDays $days,
+        private NamedLock $locks,
+        private LoggerInterface $log,
+    ) {}
+
+    /**
+     * The subscription a plugin's payment company names by its own id, locked for the transaction; null
+     * where none on record has it.
+     *
+     * @param  int  $pluginKey  The plugin's row key.
+     * @param  string  $companyReference  The payment company's own id for it.
+     */
+    public function byReference(int $pluginKey, string $companyReference): ?LegacySubscription
+    {
+        return LegacySubscription::query()->where('plugin_id', $pluginKey)->where('company_reference', $companyReference)->lockForUpdate()->first();
+    }
+
+    /**
+     * Link a subscription no record has the id of by the payer's email address (PAY-55, D90, D132): where
+     * exactly one person is known by it, the subscription the import brought for them with no id yet takes
+     * the id, and otherwise a record is made for the membership in force that covers them. Either is linked
+     * by email. Must be called inside a transaction.
+     *
+     * @param  int  $pluginKey  The plugin's row key.
+     * @param  string  $companyReference  The payment company's own id for the subscription.
+     * @param  ?string  $payerEmail  The payer's email address at the payment company; null where the notice gives none.
+     * @return LegacySubscription|HeldPaymentReason The subscription linked, or why the payment is held.
+     *
+     * @throws \RuntimeException When the person's lock is not given in time: the call is tried again.
+     */
+    public function linkByEmail(int $pluginKey, string $companyReference, ?string $payerEmail): LegacySubscription|HeldPaymentReason
+    {
+        if ($payerEmail === null || trim($payerEmail) === '') {
+            return HeldPaymentReason::MatchesNobody;
+        }
+        $people = $this->peopleKnownBy($pluginKey, $payerEmail);
+        if ($people === []) {
+            return HeldPaymentReason::MatchesNobody;
+        }
+        if (count($people) > 1) {
+            return HeldPaymentReason::MatchesSeveral;
+        }
+        if (! $this->locks->takeForTransaction(self::personLock($people[0]), self::LOCK_WAIT_SECONDS)) {
+            throw new \RuntimeException('Another subscription was being linked to the same person past the wait.');
+        }
+        $person = Person::query()->whereKey($people[0])->whereNull('merged_into_person_id')->first();
+        if ($person === null) {
+            return HeldPaymentReason::MatchesNobody;
+        }
+        $brought = LegacySubscription::query()->where('plugin_id', $pluginKey)->where('person_id', $person->id)->where('linked_by', LegacySubscriptionLinkedBy::Import->value)
+            ->whereNull('company_reference')->whereNull('moved_at')->whereNull('ended_at')->whereRaw('lower(payer_email) = lower(?)', [$payerEmail])->orderBy('id')->lockForUpdate()->first();
+        if ($brought !== null) {
+            $brought->fill(['company_reference' => $companyReference, 'linked_by' => LegacySubscriptionLinkedBy::Email]);
+            $brought->save();
+            $this->log->info('A legacy subscription the import brought was matched by its payer\'s email address', ['legacySubscriptionId' => $brought->public_id]);
+
+            return $brought;
+        }
+        $membership = $this->inForceFor($person);
+        if ($membership === null) {
+            return HeldPaymentReason::NoMembershipInForce;
+        }
+        $made = new LegacySubscription([
+            'plugin_id' => $pluginKey,
+            'company_reference' => $companyReference,
+            'payer_email' => $payerEmail,
+            'person_id' => $person->id,
+            'membership_id' => $membership->id,
+            'amount' => null,
+            'currency' => null,
+            'interval_months' => null,
+            'linked_by' => LegacySubscriptionLinkedBy::Email,
+            'moved_at' => null,
+            'ended_at' => null,
+        ]);
+        $made->save();
+        $this->log->info('A legacy subscription was linked to its member by the payer\'s email address', ['legacySubscriptionId' => $made->public_id, 'membershipId' => $membership->public_id]);
+
+        return $made;
+    }
+
+    /**
+     * The membership a subscription pays for, while it is in force: not ended. Null once it has ended.
+     *
+     * @param  LegacySubscription  $subscription  The subscription.
+     */
+    public function membershipInForce(LegacySubscription $subscription): ?Membership
+    {
+        $membership = Membership::query()->whereKey($subscription->membership_id)->first();
+
+        return $membership !== null && $this->standings->membershipAt($membership, $this->days->now()) !== Standing::Ended ? $membership : null;
+    }
+
+    /**
+     * Whether a subscription is a second one of its membership: another, made before it, still pays for the
+     * same membership, neither moved nor ended (PAY-59, MIG-14).
+     *
+     * @param  LegacySubscription  $subscription  The subscription.
+     */
+    public function isSecond(LegacySubscription $subscription): bool
+    {
+        return LegacySubscription::query()->where('membership_id', $subscription->membership_id)->where('id', '<', $subscription->id)
+            ->whereNull('moved_at')->whereNull('ended_at')->exists();
+    }
+
+    /**
+     * The subscription that holds a membership's renewal here: the first made of those that pay for it and
+     * are neither moved nor ended; null for none.
+     *
+     * @param  Membership  $membership  The membership.
+     */
+    public function holding(Membership $membership): ?LegacySubscription
+    {
+        return LegacySubscription::query()->where('membership_id', $membership->id)->whereNull('moved_at')->whereNull('ended_at')->orderBy('id')->first();
+    }
+
+    /**
+     * What a subscription's history says of it now (INT-16): the amount and interval of the newest report
+     * that gives each, by the payment company's own time, or those it was made with; and the day of its
+     * newest payment received.
+     *
+     * @param  LegacySubscription  $subscription  The subscription.
+     */
+    public function factsOf(LegacySubscription $subscription): LegacySubscriptionFacts
+    {
+        $made = $subscription->amount !== null && $subscription->currency !== null ? new Money($subscription->amount, $subscription->currency) : null;
+        if ($subscription->company_reference === null) {
+            return new LegacySubscriptionFacts($made, $subscription->interval_months, null);
+        }
+        $history = LegacySubscriptionReport::query()->where('plugin_id', $subscription->plugin_id)->where('subscription_reference', $subscription->company_reference);
+        $amount = (clone $history)->whereNotNull('amount')->orderByDesc('reported_at')->orderByDesc('id')->first();
+        $interval = (clone $history)->whereNotNull('interval_months')->orderByDesc('reported_at')->orderByDesc('id')->first();
+        $payment = (clone $history)->where('type', SubscriptionReportType::PaymentReceived->value)->orderByDesc('reported_at')->orderByDesc('id')->first();
+
+        return new LegacySubscriptionFacts(
+            $amount !== null && $amount->amount !== null && $amount->currency !== null ? new Money($amount->amount, $amount->currency) : $made,
+            $interval->interval_months ?? $subscription->interval_months,
+            $payment === null ? null : $this->days->dayOf($payment->reported_at),
+        );
+    }
+
+    /**
+     * The name of the lock a person is linked under.
+     *
+     * @param  int  $personKey  The person's row key.
+     */
+    public static function personLock(int $personKey): string
+    {
+        return 'legacySubscription.person.'.$personKey;
+    }
+
+    /**
+     * The people an email address is known to belong to (R242): those who sign in with it, and those the
+     * import brought a subscription of this plugin for with it as the payer's address. An address a person
+     * typed for their own messages matches nobody, confirmed or not.
+     *
+     * @param  int  $pluginKey  The plugin's row key.
+     * @param  string  $email  The address.
+     * @return list<int> The people's row keys, each once, in order.
+     */
+    private function peopleKnownBy(int $pluginKey, string $email): array
+    {
+        $signIn = ContactPoint::query()->where('type', ContactPointType::Email->value)->where('for_sign_in', true)->whereRaw('lower(value) = lower(?)', [$email])
+            ->whereIn('person_id', Person::query()->select('id')->whereNull('merged_into_person_id'))->pluck('person_id')->all();
+        $brought = LegacySubscription::query()->where('plugin_id', $pluginKey)->where('linked_by', LegacySubscriptionLinkedBy::Import->value)->whereRaw('lower(payer_email) = lower(?)', [$email])
+            ->whereIn('person_id', Person::query()->select('id')->whereNull('merged_into_person_id'))->pluck('person_id')->all();
+        $people = array_values(array_unique(array_map(intval(...), [...$signIn, ...$brought])));
+        sort($people);
+
+        return $people;
+    }
+
+    /**
+     * The membership in force that covers a person: the one their standing comes from, while it has not
+     * ended; null for none.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function inForceFor(Person $person): ?Membership
+    {
+        $standing = $this->standings->personNow($person);
+        $membership = $standing->membership;
+        if ($membership === null || $standing->standing === Standing::Ended) {
+            return null;
+        }
+
+        return $this->standings->membershipAt($membership, $this->days->now()) === Standing::Ended ? null : $membership;
+    }
+}

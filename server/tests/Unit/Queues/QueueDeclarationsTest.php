@@ -6,8 +6,11 @@ namespace Tests\Unit\Queues;
 
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Catalogue\QueueKey;
+use App\Enums\Queues\QueueRecordType;
+use App\Support\PublicId;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
+use App\Support\Queues\QueueFact;
 use Tests\Support\Queues\ListedFacts;
 use Tests\TestCase;
 
@@ -100,6 +103,33 @@ final class QueueDeclarationsTest extends TestCase
         $this->assertSame(0, $made);
         $this->assertSame([], $declaration->reader()->items());
         $this->assertSame(1, $made);
+    }
+
+    public function test_a_reader_added_to_a_queue_before_or_after_it_is_declared_gives_its_items_beside_the_queue_s_own(): void
+    {
+        $ownId = PublicId::fromText(str_repeat('a', 22));
+        $addedId = PublicId::fromText(str_repeat('b', 22));
+        $this->assertInstanceOf(PublicId::class, $ownId);
+        $this->assertInstanceOf(PublicId::class, $addedId);
+        $own = new QueueFact(QueueRecordType::Payment, $ownId, null, new \DateTimeImmutable('@1800000000'));
+        $added = new QueueFact(QueueRecordType::HeldPayment, $addedId, null, new \DateTimeImmutable('@1800000000'));
+        $before = new QueueDeclarations;
+        $before->addReader(QueueKey::PaymentsWithNoMember, static fn (): QueueReader => new ListedFacts([$added]));
+        $before->declare(new QueueDeclaration(QueueKey::PaymentsWithNoMember, 'Sample queue', [], static fn (): QueueReader => new ListedFacts([$own])));
+        $after = new QueueDeclarations;
+        $after->declare(new QueueDeclaration(QueueKey::PaymentsWithNoMember, 'Sample queue', [], static fn (): QueueReader => new ListedFacts([$own])));
+        $after->addReader(QueueKey::PaymentsWithNoMember, static fn (): QueueReader => new ListedFacts([$added]));
+
+        foreach ([$before, $after] as $declarations) {
+            $reader = $declarations->find(QueueKey::PaymentsWithNoMember)?->reader();
+            $this->assertNotNull($reader);
+            $this->assertSame([$own, $added], $reader->items());
+            $this->assertSame(2, $reader->count());
+            $this->assertSame($added, $reader->find($added->recordId));
+            $this->assertSame($own, $reader->find($own->recordId));
+            $this->assertSame('Sample queue', $declarations->find(QueueKey::PaymentsWithNoMember)?->name);
+        }
+        $this->assertNull((new QueueDeclarations)->find(QueueKey::PaymentsWithNoMember), 'A reader added alone declares no queue.');
     }
 
     /**

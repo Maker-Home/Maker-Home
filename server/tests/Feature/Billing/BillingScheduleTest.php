@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Billing;
 
-use App\Contracts\Billing\RenewalHold;
+use App\Contracts\Capabilities\SubscriptionReport;
+use App\Contracts\Capabilities\SubscriptionReports;
 use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\Recovery\RecoveryOpening;
 use App\Enums\Billing\BillingRunOutcome;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Integrations\SubscriptionReportType;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\RenewalHoldReason;
@@ -17,7 +20,6 @@ use App\Enums\Memberships\PlanTerm;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Recovery\RecoveryCause;
-use App\Jobs\Billing\ChargeAccount;
 use App\Models\Billing\AccountBillingDay;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
@@ -31,6 +33,7 @@ use App\Services\Billing\MembershipDueItems;
 use App\Services\Billing\RenewalCases;
 use App\Services\Billing\RenewalsByInvoice;
 use App\Services\Ledger\LedgerNotices;
+use App\Services\People\SignInAddressService;
 use App\Support\Billing\BillingDay;
 use App\Support\Billing\BillingRun;
 use App\Support\Billing\BillingSettings;
@@ -43,6 +46,7 @@ use App\Support\Refusal;
 use App\Support\Seams\RenewalHolds;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeActorContext;
 
 /**
  * The billing schedule through the whole of its run (docs/design.md PAY-6, PAY-7, PAY-8, PAY-13, PAY-33,
@@ -335,38 +339,29 @@ final class BillingScheduleTest extends BillingTestCase
         $this->assertSame(1, $this->hooksAbout('membership.renewed', 'membershipId', $membership->public_id), 'The term paid from credit is recorded in the same transaction.');
     }
 
-    public function test_a_membership_under_a_renewal_hold_is_left_out_with_its_reason(): void
+    public function test_a_membership_a_legacy_subscription_pays_for_is_left_out_with_its_reason_whatever_method_is_saved(): void
     {
         $payer = $this->payer();
         $today = $this->billingToday();
         $this->onDay($today);
+        $email = 'held-'.$this->ids->next()->value.'@example.org';
+        $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(SignInAddressService::class)->changeOwn($payer, $email)));
         $membership = $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
-        $this->app->make(RenewalHolds::class)->add(RenewalHoldReason::LegacySubscription, static fn (): RenewalHold => new class($membership->public_id) implements RenewalHold
-        {
-            /**
-             * @param  string  $heldId  The membership held.
-             */
-            public function __construct(private readonly string $heldId) {}
-
-            /**
-             * Hold the one membership.
-             *
-             * @param  Membership  $membership  The membership.
-             * @param  string  $onDay  The day.
-             */
-            #[\Override]
-            public function reason(Membership $membership, string $onDay): ?string
-            {
-                return $membership->public_id === $this->heldId ? 'A subscription at the payment company still pays for it.' : null;
-            }
-        });
+        $this->assertTrue($this->actors->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): true|Refusal => DB::transaction(fn (): true|Refusal => $this->app->make(SubscriptionReports::class)->record(
+            $this->plugin,
+            new SubscriptionReport(SubscriptionReportType::PaymentReceived, 'I-HELD-'.$this->ids->next()->value, CarbonImmutable::now()->toDateTimeImmutable(), 'PAY-HELD-'.$this->ids->next()->value, 'Completed', new Money(2500, self::CURRENCY), 1, $email),
+        ))));
+        $paidThrough = (string) $this->app->make(MembershipStandings::class)->factsOf([$membership])[$membership->id]->paidThrough();
+        $this->assertGreaterThan($today, $paidThrough, 'The subscription\'s payment paid the term that fell due today.');
+        $this->onDay(MembershipTermDays::after($paidThrough, 1));
 
         $this->runHour();
 
-        $this->assertCount(0, $this->renewals($payer));
+        $this->assertCount(1, $this->renewals($payer), 'Only the term the subscription paid is invoiced; the next is left to the subscription.');
         $row = DB::table('billing_run_rows')->where('payer_person_id', $payer->id)->first(['outcome', 'words']);
-        $this->assertSame([BillingRunOutcome::LeftOut->value, 'A subscription at the payment company still pays for it.'], [$row?->outcome, $row?->words]);
-        $this->assertSame(0, DB::table('jobs')->where('payload', 'like', '%'.ChargeAccount::class.'%')->where('payload', 'like', '%'.$payer->public_id.'%')->count());
+        $this->assertSame([BillingRunOutcome::LeftOut->value, 'Renewal is held: a subscription at the payment company still pays for it.'], [$row?->outcome, $row?->words]);
+        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), 'Its saved method is never charged.');
+        $this->assertSame([RenewalHoldReason::LegacySubscription], $this->app->make(RenewalHolds::class)->heldFor($membership, MembershipTermDays::after($paidThrough, 1)));
     }
 
     public function test_a_line_owed_here_holds_a_renewal_back_and_a_line_an_import_brought_never_does(): void

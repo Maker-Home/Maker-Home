@@ -102,6 +102,15 @@ final class WaitingSeamsTest extends TestCase
         $this->assertContains('No part offers a source of the search group people, so nothing of it is found.', $waiting);
     }
 
+    public function test_the_application_as_booted_names_neither_the_subscription_reports_seam_nor_the_legacy_subscription_hold(): void
+    {
+        $waiting = $this->app->make(WaitingSeams::class)->waiting();
+
+        $this->assertNotContains('The seam App\Contracts\Capabilities\SubscriptionReports is still answered by its default, App\Support\Integrations\RefusingSubscriptionReports.', $waiting);
+        $this->assertNotContains('No hold is registered for the reason legacySubscription, so the schedule renews a membership it should hold.', $waiting);
+        $this->assertContains('No hold is registered for the reason legacySubscription, so the schedule renews a membership it should hold.', $this->atDefaults()->waiting(), 'The line looked for is the one the reader writes.');
+    }
+
     public function test_a_group_of_search_no_part_offers_a_source_for_is_named(): void
     {
         $sources = $this->searchSources(except: SearchGroup::Plugins);

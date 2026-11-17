@@ -92,7 +92,7 @@ use Psr\Log\LoggerInterface;
  * only its own lines have paid can be voided whole, and leaves no credit ({@see voidWhole()}).
  *
  * A payment announces `payment.succeeded` and a refund `payment.refunded` where the row is written, and
- * each pushes the job that sends its notice; an invoice raised here whose charge is not ordered with it
+ * each pushes the job that sends its notice, but for a payment that asks for no receipt; an invoice raised here whose charge is not ordered with it
  * pushes the job of `invoice.raised`, which sends nothing if the invoice is paid by the time it runs. A row an import brings announces nothing,
  * runs no handler and sends nothing (MIG-22, MIG-23), and only an import run writes one: the ordinary
  * writer refuses an import run, and the import's writer anyone else. An invoice an import brought that
@@ -1067,7 +1067,7 @@ final readonly class Ledger
         }
         if (! $silent) {
             $this->runPaidInFull($payment->lines, $before, $row);
-            $this->told($row);
+            $this->told($row, $payment->receipt);
         }
 
         return $row;
@@ -1082,7 +1082,7 @@ final readonly class Ledger
     {
         $row = $this->paymentRow($payment, false);
         $this->create(new Credit, ['payer_person_id' => $payment->payer->id, 'amount' => $payment->amount->amount, 'currency' => $payment->amount->currency, 'reason' => 'A payment that could not be applied as it was ordered, awaiting a decision.', 'from_payment_id' => $row->id, 'from_line_id' => null, 'given_back_of_line_id' => null, 'awaiting_decision' => true, 'brought_by_import' => false]);
-        $this->told($row);
+        $this->told($row, $payment->receipt);
 
         return $row;
     }
@@ -1124,15 +1124,18 @@ final readonly class Ledger
     }
 
     /**
-     * Announce a payment and push the job that tells its payer.
+     * Announce a payment and, where its payer is sent a receipt, push the job that tells them.
      *
      * @param  Payment  $payment  The payment.
+     * @param  bool  $receipt  Whether its payer is sent the receipt.
      */
-    private function told(Payment $payment): void
+    private function told(Payment $payment, bool $receipt): void
     {
         $payer = Person::query()->whereKey($payment->payer_person_id)->first();
         $this->hooks->announce(HookName::PaymentSucceeded, ['paymentId' => $payment->public_id, 'personId' => $payer?->public_id]);
-        $this->jobs->dispatch(new SendLedgerNotice(LedgerNotices::PAYMENT_RECEIVED, $payment->public_id));
+        if ($receipt) {
+            $this->jobs->dispatch(new SendLedgerNotice(LedgerNotices::PAYMENT_RECEIVED, $payment->public_id));
+        }
     }
 
     /**
