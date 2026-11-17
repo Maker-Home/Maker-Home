@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Portal\Membership;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Person;
 use App\ApiClient\Plan;
+use App\ApiClient\PlanTerm;
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
@@ -20,12 +21,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/membership/plan`: Change plan (docs/design.md MEM-7, POR-6): the plans the member may move to, as
- * `listPlans` gives them to the caller, each with its price, how many it covers and its description, and the
- * plan they are on left out. Each leads to its review, which shows what the change would charge before anything
- * is done ({@see ShowReviewPlanChange}): "Upgrade" for a dearer plan of the same term length, "Choose" for any
- * other. A membership whose plan cannot be changed now, or none, leads back to
- * Manage membership.
+ * `GET /portal/membership/plan`: Change plan (docs/design.md MEM-7, POR-6, D306): the plans the member may move
+ * to, as `listPlans` gives them to the caller, each with its price, how many it covers and its description: a
+ * member moves up only, so only the dearer plans of the same term length, and the yearly plans where they pay
+ * monthly, are listed. Each leads with "Upgrade" to its review, which shows what the change would charge before
+ * anything is done ({@see ShowReviewPlanChange}). A sentence under the list says a lower-priced plan is asked
+ * for. A membership whose plan cannot be changed now, or none, leads back to Manage membership.
  */
 final readonly class ShowChangePlan
 {
@@ -50,8 +51,8 @@ final readonly class ShowChangePlan
     ) {}
 
     /**
-     * Whether each plan is an upgrade of the one the member is on: dearer, of the same term length. Where the plan
-     * they are on is not listed, none is called one.
+     * Whether each plan is an upgrade of the one the member is on: dearer, of the same term length, or yearly where
+     * they pay monthly. Where the plan they are on is not listed, none is called one.
      *
      * @param  list<Plan>  $plans  The plans listed.
      * @param  string  $currentId  The id of the plan they are on.
@@ -67,7 +68,8 @@ final readonly class ShowChangePlan
         }
         $upgrades = [];
         foreach ($plans as $plan) {
-            $upgrades[$plan->id] = $current !== null && $plan->term === $current->term && $plan->price->amount > $current->price->amount;
+            $upgrades[$plan->id] = $current !== null && $plan->id !== $current->id
+                && (($plan->term === $current->term && $plan->price->amount > $current->price->amount) || ($current->term === PlanTerm::Monthly && $plan->term === PlanTerm::Yearly));
         }
 
         return $upgrades;
@@ -89,12 +91,12 @@ final readonly class ShowChangePlan
         }
         $plans = $this->api->listPlans();
         $all = $plans instanceof Refusal ? [] : $plans->items;
-        $others = array_values(array_filter($all, static fn (Plan $plan): bool => $plan->id !== $told->plan->id));
+        $upgrades = self::upgrades($all, $told->plan->id);
+        $offered = array_values(array_filter($all, static fn (Plan $plan): bool => $upgrades[$plan->id]));
 
         return new Response($this->views->make('portal.membership.plans', [
             'membership' => $told,
-            'plans' => $others,
-            'upgrades' => self::upgrades($all, $told->plan->id),
+            'plans' => $offered,
             'refused' => $plans instanceof Refusal ? $this->refusals->forPerson($plans, 'listPlans') : null,
         ])->render());
     }

@@ -1659,7 +1659,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Remove a change of plan scheduled for the next billing day.
+     * Remove a change of plan scheduled for the end of the paid term.
      *
      * `DELETE /api/v1/memberships/{membershipId}/planChanges/{planChangeId}`, permission members.membership.change.
      *

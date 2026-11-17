@@ -140,9 +140,10 @@ Route::delete('/memberships/{membershipId}/cancellation', [ReactivateMembership:
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded),
 ]);
-// Changing plan (MEM-7, PAY-38 to PAY-44): the payer, or an admin acting for them, who alone is asked a
-// recent reauthentication to make the change. Another adult on the account reaches none of it, and is
-// answered not found (PRM-15).
+// Changing plan (MEM-7, PAY-38 to PAY-44, D306): the payer moves up, or an admin acting for them moves up or
+// down, and the admin alone is asked a recent reauthentication to make the change. A move down, and removing
+// the change it schedules, is refused permissionMissing to a caller who may not change another person's
+// membership. Another adult on the account reaches none of it, and is answered not found (PRM-15).
 Route::post('/memberships/{membershipId}/planChangePreviews', [PreviewMembershipPlanChange::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersMembershipChange),
     RateLimit::using(RateLimitClass::SignedInMember),
@@ -156,7 +157,7 @@ Route::post('/memberships/{membershipId}/planChanges', [ChangeMembershipPlan::cl
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),
     // notFound is the charger's, for a payer merged away while the charge was on its way.
-    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::NotRenewing, RefusalCode::NotInGoodStanding, RefusalCode::PlanChangeWaiting, RefusalCode::TermLengthChangesOnBillingDay, RefusalCode::UnknownReference, RefusalCode::StillDependedOn, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::NotRenewing, RefusalCode::NotInGoodStanding, RefusalCode::PlanChangeWaiting, RefusalCode::UnknownReference, RefusalCode::StillDependedOn, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound),
     KeepIdempotency::class,
     // A repeat sent without a key would change the plan, and charge for it, twice (PAY-16).
     RequireIdempotencyKey::class,

@@ -15,13 +15,14 @@ use App\Support\Memberships\PlanChangeView;
 use App\Support\PublicId;
 
 /**
- * A change of a membership's plan, as the API gives it (docs/design.md MEM-7, PAY-40, PAY-41, PAY-44): the
- * plan it moves from and to, where it stands, and the day it takes effect. A change to a dearer plan of the
- * same term length is made at once: it is pending while its charge is under way, which a client follows by
- * `chargeId` with readCharge, and is applied when the charge succeeds or failed when it does not, in which case
- * the plan has not changed and its invoice is void. Any other change is scheduled for the next billing day,
- * and can be removed until then (removeMembershipPlanChange). It is part of the record of the person its
- * membership belongs to: the account class, which the payer and an admin who may see it read.
+ * A change of a membership's plan, as the API gives it (docs/design.md MEM-7, PAY-40, PAY-41, PAY-44, D306): the
+ * plan it moves from and to, where it stands, and the day it takes effect. A change made at once is pending while
+ * its charge is under way, which a client follows by `chargeId` with readCharge, and is applied when the charge
+ * succeeds or failed when it does not, in which case the plan has not changed and its invoice is void; one that
+ * owes nothing, as a move down made now, is applied at once. A move down an admin lets the member finish the
+ * paid term with is scheduled for the day after the paid-through day, and an admin can remove it until then
+ * (removeMembershipPlanChange). It is part of the record of the person its membership belongs to: the account
+ * class, which the payer and an admin who may see it read.
  */
 final readonly class MembershipPlanChange implements PersonRecordAnswer
 {
@@ -31,8 +32,8 @@ final readonly class MembershipPlanChange implements PersonRecordAnswer
      * @param  PlanSummary  $fromPlan  The plan it moves from.
      * @param  PlanSummary  $toPlan  The plan it moves to.
      * @param  PlanChangeState  $state  Where it stands.
-     * @param  string  $effectiveOn  The day it takes effect: today for a change made at once, and the day its charge succeeded once it is applied; the next billing day for one scheduled.
-     * @param  ?PublicId  $invoiceId  The invoice of its two lines, the credit for the old plan's days still to come and the charge for the new plan over the same days, for a change made at once; null for one on the next billing day.
+     * @param  string  $effectiveOn  The day it takes effect: today for a change made at once, and the day its charge succeeded once it is applied; the day after the paid-through day for one scheduled.
+     * @param  ?PublicId  $invoiceId  The invoice of its two lines, the credit for the old plan's days still to come and the charge for the new plan, for a change made at once; null for one scheduled.
      * @param  ?PublicId  $chargeId  The charge ordered for it, to follow with readCharge; null where nothing was charged.
      * @param  \DateTimeInterface  $createdAt  When it was asked for.
      * @param  PublicId  $belongsTo  The person its membership belongs to now; not a field of the answer.

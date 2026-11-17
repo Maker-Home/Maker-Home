@@ -12,11 +12,11 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Admin\Memberships\AssignMembership;
 use App\Http\Controllers\Admin\Memberships\CancelMembership;
+use App\Http\Controllers\Admin\Memberships\CancelPlanChange;
 use App\Http\Controllers\Admin\Memberships\ChangeMembershipPlan;
 use App\Http\Controllers\Admin\Memberships\ChangePlan;
 use App\Http\Controllers\Admin\Memberships\CreatePlan;
 use App\Http\Controllers\Admin\Memberships\EndMembership;
-use App\Http\Controllers\Admin\Memberships\KeepCurrentPlan;
 use App\Http\Controllers\Admin\Memberships\ListPlans;
 use App\Http\Controllers\Admin\Memberships\ReactivateMembership;
 use App\Http\Controllers\Admin\Memberships\ResumeRenewal;
@@ -43,7 +43,7 @@ Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(
     Route::get('/memberships/{membershipId}/plan', ShowChangeMembershipPlan::class)->name('memberships.plan');
     Route::get('/memberships/{membershipId}/plan/{planId}', ShowReviewMembershipPlanChange::class)->name('memberships.review');
     Route::post('/memberships/{membershipId}/planChanges', ChangeMembershipPlan::class)->name('memberships.changePlan');
-    Route::post('/memberships/{membershipId}/planChanges/{planChangeId}/remove', KeepCurrentPlan::class)->name('memberships.keepPlan');
+    Route::post('/memberships/{membershipId}/planChanges/{planChangeId}/remove', CancelPlanChange::class)->name('memberships.cancelPlanChange');
     Route::get('/people/{personId}/memberships/new', ShowAssignMembership::class)->name('people.memberships.create');
     Route::post('/people/{personId}/memberships', AssignMembership::class)->name('people.memberships.store');
 });

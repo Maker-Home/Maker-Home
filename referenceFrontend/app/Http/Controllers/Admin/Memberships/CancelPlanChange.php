@@ -12,15 +12,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/memberships/{membershipId}/planChanges/{planChangeId}/remove`: Keep current plan for a member,
- * removing the change scheduled for the next billing day (docs/design.md MEM-7, `removeMembershipPlanChange`).
- * Back to the membership's page, which says the plan stays, or shows the API's refusal there. A change removed
+ * `POST /admin/memberships/{membershipId}/planChanges/{planChangeId}/remove`: Cancel change, removing the move
+ * down scheduled for the end of the paid term (docs/design.md MEM-7, PAY-41, `removeMembershipPlanChange`). Back
+ * to the membership's page, which says the plan stays, or shows the API's refusal there. A change removed
  * already is answered as it stands, so the same press made twice is one.
  */
-final readonly class KeepCurrentPlan
+final readonly class CancelPlanChange
 {
     /** The form's name on the membership's page. */
-    public const string FORM = 'keepPlan';
+    public const string FORM = 'cancelPlanChange';
 
     /**
      * @param  ApiClient  $api  The API.

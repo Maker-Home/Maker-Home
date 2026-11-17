@@ -2,7 +2,8 @@
     Change plan for a member (App\Http\Controllers\Admin\Memberships\ShowChangeMembershipPlan, MEM-7): one card
     for each plan the membership may move to, the plan it is on left out, with its price and how often, how many
     it covers, and whether the public can buy it. Its button leads to the review: "Upgrade" for a dearer plan of
-    the same term length, "Choose" for any other. With none to show, one sentence says so.
+    the same term length or a yearly one where it is paid monthly, "Choose" for any other. With none to show,
+    one sentence says so.
 --}}
 @use('App\Http\Controllers\Admin\Memberships\ShowChangeMembershipPlan')
 @use('App\Support\Admin\MembershipWords')

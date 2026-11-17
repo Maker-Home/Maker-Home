@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Memberships;
 
 use App\Enums\Memberships\PlanChangeState;
+use App\Enums\Memberships\PlanTerm;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPlanChange;
+use App\Models\Memberships\Plan;
 use App\Models\People\Person;
+use App\Services\Memberships\PlanService;
+use App\Support\Memberships\Money;
+use App\Support\Memberships\NewPlan;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Memberships\ConcurrentPlanChange;
@@ -31,8 +36,8 @@ final class PlanChangeRacesTest extends MembershipsTestCase
         $day = $this->fixture->day(21);
 
         $answers = $this->runTogether($gate, [
-            ConcurrentPlanChange::command(ConcurrentPlanChange::CHANGE, $membership->public_id, $payer->public_id, $this->fixture->plan()->public_id, $day, $gate),
-            ConcurrentPlanChange::command(ConcurrentPlanChange::CHANGE, $membership->public_id, $payer->public_id, $this->fixture->plan()->public_id, $day, $gate),
+            ConcurrentPlanChange::command(ConcurrentPlanChange::CHANGE, $membership->public_id, $payer->public_id, $this->cheaperPlan()->public_id, $day, $gate),
+            ConcurrentPlanChange::command(ConcurrentPlanChange::CHANGE, $membership->public_id, $payer->public_id, $this->cheaperPlan()->public_id, $day, $gate),
         ]);
 
         sort($answers);
@@ -47,7 +52,7 @@ final class PlanChangeRacesTest extends MembershipsTestCase
         $gate = 'test.gate:planChangeCancel-'.bin2hex(random_bytes(4));
 
         [$change, $cancel] = $this->runTogether($gate, [
-            ConcurrentPlanChange::command(ConcurrentPlanChange::CHANGE, $membership->public_id, $payer->public_id, $this->fixture->plan()->public_id, $this->fixture->day(21), $gate),
+            ConcurrentPlanChange::command(ConcurrentPlanChange::CHANGE, $membership->public_id, $payer->public_id, $this->cheaperPlan()->public_id, $this->fixture->day(21), $gate),
             ConcurrentPlanChange::command(ConcurrentPlanChange::CANCEL, $membership->public_id, $payer->public_id, '', '', $gate),
         ]);
 
@@ -57,6 +62,25 @@ final class PlanChangeRacesTest extends MembershipsTestCase
         $this->assertSame(0, $this->stored(MembershipPlanChange::class)->where('membership_id', $membership->id)->whereIn('state', [PlanChangeState::Pending->value, PlanChangeState::Scheduled->value])->count(), 'No change waits on a canceled membership.');
         $this->assertSame($change === 'changed' ? 1 : 0, $this->stored(MembershipPlanChange::class)->where('membership_id', $membership->id)->where('state', PlanChangeState::Removed->value)->count());
         DB::table('jobs')->where('payload', 'like', '%'.$membership->public_id.'%')->delete();
+    }
+
+    /**
+     * A monthly plan of one person sold online, cheaper than the fixture's, so a change to it is a move down.
+     */
+    private function cheaperPlan(): Plan
+    {
+        $plan = $this->app->make(PlanService::class)->create(new NewPlan(
+            name: 'Smaller Plan '.bin2hex(random_bytes(4)),
+            price: new Money(1500, 'USD'),
+            term: PlanTerm::Monthly,
+            peopleCovered: 1,
+            gracePeriodSeconds: 7 * Plan::SECONDS_A_DAY,
+            needsApproval: false,
+            publicCanBuy: true,
+        ));
+        $this->assertInstanceOf(Plan::class, $plan);
+
+        return $plan;
     }
 
     /**

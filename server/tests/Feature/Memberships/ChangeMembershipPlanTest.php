@@ -25,6 +25,7 @@ use App\Models\Memberships\MembershipPlanChange;
 use App\Models\Memberships\Plan;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
+use App\Services\Billing\BillingDays;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Memberships\MembershipPlanChanges;
@@ -53,12 +54,13 @@ use Tests\Support\FakeActorContext;
 
 /**
  * previewMembershipPlanChange, changeMembershipPlan and removeMembershipPlanChange (docs/design.md MEM-7,
- * PAY-38 to PAY-44, SEC-10): a move to a dearer plan of the same term length is one invoice of two lines,
- * charged at once, and the plan changes when the charge succeeds; a declined charge leaves the plan, voids
- * every line and leaves no debt, credit or case. The credit follows the present term's line as it stands
- * and never passes the old plan's price, and the preview equals the invoice to the minor unit. Any other
- * change waits for the next billing day, moves nothing on the ledger, and that renewal is at the new price.
- * The billing day never moves.
+ * PAY-38 to PAY-44, D306, SEC-10): a member moves up only. A move to a dearer plan is one invoice of two
+ * lines, charged at once, and the plan changes when the charge succeeds; a declined charge leaves the plan,
+ * voids every line and leaves no debt, credit or case. Monthly to yearly is a move up, charged at once for a
+ * whole year from today, which becomes the billing day. A move down is an admin's, at the end of the paid
+ * term with nothing given back, scheduled and removable until then, or now with what it gives back left as
+ * credit; the member asking one is refused. The credit follows the present term's line as it stands and never
+ * passes the old plan's price, and the preview equals the invoice to the minor unit.
  */
 final class ChangeMembershipPlanTest extends BillingTestCase
 {
@@ -83,7 +85,8 @@ final class ChangeMembershipPlanTest extends BillingTestCase
 
         $preview = $this->callOperation('POST', $this->previews($membership), ['planId' => $family->public_id], $as);
 
-        $preview->assertStatus(200)->assertJsonPath('takesEffect', 'now')->assertJsonPath('effectiveOn', $today)
+        $preview->assertStatus(200)->assertJsonPath('direction', 'up')->assertJsonPath('takesEffect', 'now')->assertJsonPath('effectiveOn', $today)
+            ->assertJsonPath('atTermEnd', null)->assertJsonPath('now', null)
             ->assertJsonPath('fromPlan.id', $regular->public_id)->assertJsonPath('toPlan.id', $family->public_id)
             ->assertJsonPath('price.total.amount', $due)->assertJsonPath('price.lines.0.type', 'planChangeCredit')->assertJsonPath('price.lines.0.total.amount', -$credit)
             ->assertJsonPath('price.lines.1.type', 'planChangeCharge')->assertJsonPath('price.lines.1.total.amount', $charge)
@@ -129,7 +132,9 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $family->public_id, 'effectiveOn' => $today], $as)->assertStatus(202);
         $this->callOperation('POST', $this->changes($membership), ['planId' => $this->planOf(PlanTerm::Monthly, 1000)->public_id, 'effectiveOn' => MembershipTermDays::after($today, 1)], $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'planChangeWaiting');
-        $this->callOperation('DELETE', $this->changes($membership).'/'.$made->json('id'), null, $as)->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay');
+        $this->callOperation('DELETE', $this->changes($membership).'/'.$made->json('id'), null, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        [, $admin] = $this->signedIn(self::ADMIN);
+        $this->callOperation('DELETE', $this->changes($membership).'/'.$made->json('id'), null, $admin)->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay');
 
         $this->work();
 
@@ -191,7 +196,27 @@ final class ChangeMembershipPlanTest extends BillingTestCase
             ->assertJsonPath('price.lines.0.total.amount', -$capped);
     }
 
-    public function test_a_scheduled_change_moves_nothing_on_the_ledger_until_one_renewal_at_the_new_price(): void
+    public function test_a_member_asking_a_move_down_is_refused_and_moves_nothing(): void
+    {
+        ['payer' => $payer, 'membership' => $membership, 'today' => $today] = $this->upgrade();
+        [, $as] = $this->signedIn(person: $payer);
+        $smaller = $this->planOf(PlanTerm::Monthly, 1500);
+        $yearly = $this->planOf(PlanTerm::Yearly, 27000);
+        $ledger = $this->ledgerCounts();
+
+        $this->callOperation('POST', $this->previews($membership), ['planId' => $smaller->public_id], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        foreach (['termEnd', 'now'] as $way) {
+            $this->callOperation('POST', $this->changes($membership), ['planId' => $smaller->public_id, 'takesEffect' => $way, 'effectiveOn' => $today], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        }
+        $this->callOperation('POST', $this->changes($membership), ['planId' => $yearly->public_id, 'takesEffect' => 'now', 'effectiveOn' => $today], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['takesEffect']]]);
+        $this->callOperation('POST', $this->changes($membership), ['planId' => $yearly->public_id, 'takesEffect' => 'later', 'effectiveOn' => $today], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['takesEffect']]]);
+
+        $this->assertSame($ledger, $this->ledgerCounts(), 'Nothing moves on the ledger.');
+        $this->assertSame(0, $this->stored(MembershipPlanChange::class)->where('membership_id', $membership->id)->count());
+    }
+
+    public function test_an_admin_s_move_down_at_the_end_of_the_paid_term_moves_nothing_on_the_ledger_until_one_renewal_at_the_new_price(): void
     {
         $start = $this->billingToday();
         $billingDay = new BillingDay($start);
@@ -200,18 +225,27 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $smaller = $this->planOf(PlanTerm::Monthly, 1500);
         $last = MembershipTermDays::lastOf($billingDay, $start);
         $membership = $this->paidMembership($payer, $regular, $start, $last);
-        $this->onDay(MembershipTermDays::after($start, 5));
+        $today = MembershipTermDays::after($start, 5);
+        $this->onDay($today);
         [, $as] = $this->signedIn(person: $payer);
+        [, $admin] = $this->signedIn(self::ADMIN);
         $renewalDay = MembershipTermDays::after($last, 1);
         $ledger = $this->ledgerCounts();
+        [$credit, $charge, $due] = $this->expected($start, $last, $today, 2500, 1500);
 
-        $this->callOperation('POST', $this->previews($membership), ['planId' => $smaller->public_id], $as)->assertStatus(200)
-            ->assertJsonPath('takesEffect', 'renewal')->assertJsonPath('effectiveOn', $renewalDay)->assertJsonPath('price', null)->assertJsonPath('renewalPrice.amount', 1500);
-        $this->callOperation('POST', $this->changes($membership), ['planId' => $smaller->public_id, 'effectiveOn' => MembershipTermDays::after($start, 5)], $as)
+        $preview = $this->callOperation('POST', $this->previews($membership), ['planId' => $smaller->public_id], $admin);
+
+        $preview->assertStatus(200)->assertJsonPath('direction', 'down')->assertJsonPath('takesEffect', null)->assertJsonPath('effectiveOn', $today)
+            ->assertJsonPath('atTermEnd', $renewalDay)->assertJsonPath('now.amount.amount', -$due)->assertJsonPath('now.refundTo', 'credit')
+            ->assertJsonPath('price.lines.0.total.amount', -$credit)->assertJsonPath('price.lines.1.total.amount', $charge)->assertJsonPath('price.total.amount', $due)
+            ->assertJsonPath('renewalPrice.amount', 1500);
+        $this->callOperation('POST', $this->changes($membership), ['planId' => $smaller->public_id, 'effectiveOn' => $renewalDay], $admin)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['takesEffect']]]);
+        $this->callOperation('POST', $this->changes($membership), ['planId' => $smaller->public_id, 'takesEffect' => 'termEnd', 'effectiveOn' => $today], $admin)
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['effectiveOn']]]);
-        $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $smaller->public_id, 'effectiveOn' => $renewalDay], $as);
+        $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $smaller->public_id, 'takesEffect' => 'termEnd', 'effectiveOn' => $renewalDay], $admin);
 
-        $made->assertStatus(202)->assertJsonPath('state', 'scheduled')->assertJsonPath('chargeId', null)->assertJsonPath('invoiceId', null);
+        $made->assertStatus(202)->assertJsonPath('state', 'scheduled')->assertJsonPath('effectiveOn', $renewalDay)->assertJsonPath('chargeId', null)->assertJsonPath('invoiceId', null);
         $this->assertSame($ledger, $this->ledgerCounts(), 'Nothing moves on the ledger.');
         $this->read($membership, $as)->assertJsonPath('plan.id', $regular->public_id)->assertJsonPath('pendingPlanChange.id', $made->json('id'))->assertJsonPath('pendingPlanChange.state', 'scheduled');
 
@@ -223,14 +257,15 @@ final class ChangeMembershipPlanTest extends BillingTestCase
 
         $renewals = $this->renewals($payer);
         $this->assertCount(1, $renewals, 'One renewal.');
-        $this->assertSame(1500, $this->stored(InvoiceLine::class)->where('invoice_id', $renewals[0]->id)->sole()->amount, 'At the new price.');
+        $line = $this->stored(InvoiceLine::class)->where('invoice_id', $renewals[0]->id)->sole();
+        $this->assertSame([1500, $renewalDay], [$line->amount, $line->term_starts_on], 'At the new price, on the billing day as it was.');
         $this->read($membership, $as)->assertJsonPath('plan.id', $smaller->public_id)->assertJsonPath('pendingPlanChange', null);
         $this->assertSame(PlanChangeState::Applied, $this->stored(MembershipPlanChange::class)->where('public_id', $made->json('id'))->sole()->state);
         $this->assertCount(1, $this->planChanged($membership), 'Announced once when the day came.');
         $this->assertSame($regular->id, $this->app->make(MembershipPlans::class)->on($membership, $last)->id, 'The days before stay on the old plan.');
     }
 
-    public function test_a_scheduled_change_is_removed_by_keep_current_plan_and_by_canceling_and_the_renewal_is_at_the_plan_it_is_on(): void
+    public function test_an_admin_s_move_down_scheduled_is_removed_by_the_admin_and_by_canceling_and_the_member_cannot_remove_it(): void
     {
         $start = $this->billingToday();
         $billingDay = new BillingDay($start);
@@ -240,21 +275,23 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $last = MembershipTermDays::lastOf($billingDay, $start);
         $membership = $this->paidMembership($payer, $regular, $start, $last);
         [, $as] = $this->signedIn(person: $payer);
+        [, $admin] = $this->signedIn(self::ADMIN);
         $renewalDay = MembershipTermDays::after($last, 1);
-        $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $smaller->public_id, 'effectiveOn' => $renewalDay], $as)->assertStatus(202);
+        $body = ['planId' => $smaller->public_id, 'takesEffect' => 'termEnd', 'effectiveOn' => $renewalDay];
+        $made = $this->callOperation('POST', $this->changes($membership), $body, $admin)->assertStatus(202);
 
-        $kept = $this->callOperation('DELETE', $this->changes($membership).'/'.$made->json('id'), null, $as);
+        $this->callOperation('DELETE', $this->changes($membership).'/'.$made->json('id'), null, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $kept = $this->callOperation('DELETE', $this->changes($membership).'/'.$made->json('id'), null, $admin);
 
         $kept->assertStatus(200)->assertJsonPath('pendingPlanChange', null)->assertJsonPath('plan.id', $regular->public_id);
         $this->assertSame('no-store', $kept->headers->get('Cache-Control'));
-        $this->callOperation('DELETE', $this->changes($membership).'/'.$made->json('id'), null, $as)->assertStatus(200)->assertJsonPath('pendingPlanChange', null);
+        $this->callOperation('DELETE', $this->changes($membership).'/'.$made->json('id'), null, $admin)->assertStatus(200)->assertJsonPath('pendingPlanChange', null);
         $this->assertSame(PlanChangeState::Removed, $this->stored(MembershipPlanChange::class)->where('public_id', $made->json('id'))->sole()->state);
 
-        $again = $this->callOperation('POST', $this->changes($membership), ['planId' => $smaller->public_id, 'effectiveOn' => $renewalDay], $as)->assertStatus(202);
+        $again = $this->callOperation('POST', $this->changes($membership), $body, $admin)->assertStatus(202);
         $this->callOperation('PUT', '/api/v1/memberships/'.$membership->public_id.'/cancellation', null, $as)->assertStatus(200)->assertJsonPath('pendingPlanChange', null);
         $this->assertSame(PlanChangeState::Removed, $this->stored(MembershipPlanChange::class)->where('public_id', $again->json('id'))->sole()->state, 'Canceling removes it.');
         $this->callOperation('DELETE', '/api/v1/memberships/'.$membership->public_id.'/cancellation', null, $as)->assertStatus(200);
-        $this->callOperation('POST', $this->previews($membership), ['planId' => $smaller->public_id], $as)->assertStatus(200);
 
         $this->onDay($renewalDay);
         $this->runHour();
@@ -262,20 +299,50 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $this->assertSame(2500, $this->stored(InvoiceLine::class)->where('invoice_id', $renewal->id)->sole()->amount);
     }
 
+    public function test_an_admin_s_move_down_now_is_applied_at_once_and_what_it_gives_back_is_left_as_credit_as_the_preview_said(): void
+    {
+        ['payer' => $payer, 'membership' => $membership, 'from' => $regular, 'start' => $start, 'last' => $last, 'today' => $today] = $this->upgrade();
+        [, $as] = $this->signedIn(person: $payer);
+        [, $admin] = $this->signedIn(self::ADMIN);
+        $smaller = $this->planOf(PlanTerm::Monthly, 1500);
+        [$credit, $charge, $due] = $this->expected($start, $last, $today, 2500, 1500);
+        $reader = $this->app->make(LedgerReader::class);
+        $before = $reader->balance($payer)->inCredit->amount;
+
+        $preview = $this->callOperation('POST', $this->previews($membership), ['planId' => $smaller->public_id], $admin)->assertStatus(200);
+        $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $smaller->public_id, 'takesEffect' => 'now', 'effectiveOn' => $today], $admin);
+
+        $made->assertStatus(202)->assertJsonPath('state', 'applied')->assertJsonPath('effectiveOn', $today)->assertJsonPath('chargeId', null);
+        $this->assertLessThan(0, $due);
+        $invoice = $this->stored(Invoice::class)->where('public_id', $made->json('invoiceId'))->sole();
+        $lines = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->orderBy('position')->get();
+        $this->assertSame([[InvoiceLineType::PlanChangeCredit, -$credit], [InvoiceLineType::PlanChangeCharge, $charge]], $lines->map(static fn (InvoiceLine $line): array => [$line->type, $line->amount])->all());
+        $this->assertSame($preview->json('price.total.amount'), $reader->view($invoice)->total(), 'The preview equals the invoice to the minor unit.');
+        $this->assertSame(-$due, $reader->balance($payer)->inCredit->amount - $before, 'What it gives back is left as credit, to the minor unit.');
+        $this->assertSame($preview->json('now.amount.amount'), $reader->balance($payer)->inCredit->amount - $before);
+        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->where('origin', PaymentsChargeOrigin::MembershipChange->value)->count(), 'Nothing is charged.');
+        $this->read($membership, $as)->assertJsonPath('plan.id', $smaller->public_id)->assertJsonPath('pendingPlanChange', null)->assertJsonPath('paidThrough', $last);
+        $this->assertCount(1, $this->planChanged($membership));
+        $this->assertSame($regular->id, $this->app->make(MembershipPlans::class)->on($membership, MembershipTermDays::after($today, -1))->id);
+
+        $this->onDay(MembershipTermDays::after($last, 1));
+        $this->runHour();
+        [$renewal] = $this->renewals($payer);
+        $this->assertSame(1500, $this->stored(InvoiceLine::class)->where('invoice_id', $renewal->id)->sole()->amount, 'The renewal is at the new price, on the billing day as it was.');
+    }
+
     public function test_ending_a_membership_removes_its_scheduled_change(): void
     {
         [, $admin] = $this->signedIn([Permission::MembersMembershipAssign, ...self::ADMIN]);
         $membership = $this->fixture->inGoodStanding();
-        $holder = $this->stored(Person::class)->whereKey($membership->person_id)->sole();
-        [, $as] = $this->signedIn(person: $holder);
-        $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $this->fixture->plan()->public_id, 'effectiveOn' => $this->fixture->day(21)], $as)->assertStatus(202);
+        $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $this->planOf(PlanTerm::Monthly, 1500)->public_id, 'takesEffect' => 'termEnd', 'effectiveOn' => $this->fixture->day(21)], $admin)->assertStatus(202);
 
         $this->callOperation('PUT', '/api/v1/memberships/'.$membership->public_id.'/end', ['reason' => 'Moved away.'], $admin)->assertStatus(200);
 
         $this->assertSame(PlanChangeState::Removed, $this->stored(MembershipPlanChange::class)->where('public_id', $made->json('id'))->sole()->state);
     }
 
-    public function test_a_change_of_term_length_waits_for_the_next_billing_day_and_is_refused_on_another(): void
+    public function test_monthly_to_yearly_is_a_move_up_charged_at_once_for_a_year_from_today_which_becomes_the_billing_day(): void
     {
         $start = $this->billingToday();
         $billingDay = new BillingDay($start);
@@ -287,19 +354,97 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $today = MembershipTermDays::after($start, 3);
         $this->onDay($today);
         [, $as] = $this->signedIn(person: $payer);
-        $renewalDay = MembershipTermDays::after($last, 1);
+        $newDay = new BillingDay($today);
+        $yearEnd = MembershipTermDays::lastOfYear($newDay, $today);
+        $termDays = self::days($start, $last);
+        $credit = intdiv(2500 * self::days($today, $last) + $termDays - 1, $termDays);
 
-        $this->callOperation('POST', $this->previews($membership), ['planId' => $yearly->public_id], $as)->assertStatus(200)
-            ->assertJsonPath('takesEffect', 'renewal')->assertJsonPath('effectiveOn', $renewalDay);
-        $this->callOperation('POST', $this->changes($membership), ['planId' => $yearly->public_id, 'effectiveOn' => $today], $as)
-            ->assertStatus(422)->assertJsonPath('error.code', 'termLengthChangesOnBillingDay');
-        $this->callOperation('POST', $this->changes($membership), ['planId' => $yearly->public_id, 'effectiveOn' => $renewalDay], $as)->assertStatus(202)->assertJsonPath('state', 'scheduled');
+        $preview = $this->callOperation('POST', $this->previews($membership), ['planId' => $yearly->public_id], $as);
+
+        $preview->assertStatus(200)->assertJsonPath('direction', 'up')->assertJsonPath('takesEffect', 'now')->assertJsonPath('effectiveOn', $today)
+            ->assertJsonPath('price.lines.0.total.amount', -$credit)->assertJsonPath('price.lines.1.total.amount', 27000)->assertJsonPath('price.total.amount', 27000 - $credit)
+            ->assertJsonPath('renewalOn', MembershipTermDays::after($yearEnd, 1))->assertJsonPath('renewalPrice.amount', 27000);
+        $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $yearly->public_id, 'effectiveOn' => $today], $as)->assertStatus(202)->assertJsonPath('state', 'pending');
+        $chargeRow = $this->stored(Charge::class)->where('public_id', $made->json('chargeId'))->sole();
+        $this->assertSame(27000 - $credit, $chargeRow->amount, 'The charge is the preview\'s total.');
+        $chargeLine = $this->stored(InvoiceLine::class)->where('invoice_id', $this->stored(Invoice::class)->where('public_id', $made->json('invoiceId'))->sole()->id)->where('type', InvoiceLineType::PlanChangeCharge->value)->sole();
+        $this->assertSame([$today, $yearEnd], [$chargeLine->term_starts_on, $chargeLine->term_ends_on], 'The charge line is the year from today.');
+
+        $this->work();
+
+        $this->read($membership, $as)->assertJsonPath('plan.id', $yearly->public_id)->assertJsonPath('pendingPlanChange', null)->assertJsonPath('paidThrough', $yearEnd);
+        $this->assertSame($today, $this->app->make(BillingDays::class)->forMembership($membership)?->countedFrom, 'Today is the billing day.');
+        $this->onDay(MembershipTermDays::after($last, 1));
+        $this->runHour();
+        $this->assertSame([], $this->renewals($payer), 'Nothing is billed on the old billing day.');
+
+        $renewalDay = MembershipTermDays::after($yearEnd, 1);
+        $this->onDay($renewalDay);
+        $this->runHour();
+        [$renewal] = $this->renewals($payer);
+        $line = $this->stored(InvoiceLine::class)->where('invoice_id', $renewal->id)->sole();
+        $this->assertSame([27000, $renewalDay, MembershipTermDays::lastOfYear($newDay, $renewalDay)], [$line->amount, $line->term_starts_on, $line->term_ends_on], 'A yearly term from the new billing day.');
+    }
+
+    public function test_an_admin_s_move_from_yearly_to_monthly_now_starts_a_month_today_and_leaves_the_rest_as_credit(): void
+    {
+        $start = $this->billingToday();
+        $billingDay = new BillingDay($start);
+        $payer = $this->payer();
+        $yearly = $this->planOf(PlanTerm::Yearly, 27000);
+        $monthly = $this->planOf(PlanTerm::Monthly, 2500);
+        $yearEnd = MembershipTermDays::lastOfYear($billingDay, $start);
+        $membership = $this->paidMembership($payer, $yearly, $start, $yearEnd);
+        $today = MembershipTermDays::after($start, 40);
+        $this->onDay($today);
+        [, $as] = $this->signedIn(person: $payer);
+        [, $admin] = $this->signedIn(self::ADMIN);
+        $termDays = self::days($start, $yearEnd);
+        $credit = intdiv(27000 * self::days($today, $yearEnd) + $termDays - 1, $termDays);
+        $monthEnd = MembershipTermDays::lastOf(new BillingDay($today), $today);
+        $reader = $this->app->make(LedgerReader::class);
+        $before = $reader->balance($payer)->inCredit->amount;
+
+        $this->callOperation('POST', $this->previews($membership), ['planId' => $monthly->public_id], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $preview = $this->callOperation('POST', $this->previews($membership), ['planId' => $monthly->public_id], $admin);
+        $preview->assertStatus(200)->assertJsonPath('direction', 'down')->assertJsonPath('atTermEnd', MembershipTermDays::after($yearEnd, 1))
+            ->assertJsonPath('now.amount.amount', $credit - 2500)->assertJsonPath('price.lines.1.total.amount', 2500);
+        $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $monthly->public_id, 'takesEffect' => 'now', 'effectiveOn' => $today], $admin);
+
+        $made->assertStatus(202)->assertJsonPath('state', 'applied');
+        $this->assertSame($credit - 2500, $reader->balance($payer)->inCredit->amount - $before, 'What it gives back is left as credit.');
+        $this->read($membership, $as)->assertJsonPath('plan.id', $monthly->public_id)->assertJsonPath('paidThrough', $monthEnd);
+        $this->assertSame($today, $this->app->make(BillingDays::class)->forMembership($membership)?->countedFrom, 'Today is the billing day.');
+
+        $renewalDay = MembershipTermDays::after($monthEnd, 1);
+        $this->onDay($renewalDay);
+        $this->runHour();
+        [$renewal] = $this->renewals($payer);
+        $line = $this->stored(InvoiceLine::class)->where('invoice_id', $renewal->id)->sole();
+        $this->assertSame([2500, $renewalDay], [$line->amount, $line->term_starts_on], 'A month at the monthly price, from the new billing day.');
+    }
+
+    public function test_an_admin_s_move_from_yearly_to_monthly_at_the_end_of_the_paid_term_keeps_the_billing_day(): void
+    {
+        $start = $this->billingToday();
+        $billingDay = new BillingDay($start);
+        $payer = $this->payer();
+        $yearly = $this->planOf(PlanTerm::Yearly, 27000);
+        $monthly = $this->planOf(PlanTerm::Monthly, 2500);
+        $yearEnd = MembershipTermDays::lastOfYear($billingDay, $start);
+        $membership = $this->paidMembership($payer, $yearly, $start, $yearEnd);
+        $this->onDay(MembershipTermDays::after($start, 40));
+        [, $admin] = $this->signedIn(self::ADMIN);
+        $renewalDay = MembershipTermDays::after($yearEnd, 1);
+
+        $this->callOperation('POST', $this->changes($membership), ['planId' => $monthly->public_id, 'takesEffect' => 'termEnd', 'effectiveOn' => $renewalDay], $admin)->assertStatus(202)->assertJsonPath('state', 'scheduled');
 
         $this->onDay($renewalDay);
         $this->runHour();
         [$renewal] = $this->renewals($payer);
         $line = $this->stored(InvoiceLine::class)->where('invoice_id', $renewal->id)->sole();
-        $this->assertSame([27000, $renewalDay, MembershipTermDays::lastOfYear($billingDay, $renewalDay)], [$line->amount, $line->term_starts_on, $line->term_ends_on], 'A yearly term from the billing day, which did not move.');
+        $this->assertSame([2500, $renewalDay, MembershipTermDays::lastOf($billingDay, $renewalDay)], [$line->amount, $line->term_starts_on, $line->term_ends_on], 'A month from the billing day, which did not move.');
+        $this->assertSame($start, $this->app->make(BillingDays::class)->forMembership($membership)?->countedFrom);
     }
 
     public function test_what_is_refused_the_plan_it_is_on_a_plan_not_sold_online_a_plan_too_small_and_a_membership_that_does_not_renew(): void
@@ -334,7 +479,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         [$admin, $as] = $this->signedIn([...self::ADMIN, Permission::MembersMembershipAssign]);
         $hidden = $this->hiddenPlan(1500);
 
-        $this->callOperation('POST', $this->previews($membership), ['planId' => $hidden->public_id], $as)->assertStatus(200)->assertJsonPath('takesEffect', 'renewal');
+        $this->callOperation('POST', $this->previews($membership), ['planId' => $hidden->public_id], $as)->assertStatus(200)->assertJsonPath('direction', 'down');
         $this->reauthentications->given = false;
         $this->callOperation('POST', $this->changes($membership), ['planId' => $family->public_id, 'effectiveOn' => $today], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->reauthentications->given = true;
@@ -386,12 +531,13 @@ final class ChangeMembershipPlanTest extends BillingTestCase
             $this->callOperation('POST', $this->changes($membership), [...$body, 'effectiveOn' => $this->fixture->day(0)], $caller)->assertStatus(404);
         }
         $this->callOperation('POST', $this->previews($membership), $body, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $this->smallerFamilyPlan()->public_id, 'effectiveOn' => $this->fixture->day(21)], $asPayer)->assertStatus(202);
+        [, $admin] = $this->signedIn(self::ADMIN);
+        $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $this->smallerFamilyPlan()->public_id, 'takesEffect' => 'termEnd', 'effectiveOn' => $this->fixture->day(21)], $admin)->assertStatus(202);
         $removal = $this->changes($membership).'/'.$made->json('id');
         $this->callOperation('DELETE', $removal, null, $asAdult)->assertStatus(404);
         $this->callOperation('DELETE', $removal, null, $asStranger)->assertStatus(404);
         $other = $this->fixture->inGoodStanding();
-        $this->callOperation('DELETE', $this->changes($other).'/'.$made->json('id'), null, $asPayer)->assertStatus(404);
+        $this->callOperation('DELETE', $this->changes($other).'/'.$made->json('id'), null, $admin)->assertStatus(404);
         $this->assertSame(PlanChangeState::Scheduled, $this->stored(MembershipPlanChange::class)->where('public_id', $made->json('id'))->sole()->state);
         $this->read($membership, $asAdult)->assertJsonPath('pendingPlanChange.id', $made->json('id'));
     }
@@ -401,7 +547,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $membership = $this->fixture->inGoodStanding();
         $holder = $this->stored(Person::class)->whereKey($membership->person_id)->sole();
         [, $as] = $this->signedIn(person: $holder);
-        $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $this->fixture->plan()->public_id, 'effectiveOn' => $this->fixture->day(21)], $as)->assertStatus(202);
+        $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $this->fixture->plan()->public_id, 'effectiveOn' => $this->fixture->day(0)], $as)->assertStatus(202)->assertJsonPath('state', 'applied');
         $kept = $this->people->person();
 
         DB::transaction(function () use ($holder, $kept): void {
@@ -417,6 +563,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         [, $as] = $this->signedIn(person: $payer);
         $plans = $this->app->make(MembershipPlans::class);
         $nothing = $this->planOf(PlanTerm::Monthly, 2500 + 1);
+        $this->callOperation('POST', $this->previews($membership), ['planId' => $nothing->public_id], $as)->assertStatus(200)->assertJsonPath('direction', 'same')->assertJsonPath('takesEffect', 'now');
         $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $nothing->public_id, 'effectiveOn' => $today], $as)->assertStatus(202);
 
         $this->assertSame('applied', $made->json('state'), 'A difference that rounds to nothing is applied at once.');
@@ -465,7 +612,9 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $termDays = self::days($start, $last);
         $left = self::days($today, $last);
         $credit = intdiv($old * $left + $termDays - 1, $termDays);
-        $due = intdiv($left * ($new - $old), $termDays);
+        $difference = $left * ($new - $old);
+        // Rounded down, so in the member's favor either way: less paid, or more given back.
+        $due = intdiv($difference, $termDays) - ($difference < 0 && $difference % $termDays !== 0 ? 1 : 0);
 
         return [$credit, $credit + $due, $due];
     }

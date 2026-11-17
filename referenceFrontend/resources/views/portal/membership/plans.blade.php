@@ -1,9 +1,9 @@
 {{--
     Change plan (App\Http\Controllers\Portal\Membership\ShowChangePlan): one card for each plan the member may
-    move to, the plan they are on left out, with its name, its price and how often, how many people it covers
-    where it covers more than one, and its description with its line breaks. Its button leads to the review,
-    which shows what the change would charge before anything is done: "Upgrade" for a dearer plan of the same
-    term length than the one they are on, "Choose" for any other. With none to show, one sentence says so.
+    move up to, with its name, its price and how often, how many people it covers where it covers more than
+    one, and its description with its line breaks. Its "Upgrade" leads to the review, which shows what the
+    change would charge before anything is done. With none to show, one sentence says so. Under the list, one
+    sentence says how to move to a lower-priced plan.
 --}}
 @use('App\Http\Controllers\Portal\Membership\ShowChangePlan')
 @use('App\Http\Controllers\Public\Join\JoinSteps')
@@ -13,7 +13,7 @@
     @if ($refused !== null)
         <x-refusal :refusal="$refused" />
     @elseif ($plans === [])
-        <x-empty icon="user" testid="changePlanNone">No other plan is offered just now.</x-empty>
+        <x-empty icon="user" testid="changePlanNone">No higher-priced plan is offered just now.</x-empty>
     @else
         <x-grid data-testid="changePlans">
             @foreach ($plans as $plan)
@@ -26,10 +26,13 @@
                         <p class="mt-2 mb-1" data-testid="planDescription">@foreach (MembershipWords::lines($plan->description) as $line){{ $line }}@if (! $loop->last)<br>@endif @endforeach</p>
                     @endif
                     <x-slot:actions>
-                        <a class="btn btn-primary" href="{{ route('portal.membership.review', ['planId' => $plan->id]) }}" data-testid="planReview" aria-label="{{ $upgrades[$plan->id] ? 'Upgrade' : 'Choose' }} {{ $plan->name }}">{{ $upgrades[$plan->id] ? 'Upgrade' : 'Choose' }}</a>
+                        <a class="btn btn-primary" href="{{ route('portal.membership.review', ['planId' => $plan->id]) }}" data-testid="planReview" aria-label="Upgrade {{ $plan->name }}">Upgrade</a>
                     </x-slot:actions>
                 </x-card>
             @endforeach
         </x-grid>
+    @endif
+    @if ($refused === null)
+        <p class="text-secondary mt-3" data-testid="changePlanLower">To move to a lower-priced plan, contact us.</p>
     @endif
 </x-layouts.portal>

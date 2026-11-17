@@ -24,13 +24,12 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/membership/plan/{planId}`: Review a change of plan before it is made (docs/design.md MEM-7,
- * PAY-39, `previewMembershipPlanChange`, which writes nothing): for a dearer plan of the same term length, "You
- * pay $8.00 today" with the credit for the days left on the plan they are on and the charge for the new plan
- * over the same days; for any other, the day the plan changes and that nothing is charged today; then the next
- * renewal. Confirm sends the change as it was shown ({@see ChangeMembershipPlan}), with an idempotency key, so a
- * second press makes it once. Where the API refuses the change, the page says so in its words and offers no
- * Confirm. A person with no membership is led back to Manage membership.
- */
+ * PAY-39, D306, `previewMembershipPlanChange`, which writes nothing): "You pay $8.00 today" with the credit for
+ * the days left on the plan they are on and the charge for the new plan, or that nothing is charged for a plan
+ * of the same price; then the next renewal. Confirm sends the change as it was shown
+ * ({@see ChangeMembershipPlan}), with an idempotency key, so a second press makes it once. Where the API refuses
+ * the change, a move down among them, which only an admin makes, the page says so in its words and offers no
+ * Confirm. A person with no membership is led back to Manage membership. */
 final readonly class ShowReviewPlanChange
 {
     /** The page's title. */

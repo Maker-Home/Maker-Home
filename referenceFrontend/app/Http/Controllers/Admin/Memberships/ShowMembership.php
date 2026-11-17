@@ -30,8 +30,8 @@ use Illuminate\Http\Response;
  * beside it the end (PAY-6, PAY-10, R567). A holder of the permission to change memberships is offered to cancel
  * one that renews for its payer ({@see CancelMembership}), and to keep one canceled that has not ended
  * ({@see ReactivateMembership}), as the member is offered on their own page (MEM-9), and to change its plan
- * ({@see ShowChangeMembershipPlan}), or keep the current plan where a change is scheduled ({@see KeepCurrentPlan})
- * (MEM-7).
+ * ({@see ShowChangeMembershipPlan}), or cancel a change scheduled for the end of the paid term
+ * ({@see CancelPlanChange}) (MEM-7, PAY-41).
  */
 final readonly class ShowMembership
 {
@@ -68,7 +68,7 @@ final readonly class ShowMembership
             'mayCancel' => MembershipChoices::mayCancel($membership) && $this->access->holds(PermissionKey::MembersMembershipChange),
             'mayKeep' => MembershipChoices::isCanceled($membership) && $membership->inChargeElsewhere !== true && $this->access->holds(PermissionKey::MembersMembershipChange),
             'mayChangePlan' => MembershipChoices::mayChangePlan($membership) && $this->access->holds(PermissionKey::MembersMembershipChange),
-            'mayKeepPlan' => $membership->pendingPlanChange?->state === PlanChangeState::Scheduled && $this->access->holds(PermissionKey::MembersMembershipChange),
+            'mayCancelPlanChange' => $membership->pendingPlanChange?->state === PlanChangeState::Scheduled && $this->access->holds(PermissionKey::MembersMembershipChange),
         ])->render());
     }
 

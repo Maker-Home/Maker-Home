@@ -56,6 +56,8 @@ use Illuminate\Database\Eloquent\Builder;
  *   MIG-17), from the mirror: the day after the import's last paid-through day, or the first day of that
  *   span where it gives the same billing day, so a member the source billed on the 31st is billed on the
  *   31st again from the next long month. Run again it changes nothing;
+ * - by {@see moveTo()}, when a change of plan between monthly and yearly takes effect at once and its day
+ *   becomes the account's billing day (PAY-44);
  * - by a merge of two people ({@see moveReferences()}), restating the day the kept account keeps.
  *
  * Where a write answers a membership the account's day that stands for another, it adds a row restating
@@ -252,6 +254,42 @@ final readonly class BillingDays implements PersonReferenceHolder
         }
 
         return $this->write($account, $mirrored->countedFrom, $stored->id);
+    }
+
+    /**
+     * Move the billing day of a membership's account to the day a change of plan between monthly and
+     * yearly takes effect, inside the transaction that applies the change (PAY-44): the new term starts
+     * that day, and that day becomes the account's billing day, by a row naming this membership. Where the
+     * account's day is that day already and its newest row names this membership, nothing is written, so
+     * the same change applied twice is one row.
+     *
+     * @param  Membership  $membership  The membership whose plan changes.
+     * @param  string  $day  The day the new term starts, `Y-m-d`.
+     * @return BillingDay|Refusal A refusal: `inChargeElsewhere` for a membership the import source bills,
+     *                            whose day is the mirror's; `unavailable` when another write of the account
+     *                            holds it past the wait.
+     *
+     * @throws \LogicException When no transaction is open, or the day is not `Y-m-d`.
+     * @throws RecordGone When the person who pays was merged into another.
+     */
+    public function moveTo(Membership $membership, string $day): BillingDay|Refusal
+    {
+        $this->inTransaction();
+        $day = $this->dayOrToday($day);
+        $stored = $this->held($membership, false);
+        if ($stored->isInChargeElsewhere()) {
+            return $this->inChargeElsewhere();
+        }
+        $account = BillingAccount::of($stored);
+        if (! $this->lock($account)) {
+            return $this->busy();
+        }
+        $newest = $this->newestRow($account);
+        if ($newest !== null && $newest->counted_from === $day && $newest->membership_id === $stored->id) {
+            return new BillingDay($day);
+        }
+
+        return $this->write($account, $day, $stored->id);
     }
 
     /**

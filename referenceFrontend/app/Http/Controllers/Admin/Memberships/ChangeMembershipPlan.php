@@ -6,7 +6,9 @@ namespace App\Http\Controllers\Admin\Memberships;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeMembershipPlanRequest;
+use App\ApiClient\Omitted;
 use App\ApiClient\PlanChangeState;
+use App\ApiClient\PlanChangeTimeframe;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Portal\Payments\PaymentForms;
 use App\Services\Admin\FormOutcome;
@@ -19,7 +21,8 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/memberships/{membershipId}/planChanges`: Confirm a change of a member's plan as its review showed
- * it (docs/design.md MEM-7, PAY-40, PAY-41, `changeMembershipPlan`). The API asks an admin for a recent
+ * it (docs/design.md MEM-7, PAY-40, PAY-41, `changeMembershipPlan`), with the way a move down takes effect as the
+ * admin chose it: at the end of the paid term, sent with that day, or now. The API asks an admin for a recent
  * reauthentication, so the first answer may draw the dialog that confirms it is you over the page, and its one
  * answer sends the kept form again. Back to the membership's page, which says the plan changes once the payer's
  * card is charged, the day it changes, or that it has changed. The form's key is sent once, so a second press
@@ -43,14 +46,16 @@ final readonly class ChangeMembershipPlan
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with `planId`, `effectiveOn` and its idempotency key.
+     * @param  Request  $request  The form, with `planId`, `effectiveOn`, for a move down `takesEffect` and `atTermEnd`, and its idempotency key.
      * @param  string  $membershipId  The membership's id, from the path.
      */
     public function __invoke(Request $request, string $membershipId): RedirectResponse
     {
         $planId = FormInput::text($request, 'planId');
         $backTo = $planId === '' ? $this->urls->route('admin.memberships.plan', ['membershipId' => $membershipId]) : $this->urls->route('admin.memberships.review', ['membershipId' => $membershipId, 'planId' => $planId]);
-        $changed = $this->api->changeMembershipPlan($membershipId, new ChangeMembershipPlanRequest($planId, FormInput::text($request, 'effectiveOn')), PaymentForms::keyOf($request, $this->keys));
+        $way = PlanChangeTimeframe::tryFrom(FormInput::text($request, 'takesEffect'));
+        $effectiveOn = FormInput::text($request, $way === PlanChangeTimeframe::TermEnd ? 'atTermEnd' : 'effectiveOn');
+        $changed = $this->api->changeMembershipPlan($membershipId, new ChangeMembershipPlanRequest($planId, $effectiveOn, $way ?? Omitted::Field), PaymentForms::keyOf($request, $this->keys));
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changeMembershipPlan', ShowReviewMembershipPlanChange::FORM, $backTo, ['membershipId' => $membershipId]);
         }

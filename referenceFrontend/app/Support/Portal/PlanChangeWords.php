@@ -6,30 +6,67 @@ namespace App\Support\Portal;
 
 use App\ApiClient\MembershipPlanChange;
 use App\ApiClient\MembershipPlanChangePreview;
+use App\ApiClient\PlanChangeDirection;
+use App\ApiClient\PlanChangeRefundTo;
 use App\ApiClient\PlanChangeState;
-use App\ApiClient\PlanChangeTimeframe;
 use App\Support\Admin\MembershipWords;
 
 /**
- * The sentences of a change of plan (docs/design.md MEM-7, PAY-39), for the member's pages and the admin's, read
- * from what the API answers: what is charged today, or the day the plan changes with nothing charged; the next
- * renewal; and a change that waits or has been made.
+ * The sentences of a change of plan (docs/design.md MEM-7, PAY-39, PAY-41), for the member's pages and the
+ * admin's, read from what the API answers: what is charged today; for an admin's move down, its two ways; the
+ * next renewal; and a change that waits or has been made.
  */
 final class PlanChangeWords
 {
     /**
-     * What the change charges today, or when it takes effect where it charges nothing.
+     * Whether the preview is of a move down, which an admin alone makes, choosing how it takes effect.
+     *
+     * @param  MembershipPlanChangePreview  $preview  The preview.
+     */
+    public static function isDown(MembershipPlanChangePreview $preview): bool
+    {
+        return $preview->direction === PlanChangeDirection::Down;
+    }
+
+    /**
+     * What a change made at once charges today, or that it charges nothing.
      *
      * @param  MembershipPlanChangePreview  $preview  The preview.
      * @param  bool  $own  Whether the member reads it about their own plan, or an admin about another's.
      */
     public static function dueNow(MembershipPlanChangePreview $preview, bool $own = true): string
     {
-        if ($preview->takesEffect === PlanChangeTimeframe::Now && $preview->price !== null) {
+        if ($preview->price->total->amount > 0) {
             return ($own ? 'You pay ' : 'The payer is charged ').MembershipWords::money($preview->price->total).' today.';
         }
 
-        return ($own ? 'Your plan' : 'The plan').' changes on '.MembershipWords::day($preview->effectiveOn).'. Nothing is charged today.';
+        return ($own ? 'Your plan' : 'The plan').' changes today. Nothing is charged.';
+    }
+
+    /**
+     * The way of a move down that lets the member finish the term they paid for.
+     *
+     * @param  MembershipPlanChangePreview  $preview  The preview, of a move down.
+     */
+    public static function atTermEnd(MembershipPlanChangePreview $preview): string
+    {
+        return 'At the end of the paid term ('.MembershipWords::day($preview->atTermEnd).'), no refund';
+    }
+
+    /**
+     * The way of a move down that takes effect today, with what it gives back and where.
+     *
+     * @param  MembershipPlanChangePreview  $preview  The preview, of a move down.
+     */
+    public static function now(MembershipPlanChangePreview $preview): string
+    {
+        $back = $preview->now;
+        if ($back === null || $back->amount->amount <= 0) {
+            return 'Now, with no refund';
+        }
+        $amount = MembershipWords::money($back->amount);
+
+        return $back->refundTo === PlanChangeRefundTo::PaymentMethod ? "Now, with a refund of {$amount} to the card" : "Now, with {$amount} left as credit on the account";
     }
 
     /**
@@ -43,7 +80,7 @@ final class PlanChangeWords
     }
 
     /**
-     * A change that waits: scheduled for the next billing day, or pending its payment.
+     * A change that waits: scheduled for the end of the paid term, or pending its payment.
      *
      * @param  MembershipPlanChange  $change  The change.
      * @param  bool  $own  Whether the member reads it about their own plan.

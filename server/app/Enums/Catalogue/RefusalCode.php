@@ -408,9 +408,6 @@ enum RefusalCode: string
     /** Both records pay for a membership that has not ended, each on its own billing day. End the one made by mistake, then merge (PAY-33, MEM-14). */
     case BillingDayConflict = 'billingDayConflict';
 
-    /** A change between monthly and yearly takes effect on the next billing day, and never part way through a term (PAY-44). */
-    case TermLengthChangesOnBillingDay = 'termLengthChangesOnBillingDay';
-
     // Signing in on a frontend.
 
     /**
@@ -840,7 +837,6 @@ enum RefusalCode: string
             self::HandOverEnded => RefusalType::Conflict,
             // The billing part.
             self::BillingDayConflict => RefusalType::Conflict,
-            self::TermLengthChangesOnBillingDay => RefusalType::Rule,
             // Signing in on a frontend.
             self::SignInRefused,
             self::PasswordTooShort,

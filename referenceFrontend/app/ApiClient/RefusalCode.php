@@ -121,7 +121,6 @@ enum RefusalCode: string
     case RoleHasAllPermissions = 'roleHasAllPermissions';
     case HandOverEnded = 'handOverEnded';
     case BillingDayConflict = 'billingDayConflict';
-    case TermLengthChangesOnBillingDay = 'termLengthChangesOnBillingDay';
     case SignInRefused = 'signInRefused';
     case PasswordTooShort = 'passwordTooShort';
     case LinkNotWorking = 'linkNotWorking';

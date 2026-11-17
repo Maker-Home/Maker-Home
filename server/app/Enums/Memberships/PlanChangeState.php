@@ -12,7 +12,7 @@ enum PlanChangeState: string
     /** Made at once, and waiting for its charge: the plan changes when the charge succeeds. */
     case Pending = 'pending';
 
-    /** Waiting for the next billing day, when it takes effect; it can be removed until then. */
+    /** A move down an admin made for the end of the paid term, waiting for the day after the paid-through day, when it takes effect; an admin can remove it until then. */
     case Scheduled = 'scheduled';
 
     /** In effect: the membership is on the new plan from the day it took effect. */

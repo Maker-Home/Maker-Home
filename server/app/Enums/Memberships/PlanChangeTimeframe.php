@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Enums\Memberships;
 
 /**
- * When a change of a membership's plan takes effect (docs/design.md PAY-40, PAY-41, PAY-44).
+ * When a change of a membership's plan takes effect (docs/design.md PAY-40, PAY-41, PAY-44, D306).
  */
 enum PlanChangeTimeframe: string
 {
-    /** At once: a dearer plan of the same term length, with the difference charged now. */
+    /** At once: a move up or the same, and a move down an admin makes now, with the difference charged or given back then. */
     case Now = 'now';
 
-    /** On the next billing day: any other change, with nothing charged now and the renewal at the new price. */
-    case Renewal = 'renewal';
+    /** At the end of the paid term, the day after the paid-through day: a move down an admin lets the member finish the term they paid for, with nothing given back. */
+    case TermEnd = 'termEnd';
 }

@@ -8,12 +8,12 @@ use App\Support\Admin\MembershipWords;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The member's Change plan (docs/design.md MEM-7, PAY-39, PAY-40, PAY-41), with the client faked: Manage
- * membership offers it for a membership that renews and is paid up; the plans, the plan they are on left out;
- * the review, with what is charged today and its two lines, or the day the plan changes with nothing charged,
- * and the next renewal; Confirm, sent once with its key, leading to the payment's page or back to Manage
- * membership; the payment's outcome; a change that waits, with Keep current plan for one scheduled; and the
- * Payments page's line for a scheduled plan.
+ * The member's Change plan (docs/design.md MEM-7, PAY-39, PAY-40, D306), with the client faked: Manage
+ * membership offers it for a membership that renews and is paid up; the plans, only the dearer ones and the
+ * yearly ones where they pay monthly, each with Upgrade, and the sentence that says how to move to a
+ * lower-priced plan; the review, with what is charged today and its two lines, or that nothing is charged for a
+ * plan of the same price, and the next renewal; Confirm, sent once with its key, leading to the payment's page or
+ * back to Manage membership; the payment's outcome; and a change that waits, which offers no button.
  */
 final class PlanChangeTest extends PortalTestCase
 {
@@ -37,11 +37,12 @@ final class PlanChangeTest extends PortalTestCase
      * @param  string  $word  Its id's word.
      * @param  string  $name  Its name.
      * @param  int  $price  Its price.
+     * @param  string  $term  Monthly or yearly.
      * @return array<string, mixed>
      */
-    private static function plan(string $word, string $name, int $price): array
+    private static function plan(string $word, string $name, int $price, string $term = 'monthly'): array
     {
-        return ['id' => A::id($word), 'name' => $name, 'price' => self::money($price), 'term' => 'monthly', 'peopleCovered' => 1, 'gracePeriodSeconds' => 604800,
+        return ['id' => A::id($word), 'name' => $name, 'price' => self::money($price), 'term' => $term, 'peopleCovered' => 1, 'gracePeriodSeconds' => 604800,
             'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 
@@ -60,21 +61,22 @@ final class PlanChangeTest extends PortalTestCase
     }
 
     /**
-     * A preview, at once with its two lines or on the next billing day.
+     * A preview of a change made at once, with its two lines: a move up, or to a plan of the same price.
      *
-     * @param  bool  $now  Whether it takes effect now.
+     * @param  bool  $up  Whether it is a move up, which charges; the same price charges nothing.
      * @return array<string, mixed>
      */
-    private static function preview(bool $now): array
+    private static function preview(bool $up): array
     {
         $line = static fn (string $type, string $words, int $amount): array => ['type' => $type, 'forId' => A::id(self::MEMBERSHIP), 'words' => $words, 'listPrice' => self::money($amount),
             'adjustments' => [], 'beforeTax' => self::money($amount), 'taxes' => [], 'total' => self::money($amount)];
+        $charge = $up ? 2467 : 1667;
 
-        return ['fromPlan' => ['id' => A::id('plan'), 'name' => 'Sample plan'], 'toPlan' => ['id' => A::id('family'), 'name' => 'Family'], 'takesEffect' => $now ? 'now' : 'renewal',
-            'effectiveOn' => $now ? self::day('+0 days') : self::day('+21 days'),
-            'price' => $now ? ['lines' => [$line('planChangeCredit', 'Unused days of Sample plan, 20 of 30 days', -1667), $line('planChangeCharge', 'Family, 20 of 30 days', 2467)],
-                'beforeTax' => self::money(800), 'tax' => self::money(0), 'total' => self::money(800)] : null,
-            'renewalOn' => self::day('+21 days'), 'renewalPrice' => self::money(4000)];
+        return ['fromPlan' => ['id' => A::id('plan'), 'name' => 'Sample plan'], 'toPlan' => ['id' => A::id('family'), 'name' => 'Family'], 'direction' => $up ? 'up' : 'same', 'takesEffect' => 'now',
+            'effectiveOn' => self::day('+0 days'),
+            'price' => ['lines' => [$line('planChangeCredit', 'Unused days of Sample plan, 20 of 30 days', -1667), $line('planChangeCharge', 'Family, 20 of 30 days', $charge)],
+                'beforeTax' => self::money($charge - 1667), 'tax' => self::money(0), 'total' => self::money($charge - 1667)],
+            'atTermEnd' => null, 'now' => null, 'renewalOn' => self::day('+21 days'), 'renewalPrice' => self::money($up ? 4000 : 2500)];
     }
 
     /**
@@ -98,18 +100,21 @@ final class PlanChangeTest extends PortalTestCase
         return '/api/v1/memberships/'.A::id(self::MEMBERSHIP);
     }
 
-    public function test_manage_membership_offers_change_plan_and_the_plans_leave_out_the_one_they_are_on(): void
+    public function test_manage_membership_offers_change_plan_and_the_plans_are_only_the_upgrades(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
         $this->get('/portal/membership')->assertOk()->assertSee('<a class="btn btn-primary" href="http://localhost/portal/membership/plan" data-testid="changePlanLink">Change plan</a>', false);
 
         $this->signInAsMember([], [self::membershipAnswer('good')]);
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([self::plan('plan', 'Sample plan', 2500), self::plan('family', 'Family', 4000), self::plan('student', 'Student', 1500)]));
+        $this->api->answer('GET', '/api/v1/plans', 200, A::list([self::plan('plan', 'Sample plan', 2500), self::plan('family', 'Family', 4000), self::plan('student', 'Student', 1500),
+            self::plan('yearly', 'Yearly', 24000, 'yearly'), self::plan('same', 'Same price', 2500)]));
         $page = $this->get('/portal/membership/plan');
 
         self::assertPortalPage($page);
-        $page->assertSeeText('You are on Sample plan.')->assertSeeInOrder(['Family', '$40.00 a month', 'Upgrade', 'Student', '$15.00 a month', 'Choose'])
-            ->assertSee('href="http://localhost/portal/membership/plan/'.A::id('family').'"', false)->assertDontSee('href="http://localhost/portal/membership/plan/'.A::id('plan').'"', false);
+        $page->assertSeeText('You are on Sample plan.')->assertSeeInOrder(['Family', '$40.00 a month', 'Upgrade', 'Yearly', 'Upgrade', 'To move to a lower-priced plan, contact us.'])
+            ->assertSee('href="http://localhost/portal/membership/plan/'.A::id('family').'"', false)->assertSee('href="http://localhost/portal/membership/plan/'.A::id('yearly').'"', false)
+            ->assertDontSee('href="http://localhost/portal/membership/plan/'.A::id('plan').'"', false)->assertDontSee('href="http://localhost/portal/membership/plan/'.A::id('student').'"', false)
+            ->assertDontSee('href="http://localhost/portal/membership/plan/'.A::id('same').'"', false)->assertDontSee('Choose');
     }
 
     public function test_a_membership_that_is_not_paid_up_is_not_offered_change_plan(): void
@@ -120,19 +125,18 @@ final class PlanChangeTest extends PortalTestCase
         $this->get('/portal/membership/plan')->assertStatus(303)->assertRedirect('/portal/membership');
     }
 
-    public function test_a_scheduled_change_says_so_and_offers_keep_current_plan(): void
+    public function test_a_change_an_admin_scheduled_says_its_day_and_offers_no_button(): void
     {
         $this->signInAsMember([], [['pendingPlanChange' => self::change('scheduled')] + self::membershipAnswer('good')]);
         $page = $this->get('/portal/membership')->assertOk();
-        $page->assertSeeText('Your plan changes to Family on '.MembershipWords::day(self::day('+21 days')).'.')->assertDontSee('data-testid="changePlanLink"', false);
-        $this->assertMatchesRegularExpression('#action="http://localhost/portal/memberships/'.A::id(self::MEMBERSHIP).'/planChanges/'.A::id('planchange').'" class="mb-3" data-testid="keepPlanForm">.*value="DELETE".*Keep current plan</button>#s', (string) $page->getContent());
-
+        $page->assertSeeText('Your plan changes to Family on '.MembershipWords::day(self::day('+21 days')).'.')->assertDontSee('data-testid="changePlanLink"', false)
+            ->assertDontSee('Keep current plan')->assertDontSee('/planChanges/'.A::id('planchange'), false);
     }
 
-    public function test_a_change_pending_its_payment_says_so_and_offers_no_keep_current_plan(): void
+    public function test_a_change_pending_its_payment_says_so(): void
     {
         $this->signInAsMember([], [['pendingPlanChange' => self::change('pending', A::id('charge'))] + self::membershipAnswer('good')]);
-        $this->get('/portal/membership')->assertOk()->assertSeeText('The payment for the change to Family is being processed.')->assertDontSee('data-testid="keepPlanForm"', false);
+        $this->get('/portal/membership')->assertOk()->assertSeeText('The payment for the change to Family is being processed.');
     }
 
     public function test_the_review_of_a_move_up_says_what_is_paid_today_with_its_two_lines_and_writes_nothing(): void
@@ -150,21 +154,24 @@ final class PlanChangeTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#name="effectiveOn" value="'.self::day('+0 days').'"#', (string) $page->getContent());
     }
 
-    public function test_the_review_of_any_other_change_says_the_day_it_changes_and_that_nothing_is_charged_today(): void
+    public function test_the_review_of_a_plan_of_the_same_price_says_nothing_is_charged(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
         $this->api->answer('POST', self::api().'/planChangePreviews', 200, self::preview(false));
 
         $this->get('/portal/membership/plan/'.A::id('family'))->assertOk()
-            ->assertSeeText('Your plan changes on '.MembershipWords::day(self::day('+21 days')).'. Nothing is charged today.')->assertDontSee('data-testid="reviewLines"', false);
+            ->assertSeeText('Your plan changes today. Nothing is charged.')->assertDontSee('Charged to your saved card');
     }
 
     public function test_a_review_the_api_refuses_shows_its_words_and_no_confirm(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
         $this->api->answer('POST', self::api().'/planChangePreviews', 409, A::refusal('stillDependedOn', 'That plan covers 1 and this membership covers 3 people.'));
+        $this->api->answer('POST', self::api().'/planChangePreviews', 403, A::refusal('permissionMissing', 'You do not have permission to do that.'));
 
         $this->get('/portal/membership/plan/'.A::id('family'))->assertOk()->assertSeeText('That plan covers 1 and this membership covers 3 people.')->assertDontSee('data-testid="confirmPlanForm"', false);
+        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $this->get('/portal/membership/plan/'.A::id('student'))->assertOk()->assertDontSee('data-testid="confirmPlanForm"', false);
     }
 
     public function test_confirming_a_move_up_sends_its_key_once_and_goes_to_the_payment_s_page(): void
@@ -197,25 +204,15 @@ final class PlanChangeTest extends PortalTestCase
         $this->get('/portal/membership/charges/'.A::id('charge'))->assertOk()->assertSeeText('Your card was declined. Your plan has not changed.')->assertDontSee('neverWorks');
     }
 
-    public function test_confirming_a_scheduled_change_goes_back_and_a_refusal_goes_back_to_the_review(): void
+    public function test_confirming_a_change_that_charges_nothing_goes_back_and_a_refusal_goes_back_to_the_review(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
-        $this->api->answer('POST', self::api().'/planChanges', 202, self::change('scheduled'));
+        $this->api->answer('POST', self::api().'/planChanges', 202, self::change('applied'));
         $this->api->answer('POST', self::api().'/planChanges', 422, A::refusal('noSavedMethod', 'There is no saved payment method to charge.'));
-        $send = ['idempotencyKey' => str_repeat('cd', 16), 'planId' => A::id('family'), 'effectiveOn' => self::day('+21 days')];
+        $send = ['idempotencyKey' => str_repeat('cd', 16), 'planId' => A::id('family'), 'effectiveOn' => self::day('+0 days')];
 
         $this->post('/portal/memberships/'.A::id(self::MEMBERSHIP).'/planChanges', $send)->assertRedirect('http://localhost/portal/membership')
-            ->assertSessionHas('admin.done', 'Your plan changes to Family on '.MembershipWords::day(self::day('+21 days')).'. Nothing is charged today.');
+            ->assertSessionHas('admin.done', 'Your plan is now Family.');
         $this->post('/portal/memberships/'.A::id(self::MEMBERSHIP).'/planChanges', $send)->assertRedirect('http://localhost/portal/membership/plan/'.A::id('family'));
-    }
-
-    public function test_keep_current_plan_removes_the_scheduled_change(): void
-    {
-        $this->signInAsMember([], [self::membershipAnswer('good')]);
-        $this->api->answer('DELETE', self::api().'/planChanges/'.A::id('planchange'), 200, self::membershipAnswer('good'));
-
-        $this->delete('/portal/memberships/'.A::id(self::MEMBERSHIP).'/planChanges/'.A::id('planchange'))->assertRedirect('http://localhost/portal/membership')
-            ->assertSessionHas('admin.done', 'Your plan stays Sample plan.');
-        $this->assertCount(1, $this->api->callsTo('DELETE', self::api().'/planChanges/'.A::id('planchange')));
     }
 }

@@ -6,8 +6,8 @@
     "Resume renewal" where $mayResume and the end box beside it in place of the header's. $mayCancel offers
     "Cancel membership" for one that renews, the box of admin.memberships.cancelForm; one canceled says when it
     ends, with "Keep membership" where $mayKeep. $mayChangePlan offers "Change plan", which leads to the plans
-    and their review; a change of plan that waits says so, with "Keep current plan" for one scheduled where
-    $mayKeepPlan. The summary
+    and their review; a change of plan that waits says so, with "Cancel change" for one scheduled where
+    $mayCancelPlanChange. The summary
     (standing as the API derives it, the plan, paid through, the end) stands beside the details: who holds
     it, or for one that covers a household the household and who pays (R207); its dates; why an admin
     assigned it and why one ended it early, where one did, and who assigned it, each only where the API
@@ -15,7 +15,7 @@
 --}}
 @use('App\ApiClient\RenewalHoldReason')
 @use('App\Http\Controllers\Admin\Memberships\CancelMembership')
-@use('App\Http\Controllers\Admin\Memberships\KeepCurrentPlan')
+@use('App\Http\Controllers\Admin\Memberships\CancelPlanChange')
 @use('App\Support\Portal\PlanChangeWords')
 @use('App\Http\Controllers\Admin\Memberships\ResumeRenewal')
 @use('App\Support\Portal\MembershipChoices')
@@ -41,12 +41,12 @@
     @include('admin.shared.done')
     @if ($membership->pendingPlanChange !== null)
         <div class="alert alert-info" role="status" data-testid="planChange">
-            <p @class(['mb-0' => ! $mayKeepPlan]) data-testid="planChangeWords">{{ PlanChangeWords::waiting($membership->pendingPlanChange, false) }}</p>
-            @include('admin.shared.formRefusal', ['form' => KeepCurrentPlan::FORM])
-            @if ($mayKeepPlan)
-                <form method="post" action="{{ route('admin.memberships.keepPlan', ['membershipId' => $membership->id, 'planChangeId' => $membership->pendingPlanChange->id]) }}" data-testid="keepPlanForm">
+            <p @class(['mb-0' => ! $mayCancelPlanChange]) data-testid="planChangeWords">{{ PlanChangeWords::waiting($membership->pendingPlanChange, false) }}</p>
+            @include('admin.shared.formRefusal', ['form' => CancelPlanChange::FORM])
+            @if ($mayCancelPlanChange)
+                <form method="post" action="{{ route('admin.memberships.cancelPlanChange', ['membershipId' => $membership->id, 'planChangeId' => $membership->pendingPlanChange->id]) }}" data-testid="cancelPlanChangeForm">
                     @csrf
-                    <button type="submit" class="btn btn-outline-primary">Keep current plan</button>
+                    <button type="submit" class="btn btn-outline-primary">Cancel change</button>
                 </form>
             @endif
         </div>

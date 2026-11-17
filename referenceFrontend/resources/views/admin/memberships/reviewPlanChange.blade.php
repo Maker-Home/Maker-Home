@@ -1,10 +1,11 @@
 {{--
     Review a change of a member's plan (App\Http\Controllers\Admin\Memberships\ShowReviewMembershipPlanChange,
-    MEM-7, PAY-39): the figures the member would see, what the payer is charged today with its two lines, each
-    with its days and rate, or the day the plan changes and that nothing is charged today; then the next renewal.
-    Confirm sends it with $changeKey once, and may ask the admin to confirm it is them; Cancel leads back with
-    nothing done. Where the API refuses the change, its words stand in place of the review and there is no
-    Confirm. The refusal of a press is drawn at the top.
+    MEM-7, PAY-39, PAY-41): for a move up or a plan of the same price, what the payer is charged today with its
+    two lines, each with its days and rate, and the next renewal. For a move down, its two lines and the two ways
+    it can go, one chosen before Confirm: "At the end of the paid term ([day]), no refund", or now with what it
+    gives back and where. Confirm sends it with $changeKey once, and may ask the admin to confirm it is them;
+    Cancel leads back with nothing done. Where the API refuses the change, its words stand in place of the
+    review and there is no Confirm. The refusal of a press is drawn at the top.
 --}}
 @use('App\Http\Controllers\Admin\Memberships\ShowReviewMembershipPlanChange')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -17,17 +18,23 @@
         <x-refusal :refusal="$refused" />
     @else
         <x-card title="{{ $preview->fromPlan->name }} to {{ $preview->toPlan->name }}" id="reviewTitle" testid="planReview">
-            <p class="h3" data-testid="reviewDue">{{ PlanChangeWords::dueNow($preview, false) }}</p>
-            @if ($preview->price !== null)
-                <ul class="list-unstyled mb-2" data-testid="reviewLines">
-                    @foreach ($preview->price->lines as $line)
-                        <li class="d-flex justify-content-between gap-2"><span>{{ $line->words }}</span><span>{{ MembershipWords::money($line->total) }}</span></li>
-                    @endforeach
-                </ul>
-                <p class="fw-bold d-flex justify-content-between"><span>Total, tax included</span><span data-testid="reviewTotal">{{ MembershipWords::money($preview->price->total) }}</span></p>
-                <p class="text-secondary">Charged to the payer's saved card. The plan changes as soon as the payment goes through, and the billing day stays the same.</p>
+            @if (! PlanChangeWords::isDown($preview))
+                <p class="h3" data-testid="reviewDue">{{ PlanChangeWords::dueNow($preview, false) }}</p>
             @endif
-            <p data-testid="reviewRenewal">{{ PlanChangeWords::renewal($preview) }}</p>
+            <ul class="list-unstyled mb-2" data-testid="reviewLines">
+                @foreach ($preview->price->lines as $line)
+                    <li class="d-flex justify-content-between gap-2"><span>{{ $line->words }}</span><span>{{ MembershipWords::money($line->total) }}</span></li>
+                @endforeach
+            </ul>
+            <p class="fw-bold d-flex justify-content-between"><span>Total, tax included</span><span data-testid="reviewTotal">{{ MembershipWords::money($preview->price->total) }}</span></p>
+            @if (PlanChangeWords::isDown($preview))
+                <p class="text-secondary">This is a move to a lower-priced plan. Choose when it takes effect.</p>
+            @else
+                @if ($preview->price->total->amount > 0)
+                    <p class="text-secondary">Charged to the payer's saved card. The plan changes as soon as the payment goes through.</p>
+                @endif
+                <p data-testid="reviewRenewal">{{ PlanChangeWords::renewal($preview) }}</p>
+            @endif
             <p class="text-secondary">The payer is not asked. You may be asked to confirm it is you.</p>
             <div class="d-flex flex-wrap gap-2 mt-3">
                 <form method="post" action="{{ route('admin.memberships.changePlan', ['membershipId' => $membership->id]) }}" data-testid="confirmPlanForm">
@@ -35,6 +42,20 @@
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $changeKey }}">
                     <input type="hidden" name="planId" value="{{ $planId }}">
                     <input type="hidden" name="effectiveOn" value="{{ $preview->effectiveOn }}">
+                    @if (PlanChangeWords::isDown($preview))
+                        <input type="hidden" name="atTermEnd" value="{{ $preview->atTermEnd }}">
+                        <fieldset class="mb-3" data-testid="reviewWays">
+                            <legend class="form-label required">When does it take effect?</legend>
+                            <label class="form-check">
+                                <input class="form-check-input" type="radio" name="takesEffect" value="termEnd" checked>
+                                <span class="form-check-label">{{ PlanChangeWords::atTermEnd($preview) }}</span>
+                            </label>
+                            <label class="form-check">
+                                <input class="form-check-input" type="radio" name="takesEffect" value="now">
+                                <span class="form-check-label">{{ PlanChangeWords::now($preview) }}</span>
+                            </label>
+                        </fieldset>
+                    @endif
                     <button type="submit" class="btn btn-primary">Confirm</button>
                 </form>
                 <a class="btn btn-link" href="{{ route('admin.memberships.show', ['membershipId' => $membership->id]) }}" data-testid="reviewCancel">Cancel</a>

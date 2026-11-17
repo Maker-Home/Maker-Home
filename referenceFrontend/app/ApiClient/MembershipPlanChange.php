@@ -19,8 +19,8 @@ final readonly class MembershipPlanChange
      * @param  PlanSummary  $fromPlan  The plan it moves from.
      * @param  PlanSummary  $toPlan  The plan it moves to.
      * @param  PlanChangeState|string  $state  Where it stands.
-     * @param  string  $effectiveOn  The day it takes effect: today for a change made at once, and the day its charge succeeded once it is applied; the next billing day for one scheduled.
-     * @param  string|null  $invoiceId  The invoice of its two lines, the credit for the old plan's days still to come and the charge for the new plan over the same days, for a change made at once; null for one on the next billing day.
+     * @param  string  $effectiveOn  The day it takes effect: today for a change made at once, and the day its charge succeeded once it is applied; the day after the paid-through day for one scheduled.
+     * @param  string|null  $invoiceId  The invoice of its two lines, the credit for the old plan's days still to come and the charge for the new plan, for a change made at once; null for one scheduled.
      * @param  string|null  $chargeId  The charge ordered for it, to follow with readCharge; null where nothing was charged.
      * @param  \DateTimeImmutable  $createdAt  When it was asked for.
      */

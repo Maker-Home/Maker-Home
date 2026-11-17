@@ -18,12 +18,13 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/memberships/{membershipId}/plan/{planId}`: Review a change of a member's plan before it is made
- * (docs/design.md MEM-7, PAY-39, `readMembership`, `previewMembershipPlanChange`, which writes nothing): the same
- * figures the member sees, what the payer is charged today with its two lines or the day the plan changes, and
- * the next renewal. Confirm sends it ({@see ChangeMembershipPlan}), with an idempotency key; the API asks the
- * admin for a recent reauthentication, and the permission to charge an invoice where the change charges the
- * payer now. Where the API refuses the change, its words stand in place of the review and there is no Confirm.
- */
+ * (docs/design.md MEM-7, PAY-39, PAY-41, `readMembership`, `previewMembershipPlanChange`, which writes nothing):
+ * for a move up or a plan of the same price, what the payer is charged today with its two lines, and the next
+ * renewal; for a move down, its two lines and its two ways, the end of the paid term with no refund or now with
+ * what it gives back, one of which the admin chooses. Confirm sends it ({@see ChangeMembershipPlan}), with an
+ * idempotency key; the API asks the admin for a recent reauthentication, and the permission to charge an
+ * invoice where the change charges the payer now. Where the API refuses the change, its words stand in place of
+ * the review and there is no Confirm. */
 final readonly class ShowReviewMembershipPlanChange
 {
     /** The page's title. */

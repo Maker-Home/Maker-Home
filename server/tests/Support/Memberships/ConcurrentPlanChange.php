@@ -7,21 +7,27 @@ namespace Tests\Support\Memberships;
 use App\Contracts\ActorContext;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\NamedLock;
+use App\Contracts\SettingsReader;
+use App\Enums\Memberships\PlanChangeTimeframe;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipPlanChanges;
 use App\Support\Refusal;
+use App\Support\SettingDeclarations;
+use App\Support\System\SystemSettings;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Application;
 use Tests\Support\FakeActorContext;
+use Tests\Support\StaticSettings;
 
 /**
  * A process of its own that changes a membership's plan, or cancels the membership, at the same moment as
  * another, as two presses at once do, for the tests of things sent together (docs/design.md MEM-7, MEM-9):
  * several run together against the run's database, each booting the application afresh, so their writes
  * truly meet. Started as `php -r` with the run's environment; once booted it says `ready` on a line of its
- * own and waits at the gate, a session lock the test holds, then acts as the membership's payer and prints
+ * own and waits at the gate, a session lock the test holds, then acts: a change is made as an admin makes a
+ * move down for the end of the paid term, the payer named as asking, and a cancel as the payer; it prints
  * `changed` or `canceled`, or the refusal's code. An exception is left to end the process with its message,
  * which the test reads as a failure.
  */
@@ -66,6 +72,13 @@ final class ConcurrentPlanChange
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
         $app->make(ConsoleKernel::class)->bootstrap();
+        $settings = [];
+        foreach ($app->make(SettingDeclarations::class)->all() as $name => $declaration) {
+            $settings[$name] = $declaration->default;
+        }
+        // The fixture's plans are priced in this currency, and a change is priced before it is written.
+        $settings[SystemSettings::ORGANIZATION_CURRENCY] = 'USD';
+        $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $membership = (new Membership)->newQuery()->where('public_id', $membershipId)->first() ?? throw new \RuntimeException('No such membership.');
         $payer = (new Person)->newQuery()->where('public_id', $payerId)->first() ?? throw new \RuntimeException('No such person.');
@@ -86,7 +99,7 @@ final class ConcurrentPlanChange
         if ($plan === null) {
             throw new \RuntimeException('No such plan.');
         }
-        $answer = $app->make(MembershipPlanChanges::class)->change($membership, $plan, $effectiveOn, $payer, false);
+        $answer = $app->make(MembershipPlanChanges::class)->change($membership, $plan, PlanChangeTimeframe::TermEnd, $effectiveOn, $payer, false, true);
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'changed');
     }
 }
