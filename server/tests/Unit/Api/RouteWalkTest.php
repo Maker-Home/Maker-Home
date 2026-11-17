@@ -6,6 +6,7 @@ namespace Tests\Unit\Api;
 
 use App\Contracts\Includes\RecordInclude;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
@@ -137,6 +138,23 @@ final class RouteWalkTest extends TestCase
         $walk = new RouteWalk($this->app);
 
         $this->assertSame([], $walk->findings($walk->load(base_path('routes/api'))));
+    }
+
+    public function test_only_the_actions_that_change_how_a_person_signs_in_ask_a_reauthentication_each_time(): void
+    {
+        $walk = new RouteWalk($this->app);
+        $operations = $this->app->make(OperationDeclarations::class);
+        $each = [];
+        foreach ($walk->load(base_path('routes/api')) as $route) {
+            $declared = $operations->read($route);
+            if ($declared->reauthentication === Reauthentication::Each) {
+                $each[] = $declared->operationId;
+            }
+        }
+        sort($each);
+
+        // The printed code is named until it is withdrawn (D308); every other action asks a standing reauthentication (D208, R424).
+        $this->assertSame(['beginAuthenticatorSetUp', 'beginPasskeySetUp', 'changeOwnPassword', 'makePrintedCode', 'makeRecoveryCodes', 'removeAuthenticator', 'removePasskey', 'requestOwnSignInAddressChange'], $each);
     }
 
     public function test_every_operation_declares_what_its_row_in_the_tables_says(): void

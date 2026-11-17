@@ -37,6 +37,13 @@ $rest = [
 ];
 $manage = [CheckPermission::using(Permission::AccessToolManage), ...$rest];
 $mark = [CheckPermission::using(Permission::AccessOutOfServiceMark), ...$rest];
+// Returning one to service asks a standing reauthentication; taking one out asks none (SEC-59).
+$return = [
+    CheckPermission::using(Permission::AccessOutOfServiceMark),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+];
 
 Route::get('/tools', [ListTools::class, '__invoke'])->middleware([CheckPermission::eachRecord(Permission::AccessToolView), ...$rest]);
 Route::post('/tools', [CreateTool::class, '__invoke'])->middleware([
@@ -50,4 +57,4 @@ Route::get('/tools/{toolId}', [ReadTool::class, '__invoke'])->middleware([CheckP
 Route::patch('/tools/{toolId}', [ChangeTool::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::UnknownReference)]);
 Route::delete('/tools/{toolId}', [RetireTool::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::StillInUse)]);
 Route::put('/tools/{toolId}/outOfServiceMark', [TakeToolOutOfService::class, '__invoke'])->middleware($mark);
-Route::delete('/tools/{toolId}/outOfServiceMark', [ReturnToolToService::class, '__invoke'])->middleware($mark);
+Route::delete('/tools/{toolId}/outOfServiceMark', [ReturnToolToService::class, '__invoke'])->middleware($return);

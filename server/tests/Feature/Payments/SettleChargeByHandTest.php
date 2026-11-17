@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Payments;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Ledger\Invoice;
@@ -118,7 +119,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         $this->assertSame($jobs, $this->waiting());
     }
 
-    public function test_a_charge_not_yet_stuck_is_refused_and_a_reauthentication_and_a_key_are_asked_each_time(): void
+    public function test_a_charge_not_yet_stuck_is_refused_and_a_recent_reauthentication_and_a_key_are_asked(): void
     {
         [, $as] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
         [$charge] = $this->stuckCharge(stuck: false);
@@ -126,6 +127,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
 
         $this->reauthentications->given = false;
         $this->callOperation('POST', $this->path($charge), $body, [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->assertContains([Reauthentication::Recent, 'settleChargeByHand', [$charge->public_id]], $this->reauthentications->asked, 'A standing reauthentication is asked, not one for this call alone.');
         $this->reauthentications->given = true;
         $this->freshKeyForEachWrite = false;
         $this->callOperation('POST', $this->path($charge), $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');

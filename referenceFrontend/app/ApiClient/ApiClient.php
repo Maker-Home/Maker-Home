@@ -6454,7 +6454,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Schedule a report, or a saved view of it, to be sent daily, weekly or monthly, to the holders of a role, worked out each time it is sent, or to a shared place, with a reauthentication each time.
+     * Schedule a report, or a saved view of it, to be sent daily, weekly or monthly, to the holders of a role, worked out each time it is sent, or to a shared place, with a recent reauthentication.
      *
      * `POST /api/v1/reportSchedules`, permission reports.schedule.manage.
      *

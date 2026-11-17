@@ -37,6 +37,13 @@ $rest = [
 ];
 $manage = [CheckPermission::using(Permission::AccessAreaManage), ...$rest];
 $mark = [CheckPermission::using(Permission::AccessOutOfServiceMark), ...$rest];
+// Returning one to service asks a standing reauthentication; taking one out asks none (SEC-59).
+$return = [
+    CheckPermission::using(Permission::AccessOutOfServiceMark),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+];
 
 Route::get('/areas', [ListAreas::class, '__invoke'])->middleware([CheckPermission::eachRecord(Permission::AccessAreaView), ...$rest]);
 Route::post('/areas', [CreateArea::class, '__invoke'])->middleware([
@@ -50,4 +57,4 @@ Route::get('/areas/{areaId}', [ReadArea::class, '__invoke'])->middleware([CheckP
 Route::patch('/areas/{areaId}', [ChangeArea::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::ParentNotAllowed)]);
 Route::delete('/areas/{areaId}', [RetireArea::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::StillInUse)]);
 Route::put('/areas/{areaId}/outOfServiceMark', [TakeAreaOutOfService::class, '__invoke'])->middleware($mark);
-Route::delete('/areas/{areaId}/outOfServiceMark', [ReturnAreaToService::class, '__invoke'])->middleware($mark);
+Route::delete('/areas/{areaId}/outOfServiceMark', [ReturnAreaToService::class, '__invoke'])->middleware($return);

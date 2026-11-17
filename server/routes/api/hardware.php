@@ -45,7 +45,7 @@ Route::get('/hardware', [ListHardware::class, '__invoke'])->middleware([
 Route::post('/hardware', [AddHardware::class, '__invoke'])->middleware([
     CheckPermission::eachRecord(Permission::AccessHardwareManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::Each),
+    CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::LocationFull),
     KeepIdempotency::class,
@@ -72,7 +72,7 @@ Route::delete('/hardware/{hardwareId}', [RetireHardware::class, '__invoke'])->mi
 Route::post('/hardware/{hardwareId}/setUps', [StartHardwareSetUp::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::AccessHardwareManage),
     RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::Each),
+    CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AlreadySetUp),
     AnswerStatus::using(201),

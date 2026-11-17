@@ -30,7 +30,7 @@ final class Reports
         'createReportSchedule' => [
             'permission' => 'reports.schedule.manage',
             'rateLimitClass' => 'admin',
-            'reauthentication' => 'each',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

@@ -78,7 +78,7 @@ final class PaymentReports
         'settleRefundByHand' => [
             'permission' => 'money.payment.refund',
             'rateLimitClass' => 'admin',
-            'reauthentication' => 'each',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,

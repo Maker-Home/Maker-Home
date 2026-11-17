@@ -15,8 +15,8 @@ use Illuminate\Http\Response;
 /**
  * `POST /admin/hardware/{hardwareId}/setUps`: make a new set-up code for a piece of hardware that holds no
  * working key (`startHardwareSetUp`, docs/design.md R586), which asks the person to confirm it is them
- * each time. The code is shown on the page that answers this request and on no other. Hardware that is
- * already set up is refused by the server, which says to revoke it first.
+ * where no recent confirmation stands. The code is shown on the page that answers this request and on no
+ * other. Hardware that is already set up is refused by the server, which says to revoke it first.
  */
 final readonly class StartSetUp
 {

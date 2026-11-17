@@ -74,7 +74,7 @@ Route::get('/charges/{chargeId}', [ReadCharge::class, '__invoke'])->middleware([
 Route::post('/charges/{chargeId}/handSettlements', [SettleChargeByHand::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyChargeSettleByHand),
     RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::Each),
+    CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::ChargeNotStuck),
     KeepIdempotency::class,

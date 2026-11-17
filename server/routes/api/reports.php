@@ -92,7 +92,7 @@ Route::delete('/savedViews/{savedViewId}', [RemoveSavedView::class, '__invoke'])
 
 Route::get('/reportSchedules', [ListReportSchedules::class, '__invoke'])->middleware($admin(Permission::ReportsScheduleManage));
 Route::post('/reportSchedules', [CreateReportSchedule::class, '__invoke'])->middleware([
-    ...$admin(Permission::ReportsScheduleManage, Reauthentication::Each),
+    ...$admin(Permission::ReportsScheduleManage, Reauthentication::Recent),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::ExportPermissionNeeded),
     KeepIdempotency::class,
     // A record made by a person's hand: a repeat without a key would schedule it twice.

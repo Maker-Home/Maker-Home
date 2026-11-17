@@ -1,8 +1,8 @@
 // The admin's Reports screens (docs/design.md REP-1 to REP-9, ADM-1), on a desktop and at 360 pixels: the
 // people report found in the catalogue and run for today, its rows and definitions read back; a view of it
 // saved in the modal and opened again with its filters; its run exported as a file once the admin has
-// confirmed it is them, since it holds personal data; and a schedule made for it, to a role, after the same
-// confirmation, then deleted from behind the box that asks first.
+// confirmed it is them, since it holds personal data; and a schedule made for it, to a role, which that
+// confirmation still covers, so it is not asked again, then deleted from behind the box that asks first.
 
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
@@ -54,11 +54,8 @@ test('a report is run, saved as a view, exported and scheduled', async ({ page, 
     await modal.getByText('Weekly', { exact: true }).click();
     await modal.getByLabel('Role', { exact: true }).selectOption({ index: 1 });
     await modal.getByRole('button', { name: 'Create the schedule' }).click();
-    const confirm = page.getByTestId('confirmDialog');
-    await expect(confirm).toBeVisible();
-    const confirmRegion = await fillSecondFactor(confirm, admin);
-    await confirmRegion.getByRole('button', { name: 'Confirm' }).click();
     await expect(page.getByTestId('done')).toHaveText('The schedule was created.');
+    await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
     const row = page.getByTestId('schedule').filter({ hasText: viewName });
     await expect(row).toContainText('Weekly');
     await expect(row).toContainText('You');

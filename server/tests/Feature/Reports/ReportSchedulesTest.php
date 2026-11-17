@@ -6,6 +6,7 @@ namespace Tests\Feature\Reports;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Reports\ExportPath;
 use App\Enums\Reports\ReportScheduleFrequency;
 use App\Jobs\Reports\SendReportSchedules;
@@ -146,7 +147,7 @@ final class ReportSchedulesTest extends ReportsTestCase
         $this->callOperation('DELETE', '/api/v1/reportSchedules/'.$schedule->public_id, null, $manager)->assertStatus(404);
     }
 
-    public function test_making_a_schedule_asks_a_reauthentication_each_time_and_a_key(): void
+    public function test_making_a_schedule_asks_a_recent_reauthentication_and_a_key(): void
     {
         [, $manager] = $this->signedIn([Permission::ReportsScheduleManage, Permission::ReportsReportRun, Permission::MembersPersonList]);
         $body = ['reportKey' => 'peopleList', 'frequency' => ReportScheduleFrequency::Monthly->value, 'place' => ['pluginId' => $this->transport()->id->value, 'place' => 'placeholderChannel']];
@@ -154,6 +155,9 @@ final class ReportSchedulesTest extends ReportsTestCase
         $this->callOperation('POST', '/api/v1/reportSchedules', $body, $manager)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $this->reauthentications->given = false;
         $this->callOperation('POST', '/api/v1/reportSchedules', $body, [...$manager, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->assertContains([Reauthentication::Recent, 'createReportSchedule', []], $this->reauthentications->asked, 'A standing reauthentication is asked, not one for this call alone.');
+        $this->reauthentications->given = true;
+        $this->callOperation('POST', '/api/v1/reportSchedules', $body, [...$manager, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
     }
 
     /**

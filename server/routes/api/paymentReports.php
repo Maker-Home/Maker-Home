@@ -79,7 +79,7 @@ Route::post('/refundOrders/{refundOrderId}/confirmations', [ConfirmRefundOrder::
 Route::post('/refundOrders/{refundOrderId}/handSettlements', [SettleRefundByHand::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPaymentRefund),
     RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::Each),
+    CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::RefundNotStuck),
     KeepIdempotency::class,

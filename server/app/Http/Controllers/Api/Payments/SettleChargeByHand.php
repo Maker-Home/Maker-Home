@@ -17,8 +17,8 @@ use App\Support\Refusal;
  * and the day, records the payment exactly as the worker would have; not taken records the charge as
  * failed and frees its lines to be paid again. Only a charge sent or pending for longer than the setting
  * `paymentsChargeStuckAfterSeconds` is settled this way, which the settling job reports at error on each
- * run until it is; the change is audited under the admin. It is for a person only, asks for a reauthentication
- * each time, and is refused without an `Idempotency-Key`.
+ * run until it is; the change is audited under the admin. It is for a person only, asks for a recent
+ * reauthentication, and is refused without an `Idempotency-Key`.
  */
 final readonly class SettleChargeByHand
 {

@@ -24,8 +24,8 @@ use Illuminate\Http\Response;
  * to follows from where it is. A tool's or an area's page opens it as Add hardware here, with `location`
  * in the address, which chooses that place to start with. An area's steward is offered their own area and
  * what is inside it alone. Adding asks the person to
- * confirm it is them each time, and the set-up code is shown on the whole page that answers. The form
- * carries an idempotency key ({@see IdempotencyKeys}), so a second press adds nothing more.
+ * confirm it is them where no recent confirmation stands, and the set-up code is shown on the whole page that
+ * answers. The form carries an idempotency key ({@see IdempotencyKeys}), so a second press adds nothing more.
  */
 final readonly class ShowAddHardware
 {

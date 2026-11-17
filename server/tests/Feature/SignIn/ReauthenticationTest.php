@@ -16,6 +16,7 @@ use App\Models\SignIn\Reauthentication as ReauthenticationRecord;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignIn\ReauthenticationService;
 use App\Support\Api\Caller;
+use App\Support\Api\OperationDeclarations;
 use App\Support\Refusal;
 use App\Support\SignIn\PendingReauthenticationUses;
 use Illuminate\Http\Request;
@@ -122,6 +123,25 @@ final class ReauthenticationTest extends SignInTestCase
         $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Recent, 'cancelMembership', array_values($membership)));
         $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::RecentForOthers, 'payInvoiceWithSavedMethod', ['Invoice00000000000000b']));
         $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Recent, 'raiseInvoice', []), 'It stands for every action that asks a recent one.');
+    }
+
+    public function test_one_reauthentication_given_for_another_operation_lets_through_each_admin_action_that_asks_a_standing_one(): void
+    {
+        $signedIn = $this->callers->signedIn();
+        $verifier = $this->app->make(ReauthenticationVerifier::class);
+        $standing = ['settleChargeByHand', 'settleRefundByHand', 'addHardware', 'startHardwareSetUp', 'createReportSchedule', 'returnToolToService', 'returnAreaToService'];
+        $caller = $this->callerOf($signedIn['headers']);
+        foreach ($standing as $id) {
+            $this->assertFalse($verifier->hasReauthentication($caller, $this->declaredReauthentication($id), $id, ['Record0000000000000000a']), "{$id} is refused with no reauthentication.");
+        }
+
+        $this->give($this->ask($signedIn, 'listIncomingWebhooks', []));
+
+        $caller = $this->callerOf($signedIn['headers']);
+        foreach ($standing as $id) {
+            $this->assertSame(Reauthentication::Recent, $this->declaredReauthentication($id), "{$id} asks a standing reauthentication.");
+            $this->assertTrue($verifier->hasReauthentication($caller, $this->declaredReauthentication($id), $id, ['Record0000000000000000a']), "{$id} is let through by one given for another operation.");
+        }
     }
 
     public function test_of_two_calls_holding_one_reauthentication_the_second_finds_it_claimed_and_is_refused(): void
@@ -288,6 +308,22 @@ final class ReauthenticationTest extends SignInTestCase
 
         $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Each, 'registerClient', []));
         $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Recent, 'registerClient', []));
+    }
+
+    /**
+     * The reauthentication an operation declares on its route.
+     *
+     * @param  string  $operationId  The operation.
+     */
+    private function declaredReauthentication(string $operationId): Reauthentication
+    {
+        $operations = $this->app->make(OperationDeclarations::class);
+        foreach ($this->app->make('router')->getRoutes()->getRoutes() as $route) {
+            if ($operations->isOperation($route) && $operations->operationId($route) === $operationId) {
+                return $operations->read($route)->reauthentication;
+            }
+        }
+        $this->fail("No route declares {$operationId}.");
     }
 
     /**

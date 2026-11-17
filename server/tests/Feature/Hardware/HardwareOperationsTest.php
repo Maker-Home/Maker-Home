@@ -7,6 +7,7 @@ namespace Tests\Feature\Hardware;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Reauthentication;
 use App\Http\Resources\Hardware\HardwareSetUp;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -183,7 +184,7 @@ final class HardwareOperationsTest extends HardwareTestCase
         $this->callOperation('GET', '/api/v1/hardware/'.$retired['id'], headers: $admin['headers'])->assertJsonPath('state', 'retired');
     }
 
-    public function test_setting_up_and_adding_ask_a_reauthentication_each_time_and_a_key_may_do_neither(): void
+    public function test_setting_up_and_adding_ask_a_recent_reauthentication_and_a_key_may_do_neither(): void
     {
         $admin = $this->manager();
         $added = $this->addReader($admin['headers']);
@@ -192,9 +193,14 @@ final class HardwareOperationsTest extends HardwareTestCase
 
         $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 2', 'type' => 'reader'], $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->callOperation('POST', '/api/v1/hardware/'.$added['id'].'/setUps', headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->assertContains([Reauthentication::Recent, 'addHardware', []], $this->reauthentications->asked, 'A standing reauthentication is asked, not one for this call alone.');
+        $this->assertContains([Reauthentication::Recent, 'startHardwareSetUp', [$added['id']]], $this->reauthentications->asked);
         $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 2', 'type' => 'reader'], $this->withKey($general['key']))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 2', 'type' => 'reader'], $this->callers->withPersonalToken()['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->handIn($added['code'])->assertStatus(201);
+        $this->reauthentications->given = true;
+        $second = $this->addReader($admin['headers']);
+        $this->callOperation('POST', '/api/v1/hardware/'.$second['id'].'/setUps', headers: $admin['headers'])->assertStatus(201);
     }
 
     public function test_a_repeat_with_the_same_idempotency_key_adds_once(): void

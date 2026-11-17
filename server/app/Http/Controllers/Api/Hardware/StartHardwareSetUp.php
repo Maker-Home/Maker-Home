@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * Start setting a piece of hardware up (docs/design.md R586, SEC-59): a new set-up code, behind a
- * reauthentication each time. An admin presses Set up on the Hardware page, for a piece not set up yet or revoked.
+ * recent reauthentication. An admin presses Set up on the Hardware page, for a piece not set up yet or revoked.
  *
  * The answer carries the code this once. A code that was waiting stops working. A piece that holds a
  * working key, online or offline, is refused as already set up: it is revoked first to be set up again, so a key is replaced in two plain

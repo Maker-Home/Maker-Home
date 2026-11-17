@@ -77,7 +77,7 @@ final class Payments
         'settleChargeByHand' => [
             'permission' => 'money.charge.settleByHand',
             'rateLimitClass' => 'admin',
-            'reauthentication' => 'each',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,

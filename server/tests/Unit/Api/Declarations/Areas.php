@@ -70,7 +70,7 @@ final class Areas
         'returnAreaToService' => [
             'permission' => 'access.outOfService.mark',
             'rateLimitClass' => 'admin',
-            'reauthentication' => 'none',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

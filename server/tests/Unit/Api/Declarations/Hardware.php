@@ -20,7 +20,7 @@ final class Hardware
         'addHardware' => [
             'permission' => 'access.hardware.manage',
             'rateLimitClass' => 'admin',
-            'reauthentication' => 'each',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,
@@ -143,7 +143,7 @@ final class Hardware
         'startHardwareSetUp' => [
             'permission' => 'access.hardware.manage',
             'rateLimitClass' => 'admin',
-            'reauthentication' => 'each',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

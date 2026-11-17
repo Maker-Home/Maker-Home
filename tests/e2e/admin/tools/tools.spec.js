@@ -1,9 +1,9 @@
 // The admin screens for tools and areas (docs/design.md ACC-29, ACC-12, HW-5, D284, D285), driven as an
 // admin does, on a desktop and at 360 pixels: a building, an area inside it and a tool in that area each
 // added through the modal over its list, the area drawn under the building; the tool taken out of service
-// with a reason, which its row and its page show, and returned to
-// service behind the "are you sure" box; the tool's page with its Hardware card and Add hardware here; and
-// a person who only views them offered nothing that changes one.
+// with a reason, which its row and its page show, and returned to service behind the "are you sure" box
+// once the admin has confirmed it is them; the tool's page with its Hardware card and Add hardware here;
+// and a person who only views them offered nothing that changes one.
 //
 // The specs share one database, so each names what it makes with a word of its own, starting with
 // letters that sort it onto the first page of a list ordered by name.
@@ -11,7 +11,7 @@
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { NARROWEST, checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { ownWord, signInAsAdmin } from '../adminSession.js';
+import { answerReauthentication, ownWord, signInAsAdmin } from '../adminSession.js';
 
 /** The admin who keeps the tools and areas: a role at manage in access alone. */
 const AS_KEEPER = { fixture: 'adminHardwareScreens', method: 'admin', path: '/admin/areas' };
@@ -44,7 +44,7 @@ for (const width of [null, NARROWEST]) {
         if (width !== null) {
             await page.setViewportSize({ width, height: 800 });
         }
-        await signInAsAdmin(page, request, AS_KEEPER);
+        const admin = await signInAsAdmin(page, request, AS_KEEPER);
         const word = ownWord('Aa');
 
         await add(page, 'Add area', `${word} building`);
@@ -78,6 +78,7 @@ for (const width of [null, NARROWEST]) {
         await page.locator('summary', { hasText: 'Return to service' }).click();
         await expect(modal).toBeVisible();
         await modal.getByRole('button', { name: 'Return it' }).click();
+        await answerReauthentication(page, admin);
         await expect(page.getByTestId('placeStatus')).toContainText('In service');
     });
 }

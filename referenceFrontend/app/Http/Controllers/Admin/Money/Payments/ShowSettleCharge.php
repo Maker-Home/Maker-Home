@@ -16,7 +16,7 @@ use Illuminate\Http\Response;
  * `GET /admin/charges/{chargeId}/settle`: the form that settles a stuck charge by hand (docs/design.md
  * PAY-16, settleChargeByHand): the admin, having looked at the payment company's own records, states
  * that it was taken, with the company's id for the charge and the day, or that nothing was taken. Its
- * title names the amount and the person. The API asks a reauthentication each time. It makes one call,
+ * title names the amount and the person. The API asks a recent reauthentication. It makes one call,
  * the charge. A modal shows it; it is a page of its own with script off.
  */
 final readonly class ShowSettleCharge

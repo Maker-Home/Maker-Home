@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\PaymentReports;
 
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PluginState;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\DB;
  * time has passed, and the money goes back once; one pending is sent again until it settles; one the
  * company refuses fails and frees what it held; one stuck past the age is reported at error on each run and
  * settled by hand by an admin, once for one key, audited under the admin; a settling rolled back leaves no
- * ledger row, no job and no hook; and a plugin with a refund under way is not switched off.
+ * ledger row, no job and no hook; settling by hand asks a recent reauthentication; and a plugin with a refund under way is not switched off.
  */
 final class RefundWorkerTest extends PaymentReportsTestCase
 {
@@ -110,6 +111,21 @@ final class RefundWorkerTest extends PaymentReportsTestCase
         $entry = DB::table('audit_entries')->where('record_public_id', $order->public_id)->orderByDesc('id')->first();
         $this->assertNotNull($entry);
         $this->assertSame([$admin->public_id, 'settleRefundByHand'], [$entry->actor_person_id, $entry->operation_id]);
+    }
+
+    public function test_settling_a_refund_by_hand_asks_a_recent_reauthentication(): void
+    {
+        $paid = $this->paid([1800], refunds: 'pending');
+        $order = $this->confirmed($paid['payment'], 700);
+        $this->work();
+        [, $as] = $this->admin();
+        $body = ['outcome' => 'notGivenBack'];
+        $this->reauthentications->given = false;
+
+        $this->callOperation('POST', $this->handPath($order), $body, [...$as, ...$this->key()])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->assertContains([Reauthentication::Recent, 'settleRefundByHand', [$order->public_id]], $this->reauthentications->asked, 'A standing reauthentication is asked, not one for this call alone.');
+        $this->reauthentications->given = true;
+        $this->callOperation('POST', $this->handPath($order), $body, [...$as, ...$this->key()])->assertStatus(409)->assertJsonPath('error.code', 'refundNotStuck');
     }
 
     public function test_a_refund_answered_pending_every_ten_minutes_for_a_day_is_stuck_from_its_first_send_and_settled_by_hand(): void

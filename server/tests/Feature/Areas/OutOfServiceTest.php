@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Areas;
 
 use App\Contracts\People\PersonMerger;
+use App\Enums\Catalogue\Reauthentication;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area;
 use App\Models\People\Person;
@@ -20,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
  * mark on a tool or an area turns `inService` false on it and in the own read of the hardware located
  * there, with the reason; the access check from that hardware is refused with `outOfService` and both
  * lines, while a code nobody holds is still unknown; hardware located nowhere is untouched; lifting the
- * mark restores all. A mark on an area reads on everything inside it, with the area it is from, and an own
+ * mark restores all, and asks a recent reauthentication where making it asks none (SEC-59). A mark on an area reads on everything inside it, with the area it is from, and an own
  * mark nearer wins. Each access record keeps where the hardware was located then, and a later move
  * changes no row.
  */
@@ -56,6 +57,25 @@ final class OutOfServiceTest extends AreasTestCase
         $this->assertSame([true, null, null], [$lifted->json('inService'), $lifted->json('outOfServiceReason'), $lifted->json('outOfServiceSince')]);
         $this->assertTrue($this->current($reader['key'])->json('hardware.inService'));
         $this->assertTrue($this->check($code, $reader['key'])->json('allowed'));
+    }
+
+    public function test_returning_a_tool_or_an_area_to_service_asks_a_recent_reauthentication_and_taking_one_out_asks_none(): void
+    {
+        $admin = $this->manager();
+        $toolId = $this->tool($admin['headers']);
+        $areaId = $this->area($admin['headers']);
+        $this->reauthentications->given = false;
+
+        foreach (['tools/'.$toolId => 'returnToolToService', 'areas/'.$areaId => 'returnAreaToService'] as $path => $operationId) {
+            $this->callOperation('PUT', '/api/v1/'.$path.'/outOfServiceMark', ['reason' => 'Belt off'], $admin['headers'])->assertStatus(200)->assertJsonPath('inService', false);
+            $this->callOperation('DELETE', '/api/v1/'.$path.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+            $this->assertContains([Reauthentication::Recent, $operationId, [explode('/', $path)[1]]], $this->reauthentications->asked, 'A standing reauthentication is asked, not one for this call alone.');
+        }
+        $this->assertFalse($this->stored(Area::class)->where('public_id', $areaId)->firstOrFail()->inService(), 'A refused return leaves the mark.');
+
+        $this->reauthentications->given = true;
+        $this->callOperation('DELETE', '/api/v1/tools/'.$toolId.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('inService', true);
+        $this->callOperation('DELETE', '/api/v1/areas/'.$areaId.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('inService', true);
     }
 
     public function test_an_area_marked_out_of_service_refuses_the_check_there_too(): void

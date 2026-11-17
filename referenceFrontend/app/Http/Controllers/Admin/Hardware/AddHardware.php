@@ -24,8 +24,9 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /admin/hardware`: add a piece of hardware (`addHardware`, docs/design.md D38, R586), which asks
- * the person to confirm it is them each time. Its set-up code is shown on the page that answers this
- * request and on no other. The form sends a fresh idempotency key, so a second press adds nothing more.
+ * the person to confirm it is them where no recent confirmation stands. Its set-up code is shown on the page
+ * that answers this request and on no other. The form sends a fresh idempotency key, so a second press adds
+ * nothing more.
  */
 final readonly class AddHardware
 {

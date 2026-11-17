@@ -18,7 +18,7 @@ use App\Support\Refusal;
  * records it as failed, which frees what it held of the payment. Only a refund sent or pending for longer
  * than the setting `paymentsChargeStuckAfterSeconds` is settled this way, which the settling job reports
  * at error on each run until it is; the change is audited under the admin. It is for a person only, asks for
- * a reauthentication each time, and is refused without an `Idempotency-Key`.
+ * a recent reauthentication, and is refused without an `Idempotency-Key`.
  */
 final readonly class SettleRefundByHand
 {

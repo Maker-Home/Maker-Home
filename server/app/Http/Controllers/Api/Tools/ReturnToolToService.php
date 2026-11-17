@@ -13,9 +13,9 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Return a tool to service (docs/design.md ACC-12, R598): its mark is lifted, and the access check from
+ * Return a tool to service (docs/design.md ACC-12, R598, SEC-59): its mark is lifted, and the access check from
  * hardware located at it decides as before. An admin presses Return to service on the Tools page or the
- * tool's page. A tool in service is answered as it is.
+ * tool's page. It asks a recent reauthentication. A tool in service is answered as it is.
  */
 final readonly class ReturnToolToService
 {
