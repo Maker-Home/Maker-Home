@@ -8,7 +8,7 @@ namespace App\Enums\Activity;
  * The types of line in a person's activity (docs/design.md ADM-2, R525): each type is given by the one
  * part that keeps its records, and lines at one moment come in the order of these values. A type no
  * part gives yet has no line and is not offered. A later part adds its type when it lands: a class
- * registered for, attended or missed, a certification, a session on a device.
+ * registered for, attended or missed, a session on a device.
  */
 enum ActivityType: string
 {
@@ -32,4 +32,7 @@ enum ActivityType: string
 
     /** A change to the person's record, with who made it and which fields, never a value (AUD-1). */
     case Change = 'change';
+
+    /** A certification granted to the person, renewed or revoked, with how and by whom (CERT-4, CERT-7, CERT-9). */
+    case Certification = 'certification';
 }

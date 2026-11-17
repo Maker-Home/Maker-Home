@@ -39,7 +39,9 @@ use Symfony\Component\HttpFoundation\Response;
  * only on records under the limit, so an operation whose path names no record is asked for every record
  * as well, and a limited holder is refused it. One whose own code asks the permission function of each
  * record its body names, such as a blast naming its lists, says so instead:
- * `CheckPermission::eachRecord(Permission::MessagesBlastSend)`, and only for such a permission.
+ * `CheckPermission::eachRecord(Permission::MessagesBlastSend)`, and only for such a permission. Such an
+ * operation's path may name a person, as granting a person a certification does: it is then about that
+ * person, who is asked only that the caller sees their name (R129).
  *
  * An operation whose answer is one person's record is about the person its path names by its answer's
  * type, and declares nothing more. One that is about that person and answers with no such record, such as

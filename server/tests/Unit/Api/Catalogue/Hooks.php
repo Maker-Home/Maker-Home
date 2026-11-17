@@ -73,5 +73,8 @@ final class Hooks
         // The reports part.
         'report.exported' => 'signInAndSecurity',
         'reportSchedule.created' => 'signInAndSecurity',
+        // The certifications part.
+        'certification.granted' => 'certifications',
+        'certification.revoked' => 'certifications',
     ];
 }

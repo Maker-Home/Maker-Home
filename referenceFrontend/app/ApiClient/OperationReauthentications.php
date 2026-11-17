@@ -424,6 +424,17 @@ final class OperationReauthentications
         'startSearchRebuild' => Reauthentication::None,
         'readSearchState' => Reauthentication::None,
         'listPersonActivity' => Reauthentication::None,
+        'listCertificationHoldings' => Reauthentication::None,
+        'readCertificationHolding' => Reauthentication::None,
+        'listCertificationGrants' => Reauthentication::None,
+        'revokeCertificationHolding' => Reauthentication::None,
+        'listCertifications' => Reauthentication::None,
+        'createCertification' => Reauthentication::None,
+        'readCertification' => Reauthentication::None,
+        'changeCertification' => Reauthentication::None,
+        'deleteCertification' => Reauthentication::None,
+        'listPersonCertificationHoldings' => Reauthentication::None,
+        'grantCertification' => Reauthentication::Recent,
     ];
 
     /**

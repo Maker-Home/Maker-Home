@@ -1346,6 +1346,49 @@ enum Permission: string
      */
     case MembersIdentityCheckView = 'members.identityCheck.view';
 
+    // The certifications part.
+
+    /**
+     * See the certifications as an admin defines them: each one's figures, the course that grants it and
+     * the one that refreshes it, and the area it is managed from. A holding limited to an area reaches the
+     * certifications managed from it and every area inside it; one limited to a course, those that course
+     * grants or refreshes.
+     *
+     * @see docs/design.md CERT-1, PRM-5
+     */
+    case CertificationsCertificationView = 'certifications.certification.view';
+
+    /**
+     * Define a certification, change it and delete it. A holding limited to an area reaches the
+     * certifications managed from it and every area inside it.
+     *
+     * @see docs/design.md CERT-1, CERT-6, CERT-7
+     */
+    case CertificationsCertificationManage = 'certifications.certification.manage';
+
+    /**
+     * See who holds a certification, where each holding stands and every grant of it. A person sees their
+     * own, and an adult of a household those of its people (D142).
+     *
+     * @see docs/design.md CERT-6, CERT-10, CERT-13
+     */
+    case CertificationsHoldingView = 'certifications.holding.view';
+
+    /**
+     * Grant a certification by hand, after a one-to-one check, with a note: a first grant, or a renewal
+     * where the certification may be renewed by a new grant. It asks a recent reauthentication.
+     *
+     * @see docs/design.md CERT-4, CERT-7, SEC-59
+     */
+    case CertificationsHoldingGrant = 'certifications.holding.grant';
+
+    /**
+     * Revoke a person's certification at once, with a reason.
+     *
+     * @see docs/design.md CERT-9
+     */
+    case CertificationsHoldingRevoke = 'certifications.holding.revoke';
+
     /**
      * The area the permission belongs to.
      */
@@ -1568,6 +1611,13 @@ enum Permission: string
             // The identity checks part.
             self::MembersIdentityCheckRecord,
             self::MembersIdentityCheckView => Area::Members,
+
+            // The certifications part.
+            self::CertificationsCertificationView,
+            self::CertificationsCertificationManage,
+            self::CertificationsHoldingView,
+            self::CertificationsHoldingGrant,
+            self::CertificationsHoldingRevoke => Area::Certifications,
         };
     }
 
@@ -1796,6 +1846,13 @@ enum Permission: string
             // The identity checks part.
             self::MembersIdentityCheckRecord => Level::Edit,
             self::MembersIdentityCheckView => Level::View,
+
+            // The certifications part.
+            self::CertificationsCertificationView,
+            self::CertificationsHoldingView => Level::View,
+            self::CertificationsHoldingGrant => Level::Edit,
+            self::CertificationsCertificationManage,
+            self::CertificationsHoldingRevoke => Level::Manage,
         };
     }
 
@@ -1896,6 +1953,14 @@ enum Permission: string
             self::EventsClassRequestRequest,
             self::EventsClassRequestView,
             self::EventsClassRequestManage => [Relationship::Own],
+
+            // The certifications part: a person sees their own holdings, and an adult of a household those
+            // of its people (D142). A definition is the organization's, and nobody's own.
+            self::CertificationsHoldingView => [Relationship::Own, Relationship::HouseholdAdult],
+            self::CertificationsCertificationView,
+            self::CertificationsCertificationManage,
+            self::CertificationsHoldingGrant,
+            self::CertificationsHoldingRevoke => [],
             // The search part.
             self::SystemSearchOwn => [Relationship::Own],
             // The identity checks part: a person sees their own checks, and records none.
@@ -1991,6 +2056,13 @@ enum Permission: string
             self::EventsWaitlistView => true,
             // The class requests part: a request names its person.
             self::EventsClassRequestView => true,
+
+            // The certifications part: a holding names its person; a definition names nobody.
+            self::CertificationsHoldingView => true,
+            self::CertificationsCertificationView,
+            self::CertificationsCertificationManage,
+            self::CertificationsHoldingGrant,
+            self::CertificationsHoldingRevoke => false,
             default => false,
         };
     }
@@ -2017,6 +2089,12 @@ enum Permission: string
             self::AccessAreaView,
             self::AccessAreaManage,
             self::AccessOutOfServiceMark => false,
+            // The certifications part.
+            self::CertificationsCertificationView,
+            self::CertificationsCertificationManage,
+            self::CertificationsHoldingView,
+            self::CertificationsHoldingGrant,
+            self::CertificationsHoldingRevoke => false,
             default => false,
         };
     }
@@ -2050,6 +2128,14 @@ enum Permission: string
             self::AccessAreaView,
             self::AccessAreaManage,
             self::AccessOutOfServiceMark => [HoldingLimitType::Area],
+            // The certifications part: an area's steward keeps the certifications managed from their area,
+            // and an instructor for their own classes sees, grants and revokes what their course grants or
+            // refreshes (PRM-5).
+            self::CertificationsCertificationManage => [HoldingLimitType::Area],
+            self::CertificationsCertificationView,
+            self::CertificationsHoldingView,
+            self::CertificationsHoldingGrant,
+            self::CertificationsHoldingRevoke => [HoldingLimitType::Area, HoldingLimitType::Course],
             default => [],
         };
     }
@@ -2287,6 +2373,14 @@ enum Permission: string
             // The identity checks part: a check is recorded by a person who saw the document, never by a key.
             self::MembersIdentityCheckRecord => true,
             self::MembersIdentityCheckView => false,
+
+            // The certifications part: granting and revoking change who may use a tool, which a key alone
+            // never does.
+            self::CertificationsHoldingGrant,
+            self::CertificationsHoldingRevoke => true,
+            self::CertificationsCertificationView,
+            self::CertificationsCertificationManage,
+            self::CertificationsHoldingView => false,
         };
     }
 }

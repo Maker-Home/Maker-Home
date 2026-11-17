@@ -239,6 +239,18 @@ enum HookName: string
      */
     case ReportScheduleCreated = 'reportSchedule.created';
 
+    // The certifications part.
+
+    /**
+     * A certification was granted to a person, as a first grant, a renewal or a grant after it lapsed. It
+     * carries the person's id, the certification's, the holding's and the grant's, how it was granted and
+     * the first day of the period it gives (CERT-3, CERT-4, CERT-7).
+     */
+    case CertificationGranted = 'certification.granted';
+
+    /** A person's certification was revoked. It carries the person's id, the certification's and the holding's (CERT-9). */
+    case CertificationRevoked = 'certification.revoked';
+
     /**
      * What the hook is about, as the catalogue groups hooks.
      */
@@ -312,6 +324,9 @@ enum HookName: string
             // The reports part: what leaves the system is a matter of its security.
             self::ReportExported,
             self::ReportScheduleCreated => HookArea::SignInAndSecurity,
+            // The certifications part.
+            self::CertificationGranted,
+            self::CertificationRevoked => HookArea::Certifications,
         };
     }
 }

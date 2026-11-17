@@ -1,0 +1,371 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Certifications;
+
+use App\Contracts\HookAnnouncer;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Certifications\CertificationState;
+use App\Enums\Certifications\GrantMethod;
+use App\Models\Certifications\Certification;
+use App\Models\Certifications\CertificationGrant;
+use App\Models\Certifications\CertificationHolding;
+use App\Models\People\Person;
+use App\Services\Memberships\MembershipDays;
+use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Certifications\CertificationStanding;
+use App\Support\People\PersonMerge;
+use App\Support\Refusal;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Who holds each certification (docs/design.md CERT-4, CERT-6, CERT-7, CERT-9, CERT-13): the one place a
+ * certification is granted to a person and revoked, and where holdings and their grants are found and
+ * listed. Who may do so is the permission function's; each change is audited and announced.
+ *
+ * A person holds at most one holding of a certification that is not revoked. A grant to a person who holds
+ * none starts a holding, whose period starts that day. One to a holder whose holding is due for renewal or
+ * expired renews it: the new period starts the day after the old one ends, early or late, and a grant by
+ * hand renews only a certification renewed by a new grant. One to a holder whose holding has lapsed gives a
+ * period from that day. One to a holder still current, before renewal opens, is refused. Grants are only
+ * ever added to. A revocation is recorded on the holding with who, when and why, and the next grant starts
+ * a new holding. A grant takes the certification's row for update, and a revocation the holding's, so two
+ * at once take turns.
+ */
+final readonly class CertificationHoldings
+{
+    /**
+     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  CursorPager  $pager  Pages the lists.
+     * @param  MembershipDays  $days  The organization's today and the moment now.
+     * @param  CertificationStandings  $standings  Where a holding stands.
+     * @param  HookAnnouncer  $hooks  Announces a grant and a revocation.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private CursorPager $pager,
+        private MembershipDays $days,
+        private CertificationStandings $standings,
+        private HookAnnouncer $hooks,
+    ) {}
+
+    /**
+     * Grant a certification to a person: a first grant, a renewal, or a grant after a lapse. The caller
+     * has its actor set.
+     *
+     * @param  Person  $person  Who is granted it.
+     * @param  Certification  $certification  What, not deleted, taken for update in the caller's transaction.
+     * @param  GrantMethod  $method  How.
+     * @param  ?Person  $by  Who grants it; null where nobody on record does, as for an import.
+     * @param  ?string  $note  What they wrote, 1 to 500 characters; null for none.
+     * @return CertificationHolding|Refusal The holding as it now stands, or a refusal with code
+     *                                      `notGrantedByHand` for a grant by hand of a certification not
+     *                                      granted so, `certificationHeld` for a holder still current before
+     *                                      renewal opens, or `renewalMethodNotAllowed` for a renewal by hand
+     *                                      of one not renewed by a new grant.
+     */
+    public function grant(Person $person, Certification $certification, GrantMethod $method, ?Person $by, ?string $note): CertificationHolding|Refusal
+    {
+        if ($method === GrantMethod::Hand && ! $certification->granted_by_hand) {
+            return new Refusal(RefusalCode::NotGrantedByHand, 'This certification is not granted by hand. It is granted by completing its course.', 'The certification is not granted by hand.');
+        }
+        $today = $this->days->today();
+        $now = CarbonImmutable::instance($this->days->now())->utc();
+
+        return $this->database->transaction(function () use ($person, $certification, $method, $by, $note, $today, $now): CertificationHolding|Refusal {
+            $holding = CertificationHolding::query()->where('person_id', $person->id)->where('certification_id', $certification->id)->whereNull('revoked_at')->lockForUpdate()->first();
+            $startsOn = $today;
+            $renewal = false;
+            if ($holding !== null) {
+                $standing = $this->standingOf($holding, $certification, $this->lastGrantOf($holding), $today);
+                if ($standing->state === CertificationState::Current) {
+                    return new Refusal(
+                        RefusalCode::CertificationHeld,
+                        $standing->validUntil === null ? 'This person holds this certification already, and it does not expire.' : 'This person holds this certification already. It can be granted again once its renewal opens.',
+                        'The person holds the certification, current and before renewal opens.',
+                    );
+                }
+                $renewal = $standing->state !== CertificationState::Lapsed;
+                if ($renewal && $method === GrantMethod::Hand && ! $certification->renews_by_grant) {
+                    return new Refusal(RefusalCode::RenewalMethodNotAllowed, 'This certification is not renewed by a new grant. It is renewed by its refresher course or by taking its course again.', 'The certification is not renewed by a new grant.');
+                }
+                $startsOn = $this->standings->renewalStartsOn($standing, $today);
+            } else {
+                $holding = new CertificationHolding([
+                    'person_id' => $person->id,
+                    'certification_id' => $certification->id,
+                    'revoked_at' => null,
+                    'revoked_by_person_id' => null,
+                    'revocation_reason' => null,
+                ]);
+                $holding->save();
+            }
+            $grant = new CertificationGrant([
+                'certification_holding_id' => $holding->id,
+                'method' => $method,
+                'granted_by_person_id' => $by?->id,
+                'event_id' => null,
+                'note' => $note,
+                'granted_at' => $now,
+                'period_starts_on' => $startsOn,
+            ]);
+            $grant->save();
+            if ($holding->wasRecentlyCreated === false) {
+                $holding->touch();
+            }
+            $this->hooks->announce(HookName::CertificationGranted, [
+                'personId' => $person->public_id,
+                'certificationId' => $certification->public_id,
+                'certificationHoldingId' => $holding->public_id,
+                'certificationGrantId' => $grant->public_id,
+                'method' => $method->value,
+                'renewal' => $renewal,
+                'periodStartsOn' => $startsOn,
+            ]);
+
+            return $holding;
+        });
+    }
+
+    /**
+     * Revoke a holding now, with a reason. One revoked already is left as it is. The caller has its actor
+     * set.
+     *
+     * @param  CertificationHolding  $holding  The holding the path named.
+     * @param  ?Person  $by  Who revokes it; null where nobody on record does.
+     * @param  string  $reason  Why, 1 to 500 characters.
+     */
+    public function revoke(CertificationHolding $holding, ?Person $by, string $reason): CertificationHolding
+    {
+        $now = CarbonImmutable::instance($this->days->now())->utc();
+
+        return $this->database->transaction(function () use ($holding, $by, $reason, $now): CertificationHolding {
+            $locked = CertificationHolding::query()->whereKey($holding->id)->lockForUpdate()->first() ?? throw new \LogicException('A holding is never removed.');
+            if ($locked->revoked_at !== null) {
+                return $locked;
+            }
+            $locked->revoked_at = $now;
+            $locked->revoked_by_person_id = $by?->id;
+            $locked->revocation_reason = $reason;
+            $locked->save();
+            $this->hooks->announce(HookName::CertificationRevoked, [
+                'personId' => $locked->person->public_id,
+                'certificationId' => $locked->certification->public_id,
+                'certificationHoldingId' => $locked->public_id,
+            ]);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Where a holding stands on a day, its last grant read already.
+     *
+     * @param  CertificationHolding  $holding  The holding.
+     * @param  Certification  $certification  Its certification, as it stands now.
+     * @param  CertificationGrant  $last  Its last grant.
+     * @param  string  $today  The day, `Y-m-d`.
+     */
+    public function standingOf(CertificationHolding $holding, Certification $certification, CertificationGrant $last, string $today): CertificationStanding
+    {
+        return $this->standings->standing($certification, $last->period_starts_on, $holding->revoked_at !== null, $today);
+    }
+
+    /**
+     * The organization's today, `Y-m-d`, the day a standing is asked about.
+     */
+    public function today(): string
+    {
+        return $this->days->today();
+    }
+
+    /**
+     * A holding by its public id.
+     *
+     * @param  string  $publicId  The public id as it arrived.
+     */
+    public function record(string $publicId): ?CertificationHolding
+    {
+        return preg_match('/^[0-9A-Za-z]{22}$/', $publicId) === 1 ? CertificationHolding::query()->where('public_id', $publicId)->first() : null;
+    }
+
+    /**
+     * Whether anybody holds, or held, any of some certifications.
+     *
+     * @param  list<Certification>  $certifications  The certifications.
+     */
+    public function anyOf(array $certifications): bool
+    {
+        return $certifications !== [] && CertificationHolding::query()->whereIn('certification_id', array_map(static fn (Certification $certification): int => $certification->id, $certifications))->exists();
+    }
+
+    /**
+     * The last grant of each holding, by the holding's row key, in one statement.
+     *
+     * @param  list<CertificationHolding>  $holdings  The holdings.
+     * @return array<int, CertificationGrant>
+     */
+    public function lastGrants(array $holdings): array
+    {
+        if ($holdings === []) {
+            return [];
+        }
+        $last = [];
+        $keys = array_values(array_unique(array_map(static fn (CertificationHolding $holding): int => $holding->id, $holdings)));
+        foreach (CertificationGrant::query()->whereIn('certification_holding_id', $keys)->whereRaw('id = (SELECT MAX(newest.id) FROM certification_grants newest WHERE newest.certification_holding_id = certification_grants.certification_holding_id)')->get() as $grant) {
+            $last[$grant->certification_holding_id] = $grant;
+        }
+
+        return $last;
+    }
+
+    /**
+     * One page of the holdings a caller reaches, revoked ones included, by the holder's name.
+     *
+     * @param  PageRequest  $page  The page asked for.
+     * @param  ?CertificationReach  $reach  Only the holdings of the certifications a caller's limits reach; null for every holding.
+     * @param  ?Certification  $certification  Only the holdings of this certification; null for any.
+     * @param  ?CertificationState  $state  Only the holdings that stand so today; null for any.
+     * @return Page<CertificationHolding>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function page(PageRequest $page, ?CertificationReach $reach, ?Certification $certification, ?CertificationState $state): Page|Refusal
+    {
+        $query = CertificationHolding::query()
+            ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
+            ->join('people', 'people.id', '=', 'certification_holdings.person_id')
+            ->select(['certification_holdings.*', 'people.name']);
+        if ($reach !== null) {
+            $reach->keep($query->getQuery(), 'certifications');
+        }
+        if ($certification !== null) {
+            $query->where('certification_holdings.certification_id', $certification->id);
+        }
+        if ($state !== null) {
+            [$condition, $bindings] = $this->standings->condition($state, $this->days->today());
+            $query->whereRaw($condition, $bindings);
+        }
+        /** @var Builder<Model> $ordered The pager takes any model's query. */
+        $ordered = $query->orderBy('people.name')->orderBy('certification_holdings.id');
+
+        /** @var Page<CertificationHolding>|Refusal */
+        return $this->pager->page($ordered, $page);
+    }
+
+    /**
+     * One page of one person's holdings that a caller reaches, revoked ones included, by the
+     * certification's name, the newest holding of one certification first.
+     *
+     * @param  Person  $person  The person.
+     * @param  PageRequest  $page  The page asked for.
+     * @param  ?CertificationReach  $reach  Only the holdings of the certifications a caller's limits reach; null for every one of the person's.
+     * @return Page<CertificationHolding>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function pageOfPerson(Person $person, PageRequest $page, ?CertificationReach $reach): Page|Refusal
+    {
+        $query = CertificationHolding::query()
+            ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
+            ->where('certification_holdings.person_id', $person->id)
+            ->select(['certification_holdings.*', 'certifications.name']);
+        if ($reach !== null) {
+            $reach->keep($query->getQuery(), 'certifications');
+        }
+        /** @var Builder<Model> $ordered The pager takes any model's query. */
+        $ordered = $query->orderBy('certifications.name')->orderByDesc('certification_holdings.id');
+
+        /** @var Page<CertificationHolding>|Refusal */
+        return $this->pager->page($ordered, $page);
+    }
+
+    /**
+     * One page of a holding's grants, the newest first.
+     *
+     * @param  CertificationHolding  $holding  The holding.
+     * @param  PageRequest  $page  The page asked for.
+     * @return Page<CertificationGrant>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function grantsPage(CertificationHolding $holding, PageRequest $page): Page|Refusal
+    {
+        /** @var Builder<Model> $ordered The pager takes any model's query. */
+        $ordered = CertificationGrant::query()->where('certification_holding_id', $holding->id)->orderByDesc('id');
+
+        /** @var Page<CertificationGrant>|Refusal */
+        return $this->pager->page($ordered, $page);
+    }
+
+    /**
+     * Move every holding and grant that names a person merged into another to the person kept, through
+     * the audit path. Where both hold one certification not revoked, the holding that counts longer stays,
+     * the later to end, and the other is revoked first, so the person kept holds one.
+     *
+     * @param  PersonMerge  $merge  The merge.
+     */
+    public function moveReferences(PersonMerge $merge): void
+    {
+        $from = $merge->from;
+        $to = $merge->to;
+        $today = $this->days->today();
+        $now = CarbonImmutable::instance($this->days->now())->utc();
+        $by = $merge->by?->personId === null ? null : Person::query()->where('public_id', $merge->by->personId->value)->first();
+        $moved = CertificationHolding::query()->where('person_id', $from->id)->orderBy('id')->lockForUpdate()->get()->all();
+        $kept = [];
+        foreach (CertificationHolding::query()->where('person_id', $to->id)->whereNull('revoked_at')->orderBy('id')->lockForUpdate()->get() as $holding) {
+            $kept[$holding->certification_id] = $holding;
+        }
+        $last = $this->lastGrants([...$moved, ...array_values($kept)]);
+        foreach ($moved as $holding) {
+            $other = $holding->revoked_at === null ? ($kept[$holding->certification_id] ?? null) : null;
+            if ($other !== null) {
+                $mine = $this->standingOf($holding, $holding->certification, $last[$holding->id], $today);
+                $theirs = $this->standingOf($other, $other->certification, $last[$other->id], $today);
+                $loser = self::endsLater($mine, $theirs) ? $other : $holding;
+                $loser->revoked_at = $now;
+                $loser->revoked_by_person_id = $by?->id;
+                $loser->revocation_reason = 'Two records of the same person were merged, and the other holding of this certification was kept.';
+                $loser->save();
+            }
+            $holding->person_id = $to->id;
+            $holding->save();
+        }
+        foreach (CertificationHolding::query()->where('revoked_by_person_id', $from->id)->orderBy('id')->lockForUpdate()->get() as $holding) {
+            $holding->revoked_by_person_id = $to->id;
+            $holding->save();
+        }
+        foreach (CertificationGrant::query()->where('granted_by_person_id', $from->id)->orderBy('id')->lockForUpdate()->get() as $grant) {
+            $grant->granted_by_person_id = $to->id;
+            $grant->save();
+        }
+    }
+
+    /**
+     * Whether one standing counts for longer than another: one that never expires before one that does,
+     * and otherwise the later last day it may be renewed.
+     *
+     * @param  CertificationStanding  $one  The first.
+     * @param  CertificationStanding  $other  The second.
+     */
+    private static function endsLater(CertificationStanding $one, CertificationStanding $other): bool
+    {
+        if ($one->renewableUntil === null || $other->renewableUntil === null) {
+            return $one->renewableUntil === null && $other->renewableUntil !== null;
+        }
+
+        return $one->renewableUntil > $other->renewableUntil;
+    }
+
+    /**
+     * A holding's last grant.
+     *
+     * @param  CertificationHolding  $holding  The holding, which has one.
+     */
+    private function lastGrantOf(CertificationHolding $holding): CertificationGrant
+    {
+        return CertificationGrant::query()->where('certification_holding_id', $holding->id)->orderByDesc('id')->first() ?? throw new \LogicException('A holding has a grant.');
+    }
+}

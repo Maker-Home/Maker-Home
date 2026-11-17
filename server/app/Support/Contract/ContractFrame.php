@@ -285,6 +285,8 @@ TEXT;
         'search' => 'Searching across the system for what the caller may read, the results grouped by type (ADM-13).',
         // The activity part.
         'activity' => 'A person\'s activity, one list in time order, merged from the records each part keeps (ADM-2).',
+        // The certifications part.
+        'certifications' => 'The certifications as admins define them, who holds each and where each holding stands, granting one by hand and revoking one (CERT-1, CERT-4, CERT-6, CERT-7, CERT-9).',
     ];
 
     /**

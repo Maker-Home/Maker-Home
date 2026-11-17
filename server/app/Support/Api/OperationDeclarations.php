@@ -281,6 +281,11 @@ final readonly class OperationDeclarations
         foreach ($route->excludedMiddleware() as $excluded) {
             $found['problems'][] = 'takes the step '.(is_string($excluded) ? $excluded : get_debug_type($excluded)).' off its route, where no operation leaves out a step of the layer';
         }
+        // One whose own code asks each record, and whose path names a person, is about that person: the
+        // step for records asks of the person only that the caller sees their name (PRM-5, R129).
+        if ($found['asksEachRecord'] && in_array(self::PERSON_PARAMETER, $route->parameterNames(), true)) {
+            $found['namesPathPerson'] = true;
+        }
         $answered = $route->parameterNames() === [] ? [] : $this->personRecordsAnswered($route);
         if ($found['namesPathPerson'] && ! in_array(self::PERSON_PARAMETER, $route->parameterNames(), true) && ! $this->givenPathPerson($route)) {
             $found['problems'][] = 'declares that it names the person its path names, and its path names no '.self::PERSON_PARAMETER.' and no record of one person';

@@ -188,6 +188,11 @@ enum PermissionKey: string
     case SystemSearchManage = 'system.search.manage';
     case MembersActivityView = 'members.activity.view';
     case AccessRecordView = 'access.record.view';
+    case CertificationsCertificationView = 'certifications.certification.view';
+    case CertificationsCertificationManage = 'certifications.certification.manage';
+    case CertificationsHoldingView = 'certifications.holding.view';
+    case CertificationsHoldingGrant = 'certifications.holding.grant';
+    case CertificationsHoldingRevoke = 'certifications.holding.revoke';
 
     /**
      * Whether its row of x-catalogues.permissions carries the mark heldInGoodStanding.

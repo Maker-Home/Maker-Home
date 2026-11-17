@@ -105,6 +105,19 @@ final class OperationDeclarationsTest extends TestCase
         $this->assertContains('declares that its own code asks each record of system.job.view, which no holding may be limited for', $this->problems([CheckPermission::eachRecord(Permission::SystemJobView), ...$rest]));
     }
 
+    public function test_an_operation_that_asks_each_record_and_names_a_person_in_its_path_is_about_that_person(): void
+    {
+        $rest = [RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
+        $operations = new OperationDeclarations;
+        $person = new Route(['POST'], 'api/v1/people/{personId}/samples', ['uses' => ReadSample::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::eachRecord(Permission::CertificationsHoldingGrant), ...$rest]]);
+
+        $declared = $operations->read($person);
+        $plain = $operations->read($this->route([CheckPermission::eachRecord(Permission::CertificationsHoldingGrant), ...$rest]));
+
+        $this->assertSame([true, true, [VisibilityClass::Name], false], [$declared->asksEachRecord, $declared->namesPathPerson, $declared->pathPersonClasses, $declared->asksForEveryRecord()]);
+        $this->assertSame([true, false], [$plain->asksEachRecord, $plain->namesPathPerson], 'A path that names no person names nobody.');
+    }
+
     public function test_own_records_may_be_declared_for_a_permission_an_audience_or_a_tokens_subject_gives(): void
     {
         $rest = [RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];

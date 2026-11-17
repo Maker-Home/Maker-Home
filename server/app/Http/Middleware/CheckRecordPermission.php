@@ -9,6 +9,7 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\PathPersons;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\RefusalCode;
+use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
@@ -47,6 +48,12 @@ use Symfony\Component\HttpFoundation\Response;
  * operation's own refusals are reached, so no answer tells them the id is a person's and nothing is
  * written. Where the answer is that the second factor is needed, it stands only for a caller whose roles
  * would show what the answer needs were their powers live; any other is answered not found.
+ *
+ * An operation whose own code asks the permission function of each record it lists or its body names
+ * ({@see CheckPermission::eachRecord()}), and whose path names a person, is about that person: the
+ * permission is not asked of the person, since a limited holding reaches the records under its limit and
+ * never a person, and the person is asked only that the caller may see their name, as above. Granting a
+ * certification to a person is such an operation: what the caller reaches is the certification.
  */
 final readonly class CheckRecordPermission
 {
@@ -87,7 +94,8 @@ final readonly class CheckRecordPermission
                 }
             }
             foreach ($records as $record) {
-                $answer = $this->permissions->forRecord($caller, $permission, $record);
+                // A person named beside an operation whose own code asks each record is asked only for their name.
+                $answer = $declared->asksEachRecord && $record instanceof Person ? true : $this->permissions->forRecord($caller, $permission, $record);
                 if ($declared->namesPathPerson) {
                     $answer = $this->asAboutPerson($declared, $caller, $record, $answer);
                 }

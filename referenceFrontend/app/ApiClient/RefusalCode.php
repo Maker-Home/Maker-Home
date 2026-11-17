@@ -172,4 +172,7 @@ enum RefusalCode: string
     case ChargeNotMatched = 'chargeNotMatched';
     case BadgeEnrollmentLimitReached = 'badgeEnrollmentLimitReached';
     case PublicKeyTaken = 'publicKeyTaken';
+    case CertificationHeld = 'certificationHeld';
+    case RenewalMethodNotAllowed = 'renewalMethodNotAllowed';
+    case NotGrantedByHand = 'notGrantedByHand';
 }

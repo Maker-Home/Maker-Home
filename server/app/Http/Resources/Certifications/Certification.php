@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Certifications;
+
+use App\Enums\Certifications\RenewalMethod;
+use App\Enums\Contract\StringFormat;
+use App\Http\Resources\Areas\AreaSummary;
+use App\Models\Certifications\Certification as CertificationRecord;
+use App\Support\Contract\Format;
+use App\Support\PublicId;
+
+/**
+ * A certification, as the API gives it (docs/design.md CERT-1, CERT-6, CERT-7): the record that a person
+ * has completed something, as an admin defines it. One shape for its read, a row of its list and every
+ * write to it.
+ */
+final readonly class Certification
+{
+    /**
+     * @param  PublicId  $id  The certification's id.
+     * @param  string  $name  What the organization calls it, 1 to 100 characters.
+     * @param  string  $description  What it is, as plain text, up to 2000 characters; empty for none.
+     * @param  ?AreaSummary  $area  The area it is managed from, whose steward defines, grants and revokes it; null for none, which makes it the organization's as a whole. It says nothing of what the certification opens.
+     * @param  ?int  $validityDays  How many days a period of it lasts, the first day and the last included; null where it never expires.
+     * @param  ?string  $validityAppliesFrom  The day a change of the validity period took effect: no holder's period counts its days from before it. Null where the period was never changed.
+     * @param  int  $renewalOpensDays  How many days before a period's last day renewal opens, when a holding is due for renewal.
+     * @param  int  $renewableDaysAfterExpiry  How many days after a period's last day a holding, expired, can still be renewed, before it lapses.
+     * @param  list<RenewalMethod>  $renewalMethods  The ways it may be renewed; empty where it is earned again from the start each time.
+     * @param  ?CourseSummary  $course  The course whose completion grants it; null for none.
+     * @param  ?CourseSummary  $refresherCourse  The course that refreshes it; null for none.
+     * @param  bool  $grantedByHand  Whether a person allowed to grant it may grant it by hand, after a one-to-one check.
+     * @param  ?\DateTimeInterface  $retiredAt  When it was deleted; null while it is offered. A deleted certification takes no change and is granted to nobody, and its holdings are kept.
+     * @param  \DateTimeInterface  $createdAt  When it was defined.
+     * @param  \DateTimeInterface  $updatedAt  When it last changed.
+     */
+    public function __construct(
+        public PublicId $id,
+        public string $name,
+        public string $description,
+        public ?AreaSummary $area,
+        public ?int $validityDays,
+        #[Format(StringFormat::Date)] public ?string $validityAppliesFrom,
+        public int $renewalOpensDays,
+        public int $renewableDaysAfterExpiry,
+        /** @var list<RenewalMethod> The ways it may be renewed; empty where it is earned again from the start each time. */
+        public array $renewalMethods,
+        public ?CourseSummary $course,
+        public ?CourseSummary $refresherCourse,
+        public bool $grantedByHand,
+        public ?\DateTimeInterface $retiredAt,
+        public \DateTimeInterface $createdAt,
+        public \DateTimeInterface $updatedAt,
+    ) {}
+
+    /**
+     * The answer for a certification.
+     *
+     * @param  CertificationRecord  $certification  The certification, saved.
+     */
+    public static function of(CertificationRecord $certification): self
+    {
+        return new self(
+            $certification->publicId(),
+            $certification->name,
+            $certification->description,
+            AreaSummary::of($certification->area_id === null ? null : $certification->area),
+            $certification->validity_days,
+            $certification->validity_applies_from,
+            $certification->renewal_opens_days,
+            $certification->renewable_days_after_expiry,
+            $certification->renewalMethods(),
+            CourseSummary::of($certification->course_id === null ? null : $certification->course),
+            CourseSummary::of($certification->refresher_course_id === null ? null : $certification->refresherCourse),
+            $certification->granted_by_hand,
+            $certification->retired_at,
+            $certification->created_at,
+            $certification->updated_at,
+        );
+    }
+}

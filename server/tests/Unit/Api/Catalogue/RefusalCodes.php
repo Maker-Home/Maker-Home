@@ -192,5 +192,10 @@ final class RefusalCodes
         // The class requests part.
         'classScheduled' => 409,
         'alreadyRequested' => 409,
+
+        // The certifications part.
+        'certificationHeld' => 409,
+        'renewalMethodNotAllowed' => 422,
+        'notGrantedByHand' => 422,
     ];
 }

@@ -664,6 +664,17 @@ enum RefusalCode: string
     /** That public key is enrolled already, so it is not enrolled again. Make a new key (ACC-5). */
     case PublicKeyTaken = 'publicKeyTaken';
 
+    // The certifications part.
+
+    /** The person holds this certification already, and its renewal has not opened yet. Grant it again once it is due for renewal (CERT-7). */
+    case CertificationHeld = 'certificationHeld';
+
+    /** This certification is not renewed by a new grant: the person renews it by its refresher course or the course that grants it (CERT-7). */
+    case RenewalMethodNotAllowed = 'renewalMethodNotAllowed';
+
+    /** This certification is not granted by hand: it is granted by completing the course that grants it (CERT-1, CERT-4). */
+    case NotGrantedByHand = 'notGrantedByHand';
+
     /**
      * The type of refusal this code is, so one code always leaves with one status.
      */
@@ -866,6 +877,10 @@ enum RefusalCode: string
             // The badges part.
             self::BadgeEnrollmentLimitReached => RefusalType::Rule,
             self::PublicKeyTaken => RefusalType::Conflict,
+            // The certifications part.
+            self::CertificationHeld => RefusalType::Conflict,
+            self::RenewalMethodNotAllowed,
+            self::NotGrantedByHand => RefusalType::Rule,
         };
     }
 }

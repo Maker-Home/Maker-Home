@@ -69,4 +69,6 @@ enum HookName: string
     case ClassRequestClosed = 'classRequest.closed';
     case ReportExported = 'report.exported';
     case ReportScheduleCreated = 'reportSchedule.created';
+    case CertificationGranted = 'certification.granted';
+    case CertificationRevoked = 'certification.revoked';
 }

@@ -1,0 +1,214 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Certifications;
+
+use App\Enums\Certifications\RenewalMethod;
+use App\Models\Certifications\Certification;
+use App\Services\Memberships\MembershipDays;
+use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Api\StandardRefusals;
+use App\Support\Certifications\CertificationChange;
+use App\Support\Certifications\CertificationFacts;
+use App\Support\Refusal;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * The certifications as admins define them (docs/design.md CERT-1, CERT-6, CERT-7, CERT-12): the one place
+ * a certification is made, changed and deleted, found and listed. Who may do so is the permission
+ * function's; each change is audited.
+ *
+ * A change of the validity period takes effect the day it is made: no period of any holder counts its
+ * days from before that day, so nobody's certification runs out the moment its period is shortened. A
+ * deleted certification is kept, since its holdings name it: it is still read and listed, takes no change
+ * and is granted to nobody. Each change takes the certification's row for update, so two changes of one
+ * take turns, and writes nothing where nothing changes.
+ */
+final readonly class Certifications
+{
+    /**
+     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  CursorPager  $pager  Pages the list.
+     * @param  MembershipDays  $days  The organization's today, the day a change of the validity period takes effect.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private CursorPager $pager,
+        private MembershipDays $days,
+    ) {}
+
+    /**
+     * Define a certification. The caller has its actor set.
+     *
+     * @param  CertificationFacts  $facts  What it is.
+     */
+    public function create(CertificationFacts $facts): Certification
+    {
+        return $this->database->transaction(static function () use ($facts): Certification {
+            $certification = new Certification([
+                'name' => $facts->name,
+                'description' => $facts->description,
+                'area_id' => $facts->area?->id,
+                'validity_days' => $facts->validityDays,
+                'validity_applies_from' => null,
+                'renewal_opens_days' => $facts->renewalOpensDays,
+                'renewable_days_after_expiry' => $facts->renewableDaysAfterExpiry,
+                'renews_by_refresher_course' => in_array(RenewalMethod::RefresherCourse, $facts->renewalMethods, true),
+                'renews_by_course' => in_array(RenewalMethod::Course, $facts->renewalMethods, true),
+                'renews_by_grant' => in_array(RenewalMethod::Grant, $facts->renewalMethods, true),
+                'course_id' => $facts->course?->id,
+                'refresher_course_id' => $facts->refresherCourse?->id,
+                'granted_by_hand' => $facts->grantedByHand,
+                'retired_at' => null,
+            ]);
+            $certification->save();
+
+            return $certification;
+        });
+    }
+
+    /**
+     * Change a certification. A validity period sent that differs from the one it has takes effect today.
+     * The caller has its actor set.
+     *
+     * @param  Certification  $certification  The certification the path named.
+     * @param  CertificationChange  $change  What changes.
+     * @return Certification|Refusal The certification as it now stands, or a refusal with code `notFound`
+     *                               for one deleted.
+     */
+    public function change(Certification $certification, CertificationChange $change): Certification|Refusal
+    {
+        $today = $this->days->today();
+
+        return $this->database->transaction(function () use ($certification, $change, $today): Certification|Refusal {
+            $locked = $this->locked($certification->id);
+            if ($locked === null || $locked->retired_at !== null) {
+                return StandardRefusals::notFound();
+            }
+            foreach (['name' => $change->name, 'description' => $change->description, 'renewal_opens_days' => $change->renewalOpensDays, 'renewable_days_after_expiry' => $change->renewableDaysAfterExpiry, 'granted_by_hand' => $change->grantedByHand] as $column => $value) {
+                if ($value !== null) {
+                    $locked->setAttribute($column, $value);
+                }
+            }
+            if ($change->changesArea) {
+                $locked->area_id = $change->area?->id;
+            }
+            if ($change->changesCourse) {
+                $locked->course_id = $change->course?->id;
+            }
+            if ($change->changesRefresherCourse) {
+                $locked->refresher_course_id = $change->refresherCourse?->id;
+            }
+            if ($change->renewalMethods !== null) {
+                $locked->renews_by_refresher_course = in_array(RenewalMethod::RefresherCourse, $change->renewalMethods, true);
+                $locked->renews_by_course = in_array(RenewalMethod::Course, $change->renewalMethods, true);
+                $locked->renews_by_grant = in_array(RenewalMethod::Grant, $change->renewalMethods, true);
+            }
+            if ($change->changesValidity && $change->validityDays !== $locked->validity_days) {
+                $locked->validity_days = $change->validityDays;
+                $locked->validity_applies_from = $today;
+            }
+            if ($locked->isDirty()) {
+                $locked->save();
+            }
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Delete a certification now: it is kept, and granted to nobody. One deleted already is left as it is.
+     * The caller has its actor set.
+     *
+     * @param  Certification  $certification  The certification the path named.
+     */
+    public function delete(Certification $certification): Certification
+    {
+        return $this->database->transaction(function () use ($certification): Certification {
+            $locked = $this->locked($certification->id) ?? throw new \LogicException('A certification is never removed.');
+            if ($locked->retired_at === null) {
+                $locked->retired_at = CarbonImmutable::instance($this->days->now())->utc();
+                $locked->save();
+            }
+
+            return $locked;
+        });
+    }
+
+    /**
+     * A certification by its public id, deleted or not.
+     *
+     * @param  string  $publicId  The public id as it arrived.
+     */
+    public function record(string $publicId): ?Certification
+    {
+        return preg_match('/^[0-9A-Za-z]{22}$/', $publicId) === 1 ? Certification::query()->where('public_id', $publicId)->first() : null;
+    }
+
+    /**
+     * A certification that is not deleted, by its public id, taken for update until the caller's
+     * transaction ends, so it is not deleted or changed while it is granted.
+     *
+     * @param  string  $publicId  The public id as it arrived.
+     * @return ?Certification Null for an id that names no certification, or one deleted.
+     */
+    public function inUseForUpdate(string $publicId): ?Certification
+    {
+        $certification = $this->record($publicId);
+        $locked = $certification === null ? null : $this->locked($certification->id);
+
+        return $locked !== null && $locked->retired_at === null ? $locked : null;
+    }
+
+    /**
+     * One page of the certifications, deleted ones included, by name.
+     *
+     * @param  PageRequest  $page  The page asked for.
+     * @param  ?CertificationReach  $reach  Only those a caller's limits reach; null for every certification.
+     * @return Page<Certification>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function page(PageRequest $page, ?CertificationReach $reach): Page|Refusal
+    {
+        $query = Certification::query();
+        if ($reach !== null) {
+            $reach->keep($query->getQuery(), 'certifications');
+        }
+        /** @var Builder<Model> $ordered The pager takes any model's query. */
+        $ordered = $query->orderBy('name')->orderBy('id');
+
+        /** @var Page<Certification>|Refusal */
+        return $this->pager->page($ordered, $page);
+    }
+
+    /**
+     * The certifications of some row keys, each once, by key.
+     *
+     * @param  list<int>  $keys  The row keys.
+     * @return array<int, Certification>
+     */
+    public function byKeys(array $keys): array
+    {
+        $found = [];
+        foreach ($keys === [] ? [] : Certification::query()->whereIn('id', array_values(array_unique($keys)))->get() as $certification) {
+            $found[$certification->id] = $certification;
+        }
+
+        return $found;
+    }
+
+    /**
+     * A certification read again inside the transaction, locked until it ends; null when it is gone.
+     *
+     * @param  int  $key  Its row key.
+     */
+    private function locked(int $key): ?Certification
+    {
+        return Certification::query()->whereKey($key)->lockForUpdate()->first();
+    }
+}

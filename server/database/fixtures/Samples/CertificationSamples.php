@@ -1,0 +1,282 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Fixtures\Samples;
+
+use App\Enums\Certifications\GrantMethod;
+use App\Enums\Certifications\RenewalMethod;
+use App\Models\Certifications\Certification;
+use App\Models\Certifications\CertificationHolding;
+use App\Models\Courses\Course;
+use App\Models\People\Person;
+use App\Services\Areas\Areas;
+use App\Services\Certifications\CertificationHoldings;
+use App\Services\Certifications\Certifications;
+use App\Services\Courses\Courses;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Certifications\CertificationFacts;
+use App\Support\Refusal;
+use Database\Fixtures\AccessBenchFixture;
+
+/**
+ * The sample set's certifications (docs/design.md CERT-1, CERT-4, CERT-6, CERT-7, CERT-9): one for the
+ * orientation and one for each of the shops' machines, each managed from the sample area the machine
+ * stands in, or from none, with the courses that grant and refresh them; and holdings of them, granted
+ * by hand through the walk, so that today some are current, some due for renewal, some expired, some
+ * lapsed, one renewed early and one revoked. The short-lived resin printer gives every state in the small
+ * set too; the long-lived ones give the rest in the whole set.
+ *
+ * The sample areas are the access bench's, made here where they are not there yet. The certifications are
+ * known by their names: once the first, the orientation, is there, a load makes none and grants nothing.
+ */
+final readonly class CertificationSamples implements SampleChapter
+{
+    /**
+     * Each certification, by its key: its name, its description, the sample area it is managed from or
+     * none, its validity period in days or none, the days before the end renewal opens, the days after it
+     * that it can be renewed, the ways it renews, the course that grants it and the one that refreshes it
+     * by their keys in {@see SampleSetWords::COURSES} or none, whether it is granted by hand, and whether
+     * it was deleted.
+     *
+     * @var array<string, array{0: string, 1: string, 2: ?string, 3: ?int, 4: int, 5: int, 6: list<RenewalMethod>, 7: ?string, 8: ?string, 9: bool, 10: bool}>
+     */
+    public const array CERTIFICATIONS = [
+        'orientation' => ['Orientation', 'The doors, the house rules, the fire exits and who to ask. Everyone takes it on their first night.', AccessBenchFixture::READER_AREA, null, 60, 90, [], 'newMemberOrientation', null, true, false],
+        'woodSafety' => ['Wood shop safety', 'General safety in the wood shop: eye and ear protection, dust collection and the emergency stops.', 'Wood shop', 365, 60, 90, [RenewalMethod::Course, RenewalMethod::Grant], 'woodshopSafety', null, true, false],
+        'tableSaw' => ['Table saw', 'The guard, the riving knife, the push sticks and where to stand.', 'Wood shop', 365, 60, 90, [RenewalMethod::Grant], null, null, true, false],
+        'jointerPlanerBandsaw' => ['Jointer, planer and bandsaw', 'Feeding stock safely through the jointer, the planer and the bandsaw.', 'Wood shop', 730, 60, 90, [RenewalMethod::Course], 'jointerPlanerBandsaw', null, false, false],
+        'laserCutter' => ['Laser cutter', 'Materials that may and may not go in, focusing, the air assist and the fire watch.', null, 180, 30, 60, [RenewalMethod::RefresherCourse, RenewalMethod::Grant], 'laserOrientation', 'laserOrientation', true, false],
+        'migWelder' => ['MIG welder', 'Setting up the MIG welder, the screens and the gloves, and laying a bead on steel.', 'Welding shop', 365, 60, 90, [RenewalMethod::Grant], 'migWelding', null, true, false],
+        'metalLathe' => ['Metal lathe', 'Chucking work, speeds and feeds, and never leaving the chuck key in.', 'Welding shop', 180, 30, 30, [RenewalMethod::Course, RenewalMethod::Grant], 'lathe101', null, true, false],
+        'printer' => ['3D printer', 'Slicing a model, loading filament and starting a print on the shared printers.', 'Electronics lab', null, 60, 90, [], 'printerOrientation', null, true, false],
+        'embroidery' => ['Embroidery machine', 'Threading the multi-needle embroidery machine, hooping and running a design.', 'Textiles', null, 60, 90, [], 'embroidery', null, true, false],
+        'resinPrinter' => ['Resin printer', 'Gloves, resin handling and the wash and cure station. Renewed each month.', 'Electronics lab', 30, 7, 7, [RenewalMethod::Grant], null, null, true, false],
+        'routerTable' => ['Router table', 'The old router table, sold when the new one came.', 'Wood shop', 365, 60, 90, [RenewalMethod::Grant], null, null, true, true],
+    ];
+
+    /**
+     * Each holding, in turn to the adults, those on record longest first: the certification's key, how many days ago
+     * it was granted, how many days ago it was renewed or never, and how many days ago it was revoked or
+     * never. A holding granted before the walk began is left out of a load whose walk is shorter.
+     *
+     * @var list<array{0: string, 1: int, 2: ?int, 3: ?int}>
+     */
+    public const array HOLDINGS = [
+        ['orientation', 50, null, null],
+        ['resinPrinter', 5, null, null],
+        ['resinPrinter', 26, null, null],
+        ['resinPrinter', 33, null, null],
+        ['resinPrinter', 45, null, null],
+        ['resinPrinter', 52, 25, null],
+        ['orientation', 40, null, null],
+        ['migWelder', 40, null, 10],
+        ['woodSafety', 30, null, null],
+        ['orientation', 30, null, null],
+        ['tableSaw', 20, null, null],
+        ['printer', 15, null, null],
+        ['orientation', 12, null, null],
+        ['embroidery', 8, null, null],
+        ['tableSaw', 330, null, null],
+        ['laserCutter', 160, null, null],
+        ['laserCutter', 200, null, null],
+        ['laserCutter', 300, null, null],
+        ['tableSaw', 340, 20, null],
+        ['metalLathe', 100, null, null],
+    ];
+
+    /** The note of a sample grant. */
+    private const string NOTE = 'Checked one to one at the machine.';
+
+    /** The reason of the sample revocation. */
+    private const string REASON = 'Welded without the screens up after a warning.';
+
+    /**
+     * @param  AccessBenchFixture  $bench  Makes the sample areas where they are not there yet.
+     * @param  Areas  $areas  Finds each sample area by its name.
+     * @param  Courses  $courses  Finds each sample course.
+     * @param  Certifications  $certifications  Finds and makes the certifications.
+     * @param  CertificationHoldings  $holdings  Grants and revokes them.
+     */
+    public function __construct(
+        private AccessBenchFixture $bench,
+        private Areas $areas,
+        private Courses $courses,
+        private Certifications $certifications,
+        private CertificationHoldings $holdings,
+    ) {}
+
+    /**
+     * The chapter's key.
+     */
+    #[\Override]
+    public function key(): string
+    {
+        return 'certifications';
+    }
+
+    /**
+     * What the chapter holds.
+     */
+    #[\Override]
+    public function words(): string
+    {
+        return 'certifications and who holds them';
+    }
+
+    /**
+     * Make the sample areas where they are not there yet, and the certifications where the first is not.
+     *
+     * @param  SampleContext  $context  The load.
+     */
+    #[\Override]
+    public function start(SampleContext $context): int
+    {
+        $first = self::CERTIFICATIONS['orientation'][0];
+        if (array_filter($this->existing(), static fn (Certification $certification): bool => $certification->name === $first) !== []) {
+            return 0;
+        }
+        $this->bench->places();
+        $made = 0;
+        foreach (self::CERTIFICATIONS as [$name, $description, $areaName, $validity, $opens, $after, $methods, $courseKey, $refresherKey, $byHand, $deleted]) {
+            $area = $areaName === null ? null : $this->areas->named($areaName);
+            $certification = $this->certifications->create(new CertificationFacts(
+                $name,
+                $description,
+                $area === null ? null : $this->areas->inUseForUpdate($area->public_id),
+                $validity,
+                $opens,
+                $after,
+                $methods,
+                $this->course($context, $courseKey),
+                $this->course($context, $refresherKey),
+                $byHand,
+            ));
+            if ($deleted) {
+                $this->certifications->delete($certification);
+            }
+            $made++;
+        }
+
+        return $made;
+    }
+
+    /**
+     * The grants, renewals and revocation, each at its moment, where this load made the certifications.
+     *
+     * @param  SampleContext  $context  The load.
+     * @return list<SampleAction>
+     */
+    #[\Override]
+    public function actions(SampleContext $context): array
+    {
+        $existing = $this->existing();
+        if ($this->holdings->anyOf($existing)) {
+            return [];
+        }
+        $byName = [];
+        foreach ($existing as $certification) {
+            $byName[$certification->name] = $certification->public_id;
+        }
+        $adults = array_values(array_filter(SampleRoster::of($context->size), static fn (SamplePerson $sample): bool => $sample->age >= 18));
+        // Those on record from the walk's start come first, so the holdings granted long ago have a holder.
+        usort($adults, static fn (SamplePerson $one, SamplePerson $other): int => [$one->joins, $one->number] <=> [$other->joins, $other->number]);
+        $actions = [];
+        foreach (self::HOLDINGS as $index => [$key, $grantedAgo, $renewedAgo, $revokedAgo]) {
+            $sample = $adults[$index % count($adults)];
+            $certificationId = $byName[self::CERTIFICATIONS[$key][0]] ?? null;
+            $granted = $context->now->modify("-{$grantedAgo} days");
+            if ($certificationId === null || $granted <= $context->at(max(0.0, $sample->joins)) || $granted <= $context->walkStart) {
+                continue;
+            }
+            unset($holding);
+            $holding = null;
+            $actions[] = new SampleAction($granted, $this->key(), function () use ($context, $sample, $certificationId, &$holding): int {
+                $holding = $this->grant($context, $sample, $certificationId);
+
+                return $holding === null ? 0 : 2;
+            });
+            if ($renewedAgo !== null) {
+                $actions[] = new SampleAction($context->now->modify("-{$renewedAgo} days"), $this->key(), function () use ($context, $sample, $certificationId): int {
+                    return $this->grant($context, $sample, $certificationId) === null ? 0 : 1;
+                });
+            }
+            if ($revokedAgo !== null) {
+                $actions[] = new SampleAction($context->now->modify("-{$revokedAgo} days"), $this->key(), function () use ($context, &$holding): int {
+                    if ($holding instanceof CertificationHolding) {
+                        $this->holdings->revoke($holding, $context->admin(), self::REASON);
+                    }
+
+                    return 0;
+                });
+            }
+        }
+
+        return $actions;
+    }
+
+    /**
+     * Nothing here follows the clock: where each holding stands is worked out when asked.
+     *
+     * @param  SampleContext  $context  The load.
+     */
+    #[\Override]
+    public function catchUp(SampleContext $context): int
+    {
+        return 0;
+    }
+
+    /**
+     * The sample certifications already there, deleted ones too.
+     *
+     * @return list<Certification>
+     */
+    private function existing(): array
+    {
+        $names = array_column(self::CERTIFICATIONS, 0);
+
+        return array_values(array_filter(
+            RoomSamples::every(fn (PageRequest $page): Page|Refusal => $this->certifications->page($page, null)),
+            static fn (Certification $certification): bool => in_array($certification->name, $names, true),
+        ));
+    }
+
+    /**
+     * Grant a sample person a certification by hand, as the sample admin.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  SamplePerson  $sample  Who is granted it.
+     * @param  string  $certificationId  The certification's public id.
+     * @return ?CertificationHolding The holding; null where the person is not there yet.
+     *
+     * @throws \LogicException When the grant is refused, which the sample plan never asks.
+     */
+    private function grant(SampleContext $context, SamplePerson $sample, string $certificationId): ?CertificationHolding
+    {
+        $person = $context->people[$sample->number] ?? null;
+        $certification = $this->certifications->inUseForUpdate($certificationId);
+        if (! $person instanceof Person || $certification === null) {
+            return null;
+        }
+        $holding = $this->holdings->grant($person, $certification, GrantMethod::Hand, $context->admin(), self::NOTE);
+        if ($holding instanceof Refusal) {
+            throw new \LogicException("A sample grant was refused: {$holding->devMessage}");
+        }
+
+        return $holding;
+    }
+
+    /**
+     * A sample course by its key; null for none, or one not there.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  ?string  $key  Its key in {@see SampleSetWords::COURSES}; null for none.
+     */
+    private function course(SampleContext $context, ?string $key): ?Course
+    {
+        $facts = $key === null ? null : ($context->courses[$key] ?? null);
+
+        return $facts === null ? null : $this->courses->record($facts->id);
+    }
+}

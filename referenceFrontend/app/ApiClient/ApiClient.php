@@ -9541,6 +9541,270 @@ final readonly class ApiClient
     }
 
     /**
+     * List who holds certifications.
+     *
+     * `GET /api/v1/certificationHoldings`, permission certifications.holding.view.
+     *
+     * @param  string|null  $certificationId  Only the holdings of this certification, by its id.
+     * @param  CertificationState|null  $state  Only the holdings that stand so today, in the organization's time zone.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listCertificationHoldings(?string $certificationId = null, ?CertificationState $state = null, ?string $cursor = null, ?int $limit = null): CertificationHoldingList|Refusal
+    {
+        $query = [];
+        if ($certificationId !== null) {
+            $query['certificationId'] = $certificationId;
+        }
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/certificationHoldings', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CertificationHoldingList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a person's holding of a certification.
+     *
+     * `GET /api/v1/certificationHoldings/{certificationHoldingId}`, permission certifications.holding.view.
+     *
+     * @param  string  $certificationHoldingId  The certification holding's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readCertificationHolding(string $certificationHoldingId): CertificationHolding|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/certificationHoldings/{certificationHoldingId}', ['{certificationHoldingId}' => rawurlencode((string) $certificationHoldingId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CertificationHolding::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the grants of a holding.
+     *
+     * `GET /api/v1/certificationHoldings/{certificationHoldingId}/grants`, permission certifications.holding.view.
+     *
+     * @param  string  $certificationHoldingId  The certification holding's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listCertificationGrants(string $certificationHoldingId, ?string $cursor = null, ?int $limit = null): CertificationGrantList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/certificationHoldings/{certificationHoldingId}/grants', ['{certificationHoldingId}' => rawurlencode((string) $certificationHoldingId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CertificationGrantList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Revoke a person's certification.
+     *
+     * `PUT /api/v1/certificationHoldings/{certificationHoldingId}/revocation`, permission certifications.holding.revoke.
+     *
+     * @param  string  $certificationHoldingId  The certification holding's id.
+     * @param  RevokeCertificationHoldingRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function revokeCertificationHolding(string $certificationHoldingId, RevokeCertificationHoldingRequest $body): CertificationHolding|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/certificationHoldings/{certificationHoldingId}/revocation', ['{certificationHoldingId}' => rawurlencode((string) $certificationHoldingId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CertificationHolding::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the certifications.
+     *
+     * `GET /api/v1/certifications`, permission certifications.certification.view.
+     *
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listCertifications(?string $cursor = null, ?int $limit = null): CertificationList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/certifications', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CertificationList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Define a certification.
+     *
+     * `POST /api/v1/certifications`, permission certifications.certification.manage.
+     *
+     * @param  CreateCertificationRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createCertification(CreateCertificationRequest $body, ?string $idempotencyKey = null): Certification|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/certifications', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Certification::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a certification.
+     *
+     * `GET /api/v1/certifications/{certificationId}`, permission certifications.certification.view.
+     *
+     * @param  string  $certificationId  The certification's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readCertification(string $certificationId): Certification|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/certifications/{certificationId}', ['{certificationId}' => rawurlencode((string) $certificationId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Certification::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Change a certification.
+     *
+     * `PATCH /api/v1/certifications/{certificationId}`, permission certifications.certification.manage.
+     *
+     * @param  string  $certificationId  The certification's id.
+     * @param  ChangeCertificationRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeCertification(string $certificationId, ChangeCertificationRequest $body): Certification|Refusal
+    {
+        $response = $this->transport->send('PATCH', strtr('/api/v1/certifications/{certificationId}', ['{certificationId}' => rawurlencode((string) $certificationId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Certification::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Delete a certification.
+     *
+     * `DELETE /api/v1/certifications/{certificationId}`, permission certifications.certification.manage.
+     *
+     * @param  string  $certificationId  The certification's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function deleteCertification(string $certificationId): Certification|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/certifications/{certificationId}', ['{certificationId}' => rawurlencode((string) $certificationId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Certification::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List a person's certifications.
+     *
+     * `GET /api/v1/people/{personId}/certificationHoldings`, permission certifications.holding.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonCertificationHoldings(string $personId, ?string $cursor = null, ?int $limit = null): CertificationHoldingList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/certificationHoldings', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CertificationHoldingList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Grant a person a certification by hand.
+     *
+     * `POST /api/v1/people/{personId}/certificationHoldings`, permission certifications.holding.grant.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  GrantCertificationRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function grantCertification(string $personId, GrantCertificationRequest $body, ?string $idempotencyKey = null): CertificationHolding|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/certificationHoldings', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CertificationHolding::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * The refusal an answer that is not a success carries.
      *
      * @param  Response  $response  The answer.

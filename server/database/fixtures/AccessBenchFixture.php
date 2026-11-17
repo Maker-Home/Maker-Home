@@ -191,6 +191,7 @@ final readonly class AccessBenchFixture
                 self::accepted($this->hardware->setScreen($reader->hardware, new Screen(self::SCREEN_LAYOUT, self::SCREEN_VALUES)));
             }
             $this->places();
+            $this->placeReader();
             if ($this->settings->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES) === []) {
                 $this->setting->set(IntegrationKeySettings::BUILDING_NETWORK_RANGES, self::BUILDING_NETWORK);
             }
@@ -212,10 +213,10 @@ final readonly class AccessBenchFixture
 
     /**
      * Make the sample site with its address, the building inside it, the areas inside that and their
-     * tools where the first sample area is not there yet, and place the bench reader at the building, its
-     * way in.
+     * tools where the first sample area is not there yet. The sample set's certifications are managed from
+     * these areas, so it makes them too where it loads first.
      */
-    private function places(): void
+    public function places(): void
     {
         if ($this->areas->named(array_keys(self::PLACES)[1]) !== null) {
             return;
@@ -231,9 +232,17 @@ final readonly class AccessBenchFixture
                 }
             }
         }
+    }
+
+    /**
+     * Place the bench reader at the building, its way in, where it is placed nowhere yet.
+     */
+    private function placeReader(): void
+    {
         $key = $this->keys->liveKeyOf(self::KEY);
         $reader = $key === null ? null : $this->hardware->ofKey($key);
-        if ($reader !== null) {
+        $building = $this->areas->named(self::READER_AREA);
+        if ($reader !== null && $building !== null && $reader->tool_id === null && $reader->area_id === null) {
             self::accepted($this->hardware->setLocation($reader, self::accepted($this->areas->inUseForUpdate($building->public_id))));
         }
     }

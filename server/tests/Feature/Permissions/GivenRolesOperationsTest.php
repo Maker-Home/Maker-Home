@@ -114,7 +114,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
     public function test_a_person_reads_their_own_roles_and_permissions_and_another_person_s_are_not_found(): void
     {
         $person = $this->person();
-        // An area that holds no key yet, so the role gives no permission to list.
+        // An area whose keys at this level the role gives, so the person reads what it gives them.
         $role = $this->role(['certifications' => 'edit']);
         $grant = $this->give($person, $role);
         $other = $this->person();
@@ -123,7 +123,8 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('roles.0.id', $grant->public_id)->assertJsonPath('roles.0.givenByPersonId', null)->assertJsonCount(1, 'roles');
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/permissions', headers: $as)->assertStatus(200)->assertJsonPath('items', []);
+        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/permissions', headers: $as)->assertStatus(200)
+            ->assertJsonPath('items.*.permission', ['certifications.certification.view', 'certifications.holding.view', 'certifications.holding.grant'])->assertJsonPath('items.0.roles.0.id', $role->public_id);
         $notTheirs = $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $as)->assertStatus(404);
         $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value, headers: $as)->assertStatus(404)->getContent(), $notTheirs->getContent());
 

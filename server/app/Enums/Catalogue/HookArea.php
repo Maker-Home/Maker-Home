@@ -29,4 +29,9 @@ enum HookArea: string
 
     /** An event on the calendar: published, changed or canceled, and a registration for one confirmed or canceled (section 6.3, EVT-3, EVT-8). */
     case Events = 'events';
+
+    // The certifications part.
+
+    /** A certification a person holds: granted or revoked (section 6.3, CERT-4, CERT-9). */
+    case Certifications = 'certifications';
 }

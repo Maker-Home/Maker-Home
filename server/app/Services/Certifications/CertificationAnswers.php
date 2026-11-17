@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Certifications;
+
+use App\Http\Resources\Certifications\Certification as CertificationAnswer;
+use App\Http\Resources\Certifications\CertificationGrant as GrantAnswer;
+use App\Http\Resources\Certifications\CertificationHolding as HoldingAnswer;
+use App\Http\Resources\Certifications\CertificationRevocation;
+use App\Http\Resources\Certifications\CertificationSummary;
+use App\Http\Resources\Roles\PersonSummary;
+use App\Models\Certifications\Certification;
+use App\Models\Certifications\CertificationGrant;
+use App\Models\Certifications\CertificationHolding;
+use App\Models\People\Person;
+use App\Services\Queues\NamesShown;
+use App\Support\Api\Caller;
+
+/**
+ * The answers of the certifications part (docs/design.md CERT-1, CERT-6, CERT-10, SEC-10, R129): a
+ * certification with its area and courses, and a holding with where it stands today, worked out by
+ * {@see CertificationStandings}, and its last grant. A page of either is read in a fixed number of
+ * statements. Who granted and who revoked are named only to a caller who may see their names, and null to
+ * any other; the holder is always named, so a holding of a person whose name the caller may not see is not
+ * given at all.
+ */
+final readonly class CertificationAnswers
+{
+    /**
+     * @param  CertificationHoldings  $holdings  The last grants and where each holding stands.
+     * @param  NamesShown  $names  Whose names the caller may see.
+     */
+    public function __construct(
+        private CertificationHoldings $holdings,
+        private NamesShown $names,
+    ) {}
+
+    /**
+     * The answer for one certification.
+     *
+     * @param  Certification  $certification  The certification, saved.
+     */
+    public function certification(Certification $certification): CertificationAnswer
+    {
+        return $this->certifications([$certification])[0];
+    }
+
+    /**
+     * The answers for a page of certifications, their areas and courses read at once.
+     *
+     * @param  list<Certification>  $certifications  The certifications, saved.
+     * @return list<CertificationAnswer>
+     */
+    public function certifications(array $certifications): array
+    {
+        (new Certification)->newCollection($certifications)->load(['area', 'course', 'refresherCourse']);
+
+        return array_map(CertificationAnswer::of(...), $certifications);
+    }
+
+    /**
+     * The answer for one holding, as it stands today.
+     *
+     * @param  CertificationHolding  $holding  The holding, saved.
+     * @param  Caller  $caller  Who is answered.
+     */
+    public function holding(CertificationHolding $holding, Caller $caller): HoldingAnswer
+    {
+        return $this->holdingAnswers([$holding], $caller)[0];
+    }
+
+    /**
+     * The answers for a page of holdings, as each stands today, with their people, certifications and
+     * last grants read at once.
+     *
+     * @param  list<CertificationHolding>  $holdings  The holdings, saved.
+     * @param  Caller  $caller  Who is answered.
+     * @return list<HoldingAnswer>
+     */
+    public function holdingAnswers(array $holdings, Caller $caller): array
+    {
+        if ($holdings === []) {
+            return [];
+        }
+        (new CertificationHolding)->newCollection($holdings)->load(['person', 'certification']);
+        $last = $this->holdings->lastGrants($holdings);
+        $people = $this->people([
+            ...array_map(static fn (CertificationHolding $holding): ?int => $holding->revoked_by_person_id, $holdings),
+            ...array_map(static fn (CertificationGrant $grant): ?int => $grant->granted_by_person_id, array_values($last)),
+        ]);
+        $shown = $this->names->for($caller);
+        $named = static fn (?int $key): ?PersonSummary => $key !== null && isset($people[$key]) && $shown($people[$key]) ? PersonSummary::of($people[$key]) : null;
+        $today = $this->holdings->today();
+        $answers = [];
+        foreach ($holdings as $holding) {
+            $grant = $last[$holding->id] ?? throw new \LogicException('A holding has a grant.');
+            $standing = $this->holdings->standingOf($holding, $holding->certification, $grant, $today);
+            $answers[] = new HoldingAnswer(
+                $holding->publicId(),
+                PersonSummary::of($holding->person),
+                CertificationSummary::of($holding->certification),
+                $standing->state,
+                $standing->validFrom,
+                $standing->validUntil,
+                $standing->renewableFrom,
+                $standing->renewableUntil,
+                GrantAnswer::of($grant, $named($grant->granted_by_person_id)),
+                $holding->revoked_at === null ? null : new CertificationRevocation($holding->revoked_at, $named($holding->revoked_by_person_id), (string) $holding->revocation_reason),
+                $holding->created_at,
+                $holding->updated_at,
+            );
+        }
+
+        return $answers;
+    }
+
+    /**
+     * The answers for a page of grants, who granted each read at once.
+     *
+     * @param  list<CertificationGrant>  $grants  The grants.
+     * @param  Caller  $caller  Who is answered.
+     * @return list<GrantAnswer>
+     */
+    public function grants(array $grants, Caller $caller): array
+    {
+        $people = $this->people(array_map(static fn (CertificationGrant $grant): ?int => $grant->granted_by_person_id, $grants));
+        $shown = $this->names->for($caller);
+
+        return array_map(static function (CertificationGrant $grant) use ($people, $shown): GrantAnswer {
+            $by = $grant->granted_by_person_id === null ? null : $people[$grant->granted_by_person_id] ?? null;
+
+            return GrantAnswer::of($grant, $by !== null && $shown($by) ? PersonSummary::of($by) : null);
+        }, $grants);
+    }
+
+    /**
+     * Some people by their row keys, in one statement.
+     *
+     * @param  list<?int>  $keys  The row keys; null for none.
+     * @return array<int, Person>
+     */
+    private function people(array $keys): array
+    {
+        $wanted = array_values(array_unique(array_filter($keys, static fn (?int $key): bool => $key !== null)));
+        $found = [];
+        foreach ($wanted === [] ? [] : Person::query()->whereKey($wanted)->get() as $person) {
+            $found[$person->id] = $person;
+        }
+
+        return $found;
+    }
+}
