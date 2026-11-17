@@ -32,9 +32,9 @@ use Psr\Log\LoggerInterface;
  * assigned to nobody cannot be raced, and the database holds the same rule by a unique index on the
  * digest of the cards not unassigned: of two assignments of one card at once, one is made and the other
  * refused. A card assigned to the same person already is answered as it stands, so a repeat does nothing
- * twice. Replacing is assigning a card that names one of the person's cards, which is unassigned in the
- * same transaction, read under its row's lock, so a replacement beside an unassign of the same card
- * unassigns it once. A person may hold several cards, and assigning one unassigns no other. The person is
+ * twice; a card it names as replaced is unassigned all the same. Replacing is assigning a card that names
+ * one of the person's cards, which is unassigned in the same transaction, read under its row's lock, so a
+ * replacement beside an unassign of the same card unassigns it once. A person may hold several cards, and assigning one unassigns no other. The person is
  * told of each assignment and each unassignment through its hook, on every channel they have.
  *
  * Whose a scanned text is ({@see holderAt()}) is one read by the digest, whatever the text's shape. It
@@ -109,10 +109,15 @@ final readonly class AccessCards
                 throw new \RuntimeException('Another access card is still being assigned.');
             }
             $assigned = AccessCard::query()->where('number_digest', $digest)->whereNull('unassigned_at')->lockForUpdate()->first();
+            if ($assigned !== null && $assigned->person_id === $person->id) {
+                if ($replaced !== null && $replaced->id !== $assigned->id) {
+                    $this->unassignLocked($replaced);
+                }
+
+                return $assigned;
+            }
             if ($assigned !== null) {
-                return $assigned->person_id === $person->id
-                    ? $assigned
-                    : new Refusal(RefusalCode::AccessCardTaken, 'This card is assigned already. Unassign it first, or use another card.', 'The card is assigned already; a card is assigned to one person at a time.', ['number' => 'This card is assigned already.']);
+                return new Refusal(RefusalCode::AccessCardTaken, 'This card is assigned already. Unassign it first, or use another card.', 'The card is assigned already; a card is assigned to one person at a time.', ['number' => 'This card is assigned already.']);
             }
             if ($replaced !== null) {
                 $this->unassignLocked($replaced);

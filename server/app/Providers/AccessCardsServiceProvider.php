@@ -9,6 +9,7 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\ChildrenAwaitingSignIn;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\People\PersonInclude;
+use App\Services\AccessCards\AccessCardDigestKey;
 use App\Services\AccessCards\AccessCardNumbers;
 use App\Services\AccessCards\AccessCardPathResolver;
 use App\Services\AccessCards\AccessCardReferenceHolder;
@@ -25,7 +26,7 @@ use Illuminate\Support\ServiceProvider;
  * people, of which the server keeps each number as a digest and encrypted.
  *
  * It resolves the path parameter `accessCardId`, adds the include `accessCards` to a person's read,
- * registers the encrypted numbers for re-encryption and its holder of references to people, so a merge
+ * registers the encrypted numbers and the key their digests are made under for re-encryption and its holder of references to people, so a merge
  * moves a person's cards to the person kept. Whether a child awaits their own sign-in is the people
  * part's to answer: until a binding of its own is made, nobody does. It does not add the card to the
  * types of credential a reader is asked about: the access part does that, with the resolver this part
@@ -34,12 +35,14 @@ use Illuminate\Support\ServiceProvider;
 final class AccessCardsServiceProvider extends ServiceProvider
 {
     /**
-     * The answer of no for every child, where no other part has bound one.
+     * The answer of no for every child, where no other part has bound one, and the digest key, read once
+     * a process.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->bindIf(ChildrenAwaitingSignIn::class, NoChildAwaitsSignIn::class);
+        $this->app->singleton(AccessCardDigestKey::class);
     }
 
     /**
@@ -53,6 +56,7 @@ final class AccessCardsServiceProvider extends ServiceProvider
         // follows, is ahead of it whatever order the parts boot in.
         $this->app->booted(function (): void {
             $this->app->make(ReencryptableStores::class)->add('accessCardNumbers', fn (): AccessCardNumbers => $this->app->make(AccessCardNumbers::class));
+            $this->app->make(ReencryptableStores::class)->add('accessCardDigestKey', fn (): AccessCardDigestKey => $this->app->make(AccessCardDigestKey::class));
         });
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(AccessCardReferenceHolder::class));
     }

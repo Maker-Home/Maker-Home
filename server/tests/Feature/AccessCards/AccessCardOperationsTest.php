@@ -105,6 +105,25 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
         $this->assertSame(['assignAccessCard'], $operations);
     }
 
+    public function test_a_replacement_whose_card_is_the_persons_already_still_unassigns_the_card_it_names(): void
+    {
+        $admin = $this->cardAdmin();
+        $person = $this->people->person();
+        $lost = $this->cardOf($person);
+        $number = $this->newNumber();
+        $new = $this->cardOf($person, $number);
+
+        $response = $this->callOperation('POST', $this->cardsOf($person), ['number' => $number, 'replacementFor' => $lost->public_id], $admin['headers']);
+        $again = $this->callOperation('POST', $this->cardsOf($person), ['number' => $number, 'replacementFor' => $new->public_id], $admin['headers']);
+
+        $response->assertStatus(201)->assertJsonPath('id', $new->public_id)->assertJsonPath('unassignedAt', null);
+        $this->assertNotNull($this->stored(AccessCard::class)->whereKey($lost->id)->value('unassigned_at'), 'The card named is unassigned all the same.');
+        $this->assertSame([['personId' => $person->public_id, 'accessCardId' => $lost->public_id]], $this->announced(HookName::AccessCardUnassigned), 'And the person is told, once.');
+        $again->assertStatus(201)->assertJsonPath('id', $new->public_id)->assertJsonPath('unassignedAt', null);
+        $this->assertNull($this->stored(AccessCard::class)->whereKey($new->id)->value('unassigned_at'), 'A card named as replacing itself is not unassigned.');
+        $this->assertSame(1, $this->stored(AccessCard::class)->where('person_id', $person->id)->whereNull('unassigned_at')->count());
+    }
+
     public function test_a_card_to_replace_that_is_not_the_persons_is_an_unknown_reference_and_nothing_is_assigned(): void
     {
         $admin = $this->cardAdmin();
@@ -132,6 +151,13 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
 
         $this->assertSame(0, $this->stored(AccessCard::class)->where('person_id', $child->id)->count());
         $this->assertSame([], $this->announced(HookName::AccessCardAssigned));
+        $children->awaiting = [];
+        $lost = $this->cardOf($child);
+        $children->awaiting = [$child->public_id];
+        $this->callOperation('POST', $this->cardsOf($child), ['number' => $this->newNumber(), 'replacementFor' => $lost->public_id], $admin['headers'])
+            ->assertStatus(422)->assertJsonPath('error.code', 'signInNotSetUp');
+        $this->assertNull($this->stored(AccessCard::class)->whereKey($lost->id)->value('unassigned_at'), 'A replacement refused unassigns nothing.');
+        $this->assertSame(1, $this->stored(AccessCard::class)->where('person_id', $child->id)->count());
         $children->awaiting = [];
         $this->callOperation('POST', $this->cardsOf($child), ['number' => $this->newNumber()], $admin['headers'])->assertStatus(201);
     }

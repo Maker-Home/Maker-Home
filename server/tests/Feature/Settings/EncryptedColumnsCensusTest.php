@@ -162,7 +162,7 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
             $this->assertInstanceOf(FactorSetUp::class, $factors->setUpAuthenticator($person, 'Phone', $secret, (new Google2FA)->getCurrentOtp($secret)));
         });
         $names = array_map(static fn (ReencryptableStore $store): string => $store->name(), $this->app->make(ReencryptableStores::class)->all());
-        $this->assertSame(['Settings', 'Token signing key pair', 'Access card numbers', 'Kept idempotent answers', 'Audit trail kept-apart values', 'Checkout entries waiting', 'Stored file keys', 'Outgoing webhook signing secrets', 'Kept incoming calls', 'Incoming call record digest key', 'Plugin secrets', 'Saved payment method tokens', 'Purchase details waiting', 'Authenticator app secrets'], $names, 'A store added is filled here too.');
+        $this->assertSame(['Settings', 'Token signing key pair', 'Access card numbers', 'Access card digest key', 'Kept idempotent answers', 'Audit trail kept-apart values', 'Checkout entries waiting', 'Stored file keys', 'Outgoing webhook signing secrets', 'Kept incoming calls', 'Incoming call record digest key', 'Plugin secrets', 'Saved payment method tokens', 'Purchase details waiting', 'Authenticator app secrets'], $names, 'A store added is filled here too.');
     }
 
     /**

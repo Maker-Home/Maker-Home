@@ -75,6 +75,32 @@ final class AccessCardSecretsTest extends AccessCardsTestCase
         $this->assertContains('encryptedNumber', $fields, 'And the encrypted number.');
     }
 
+    public function test_a_number_refused_is_in_no_log_line_and_no_table(): void
+    {
+        $admin = $this->cardAdmin();
+        $holder = $this->people->person();
+        $taken = $this->newNumber().$this->newNumber();
+        $this->cardOf($holder, $taken);
+        $other = $this->people->person();
+        $badShape = $this->newNumber().'-'.$this->newNumber();
+        $tooLong = str_repeat($this->newNumber(), 3);
+        $log = count($this->log->entries());
+
+        $this->callOperation('POST', $this->cardsOf($other), ['number' => $taken], $admin['headers'])->assertStatus(409);
+        $this->callOperation('POST', $this->cardsOf($other), ['number' => $badShape], $admin['headers'])->assertStatus(400);
+        $this->callOperation('POST', $this->cardsOf($other), ['number' => $tooLong], $admin['headers'])->assertStatus(400);
+
+        $this->assertGreaterThan($log, count($this->log->entries()), 'The refusals were logged where the search looks.');
+        $logged = json_encode($this->log->entries(), JSON_THROW_ON_ERROR);
+        $tables = array_values(DB::table('information_schema.tables')->whereRaw('table_schema = current_schema()')->where('table_type', 'BASE TABLE')->orderBy('table_name')
+            ->pluck('table_name')->map(static fn (mixed $name): string => (string) $name)->all());
+        foreach ([$taken, $badShape, $tooLong] as $refused) {
+            $this->assertStringNotContainsString($refused, $logged);
+            $this->assertFalse(TableText::anyHolds($tables, $refused), 'No table holds a number refused.');
+        }
+        $this->assertSame(0, $this->stored(AccessCard::class)->where('person_id', $other->id)->count());
+    }
+
     public function test_one_number_has_one_digest_and_two_numbers_two_and_its_encryption_is_new_each_time(): void
     {
         $numbers = $this->app->make(AccessCardNumbers::class);
