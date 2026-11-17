@@ -31,7 +31,7 @@ final class PersonPageTest extends AdminTestCase
     {
         $this->holding(...PermissionKey::cases());
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['householdId' => 'HouseHouseHouseHouse01', 'contactPoints' => [self::chatPoint()], 'household' => ['id' => 'HouseHouseHouseHouse01', 'payer' => ['id' => self::OTHER, 'name' => 'Sample Person'], 'people' => [['id' => self::OTHER, 'name' => 'Sample Person']], 'plan' => null], 'roles' => [], 'memberships' => [], ...self::included([])]));
-        $this->api->answer('GET', self::PERSON.'/serviceHoldings', 200, self::page([]));
+        $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([]));
 
         $page = $this->get(self::PAGE)->assertOk();
 
@@ -39,7 +39,7 @@ final class PersonPageTest extends AdminTestCase
         $this->assertSame([
             'GET /api/v1/people/'.self::OTHER,
             'GET /api/v1/tokens/current',
-            'GET /api/v1/people/'.self::OTHER.'/serviceHoldings',
+            'GET /api/v1/people/'.self::OTHER.'/recurringItems',
             'GET /api/v1/organization',
         ], $asked, 'No messages, chat services, people or history are read for the Overview.');
         $this->assertSame(['include' => 'agreements'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
@@ -56,12 +56,12 @@ final class PersonPageTest extends AdminTestCase
             'household' => ['id' => 'HouseHouseHouseHouse01', 'payer' => ['id' => self::THIRD, 'name' => 'The Payer'], 'people' => [['id' => self::OTHER, 'name' => 'Sample Person']], 'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'name' => 'Sample plan']],
             ...self::included([]),
         ]));
-        $this->api->answer('GET', self::PERSON.'/serviceHoldings', 200, self::page([]));
+        $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([]));
 
         $page = $this->get(self::PAGE)->assertOk();
         $html = (string) $page->getContent();
 
-        $page->assertSeeInOrder(['class="mh-split"', 'data-testid="details"', 'data-testid="memberships"', 'data-testid="serviceHoldings"', 'data-testid="agreements"', 'data-testid="signIn"', 'data-testid="roles"', 'data-testid="household"', 'data-testid="guardians"', 'data-testid="importRefresh"', 'data-testid="history"'], false);
+        $page->assertSeeInOrder(['class="mh-split"', 'data-testid="details"', 'data-testid="memberships"', 'data-testid="recurringItems"', 'data-testid="agreements"', 'data-testid="signIn"', 'data-testid="roles"', 'data-testid="household"', 'data-testid="guardians"', 'data-testid="importRefresh"', 'data-testid="history"'], false);
         $page->assertSee('href="http://localhost'.self::PAGE.'/details/edit" data-mh-modal data-testid="editDetails">Edit</a>', false);
         $page->assertSee('data-mh-modal data-testid="assignMembership">Assign membership</a>', false);
         $page->assertSee('href="http://localhost'.self::PAGE.'/signInAddress/edit" data-mh-modal data-testid="changeSignIn">Change sign-in email</a>', false);
@@ -396,7 +396,7 @@ final class PersonPageTest extends AdminTestCase
 
         $page->assertSeeInOrder(['Services', 'Assign a service', 'Service', 'Unit', 'Status', 'Paid through', 'Next', 'Storage tote', '14, Rack B', 'Active']);
         $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/services/new" data-mh-modal', false);
-        $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/serviceHoldings'));
+        $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/recurringItems'));
     }
 
     public function test_every_membership_ever_held_is_read_only_when_the_page_shows_the_ended_ones_or_a_later_page_of_them(): void
