@@ -42,6 +42,16 @@ final class Payments
             'answerStatus' => 202,
             'idempotencyKeyRequired' => true,
         ],
+        'listCharges' => [
+            'permission' => 'money.payment.list',
+            'rateLimitClass' => 'admin',
+            'reauthentication' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
         'readCharge' => [
             'permission' => 'money.payment.view',
             'rateLimitClass' => 'signedInMember',

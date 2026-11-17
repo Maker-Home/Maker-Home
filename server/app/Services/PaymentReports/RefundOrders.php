@@ -30,6 +30,7 @@ use App\Services\Imports\MoneyImport;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Payments\StuckAge;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Ledger\PaidLineShare;
@@ -90,6 +91,7 @@ final readonly class RefundOrders
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
      * @param  RefundHolds  $holds  What refunds under way hold of a payment's credit.
+     * @param  StuckAge  $stuck  Whether an order is stuck.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -103,6 +105,7 @@ final readonly class RefundOrders
         private ClockInterface $clock,
         private LoggerInterface $log,
         private RefundHolds $holds,
+        private StuckAge $stuck,
     ) {}
 
     /**
@@ -153,7 +156,7 @@ final readonly class RefundOrders
         }
         $refund = Refund::query()->where('reference', $order->public_id)->first();
 
-        return new RefundOrderView($order, $payer, $payment->publicId(), $lines, $this->stateOf($order), $refund?->publicId(), $this->ledger->personId($order->ordered_by_person_id), $this->ledger->personId($order->confirmed_by_person_id));
+        return new RefundOrderView($order, $payer, $payment->publicId(), $lines, $this->stateOf($order), $refund?->publicId(), $this->ledger->personId($order->ordered_by_person_id), $this->ledger->personId($order->confirmed_by_person_id), $this->stuck->refund($order));
     }
 
     /**
@@ -174,9 +177,18 @@ final readonly class RefundOrders
      */
     public function hasLapsed(RefundOrder $order): bool
     {
+        return $order->ordered_at->getTimestamp() < $this->lapsedBefore()->getTimestamp();
+    }
+
+    /**
+     * The moment, to the second, before which an order not confirmed has lapsed: now, less the setting's
+     * days. A list keeps to lapsed orders, or to those not, by it.
+     */
+    public function lapsedBefore(): \DateTimeImmutable
+    {
         $days = $this->settings->integer(PaymentReportsSettings::REFUND_ORDER_DAYS);
 
-        return $order->ordered_at->getTimestamp() < $this->clock->now()->modify("-{$days} days")->getTimestamp();
+        return new \DateTimeImmutable('@'.$this->clock->now()->modify("-{$days} days")->getTimestamp());
     }
 
     /**

@@ -11,7 +11,7 @@ use App\Support\PublicId;
 /**
  * A charge with what an answer names of it (docs/design.md PAY-16): its payer, each line it pays with
  * its invoice, the method it is charged to, the payment it made, the admin who ordered it and the
- * purchase it pays.
+ * purchase it pays, and whether it is stuck.
  */
 final readonly class ChargeView
 {
@@ -23,6 +23,7 @@ final readonly class ChargeView
      * @param  ?PublicId  $paymentId  The payment it made on the ledger.
      * @param  ?PublicId  $orderedById  The admin who ordered it for the payer.
      * @param  ?PublicId  $purchaseId  The purchase whose checkout's charge it is; null for a charge of no purchase.
+     * @param  bool  $stuck  Whether it is stuck, sent or pending past the setting's age.
      */
     public function __construct(
         public Charge $charge,
@@ -31,6 +32,7 @@ final readonly class ChargeView
         public ?PublicId $paymentMethodId,
         public ?PublicId $paymentId,
         public ?PublicId $orderedById,
-        public ?PublicId $purchaseId = null,
+        public ?PublicId $purchaseId,
+        public bool $stuck,
     ) {}
 }

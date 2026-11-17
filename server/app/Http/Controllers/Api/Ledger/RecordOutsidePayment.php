@@ -12,9 +12,8 @@ use App\Models\Ledger\InvoiceLine;
 use App\Services\Billing\EndedTerms;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
-use App\Services\PaymentReports\CompanyReferences;
+use App\Services\PaymentReports\PaymentAnswers;
 use App\Services\Payments\Charger;
-use App\Services\Purchases\Purchases;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -34,16 +33,14 @@ final readonly class RecordOutsidePayment
      * @param  LedgerReader  $reader  Reads it back for the answer.
      * @param  PersonRecords  $people  The admin.
      * @param  EndedTerms  $endedTerms  Whether what a line still owed on is for has ended.
-     * @param  Purchases  $purchases  The purchase a payment paid for.
-     * @param  CompanyReferences  $references  The payment company's own id for the payment's charge.
+     * @param  PaymentAnswers  $answers  The payment as answered.
      */
     public function __construct(
         private Ledger $ledger,
         private LedgerReader $reader,
         private PersonRecords $people,
         private EndedTerms $endedTerms,
-        private Purchases $purchases,
-        private CompanyReferences $references,
+        private PaymentAnswers $answers,
     ) {}
 
     /**
@@ -72,6 +69,6 @@ final readonly class RecordOutsidePayment
             return $payment;
         }
 
-        return LedgerPayment::of($this->reader->paymentView($payment), $by?->publicId(), $this->purchases->paidBy($payment), $this->references->of($payment));
+        return $this->answers->read($payment);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Ledger;
 
+use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Resources\Memberships\Money;
 use App\Models\Ledger\InvoiceLineTax;
 use App\Support\Ledger\LedgerReferences;
@@ -12,7 +13,7 @@ use App\Support\PublicId;
 
 /**
  * One line a payment paid, as its receipt shows it (docs/design.md PAY-13, PAY-68): the invoice and the
- * line, what the line says, how much the payment paid of it, tax included, and the line's taxes by name.
+ * line, its type, what the line says, how much the payment paid of it, tax included, and the line's taxes by name.
  */
 final readonly class LedgerPaidLine
 {
@@ -20,6 +21,7 @@ final readonly class LedgerPaidLine
      * @param  PublicId  $invoiceId  The invoice's id.
      * @param  string  $invoiceReference  The invoice's short reference.
      * @param  PublicId  $lineId  The line's id.
+     * @param  InvoiceLineType  $type  What type of line it is.
      * @param  string  $words  What the line says.
      * @param  Money  $amount  What the payment paid of it, tax included.
      * @param  list<LedgerLineTax>  $taxes  The line's taxes, as it was priced.
@@ -28,6 +30,7 @@ final readonly class LedgerPaidLine
         public PublicId $invoiceId,
         public string $invoiceReference,
         public PublicId $lineId,
+        public InvoiceLineType $type,
         public string $words,
         public Money $amount,
         public array $taxes,
@@ -46,6 +49,7 @@ final readonly class LedgerPaidLine
             $share->invoice->publicId(),
             LedgerReferences::of($share->invoice->public_id),
             $share->line->publicId(),
+            $share->line->type,
             $share->line->words,
             new Money($share->amount, $currency),
             array_map(static fn (InvoiceLineTax $tax): LedgerLineTax => LedgerLineTax::of($tax, $currency), $share->taxes),

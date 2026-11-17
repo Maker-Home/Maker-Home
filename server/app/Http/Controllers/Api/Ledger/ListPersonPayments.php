@@ -10,7 +10,7 @@ use App\Models\Ledger\Payment;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PayerSight;
-use App\Services\Purchases\Purchases;
+use App\Services\PaymentReports\PaymentAnswers;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -27,12 +27,12 @@ final readonly class ListPersonPayments
     /**
      * @param  LedgerReader  $reader  The ledger.
      * @param  PayerSight  $sight  Whether the caller may be given the person's money.
-     * @param  Purchases  $purchases  The purchase a payment paid for.
+     * @param  PaymentAnswers  $answers  The payment as answered.
      */
     public function __construct(
         private LedgerReader $reader,
         private PayerSight $sight,
-        private Purchases $purchases,
+        private PaymentAnswers $answers,
     ) {}
 
     /**
@@ -55,6 +55,6 @@ final readonly class ListPersonPayments
             return $page;
         }
 
-        return new Page(array_map(fn (Payment $payment): LedgerPayment => LedgerPayment::of($this->reader->paymentView($payment), $this->reader->personId($payment->recorded_by_person_id), $this->purchases->paidBy($payment)), $page->items), $page->nextCursor);
+        return new Page(array_map(fn (Payment $payment): LedgerPayment => $this->answers->row($payment), $page->items), $page->nextCursor);
     }
 }

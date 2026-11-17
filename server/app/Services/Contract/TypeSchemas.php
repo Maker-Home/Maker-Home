@@ -26,6 +26,7 @@ use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\SchemaRegistry;
+use App\Support\Contract\ShownWith;
 use App\Support\Files\StoredFileDownload;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -46,7 +47,9 @@ use Symfony\Component\HttpFoundation\Response;
  * property says {@see MayBeLeftOut}, is left out when null. A text field says what it holds with
  * {@see Format}; a field of a person carries its {@see Visibility}, and {@see AlwaysPresent} where every
  * caller of every operation that answers it sees it. A field that a row of a list leaves out says
- * {@see ReadAlone}, and the contract marks it `x-readAlone`. A field that only a read that sent `include`
+ * {@see ReadAlone}, and the contract marks it `x-readAlone`. A field that only a caller who holds a
+ * permission is given says {@see ShownWith}, is never required, and the contract names the permission as
+ * `x-shownWith`. A field that only a read that sent `include`
  * carries says {@see IncludeDependent}, is never required, and a map of what was given is the record's
  * schema of its includes, `<name>Included`. Each class is one named schema, named for the
  * class, described by its doc comment's first sentence and shown by its {@see Example}; an enum is
@@ -400,6 +403,12 @@ final readonly class TypeSchemas
             $alwaysPresent = $property->getAttributes(AlwaysPresent::class) !== [];
             $mayBeLeftOut = $property->getAttributes(MayBeLeftOut::class) !== [];
             $readAlone = $property->getAttributes(ReadAlone::class) !== [];
+            $shownWith = $property->getAttributes(ShownWith::class);
+            if ($shownWith !== [] && $alwaysPresent) {
+                $problems[] = "{$where}: a field shown with a permission is left out for a caller who lacks it, so it is never always there";
+
+                continue;
+            }
             if ($readAlone && $alwaysPresent) {
                 $problems[] = "{$where}: a field read alone is left out of a row of a list, so it is never always there";
 
@@ -432,6 +441,9 @@ final readonly class TypeSchemas
             }
             if ($readAlone) {
                 $schema['x-readAlone'] = true;
+            }
+            if ($shownWith !== []) {
+                $schema['x-shownWith'] = $shownWith[0]->newInstance()->permission->value;
             }
             if (FieldPresence::alwaysThere($property, $isPerson)) {
                 $required[] = $property->getName();

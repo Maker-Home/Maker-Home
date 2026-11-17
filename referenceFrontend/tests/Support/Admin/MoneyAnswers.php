@@ -52,6 +52,7 @@ final class MoneyAnswers
             'broughtByImport' => false,
             'recordedByPersonId' => null,
             'purchase' => null,
+            'chargeId' => null,
         ], ...$fields];
     }
 
@@ -69,6 +70,7 @@ final class MoneyAnswers
             'invoiceId' => A::id($invoiceWord),
             'invoiceReference' => 'I-'.strtoupper(substr($invoiceWord, 0, 6)),
             'lineId' => A::id($lineWord),
+            'type' => 'membershipTerm',
             'words' => 'Sample dues',
             'amount' => self::money($cents),
             'taxes' => [],
@@ -114,6 +116,7 @@ final class MoneyAnswers
             'lines' => [['lineId' => A::id('line'), 'amount' => self::money(5000)]],
             'reason' => 'The class was canceled.',
             'state' => 'awaitingConfirmation',
+            'stuck' => false,
             'orderedAt' => A::MOMENT,
             'confirmedAt' => null,
             'settledAt' => null,
@@ -140,6 +143,7 @@ final class MoneyAnswers
             'id' => A::id($word),
             'payer' => A::personSummary('payer', 'Sample Payer'),
             'state' => 'succeeded',
+            'stuck' => false,
             'amount' => self::money(1800),
             'description' => 'Sample charge',
             'lines' => [['invoiceId' => A::id('invoice'), 'lineId' => A::id('line'), 'amount' => self::money(1800)]],

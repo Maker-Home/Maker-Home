@@ -30,6 +30,9 @@ final readonly class LedgerPayment
      * @param  string|null  $recordedByPersonId  The admin who recorded it by hand; null for one the system recorded.
      * @param  LedgerPaymentPurchase|null  $purchase  The purchase whose checkout's charge it records; null for a payment of no purchase.
      * @param  string|null  $companyReference  The payment company's own id for the charge that took it; null where none is known. Given by the read alone.
+     * @param  string|null  $chargeId  The charge through which a plugin here took it; null for a payment recorded by hand or brought by the import.
+     * @param  LedgerPaymentDispute|null  $dispute  The newest dispute of its charge; null for none. Given only to a caller who may read disputes (`money.dispute.view`).
+     * @param  list<LedgerPaymentRefundOrder>|null  $openRefundOrders  Each order to refund it that is not settled yet, the oldest first. Given by the read alone.
      */
     public function __construct(
         public string $id,
@@ -48,6 +51,9 @@ final readonly class LedgerPayment
         public ?string $recordedByPersonId,
         public ?LedgerPaymentPurchase $purchase,
         public ?string $companyReference,
+        public ?string $chargeId,
+        public ?LedgerPaymentDispute $dispute,
+        public ?array $openRefundOrders,
     ) {}
 
     /**
@@ -76,6 +82,9 @@ final readonly class LedgerPayment
             recordedByPersonId: ($data['recordedByPersonId'] ?? null) === null ? null : Decode::asString($data['recordedByPersonId'] ?? null),
             purchase: (Decode::field($data, 'purchase')) === null ? null : LedgerPaymentPurchase::fromArray(Decode::asObject(Decode::field($data, 'purchase'))),
             companyReference: ($data['companyReference'] ?? null) === null ? null : Decode::asString($data['companyReference'] ?? null),
+            chargeId: (Decode::field($data, 'chargeId')) === null ? null : Decode::asString(Decode::field($data, 'chargeId')),
+            dispute: ($data['dispute'] ?? null) === null ? null : LedgerPaymentDispute::fromArray(Decode::asObject($data['dispute'] ?? null)),
+            openRefundOrders: ($data['openRefundOrders'] ?? null) === null ? null : array_map(static fn (mixed $item): LedgerPaymentRefundOrder => LedgerPaymentRefundOrder::fromArray(Decode::asObject($item)), Decode::asList($data['openRefundOrders'] ?? null)),
         );
     }
 
@@ -103,6 +112,9 @@ final readonly class LedgerPayment
         $fields['recordedByPersonId'] = $this->recordedByPersonId;
         $fields['purchase'] = $this->purchase === null ? null : $this->purchase->toArray();
         $fields['companyReference'] = $this->companyReference;
+        $fields['chargeId'] = $this->chargeId;
+        $fields['dispute'] = $this->dispute === null ? null : $this->dispute->toArray();
+        $fields['openRefundOrders'] = $this->openRefundOrders === null ? null : array_map(static fn (LedgerPaymentRefundOrder $item): array => $item->toArray(), $this->openRefundOrders);
 
         return $fields;
     }

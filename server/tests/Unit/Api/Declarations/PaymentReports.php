@@ -41,6 +41,16 @@ final class PaymentReports
             'answerStatus' => 201,
             'idempotencyKeyRequired' => true,
         ],
+        'listRefundOrders' => [
+            'permission' => 'money.payment.list',
+            'rateLimitClass' => 'admin',
+            'reauthentication' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
         'readRefundOrder' => [
             'permission' => 'money.payment.view',
             'rateLimitClass' => 'signedInMember',

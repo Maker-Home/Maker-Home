@@ -3,7 +3,7 @@
 /*
  * The operations of the payments tag (docs/design.md PAY-3, PAY-9, PAY-16, PAY-19, PAY-48, D197): a
  * person's saved payment methods and removing one, an invoice charged to its payer's saved method, a
- * charge read until it is settled, a stuck charge settled by hand, and saved methods handed over between
+ * charge read until it is settled, the charges listed with those stuck, a stuck charge settled by hand, and saved methods handed over between
  * payment companies. Loaded under /api/v1 in the api group.
  *
  * payInvoiceWithSavedMethod asks a recent reauthentication of others alone: the payer paying their own invoice
@@ -17,6 +17,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Payments\ListCharges;
 use App\Http\Controllers\Api\Payments\ListPersonPaymentMethods;
 use App\Http\Controllers\Api\Payments\PayInvoiceWithSavedMethod;
 use App\Http\Controllers\Api\Payments\ReadCharge;
@@ -57,6 +58,12 @@ Route::post('/invoices/{invoiceId}/savedMethodCharges', [PayInvoiceWithSavedMeth
     // A repeat sent without a key would charge the saved method twice (PAY-16).
     RequireIdempotencyKey::class,
     AnswerStatus::using(202),
+]);
+Route::get('/charges', [ListCharges::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyPaymentList),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/charges/{chargeId}', [ReadCharge::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPaymentView),

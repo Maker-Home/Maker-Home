@@ -138,6 +138,7 @@ final readonly class ChargeWorker
      * @param  PurchasePlacing  $placing  Places the purchase a charge that succeeded pays, before its payment is recorded.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
+     * @param  StuckAge  $stuck  Whether a charge is stuck.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -158,6 +159,7 @@ final readonly class ChargeWorker
         private PurchasePlacing $placing,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private StuckAge $stuck,
     ) {}
 
     /**
@@ -221,12 +223,7 @@ final readonly class ChargeWorker
      */
     public function isStuck(Charge $charge): bool
     {
-        if ($charge->state !== PaymentsChargeState::Sending && $charge->state !== PaymentsChargeState::Pending) {
-            return false;
-        }
-        $since = $charge->first_sent_at ?? $charge->sent_at ?? $charge->ordered_at;
-
-        return $since->addSeconds($this->settings->integer(PaymentsSettings::STUCK_AFTER_SECONDS)) < CarbonImmutable::instance($this->clock->now());
+        return $this->stuck->charge($charge);
     }
 
     /**

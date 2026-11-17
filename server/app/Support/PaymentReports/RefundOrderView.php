@@ -11,7 +11,8 @@ use App\Support\PublicId;
 
 /**
  * An order to give money back as it is read (docs/design.md PAY-10): the order, its payer, its payment,
- * what it gives back of each line, where it stands now, the refund it made on the ledger, and its admins.
+ * what it gives back of each line, where it stands now and whether it is stuck, the refund it made on the
+ * ledger, and its admins.
  */
 final readonly class RefundOrderView
 {
@@ -24,6 +25,7 @@ final readonly class RefundOrderView
      * @param  ?PublicId  $refundId  The refund on the ledger; null unless the money went back.
      * @param  ?PublicId  $orderedBy  The admin who ordered it.
      * @param  ?PublicId  $confirmedBy  The admin who confirmed it; null while it waits.
+     * @param  bool  $stuck  Whether it is stuck, sent or pending past the setting's age.
      */
     public function __construct(
         public RefundOrder $order,
@@ -34,5 +36,6 @@ final readonly class RefundOrderView
         public ?PublicId $refundId,
         public ?PublicId $orderedBy,
         public ?PublicId $confirmedBy,
+        public bool $stuck,
     ) {}
 }

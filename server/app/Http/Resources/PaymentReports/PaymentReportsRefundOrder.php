@@ -20,7 +20,8 @@ use App\Support\PublicId;
  * An order to give money of a payment back, as the API gives it (docs/design.md PAY-10, SEC-59): the
  * payment, the amount and what goes back of each line, why, and where it stands, from waiting for its
  * confirmation, or lapsed once it waited too long, worked out when it is read, to given back or failed at
- * the payment company, and whether the paid-through day moves back with it. Every field is the payer's money (D187), and who ordered and who confirmed it are
+ * the payment company, whether it is stuck there, and whether the paid-through day moves back with it.
+ * Every field is the payer's money (D187), and who ordered and who confirmed it are
  * the admin class (SEC-10). The payer is named whole, by id and name, so it is given only to a caller who
  * may see both (R129).
  */
@@ -35,6 +36,7 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
      * @param  list<PaymentReportsRefundLine>  $lines  What goes back of each line, in order.
      * @param  string  $reason  Why.
      * @param  PaymentReportsRefundState  $state  Where it stands now.
+     * @param  bool  $stuck  Whether it is stuck: sent or pending at its payment company past the setting's age since it was first sent, so an admin may settle it by hand.
      * @param  \DateTimeInterface  $orderedAt  When it was ordered.
      * @param  ?\DateTimeInterface  $confirmedAt  When it was confirmed; null while it waits.
      * @param  ?\DateTimeInterface  $settledAt  When it came to stand where it does for good; null while it does not.
@@ -55,6 +57,7 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $lines,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public string $reason,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PaymentReportsRefundState $state,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $stuck,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public \DateTimeInterface $orderedAt,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?\DateTimeInterface $confirmedAt,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?\DateTimeInterface $settledAt,
@@ -86,6 +89,7 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
             $lines,
             $order->reason,
             $view->state,
+            $view->stuck,
             $order->ordered_at,
             $order->confirmed_at,
             $order->settled_at,

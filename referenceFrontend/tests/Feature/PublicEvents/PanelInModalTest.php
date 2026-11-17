@@ -276,7 +276,7 @@ final class PanelInModalTest extends PortalTestCase
         $settled = in_array($state, ['succeeded', 'failed', 'dropped'], true);
 
         return [
-            'id' => $this->chargeId, 'payer' => A::personSummary('signedIn', 'Sample Member'), 'state' => $state,
+            'id' => $this->chargeId, 'payer' => A::personSummary('signedIn', 'Sample Member'), 'state' => $state, 'stuck' => false,
             'amount' => C::money(2000), 'description' => 'Sample class', 'lines' => [], 'paymentMethodId' => A::id('method'),
             'orderedAt' => A::MOMENT, 'settledAt' => $settled ? A::MOMENT : null, 'paymentId' => $state === 'succeeded' ? A::id('payment') : null,
             'failureReason' => $reason, 'purchaseId' => null,

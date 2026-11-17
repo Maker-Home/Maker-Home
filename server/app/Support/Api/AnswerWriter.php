@@ -17,6 +17,7 @@ use App\Support\Contract\FieldPresence;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
+use App\Support\Contract\ShownWith;
 use App\Support\Files\StoredFileDownload;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -52,7 +53,8 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
  * {@see ReadAlone} without reading it, so a list builds its rows without those fields, null in PHP. Anywhere
  * else such a field is written as any other, and one the caller may see that is null where its `@var` says
  * it holds a value is a mistake. A field marked {@see IncludeDependent} is left out of every row, and
- * wherever it is null, which it is unless the call sent `include`.
+ * wherever it is null, which it is unless the call sent `include`. A field marked {@see ShownWith} is left
+ * out for a caller who does not hold its permission for every record, and is never always there.
  *
  * Null is an answer with no body, 204 unless the operation declares otherwise. A refusal is the one
  * envelope. A stored file ({@see StoredFileDownload}, what {@see StoredFiles::download()}
@@ -224,6 +226,9 @@ final readonly class AnswerWriter
             if (($readAlone || $includeDependent) && $row) {
                 continue;
             }
+            if (! $this->shownTo($property, $caller)) {
+                continue;
+            }
             $mayBeLeftOut = $property->getAttributes(MayBeLeftOut::class) !== [];
             $required = FieldPresence::withholdsItsRecord($property, $isPerson);
             if ($declared !== null && ! in_array($declared, $visible ?? [], true)) {
@@ -376,5 +381,19 @@ final readonly class AnswerWriter
         $attributes = $property->getAttributes(Visibility::class);
 
         return $attributes === [] ? null : $attributes[0]->newInstance()->class;
+    }
+
+    /**
+     * Whether the caller is given a field: true but for a field marked {@see ShownWith} whose permission
+     * the caller does not hold for every record.
+     *
+     * @param  \ReflectionProperty  $property  The field.
+     * @param  Caller  $caller  Who is calling.
+     */
+    private function shownTo(\ReflectionProperty $property, Caller $caller): bool
+    {
+        $attributes = $property->getAttributes(ShownWith::class);
+
+        return $attributes === [] || $this->permissions->holdsForEveryRecord($caller, $attributes[0]->newInstance()->permission) === true;
     }
 }

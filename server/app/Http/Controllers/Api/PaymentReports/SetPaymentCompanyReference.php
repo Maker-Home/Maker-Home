@@ -7,9 +7,8 @@ namespace App\Http\Controllers\Api\PaymentReports;
 use App\Http\Requests\PaymentReports\SetPaymentCompanyReferenceRequest;
 use App\Http\Resources\Ledger\LedgerPayment;
 use App\Models\Ledger\Payment;
-use App\Services\Ledger\LedgerReader;
 use App\Services\PaymentReports\CompanyReferences;
-use App\Services\Purchases\Purchases;
+use App\Services\PaymentReports\PaymentAnswers;
 use App\Support\Refusal;
 
 /**
@@ -26,13 +25,11 @@ final readonly class SetPaymentCompanyReference
 {
     /**
      * @param  CompanyReferences  $references  Holds the id to the payment and keeps it.
-     * @param  LedgerReader  $reader  The payment as it now reads.
-     * @param  Purchases  $purchases  The purchase a payment paid for.
+     * @param  PaymentAnswers  $answers  The payment as answered.
      */
     public function __construct(
         private CompanyReferences $references,
-        private LedgerReader $reader,
-        private Purchases $purchases,
+        private PaymentAnswers $answers,
     ) {}
 
     /**
@@ -54,6 +51,6 @@ final readonly class SetPaymentCompanyReference
             return $set;
         }
 
-        return LedgerPayment::of($this->reader->paymentView($paymentId), $this->reader->personId($paymentId->recorded_by_person_id), $this->purchases->paidBy($paymentId), $this->references->of($paymentId));
+        return $this->answers->read($paymentId);
     }
 }

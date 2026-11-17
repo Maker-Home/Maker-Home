@@ -6,24 +6,22 @@ namespace App\Http\Controllers\Api\Ledger;
 
 use App\Http\Resources\Ledger\LedgerPayment;
 use App\Models\Ledger\Payment;
-use App\Services\Ledger\LedgerReader;
-use App\Services\PaymentReports\CompanyReferences;
-use App\Services\Purchases\Purchases;
+use App\Services\PaymentReports\PaymentAnswers;
 
 /**
- * Read one payment (docs/design.md PAY-5, PAY-10, PAY-13): what it paid, with the receipt's facts, each
- * refund of it and what it left as credit. The payer reads their own, and the adults on their household's
- * account read it too; who else may is the permission function's (PRM-15). A person under 18 on the
- * account reads none of it (D187).
+ * Read one payment (docs/design.md PAY-5, PAY-10, PAY-11, PAY-13, PAY-16): what it paid, with the
+ * receipt's facts and each line's type, each refund of it and what it left as credit, the charge that
+ * took it, the dispute of that charge, and each order to refund it that is not settled yet. The payer's
+ * receipt and the admin's payment page read it when they open. The payer reads their own, and the adults
+ * on their household's account read it too; who else may is the permission function's (PRM-15). A person
+ * under 18 on the account reads none of it (D187).
  */
 final readonly class ReadPayment
 {
     /**
-     * @param  LedgerReader  $reader  The ledger.
-     * @param  Purchases  $purchases  The purchase a payment paid for.
-     * @param  CompanyReferences  $references  The payment company's own id for the payment's charge.
+     * @param  PaymentAnswers  $answers  The payment as answered.
      */
-    public function __construct(private LedgerReader $reader, private Purchases $purchases, private CompanyReferences $references) {}
+    public function __construct(private PaymentAnswers $answers) {}
 
     /**
      * The payment.
@@ -32,6 +30,6 @@ final readonly class ReadPayment
      */
     public function __invoke(Payment $paymentId): LedgerPayment
     {
-        return LedgerPayment::of($this->reader->paymentView($paymentId), $this->reader->personId($paymentId->recorded_by_person_id), $this->purchases->paidBy($paymentId), $this->references->of($paymentId));
+        return $this->answers->read($paymentId);
     }
 }

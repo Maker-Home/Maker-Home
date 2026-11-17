@@ -41,6 +41,7 @@ final readonly class PaymentsReader
      * @param  MembershipStandings  $standings  The last day each membership was paid for.
      * @param  MembershipDays  $days  Today.
      * @param  CursorPager  $pager  Pages a person's methods.
+     * @param  StuckAge  $stuck  Whether a charge is stuck.
      */
     public function __construct(
         private LedgerReader $ledger,
@@ -48,6 +49,7 @@ final readonly class PaymentsReader
         private MembershipStandings $standings,
         private MembershipDays $days,
         private CursorPager $pager,
+        private StuckAge $stuck,
     ) {}
 
     /**
@@ -76,7 +78,7 @@ final readonly class PaymentsReader
 
         $purchase = $charge->payment_method_id !== null ? null : Purchase::query()->whereIn('id', Checkout::query()->where('charge_reference', $charge->public_id)->select('purchase_id'))->first();
 
-        return new ChargeView($charge, $payer, $paid, $method?->publicId(), $payment?->publicId(), $orderedBy?->publicId(), $purchase?->publicId());
+        return new ChargeView($charge, $payer, $paid, $method?->publicId(), $payment?->publicId(), $orderedBy?->publicId(), $purchase?->publicId(), $this->stuck->charge($charge));
     }
 
     /**

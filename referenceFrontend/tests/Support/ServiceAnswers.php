@@ -109,7 +109,7 @@ final class ServiceAnswers
      */
     public static function charge(string $state, string $payerWord, ?string $reason = null): array
     {
-        return ['id' => A::id('charge'), 'payer' => A::personSummary($payerWord, 'Sample Member'), 'state' => $state, 'amount' => self::money(250),
+        return ['id' => A::id('charge'), 'payer' => A::personSummary($payerWord, 'Sample Member'), 'state' => $state, 'stuck' => false, 'amount' => self::money(250),
             'description' => 'Storage tote', 'lines' => [], 'paymentMethodId' => A::id('method'), 'orderedAt' => A::MOMENT, 'settledAt' => null,
             'paymentId' => null, 'failureReason' => $reason, 'orderedByPersonId' => null, 'purchaseId' => null];
     }

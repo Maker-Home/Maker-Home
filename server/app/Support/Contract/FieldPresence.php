@@ -17,7 +17,8 @@ use App\Support\PublicId;
  * {@see AlwaysPresent}; any other may be left out, where the caller may not see its visibility class or
  * it holds a record that is not given. A field of any other resource is always there but where it says
  * {@see MayBeLeftOut}, or {@see ReadAlone}, which a row of a list leaves out. A field marked
- * {@see IncludeDependent} is never always there, since only a read that sent `include` carries it. A field that is always there and cannot be written, because the caller may not
+ * {@see IncludeDependent} is never always there, since only a read that sent `include` carries it, nor
+ * is one marked {@see ShownWith}, which only a caller who holds its permission is given. A field that is always there and cannot be written, because the caller may not
  * see it or the record it holds is not given, makes the record that holds it not given, unless it is a
  * nullable field of a resource that is not a person's, which is then answered null. A whole answer that
  * is not given is answered as not found, and the write behind it is rolled back.
@@ -38,8 +39,8 @@ final readonly class FieldPresence
      */
     public static function alwaysThere(\ReflectionProperty $property, bool $ofPerson): bool
     {
-        if ($property->getAttributes(IncludeDependent::class) !== []) {
-            // Given only by a read that sent `include`.
+        if ($property->getAttributes(IncludeDependent::class) !== [] || $property->getAttributes(ShownWith::class) !== []) {
+            // Given only by a read that sent `include`, or only to a caller who holds a permission.
             return false;
         }
 

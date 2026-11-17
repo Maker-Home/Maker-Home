@@ -26,6 +26,7 @@ use App\Services\Integrations\GuardedPaymentPlugin;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\Ledger;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Payments\StuckAge;
 use App\Support\Ledger\RefundPart;
 use App\Support\Memberships\Money;
 use App\Support\Payments\PaymentsSettings;
@@ -75,6 +76,7 @@ final readonly class RefundWorker
      * @param  MembershipDays  $days  The day money went back on.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
+     * @param  StuckAge  $stuck  Whether a refund is stuck.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -86,6 +88,7 @@ final readonly class RefundWorker
         private MembershipDays $days,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private StuckAge $stuck,
     ) {}
 
     /**
@@ -142,12 +145,7 @@ final readonly class RefundWorker
      */
     public function isStuck(RefundOrder $order): bool
     {
-        if ($order->state !== PaymentReportsRefundState::Sending && $order->state !== PaymentReportsRefundState::Pending) {
-            return false;
-        }
-        $since = $order->first_sent_at ?? $order->sent_at ?? $order->confirmed_at ?? $order->ordered_at;
-
-        return $since->addSeconds($this->settings->integer(PaymentsSettings::STUCK_AFTER_SECONDS)) < CarbonImmutable::instance($this->clock->now());
+        return $this->stuck->refund($order);
     }
 
     /**
