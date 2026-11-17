@@ -12,7 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CheckoutWayBack;
 
 /**
- * The member's Payments page (docs/design.md POR-6, PAY-36, PAY-16, D222), with the client faked: what it
+ * The member's Billing page (docs/design.md POR-6, PAY-36, PAY-16, D222), with the client faked: what it
  * reads when it opens, paying an invoice with the saved card and waiting for the charge, paying with a new
  * card through the checkout, and saving, replacing and removing the saved card with the reauthentication each asks.
  */
@@ -114,7 +114,7 @@ final class PaymentsTest extends CheckoutTestCase
         $page = $this->get('/portal/payments');
 
         self::assertPortalPage($page);
-        $this->assertStringContainsString('<span class="nav-link-title">Payments</span>', self::barOf($page), 'The member\'s menu offers the page.');
+        $this->assertStringContainsString('<span class="nav-link-title">Billing</span>', self::barOf($page), 'The member\'s menu offers the page.');
         $page->assertSee('Visa ending in 4242')->assertSee('Invoice INV-7Q2M: $25.00 owed')->assertSee('with your saved card')
             ->assertSee('action="'.url('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges').'"', false)->assertDontSee('Also save the card');
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="invoiceToPay"'), 'Only the invoice still owed on is offered to pay.');

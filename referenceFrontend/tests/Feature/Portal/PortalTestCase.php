@@ -33,6 +33,21 @@ abstract class PortalTestCase extends AdminScreenTestCase
     }
 
     /**
+     * Give what the Billing page reads beside the person's record, for a test of the membership's card on it:
+     * nothing owed, no next charge, no invoice, no payment and no saved card, each until a test scripts its own.
+     */
+    protected function givePaymentsReads(): void
+    {
+        $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
+        $person = '/api/v1/people/'.$this->personId;
+        $this->api->fallback('GET', $person.'/account', 200, ['personId' => $this->personId, 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => null,
+            'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
+        $this->api->fallback('GET', $person.'/invoices', 200, A::list([]));
+        $this->api->fallback('GET', $person.'/payments', 200, A::list([]));
+        $this->api->fallback('GET', $person.'/paymentMethods', 200, A::list([]));
+    }
+
+    /**
      * The person's balance as their own record carries it, each amount in minor units of US dollars.
      *
      * @param  int  $owed  What they owe.

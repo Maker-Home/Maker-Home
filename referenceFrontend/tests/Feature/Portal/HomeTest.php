@@ -129,12 +129,12 @@ final class HomeTest extends PortalTestCase
         $this->get('/portal')->assertOk()->assertSee('data-testid="standingJoin">Join again</a>', false)->assertSee('data-testid="standingManage"', false);
     }
 
-    public function test_a_member_in_good_standing_is_not_offered_to_join_and_is_led_to_manage_their_membership(): void
+    public function test_a_member_in_good_standing_is_not_offered_to_join_and_is_led_to_manage_their_membership_on_payments(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
 
         $this->get('/portal')->assertOk()->assertDontSee('data-testid="standingJoin"', false)->assertSeeText('Paid through')
-            ->assertSee('<a class="btn btn-outline-primary" href="http://localhost/portal/membership" data-testid="standingManage">Manage membership</a>', false)
+            ->assertSee('<a class="btn btn-outline-primary" href="http://localhost/portal/payments" data-testid="standingManage">Manage membership</a>', false)
             ->assertDontSee('data-testid="standingKeep"', false);
     }
 

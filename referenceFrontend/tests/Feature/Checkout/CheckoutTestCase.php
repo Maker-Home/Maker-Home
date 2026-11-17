@@ -69,7 +69,7 @@ abstract class CheckoutTestCase extends PortalTestCase
      */
     protected function keepCheckout(?array $presentation = null, ?string $returnState = null, ?string $linkRecordId = null, ?string $linkType = null): void
     {
-        $kept = new KeptCheckout($this->checkoutId, self::SECRET, $presentation === null ? null : CheckoutsPresentation::fromArray($presentation), $returnState, '/portal/payments', 'Back to Payments', $linkRecordId, $linkType);
+        $kept = new KeptCheckout($this->checkoutId, self::SECRET, $presentation === null ? null : CheckoutsPresentation::fromArray($presentation), $returnState, '/portal/payments', 'Back to Billing', $linkRecordId, $linkType);
         $this->withSession([CheckoutSessions::SESSION => [$this->checkoutId => $kept->toArray()]]);
     }
 

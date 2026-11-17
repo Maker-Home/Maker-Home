@@ -13,7 +13,7 @@ use Illuminate\Http\Response;
  * `GET /pay/notWorking`: the page a pay link leads to when it does not work (docs/design.md SEC-32,
  * PAY-24): it ran out, what it paid is paid already, or it was never one. It says so in the API's own
  * words where the API gave a reason this frontend may show, such as a wait, and offers to sign in, where
- * what is owed can be paid on the Payments page.
+ * what is owed can be paid on the Billing page.
  */
 final readonly class ShowPayLinkNotWorking
 {

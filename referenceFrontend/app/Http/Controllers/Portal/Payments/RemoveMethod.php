@@ -24,8 +24,8 @@ final readonly class RemoveMethod
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose card it is.
-     * @param  FormOutcome  $outcome  Back to the Payments page, or on to give a reauthentication.
-     * @param  UrlGenerator  $urls  The Payments page.
+     * @param  FormOutcome  $outcome  Back to the Billing page, or on to give a reauthentication.
+     * @param  UrlGenerator  $urls  The Billing page.
      */
     public function __construct(
         private ApiClient $api,

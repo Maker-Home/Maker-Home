@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
  * `POST /portal/memberships/{membershipId}/planChanges`: Confirm a change of plan as its review showed it
  * (docs/design.md MEM-7, PAY-40, D306, `changeMembershipPlan`). The payer is asked no reauthentication. A change
  * charged today goes on to the page that waits for the payment and says what came of it
- * ({@see ShowPlanChangeCharge}); one that charged nothing goes back to Manage membership, which says so. The
+ * ({@see ShowPlanChangeCharge}); one that charged nothing goes back to Billing, which says so. The
  * form's key is sent once, so a second press makes it once. A refusal goes back to the review, in the API's
  * words. */
 final readonly class ChangeMembershipPlan
@@ -57,6 +57,6 @@ final readonly class ChangeMembershipPlan
             return new RedirectResponse($this->urls->route('portal.membership.planCharge', ['chargeId' => $changed->chargeId], false), 303);
         }
 
-        return $this->outcome->done($request, $this->urls->route('portal.membership'), PlanChangeWords::done($changed));
+        return $this->outcome->done($request, $this->urls->route('portal.payments'), PlanChangeWords::done($changed));
     }
 }

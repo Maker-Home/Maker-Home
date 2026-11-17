@@ -11,7 +11,7 @@ use Illuminate\Http\Response;
  * `GET /saveCard/notWorking`: the page a link that saves a card leads to when it does not work
  * (docs/design.md PAY-49, SEC-32), whatever the cause: it ran out, a card was saved already, or it was
  * never one. It calls nothing, says what to do, and offers to sign in, where a card is saved on the
- * Payments page.
+ * Billing page.
  */
 final readonly class ShowSaveLinkNotWorking
 {

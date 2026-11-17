@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The member's own Payments page (docs/design.md POR-6, PAY-36, PAY-16, D222): what they owe and the next
+ * The member's own Billing page (docs/design.md POR-6, PAY-36, PAY-16, D222): what they owe and the next
  * charge, their invoices and payments, paying an invoice with the saved card or with a new one, the page
  * that says what came of a charge, and saving, replacing and removing the saved card. Every route passes
  * the sign-in door. Paying with a new card and saving a card go on to the checkout page under /checkout

@@ -38,7 +38,7 @@ final readonly class SaveMethod
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose card it is.
      * @param  CheckoutStarts  $starts  The plugin, and the checkout kept for its page.
-     * @param  FormOutcome  $outcome  Back to the Payments page with a refusal, or on to give a reauthentication.
+     * @param  FormOutcome  $outcome  Back to the Billing page with a refusal, or on to give a reauthentication.
      * @param  IdempotencyKeys  $keys  A fresh key, where the form sent none.
      * @param  UrlGenerator  $urls  The pages.
      */

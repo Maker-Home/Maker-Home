@@ -27,7 +27,7 @@ final readonly class PayWithSavedMethod
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is paying.
-     * @param  FormOutcome  $outcome  Back to the Payments page with a refusal.
+     * @param  FormOutcome  $outcome  Back to the Billing page with a refusal.
      * @param  IdempotencyKeys  $keys  A fresh key, where the form sent none.
      * @param  UrlGenerator  $urls  The pages.
      */

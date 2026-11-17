@@ -10,13 +10,23 @@ use Illuminate\Testing\TestResponse;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The member's Manage membership (docs/design.md MEM-9, POR-6), with the client faked: the page with the
- * membership's standing, plan and last day, and what it offers in each state; the page that says what
+ * The member's membership (docs/design.md MEM-9, POR-6), with the client faked: the card on the Billing page
+ * with the membership's standing, plan and last day, and what it offers in each state; the page that says what
  * canceling means, with the day it would end and the extra services still held; the press that cancels and
- * the one that keeps, each with the API's refusal in its own words.
+ * the one that keeps, each with the API's refusal in its own words on the Billing page.
  */
 final class MembershipTest extends PortalTestCase
 {
+    /**
+     * Give what the Billing page reads beside the record.
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->givePaymentsReads();
+    }
+
     /**
      * The membership's cancellation at the API.
      */
@@ -59,14 +69,38 @@ final class MembershipTest extends PortalTestCase
             'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 
-    public function test_the_page_shows_a_membership_that_renews_with_its_last_paid_day_and_leads_to_cancel_it(): void
+    /**
+     * The invoice for the first term, owed on in full, as the ledger gives it.
+     *
+     * @return array<string, mixed>
+     */
+    private static function firstTerm(): array
+    {
+        $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
+
+        return [
+            'id' => A::id('invoice'), 'reference' => 'INV-7Q2M', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'type' => 'joining',
+            'state' => 'open', 'reason' => null, 'raisedAt' => A::MOMENT, 'dueOn' => self::day('+0 days'), 'overdue' => false, 'blocksRegistrations' => false,
+            'lines' => [[
+                'id' => A::id('line'), 'type' => 'membershipTerm', 'forId' => A::id('membershippending'), 'words' => 'Sample plan, first term', 'amount' => $money(2500),
+                'priceChanges' => [], 'taxes' => [], 'termStartsOn' => null, 'termEndsOn' => null, 'total' => $money(2500), 'adjusted' => $money(0),
+                'adjustments' => [], 'paid' => $money(0), 'refunded' => $money(0), 'owed' => $money(2500), 'state' => 'open',
+            ]],
+            'total' => $money(2500), 'tax' => $money(0), 'paid' => $money(0), 'owed' => $money(2500), 'payments' => [], 'broughtByImport' => false,
+            'raisedByPersonId' => null,
+        ];
+    }
+
+    public function test_payments_shows_a_membership_that_renews_with_its_last_paid_day_and_leads_to_cancel_it_above_the_payments(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('good', 'Sample monthly')]);
 
-        $page = $this->get('/portal/membership');
+        $page = $this->get('/portal/payments');
 
         self::assertPortalPage($page);
-        $this->assertStringContainsString('<span class="nav-link-title">Membership</span>', self::barOf($page), 'The member\'s menu offers the page.');
+        $this->assertStringContainsString('<span class="nav-link-title">Billing</span>', self::barOf($page), 'The member\'s menu offers the page.');
+        $this->assertStringNotContainsString('<span class="nav-link-title">Membership</span>', self::barOf($page), 'The member\'s menu has no entry of its own for the membership.');
+        $page->assertSeeInOrder(['data-testid="membership"', 'data-testid="paymentsOwed"', 'data-testid="paymentsToPay"'], false);
         $page->assertSeeText('Your membership is in good standing.')->assertSeeText('Sample monthly')->assertSeeText('Paid through')->assertSeeText(self::words('+20 days'))
             ->assertSee('<a class="btn btn-outline-danger" href="http://localhost/portal/membership/cancel" data-testid="cancelMembershipLink">Cancel membership</a>', false)
             ->assertDontSee('data-testid="keepMembershipForm"', false);
@@ -76,7 +110,7 @@ final class MembershipTest extends PortalTestCase
     {
         $this->signInAsMember([], [self::canceled()]);
 
-        $page = $this->get('/portal/membership')->assertOk();
+        $page = $this->get('/portal/payments')->assertOk();
 
         $page->assertSeeText('Your membership is canceled. It ends on '.self::words('+20 days').', and you will not be charged again.')
             ->assertDontSee('data-testid="cancelMembershipLink"', false);
@@ -86,30 +120,44 @@ final class MembershipTest extends PortalTestCase
     public function test_a_sponsored_one_offers_nothing_and_has_no_cancel_page(): void
     {
         $this->signInAsMember([], [['assignedWithoutCharge' => true] + self::membershipAnswer('good')]);
-        $page = $this->get('/portal/membership')->assertOk()->assertSeeText('Your membership is in good standing.')
+        $page = $this->get('/portal/payments')->assertOk()->assertSeeText('Your membership is in good standing.')
             ->assertDontSee('data-testid="cancelMembershipLink"', false)->assertDontSee('data-testid="membershipPay"', false)->assertDontSee('data-testid="changePlanLink"', false);
         $this->assertStringNotContainsString('admin', strtolower(self::cardOf($page)), 'No sentence says who gave it.');
         $this->signInAsMember([], [['assignedWithoutCharge' => true] + self::membershipAnswer('good')]);
-        $this->get('/portal/membership/cancel')->assertStatus(303)->assertRedirect('/portal/membership');
+        $this->get('/portal/membership/cancel')->assertStatus(303)->assertRedirect('/portal/payments');
     }
 
-    public function test_one_whose_first_term_is_unpaid_offers_one_button_pay_that_opens_payments(): void
+    public function test_one_whose_first_term_is_unpaid_offers_no_button_in_its_card_and_its_invoice_is_paid_from_to_pay(): void
     {
         $this->signInAsMember([], [['startedOn' => null, 'paidThrough' => null] + self::membershipAnswer('pending')]);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/invoices', 200, A::list([self::firstTerm()]));
 
-        $page = $this->get('/portal/membership')->assertOk()->assertSeeText('Your membership has not started yet.')
-            ->assertSee('<a class="btn btn-primary" href="http://localhost/portal/payments" data-testid="membershipPay">Pay</a>', false);
+        $page = $this->get('/portal/payments')->assertOk()->assertSeeText('Your membership has not started yet.')
+            ->assertSee('data-testid="payWithNewCardForm"', false);
         $card = self::cardOf($page);
-        $this->assertSame(1, substr_count($card, 'class="btn'), 'Pay is the one button.');
+        $this->assertStringContainsString('data-testid="membershipStanding"', $card, 'The card read is the membership\'s.');
+        $this->assertSame(0, substr_count($card, 'class="btn'), 'The card offers no button: To pay does.');
         $this->assertStringNotContainsString('admin', strtolower($card), 'No sentence says who assigned it.');
     }
 
-    public function test_a_pending_one_that_has_started_or_is_sponsored_is_not_offered_pay(): void
+    public function test_a_pending_one_that_has_started_may_be_canceled(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('pending')]);
-        $this->get('/portal/membership')->assertOk()->assertDontSee('data-testid="membershipPay"', false);
+
+        $card = self::cardOf($this->get('/portal/payments')->assertOk());
+
+        $this->assertSame(1, substr_count($card, 'class="btn'), 'Cancel membership is the one button.');
+        $this->assertStringContainsString('data-testid="cancelMembershipLink"', $card);
+    }
+
+    public function test_a_sponsored_one_whose_first_term_has_not_started_offers_no_button(): void
+    {
         $this->signInAsMember([], [['startedOn' => null, 'paidThrough' => null, 'assignedWithoutCharge' => true] + self::membershipAnswer('pending')]);
-        $this->get('/portal/membership')->assertOk()->assertDontSee('data-testid="membershipPay"', false);
+
+        $card = self::cardOf($this->get('/portal/payments')->assertOk());
+
+        $this->assertStringContainsString('Your membership has not started yet.', $card, 'The card read is the membership\'s.');
+        $this->assertSame(0, substr_count($card, 'class="btn'));
     }
 
     /**
@@ -130,14 +178,14 @@ final class MembershipTest extends PortalTestCase
     {
         $this->signInAsMember([], [self::membershipAnswer('lapsed')]);
 
-        $this->get('/portal/membership')->assertOk()->assertSee('data-testid="membershipJoin">Join again</a>', false)->assertDontSee('data-testid="cancelMembershipLink"', false);
+        $this->get('/portal/payments')->assertOk()->assertSee('data-testid="membershipJoin">Join again</a>', false)->assertDontSee('data-testid="cancelMembershipLink"', false);
     }
 
     public function test_a_person_with_none_is_offered_to_become_a_member(): void
     {
         $this->signInAsMember(['standing' => null, 'plan' => null, 'paidThrough' => null], []);
 
-        $this->get('/portal/membership')->assertOk()->assertSeeText('You have no membership.')->assertSee('data-testid="membershipJoin">Become a member</a>', false);
+        $this->get('/portal/payments')->assertOk()->assertSeeText('You have no membership.')->assertSee('data-testid="membershipJoin">Become a member</a>', false);
     }
 
     public function test_the_cancel_page_says_the_last_paid_day_and_what_is_still_held_before_anything_is_done(): void
@@ -150,7 +198,7 @@ final class MembershipTest extends PortalTestCase
         self::assertPortalPage($page);
         $page->assertSeeText('Your membership will end on '.self::words('+20 days').'. You will not be charged again.')
             ->assertSeeText('Sample storage, T-12 at the sample rack')
-            ->assertSee('<a class="btn btn-link" href="http://localhost/portal/membership" data-testid="keepMembershipLink">Keep membership</a>', false);
+            ->assertSee('<a class="btn btn-link" href="http://localhost/portal/payments" data-testid="keepMembershipLink">Keep membership</a>', false);
         $this->assertMatchesRegularExpression('#action="http://localhost/portal/memberships/'.A::id('membershipgood').'/cancellation" data-testid="cancelMembershipForm">.*value="PUT".*Cancel membership</button>#s', (string) $page->getContent());
         $this->assertSame([], $this->api->callsTo('PUT', self::cancellation()), 'Opening the page cancels nothing.');
     }
@@ -168,11 +216,11 @@ final class MembershipTest extends PortalTestCase
         $this->signInAsMember([], [self::membershipAnswer('good')]);
         $this->api->answer('PUT', self::cancellation(), 200, self::canceled());
 
-        $this->put('/portal/memberships/'.A::id('membershipgood').'/cancellation')->assertStatus(303)->assertRedirect('/portal/membership');
+        $this->put('/portal/memberships/'.A::id('membershipgood').'/cancellation')->assertStatus(303)->assertRedirect('/portal/payments');
 
         $this->assertCount(1, $this->api->callsTo('PUT', self::cancellation()));
         $this->signInAsMember([], [self::canceled()]);
-        $this->get('/portal/membership')->assertSeeText('Your membership is canceled. It ends on '.self::words('+20 days').', and you will not be charged again.');
+        $this->get('/portal/payments')->assertSeeText('Your membership is canceled. It ends on '.self::words('+20 days').', and you will not be charged again.');
     }
 
     public function test_keeping_one_that_has_ended_shows_the_servers_words(): void
@@ -180,16 +228,23 @@ final class MembershipTest extends PortalTestCase
         $this->signInAsMember([], [self::canceled()]);
         $this->api->answer('DELETE', self::cancellation(), 409, A::refusal('membershipEnded', 'This membership has ended, so it can no longer be kept. To come back, join again.'));
 
-        $this->delete('/portal/memberships/'.A::id('membershipgood').'/cancellation', ['from' => 'membership'])->assertRedirect('/portal/membership');
+        $this->delete('/portal/memberships/'.A::id('membershipgood').'/cancellation', ['from' => 'payments'])->assertRedirect('/portal/payments');
 
         $this->assertCount(1, $this->api->callsTo('DELETE', self::cancellation()));
         $this->signInAsMember([], [self::canceled()]);
-        $this->get('/portal/membership')->assertSeeText('This membership has ended, so it can no longer be kept. To come back, join again.');
+        $this->get('/portal/payments')->assertSeeText('This membership has ended, so it can no longer be kept. To come back, join again.');
+    }
+
+    public function test_the_membership_has_no_page_of_its_own(): void
+    {
+        $this->signInAsMember([], [self::membershipAnswer('good')]);
+
+        $this->get('/portal/membership')->assertNotFound();
     }
 
     public function test_the_pages_ask_a_sign_in(): void
     {
-        $this->get('/portal/membership')->assertRedirect();
+        $this->get('/portal/payments')->assertRedirect();
         $this->get('/portal/membership/cancel')->assertRedirect();
         $this->put('/portal/memberships/'.A::id('membershipgood').'/cancellation')->assertRedirect();
         $this->assertSame([], $this->api->callsTo('PUT', self::cancellation()));

@@ -112,7 +112,7 @@
                 </div>
             @elseif ($state === CheckoutsState::Succeeded)
                 <div class="alert alert-success" role="status" data-testid="checkoutSucceeded">
-                    {{ $savesOnly ? 'Your card is saved. Nothing was charged. Your renewals are charged to it from now on.' : 'Paid. Thank you. Your receipt is on your Payments page.' }}
+                    {{ $savesOnly ? 'Your card is saved. Nothing was charged. Your renewals are charged to it from now on.' : 'Paid. Thank you. Your receipt is on your Billing page.' }}
                 </div>
                 <a class="btn btn-primary w-100" href="{{ $kept->backTo }}" data-testid="checkoutBack">{{ $kept->backLabel }}</a>
             @elseif ($state === CheckoutsState::Failed)

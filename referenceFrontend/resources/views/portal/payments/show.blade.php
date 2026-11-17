@@ -1,11 +1,14 @@
 {{--
-    The member's Payments page (App\Http\Controllers\Portal\Payments\ShowPayments): what they owe and the
-    next charge; each invoice still owed on, with Pay with your saved card and Pay with a new card; the
-    saved card with Replace and Remove, or Save a card, and "Also save the card for renewals" ticked where the
-    invoice pays for a membership's term; and the invoices and the payments, which are the
-    receipts. A membership canceled ($canceled) is said to be charged no more, with the day it ends, and a change of
-    plan scheduled for the next billing day ($scheduledPlan) is named with its day. Every form works with script switched off; typing a card, on the checkout page the forms
-    lead to, does not. A list the API refused says so in its place.
+    The member's Billing page (App\Http\Controllers\Portal\Payments\ShowPayments): first the membership's card,
+    with its buttons, and for the payer of a plan that covers more than one person the people on the plan
+    (portal.payments.membership); then what they owe and the next charge; each invoice still owed on, with Pay
+    with your saved card and Pay with a new card; the saved card with Replace and Remove, or Save a card, and
+    "Also save the card for renewals" ticked where the invoice pays for a membership's term; and the invoices and
+    the payments, which are the receipts. A membership canceled ($canceled) is said to be charged no more, with
+    the day it ends, and a change of plan scheduled for the next billing day ($scheduledPlan) is named with its
+    day. The sentence that says what was done, and the API's refusal of the forms that cancel or keep the
+    membership, are at the top. Every form works with script switched off; typing a card, on the checkout page
+    the forms lead to, does not. A read the API refused says so in its place.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MembershipWords')
@@ -20,6 +23,12 @@
 <x-layouts.portal :title="ShowPayments::TITLE">
     <x-page-header :title="ShowPayments::TITLE" />
     @include('admin.shared.done')
+    @if ($faults->refusalFor(ShowPayments::MEMBERSHIP_FORM) !== null)
+        <x-refusal :refusal="$faults->refusalFor(ShowPayments::MEMBERSHIP_FORM)" />
+    @endif
+
+    @include('portal.payments.membership')
+
     <x-grid>
         <x-card title="What you owe" id="owedTitle" testid="paymentsOwed">
             @if ($accountRefused !== null)

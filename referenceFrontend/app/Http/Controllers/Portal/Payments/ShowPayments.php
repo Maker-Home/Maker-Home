@@ -13,6 +13,7 @@ use App\ApiClient\MembershipPlanChange;
 use App\ApiClient\PlanChangeState;
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Portal\PlanPeopleSection;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
@@ -26,22 +27,31 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/payments`: the member's own Payments page (docs/design.md POR-6, PAY-36, PAY-16): what
- * they owe, what is overdue and in credit, and the next charge with its lines, from `readAccount`; each
- * invoice still owed on, with Pay by the saved card and Pay with a new card; the invoices and the
- * payments, the receipts, from `listPersonInvoices` and `listPersonPayments`; and the saved card, from
- * `listPersonPaymentMethods`, with Replace and Remove, or Save a card where none is saved. A membership that
- * is canceled, from the person's own record, is said to be charged no more, with the day it ends (MEM-9), and a
- * change of plan scheduled for the next billing day is named, with its day, as the record gives it (MEM-7). Each list
- * reads its newest page. A list the API refuses says so where it would stand, and the rest is drawn.
+ * `GET /portal/payments`: the member's own Billing page (docs/design.md POR-6, PAY-36, PAY-16, MEM-9): first
+ * their membership, from their own record (`readPerson`), with its standing, its plan and its last paid day or
+ * the day it ends, and what it offers in its state: Change plan and Cancel membership for one that renews,
+ * Keep membership for one canceled ({@see \App\Http\Controllers\Portal\Membership\ReactivateMembership}), Join
+ * again for one that lapsed or ended, Become a member for a person with none; and for the payer of a plan that
+ * covers more than one person, the people on the plan, with Add a person, Send again and Remove
+ * ({@see PlanPeopleSection}). Then what they owe, what is overdue and in credit, and the next charge with its
+ * lines, from `readAccount`; each invoice still owed on, with Pay by the saved card and Pay with a new card; the
+ * invoices and the payments, the receipts, from `listPersonInvoices` and `listPersonPayments`; and the saved
+ * card, from `listPersonPaymentMethods`, with Replace and Remove, or Save a card where none is saved. A
+ * membership that is canceled is said to be charged no more, with the day it ends (MEM-9), and a change of plan
+ * scheduled for the next billing day is named, with its day, as the record gives it (MEM-7). Each list reads its
+ * newest page. A read the API refuses says so where it would stand, and the rest is drawn. The sentence that
+ * says what was done, or the API's refusal of a form, is drawn at the top.
  */
 final readonly class ShowPayments
 {
     /** The page's title. */
-    public const string TITLE = 'Payments';
+    public const string TITLE = 'Billing';
 
     /** The name of the forms that pay an invoice, for a refusal shown above the list. */
     public const string PAY_FORM = 'payInvoice';
+
+    /** The name of the forms that cancel and keep the membership, for a refusal shown at the top. */
+    public const string MEMBERSHIP_FORM = 'membership';
 
     /** The name of the forms of the saved card, for a refusal shown in its card. */
     public const string METHOD_FORM = 'paymentMethod';
@@ -57,6 +67,7 @@ final readonly class ShowPayments
      * @param  IdempotencyKeys  $keys  The key each form sends once.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
+     * @param  PlanPeopleSection  $planPeople  The people on the plan, for its payer.
      */
     public function __construct(
         private ApiClient $api,
@@ -66,6 +77,7 @@ final readonly class ShowPayments
         private IdempotencyKeys $keys,
         private Session $session,
         private Factory $views,
+        private PlanPeopleSection $planPeople,
     ) {}
 
     /**
@@ -85,6 +97,8 @@ final readonly class ShowPayments
         $payments = $this->api->listPersonPayments($personId, null, self::LIST_LIMIT);
         $methods = $this->api->listPersonPaymentMethods($personId);
         $invoiceItems = $invoices instanceof Refusal ? [] : $invoices->items;
+        $memberships = $this->person->memberships();
+        $told = is_array($memberships) ? StandingWords::told($memberships) : null;
 
         return new Response($this->views->make('portal.payments.show', [
             'account' => $account instanceof Refusal ? null : $account,
@@ -96,8 +110,12 @@ final readonly class ShowPayments
             'paymentsRefused' => $payments instanceof Refusal ? $this->refusals->forPerson($payments, 'listPersonPayments') : null,
             'method' => $methods instanceof Refusal ? null : ($methods->items[0] ?? null),
             'methodsRefused' => $methods instanceof Refusal ? $this->refusals->forPerson($methods, 'listPersonPaymentMethods') : null,
-            'canceled' => $this->canceled(),
-            'scheduledPlan' => $this->scheduledPlan(),
+            'membership' => $told,
+            'standing' => StandingWords::sentence($told),
+            'membershipRefused' => $memberships instanceof Refusal ? $this->refusals->forPerson($memberships, 'readPerson') : null,
+            'planPeople' => $this->planPeople->values($request, $told, true),
+            'canceled' => $told !== null && MembershipChoices::isCanceled($told) ? $told : null,
+            'scheduledPlan' => self::scheduledPlan($told),
             'faults' => FormFaults::fromSession($this->session),
             'payKey' => $this->keys->forForm($request, self::PAY_FORM),
             'methodKey' => $this->keys->forForm($request, self::METHOD_FORM),
@@ -105,25 +123,14 @@ final readonly class ShowPayments
     }
 
     /**
-     * The person's membership where it is canceled and has not ended yet, so the page says that it is charged
-     * no more and the day it ends; null otherwise, and where the record cannot be read.
+     * The change of plan the membership has scheduled for the next billing day; null for none, and where the
+     * record cannot be read.
+     *
+     * @param  ?Membership  $membership  The membership told, as read.
      */
-    private function canceled(): ?Membership
+    private static function scheduledPlan(?Membership $membership): ?MembershipPlanChange
     {
-        $memberships = $this->person->memberships();
-        $told = is_array($memberships) ? StandingWords::told($memberships) : null;
-
-        return $told !== null && MembershipChoices::isCanceled($told) ? $told : null;
-    }
-
-    /**
-     * The change of plan the person's membership has scheduled for the next billing day; null for none, and where
-     * the record cannot be read.
-     */
-    private function scheduledPlan(): ?MembershipPlanChange
-    {
-        $memberships = $this->person->memberships();
-        $change = is_array($memberships) ? StandingWords::told($memberships)?->pendingPlanChange : null;
+        $change = $membership?->pendingPlanChange;
 
         return $change !== null && $change->state === PlanChangeState::Scheduled ? $change : null;
     }

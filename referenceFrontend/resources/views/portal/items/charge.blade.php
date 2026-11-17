@@ -25,7 +25,7 @@
                 <a class="btn mh-btn--soft w-100" href="{{ route('portal.items.charge', ['chargeId' => $charge->id]) }}" data-testid="chargeCheckAgain">Check again</a>
             </div>
         @elseif ($charge->state === PaymentsChargeState::Succeeded)
-            <div class="alert alert-success" role="status" data-testid="chargeSucceeded">Paid. Thank you. It is yours now, and your receipt is on your Payments page.</div>
+            <div class="alert alert-success" role="status" data-testid="chargeSucceeded">Paid. Thank you. It is yours now, and your receipt is on your Billing page.</div>
             <a class="btn btn-primary w-100" href="{{ route('portal.items') }}">Go to the Store</a>
         @else
             <div class="alert alert-danger" role="alert" data-testid="chargeFailed">{{ $charge->state === PaymentsChargeState::Failed ? CheckoutWords::failed($charge->failureReason) : CheckoutWords::NOT_TAKEN }} You do not have it yet.</div>

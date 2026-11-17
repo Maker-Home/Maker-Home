@@ -75,7 +75,7 @@ final class PortalMenuTest extends TestCase
         $menu->add(new PortalMenuEntry('Badge', 'portal.badge', 40));
         $menu->add(new PortalMenuEntry('Classes and events', 'events', 20));
         $menu->add((new PortalMenuEntry('Account', 'portal.account', 20))->in(PortalMenuPlace::Membership));
-        $menu->add((new PortalMenuEntry('Membership', 'portal.membership', 10))->in(PortalMenuPlace::Membership));
+        $menu->add((new PortalMenuEntry('Billing', 'portal.payments', 10))->in(PortalMenuPlace::Membership));
         $menu->add((new PortalMenuEntry('Directory', 'portal.directory', 10))->in(PortalMenuPlace::Community));
         $menu->add((new PortalMenuEntry('Pages', 'portal.pages', 20))->in(PortalMenuPlace::Community));
         $menu->add((new PortalMenuEntry('Preferences', 'portal.preferences', 30))->in(PortalMenuPlace::Account));
@@ -84,7 +84,7 @@ final class PortalMenuTest extends TestCase
         $person = self::nobody();
 
         $this->assertSame(
-            ['Home', 'Classes and events', 'Membership: Membership, Account', 'Badge', 'Community: Directory, Pages'],
+            ['Home', 'Classes and events', 'Membership: Billing, Account', 'Badge', 'Community: Directory, Pages'],
             array_map(self::shown(...), $menu->barFor($person)),
         );
         $this->assertSame(['Profile', 'Preferences'], array_map(static fn (PortalMenuEntry $entry): string => $entry->label, $menu->accountFor($person)));
@@ -94,13 +94,13 @@ final class PortalMenuTest extends TestCase
     {
         $menu = new PortalMenu;
         $menu->add(new PortalMenuEntry('Home', 'portal.home', 0));
-        $menu->add((new PortalMenuEntry('Membership', 'portal.membership', 10))->in(PortalMenuPlace::Membership));
+        $menu->add((new PortalMenuEntry('Billing', 'portal.payments', 10))->in(PortalMenuPlace::Membership));
         $menu->add((new PortalMenuEntry('Household', 'portal.household', 20, static fn (PortalPerson $person): bool => $person->children() !== []))->in(PortalMenuPlace::Membership));
         $menu->add((new PortalMenuEntry('Directory', 'portal.directory', 10, static fn (PortalPerson $person): bool => false))->in(PortalMenuPlace::Community));
 
         $bar = $menu->barFor(self::nobody());
 
-        $this->assertSame(['Home', 'Membership'], array_map(self::shown(...), $bar));
+        $this->assertSame(['Home', 'Billing'], array_map(self::shown(...), $bar));
         $this->assertInstanceOf(PortalMenuEntry::class, $bar[1]);
     }
 
@@ -127,9 +127,9 @@ final class PortalMenuTest extends TestCase
 
     public function test_a_group_is_marked_on_the_routes_of_each_of_its_entries(): void
     {
-        $group = new PortalMenuGroup(PortalMenuPlace::Membership, [new PortalMenuEntry('Membership', 'portal.membership', 10), new PortalMenuEntry('Account', 'portal.account', 20)]);
+        $group = new PortalMenuGroup(PortalMenuPlace::Membership, [new PortalMenuEntry('Billing', 'portal.payments', 10), new PortalMenuEntry('Account', 'portal.account', 20)]);
 
-        $this->assertSame(['portal.membership', 'portal.membership.*', 'portal.account', 'portal.account.*'], $group->marksRoutes());
+        $this->assertSame(['portal.payments', 'portal.payments.*', 'portal.account', 'portal.account.*'], $group->marksRoutes());
         $this->assertSame('Membership', $group->heading());
     }
 

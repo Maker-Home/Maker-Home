@@ -37,7 +37,7 @@ final readonly class PayWithNewCard
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is paying.
      * @param  CheckoutStarts  $starts  The plugin, and the checkout kept for its page.
-     * @param  FormOutcome  $outcome  Back to the Payments page with a refusal.
+     * @param  FormOutcome  $outcome  Back to the Billing page with a refusal.
      * @param  IdempotencyKeys  $keys  A fresh key, where the form sent none.
      * @param  UrlGenerator  $urls  The pages.
      */

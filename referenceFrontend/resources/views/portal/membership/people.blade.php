@@ -1,6 +1,6 @@
 {{--
     The people on a plan that covers more than one person (docs/design.md MEM-2, D271, D273), on the member's
-    Manage membership and on the admin's membership page: drawn only where the API gives the membership's people,
+    Billing page and on the admin's membership page: drawn only where the API gives the membership's people,
     which it gives to the payer and to an admin who may add people. "People on this plan (2 of 4)" counts the
     payer, each other person and each invitation that waits. Each row has a name, an age group and a status:
     "Added", "Link sent" or "Signed in", or for an adult not yet on it "Invited", "Declined" or "Expired". A child

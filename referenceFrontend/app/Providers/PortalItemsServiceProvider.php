@@ -11,12 +11,12 @@ use Illuminate\Support\ServiceProvider;
 /**
  * The member's Items page (docs/design.md POR-6, SVC-2, SVC-8), at `/portal/services`
  * (routes/web/portalItems.php), as an entry of the member's menu along the bar, at the place the phase 2
- * plan gives it (its appendix C): after Payments. The page that takes an item and the page that says
+ * plan gives it (its appendix C): after Billing. The page that takes an item and the page that says
  * what came of its charge are reached from it and have no entry.
  */
 final class PortalItemsServiceProvider extends ServiceProvider
 {
-    /** Where the page stands in the member's menu: after Payments. */
+    /** Where the page stands in the member's menu: after Billing. */
     public const int PORTAL_POSITION = 30;
 
     /**
