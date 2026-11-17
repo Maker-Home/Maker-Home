@@ -3,7 +3,7 @@
     EVT-15, EVT-8): a row for each meeting it has, which keeps the meeting's id so the meeting keeps its
     row when it moves, with Remove; $newRows empty rows for more; its place (admin.events.place); and for a
     published event the reason for the move, which people read on the calendar. Each time is drawn and
-    typed where the organization is, through App\Services\Admin\OrganizationTime, and each row carries the
+    typed in the organization's zone, through App\Services\Admin\OrganizationTime, and each row carries the
     moment it was drawn with, so a time sent back as drawn keeps its moment where the clocks repeat an
     hour. $managed is the event as readManagedEvent answered it, $event its calendar part, $areas what the
     API gave or a ShownRefusal. It is a form's own page (<x-modal-page>).
@@ -44,7 +44,7 @@
                   :back="route('admin.events.show', ['eventId' => $event->id])"
                   :action="route('admin.events.setMeetings', ['eventId' => $event->id])"
                   :refusal="$faults->refusalFor($form)">
-        <x-slot:line>{{ $event->title }}. Times are where the organization is.{{ $isMove ? ' The calendar shows that it moved, and why.' : '' }}</x-slot:line>
+        <x-slot:line>{{ $event->title }}.{{ $isMove ? ' The calendar shows that it moved, and why.' : '' }}</x-slot:line>
         <fieldset class="mb-3" data-testid="meetingRows">
             <legend class="form-label">Meetings</legend>
             <p class="form-hint mt-0">Each meeting of a series is a row. Leave a new row empty to add nothing. An end left empty is the start and the event's duration.</p>

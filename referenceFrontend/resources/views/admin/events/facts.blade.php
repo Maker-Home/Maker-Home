@@ -7,9 +7,11 @@
     course, with a link to the course where they are changed ($class, the class as the API answered it).
     Then what is the event's own: whether it is a private use of an area, its registration (required here,
     not needed, or on another site, each a radio button with a short line where it needs one), and, where
-    people register here, its prices, its seats and the guests each person may bring; and a note for this
-    one event. A field left empty is
-    sent as no value, so the server fills it.
+    people register here, the guests each person may bring and, for a general event, its prices and seats;
+    and a note for this one event. A class's prices, materials fee, seats and duration are its course's:
+    they are drawn read only from $classCourse, the course as readCourse answered it (or a ShownRefusal, or
+    null where no course is known yet), with a link to the course. A field left empty is sent as no value,
+    so the server fills it.
 
     $form is the form's name, which its refusal names; $values the value of each field as the page is
     drawn, by its dotted name (empty for none chosen); $courses and $categories the lists the API gave, or
@@ -20,14 +22,18 @@
     or null for a new event; $type what type the event drawn for or started from is (EventInput::TYPE), or
     empty; $privateOffered whether private is offered, which it is not on a published event; $fromLabel,
     where not null, says under each choice that one left unchosen is the event's it starts from; $currency
-    the organization's currency, in which prices are typed, or null where it could not be read.
+    the organization's currency, in which prices are typed, or null where it could not be read; $ownPrices
+    whether the general event's price and seat fields are drawn, which they are not on a class's Edit.
 
     Fields that do not fit a choice are marked data-mh-shown-when, which assets/formFits.js reads: with
     script they are hidden, and with script off they show and the frontend sends nothing that does not fit.
     A general event's facts stand on a new event's form whatever course is chosen, and are not sent for a
-    class.
+    class. Its price and seat fields hide while a course is chosen, and the course's read only prices
+    while another is.
 --}}
+@use('App\ApiClient\Course')
 @use('App\ApiClient\EventRegistration')
+@use('App\Http\Controllers\Admin\Courses\CourseWords')
 @use('App\Http\Controllers\Admin\Events\EventInput')
 @use('App\Support\Api\ShownRefusal')
 @php
@@ -65,6 +71,12 @@
         EventRegistration::Elsewhere->value => ['On another site: sign-up is elsewhere', 'Say where in the event\'s text.'],
     ];
     $isClass = $class !== null;
+    $courseChosen = ! ($courseFixed && $keptCourse !== null);
+    $leftIsClass = $courseLeftLabel !== null && $type === EventInput::CLASS_TYPE;
+    $leftIsGeneral = $courseLeftLabel !== null && $type !== EventInput::CLASS_TYPE;
+    $classCourseId = $classCourse instanceof Course ? $classCourse->id : ($class?->course?->id ?? $keptCourse?->id);
+    $classPricesWhen = $courseChosen && $classCourseId !== null ? 'courseId:'.($leftIsClass ? ' ' : '').$classCourseId : null;
+    $ownPricesWhen = $courseChosen ? 'courseId:'.($leftIsGeneral ? ' ' : '').$noCourse : null;
 @endphp
 <input type="hidden" name="{{ EventInput::TYPE }}" value="{{ $type }}">
 @if ($courseFixed && $keptCourse !== null)
@@ -88,11 +100,9 @@
             <div class="invalid-feedback">{{ $fault('courseId') }}</div>
         @endif
         <div class="form-hint" id="{{ $form }}-courseId-hint">
-            A class is what its course is: its name, text, categories, who can attend and the waiver are the course's, and change on the course.
-            @if ($form === 'event')
-                It takes what you leave empty of the prices, the duration and the seats from its course, and they are then its own.
-            @else
-                The course changes only until the event is published, and nothing of the new course's prices or seats is taken.
+            A class is what its course is: its name, text, categories, who can attend, the waiver, its prices, its duration and its seats are the course's, and change on the course.
+            @if ($form !== 'event')
+                The course changes only until the event is published.
             @endif
         </div>
         @if ($courses instanceof ShownRefusal)
@@ -184,14 +194,34 @@
 
 <fieldset class="mb-3" data-mh-shown-when="registration:{{ EventRegistration::Here->value }}" data-testid="pricesAndSeats">
     <legend class="form-label">Prices and seats, where people register here</legend>
-    <p class="form-hint mt-0">
-        Each before tax{{ $currency !== null ? ', in '.$currency : '' }}. Give zero where it is free. Left empty, it is the course's{{ $fromLabel !== null ? ', or the price of the event it starts from' : '' }}.
-        Where registration is not needed or is on another site, none is sent. An event for members takes no nonmember's price.
-    </p>
-    @include('admin.shared.field', ['form' => $form, 'field' => 'prices.member', 'name' => 'prices[member]', 'label' => 'A member\'s price', 'value' => $values['prices.member'] ?? '', 'autocomplete' => 'off'])
-    @include('admin.shared.field', ['form' => $form, 'field' => 'prices.nonmember', 'name' => 'prices[nonmember]', 'label' => 'A nonmember\'s price', 'value' => $values['prices.nonmember'] ?? '', 'autocomplete' => 'off', 'hint' => 'Only for an event for members and nonmembers.'])
-    @include('admin.shared.field', ['form' => $form, 'field' => 'prices.materialsFee', 'name' => 'prices[materialsFee]', 'label' => 'A materials fee', 'value' => $values['prices.materialsFee'] ?? '', 'autocomplete' => 'off', 'hint' => 'Beside either price, where one is charged.'])
-    @include('admin.shared.field', ['form' => $form, 'field' => 'seats', 'name' => 'seats', 'label' => 'Seats', 'type' => 'number', 'value' => $values['seats'] ?? '', 'hint' => 'How many people may attend. An instructor never takes a seat. '.($form === 'event' ? 'Left empty, it is the course\'s, or no limit.' : 'Empty is no limit.')])
+    @if ($classCourse !== null)
+        <div class="mb-3" data-testid="classPricesAndSeats"@if ($classPricesWhen !== null) data-mh-shown-when="{{ $classPricesWhen }}"@endif>
+            @if ($classCourse instanceof ShownRefusal)
+                <x-refusal :refusal="$classCourse" />
+            @else
+                <dl class="row mb-1">
+                    <dt class="col-7">A member's price</dt><dd class="col-5" data-testid="classMemberPrice">{{ CourseWords::price($classCourse->memberPrice) }}</dd>
+                    <dt class="col-7">A nonmember's price</dt><dd class="col-5" data-testid="classNonmemberPrice">{{ CourseWords::price($classCourse->nonmemberPrice) }}</dd>
+                    <dt class="col-7">Materials fee</dt><dd class="col-5" data-testid="classMaterialsFee">{{ CourseWords::fee($classCourse->materialsFee) }}</dd>
+                    <dt class="col-7">Seats</dt><dd class="col-5" data-testid="classSeats">{{ CourseWords::seats($classCourse->seats) }}</dd>
+                    <dt class="col-7">Duration of a meeting</dt><dd class="col-5" data-testid="classLength">{{ CourseWords::length($classCourse->lengthSeconds) }}</dd>
+                </dl>
+                <p class="form-hint mb-0" data-testid="classPricesAndSeats-course">They are set on the course, for every class of it. <a href="{{ route('admin.courses.show', ['courseId' => $classCourse->id]) }}">Edit them on the course</a>.</p>
+            @endif
+        </div>
+    @endif
+    @if ($ownPrices)
+        <div data-testid="ownPricesAndSeats"@if ($ownPricesWhen !== null) data-mh-shown-when="{{ $ownPricesWhen }}"@endif>
+            <p class="form-hint mt-0">
+                Each before tax{{ $currency !== null ? ', in '.$currency : '' }}. Give zero where it is free.{{ $fromLabel !== null ? ' Left empty, it is the price of the event it starts from.' : '' }}
+                Where registration is not needed or is on another site, none is sent. An event for members takes no nonmember's price.
+            </p>
+            @include('admin.shared.field', ['form' => $form, 'field' => 'prices.member', 'name' => 'prices[member]', 'label' => 'A member\'s price', 'value' => $values['prices.member'] ?? '', 'autocomplete' => 'off'])
+            @include('admin.shared.field', ['form' => $form, 'field' => 'prices.nonmember', 'name' => 'prices[nonmember]', 'label' => 'A nonmember\'s price', 'value' => $values['prices.nonmember'] ?? '', 'autocomplete' => 'off', 'hint' => 'Only for an event for members and nonmembers.'])
+            @include('admin.shared.field', ['form' => $form, 'field' => 'prices.materialsFee', 'name' => 'prices[materialsFee]', 'label' => 'A materials fee', 'value' => $values['prices.materialsFee'] ?? '', 'autocomplete' => 'off', 'hint' => 'Beside either price, where one is charged.'])
+            @include('admin.shared.field', ['form' => $form, 'field' => 'seats', 'name' => 'seats', 'label' => 'Seats', 'type' => 'number', 'value' => $values['seats'] ?? '', 'hint' => 'How many people may attend. An instructor never takes a seat. '.($fromLabel !== null ? 'Left empty, it is as in the event it starts from.' : 'Empty is no limit.')])
+        </div>
+    @endif
     @include('admin.shared.field', ['form' => $form, 'field' => 'guestLimit', 'name' => 'guestLimit', 'label' => 'Guests each person may bring', 'type' => 'number', 'value' => $values['guestLimit'] ?? '', 'hint' => 'From 0 to 8. Each guest takes a seat and is not named. Only an event that is free, requires no waiver and is open to every age alone takes guests.'])
 </fieldset>
 

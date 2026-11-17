@@ -3,12 +3,16 @@
     5): admin.events.facts, drawn with what the server holds now, and beside each field, under `drawn`,
     the value it was drawn with, so only what is typed otherwise is sent. $managed is the event as
     readManagedEvent answered it and $event its calendar part; $categories and $courses what the API gave,
-    or a ShownRefusal each. A class's form asks only what is its own, and draws its course's facts read
-    only. A published event is not offered private, and keeps its course. Its times and place are the times
-    form's. It is a form's own page (<x-modal-page>), opened in a modal from the event's page.
+    or a ShownRefusal each; $classCourse a class's course as readCourse answered it, or a ShownRefusal, or
+    null for a general event. A class's form asks only what is its own, and draws its course's facts, its
+    prices and its seats read only. A published event is not offered private, and keeps its course. Its
+    times and location are the times form's: the form shows the location at its top, with Change the
+    location, which opens that form (a move, for a published event), while the event is not over. It is a
+    form's own page (<x-modal-page>), opened in a modal from the event's page.
 --}}
 @use('App\Http\Controllers\Admin\Events\ChangeEvent')
 @use('App\Http\Controllers\Admin\Events\EventInput')
+@use('App\Support\Admin\Events\EventWords')
 @use('App\Support\Admin\MoneyAmount')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
 @php
@@ -23,16 +27,21 @@
         'courseId' => $event->course?->id ?? EventInput::NO_COURSE,
         'private' => $managed->private ? '1' : '0',
         'registration' => $event->registration instanceof \BackedEnum ? $event->registration->value : (string) $event->registration,
-        'seats' => $event->seats?->limit === null ? '' : (string) $event->seats->limit,
         'guestLimit' => (string) ($event->guestLimit ?? 0),
-        'prices.member' => $typed($event->prices?->member),
-        'prices.nonmember' => $typed($event->prices?->nonmember),
-        'prices.materialsFee' => $typed($event->prices?->materialsFee),
         'waiverAsked' => $event->waiverAsked ? '1' : '0',
         'note' => $event->note ?? '',
     ];
-    $published = $managed->publishedAt !== null;
     $isClass = $event->course !== null;
+    if (! $isClass) {
+        $values += [
+            'seats' => $event->seats?->limit === null ? '' : (string) $event->seats->limit,
+            'prices.member' => $typed($event->prices?->member),
+            'prices.nonmember' => $typed($event->prices?->nonmember),
+            'prices.materialsFee' => $typed($event->prices?->materialsFee),
+        ];
+    }
+    $published = $managed->publishedAt !== null;
+    $placeOpen = ! $event->over && $event->cancellation === null;
 @endphp
 <x-layouts.admin title="Edit the event" width="reading">
     <x-slot:scripts>
@@ -42,7 +51,11 @@
                   :back="route('admin.events.show', ['eventId' => $event->id])"
                   :action="route('admin.events.change', ['eventId' => $event->id])"
                   :refusal="$faults->refusalFor($form)">
-        <x-slot:line>{{ $event->title }}. Its times and its location are changed with Times and location.</x-slot:line>
+        <x-slot:line>{{ $event->title }}</x-slot:line>
+        <div class="mb-3" data-testid="eventLocation">
+            <span class="form-label d-block">Location</span>
+            <p class="mb-0"><span data-testid="eventLocationWords">{{ EventWords::place($event->place) }}</span>@if ($placeOpen) · <a href="{{ route('admin.events.meetings', ['eventId' => $event->id]) }}" data-mh-modal data-testid="changeLocation">Change the location</a>@endif</p>
+        </div>
         @foreach ($values as $field => $value)
             <input type="hidden" name="{{ EventInput::DRAWN }}{{ collect(explode('.', $field))->map(fn (string $part): string => '['.$part.']')->implode('') }}" value="{{ $value }}">
         @endforeach
@@ -52,6 +65,7 @@
             'class' => $isClass ? $event : null, 'group' => $isClass ? null : $event->whoCanCome,
             'type' => $isClass ? EventInput::CLASS_TYPE : '',
             'privateOffered' => ! $published, 'fromLabel' => null, 'currency' => $organization->organization()?->currency,
+            'classCourse' => $classCourse, 'ownPrices' => ! $isClass,
         ])
     </x-modal-page>
 </x-layouts.admin>

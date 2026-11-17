@@ -23,11 +23,11 @@ use Illuminate\Http\Request;
 
 /**
  * A course form's fields as the course operations take them (createCourse, changeCourse): its name, text,
- * categories, who can come ({@see WhoCanComeForm}), the waiver and its usual arrangements, saved
- * together. A price is typed in whole units of the organization's
+ * categories, who can come ({@see WhoCanComeForm}), the waiver, and the prices, materials fee, length and
+ * seats every class of it takes, saved together. A price is typed in whole units of the organization's
  * currency, which the form carries as the page drew it from readOrganization ({@see CURRENCY}), and is sent
- * as the minor units the API counts ({@see MoneyAmount}). A field left empty is no default: on a new
- * course it is left out, and on a change it is sent as null, which takes the default away. It is never
+ * as the minor units the API counts ({@see MoneyAmount}). A field left empty is not set: on a new
+ * course it is left out, and on a change it is sent as null, which takes the value away. It is never
  * sent as zero, which is free. The length is typed in minutes and sent in seconds.
  *
  * What cannot be sent at all is answered here as the API answers a malformed field, on that field: an
@@ -77,7 +77,7 @@ final readonly class CourseInput
     public function __construct(private Request $request) {}
 
     /**
-     * The course to make: what is left empty is left out, so the course gives no default for it.
+     * The course to make: what is left empty is left out, so the course does not set it.
      *
      * @return CreateCourseRequest|Refusal Malformed, on the field, for what cannot be sent.
      */

@@ -214,7 +214,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $drawn = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => self::COURSE,
-            'private' => '0', 'registration' => 'here', 'seats' => '6', 'prices' => ['member' => '20.00', 'nonmember' => '35.00', 'materialsFee' => ''], 'waiverAsked' => '1', 'note' => ''];
+            'private' => '0', 'registration' => 'here', 'waiverAsked' => '1', 'note' => ''];
         $class = [...$drawn, 'type' => 'class', 'drawn' => $drawn];
 
         $page = $this->get('/admin/events/'.self::EVENT.'/edit');
@@ -224,14 +224,14 @@ final class EventFormsTest extends EventsScreenTestCase
 
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
-        $page->assertSee('name="drawn[prices][member]" value="20.00"', false)->assertSee('name="private" value="0" checked', false);
+        $page->assertSee('name="private" value="0" checked', false);
         $page->assertSee('data-testid="classCourseFacts"', false)->assertSee('href="http://localhost/admin/courses/'.self::COURSE.'">Edit it on the course</a>', false);
-        foreach (['name="title"', 'name="description"', 'name="categoryIds[]"', 'name="whoCanCome[audience]"', 'name="waiverAsked"'] as $absent) {
+        foreach (['name="title"', 'name="description"', 'name="categoryIds[]"', 'name="whoCanCome[audience]"', 'name="waiverAsked"', 'name="prices[', 'name="seats"', 'name="drawn[prices]', 'name="drawn[seats]"'] as $absent) {
             $this->assertStringNotContainsString($absent, $html, 'A class\'s form offers none of its course\'s facts: '.$absent);
         }
         $calls = $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT);
         $this->assertCount(1, $calls);
-        $this->assertSame(['note' => 'Bring gloves.', 'seats' => null, 'prices' => ['member' => ['amount' => 0, 'currency' => 'USD'], 'materialsFee' => ['amount' => 500, 'currency' => 'USD']]], $calls[0]['body']);
+        $this->assertSame(['note' => 'Bring gloves.'], $calls[0]['body'], 'A class is sent none of its course\'s prices or seats, whatever the form held.');
     }
 
     public function test_a_general_events_change_form_draws_who_can_come_as_one_section_and_sends_it_only_where_changed(): void

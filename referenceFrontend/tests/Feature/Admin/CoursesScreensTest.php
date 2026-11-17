@@ -129,7 +129,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         }
         $this->assertTrue($entries[0]->holdsRoute('admin.courses.show') && $entries[0]->holdsRoute('admin.courses.edit'), 'A course\'s page and its editing stand under it.');
         $page->assertSee('Safety class one')->assertSee('Make and take class');
-        $page->assertSee('<td data-label="A member\'s price">Free</td>', false)->assertSee('<td data-label="A nonmember\'s price">No default</td>', false);
+        $page->assertSee('<td data-label="A member\'s price">Free</td>', false)->assertSee('<td data-label="A nonmember\'s price">Not set</td>', false);
         $page->assertSee('$20.00')->assertSee('$35.00')->assertSee('$15.00')->assertSee('2 hours')->assertSee('1 hour 30 minutes');
         $page->assertSee('href="http://localhost/admin/courses/'.A::id('members').'"', false);
         $page->assertSee('href="http://localhost/admin/courses/new" data-mh-modal data-testid="newCourse">New course</a>', false);
@@ -251,13 +251,14 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertLessThan(strpos($html, 'data-testid="defaults"'), strpos($html, 'data-testid="editCourse"'), 'The actions lead.');
         $page->assertSee('href="http://localhost/admin/courses/'.A::id('members').'/edit" data-mh-modal data-testid="editCourse">Edit</a>', false);
         $page->assertSee('data-testid="retireCourse"', false)->assertSee('The classes already created from it keep its name and everything they took from it.');
-        $page->assertSee('What it is and who can attend apply to every class of it, those on the calendar included.');
+        $page->assertSee('What it is, who can attend, its prices, its duration and its seats apply to every class of it, those on the calendar included. A person already registered keeps their seat and what they paid.');
+        $page->assertSee('Prices and seats, for every class of it')->assertDontSee('What its classes start from')->assertDontSee('No default');
         $page->assertSee('<dd class="col-6" data-testid="waiverAsked">Yes</dd>', false)->assertSee('<dd class="col-6" data-testid="categories">None</dd>', false);
         $page->assertSee('<dd class="col-6" data-testid="courseWhoCanCome-audience">Members only</dd>', false);
         $page->assertDontSee('data-testid="classes"', false);
         $page->assertSee('<dd class="col-5" data-testid="memberPrice">Free</dd>', false);
-        $page->assertSee('<dd class="col-5" data-testid="nonmemberPrice">No default</dd>', false);
-        $page->assertSee('<dd class="col-5" data-testid="materialsFee">No default</dd>', false);
+        $page->assertSee('<dd class="col-5" data-testid="nonmemberPrice">Not set</dd>', false);
+        $page->assertSee('<dd class="col-5" data-testid="materialsFee">None</dd>', false);
         $page->assertSee('<dd class="col-5" data-testid="length">2 hours</dd>', false);
         $page->assertSee('How to use the sample machine safely.<br>', false);
     }
@@ -366,7 +367,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($form);
         $form->assertSee('name="memberPrice" value="20.00"', false)->assertSee('name="drawn[lengthMinutes]" value="90"', false)->assertSee('data-mh-modal-title="Edit the course"', false);
-        $form->assertSee('reaches only the classes created after it');
+        $form->assertSee('A person already registered keeps their seat and what they paid.')->assertSee('<legend class="form-label">Prices, in USD</legend>', false)->assertDontSee('Default prices')->assertDontSee('no default');
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/courses/'.A::id('two'));
         $this->assertSame([
             'nonmemberPrice' => null,

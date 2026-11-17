@@ -2,8 +2,8 @@
     One course (App\Http\Controllers\Admin\Courses\ShowCourse, EVT-1, EVT-5, AGE-4, R570), as readCourse
     answers it, retired or not. It leads with its actions for a person who may manage courses ($mayManage):
     Edit, whose form opens in a modal and holds every fact of it, and Delete, behind a box that asks first.
-    Beside it, the usual arrangements its classes start from, a default it does not give told apart from
-    zero. Under its description, its rules, which every class of it follows from the moment they change:
+    Beside it, its prices and seats, which every class of it takes, a price not set told apart from zero.
+    Under its description, its rules, which every class of it follows from the moment they change:
     its categories, who can come (<x-who-can-come>, read only here) and the waiver. Then its coming classes
     ($classes: the list, a ShownRefusal, or null for a person who may not see every event), each a link to
     its page, and, where $maySchedule, Schedule a class, which opens the event form with the course chosen.
@@ -19,7 +19,7 @@
         @if ($course->retiredAt !== null)
             <span class="badge bg-secondary-lt" data-testid="retired">Deleted</span> It is offered to no new class. The classes created from it keep its name.
         @else
-            What it is and who can attend apply to every class of it, those on the calendar included. The prices, the duration and the seats are what a class takes when it is created, and a change to them reaches only classes created after.
+            What it is, who can attend, its prices, its duration and its seats apply to every class of it, those on the calendar included. A person already registered keeps their seat and what they paid.
         @endif
         @if ($mayManage)
             <x-slot:actions>
@@ -37,7 +37,7 @@
     @include('admin.shared.formRefusal', ['form' => 'retire'])
     <x-split>
         <x-slot:side>
-            <x-card title="What its classes start from" id="defaultsTitle" testid="defaults">
+            <x-card title="Prices and seats, for every class of it" id="defaultsTitle" testid="defaults">
                 <dl class="row mb-0">
                     <dt class="col-7">A member's price</dt><dd class="col-5" data-testid="memberPrice">{{ CourseWords::price($course->memberPrice) }}</dd>
                     <dt class="col-7">A nonmember's price</dt><dd class="col-5" data-testid="nonmemberPrice">{{ CourseWords::price($course->nonmemberPrice) }}</dd>

@@ -169,10 +169,12 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     }
 
     /**
-     * Script the three lists a form chooses from: one area, one category and one course each.
+     * Script the three lists a form chooses from, one area, one category and one course each, and the
+     * course as readCourse answers it, which a class's form reads its prices and seats from.
      */
     protected function scriptChoices(): void
     {
+        $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(self::COURSE, 'Sample course'));
         $this->api->fallback('GET', '/api/v1/eventAreas', 200, A::list([self::area(self::AREA, 'Area one')]));
         $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'name' => 'Sample category']]));
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([self::course(self::COURSE, 'Sample course')]));

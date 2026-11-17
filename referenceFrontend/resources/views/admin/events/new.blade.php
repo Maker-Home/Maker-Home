@@ -1,14 +1,17 @@
 {{--
     The form that makes an event (App\Http\Controllers\Admin\Events\ShowNewEvent, W-39 steps 1 and 2,
-    W-54): its facts (admin.events.facts), its place (admin.events.place) and its first meeting, typed
-    where the organization is. It is a form's own page (<x-modal-page>): the list opens it in a modal,
-    and it is a page of its own with script off.
+    W-54): its facts (admin.events.facts), its place (admin.events.place) and its date and time, the
+    first meeting. It is a form's own page (<x-modal-page>): the list opens it in a modal, and it is a
+    page of its own with script off.
 
     $from is the event it starts from, as readManagedEvent answered it, or null: the form then names it,
     carries its id, and chooses nothing, so what is left empty is the server's to fill from it; started
     from a class, it draws the course's facts read only. $hold is Book an area: private and an area are
-    chosen. $course is the course Schedule a class chose on a course's page, or null. $areas, $categories and $courses are what the API gave, or
-    a ShownRefusal each; $idempotencyKey is the key the form sends, so a second press makes no second event.
+    chosen. $course is the course Schedule a class chose on a course's page, or null. $classCourse is the
+    course of the class started from or scheduled, as readCourse answered it, whose prices and seats are
+    drawn read only, or a ShownRefusal, or null. $areas, $categories and $courses are what the API gave,
+    or a ShownRefusal each; $idempotencyKey is the key the form sends, so a second press makes no second
+    event.
 --}}
 @use('App\ApiClient\EventPlaceType')
 @use('App\ApiClient\EventRegistration')
@@ -58,13 +61,14 @@
             'class' => $from !== null && $from->event->course !== null ? $from->event : null, 'group' => null,
             'type' => $from !== null && $from->event->course !== null ? EventInput::CLASS_TYPE : '',
             'privateOffered' => true, 'fromLabel' => $fromLabel, 'currency' => $organization->organization()?->currency,
+            'classCourse' => $classCourse, 'ownPrices' => true,
         ])
         @include('admin.events.place', ['form' => $form, 'values' => $values, 'areas' => $areas, 'keptArea' => null, 'leftLabel' => $from !== null ? 'As in the event it starts from' : 'Not yet'])
-        <fieldset class="mb-3">
-            <legend class="form-label">The first meeting</legend>
-            <p class="form-hint mt-0">Typed where the organization is. More meetings, and repeats, are added from the event's page once it is created.</p>
+        <fieldset class="mb-3" data-testid="dateAndTime">
+            <legend class="form-label">Date and time</legend>
+            <p class="form-hint mt-0">More dates, and repeats, are added from the event's page once it is created.</p>
             @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.0.startsAt', 'name' => 'meetings[0][startsAt]', 'label' => 'Starts', 'type' => 'datetime-local', 'hint' => 'Left empty, the event has no time yet.'])
-            @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.0.endsAt', 'name' => 'meetings[0][endsAt]', 'label' => 'Ends', 'type' => 'datetime-local', 'hint' => 'Left empty, it lasts as long as its course says.'])
+            @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.0.endsAt', 'name' => 'meetings[0][endsAt]', 'label' => 'Ends', 'type' => 'datetime-local', 'hint' => 'For a class, leave it empty to use the course\'s duration.'])
         </fieldset>
     </x-modal-page>
 </x-layouts.admin>

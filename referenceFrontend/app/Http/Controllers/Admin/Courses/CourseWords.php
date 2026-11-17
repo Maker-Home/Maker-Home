@@ -10,16 +10,16 @@ use App\Support\Admin\MoneyAmount;
 use App\Support\Admin\Words;
 
 /**
- * A course's facts as its screens say them (docs/design.md EVT-1, EVT-5, AGE-4). A default the course
- * does not give reads "No default", which is never the same as zero: a price of zero reads "Free", and a
- * materials fee of zero "None". An age band is said from the ages readCourse answers for it, and its line
+ * A course's facts as its screens say them (docs/design.md EVT-1, EVT-5, AGE-4). A price or a duration
+ * the course does not set reads "Not set", which is never the same as zero: a price of zero reads "Free".
+ * A materials fee not set, or of zero, reads "None", and seats not set "No limit". An age band is said from the ages readCourse answers for it, and its line
  * as a plain answer to whether a person of that band may attend; a line a newer server sends that this
  * frontend does not know reads as its own words.
  */
 final class CourseWords
 {
-    /** What a default the course does not give reads. */
-    public const string NO_DEFAULT = 'No default';
+    /** What a price or a duration the course does not set reads. */
+    public const string NOT_SET = 'Not set';
 
     /** The three answers for one band, in the order the form offers them. */
     public const array LINES = [
@@ -29,42 +29,38 @@ final class CourseWords
     ];
 
     /**
-     * A default price as a page shows it.
+     * A course's price as a page shows it.
      *
-     * @param  ?Money  $price  The price the API answered; null for no default.
+     * @param  ?Money  $price  The price the API answered; null for not set.
      */
     public static function price(?Money $price): string
     {
         if ($price === null) {
-            return self::NO_DEFAULT;
+            return self::NOT_SET;
         }
 
         return $price->amount === 0 ? 'Free' : MoneyAmount::shown($price->amount, $price->currency);
     }
 
     /**
-     * A default materials fee as a page shows it.
+     * A course's materials fee as a page shows it.
      *
-     * @param  ?Money  $fee  The fee the API answered; null for no default.
+     * @param  ?Money  $fee  The fee the API answered; null for none.
      */
     public static function fee(?Money $fee): string
     {
-        if ($fee === null) {
-            return self::NO_DEFAULT;
-        }
-
-        return $fee->amount === 0 ? 'None' : MoneyAmount::shown($fee->amount, $fee->currency);
+        return $fee === null || $fee->amount === 0 ? 'None' : MoneyAmount::shown($fee->amount, $fee->currency);
     }
 
     /**
-     * A default length of a meeting as a page shows it: hours and minutes, and seconds where there are any.
+     * A course's length of a meeting as a page shows it: hours and minutes, and seconds where there are any.
      *
-     * @param  ?int  $seconds  The length the API answered; null for no default.
+     * @param  ?int  $seconds  The length the API answered; null for not set.
      */
     public static function length(?int $seconds): string
     {
         if ($seconds === null) {
-            return self::NO_DEFAULT;
+            return self::NOT_SET;
         }
         $parts = [];
         foreach (['hour' => 3600, 'minute' => 60, 'second' => 1] as $unit => $size) {
@@ -79,13 +75,13 @@ final class CourseWords
     }
 
     /**
-     * Default seats as a page shows them.
+     * A course's seats as a page shows them.
      *
-     * @param  ?int  $seats  The seats the API answered; null for no default.
+     * @param  ?int  $seats  The seats the API answered; null for no limit.
      */
     public static function seats(?int $seats): string
     {
-        return $seats === null ? self::NO_DEFAULT : (string) $seats;
+        return $seats === null ? 'No limit' : (string) $seats;
     }
 
     /**

@@ -1,5 +1,5 @@
 // The admin screens for courses (docs/design.md EVT-1, EVT-5, AGE-4), on a desktop and at 360 pixels:
-// a course made in the modal over the list, with a default left empty read back as no default and a
+// a course made in the modal over the list, with a price left empty read back as not set and a
 // price of zero read back as free; edited in the modal, who can come among the rest of its form, one row
 // for who it is for and one for each band the server answers, saved together with the rest; and retired
 // from behind the box that asks first. A person whose role only views events sees the courses and no way to change one.
@@ -36,7 +36,7 @@ test('a course is made in the modal, it is edited with who can come, and it is r
     await expect(page.getByTestId('done')).toHaveText('The course was created.');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
     await expect(page.getByTestId('memberPrice')).toHaveText('Free');
-    await expect(page.getByTestId('nonmemberPrice')).toHaveText('No default');
+    await expect(page.getByTestId('nonmemberPrice')).toHaveText('Not set');
     await expect(page.getByTestId('materialsFee')).toHaveText(/^12\.50 /);
     await expect(page.getByTestId('length')).toHaveText('2 hours');
     const coursePath = new URL(page.url()).pathname;
@@ -55,7 +55,7 @@ test('a course is made in the modal, it is edited with who can come, and it is r
     await modal.getByRole('button', { name: 'Save the course' }).click();
     await expect(modal).toBeHidden();
     await expect(page.getByTestId('done')).toHaveText('The course was changed.');
-    await expect(page.getByTestId('materialsFee')).toHaveText('No default');
+    await expect(page.getByTestId('materialsFee')).toHaveText('None');
     await expect(page.getByTestId('seats')).toHaveText('8');
     await expect(page.getByTestId('courseWhoCanCome-audience')).toHaveText('Members only');
     await expect(page.getByTestId('courseWhoCanCome')).toContainText('Not at all');

@@ -96,7 +96,7 @@
                     <dd data-testid="audience">{{ $managed->private ? EventWords::PRIVATE : EventWords::audience($event->whoCanCome->audience) }}</dd>
                     @if ($event->course !== null)
                         <dt>Course</dt>
-                        <dd data-testid="course"><a href="{{ route('admin.courses.show', ['courseId' => $event->course->id]) }}">{{ $event->course->name }}</a>: what it is and who can attend are set there.</dd>
+                        <dd data-testid="course"><a href="{{ route('admin.courses.show', ['courseId' => $event->course->id]) }}">{{ $event->course->name }}</a>: what it is, who can attend, its prices and its seats are set there.</dd>
                     @endif
                     <dt>Registration</dt>
                     <dd data-testid="registration">{{ EventWords::registration($event->registration) }}</dd>

@@ -19,8 +19,8 @@ use Psr\Clock\ClockInterface;
  * `GET /admin/courses/{courseId}`: one course (docs/design.md EVT-1, EVT-5, AGE-4, R570, readCourse),
  * retired or not, leading with what can be done to it for a person who may manage courses: Edit, in a
  * modal, and Retire, behind a box that asks first. It shows what it is and its rules, its categories, who
- * can come and the waiver, which every class of it follows, and the usual arrangements a class takes, a
- * default it does not give told apart from zero. Under them stand its coming classes, each a link to its
+ * can come and the waiver, and its prices, materials fee, duration and seats, which every class of it
+ * follows, a price not set told apart from zero. Under them stand its coming classes, each a link to its
  * page (listManagedEvents for the course, from today), for a person who may see every event, and, for one
  * who may manage events, Schedule a class, which opens the event form with the course chosen.
  */

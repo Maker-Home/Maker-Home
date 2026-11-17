@@ -39,11 +39,11 @@ use Illuminate\Http\Request;
  * setEventMeetings, repeatEvent; docs/design.md W-39, EVT-15).
  *
  * A field left empty is sent as no value at all, so the server fills it: from the event it starts from
- * where one is named, else from the course's usual arrangements (decisions 4 and 24 of the events plan;
- * R392). The frontend fills nothing itself. What does not fit is not sent: no price and no seat limit
- * where people just come or sign up elsewhere, no nonmember's price for an event for members, and for a
- * class none of its course's facts, its title, text, categories, who can come and waiver, which the server
- * refuses for a class (R570), whatever the form held when script was off.
+ * where one is named (decision 24 of the events plan). The frontend fills nothing itself. What does not
+ * fit is not sent: no price and no seat limit where people just come or sign up elsewhere, no
+ * nonmember's price for an event for members, and for a class none of its course's facts, its title,
+ * text, categories, who can come, waiver, prices, materials fee and seats, which the server refuses for a
+ * class (EVT-1, R570), whatever the form held when script was off.
  *
  * A time is typed as a day and a time of day where the organization is, and read into a moment in UTC
  * by {@see OrganizationTime}, the one class that knows the zone; a time the clocks skip is refused on its
@@ -98,11 +98,11 @@ final readonly class EventInput
         $whoCanCome = $general ? WhoCanComeForm::read($this->request, $faults) : null;
         $audience = $whoCanCome?->audience;
         $registration = $this->choice('registration', EventRegistration::class, $faults);
-        $prices = $this->createPrices($registration, $audience, $faults);
+        $prices = $general ? $this->createPrices($registration, $audience, $faults) : null;
         if ($prices instanceof Refusal) {
             return $prices;
         }
-        $seats = $this->fits($registration) ? $this->whole('seats', $faults) : null;
+        $seats = $general && $this->fits($registration) ? $this->whole('seats', $faults) : null;
         $guests = $this->fits($registration) ? $this->whole('guestLimit', $faults) : null;
         $meetings = $this->firstMeeting($faults);
         if ($meetings instanceof Refusal) {
@@ -156,9 +156,10 @@ final readonly class EventInput
         $waiver = $general ? $this->yesOrNo('waiverAsked', $faults) : null;
         $private = $this->yesOrNo('private', $faults);
         $fits = $this->fits($registration);
-        $seats = $fits ? $this->whole('seats', $faults) : null;
+        $ownPrices = $fits && $general && $this->text(self::TYPE) !== self::CLASS_TYPE;
+        $seats = $ownPrices ? $this->whole('seats', $faults) : null;
         $guests = $fits ? $this->whole('guestLimit', $faults) : null;
-        $prices = $fits ? $this->changePrices($audience, $faults) : Omitted::Field;
+        $prices = $ownPrices ? $this->changePrices($audience, $faults) : Omitted::Field;
         if ($prices instanceof Refusal) {
             return $prices;
         }
@@ -176,7 +177,7 @@ final readonly class EventInput
             private: $private !== null && $this->changed('private') ? $private : Omitted::Field,
             note: $this->changed('note') ? ($this->text('note') === '' ? null : $this->text('note')) : Omitted::Field,
             registration: $registration !== null && $this->changed('registration') ? $registration : Omitted::Field,
-            seats: $fits && $this->changed('seats') ? $seats : Omitted::Field,
+            seats: $ownPrices && $this->changed('seats') ? $seats : Omitted::Field,
             guestLimit: $guests !== null && $this->changed('guestLimit') ? $guests : Omitted::Field,
             prices: $prices,
             waiverAsked: $waiver !== null && $this->changed('waiverAsked') ? $waiver : Omitted::Field,

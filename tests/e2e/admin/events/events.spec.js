@@ -1,7 +1,8 @@
 // The admins' event screens, driven as an admin schedules (docs/design.md W-39 as far as the first slice
 // of events goes, W-54, EVT-15), on a desktop: a class of a course made in the modal over the list, in a
-// area, of a category, on a day and a time typed where the organization is, published and seen by a
-// visitor on the public calendar; then moved, with its reason, and canceled, with its own. An open night
+// area, of a category, on a day and a time typed in the organization's zone, its prices and seats read
+// from its course, its location changed from Edit, published and seen by a visitor on the public
+// calendar; then moved, with its reason, and canceled, with its own. An open night
 // repeated weekly is on the public calendar each week, and its run's end is on its page. An area held for
 // a private use is on the admins' list and on no public page. The forms each pass the checks every page
 // owes, by their own address, with script on.
@@ -24,12 +25,14 @@ test('an admin schedules a class of a course, publishes it, sees it on the publi
     await expect(page).toHaveURL(/\/admin\/events$/);
     // A class is sent none of its course's facts: its name, text, categories and who can come are the course's.
     await form.getByLabel('Course').selectOption(ground.course.publicId);
+    // A class's prices and seats are its course's: the form's own fields hide while a course is chosen.
+    await expect(form.getByTestId('ownPricesAndSeats')).toBeHidden();
     await form.getByLabel('Required: people register here').check();
     await form.getByLabel('An area').check();
     await form.getByLabel('Area', { exact: true }).selectOption(ground.area.publicId);
     await form.getByLabel('Starts').fill(typedTime(3, '18:00'));
     await form.getByLabel('Ends').fill(typedTime(3, '20:00'));
-    // The prices and the seats are left empty, so the server takes them from the course.
+    // The prices and the seats are not sent: the server reads them from the course.
     await form.getByRole('button', { name: 'Create the event' }).click();
 
     await expect(page.getByTestId('done')).toHaveText('The event was created.');
@@ -39,6 +42,15 @@ test('an admin schedules a class of a course, publishes it, sees it on the publi
     await expect(page.getByTestId('state')).toHaveText('Draft');
     await expect(page.getByTestId('memberPrice')).not.toHaveText('None stated');
     await expect(page.getByTestId('nonmemberPrice')).not.toHaveText('None stated');
+    await openAdminPage(page, eventPath);
+
+    // Edit draws the course's prices and seats read only, and leads to the form that changes the location.
+    await page.getByRole('link', { name: 'Edit', exact: true }).click();
+    const edit = page.getByTestId('modalDialog').getByTestId('eventFactsForm');
+    await expect(edit.getByTestId('classPricesAndSeats')).toContainText('Edit them on the course');
+    await expect(edit.getByTestId('eventLocationWords')).not.toHaveText('No location yet');
+    await edit.getByRole('link', { name: 'Change the location' }).click();
+    await expect(page.getByTestId('eventMeetingsForm').first()).toBeVisible();
     await openAdminPage(page, eventPath);
 
     await page.getByTestId('publishBox').locator('summary').click();
@@ -129,7 +141,7 @@ test('an area held for a private use is on the admins\' list and on no public pa
 
 /**
  * A day and a time of day as a date-and-time field takes them: some days from today, at a time of day
- * where the organization is. A day of the browser's clock is close enough, since every time is days ahead.
+ * in the organization's zone. A day of the browser's clock is close enough, since every time is days ahead.
  *
  * @param {number} days How many days from today.
  * @param {string} time The time of day, `HH:MM`.

@@ -2,11 +2,11 @@
     A course's fields for the form 'course', named as the course operations name them, but the length,
     typed in minutes and sent in seconds (App\Http\Controllers\Admin\Courses\CourseInput): what it is, its
     name, text and categories; its rules, who can come (<x-who-can-come>) and the waiver, which every class
-    of it follows; and the usual arrangements a class takes when it is made. $course is the course they
+    of it follows; and its prices, materials fee, duration and seats, which every class of it takes. $course is the course they
     start from, or null for a new one; $currency is the organization's currency, which every price is typed
     in and which the form carries; $categories the categories the API lists, or a ShownRefusal. With a
     course, the form also carries what each field was drawn with, so that only what is chosen otherwise is
-    sent. A default left empty is no default: it is never sent as zero, which is free.
+    sent. A price left empty is not set: it is never sent as zero, which is free.
 --}}
 @use('App\Http\Controllers\Admin\Courses\CourseInput')
 @use('App\Support\Admin\MoneyAmount')
@@ -36,9 +36,9 @@
     $waiver = $refused && is_string(old(CourseInput::WAIVER)) ? old(CourseInput::WAIVER) : ($course === null || $course->waiverAsked ? '1' : '0');
     $categoryFault = $faults->fieldFor($form, CourseInput::CATEGORIES);
     $prices = [
-        'memberPrice' => ['A member\'s price', 'Leave it empty for no default. 0 is free.'],
-        'nonmemberPrice' => ['A nonmember\'s price', 'Leave it empty for no default, as for a class for members. 0 is free.'],
-        'materialsFee' => ['Materials fee', 'What each person pays for what they take home. Leave it empty for no default. 0 is none.'],
+        'memberPrice' => ['A member\'s price', 'Empty is not set. 0 is free.'],
+        'nonmemberPrice' => ['A nonmember\'s price', 'Empty is not set, as for a class for members. 0 is free.'],
+        'materialsFee' => ['Materials fee', 'What each person pays for what they take home. Empty is none.'],
     ];
 @endphp
 <input type="hidden" name="{{ CourseInput::CURRENCY }}" value="{{ $currency }}">
@@ -73,7 +73,7 @@
     <div class="form-hint">For every class of it.</div>
 </div>
 <fieldset class="mb-1">
-    <legend class="form-label">Default prices{{ $currency !== '' ? ', in '.$currency : '' }}</legend>
+    <legend class="form-label">Prices{{ $currency !== '' ? ', in '.$currency : '' }}</legend>
     @if ($currency === '')
         <p class="text-secondary small" data-testid="noCurrency">The organization's currency could not be read just now, so a price cannot be entered. Try again in a moment.</p>
     @endif
@@ -108,9 +108,9 @@
 </fieldset>
 <div class="row g-3">
     <div class="col-12 col-md-6">
-        @include('admin.shared.field', ['field' => CourseInput::LENGTH, 'apiField' => CourseInput::LENGTH_SENT, 'name' => CourseInput::LENGTH, 'label' => 'Duration of a meeting, in minutes', 'type' => 'number', 'hint' => 'Leave it empty for no default.', 'value' => $drawn[CourseInput::LENGTH] ?? ''])
+        @include('admin.shared.field', ['field' => CourseInput::LENGTH, 'apiField' => CourseInput::LENGTH_SENT, 'name' => CourseInput::LENGTH, 'label' => 'Duration of a meeting, in minutes', 'type' => 'number', 'hint' => 'Empty is not set.', 'value' => $drawn[CourseInput::LENGTH] ?? ''])
     </div>
     <div class="col-12 col-md-6">
-        @include('admin.shared.field', ['field' => 'seats', 'name' => 'seats', 'label' => 'Seats', 'type' => 'number', 'hint' => 'The people who attend, never the instructor. Leave it empty for no default.', 'value' => $drawn['seats'] ?? ''])
+        @include('admin.shared.field', ['field' => 'seats', 'name' => 'seats', 'label' => 'Seats', 'type' => 'number', 'hint' => 'The people who attend, never the instructor. Empty is no limit.', 'value' => $drawn['seats'] ?? ''])
     </div>
 </div>

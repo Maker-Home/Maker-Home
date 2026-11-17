@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\Course;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\Events\EventChoices;
+use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -21,8 +24,10 @@ use Illuminate\Http\Response;
  * whether it asks the waiver. It opens in a modal over the list, and is a page of its own with script
  * off.
  *
- * Picking a course fills nothing here: what is left empty is sent as no value, and the server fills it
- * from the course. `?course=` chooses a course, as Schedule a class on a course's page does. `?from=` starts the form from a previous event, which the server fills what is left
+ * Picking a course fills nothing here: a class's prices, materials fee, duration and seats are its
+ * course's, and none is sent for it. `?course=` chooses a course, as Schedule a class on a course's page
+ * does, and the course's prices and seats are then drawn read only, as readCourse answers them; so are
+ * those of the course of a class started from. `?from=` starts the form from a previous event, which the server fills what is left
  * empty from (decision 24 of the events plan); the form then names that event and chooses nothing for
  * the person. `?hold=1` is Book an area: the same form, with private chosen and an area as its place, for a
  * private use of an area that holds it and that only admins see (decision 25). The areas, categories and
@@ -36,6 +41,7 @@ final readonly class ShowNewEvent
      * @param  EventChoices  $choices  The areas, categories and courses to choose from.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
+     * @param  RefusalsForPeople  $refusals  Makes a refusal of the course fit to show.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -43,6 +49,7 @@ final readonly class ShowNewEvent
         private EventChoices $choices,
         private AdminAnswers $answers,
         private IdempotencyKeys $keys,
+        private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
 
@@ -62,15 +69,32 @@ final readonly class ShowNewEvent
             }
         }
         $hold = $from === null && FormInput::query($request, 'hold') === '1';
+        $course = $from === null ? FormInput::query($request, 'course') : null;
 
         return new Response($this->views->make('admin.events.new', [
             'from' => $from,
-            'course' => $from === null ? FormInput::query($request, 'course') : null,
+            'course' => $course,
+            'classCourse' => $this->classCourse($from?->event->course->id ?? $course),
             'hold' => $hold,
             'areas' => $this->choices->areas(),
             'categories' => $this->choices->categories(),
             'courses' => $this->choices->courses(),
             'idempotencyKey' => $this->keys->forForm($request, CreateEvent::FORM),
         ])->render());
+    }
+
+    /**
+     * The course of the class scheduled or started from, whose prices and seats the form draws read only.
+     *
+     * @param  ?string  $courseId  The course's id; null where the form is for no class yet.
+     */
+    private function classCourse(?string $courseId): Course|ShownRefusal|null
+    {
+        if ($courseId === null || $courseId === '') {
+            return null;
+        }
+        $course = $this->api->readCourse($courseId);
+
+        return $course instanceof Refusal ? $this->refusals->forPerson($course, 'readCourse') : $course;
     }
 }
