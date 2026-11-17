@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Response;
+use Illuminate\Testing\TestResponse;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
@@ -81,16 +83,47 @@ final class MembershipTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#action="http://localhost/portal/memberships/'.A::id('membershipgood').'/cancellation" data-testid="keepMembershipForm">.*value="DELETE".*Keep membership</button>#s', (string) $page->getContent());
     }
 
-    public function test_one_an_admin_gave_shows_its_plan_with_no_sentence_about_it_and_no_cancel_page(): void
+    public function test_a_sponsored_one_offers_nothing_and_has_no_cancel_page(): void
     {
         $this->signInAsMember([], [['assignedWithoutCharge' => true] + self::membershipAnswer('good')]);
-        $this->get('/portal/membership')->assertOk()
-            ->assertSee('data-testid="membershipPlan"', false)
-            ->assertDontSeeText('An admin gave you this membership')
-            ->assertDontSee('data-testid="membershipGiven"', false)
-            ->assertDontSee('data-testid="cancelMembershipLink"', false);
+        $page = $this->get('/portal/membership')->assertOk()->assertSeeText('Your membership is in good standing.')
+            ->assertDontSee('data-testid="cancelMembershipLink"', false)->assertDontSee('data-testid="membershipPay"', false)->assertDontSee('data-testid="changePlanLink"', false);
+        $this->assertStringNotContainsString('admin', strtolower(self::cardOf($page)), 'No sentence says who gave it.');
         $this->signInAsMember([], [['assignedWithoutCharge' => true] + self::membershipAnswer('good')]);
         $this->get('/portal/membership/cancel')->assertStatus(303)->assertRedirect('/portal/membership');
+    }
+
+    public function test_one_whose_first_term_is_unpaid_offers_one_button_pay_that_opens_payments(): void
+    {
+        $this->signInAsMember([], [['startedOn' => null, 'paidThrough' => null] + self::membershipAnswer('pending')]);
+
+        $page = $this->get('/portal/membership')->assertOk()->assertSeeText('Your membership has not started yet.')
+            ->assertSee('<a class="btn btn-primary" href="http://localhost/portal/payments" data-testid="membershipPay">Pay</a>', false);
+        $card = self::cardOf($page);
+        $this->assertSame(1, substr_count($card, 'class="btn'), 'Pay is the one button.');
+        $this->assertStringNotContainsString('admin', strtolower($card), 'No sentence says who assigned it.');
+    }
+
+    public function test_a_pending_one_that_has_started_or_is_sponsored_is_not_offered_pay(): void
+    {
+        $this->signInAsMember([], [self::membershipAnswer('pending')]);
+        $this->get('/portal/membership')->assertOk()->assertDontSee('data-testid="membershipPay"', false);
+        $this->signInAsMember([], [['startedOn' => null, 'paidThrough' => null, 'assignedWithoutCharge' => true] + self::membershipAnswer('pending')]);
+        $this->get('/portal/membership')->assertOk()->assertDontSee('data-testid="membershipPay"', false);
+    }
+
+    /**
+     * The membership's card of the page, from its start to its end.
+     *
+     * @param  TestResponse<Response>  $page  The page.
+     */
+    private static function cardOf(TestResponse $page): string
+    {
+        $content = (string) $page->getContent();
+        $start = strpos($content, 'data-testid="membership"');
+        self::assertNotFalse($start, 'The page has the membership\'s card.');
+
+        return substr($content, $start, (int) strpos($content, '</section>', $start) - $start);
     }
 
     public function test_one_that_lapsed_offers_to_join_again(): void

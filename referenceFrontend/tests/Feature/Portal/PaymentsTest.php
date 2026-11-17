@@ -42,18 +42,20 @@ final class PaymentsTest extends CheckoutTestCase
      * An invoice of the member's, as the ledger gives it.
      *
      * @param  int  $owed  What is still owed on it, in cents.
+     * @param  string  $lineType  The type of its one line.
+     * @param  ?string  $id  Its id; null for the test's own invoice.
      * @return array<string, mixed>
      */
-    private function invoice(int $owed = 2500): array
+    private function invoice(int $owed = 2500, string $lineType = 'membershipTerm', ?string $id = null): array
     {
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
 
         return [
-            'id' => $this->invoiceId, 'reference' => 'INV-7Q2M', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'type' => 'renewal',
+            'id' => $id ?? $this->invoiceId, 'reference' => 'INV-7Q2M', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'type' => 'renewal',
             'state' => $owed > 0 ? 'open' : 'paid', 'reason' => null, 'raisedAt' => A::MOMENT, 'dueOn' => self::day('-3 days'), 'overdue' => $owed > 0,
             'blocksRegistrations' => false,
             'lines' => [[
-                'id' => A::id('line'), 'type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => 'Monthly membership', 'amount' => $money(2500),
+                'id' => A::id('line'), 'type' => $lineType, 'forId' => A::id('membership'), 'words' => 'Monthly membership', 'amount' => $money(2500),
                 'priceChanges' => [], 'taxes' => [], 'termStartsOn' => null, 'termEndsOn' => null, 'total' => $money(2500), 'adjusted' => $money(0),
                 'adjustments' => [], 'paid' => $money(2500 - $owed), 'refunded' => $money(0), 'owed' => $money($owed), 'state' => $owed > 0 ? 'open' : 'paid',
             ]],
@@ -91,14 +93,15 @@ final class PaymentsTest extends CheckoutTestCase
      * Script what the page reads.
      *
      * @param  bool  $withMethod  Whether a card is saved.
+     * @param  ?list<array<string, mixed>>  $invoices  The invoices read; null for one owed on and one paid.
      */
-    private function scriptPage(bool $withMethod = true): void
+    private function scriptPage(bool $withMethod = true, ?array $invoices = null): void
     {
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $this->api->answer('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'billingDay' => null,
             'nextCharge' => ['dueOn' => self::day('+20 days'), 'lines' => [['type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => 'Monthly membership', 'beforeTax' => $money(2500), 'tax' => $money(0), 'total' => $money(2500), 'termStartsOn' => null, 'termEndsOn' => null]], 'tax' => $money(0), 'total' => $money(2500)],
             'owed' => $money(2500), 'overdue' => $money(2500), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => [], 'legacySubscriptions' => []]);
-        $this->api->answer('GET', $this->person().'/invoices', 200, A::list([$this->invoice(), $this->invoice(0)]));
+        $this->api->answer('GET', $this->person().'/invoices', 200, A::list($invoices ?? [$this->invoice(), $this->invoice(0)]));
         $this->api->answer('GET', $this->person().'/payments', 200, A::list([]));
         $this->api->answer('GET', $this->person().'/paymentMethods', 200, A::list($withMethod ? [$this->method()] : []));
     }
@@ -158,6 +161,18 @@ final class PaymentsTest extends CheckoutTestCase
         $this->scriptPage(false);
 
         $this->get('/portal/payments')->assertOk()->assertSee('Save a card')->assertSee('Also save the card for renewals')->assertDontSee('with your saved card');
+    }
+
+    public function test_saving_the_card_starts_ticked_only_where_the_invoice_pays_for_a_membership_term(): void
+    {
+        $this->signInAsMember();
+        $fee = A::id('feeinvoice');
+        $this->scriptPage(false, [$this->invoice(), $this->invoice(1000, 'fee', $fee)]);
+
+        $content = (string) $this->get('/portal/payments')->assertOk()->getContent();
+
+        $this->assertStringContainsString('name="saveMethod" value="1" id="saveMethod'.$this->invoiceId.'" checked>', $content, 'A membership\'s term saves the card unless the person unticks it.');
+        $this->assertStringContainsString('name="saveMethod" value="1" id="saveMethod'.$fee.'" >', $content, 'Any other invoice leaves it unticked.');
     }
 
     public function test_paying_with_the_saved_card_orders_the_charge_once_and_shows_what_came_of_it(): void

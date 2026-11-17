@@ -1,7 +1,8 @@
 {{--
     The member's Payments page (App\Http\Controllers\Portal\Payments\ShowPayments): what they owe and the
     next charge; each invoice still owed on, with Pay with your saved card and Pay with a new card; the
-    saved card with Replace and Remove, or Save a card; and the invoices and the payments, which are the
+    saved card with Replace and Remove, or Save a card, and "Also save the card for renewals" ticked where the
+    invoice pays for a membership's term; and the invoices and the payments, which are the
     receipts. A membership canceled ($canceled) is said to be charged no more, with the day it ends, and a change of
     plan scheduled for the next billing day ($scheduledPlan) is named with its day. Every form works with script switched off; typing a card, on the checkout page the forms
     lead to, does not. A list the API refused says so in its place.
@@ -12,6 +13,7 @@
 @use('App\Http\Controllers\Portal\Payments\ShowPayments')
 @use('App\Http\Controllers\Portal\Payments\PayWithNewCard')
 @use('App\Http\Controllers\Portal\Payments\PaymentWords')
+@use('App\Support\Portal\MembershipChoices')
 @php
     $money = static fn (\App\ApiClient\Money $amount): string => MoneyAmount::shown($amount->amount, $amount->currency);
 @endphp
@@ -116,7 +118,7 @@
                                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $payKey }}">
                                 @if ($method === null && $methodsRefused === null)
                                     <div class="form-check mb-2">
-                                        <input class="form-check-input" type="checkbox" name="{{ PayWithNewCard::SAVE_FIELD }}" value="1" id="saveMethod{{ $invoice->id }}">
+                                        <input class="form-check-input" type="checkbox" name="{{ PayWithNewCard::SAVE_FIELD }}" value="1" id="saveMethod{{ $invoice->id }}" @checked(MembershipChoices::paysMembershipTerm($invoice))>
                                         <label class="form-check-label" for="saveMethod{{ $invoice->id }}">Also save the card for renewals</label>
                                     </div>
                                 @endif

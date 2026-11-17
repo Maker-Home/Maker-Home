@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Support\Portal;
 
+use App\ApiClient\InvoiceLineType;
+use App\ApiClient\LedgerInvoice;
+use App\ApiClient\LedgerInvoiceLine;
 use App\ApiClient\Membership;
 use App\ApiClient\Standing;
 
 /**
  * What a member may do with their membership, read from what the API answers of it (docs/design.md MEM-9,
- * MEM-4, MEM-7, section 4 of the membership changes): cancel one that renews, change the plan of one that renews
- * and is paid up while no change waits, keep one canceled until its last day has passed, and join again once it
- * has lapsed or ended. Nothing is worked out here that the API does not
+ * MEM-4, MEM-7, MEM-11, section 4 of the membership changes): cancel one that renews, change the plan of one that
+ * renews and is paid up while no change waits, keep one canceled until its last day has passed, pay the first term of
+ * one that has not started, and join again once it has lapsed or ended. Nothing is worked out here that the API does not
  * give: a membership's last day is the API's `endsOn`, and the day one would end if canceled now is its last
  * paid day while it is in good standing, and today otherwise, as the API's standing says.
  */
@@ -47,6 +50,30 @@ final class MembershipChoices
     public static function mayChangePlan(Membership $membership): bool
     {
         return self::mayCancel($membership) && $membership->standing === Standing::Good && $membership->pendingPlanChange === null;
+    }
+
+    /**
+     * Whether a membership's first term is still to be paid, so the person is offered to pay it: one that is
+     * pending and has not started, is not sponsored and is not canceled. Its invoice is among the person's
+     * invoices.
+     *
+     * @param  Membership  $membership  The membership as read.
+     */
+    public static function firstTermUnpaid(Membership $membership): bool
+    {
+        return $membership->standing === Standing::Pending && $membership->startedOn === null && ! $membership->assignedWithoutCharge
+            && $membership->canceledAt === null && ! $membership->inChargeElsewhere;
+    }
+
+    /**
+     * Whether an invoice pays for a membership's term, so paying it with a new card offers to save the card for
+     * renewals already ticked.
+     *
+     * @param  LedgerInvoice  $invoice  The invoice.
+     */
+    public static function paysMembershipTerm(LedgerInvoice $invoice): bool
+    {
+        return array_any($invoice->lines, static fn (LedgerInvoiceLine $line): bool => $line->type === InvoiceLineType::MembershipTerm);
     }
 
     /**

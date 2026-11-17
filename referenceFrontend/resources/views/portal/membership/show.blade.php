@@ -3,8 +3,9 @@
     standing in plain words, its plan and its last paid day or the day it ends. One that renews offers "Change
     plan" while it is paid up and no change waits, and "Cancel membership", a link to the page that says what
     canceling means; a change of plan that waits says so, with no button, since only an admin schedules one;
-    one canceled says when it ends and offers "Keep membership"; one an admin gave offers nothing more;
-    one that lapsed or ended offers "Join again";
+    one canceled says when it ends and offers "Keep membership"; one whose first term is unpaid offers one
+    button, Pay, which opens Payments; a sponsored one offers nothing; one that lapsed or ended offers
+    "Join again";
     with none, "Become a member". The sentence that says what was done, or the API's refusal, is at the top. For
     the payer of a plan that covers more than one person, the people on the plan follow (portal.membership.people).
 --}}
@@ -51,6 +52,8 @@
                     </form>
                 @elseif ($membership->inChargeElsewhere)
                     <p class="text-secondary mb-0" data-testid="membershipElsewhere">Your membership is still managed in the old member system, so it cannot be changed here yet.</p>
+                @elseif (MembershipChoices::firstTermUnpaid($membership))
+                    <a class="btn btn-primary" href="{{ route('portal.payments') }}" data-testid="membershipPay">Pay</a>
                 @elseif (MembershipChoices::mayCancel($membership))
                     @if ($membership->pendingPlanChange !== null)
                         <p data-testid="membershipPlanChange">{{ PlanChangeWords::waiting($membership->pendingPlanChange) }}</p>
