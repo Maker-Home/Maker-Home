@@ -25,10 +25,10 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 125 of 308. Partly built: 83. Not started: 100.
+In the whole section, built: 129 of 308. Partly built: 80. Not started: 99.
 
 ### Members and plans
-Built: 9 of 31.
+Built: 10 of 31.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -52,14 +52,14 @@ Built: 9 of 31.
 | Sponsored and volunteer memberships | Launch | WA | MEM-11 | ✓ |
 | An admin ends a membership, paid or assigned, at once or from a later last day, with a reason that only admins read. Ending moves no money: a refund is an act of its own | Launch | Useful | MEM-9, MEM-11 | ✓ |
 | Duplicate warning and merge | Launch | WA | MEM-14 | ✓ |
-| What a departing member still holds | Launch | Hand | MEM-19 | Part: the person's page shows the services still held; no list of what a leaver holds |
+| What a departing member still holds | Launch | Hand | MEM-19 | Part: the Leaving queue lists who has left and still holds a unit, a registration, a printed code or a phone; the queue's page shows no count of what is held |
 | Age bands (under 16, 16 to 17, 18 and over) worked out from date of birth; an account is the same at any age | Launch | Asked | AGE-1 to AGE-3 | ✓ |
 | A guardian on record for a person under 18, who signs the waiver for them | Launch | Asked | AGE-8, AGR-8 | Part: the guardian on record, and their signature where a parent registers a child; not from the portal |
 | A child sees who their guardians are, with each one's name and contact details. A person under 18 on a family account sees who is on it, who pays and which plan it is, and nothing more of the account | Launch | Asked | PRM-15, D186, D187 | Part: the server, and a child's guardians on the profile; no portal page for a family account |
 | Age rules set on each tool, area and class: alone, with a guardian present, or not at all | Launch | Asked | AGE-4, PRM-13 | Part: a course and an event; a tool and an area carry no age lines |
 | Age and guardian presence enforced at doors, tools and registration | Launch | Asked | AGE-5, AGE-6, AGE-10 | Part: registration; doors and tools are not checked for age |
-| Rules change by themselves on a sixteenth and eighteenth birthday | Launch | Asked | AGE-7 | Part: the rules change on the day; no notice ahead of a birthday |
-| The voting roll for any date | Launch | Hand | MEM-17 | Part: standing for a past day; no list of who may vote or stand |
+| Rules change by themselves on a sixteenth and eighteenth birthday | Launch | Asked | AGE-7 | ✓ |
+| The voting roll for any date | Launch | Hand | MEM-17 | Part: the report of who may vote and who may stand on a day; no Reports screen shows it yet |
 | Running board elections | Future | WA | `design.md` section 22.1 | |
 | Nonmember sign-in at a visit, and nonmembers a member brings | Next | Useful | MEM-15 | |
 | Member directory in the portal, by each member's choice: a list of members' names, and for each member an entry that shows their photo, name, pronouns and completed courses. It shows no email address. A member under 18, or one whose date of birth is not on record, is not shown in it | Launch | Asked | DIR-1 to DIR-5, POR-14, D231, D298 | Part: the list of names and the entry, with no email address; completed courses wait for completion to be recorded |
@@ -104,8 +104,8 @@ Built: 13 of 26.
 | Payment plugins: Square and PayPal. AffiniPay is kept to refund past payments | Launch | Asked | PAY-4, PAY-50, D276, section 8.2 | ✓ |
 | One checkout page for every payment with a card that is not saved: the payment company's own card fields, and its own button where it has one, as PayPal has, then the wait for the charge and what came of it | Launch | Useful | PAY-2, PAY-16, R630 | ✓ |
 | A purchase: what a person buys before an invoice or a record of them exists, a seat at a class or a membership. Nothing of the person is made until it is paid, and a form that is filled in and left leaves nothing of a person behind | Launch | Safe | R617 to R621 | ✓ |
-| A legacy PayPal subscription is recorded and never run. PayPal runs it as the member set it up, and the member system never charges it, retries it or changes its amount: it records each payment PayPal reports against the right member, in place of the legacy program | Launch | Asked | PAY-52 to PAY-58, PAY-60 | Part: the plugin receives the notices; they are not recorded against members |
-| A legacy PayPal subscriber moves to a saved card in three steps that their Payments page tracks: save a card (for anything they buy), cancel at PayPal, which PayPal's own notice confirms, then dues renew on the card. Never charged twice | Launch | Asked | PAY-59 | Part: the request to save a card, with its link; the rest waits for legacy subscriptions |
+| A legacy PayPal subscription is recorded and never run. PayPal runs it as the member set it up, and the member system never charges it, retries it or changes its amount: it records each payment PayPal reports against the right member, in place of the legacy program | Launch | Asked | PAY-52 to PAY-58, PAY-60 | Part: each payment is recorded against its member or held for the treasurer, and the member's renewal is held; failures, ends, refunds and silence are kept and not yet acted on |
+| A legacy PayPal subscriber moves to a saved card in three steps that their Payments page tracks: save a card (for anything they buy), cancel at PayPal, which PayPal's own notice confirms, then dues renew on the card. Never charged twice | Launch | Asked | PAY-59 | Part: the request to save a card, with its link, and the hold that keeps a legacy member from being billed here; the three steps and their status are not built |
 | Sales at the Square register read into the one ledger; the store stays in Square | Launch | Asked | PAY-61 to PAY-64 | Part: Square's plugin reads the register's payments; nothing writes them to the ledger |
 | Sales tax worked out by the member system from a table the treasurer keeps: untaxed until switched on, shown as its own amount, with a report for the return | Launch | Asked | PAY-65 to PAY-72 | Part: the server and the treasurer's screen for the table; no tax report |
 | Append-only ledger of invoices, payments, refunds, credits. The database itself refuses a change to a row, but for the move that a merge of two records makes | Launch | WA | PAY-5 | ✓ |
@@ -121,7 +121,7 @@ Built: 13 of 26.
 | A term of dues that was given back is not charged again: its renewal is held until an admin lets it go on | Launch | Safe | PAY-10, R636 | ✓ |
 | Plan changes prorated to the day, with the figures shown before confirming. A move up is charged at once. For a move down the admin chooses: the member finishes the paid term, or it changes now with a prorated refund | Launch | Asked | PAY-38 to PAY-44 | Part: the arithmetic; no operation changes a plan |
 | Disputes recorded and queued. A lost dispute goes on the ledger as a refund that names it, and a disputed payment is not refunded here | Launch | Safe | PAY-11 | ✓ |
-| Reconciliation against the payment companies' payouts | Launch | Hand | PAY-14 | Part: Square's plugin reads its payouts; nothing compares them with the ledger |
+| Reconciliation against the payment companies' payouts | Launch | Hand | PAY-14 | Part: payouts are read daily from the payment plugins that report them; nothing compares them with the ledger |
 | Plain file export for accounting | Launch | WA | PAY-15 | |
 | Direct export to the accounting package, QuickBooks Online first | Next | Hand | PAY-15 | |
 | Discount codes | Launch | WA | PAY-17 | Part: the server and the admin's screens; no join, registration or purchase takes a code |
@@ -270,13 +270,13 @@ Built: 0 of 7.
 | Propose a brand-new course to teach | Next | Hand | EVT-19 | |
 
 ### Member portal
-Built: 10 of 18.
+Built: 11 of 18.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | Fully responsive | Launch | Asked | POR-1 | ✓ |
 | Installs on a phone like an app | Launch | Asked | POR-2 | ✓ |
-| Opens with no network; badge works offline | Launch | Asked | POR-3, POR-4 | Part: the portal opens with no network; there is no badge |
+| Opens with no network; badge works offline | Launch | Asked | POR-3, POR-4 | ✓ |
 | The badge's screen shows the code to scan, on a white panel, and says nothing of membership or standing. It asks the phone to keep its screen awake. The badge is opened from a button in the header at a phone's width, and from a tile on the home | Launch | Asked | POR-4, D263, D301 | ✓ |
 | The membership card on the home is not shown at a phone's width, except while it offers becoming a member, joining again or keeping a membership | Launch | Asked | POR-19, D301 | ✓ |
 | Managing enrolled phones | Launch | Safe | POR-5 | ✓ |
@@ -285,7 +285,7 @@ Built: 10 of 18.
 | Events, registrations, class requests | Launch | WA | POR-8 | Part: the calendar and registrations; no class requests |
 | Profile, agreements, notification choices. A profile photo is chosen from a file or taken with the device's camera, a phone's or a webcam. A person opens and reads each agreement they signed, from their profile: the text of the version they signed, and when | Launch | Asked | POR-9, MEM-13, D296, D297 | ✓ |
 | A person who is not signed in and opens something that is for members sees the two sides of the registration panel: the reasons to join on the left, and the sign-in on the right | Launch | Asked | POR-18, D299, question 99 | Part: an event for members shows the sign-in side alone; the reasons to join are not built, and nothing else for members shows the panel |
-| Members-only pages and files | Launch | WA | POR-15, CNT-1 to CNT-6 | Part: the server, and reading in the portal; no admin screen writes a page |
+| Members-only pages and files | Launch | WA | POR-15, CNT-1 to CNT-6 | Part: the pages for members and the admin's screens; no audience of certification holders, and no migration of the old pages (CNT-6) |
 | Accessible, to the WCAG 2.1 AA standard | Launch | Safe | POR-11 | Part: an automated check in the browser tests; no review by a person |
 | A dark theme by default on every page of the website, and on the sign-in pages | Launch | Asked | `design.md` section 5.4, D190 | ✓ |
 | A link to the source code on every page of the website, the public pages and the admin screens included. The address it leads to is a setting | Launch | Asked | POR-17, D181 | ✓ |
@@ -294,7 +294,7 @@ Built: 10 of 18.
 | A Store in the portal that lists every item, paid once or recurring, and a list named Recurring with the membership that shows every recurring item a person has: a storage tote, a monthly donation | Launch | Asked | POR-20, D307 | |
 
 ### Notifications, mailing lists and blasts
-Built: 7 of 14.
+Built: 8 of 14.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -311,17 +311,17 @@ Built: 7 of 14.
 | Bounce and complaint handling | Launch | Safe | MSG-6 | ✓ |
 | Text messages for the urgent few: a payment problem, a waitlist place to confirm, a closure. A text goes only to a confirmed number of a person who agreed to texts | Launch | Asked | MSG-9, D206 | Part: the server and the Twilio plugin; no screen confirms a phone number, so no text can go |
 | A blast sent by text to the people who agreed to texts | Launch | Asked | MSG-4, D206 | |
-| A phone number is confirmed by a code sent to it by text and typed back, before any other text goes to it | Launch | Asked | MSG-9, D230 | Part: the server; no screen asks for the code |
+| A phone number is confirmed by a code sent to it by text and typed back, before any other text goes to it | Launch | Asked | MSG-9, D230 | ✓ |
 
 ### Slack
 Slack is one of the message channels, beside email and text, not a separate type of integration (`design.md` section 14.4). It has a table of its own here only so its features are easy to find.
 
-Built: 4 of 9.
+Built: 5 of 9.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | A member's Slack account found automatically, from the id brought across from Wild Apricot or by their email address, with nothing for the member to do | Launch | Asked | SLK-2, D193 | ✓ |
-| Invited to Slack at joining | Launch | Hand | SLK-3 | |
+| Invited to Slack at joining | Launch | Hand | SLK-3 | ✓ |
 | The members' Slack channel follows the roll, adding and removing people automatically; a settings screen adds and removes automatic channels | Launch | Asked | SLK-4 | |
 | A Slack channel for everyone who completed a course, named in the course's settings | Launch | Asked | SLK-12 | |
 | Notifications addressed to a channel | Launch | Asked | SLK-5 | ✓ |
