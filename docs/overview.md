@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 145 of 305. Partly built: 91. Not started: 69.
+In the whole section, built: 146 of 305. Partly built: 90. Not started: 69.
 
 ### Members and plans
 Built: 15 of 30.
@@ -80,11 +80,11 @@ Built: 3 of 9.
 | Waiver reports and reminders | Launch | Asked | AGR-9, AGR-10 | |
 
 ### The Store: storage and other items
-Built: 4 of 9.
+Built: 5 of 9.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Items with their own prices: any number, each paid once, by the month or by the year, with several amounts on one term where wanted, and numbered units where an item is limited. Each storage option is offered by the month and by the year | Launch | Asked | SVC-1, SVC-3 | Part: a purchase with a card entered cannot yet name one of several amounts on a term |
+| Items with their own prices: any number, each paid once, by the month or by the year, with several amounts on one term where wanted, and numbered units where an item is limited. Each storage option is offered by the month and by the year | Launch | Asked | SVC-1, SVC-3 | ✓ |
 | Take or end a service in the portal | Launch | Hand | SVC-2, SVC-8 | ✓ |
 | Billed through the same ledger as dues | Launch | Hand | SVC-3 | ✓ |
 | Expiry, with member and admins told | Launch | Asked | SVC-4, SVC-6 | ✓ |
