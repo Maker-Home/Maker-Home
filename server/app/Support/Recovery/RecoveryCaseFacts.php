@@ -14,8 +14,8 @@ use App\Services\Recovery\RecoveryReader;
 /**
  * What where one case stands is worked out from (docs/design.md PAY-22, P6), read by
  * {@see RecoveryReader} for many cases at once: its lines and what each still owes, whether every one is
- * void, the charges that tried to pay them, its hold not yet released, its closing, and which of its
- * retries the schedule ordered. Nothing here is stored about the case itself.
+ * void, the charges that tried to pay them, its hold not yet released, its closing, which of its
+ * retries the schedule ordered, and whether a line of it has ended. Nothing here is stored about the case itself.
  */
 final readonly class RecoveryCaseFacts
 {
@@ -28,6 +28,7 @@ final readonly class RecoveryCaseFacts
      * @param  ?RecoveryHold  $unreleasedHold  Its hold not yet released, in force or past its day; null for none.
      * @param  ?RecoveryClosure  $closure  Its closing; null where no admin closed it.
      * @param  list<string>  $triedKeys  The origin keys of the schedule's retries of it that were ordered.
+     * @param  bool  $lineEnded  Whether the term of a line of it has ended, as the one decider says, read for every case at once.
      */
     public function __construct(
         public RecoveryCase $case,
@@ -38,6 +39,7 @@ final readonly class RecoveryCaseFacts
         public ?RecoveryHold $unreleasedHold,
         public ?RecoveryClosure $closure,
         public array $triedKeys,
+        public bool $lineEnded,
     ) {}
 
     /**

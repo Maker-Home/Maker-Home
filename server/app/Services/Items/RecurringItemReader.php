@@ -52,6 +52,25 @@ final readonly class RecurringItemReader
     }
 
     /**
+     * Some holdings by their public ids, read in one statement; an id of none is left out.
+     *
+     * @param  list<string>  $publicIds  The public ids.
+     * @return array<string, RecurringItem> By public id.
+     */
+    public function findMany(array $publicIds): array
+    {
+        if ($publicIds === []) {
+            return [];
+        }
+        $found = [];
+        foreach (RecurringItem::query()->whereIn('public_id', $publicIds)->orderBy('id')->get() as $holding) {
+            $found[$holding->public_id] = $holding;
+        }
+
+        return $found;
+    }
+
+    /**
      * Each holding read whole, in the order given.
      *
      * @param  list<RecurringItem>  $holdings  The holdings.

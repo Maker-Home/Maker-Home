@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support\Items;
 
-use App\Enums\Items\ItemTakenBy;
 use App\Enums\Items\RecurringItemState;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Items\Item;
@@ -18,8 +17,8 @@ use App\Support\Memberships\Money;
 /**
  * A recurring item read whole (docs/design.md SVC-4, SVC-8, SVC-12, POR-20, PAY-18): the recurring item
  * with its item, its price, its unit, its holder and its payer, the facts it stands on and, where its unit
- * was found empty, that confirming, as one answer reads them together. Its amount, its type of line and
- * whether a membership's standing stops it are derived here (P6).
+ * was found empty, that confirming, as one answer reads them together. Its amount and its type of line are
+ * derived here (P6).
  */
 final readonly class RecurringItemView
 {
@@ -83,14 +82,5 @@ final readonly class RecurringItemView
     public function lineType(): InvoiceLineType
     {
         return ItemLineWords::typeOf($this->item, $this->term->term);
-    }
-
-    /**
-     * Whether its holder's membership lapsing or ending stops it (SVC-5): so for every item but one anyone
-     * may take, which needs no membership and stops for none.
-     */
-    public function tiedToMembership(): bool
-    {
-        return $this->item->taken_by !== ItemTakenBy::Anyone;
     }
 }

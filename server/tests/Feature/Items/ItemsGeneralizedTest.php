@@ -46,7 +46,7 @@ use Tests\Support\FakeActorContext;
  * price paid once raises one line charged to the saved method and holds nothing; a donation of a chosen
  * amount, given once or monthly, is charged whole on the day and then on that day each month, has ended at
  * once when stopped, and has expired with its line voided when unpaid past its grace; a lapsed membership
- * stops a tote and not a donation anyone may give to; a recurring item answers its own amount; an admin
+ * stops neither a tote nor a donation; a recurring item answers its own amount; an admin
  * assigns neither a donation nor a price paid once; and the list keeps to donations or to the other items.
  */
 final class ItemsGeneralizedTest extends RecurringItemsTestCase
@@ -206,7 +206,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed(), 'Nothing is owed for a donation that expired.');
     }
 
-    public function test_a_lapsed_membership_stops_a_tote_and_not_a_donation_anyone_may_give_to(): void
+    public function test_a_lapsed_membership_stops_neither_a_tote_nor_a_donation(): void
     {
         $lapsed = $this->stored(Person::class)->whereKey($this->fixture->lapsed()->person_id)->sole();
         $this->savedFake($lapsed, $this->plugin);
@@ -218,7 +218,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
 
         $toteDue = (string) $reader->view($tote)->facts->nextDueOn();
         $donationDue = (string) $reader->view($donation)->facts->nextDueOn();
-        $this->assertSame([], $dues->itemsDue($lapsed->public_id, $toteDue, MembershipBiller::Here));
+        $this->assertSame([$tote->public_id], array_map(static fn (DueItem $item): string => $item->forId, $dues->itemsDue($lapsed->public_id, $toteDue, MembershipBiller::Here)));
         $this->assertSame([$donation->public_id], array_map(static fn (DueItem $item): string => $item->forId, $dues->itemsDue($lapsed->public_id, $donationDue, MembershipBiller::Here)));
     }
 

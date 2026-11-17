@@ -27,13 +27,12 @@ use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeOrder;
 use App\Support\Refusal;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
  * The holdings as the billing schedule asks them (docs/design.md SVC-3, SVC-5, PAY-33, MIG-14, MIG-28): a
  * tote taken part way through a term is charged for its days up to the next billing day and then falls due
- * on that day for a whole term; a lapsed member's holding is not renewed; and a holding the store bills is
+ * on that day for a whole term; a lapsed member's holding is renewed as a member's is (SVC-5); and a holding the store bills is
  * never invoiced here, by the schedule or by the charger, until it is switched.
  */
 final class RecurringItemDuesTest extends RecurringItemsTestCase
@@ -70,7 +69,7 @@ final class RecurringItemDuesTest extends RecurringItemsTestCase
         $this->assertSame([[$taken->holding?->public_id, 'active', $whole->lastDay, $next]], array_map(static fn (BilledThing $thing): array => [$thing->forId, $thing->state, $thing->paidThrough, $thing->nextDueOn], $things));
     }
 
-    public function test_a_lapsed_member_s_holding_is_not_renewed(): void
+    public function test_a_lapsed_member_s_holding_is_renewed_as_a_member_s_is(): void
     {
         $lapsed = $this->stored(Person::class)->whereKey($this->fixture->lapsed()->person_id)->sole();
         $good = $this->member();
@@ -82,10 +81,10 @@ final class RecurringItemDuesTest extends RecurringItemsTestCase
         $lapsedDue = (string) $this->app->make(RecurringItemReader::class)->view($lapsedHolding)->facts->nextDueOn();
         $goodDue = (string) $this->app->make(RecurringItemReader::class)->view($goodHolding)->facts->nextDueOn();
 
-        $this->assertNotContains($lapsed->public_id, $dues->payersDue($lapsedDue, MembershipBiller::Here));
-        $this->assertSame([], $dues->itemsDue($lapsed->public_id, $lapsedDue, MembershipBiller::Here));
-        $this->travelTo(CarbonImmutable::parse($goodDue)->setTime(12, 0));
-        $this->assertSame([], $dues->itemsDue($lapsed->public_id, $goodDue, MembershipBiller::Here));
+        $this->assertSame($goodDue, $lapsedDue);
+        $this->assertContains($lapsed->public_id, $dues->payersDue($lapsedDue, MembershipBiller::Here));
+        $this->assertContains($good->public_id, $dues->payersDue($goodDue, MembershipBiller::Here));
+        $this->assertSame([$lapsedHolding->public_id], array_map(static fn (DueItem $item): string => $item->forId, $dues->itemsDue($lapsed->public_id, $lapsedDue, MembershipBiller::Here)));
     }
 
     public function test_a_holding_billed_elsewhere_is_never_invoiced_here_until_it_is_switched(): void

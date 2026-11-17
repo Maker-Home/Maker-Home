@@ -15,7 +15,7 @@ final readonly class RecurringItemSettings
 {
     /**
      * The days before its last paid day that the holder of a holding that will not renew is told it will
-     * expire: one whose ending was asked for, or whose holder's membership has lapsed or ended.
+     * expire: one whose ending was asked for.
      */
     public const string EXPIRING_NOTICE_DAYS = 'itemExpiringNoticeDays';
 

@@ -90,11 +90,97 @@ final readonly class EndedTerms
         if (Invoice::query()->whereKey($line->invoice_id)->where('brought_by_import', true)->exists()) {
             return false;
         }
-        if ($line->type === InvoiceLineType::ItemTerm || $line->type === InvoiceLineType::Donation) {
-            $holding = $this->holdings->find($line->for_record);
-
-            return $holding !== null && in_array($this->holdings->view($holding)->stateOn($this->days->today()), self::HOLDING_ENDED, true);
+        if (self::isItemLine($line)) {
+            return $this->itemLinesEnded([$line])[$line->id];
         }
+
+        return $this->membershipLineEnded($line, $forGood);
+    }
+
+    /**
+     * Whether what each of some lines' terms is for has ended, as {@see hasEnded()} says of each, read for
+     * them all at once where they are lines of recurring items: the invoices an import brought in one
+     * statement, and the recurring items in a fixed number, however many lines there are. A line of a
+     * membership's term is asked as {@see hasEnded()} asks it.
+     *
+     * @param  list<InvoiceLine>  $lines  The lines.
+     * @return array<int, bool> By each line's row key.
+     */
+    public function endedAmong(array $lines): array
+    {
+        $ended = [];
+        $asked = [];
+        foreach ($lines as $line) {
+            $ended[$line->id] = false;
+            if (in_array($line->type, [InvoiceLineType::MembershipTerm, InvoiceLineType::ItemTerm, InvoiceLineType::Donation], true)) {
+                $asked[] = $line;
+            }
+        }
+        if ($asked === []) {
+            return $ended;
+        }
+        $imported = array_flip(array_map(intval(...), Invoice::query()->whereIn('id', array_values(array_unique(array_map(static fn (InvoiceLine $line): int => $line->invoice_id, $asked))))->where('brought_by_import', true)->pluck('id')->all()));
+        $itemLines = [];
+        foreach ($asked as $line) {
+            if (isset($imported[$line->invoice_id])) {
+                continue;
+            }
+            if (self::isItemLine($line)) {
+                $itemLines[] = $line;
+            } else {
+                $ended[$line->id] = $this->membershipLineEnded($line, forGood: false);
+            }
+        }
+
+        return array_replace($ended, $this->itemLinesEnded($itemLines));
+    }
+
+    /**
+     * Whether a line is of a recurring item's term, of the type `itemTerm` or `donation`.
+     *
+     * @param  InvoiceLine  $line  The line.
+     */
+    private static function isItemLine(InvoiceLine $line): bool
+    {
+        return $line->type === InvoiceLineType::ItemTerm || $line->type === InvoiceLineType::Donation;
+    }
+
+    /**
+     * Whether each of some lines of recurring items' terms has ended: its recurring item has expired or
+     * ended today, by its own state and nothing of a membership (SVC-5); a line that is no recurring
+     * item's has not. Read in a fixed number of statements.
+     *
+     * @param  list<InvoiceLine>  $lines  The lines, each of the type `itemTerm` or `donation`.
+     * @return array<int, bool> By each line's row key.
+     */
+    private function itemLinesEnded(array $lines): array
+    {
+        if ($lines === []) {
+            return [];
+        }
+        $holdings = $this->holdings->findMany(array_values(array_unique(array_map(static fn (InvoiceLine $line): string => $line->for_record, $lines))));
+        $stateOf = [];
+        $today = $this->days->today();
+        foreach ($this->holdings->views(array_values($holdings)) as $view) {
+            $stateOf[$view->holding->public_id] = $view->stateOn($today);
+        }
+        $ended = [];
+        foreach ($lines as $line) {
+            $state = $stateOf[$line->for_record] ?? null;
+            $ended[$line->id] = $state !== null && in_array($state, self::HOLDING_ENDED, true);
+        }
+
+        return $ended;
+    }
+
+    /**
+     * Whether what a line of a membership's term is for has ended, by the rules of the class.
+     *
+     * @param  InvoiceLine  $line  The line, of the type `membershipTerm`, of an invoice no import brought.
+     * @param  bool  $forGood  Whether a cancellation that can still be undone is left out.
+     */
+    private function membershipLineEnded(InvoiceLine $line, bool $forGood): bool
+    {
         $membership = Membership::query()->where('public_id', $line->for_record)->first();
         if ($membership === null) {
             return false;

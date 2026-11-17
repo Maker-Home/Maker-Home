@@ -6,10 +6,8 @@ namespace App\Services\Items;
 
 use App\Contracts\Billing\BilledThing;
 use App\Contracts\Billing\DueItemSource;
-use App\Contracts\Memberships\MembershipStandings;
 use App\Enums\Items\RecurringItemState;
 use App\Enums\Memberships\MembershipBiller;
-use App\Enums\Memberships\Standing;
 use App\Models\Items\RecurringItem;
 use App\Models\Items\UnitRelease;
 use App\Models\People\Person;
@@ -29,25 +27,20 @@ use Illuminate\Database\Eloquent\Builder;
  * item's grace, so a day the schedule missed is picked up; it is billed for one whole term counted from the
  * day its terms are counted from, at its amount: the amount the giver chose, or its price as it stands. A
  * recurring donation's terms are counted from the day it was first given, so it is charged on that day
- * each month (PAY-18); every other's from its account's billing day (PAY-33). Left out: a recurring item
- * whose take was undone, whose ending was asked for or whose unit was found empty; one billed by another
- * system than the biller asked about; one whose holder's membership has lapsed or ended on the day, or who
- * no membership covers, unless anyone may take its item (SVC-5); and one with a line not yet paid in full,
- * so a renewal raised and not yet paid is not raised again. It writes nothing.
+ * each month (PAY-18); every other's from its account's billing day (PAY-33). A recurring item stands on
+ * its own (SVC-5): it falls due whatever the standing of its holder's or its payer's membership, or where
+ * none covers them. Left out: a recurring item whose take was undone, whose ending was asked for or whose
+ * unit was found empty; one billed by another system than the biller asked about; and one with a line not
+ * yet paid in full, so a renewal raised and not yet paid is not raised again. It writes nothing.
  */
 final readonly class RecurringItemDues implements DueItemSource
 {
-    /** The standings on which a holding stops renewing (SVC-5). */
-    private const array STOPPED = [Standing::Lapsed, Standing::Ended];
-
     /**
      * @param  RecurringItemReader  $reader  The holdings read whole.
-     * @param  MembershipStandings  $standings  Each holder's standing on the day.
      * @param  LedgerReader  $ledger  The lines of a holding not yet paid in full.
      */
     public function __construct(
         private RecurringItemReader $reader,
-        private MembershipStandings $standings,
         private LedgerReader $ledger,
     ) {}
 
@@ -143,12 +136,6 @@ final readonly class RecurringItemDues implements DueItemSource
             $next = $view->facts->nextDueOn();
             if ($next === null || $next > $onDay || MembershipFacts::addDays($next, $view->facts->graceDays) < $onDay) {
                 continue;
-            }
-            if ($view->tiedToMembership()) {
-                $standing = $this->standings->personOn($view->holder, $onDay)->standing;
-                if ($standing === null || in_array($standing, self::STOPPED, true)) {
-                    continue;
-                }
             }
             if ($this->ledger->openLinesFor($view->lineType(), $view->holding->public_id) !== []) {
                 continue;

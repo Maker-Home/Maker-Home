@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Items;
 
 use App\Contracts\HookAnnouncer;
-use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Items\RecurringItemState;
-use App\Enums\Memberships\Standing;
 use App\Enums\WorkingTable;
 use App\Jobs\Items\SendRecurringItemNotice;
 use App\Models\Items\RecurringItem;
@@ -24,10 +22,10 @@ use Illuminate\Database\ConnectionInterface;
 
 /**
  * The moments of holdings of extra items that a day brings (docs/design.md SVC-5, SVC-6, SVC-8), each
- * announced once: a holding that will expire within the days a setting gives and will not renew, because
- * its ending was asked for or its holder's membership has lapsed or ended, announced as expiring and told
- * to its holder; one whose grace has passed, announced as expired and told to its holder; and one with no unit that ended as its member asked,
- * announced as ended. A holding with a unit is announced as ended when its unit is found empty.
+ * announced once, each by the holding's own state and nothing of a membership (SVC-5): a holding that will
+ * expire within the days a setting gives and will not renew, because its ending was asked for, announced
+ * as expiring and told to its holder; one whose grace has passed, announced as expired and told to its
+ * holder; and one with no unit that ended as its member asked, announced as ended. A holding with a unit is announced as ended when its unit is found empty.
  *
  * Which moment of which holding was announced, for which last paid day, is working state, kept in
  * `item_announcements`: claimed in the transaction that announces it, so a run started twice, or by
@@ -47,7 +45,6 @@ final readonly class RecurringItemMoments
     /**
      * @param  ConnectionInterface  $database  The transaction each moment is announced in.
      * @param  RecurringItemReader  $reader  The holdings read whole.
-     * @param  MembershipStandings  $standings  Whether a holder's membership has lapsed or ended.
      * @param  WorkingStore  $store  Which moments were announced.
      * @param  HookAnnouncer  $hooks  Announces each.
      * @param  Dispatcher  $jobs  Pushes each notice.
@@ -57,7 +54,6 @@ final readonly class RecurringItemMoments
     public function __construct(
         private ConnectionInterface $database,
         private RecurringItemReader $reader,
-        private MembershipStandings $standings,
         private WorkingStore $store,
         private HookAnnouncer $hooks,
         private Dispatcher $jobs,
@@ -102,31 +98,11 @@ final readonly class RecurringItemMoments
         $paidThrough = $view->facts->paidThrough;
 
         return match ($view->stateOn($day)) {
-            RecurringItemState::Active => $paidThrough !== null && $paidThrough <= $ahead && $this->willNotRenew($view, $day) ? self::EXPIRING : null,
+            RecurringItemState::Active => $paidThrough !== null && $paidThrough <= $ahead && $view->facts->endingAsked ? self::EXPIRING : null,
             RecurringItemState::Expired => self::EXPIRED,
             RecurringItemState::Ended => $view->unit === null && $view->facts->endingAsked ? self::ENDED : null,
             RecurringItemState::Grace => null,
         };
-    }
-
-    /**
-     * Whether a holding will not renew: its ending was asked for, or its holder's membership has lapsed or
-     * ended, or no membership covers them, unless anyone may take its item (SVC-5).
-     *
-     * @param  RecurringItemView  $view  The holding.
-     * @param  string  $day  The day.
-     */
-    private function willNotRenew(RecurringItemView $view, string $day): bool
-    {
-        if ($view->facts->endingAsked) {
-            return true;
-        }
-        if (! $view->tiedToMembership()) {
-            return false;
-        }
-        $standing = $this->standings->personOn($view->holder, $day)->standing;
-
-        return $standing === null || $standing === Standing::Lapsed || $standing === Standing::Ended;
     }
 
     /**

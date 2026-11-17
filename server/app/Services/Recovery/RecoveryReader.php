@@ -313,6 +313,7 @@ final readonly class RecoveryReader
         $lineKeys = array_values(array_unique(array_merge([], ...array_values($lineKeysOf))));
         $lines = $lineKeys === [] ? [] : InvoiceLine::query()->whereIn('id', $lineKeys)->get()->keyBy('id')->all();
         $figures = $lineKeys === [] ? [] : $this->ledger->figures($lineKeys);
+        $endedLines = $this->endedTerms->endedAmong(array_values($lines));
         $chargeKeysOfLine = [];
         $charges = [];
         if ($lineKeys !== []) {
@@ -336,6 +337,7 @@ final readonly class RecoveryReader
             $caseLines = [];
             $owed = [];
             $allVoid = true;
+            $lineEnded = false;
             $paying = [];
             foreach ($lineKeysOf[$case->id] ?? [] as $lineKey) {
                 $line = $lines[$lineKey] ?? null;
@@ -346,6 +348,7 @@ final readonly class RecoveryReader
                 $figure = $figures[$line->id] ?? null;
                 $owed[$line->id] = $figure === null ? 0 : $figure->owed();
                 $allVoid = $allVoid && $figure !== null && $figure->void;
+                $lineEnded = $lineEnded || ($endedLines[$line->id] ?? false);
                 foreach ($chargeKeysOfLine[$line->id] ?? [] as $chargeKey) {
                     $charge = $charges[$chargeKey] ?? null;
                     if ($charge instanceof Charge && ($case->failed_charge_id !== null ? $charge->id >= $case->failed_charge_id : $charge->ordered_at >= $case->opened_at)) {
@@ -365,6 +368,7 @@ final readonly class RecoveryReader
                 $hold instanceof RecoveryHold ? $hold : null,
                 $closure instanceof RecoveryClosure ? $closure : null,
                 array_values(array_intersect($retryKeysOf[$case->id], $tried)),
+                $lineEnded,
             );
         }
 
@@ -426,18 +430,18 @@ final readonly class RecoveryReader
      */
     public function thingEnded(RecoveryCase $case): bool
     {
-        return $this->thingEndedWith($case, $this->linesOf($case));
+        return $this->thingEndedWith($case, $this->endedTerms->firstEnded($this->linesOf($case)) !== null);
     }
 
     /**
-     * Whether what a case is for has ended, its lines read already ({@see thingEnded()}).
+     * Whether what a case is for has ended, whether a line of it has ended asked already ({@see thingEnded()}).
      *
      * @param  RecoveryCase  $case  The case.
-     * @param  list<InvoiceLine>  $lines  Its lines.
+     * @param  bool  $lineEnded  Whether the term of a line of it has ended, as the one decider says.
      */
-    private function thingEndedWith(RecoveryCase $case, array $lines): bool
+    private function thingEndedWith(RecoveryCase $case, bool $lineEnded): bool
     {
-        if ($this->endedTerms->firstEnded($lines) !== null) {
+        if ($lineEnded) {
             return true;
         }
         if ($case->type !== InvoiceLineType::MembershipTerm) {
@@ -731,7 +735,7 @@ final readonly class RecoveryReader
         if ($facts->owedTogether() <= 0) {
             return RecoveryCaseStanding::Recovered;
         }
-        if ($this->thingEndedWith($case, $facts->lines)) {
+        if ($this->thingEndedWith($case, $facts->lineEnded)) {
             return RecoveryCaseStanding::Ended;
         }
         if ($this->inForce($facts->unreleasedHold) !== null || $this->days->today() >= $this->needsContactOn($case)) {
