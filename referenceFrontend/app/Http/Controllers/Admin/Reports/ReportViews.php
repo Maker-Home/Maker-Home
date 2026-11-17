@@ -10,17 +10,16 @@ use App\ApiClient\SavedView;
 use App\ApiClient\SavedViewList;
 
 /**
- * The caller's own saved views (docs/design.md ADM-1, REP-3), as `listSavedViews` answers them, the
- * oldest first. The operation takes no report's key yet, so the views of one report are kept from the
- * caller's whole list here, read in pages of the largest size: a person keeps a few views, and the walk
- * stops after {@see MOST_PAGES} pages.
+ * The caller's own saved views of a report (docs/design.md ADM-1, REP-3), as `listSavedViews` answers
+ * them by the report's key, the oldest first, in pages of the largest size: a person keeps a few views of
+ * one report, and the reading stops after {@see MOST_PAGES} pages.
  */
 final readonly class ReportViews
 {
     /** The largest page the API gives. */
     private const int PAGE = 200;
 
-    /** The most pages read. */
+    /** The most pages read of one report's views. */
     public const int MOST_PAGES = 5;
 
     /**
@@ -29,16 +28,17 @@ final readonly class ReportViews
     public function __construct(private ApiClient $api) {}
 
     /**
-     * Every saved view of the caller's.
+     * The caller's saved views of one report.
      *
+     * @param  string  $reportKey  The report's key.
      * @return list<SavedView>|Refusal
      */
-    public function all(): array|Refusal
+    public function of(string $reportKey): array|Refusal
     {
         $views = [];
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $list = $this->api->listSavedViews($cursor, self::PAGE);
+            $list = $this->api->listSavedViews($reportKey, $cursor, self::PAGE);
             if (! $list instanceof SavedViewList) {
                 return $list;
             }
@@ -53,16 +53,23 @@ final readonly class ReportViews
     }
 
     /**
-     * The caller's saved views of one report.
+     * The caller's saved views of each of some reports, each report read once, in the order given.
      *
-     * @param  string  $reportKey  The report's key.
-     * @return list<SavedView>|Refusal
+     * @param  list<string>  $reportKeys  The reports' keys.
+     * @return list<SavedView>|Refusal The first refusal, where one is refused.
      */
-    public function of(string $reportKey): array|Refusal
+    public function ofEach(array $reportKeys): array|Refusal
     {
-        $views = $this->all();
+        $views = [];
+        foreach (array_values(array_unique($reportKeys)) as $reportKey) {
+            $ofOne = $this->of($reportKey);
+            if ($ofOne instanceof Refusal) {
+                return $ofOne;
+            }
+            array_push($views, ...$ofOne);
+        }
 
-        return $views instanceof Refusal ? $views : array_values(array_filter($views, static fn (SavedView $view): bool => $view->reportKey === $reportKey));
+        return $views;
     }
 
     /**

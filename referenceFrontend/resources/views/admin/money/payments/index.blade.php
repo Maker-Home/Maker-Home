@@ -4,8 +4,8 @@
     list is kept to, from a person's account page, or null. Each row names the payment by its reference,
     which leads to its page, its payer, the day it was received, how it was made, its amount, what its
     refunds gave back and what of it is credit, and says where it waits for the treasurer's decision. The
-    header leads to the charges and the refunds stuck at the payment company. On a phone the table is a
-    stack of blocks.
+    header leads to the charges and the refunds stuck at the payment company, and offers Saved views and
+    Export of the list's report, with the payer as it takes it. On a phone the table is a stack of blocks.
 --}}
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
@@ -20,10 +20,12 @@
             <div class="btn-list">
                 <a class="btn btn-outline-secondary" href="{{ route('admin.charges.stuck') }}" data-testid="stuckChargesLink">Stuck charges</a>
                 <a class="btn btn-outline-secondary" href="{{ route('admin.refundOrders.stuck') }}" data-testid="stuckRefundsLink">Stuck refunds</a>
+                <x-admin.list-report :report="\App\Http\Controllers\Admin\Money\Payments\ListPayments::REPORT" :filters="$kept" :list="route('admin.payments.index', [], false)" />
             </div>
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
+    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
     @if ($personId !== null)
         <p class="mb-3" data-testid="payerFilter">
             {{ $payer !== null ? 'Showing the payments of '.$payer.'.' : 'Showing the payments of one person.' }}

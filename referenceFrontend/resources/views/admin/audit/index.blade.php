@@ -13,6 +13,9 @@
     Every value of the contract's lists is put in words here, with App\Support\Admin\Words for a value
     this page does not know. The API names a person, a key and a record by its id alone, so those are
     shown as ids until it gives their names.
+
+    The header offers Saved views and Export of the list's report, with the filters as it takes them
+    ($reportFilters).
 --}}
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @php
@@ -178,7 +181,14 @@
     $active = count(array_filter($filters, static fn (?string $value): bool => $value !== null && $value !== ''));
 @endphp
 <x-layouts.admin title="Audit trail">
-    <x-page-header title="Audit trail">Who changed what, and when. Also every sign-in, every security alert and every time someone viewed sensitive details. Entries cannot be changed or removed.</x-page-header>
+    <x-page-header title="Audit trail">
+        Who changed what, and when. Also every sign-in, every security alert and every time someone viewed sensitive details. Entries cannot be changed or removed.
+        <x-slot:actions>
+            <x-admin.list-report :report="\App\Http\Controllers\Admin\Audit\ListAuditEntries::REPORT" :filters="$reportFilters" :list="route('admin.audit', [], false)" />
+        </x-slot:actions>
+    </x-page-header>
+    @include('admin.shared.done')
+    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
 
     <x-filters :action="route('admin.audit')" id="auditFilters" :active="$active" label="Search the audit trail" data-testid="auditSearch">
         @foreach ($typed as $filterName => [$filterLabel, $filterType])

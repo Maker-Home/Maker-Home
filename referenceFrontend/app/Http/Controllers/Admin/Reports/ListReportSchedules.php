@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Reports;
 use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
+use App\ApiClient\ReportSchedule;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\QueryText;
@@ -61,7 +62,7 @@ final readonly class ListReportSchedules
         return new Response($this->pages->make('admin.reports.schedules', [
             'schedules' => $schedules->items,
             'reports' => $this->choices->reports(),
-            'views' => $this->choices->views(),
+            'views' => $this->choices->views(array_values(array_map(static fn (ReportSchedule $schedule): string => $schedule->reportKey, array_filter($schedules->items, static fn (ReportSchedule $schedule): bool => $schedule->savedViewId !== null)))),
             'roles' => $this->choices->roles(),
             'transports' => $this->choices->transports(),
             'me' => $this->access->id(),

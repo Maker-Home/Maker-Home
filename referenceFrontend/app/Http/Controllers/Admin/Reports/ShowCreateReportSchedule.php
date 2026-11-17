@@ -34,9 +34,11 @@ final readonly class ShowCreateReportSchedule
      */
     public function __invoke(Request $request): Response
     {
+        $reports = $this->choices->reports();
+
         return new Response($this->pages->make('admin.reports.newSchedule', [
-            'reports' => $this->choices->reports(),
-            'views' => $this->choices->views(),
+            'reports' => $reports,
+            'views' => $this->choices->views(is_array($reports) ? array_map(strval(...), array_keys($reports)) : []),
             'roles' => $this->choices->roles(),
             'transports' => $this->choices->transports(),
             'idempotencyKey' => $this->keys->forForm($request, CreateReportSchedule::FORM),

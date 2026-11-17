@@ -9,7 +9,8 @@
     answered its field for someone on the page, so nothing is shown that the person may not see: the plan
     and the paid-through day of the membership each member stands by, then the standing, each empty for a
     person no membership covers. A person's page holds their membership. $people is null where the API refused, with $refusal then. New
-    person opens in a modal, and is a page of its own with script off.
+    person opens in a modal, and is a page of its own with script off. The header offers Saved views and
+    Export of the list's report, with the filters it takes ($reportFilters): the standing alone.
 --}}
 @use('App\ApiClient\PersonSort')
 @use('App\ApiClient\Standing')
@@ -55,12 +56,15 @@
 @endphp
 <x-layouts.admin title="People">
     <x-page-header title="People">
-        @if ($mayCreate)
-            <x-slot:actions>
+        <x-slot:actions>
+            <x-admin.list-report :report="ListPeople::REPORT" :filters="$reportFilters" :list="route('admin.people.index', [], false)" />
+            @if ($mayCreate)
                 <a class="btn btn-primary" href="{{ route('admin.people.create') }}" data-mh-modal data-testid="newPerson">New person</a>
-            </x-slot:actions>
-        @endif
+            @endif
+        </x-slot:actions>
     </x-page-header>
+    @include('admin.shared.done')
+    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
 
     <form method="get" action="{{ route('admin.people.index') }}" class="mb-3" role="search" aria-label="Find people" data-testid="peopleSearch">
         <label class="form-label" for="search">Name or email</label>

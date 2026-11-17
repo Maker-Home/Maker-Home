@@ -7,6 +7,8 @@
     account page and said in a line. Each row names the invoice by its reference, which leads to its page
     carrying the list's address, so that page steps through this list; then the payer, the type, the day
     it is due, what it comes to, what is owed and where it stands. On a phone the table is a stack of blocks.
+    The header offers Saved views and Export of the list's report, with the filters as it takes them
+    ($reportFilters).
 --}}
 @use('App\ApiClient\LedgerInvoiceState')
 @use('App\ApiClient\LedgerInvoiceType')
@@ -31,8 +33,12 @@
 <x-layouts.admin title="Invoices">
     <x-page-header title="Invoices">
         Every invoice, the newest first. Open one to record a payment, adjust a line or charge the saved card.
+        <x-slot:actions>
+            <x-admin.list-report :report="\App\Http\Controllers\Admin\Money\Invoices\ListInvoices::REPORT" :filters="$reportFilters" :list="route('admin.invoices.index', [], false)" />
+        </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
+    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
     @if ($filters->personId !== null)
         <p class="mb-3" data-testid="payerFilter">
             {{ $payer !== null ? 'Showing the invoices of '.$payer.'.' : 'Showing the invoices of one person.' }}

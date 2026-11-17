@@ -234,12 +234,13 @@ final class ReportsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::RUN, self::VIEWS]);
         $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
-        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine'), self::savedView('other', 'incomeByType')]));
+        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')]));
 
         $page = $this->get('/admin/reports/peopleList');
 
         self::assertAdminPage($page);
         $this->assertSame(['GET /api/v1/reports/peopleList', 'GET /api/v1/savedViews'], $this->called());
+        $this->assertSame(['reportKey' => 'peopleList', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/savedViews')[0]['query']);
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('/<input type="date" class="form-control" id="run-on" name="on"\s+value=""/', $html);
         $this->assertStringNotContainsString('name="from"', $html);
@@ -438,18 +439,20 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->get('/admin/reports/peopleList/savedViews/'.A::id('someoneElses'))->assertNotFound()->assertSee('This saved view was not found.');
     }
 
-    public function test_the_saved_views_page_lists_the_views_of_the_report_alone(): void
+    public function test_the_saved_views_page_asks_for_the_views_of_the_report_by_its_key_and_follows_their_pages(): void
     {
         $this->signInHolding([self::RUN, self::VIEWS]);
         $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
-        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine'), self::savedView('other', 'incomeByType')]));
+        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')], 'viewsNext'));
+        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('second')]));
 
         $page = $this->get('/admin/reports/peopleList/savedViews', self::FROM_MODAL);
 
         self::assertAdminPage($page);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-mh-modal-body'));
+        $this->assertSame([['reportKey' => 'peopleList', 'limit' => '200'], ['reportKey' => 'peopleList', 'cursor' => 'viewsNext', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'));
         $page->assertSee('href="http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine').'"', false);
-        $page->assertDontSee(A::id('other'));
+        $page->assertSee('href="http://localhost/admin/reports/peopleList/savedViews/'.A::id('second').'"', false);
     }
 
     public function test_saving_a_view_keeps_the_filters_shown_and_sends_them_with_a_name_once(): void
@@ -514,6 +517,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $this->assertSame(['GET /api/v1/reportSchedules', 'GET /api/v1/reports', 'GET /api/v1/savedViews', 'GET /api/v1/roles', 'GET /api/v1/plugins'], $this->called());
+        $this->assertSame(['reportKey' => 'peopleList', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/savedViews')[0]['query'], 'Only the reports of schedules that name a view are asked for views.');
         $page->assertSeeInOrder(['Income by type', 'None', 'Monthly', 'Role: Treasurer', 'You', 'Active'], false);
         $page->assertSeeInOrder(['People', 'Lapsed by standing', 'Weekly', 'Chat: board-reports', 'Another admin', 'Not sending: its maker can no longer send it'], false);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('another').'"', false);
@@ -525,12 +529,15 @@ final class ReportsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::RUN, self::VIEWS, self::SCHEDULES, 'system.role.view']);
         $this->api->fallback('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport(), self::peopleReport()]]);
-        $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')]));
+        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')]));
+        $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([A::role('treasurer', 'Treasurer')]));
 
         $form = $this->get('/admin/reportSchedules/new', self::FROM_MODAL);
 
         self::assertAdminPage($form);
+        $this->assertSame(['incomeByType', 'peopleList'], array_column(array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'), 'reportKey'), 'The views of each report the person may run are read by its key.');
         $html = (string) $form->getContent();
         $this->assertStringContainsString('<option value="incomeByType" >Income by type</option>', $html);
         $this->assertStringContainsString('<option value="'.A::id('mine').'" >People: Lapsed by standing</option>', $html);
