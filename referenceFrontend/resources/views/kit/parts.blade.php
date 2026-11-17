@@ -364,3 +364,9 @@
     <p class="mh-kit-part__line">The scan panel and the roster's row, drawn on a page of their own in the member's layout.</p>
     <a class="btn btn-outline-primary" href="{{ route('kit.roster') }}">Roster parts</a>
 </section>
+
+<section class="mh-kit-part" aria-labelledby="certificationLinkTitle" data-testid="certificationPartsLink">
+    <h2 class="mh-kit-part__title" id="certificationLinkTitle">The certification card</h2>
+    <p class="mh-kit-part__line">A certification's card in each state a person can stand in with one, drawn on a page of its own in the member's layout.</p>
+    <a class="btn btn-outline-primary" href="{{ route('kit.certifications') }}">Certification parts</a>
+</section>

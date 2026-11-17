@@ -8,6 +8,8 @@ use App\Enums\CalendarSeats;
 use App\Enums\CalendarShow;
 use App\Enums\CalendarTone;
 use App\Enums\CalendarView;
+use App\Enums\CertificationGrantMethod;
+use App\Enums\CertificationState;
 use App\Enums\PageArea;
 use App\Enums\PageWidth;
 use App\Enums\ScanTone;
@@ -57,5 +59,25 @@ final class KitEnumsTest extends TestCase
         foreach (ScanTone::cases() as $tone) {
             $this->assertFileExists(dirname(__DIR__, 3).'/resources/icons/'.$tone->icon().'.svg');
         }
+    }
+
+    public function test_each_state_of_a_certification_has_the_apis_value_its_own_word_and_a_tone_by_what_it_asks(): void
+    {
+        $this->assertSame(['current', 'dueForRenewal', 'expired', 'lapsed', 'revoked', 'notHeld'], array_map(static fn (CertificationState $state): string => $state->value, CertificationState::cases()));
+        $words = array_map(static fn (CertificationState $state): string => $state->word(), CertificationState::cases());
+        $this->assertSame(['Current', 'Due for renewal', 'Expired', 'Lapsed', 'Revoked', 'Not held'], $words);
+        $this->assertSame($words, array_unique($words), 'Each state has its own word, so the colour is never the only sign.');
+        $this->assertSame('mh-cert__state', CertificationState::Current->classes());
+        $this->assertSame('mh-cert__state mh-cert__state--due', CertificationState::DueForRenewal->classes());
+        $this->assertSame(CertificationState::Expired->classes(), CertificationState::Revoked->classes());
+        $this->assertSame('mh-cert__state mh-cert__state--stopped', CertificationState::Expired->classes());
+        $this->assertSame(CertificationState::Lapsed->classes(), CertificationState::NotHeld->classes());
+        $this->assertSame('mh-cert__state mh-cert__state--none', CertificationState::NotHeld->classes());
+    }
+
+    public function test_each_way_a_certification_is_granted_has_the_apis_value_and_its_own_words(): void
+    {
+        $this->assertSame(['class', 'hand', 'import'], array_map(static fn (CertificationGrantMethod $method): string => $method->value, CertificationGrantMethod::cases()));
+        $this->assertSame(['Granted for a class', 'Granted by hand', 'Imported'], array_map(static fn (CertificationGrantMethod $method): string => $method->words(), CertificationGrantMethod::cases()));
     }
 }
