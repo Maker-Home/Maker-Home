@@ -234,7 +234,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $this->delete('/admin/webhooks/'.self::SUBSCRIPTION_ID)
             ->assertRedirect('http://localhost/admin/webhooks')
-            ->assertSessionHas('admin.done', 'The webhook was removed. Nothing more is sent to its web address.');
+            ->assertSessionHas('admin.done', 'The webhook was removed. Nothing more is sent to its URL.');
 
         $this->api->answer('DELETE', self::SUBSCRIPTION_PATH, 404, self::refusal('notFound', 'There is no such subscription.'));
         $this->delete('/admin/webhooks/'.self::SUBSCRIPTION_ID)
@@ -270,7 +270,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $this->confirmThePage()->assertRedirect('/admin/webhookDeliveries?state=failed');
         $this->api->answer('GET', '/api/v1/webhookDeliveries', 200, ['items' => [], 'nextCursor' => null]);
-        $this->get('/admin/webhookDeliveries?state=failed')->assertOk()->assertSee('No deliveries match.')->assertDontSee('data-testid="confirmDialog"', false);
+        $this->get('/admin/webhookDeliveries?state=failed')->assertOk()->assertSee('No results.')->assertDontSee('data-testid="confirmDialog"', false);
         $this->post('/confirm', [Reauthentications::STATE_FIELD => $state])->assertStatus(409);
     }
 
@@ -293,7 +293,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $this->post('/admin/webhookDeliveries/'.self::DELIVERY_ID.'/replays')
             ->assertRedirect('http://localhost/admin/webhookDeliveries/'.self::DELIVERY_ID)
-            ->assertSessionHas('admin.done', 'The message will be sent again shortly, with the same id as before.');
+            ->assertSessionHas('admin.done', 'The message will be resent shortly, with the same id as before.');
     }
 
     public function test_a_delivery_is_not_offered_a_replay_without_the_permission(): void
@@ -360,7 +360,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->api->answer('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/replays', 202, self::incoming(['state' => 'waiting']));
 
         $this->post('/admin/incomingWebhooks/'.self::INCOMING_ID.'/replays')
-            ->assertSessionHas('admin.done', 'The message will be processed again shortly.');
+            ->assertSessionHas('admin.done', 'The message will be retried shortly.');
     }
 
     public function test_a_failed_call_can_be_given_up_behind_a_confirm_that_says_what_it_throws_away(): void
@@ -391,7 +391,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $response = $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk();
 
         $response->assertSee('data-testid="refuseForm"', false)->assertSee('data-testid="refuseClears"', false)
-            ->assertSee('What was kept of it is deleted, because nobody has shown it came from its sender')->assertSee('It cannot be processed again.')
+            ->assertSee('What was kept of it is deleted, because nobody has shown it came from its sender')->assertSee('It cannot be retried.')
             ->assertDontSee('You can still process it again from this page.');
     }
 
@@ -400,8 +400,8 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemIncomingWebhookReplay);
         $cleared = self::at('-1 hour');
         foreach ([
-            'Nothing of this message is kept, because it was rejected. It cannot be processed again.' => self::incoming(),
-            'once it was dealt with, so it cannot be processed again.' => self::incoming(['state' => 'processed', 'proven' => true, 'bodyClearedAt' => $cleared]),
+            'Nothing of this message is kept, because it was rejected. It cannot be retried.' => self::incoming(),
+            'once it was resolved, so it cannot be retried.' => self::incoming(['state' => 'processed', 'proven' => true, 'bodyClearedAt' => $cleared]),
             'The kept message cannot be read with the keys the server holds now.' => self::incoming(['state' => 'failed', 'proven' => true, 'keptUnreadable' => true, 'mayBeGivenUp' => true]),
         ] as $words => $call) {
             $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, $call);

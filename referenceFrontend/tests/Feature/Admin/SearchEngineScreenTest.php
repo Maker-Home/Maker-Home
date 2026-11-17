@@ -24,10 +24,10 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
         $response = $this->get('/admin/searchEngine')->assertOk();
 
         $response->assertSee('Working. The search engine answers.')->assertDontSee('data-testid="rebuilding"', false);
-        $response->assertSeeInOrder(['>Type</th>', '>Records</th>', '>In the search copy</th>'], false);
+        $response->assertSeeInOrder(['>Type</th>', '>Records</th>', '>In the search index</th>'], false);
         $response->assertSeeInOrder(['>People</td>', '>1,204</td>', '>1,203</td>', '>Integration keys</td>', '>3</td>'], false);
         $response->assertSee('data-testid="rebuildAll"', false)->assertSee('name="group" value="people"', false)->assertSee('name="group" value="integrationKeys"', false);
-        $response->assertSee('Rebuild the search copy of people?');
+        $response->assertSee('Rebuild the search index of people?');
         self::assertNothingInline($response);
     }
 
@@ -39,7 +39,7 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
 
         $response = $this->get('/admin/searchEngine')->assertOk();
 
-        $response->assertSee('Not working. The search engine does not answer right now.')->assertSee('The search copy is being brought up to date now.');
+        $response->assertSee('Not working. The search engine does not answer right now.')->assertSee('The search index is being brought up to date now.');
         $response->assertSeeInOrder(['>People</td>', '>12</td>', '>Not known</td>'], false);
         $response->assertDontSee('data-testid="rebuildAll"', false)->assertDontSee('name="group"', false);
     }
@@ -62,9 +62,9 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
         $this->answer('POST', '/api/v1/searchRebuilds', 202, ['group' => 'people', 'startedAt' => gmdate('Y-m-d\TH:i:s\Z')]);
 
         $this->post('/admin/searchEngine/rebuilds', ['group' => 'people'])->assertRedirect('http://localhost/admin/searchEngine');
-        $this->assertSame('The search copy of people is being rebuilt. It may take a few minutes.', session('admin.done'));
+        $this->assertSame('The search index of people is being rebuilt. It may take a few minutes.', session('admin.done'));
         $this->post('/admin/searchEngine/rebuilds')->assertRedirect('http://localhost/admin/searchEngine');
-        $this->assertSame('The search copy is being rebuilt. It may take a few minutes.', session('admin.done'));
+        $this->assertSame('The search index is being rebuilt. It may take a few minutes.', session('admin.done'));
 
         $this->assertSame([['group' => 'people'], []], array_map(static fn (SentRequest $request): array => self::bodyOf($request), $this->sent('POST', '/api/v1/searchRebuilds')));
     }

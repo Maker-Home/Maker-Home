@@ -27,7 +27,7 @@
         @endif
     </x-filters>
     @if (($filters['scheduledJobId'] ?? '') !== '')
-        <p data-testid="oneScheduledJob">The runs of one scheduled task. <a href="{{ route('admin.jobs.runs', array_diff_key($withoutStatus, ['scheduledJobId' => true])) }}">Show every run</a></p>
+        <p data-testid="oneScheduledJob">The runs of one scheduled task. <a href="{{ route('admin.jobs.runs', array_diff_key($withoutStatus, ['scheduledJobId' => true])) }}">Show all runs</a></p>
     @endif
     <x-card title="Runs" id="runsTitle" testid="runs" flush>
         @if ($listRefusal !== null)

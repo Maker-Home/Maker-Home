@@ -99,7 +99,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('data-testid="ownKeyRevokeWarning"', false)->assertSee('nobody can sign in to this site without it');
-        $page->assertSee('makes it a new key on the server')->assertDontSee('mh client');
+        $page->assertSee('creates a new key for it on the server')->assertDontSee('mh client');
     }
 
     public function test_the_new_key_form_says_what_the_mark_lets_a_key_do_before_it_offers_it_beside_the_clients(): void

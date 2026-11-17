@@ -52,7 +52,7 @@
             </x-card>
         </x-slot:side>
         @if ($mayManage)
-            <x-card title="Change it" id="changeTitle">
+            <x-card title="Edit" id="changeTitle">
                 <form method="post" action="{{ route('admin.webhooks.change', ['webhookSubscriptionId' => $subscription->id]) }}" data-testid="changeSubscriptionForm" novalidate>
                     @csrf
                     @method('PATCH')
@@ -60,7 +60,7 @@
                     <input type="hidden" name="drawn[hooks]" value="{{ implode(' ', $hookNames) }}">
                     <input type="hidden" name="drawn[carriesPersonalData]" value="{{ $subscription->carriesPersonalData ? '1' : '0' }}">
                     @include('admin.hooks.hookChoices', ['address' => old('address', $subscription->address), 'chosen' => array_values(array_filter((array) old('hooks', $hookNames), is_string(...))), 'carries' => old('carriesPersonalData', $subscription->carriesPersonalData ? '1' : '0') === '1'])
-                    <p class="text-secondary">A new web address gets a new signing secret, shown once. You may be asked to confirm it is you.</p>
+                    <p class="text-secondary">A new URL gets a new signing secret, shown once. You may be asked to confirm it is you.</p>
                     <button type="submit" class="btn btn-primary">Save the webhook</button>
                 </form>
             </x-card>

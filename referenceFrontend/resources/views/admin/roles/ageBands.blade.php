@@ -9,7 +9,7 @@
         A person's age group comes from their date of birth. Each device, area and course says what each age group may do there. Age also decides the permissions listed below.
         @if ($maySeeSetting)
             <x-slot:actions>
-                <a class="btn btn-outline-primary" href="{{ route('admin.settings.show', ['settingKey' => AgeBands::SETTING]) }}">Change the age groups in Settings</a>
+                <a class="btn btn-outline-primary" href="{{ route('admin.settings.show', ['settingKey' => AgeBands::SETTING]) }}">Edit the age groups in Settings</a>
             </x-slot:actions>
         @endif
     </x-page-header>

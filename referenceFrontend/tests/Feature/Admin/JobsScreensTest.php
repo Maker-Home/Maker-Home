@@ -37,7 +37,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $response->assertSee('href="http://localhost/admin/jobs/runs?job=scheduling.purgeRuns"', false);
         $response->assertSee('href="http://localhost/admin/jobs/runs?scheduledJobId='.self::SCHEDULED_ID.'"', false);
         $response->assertSee('action="http://localhost/admin/jobs/'.self::SCHEDULED_ID.'/remove"', false);
-        $response->assertSee('Take Announce quiet keys off the schedule?');
+        $response->assertSee('Remove Announce quiet keys from the schedule?');
         $this->assertSame(1, substr_count((string) $response->getContent(), '<details class="mh-confirm-action"'), 'Only a job a person scheduled can be removed.');
         $this->assertStringNotContainsString('data-bs-toggle', (string) $response->getContent());
         self::assertNothingInline($response);
@@ -224,7 +224,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->post('/admin/jobs/'.self::SCHEDULED_ID.'/remove')->assertRedirect('http://localhost/admin/jobs');
 
         $this->assertCount(1, $this->sent('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID));
-        $this->assertSame('The task was taken off the schedule.', session('admin.done'));
+        $this->assertSame('The task was removed from the schedule.', session('admin.done'));
     }
 
     public function test_a_refused_remove_is_shown_in_the_apis_words(): void

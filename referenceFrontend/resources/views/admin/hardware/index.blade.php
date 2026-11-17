@@ -86,7 +86,7 @@
                                         @endif
                                         <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.move', ['hardwareId' => $piece->id]) }}" data-mh-modal data-testid="moveHardware">Move</a>
                                         <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.screen', ['hardwareId' => $piece->id]) }}" data-mh-modal data-testid="editScreen">Edit screen</a>
-                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.demonstration', ['hardwareId' => $piece->id]) }}" data-mh-modal data-testid="startDemonstration">{{ $piece->demonstration === null ? 'Start a demonstration' : 'Change the demonstration' }}</a>
+                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.demonstration', ['hardwareId' => $piece->id]) }}" data-mh-modal data-testid="startDemonstration">{{ $piece->demonstration === null ? 'Start a demonstration' : 'Edit the demonstration' }}</a>
                                         @if ($piece->demonstration !== null)
                                             <x-confirm-action :id="'endDemonstration'.$loop->index" testid="endDemonstration" label="End the demonstration" :title="'End the demonstration on '.$piece->name.'?'" confirm="End it" method="delete" tone="primary" small
                                                               :action="route('admin.hardware.endDemonstration', ['hardwareId' => $piece->id])">
@@ -96,12 +96,12 @@
                                         @if ($setUp)
                                             <x-confirm-action :id="'revoke'.$loop->index" testid="revokeHardware" label="Revoke" :title="'Revoke '.$piece->name.'?'" confirm="Revoke it" method="delete" small
                                                               :action="route('admin.hardware.revoke', ['hardwareId' => $piece->id])">
-                                                <p class="mb-0">It stops working at once. Set it up again to bring it back. You may be asked to confirm it is you.</p>
+                                                <p class="mb-0">It stops working immediately. Set it up again to bring it back. You may be asked to confirm it is you.</p>
                                             </x-confirm-action>
                                         @endif
                                         <x-confirm-action :id="'retire'.$loop->index" testid="retireHardware" label="Delete" :title="'Delete '.$piece->name.'?'" confirm="Delete it" method="delete" small
                                                           :action="route('admin.hardware.retire', ['hardwareId' => $piece->id])">
-                                            <p class="mb-0">It is kept in the history and can no longer be used. It stops working at once. You may be asked to confirm it is you.</p>
+                                            <p class="mb-0">It is kept in the history and can no longer be used. It stops working immediately. You may be asked to confirm it is you.</p>
                                         </x-confirm-action>
                                     @endif
                                 </td>

@@ -69,7 +69,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         $answer = $this->sendThroughReauthentication('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'), '/admin/roles/new', 'POST', '/admin/roles', $input, 'createRole', []);
 
-        $answer->assertRedirect('/admin/roles/'.A::id('helpers'))->assertSessionHas(AdminFeedback::DONE, 'The role was made.');
+        $answer->assertRedirect('/admin/roles/'.A::id('helpers'))->assertSessionHas(AdminFeedback::DONE, 'The role was created.');
         $sent = $this->api->callsTo('POST', '/api/v1/roles')[1]['body'];
         $this->assertSame(['name' => 'Helpers', 'levels' => $input['levels'], 'permissionsApart' => ['members.secondFactor.reset']], $sent);
     }
@@ -503,7 +503,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
 
-        $this->get('/admin/roles/new')->assertSee('<button type="submit" class="btn btn-primary">Make the role</button>', false)->assertDontSee('confirmRoleChange', false);
+        $this->get('/admin/roles/new')->assertSee('<button type="submit" class="btn btn-primary">Create the role</button>', false)->assertDontSee('confirmRoleChange', false);
     }
 
     public function test_a_holding_answered_without_its_person_whole_is_shown_as_the_unexpected_refusal_on_every_roles_page(): void

@@ -4,7 +4,7 @@
     phone the table stacks.
 --}}
 <x-layouts.admin title="Outgoing webhooks">
-    <x-page-header title="Outgoing webhooks">Web addresses of other systems that are sent a message when something happens here.
+    <x-page-header title="Outgoing webhooks">URLs of other systems that are sent a message when something happens here.
         @if ($mayManage)
             <x-slot:actions>
                 <a class="btn btn-primary" href="{{ route('admin.webhooks.new') }}">Add a webhook</a>
@@ -24,7 +24,7 @@
         @if ($subscriptions === [])
             <div class="card-body"><x-empty testid="noSubscriptions">No outgoing webhooks yet.</x-empty></div>
         @else
-            <x-table label="The outgoing webhooks" :headings="['Web address', 'Told about', 'Personal data', 'Last delivered']" data-testid="subscriptions">
+            <x-table label="The outgoing webhooks" :headings="['URL', 'Told about', 'Personal data', 'Last delivered']" data-testid="subscriptions">
                 @foreach ($subscriptions as $subscription)
                     <tr data-testid="subscription">
                         <td class="text-break"><a href="{{ route('admin.webhooks.show', ['webhookSubscriptionId' => $subscription->id]) }}">{{ $subscription->address }}</a></td>

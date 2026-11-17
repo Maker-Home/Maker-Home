@@ -24,26 +24,26 @@
     $forHardware = $key->type === \App\ApiClient\IntegrationKeyType::Hardware;
 @endphp
 <x-layouts.admin :title="$key->name">
-    <x-page-header :title="$key->name" :back="route('admin.keys.index')" back-label="Integration keys">
+    <x-page-header :title="$key->name" :back="route('admin.keys.index')" back-label="API keys">
         <x-slot:actions>
             @if ($mayManage && $live)
                 @if ($working && ! $forHardware)
-                    <a class="btn btn-outline-primary" href="{{ route('admin.keys.edit', ['integrationKeyId' => $key->id]) }}" data-mh-modal data-testid="changeKey">Change</a>
+                    <a class="btn btn-outline-primary" href="{{ route('admin.keys.edit', ['integrationKeyId' => $key->id]) }}" data-mh-modal data-testid="changeKey">Edit</a>
                     <x-confirm-action id="replaceKey" testid="replaceKey" label="Replace the key" :title="'Replace '.$key->name.'?'" confirm="Replace" tone="primary"
                                       :action="route('admin.keys.replace', ['integrationKeyId' => $key->id])">
-                        <p @class(['mb-0' => ! $ownKey])>The key gets a new value, shown once on the next page. The old value stops working at once. You may be asked to confirm it is you.</p>
+                        <p @class(['mb-0' => ! $ownKey])>The key gets a new value, shown once on the next page. The old value stops working immediately. You may be asked to confirm it is you.</p>
                         @if ($ownKey)
-                            <p class="text-danger mb-0" data-testid="ownKeyReplaceWarning">This is the key this site itself uses. The old value stops working at once, so every page of this site fails until a system admin gives the site the new value and restarts it. Copy the new value from the next page before you leave it. The install guide says how.</p>
+                            <p class="text-danger mb-0" data-testid="ownKeyReplaceWarning">This is the key this site itself uses. The old value stops working immediately, so every page of this site fails until a system admin gives the site the new value and restarts it. Copy the new value from the next page before you leave it. The install guide says how.</p>
                         @endif
                     </x-confirm-action>
                 @endif
                 <x-confirm-action id="revokeKey" testid="revokeKey" label="Revoke the key" :title="'Revoke '.$key->name.'?'" confirm="Revoke" method="delete"
                                   :action="route('admin.keys.revoke', ['integrationKeyId' => $key->id])">
-                    <p @class(['mb-0' => ! $ownKey])>The key stops working at once, for good. It stays in the list as revoked. You may be asked to confirm it is you.</p>
+                    <p @class(['mb-0' => ! $ownKey])>The key stops working immediately, for good. It stays in the list as revoked. You may be asked to confirm it is you.</p>
                     @if ($ownKey && $key->firstParty && $key->clientId !== null)
-                        <p class="text-danger mb-0" data-testid="ownKeyRevokeWarning">This is the key this site itself uses, and nobody can sign in to this site without it. Revoking it stops every page of this site at once, for you and everyone else. The site stays down until a system admin makes it a new key on the server. The install guide says how.</p>
+                        <p class="text-danger mb-0" data-testid="ownKeyRevokeWarning">This is the key this site itself uses, and nobody can sign in to this site without it. Revoking it stops every page of this site immediately, for you and everyone else. The site stays down until a system admin creates a new key for it on the server. The install guide says how.</p>
                     @elseif ($ownKey)
-                        <p class="text-danger mb-0" data-testid="ownKeyRevokeWarning">This is the key this site itself uses. Revoking it stops every page of this site at once, for you and everyone else. The site stays down until a system admin makes it a new key on the server. The install guide says how.</p>
+                        <p class="text-danger mb-0" data-testid="ownKeyRevokeWarning">This is the key this site itself uses. Revoking it stops every page of this site immediately, for you and everyone else. The site stays down until a system admin creates a new key for it on the server. The install guide says how.</p>
                     @endif
                 </x-confirm-action>
             @endif
@@ -54,7 +54,7 @@
         <div class="alert alert-info" role="note" data-testid="keyForHardware">This is the key of a piece of hardware, which no person is shown. It is set up, revoked and told what to show on the <a href="{{ route('admin.hardware.index') }}">Hardware</a> page. Revoking it here revokes the hardware.</div>
     @endif
     @if ($ownKey)
-        <div class="alert alert-warning" role="note" data-testid="ownKey">This is the key this site itself uses to reach the server. Replacing or revoking it stops every page of this site at once.</div>
+        <div class="alert alert-warning" role="note" data-testid="ownKey">This is the key this site itself uses to reach the server. Replacing or revoking it stops every page of this site immediately.</div>
     @endif
     <x-split>
         <x-slot:side>
@@ -70,19 +70,19 @@
                             <span class="badge bg-warning-lt" data-testid="keyReadsPersonalData">Can see personal data</span>
                         @endif
                         @if ($key->state === \App\ApiClient\IntegrationKeyState::Ended)
-                            <div class="form-hint" data-testid="keyEndedHint">This key has ended and cannot be replaced. Make a new key instead.</div>
+                            <div class="form-hint" data-testid="keyEndedHint">This key has expired and cannot be replaced. Create a new key instead.</div>
                         @endif
                     </dd>
                     <dt class="col-5">Signs people in</dt>
                     <dd class="col-7" data-testid="keySignIn">
                         <x-admin.key-client :key="$key" :name="$clientName" none="No" />
                         @if ($key->firstParty)
-                            <div class="text-secondary" data-testid="keySignInHint">The site that uses this key shows its own sign-in page and sees every password and code typed there. The app cannot be changed: for another app, make a new key.</div>
+                            <div class="text-secondary" data-testid="keySignInHint">The site that uses this key shows its own sign-in page and sees every password and code typed there. The app cannot be changed: for another app, create a new key.</div>
                         @endif
                     </dd>
-                    <dt class="col-5">Made</dt>
+                    <dt class="col-5">Created</dt>
                     <dd class="col-7">{{ $moments->show($key->createdAt) }}</dd>
-                    <dt class="col-5">Made by</dt>
+                    <dt class="col-5">Created by</dt>
                     <dd class="col-7" data-testid="keyMaker">
                         @if ($maker !== null)
                             <a href="{{ route('admin.people.show', ['personId' => $maker->id]) }}">{{ $maker->name }}</a>
@@ -94,10 +94,10 @@
                     <dd class="col-7">{{ $moments->show($key->lastUsedAt) }}</dd>
                     <dt class="col-5">Warn if not used for</dt>
                     <dd class="col-7" data-testid="keyEvery">{{ $key->heartbeatIntervalSeconds === null ? 'No warning' : $key->heartbeatIntervalSeconds.' seconds' }}</dd>
-                    <dt class="col-5">End date</dt>
+                    <dt class="col-5">Expiration</dt>
                     <dd class="col-7">
-                        {{ $moments->show($key->expiresAt, 'No end date') }}
-                        <div class="form-hint" data-testid="keyEndFixed">The end date cannot be changed. To change it, make a new key and revoke this one.</div>
+                        {{ $moments->show($key->expiresAt, 'No expiration') }}
+                        <div class="form-hint" data-testid="keyEndFixed">The expiration cannot be changed. To change it, create a new key and revoke this one.</div>
                     </dd>
                     <dt class="col-5">Key ID</dt>
                     <dd class="col-7"><code>{{ $key->publicId }}</code></dd>
@@ -127,7 +127,7 @@
                     @endif
                 </dd>
             </dl>
-            <p class="form-hint mb-0 mt-2">A key can only do what its maker is still allowed to do.</p>
+            <p class="form-hint mb-0 mt-2">A key can only do what the person who created it is still allowed to do.</p>
         </x-card>
         <x-card title="Unusual activity" id="unusualUsesTitle" flush testid="keyUnusualUses">
             @if ($key->unusualUses === [])

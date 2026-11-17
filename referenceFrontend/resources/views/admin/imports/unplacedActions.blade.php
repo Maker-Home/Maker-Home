@@ -23,7 +23,7 @@
     $endsOnAtFault = $thisRow && $refusal?->concerns($endsOnField) === true;
 @endphp
 @if ($record->settled)
-    <span class="badge bg-success-lt" data-testid="unplacedSettled">{{ $record->gone ? 'Dealt with' : 'Linked by an admin' }}</span>
+    <span class="badge bg-success-lt" data-testid="unplacedSettled">{{ $record->gone ? 'Resolved' : 'Linked by an admin' }}</span>
     @if ($record->personId !== null)
         <a href="{{ route('admin.people.show', ['personId' => $record->personId]) }}">The person</a>
         @if ($mayLink && ! $record->gone && $record->type === ImportLineType::People->value)
@@ -41,13 +41,13 @@
 @elseif ($record->gone && $record->linkEnd === \App\ApiClient\ImportLinkEnd::LeftHousehold)
     <span class="text-secondary" data-testid="unplacedLinkEnded">Gone from the system you are importing from. Its link ended when the person left the household</span>
 @elseif ($mayLink && $record->gone)
-    <x-confirm-action :id="'settle-'.$rowId" testid="settleForm" tone="primary" small label="Mark as dealt with" :title="'Mark record '.$record->sourceReference.' as dealt with?'" confirm="Mark as dealt with" :action="route('admin.plugins.runs.settle', ['pluginId' => $run->pluginId, 'importRunId' => $run->id])" :level="3" :open="$thisRow">
+    <x-confirm-action :id="'settle-'.$rowId" testid="settleForm" tone="primary" small label="Mark as resolved" :title="'Mark record '.$record->sourceReference.' as resolved?'" confirm="Mark as resolved" :action="route('admin.plugins.runs.settle', ['pluginId' => $run->pluginId, 'importRunId' => $run->id])" :level="3" :open="$thisRow">
         <x-slot:fields>
             <input type="hidden" name="pluginId" value="{{ $run->pluginId }}">
             <input type="hidden" name="type" value="{{ $record->type }}">
             <input type="hidden" name="sourceReference" value="{{ $record->sourceReference }}">
         </x-slot:fields>
-        <p>This record is gone from the system you are importing from. Marking it as dealt with takes it off this list and out of the counts.</p>
+        <p>This record is gone from the system you are importing from. Marking it as resolved takes it off this list and out of the counts.</p>
         @if ($isMembership)
             <label class="form-label" for="endsOn-{{ $rowId }}">The membership's last day</label>
             <input type="date" @class(['form-control', 'is-invalid' => $endsOnAtFault]) id="endsOn-{{ $rowId }}" name="{{ $endsOnField }}" value="{{ $thisRow ? old($endsOnField, '') : '' }}" aria-describedby="endsOn-{{ $rowId }}Hint{{ $endsOnAtFault ? ' endsOn-'.$rowId.'Error' : '' }}" @if ($endsOnAtFault) aria-invalid="true" @endif>
@@ -59,5 +59,5 @@
         <p class="mt-3 mb-0">You may be asked to confirm it is you.</p>
     </x-confirm-action>
 @else
-    <span class="text-secondary">Not dealt with</span>
+    <span class="text-secondary">Not resolved</span>
 @endif

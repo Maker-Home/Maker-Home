@@ -73,7 +73,7 @@ final readonly class RebuildSearchCopy implements ProvenAction
         }
 
         return $group === null
-            ? 'The search copy is being rebuilt. It may take a few minutes.'
-            : 'The search copy of '.mb_strtolower(SearchGroupWords::heading($group)).' is being rebuilt. It may take a few minutes.';
+            ? 'The search index is being rebuilt. It may take a few minutes.'
+            : 'The search index of '.mb_strtolower(SearchGroupWords::heading($group)).' is being rebuilt. It may take a few minutes.';
     }
 }

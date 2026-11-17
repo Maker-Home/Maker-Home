@@ -69,7 +69,7 @@ final readonly class SettleGoneImportRecord
             $this->api->settleGoneImportRecord($body),
             'settleGoneImportRecord',
             $page,
-            'The record is marked as dealt with. It is off the list and out of the counts.',
+            'The record is marked as resolved. It is off the list and out of the counts.',
             new ReauthenticationFor([], $request),
             $typed,
         );

@@ -20,15 +20,15 @@
         @if ($blocked->items === [])
             <div class="card-body"><x-empty testid="noBlocks">Nothing is blocked.</x-empty></div>
         @else
-            <x-table label="The blocked IP addresses" :headings="['IP address or range', 'Why', 'Blocked', 'Ends', 'What can be done']" actions>
+            <x-table label="The blocked IP addresses" :headings="['IP address or range', 'Reason', 'Blocked', 'Ends', 'Actions']" actions>
                 @foreach ($blocked->items as $block)
                     <tr>
                         <td class="text-break"><code>{{ $block->range }}</code></td>
                         <td>{{ $block->reason }}</td>
                         <td>{{ $moments->show($block->createdAt) }}</td>
-                        <td>{{ $block->endsAt === null ? 'Stays until an admin lifts it' : $moments->show($block->endsAt) }}</td>
+                        <td>{{ $block->endsAt === null ? 'Stays until an admin unblocks it' : $moments->show($block->endsAt) }}</td>
                         <td>
-                            <x-confirm-action :id="'lift-'.$block->id" :testid="'lift-'.$block->id" tone="primary" small :label="'Lift'" :title="'Lift the block of '.$block->range.'?'" confirm="Lift the block" :action="route('admin.limits.unblock', ['blockedAddressId' => $block->id])" method="delete">
+                            <x-confirm-action :id="'lift-'.$block->id" :testid="'lift-'.$block->id" tone="primary" small :label="'Unblock'" :title="'Unblock '.$block->range.'?'" confirm="Unblock" :action="route('admin.limits.unblock', ['blockedAddressId' => $block->id])" method="delete">
                                 <p class="mb-0">It can reach the site again. The usual limits still apply.</p>
                             </x-confirm-action>
                         </td>

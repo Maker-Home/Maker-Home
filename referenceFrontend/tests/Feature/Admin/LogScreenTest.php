@@ -79,9 +79,9 @@ final class LogScreenTest extends SystemScreenTestCase
         $this->organizationIn();
         $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [], 'nextCursor' => null]);
 
-        $this->get('/admin/log')->assertOk()->assertSee('No lines found.')->assertDontSee('Show every line')->assertDontSee('name="id"', false);
+        $this->get('/admin/log')->assertOk()->assertSee('No lines found.')->assertDontSee('Show all lines')->assertDontSee('name="id"', false);
         $this->get('/admin/log?level=error')->assertOk()->assertSee('No lines found.')
-            ->assertSee('<a class="btn btn-outline-secondary" href="http://localhost/admin/log">Show every line</a>', false);
+            ->assertSee('<a class="btn btn-outline-secondary" href="http://localhost/admin/log">Show all lines</a>', false);
     }
 
     public function test_reading_without_a_recent_reauthentication_draws_the_dialog_and_opens_the_same_search_again_once_it_is_given(): void

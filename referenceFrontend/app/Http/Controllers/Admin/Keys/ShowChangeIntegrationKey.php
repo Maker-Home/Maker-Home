@@ -43,7 +43,7 @@ final readonly class ShowChangeIntegrationKey
     {
         $key = $this->api->readIntegrationKey($integrationKeyId);
         if ($key instanceof Refusal) {
-            return $this->answers->refusedPage($key, 'readIntegrationKey', 'Change the key');
+            return $this->answers->refusedPage($key, 'readIntegrationKey', 'Edit the key');
         }
         if ($key->state !== IntegrationKeyState::Working) {
             return new RedirectResponse($this->urls->route('admin.keys.show', ['integrationKeyId' => $integrationKeyId]), 303);

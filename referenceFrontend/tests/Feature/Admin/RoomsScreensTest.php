@@ -85,7 +85,7 @@ final class RoomsScreensTest extends AdminScreenTestCase
         self::assertMenuOffers($page, 'Rooms');
         self::assertMenuLacks($page, 'Event categories');
         $page->assertSee('<td data-label="Name">Room one</td>', false);
-        $page->assertDontSee('New room')->assertDontSee('>Rename</a>', false)->assertDontSee('Delete')->assertDontSee('What can be done');
+        $page->assertDontSee('New room')->assertDontSee('>Rename</a>', false)->assertDontSee('Delete')->assertDontSee('Actions');
         $page->assertDontSee('data-mh-modal=""', false)->assertDontSee('href="http://localhost/admin/rooms/new"', false)->assertDontSee('data-mh-confirm-action', false);
     }
 

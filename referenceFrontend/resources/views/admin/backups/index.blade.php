@@ -14,7 +14,7 @@
     @if ($backups === null)
         <x-refusal :refusal="$backupsRefusal" />
     @elseif ($backups->stale)
-        <div class="alert alert-warning" role="status" data-testid="stale">The backup is out of date. There is no good backup, or the last one is older than allowed.</div>
+        <div class="alert alert-warning" role="status" data-testid="stale">The backup is out of date. There is no successful backup, or the last one is older than allowed.</div>
     @else
         <div class="alert alert-success" role="status" data-testid="fresh">The backup is up to date.</div>
     @endif
@@ -33,17 +33,17 @@
         @if ($backups !== null)
             <x-card title="Database backup" id="backupsTitle" data-testid="backups">
                 @if ($backups->lastGoodBackup === null)
-                    <x-empty testid="noBackup">There has been no good backup yet.</x-empty>
+                    <x-empty testid="noBackup">There has been no successful backup yet.</x-empty>
                 @else
-                    @include('admin.backups.made', ['made' => $backups->lastGoodBackup, 'when' => 'Last good backup'])
+                    @include('admin.backups.made', ['made' => $backups->lastGoodBackup, 'when' => 'Last successful backup'])
                 @endif
             </x-card>
 
             <x-card title="Stored files backup" id="filesTitle" data-testid="filesBackup">
                 @if ($backups->lastWholeStoredFiles === null)
-                    <x-empty testid="noFilesBackup">The stored files have not been backed up whole yet.</x-empty>
+                    <x-empty testid="noFilesBackup">There has been no full backup of the stored files yet.</x-empty>
                 @else
-                    @include('admin.backups.made', ['made' => $backups->lastWholeStoredFiles, 'when' => 'Last whole backup'])
+                    @include('admin.backups.made', ['made' => $backups->lastWholeStoredFiles, 'when' => 'Last full backup'])
                 @endif
             </x-card>
 

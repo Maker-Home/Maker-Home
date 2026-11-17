@@ -21,7 +21,7 @@
             <x-slot:actions>
                 <x-confirm-action id="realRun" testid="realRunForm" tone="primary" label="Start the real run" :title="'Start the real import from '.($sourceName ?? 'this system').'?'" confirm="Start the real run" :action="route('admin.plugins.runs.startReal', ['pluginId' => $run->pluginId])">
                     <p>A real run reads {{ $source }} again and saves what it finds here. This dry run would add {{ $run->madeCount }} records, change {{ $run->changedCount }} and skip {{ $run->refusedCount }}. The numbers may differ if anything changed there since.</p>
-                    <p class="mb-0">It starts at once and runs in the background.</p>
+                    <p class="mb-0">It starts immediately and runs in the background.</p>
                 </x-confirm-action>
             </x-slot:actions>
         @endif
@@ -97,7 +97,7 @@
             @elseif ($unplaced === [])
                 <div class="card-body"><x-empty testid="noUnplaced">Nothing needs a look. Every record was matched.</x-empty></div>
             @else
-                <x-table label="The records that need a look" :headings="['Reference', 'Type', 'Why', 'What to do']" actions data-testid="unplaced">
+                <x-table label="The records that need a look" :headings="['Reference', 'Type', 'Reason', 'What to do']" actions data-testid="unplaced">
                     @foreach ($unplaced as $record)
                         <tr>
                             <td><code>{{ $record->sourceReference }}</code></td>

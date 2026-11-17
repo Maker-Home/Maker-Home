@@ -35,7 +35,7 @@
         @include('admin.roles.keysCard', ['keys' => $readingKeys, 'cardId' => 'keysReadingPersonalData', 'title' => 'Keys that can see personal data', 'empty' => 'No key can see personal data.', 'hint' => 'Every key, revoked ones left out, with a permission that lets it see personal data.', 'cursorName' => \App\Http\Controllers\Admin\Roles\ListGivenRoles::READING_KEYS_CURSOR])
     @endif
     @if ($outlivingKeys !== null)
-        @include('admin.roles.keysCard', ['keys' => $outlivingKeys, 'cardId' => 'keysOutlivingMaker', 'title' => 'Keys whose maker can no longer back them', 'empty' => 'Every working key still has its maker behind it.', 'hint' => 'Working keys whose maker has left, is suspended or has lost a permission the key was given.', 'cursorName' => \App\Http\Controllers\Admin\Roles\ListGivenRoles::OUTLIVING_KEYS_CURSOR])
+        @include('admin.roles.keysCard', ['keys' => $outlivingKeys, 'cardId' => 'keysOutlivingMaker', 'title' => 'Keys whose maker can no longer back them', 'empty' => 'Every active key still has its maker behind it.', 'hint' => 'Active keys whose maker has left, is suspended or has lost a permission the key was given.', 'cursorName' => \App\Http\Controllers\Admin\Roles\ListGivenRoles::OUTLIVING_KEYS_CURSOR])
     @endif
     @if ($carryingSubscriptions !== null)
         <x-card title="Outgoing webhooks that send personal data" id="subscriptionsCarryingTitle" testid="subscriptionsCarryingPersonalData" class="mb-3" flush>
@@ -44,7 +44,7 @@
             @elseif ($carryingSubscriptions->items === [])
                 <x-empty>No outgoing webhook sends personal data.</x-empty>
             @else
-                <x-table label="The outgoing webhooks that send personal data" :headings="['Web address', 'Things it is told about', 'Last delivery']">
+                <x-table label="The outgoing webhooks that send personal data" :headings="['URL', 'Things it is told about', 'Last delivery']">
                     @foreach ($carryingSubscriptions->items as $subscription)
                         <tr>
                             <td><a href="{{ route('admin.webhooks.show', ['webhookSubscriptionId' => $subscription->id]) }}">{{ $subscription->address }}</a></td>

@@ -223,8 +223,8 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->assertSame(1, substr_count($html, 'data-testid="settleForm"'), 'Only the record gone and not settled offers the settling.');
         $response->assertSee('action="http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements"', false);
         $response->assertSee('name="type" value="memberships"', false)->assertSee('name="sourceReference" value="source-4714"', false)->assertSee('name="endsOn"', false);
-        $response->assertSeeInOrder(['source-4712', 'Its name differs from the one here.', 'Not dealt with']);
-        $response->assertSeeInOrder(['source-4713', 'Linked by an admin', 'source-4714', 'Mark as dealt with', 'source-4715', 'Dealt with']);
+        $response->assertSeeInOrder(['source-4712', 'Its name differs from the one here.', 'Not resolved']);
+        $response->assertSeeInOrder(['source-4713', 'Linked by an admin', 'source-4714', 'Mark as resolved', 'source-4715', 'Resolved']);
     }
 
     public function test_a_record_no_longer_given_whose_link_ended_another_way_says_how_and_is_not_offered_the_settling(): void
@@ -241,7 +241,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $response->assertOk();
         self::assertAnAdminPage($response);
-        $response->assertSeeInOrder(['source-4722', 'Dealt with', 'source-4723', 'An admin undid its link', 'source-4724', 'Its link ended when the person left the household']);
+        $response->assertSeeInOrder(['source-4722', 'Resolved', 'source-4723', 'An admin undid its link', 'source-4724', 'Its link ended when the person left the household']);
         $response->assertDontSee('data-testid="settleForm"', false);
     }
 
@@ -257,7 +257,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->assertOk()
             ->assertDontSee('data-testid="findPersonToLink"', false)->assertDontSee('data-testid="unlinkForm"', false)->assertDontSee('data-testid="settleForm"', false)
-            ->assertSee('Not dealt with');
+            ->assertSee('Not resolved');
     }
 
     public function test_the_person_to_link_is_found_by_search_and_leads_to_the_confirm(): void
@@ -412,7 +412,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $this->sendAgainAfterTheReauthentication('POST', $action)
             ->assertRedirect('http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)
-            ->assertSessionHas('admin.done', 'The record is marked as dealt with. It is off the list and out of the counts.');
+            ->assertSessionHas('admin.done', 'The record is marked as resolved. It is off the list and out of the counts.');
         $sent = $this->api->callsTo('POST', '/api/v1/importSettlements');
         $this->assertCount(2, $sent);
         $this->assertSame(['pluginId' => self::SOURCE_ID, 'type' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => $day], $sent[1]['body']);

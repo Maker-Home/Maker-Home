@@ -40,6 +40,6 @@ final readonly class UnblockAddress
             return $this->answers->actionRefused($lifted, 'unblockAddress', ['blockedAddressId' => $blockedAddressId], $request);
         }
 
-        return $this->answers->done($this->urls->route('admin.limits.blocked'), 'The block was lifted.');
+        return $this->answers->done($this->urls->route('admin.limits.blocked'), 'The IP address was unblocked.');
     }
 }

@@ -20,8 +20,8 @@
         $byArea[Words::of($permission->area)][] = $permission;
     }
 @endphp
-<x-layouts.admin title="New integration key" width="reading">
-    <x-modal-page title="New integration key" id="newKey" testid="keyForm" save="Make the key"
+<x-layouts.admin title="New API key" width="reading">
+    <x-modal-page title="New API key" id="newKey" testid="keyForm" save="Create the key"
                   :back="route('admin.keys.index')"
                   :action="route('admin.keys.make')"
                   :refusal="$refused">
@@ -33,7 +33,7 @@
         </div>
         <fieldset class="mb-3" aria-describedby="keyPermissionsHint keyPermissionsError">
             <legend class="form-label required">Permissions</legend>
-            <div class="form-hint mb-2" id="keyPermissionsHint">You can only give a key permissions you have yourself. A key that can see personal data needs an end date.</div>
+            <div class="form-hint mb-2" id="keyPermissionsHint">You can only give a key permissions you have yourself. A key that can see personal data needs an expiration date.</div>
             @foreach ($byArea as $area => $inArea)
                 <div class="mb-2" role="group" aria-label="{{ $area }}">
                     <div class="fw-bold mb-1">{{ $area }}</div>
@@ -68,16 +68,16 @@
                     <div class="form-hint" id="keyClientHint">Choose an app only if you ticked the box above. The key works for that app only, and that cannot be changed. Removing the app revokes the key.</div>
                     <x-admin.field-error field="clientId" id="keyClientError" />
                 @elseif ($clientsRefused)
-                    <p class="mb-0" data-testid="keyMarkNoClients">You do not have permission to see the apps, so you cannot make a key that signs people in. Ask a system admin.</p>
+                    <p class="mb-0" data-testid="keyMarkNoClients">You do not have permission to see the apps, so you cannot create a key that signs people in. Ask a system admin.</p>
                 @else
-                    <p class="mb-0" data-testid="keyMarkNoClients">No app is registered yet. <a href="{{ route('admin.clients.new') }}">Register the site as an app</a> first, then come back to make its key.</p>
+                    <p class="mb-0" data-testid="keyMarkNoClients">No app is registered yet. <a href="{{ route('admin.clients.new') }}">Register the site as an app</a> first, then come back to create its key.</p>
                 @endif
             </fieldset>
         @endif
         <div class="mb-3">
-            <label class="form-label" for="keyExpiresAt">End date</label>
+            <label class="form-label" for="keyExpiresAt">Expiration</label>
             <input type="datetime-local" @class(['form-control', 'is-invalid' => $refused?->concerns('expiresAt')]) id="keyExpiresAt" name="expiresAt" value="{{ old('expiresAt', '') }}" aria-describedby="keyEndsAtHint keyExpiresAtError">
-            <div class="form-hint" id="keyEndsAtHint">Leave empty for no end date. The time is local time.</div>
+            <div class="form-hint" id="keyEndsAtHint">Leave empty for no expiration. The time is local time.</div>
             <x-admin.field-error field="expiresAt" id="keyExpiresAtError" />
         </div>
         @include('admin.keys.every', ['every' => old('heartbeatIntervalSeconds', ''), 'refused' => $refused])

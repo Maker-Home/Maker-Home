@@ -28,7 +28,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $response = $this->get('/admin/settings')->assertOk();
 
         $response->assertSee('Sample organization')->assertSee('America/New_York')->assertSee('USD');
-        $response->assertSee('A sample place')->assertSee('10 minutes (600 seconds)')->assertSee('Hidden value, set')->assertSee('<code>{"primary":"blue"}</code>', false);
+        $response->assertSee('A sample place')->assertSee('10 minutes (600 seconds)')->assertSee('Secret, set')->assertSee('<code>{"primary":"blue"}</code>', false);
         $response->assertSee('<a href="http://localhost/admin/settings/organization.name">Organization name', false)->assertDontSee('<code>organization.name</code>', false);
         $response->assertSee('Plugins mail key')->assertDontSee('>plugins.mail.key</a>', false);
         $response->assertSee('href="http://localhost/admin/settings?cursor=theNextCursor"', false);
@@ -168,7 +168,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $page = $this->get('/admin/settings/mailApiKey')->assertOk();
 
         $this->assertSame([], $this->sent('PUT', '/api/v1/settings/mailApiKey'));
-        $page->assertSee('Nothing was changed. The hidden value is the same as before. Type a new value to replace it.');
+        $page->assertSee('Nothing was changed. The secret is the same as before. Type a new value to replace it.');
         $page->assertSee('id="valueError"', false)->assertSee('is-invalid', false);
     }
 
@@ -271,7 +271,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
         $response->assertSee('data-testid="settingPatch"', false)->assertSee('name="patch"', false)->assertSee('data-testid="keyedHint"', false);
         $response->assertDontSee('data-testid="settingSet"', false)->assertDontSee('name="value"', false);
-        $response->assertDontSee('Save as a hidden value')->assertDontSee('data-testid="secretConfirm"', false);
+        $response->assertDontSee('Save as a secret')->assertDontSee('data-testid="secretConfirm"', false);
         $response->assertDontSee('Reset to default')->assertDontSee('data-testid="unsetConfirm"', false);
         self::assertNothingInline($response);
     }
@@ -291,7 +291,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->sendAgainAfterTheReauthentication('/admin/settings/importChatTransport/patch')->assertRedirect('http://localhost/admin/settings/importChatTransport');
 
         $response->assertSee('data-testid="settingPatch"', false)->assertDontSee('data-testid="settingSet"', false);
-        $response->assertDontSee('Reset to default')->assertDontSee('Save as a hidden value');
+        $response->assertDontSee('Reset to default')->assertDontSee('Save as a secret');
         $this->assertSame('changeSetting', $asked['operationId']);
         $this->assertSame(['settingKey' => 'importChatTransport'], $asked['pathParameters']);
         $patches = $this->sent('PATCH', '/api/v1/settings/importChatTransport');
@@ -339,9 +339,9 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
         $response->assertDontSee('type="checkbox" name="secret"', false);
         $html = (string) $response->getContent();
-        $this->assertMatchesRegularExpression('#<form [^>]*id="settingSet"[^>]*>.*<details class="mh-confirm-action" id="secretConfirm" data-mh-confirm-action data-testid="secretConfirm">\s*<summary class="btn btn-outline-secondary">Save as a hidden value</summary>.*</details>.*</form>#s', $html, 'The box that asks first is inside the form, so it works with script off.');
-        $response->assertSee('<button type="submit" class="btn btn-primary" form="settingSet" name="secret" value="1">Save as a hidden value</button>', false);
-        $response->assertSee('Save Organization name as a hidden value?')->assertSee('never shown again')->assertSee('Only resetting the setting to its default makes it visible again.');
+        $this->assertMatchesRegularExpression('#<form [^>]*id="settingSet"[^>]*>.*<details class="mh-confirm-action" id="secretConfirm" data-mh-confirm-action data-testid="secretConfirm">\s*<summary class="btn btn-outline-secondary">Save as a secret</summary>.*</details>.*</form>#s', $html, 'The box that asks first is inside the form, so it works with script off.');
+        $response->assertSee('<button type="submit" class="btn btn-primary" form="settingSet" name="secret" value="1">Save as a secret</button>', false);
+        $response->assertSee('Save Organization name as a secret?')->assertSee('never shown again')->assertSee('Only resetting the setting to its default makes it visible again.');
         $response->assertSee('data-mh-modal-close>Go back</a>', false);
         self::assertNothingInline($response);
     }

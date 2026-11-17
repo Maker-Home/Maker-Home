@@ -19,15 +19,15 @@
                     <form method="post" action="{{ route('admin.incomingWebhooks.replay', ['incomingWebhookId' => $call->id]) }}" data-testid="replayForm">
                         @csrf
                         <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $keys->forForm(request(), \App\Http\Controllers\Admin\Hooks\ReplayIncomingWebhook::FORM) }}">
-                        <button type="submit" class="btn btn-primary">Process it again</button>
+                        <button type="submit" class="btn btn-primary">Retry</button>
                     </form>
                 @endif
                 @if ($call->mayBeGivenUp)
                     <x-confirm-action id="giveUp" testid="refuseForm" label="Give it up" title="Give up this message?" confirm="Give it up" :action="route('admin.incomingWebhooks.refuse', ['incomingWebhookId' => $call->id])">
                         @if ($call->proven && $call->body !== null)
-                            <p>The message is marked rejected and nothing is done with it. You can still process it again from this page.</p>
+                            <p>The message is marked rejected and nothing is done with it. You can still retry it from this page.</p>
                         @else
-                            <p data-testid="refuseClears">The message is marked rejected and nothing is done with it. What was kept of it is deleted, because nobody has shown it came from its sender, or it cannot be read. It cannot be processed again.</p>
+                            <p data-testid="refuseClears">The message is marked rejected and nothing is done with it. What was kept of it is deleted, because nobody has shown it came from its sender, or it cannot be read. It cannot be retried.</p>
                         @endif
                         <p class="mb-0">Later messages about the same record are waiting behind this one. They are processed once you give it up.</p>
                     </x-confirm-action>
@@ -56,11 +56,11 @@
                 <p class="text-secondary">It can hold a payer's address or a reference to a payment method.</p>
                 <pre class="mb-0" tabindex="0" data-testid="message">{{ $call->body }}</pre>
             @elseif ($call->keptUnreadable === true)
-                <p class="mb-0" data-testid="messageNotKept">The kept message cannot be read with the keys the server holds now. It cannot be processed again until that key is put back. You can give it up.</p>
+                <p class="mb-0" data-testid="messageNotKept">The kept message cannot be read with the keys the server holds now. It cannot be retried until that key is put back. You can give it up.</p>
             @elseif ($call->bodyClearedAt !== null)
-                <p class="mb-0" data-testid="messageNotKept">The kept message was deleted <x-moment :at="$call->bodyClearedAt" />, once it was dealt with, so it cannot be processed again.</p>
+                <p class="mb-0" data-testid="messageNotKept">The kept message was deleted <x-moment :at="$call->bodyClearedAt" />, once it was resolved, so it cannot be retried.</p>
             @else
-                <p class="mb-0" data-testid="messageNotKept">Nothing of this message is kept, because it was rejected. It cannot be processed again.</p>
+                <p class="mb-0" data-testid="messageNotKept">Nothing of this message is kept, because it was rejected. It cannot be retried.</p>
             @endif
         </x-card>
     </x-split>

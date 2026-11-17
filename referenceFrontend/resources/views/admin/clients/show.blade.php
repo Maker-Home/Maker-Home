@@ -11,7 +11,7 @@
     <x-page-header :title="$client->name" :back="route('admin.clients.index')" back-label="Apps">
         <x-slot:actions>
             @if ($mayManage)
-                <a class="btn btn-outline-primary" href="{{ route('admin.clients.edit', ['clientId' => $client->id]) }}" data-mh-modal data-testid="changeClient">Change</a>
+                <a class="btn btn-outline-primary" href="{{ route('admin.clients.edit', ['clientId' => $client->id]) }}" data-mh-modal data-testid="changeClient">Edit</a>
                 <x-confirm-action id="removeClient" testid="removeClient" label="Remove the app" :title="'Remove '.$client->name.'?'" confirm="Remove" method="delete"
                                   :action="route('admin.clients.remove', ['clientId' => $client->id])">
                     @if ($ownClient)
@@ -26,8 +26,8 @@
     @if ($ownClient)
         <div class="alert alert-warning" role="note" data-testid="ownClient">
             <h2 class="alert-title h4">This is the site you are using now</h2>
-            <p>Everyone signs in to this site through it. Removing it revokes this site's key, so every page here stops, for you and everyone else, until a system admin registers the site again on the server. The install guide says how. Removing one of the return addresses below stops signing in at that address.</p>
-            <p class="mb-0">The return addresses this site uses:</p>
+            <p>Everyone signs in to this site through it. Removing it revokes this site's key, so every page here stops, for you and everyone else, until a system admin registers the site again on the server. The install guide says how. Removing one of the redirect URIs below stops signing in at that URL.</p>
+            <p class="mb-0">The redirect URIs this site uses:</p>
             <ul class="mb-0">
                 @foreach ($ownAddresses as $address)
                     <li><code>{{ $address }}</code></li>
@@ -41,13 +41,13 @@
                 <dl class="row mb-0">
                     <dt class="col-5">Registered</dt>
                     <dd class="col-7">{{ $moments->show($client->createdAt) }}</dd>
-                    <dt class="col-5">App ID (client ID)</dt>
+                    <dt class="col-5">Client ID</dt>
                     <dd class="col-7"><code class="text-break">{{ $client->id }}</code></dd>
                 </dl>
             </x-card>
         </x-slot:side>
-        <x-card title="Sign-in return addresses" id="clientAddressesTitle" testid="clientAddresses">
-            <p class="form-hint">Where people land after signing in. Sign-in fails for any address not listed here exactly.</p>
+        <x-card title="Redirect URIs" id="clientAddressesTitle" testid="clientAddresses">
+            <p class="form-hint">Where people land after signing in. Sign-in fails for any URL not listed here exactly.</p>
             <ul class="list-unstyled mb-0">
                 @foreach ($client->returnAddresses as $address)
                     <li class="text-break"><code>{{ $address }}</code></li>

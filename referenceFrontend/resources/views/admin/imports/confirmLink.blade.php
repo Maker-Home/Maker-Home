@@ -24,7 +24,7 @@
             <dt>Reference</dt>
             <dd><code>{{ $sourceReference }}</code></dd>
         </dl>
-        <p>Once linked, later imports update {{ $person->name }}'s details from this record. You can undo a link made by mistake from the run's page.</p>
+        <p>Once linked, later imports update {{ $person->name }}'s details from this record. You can undo a link created by mistake from the run's page.</p>
         <p class="text-secondary">You may be asked to confirm it is you.</p>
         <form method="post" action="{{ route('admin.plugins.runs.link', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'personId' => $person->id]) }}" data-testid="linkRecordForm">
             @csrf

@@ -29,14 +29,14 @@
         @if ($plugins === [])
             <div class="card-body">
                 <x-empty testid="noPlugins">
-                    {{ $filtered ? 'No plugins match.' : 'No plugins are installed.' }}
+                    {{ $filtered ? 'No results.' : 'No plugins are installed.' }}
                     @if ($filtered)
                         <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.plugins') }}">Show all</a></x-slot:action>
                     @endif
                 </x-empty>
             </div>
         @else
-            <x-table label="The plugins" :headings="['Plugin', 'Used for', 'Status', 'Problems in the last day']" data-testid="plugins">
+            <x-table label="The plugins" :headings="['Plugin', 'Type', 'Status', 'Problems in the last day']" data-testid="plugins">
                 @foreach ($plugins as $plugin)
                     @php($settings = PluginPage::settings($plugin))
                     <tr data-testid="plugin">

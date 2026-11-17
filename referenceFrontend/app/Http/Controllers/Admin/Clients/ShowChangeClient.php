@@ -49,7 +49,7 @@ final readonly class ShowChangeClient
     {
         $client = $this->api->readClient($clientId);
         if ($client instanceof Refusal) {
-            return $this->answers->refusedPage($client, 'readClient', 'Change the client');
+            return $this->answers->refusedPage($client, 'readClient', 'Edit the client');
         }
 
         $token = $this->person->token();

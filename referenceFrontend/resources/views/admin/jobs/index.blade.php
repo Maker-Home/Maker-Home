@@ -18,7 +18,7 @@
         @elseif ($jobs === [])
             <x-empty testid="emptySchedule">Nothing is scheduled.</x-empty>
         @else
-            <x-table label="The schedule" :headings="['Task', 'When it runs', 'Options', 'Last run', 'Last succeeded', 'Actions']" actions>
+            <x-table label="The schedule" :headings="['Task', 'Schedule', 'Options', 'Last run', 'Last succeeded', 'Actions']" actions>
                 @foreach ($jobs as $job)
                     @php($jobName = trim(view('admin.jobs.name', ['jobKey' => $job->job])->render()))
                     <tr data-testid="scheduledJob" data-job="{{ $job->job }}">
@@ -42,7 +42,7 @@
                             <div class="btn-list flex-nowrap">
                                 <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.jobs.runs', $job->id === null ? ['job' => $job->job] : ['scheduledJobId' => $job->id]) }}">Runs<span class="visually-hidden"> of {{ $jobName }}</span></a>
                                 @if ($job->id !== null)
-                                    <x-confirm-action :id="'remove-'.$job->id" :label="'Remove'" :title="'Take '.$jobName.' off the schedule?'" confirm="Take it off" small
+                                    <x-confirm-action :id="'remove-'.$job->id" :label="'Remove'" :title="'Remove '.$jobName.' from the schedule?'" confirm="Remove" small
                                                       :action="route('admin.jobs.remove', ['scheduledJobId' => $job->id])">
                                         <p class="mb-0">It runs {{ strtolower(trim(view('admin.jobs.scheduleWords', ['schedule' => $job->schedule, 'runAt' => null, 'zone' => $zone])->render())) }} now and will not run again. Its past runs stay listed for a week.</p>
                                     </x-confirm-action>

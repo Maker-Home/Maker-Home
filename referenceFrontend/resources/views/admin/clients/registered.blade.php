@@ -10,10 +10,10 @@
         <div class="card-body">
             <div class="alert alert-warning" role="status">It is shown this once and never again.</div>
             <div class="mb-3">
-                <label class="form-label" for="shownClientId">App ID (client ID)</label>
+                <label class="form-label" for="shownClientId">Client ID</label>
                 <input type="text" class="form-control font-monospace" id="shownClientId" value="{{ $registered->client->id }}" readonly autocomplete="off" spellcheck="false">
             </div>
-            <label class="form-label" for="shownSecret">App secret (client secret)</label>
+            <label class="form-label" for="shownSecret">Client secret</label>
             <input type="text" class="form-control font-monospace" id="shownSecret" value="{{ $registered->secret }}" readonly autocomplete="off" spellcheck="false">
         </div>
         <div class="card-footer"><a class="btn btn-primary" href="{{ route('admin.clients.show', ['clientId' => $registered->client->id]) }}">Go to the app</a></div>

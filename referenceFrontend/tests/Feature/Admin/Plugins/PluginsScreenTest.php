@@ -552,7 +552,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
 
-        $response->assertSeeInOrder(['class="mh-page-header__actions"', 'data-testid="switchOffForm"', 'Switch off', 'Test it now', 'data-testid="windDownForm"', 'Wind it down', 'Settings and keys', 'Recent problems'], false);
+        $response->assertSeeInOrder(['class="mh-page-header__actions"', 'data-testid="switchOffForm"', 'Disable', 'Test it now', 'data-testid="windDownForm"', 'Wind it down', 'Settings and keys', 'Recent problems'], false);
         $response->assertSee('<input type="hidden" name="state" value="off">', false)->assertDontSee('data-testid="switchOnForm"', false);
         $response->assertDontSee('Switch on or off')->assertDontSee('name="state" value="inUse"', false);
         $response->assertSee('Winding down: Takes nothing new. Goes on with what it already has.')->assertSee('Past records only: Does nothing new. Still answers about the past: a refund, a dispute, a delivery record.');
@@ -602,8 +602,8 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $none = $this->get('/admin/plugins')->assertOk();
 
         $filtered->assertSee('<a class="mh-chip" href="http://localhost/admin/plugins?state=historyOnly"  aria-current="true" >Past records only</a>', false);
-        $filtered->assertSee('No plugins match.')->assertSee('>Show all</a>', false)->assertDontSee('<select', false);
-        $none->assertSee('No plugins are installed.')->assertDontSee('No plugins match.');
+        $filtered->assertSee('No results.')->assertSee('>Show all</a>', false)->assertDontSee('<select', false);
+        $none->assertSee('No plugins are installed.')->assertDontSee('No results.');
         $none->assertSee('<a class="mh-chip" href="http://localhost/admin/plugins"  aria-current="true" >All</a>', false);
     }
 

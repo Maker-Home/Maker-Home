@@ -75,7 +75,7 @@ final class RolesModalTest extends AdminScreenTestCase
         $this->assertStringContainsString('action="http://localhost/admin/roles" data-testid="newRoleForm">', $body);
         $this->assertStringContainsString('<a class="btn btn-link" href="http://localhost/admin/roles" data-mh-modal-close>Cancel</a>', $body);
         $this->assertSame(1, substr_count($body, 'type="submit"'), 'One Save.');
-        $this->assertStringContainsString('>Make the role</button>', $body);
+        $this->assertStringContainsString('>Create the role</button>', $body);
         $this->assertStringContainsString('name="levels[members]" value="none" checked', $body, 'A new role starts at none in each area.');
         $this->assertSame(8 * 4, substr_count($body, 'type="radio"'), 'Each area\'s level is four plain choices.');
         $this->assertStringNotContainsString('<select', $body);
@@ -120,7 +120,7 @@ final class RolesModalTest extends AdminScreenTestCase
         $saved = $this->from('/admin/roles')->post('/admin/roles', ['name' => 'Helpers', 'levels' => self::levels()], self::FROM_MODAL);
 
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/roles/'.A::id('helpers'))->assertHeaderMissing('Location');
-        $this->assertSame('The role was made.', session(AdminFeedback::DONE));
+        $this->assertSame('The role was created.', session(AdminFeedback::DONE));
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/roles'));
     }
 

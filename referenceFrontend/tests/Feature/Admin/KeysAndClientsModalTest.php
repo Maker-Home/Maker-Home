@@ -63,11 +63,11 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $body = self::bodyOf($page);
-        $this->assertStringContainsString('data-mh-modal-title="New integration key"', $body);
+        $this->assertStringContainsString('data-mh-modal-title="New API key"', $body);
         $this->assertStringContainsString('action="http://localhost/admin/keys" data-testid="keyForm">', $body);
         $this->assertStringContainsString('<a class="btn btn-link" href="http://localhost/admin/keys" data-mh-modal-close>Cancel</a>', $body);
         $this->assertSame(1, substr_count($body, 'type="submit"'), 'One Save.');
-        $this->assertStringContainsString('>Make the key</button>', $body);
+        $this->assertStringContainsString('>Create the key</button>', $body);
         $this->assertStringContainsString('value="system.role.view"', $body);
         $this->assertStringNotContainsString('type="password"', $body);
     }
@@ -245,9 +245,9 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
         $clients = $this->get('/admin/clients');
 
         self::assertAdminPage($none);
-        $none->assertSeeInOrder(['data-testid="noKeys"', 'No key has been made yet.', 'href="http://localhost/admin/keys/new" data-mh-modal'], false)->assertDontSee('<table', false);
+        $none->assertSeeInOrder(['data-testid="noKeys"', 'No key has been created yet.', 'href="http://localhost/admin/keys/new" data-mh-modal'], false)->assertDontSee('<table', false);
         self::assertAdminPage($filtered);
-        $filtered->assertSeeInOrder(['data-testid="noKeys"', 'No key matches.', 'href="http://localhost/admin/keys"', 'Show every key'], false);
+        $filtered->assertSeeInOrder(['data-testid="noKeys"', 'No results.', 'href="http://localhost/admin/keys"', 'Show all keys'], false);
         self::assertAdminPage($clients);
         $clients->assertSeeInOrder(['data-testid="noClients"', 'No app is registered yet.', 'href="http://localhost/admin/clients/new" data-mh-modal'], false);
     }
@@ -266,6 +266,6 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('pubdoor', $keys, 'The Key ID is on the key\'s own page only.');
         $this->assertStringNotContainsString('table-responsive', $keys, 'The table no longer scrolls sideways.');
         $this->assertStringContainsString('class="table table-vcenter mh-table card-table"', $clients);
-        $this->assertStringContainsString('data-label="Sign-in return addresses"', $clients);
+        $this->assertStringContainsString('data-label="Redirect URIs"', $clients);
     }
 }

@@ -7,15 +7,15 @@
 @php
     $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
 @endphp
-<x-layouts.admin title="Change the app" width="reading">
-    <x-modal-page title="Change the app" id="changeClient" testid="clientForm" save="Save the app" method="patch"
+<x-layouts.admin title="Edit the app" width="reading">
+    <x-modal-page title="Edit the app" id="changeClient" testid="clientForm" save="Save the app" method="patch"
                   :back="route('admin.clients.show', ['clientId' => $client->id])"
                   :action="route('admin.clients.change', ['clientId' => $client->id])"
                   :refusal="$refused">
         <x-slot:line>{{ $client->name }}. You may be asked to confirm it is you.</x-slot:line>
         @if ($ownClient)
             <div class="alert alert-warning" role="note" data-testid="ownClientAddresses">
-                <p>This is the site you are using now. Keep these return addresses, or nobody can sign in here, you included:</p>
+                <p>This is the site you are using now. Keep these redirect URIs, or nobody can sign in here, you included:</p>
                 <ul class="mb-0">
                     @foreach ($ownAddresses as $address)
                         <li><code>{{ $address }}</code></li>

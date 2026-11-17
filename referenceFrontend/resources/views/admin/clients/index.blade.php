@@ -23,7 +23,7 @@
                 @endif
             </x-empty>
         @else
-            <x-table label="Apps" :headings="['Name', 'Sign-in return addresses', 'Registered']">
+            <x-table label="Apps" :headings="['Name', 'Redirect URIs', 'Registered']">
                 @foreach ($clients->items as $client)
                     <tr>
                         <td><a href="{{ route('admin.clients.show', ['clientId' => $client->id]) }}">{{ $client->name }}</a></td>

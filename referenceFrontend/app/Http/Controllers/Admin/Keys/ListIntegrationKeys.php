@@ -54,7 +54,7 @@ final readonly class ListIntegrationKeys
         $outlivesMaker = FormInput::yesOrNo($request, 'outlivesMaker');
         $keys = $this->api->listIntegrationKeys($quiet, $revoked, $readsPersonalData, $outlivesMaker, FormInput::query($request, 'cursor'));
         if ($keys instanceof Refusal) {
-            return $this->answers->refusedPage($keys, 'listIntegrationKeys', 'Integration keys');
+            return $this->answers->refusedPage($keys, 'listIntegrationKeys', 'API keys');
         }
 
         return new Response($this->views->make('admin.keys.index', [

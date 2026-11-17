@@ -27,7 +27,7 @@
         @elseif ($settings === [])
             <x-empty testid="noSettings">No settings on this page.</x-empty>
         @else
-            <x-table label="The settings" :headings="['Setting', 'Value', 'Last changed']">
+            <x-table label="The settings" :headings="['Setting', 'Value', 'Last updated']">
                 @foreach ($settings as $setting)
                     <tr data-testid="setting" data-key="{{ $setting->key }}">
                         <td>

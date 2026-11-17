@@ -9,7 +9,7 @@
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.admin :title="$role->name">
     <x-page-header :title="$role->name" :back="route('admin.roles.index')" back-label="Roles">
-        Made {{ $moments->show($role->createdAt) }}. Last changed {{ $moments->show($role->updatedAt) }}.
+        Created {{ $moments->show($role->createdAt) }}. Last updated {{ $moments->show($role->updatedAt) }}.
         @if ($mayChange)
             <x-slot:actions>
                 <x-confirm-action id="retireRole" testid="retireRole" label="Delete the role" :title="'Delete '.$role->name.'?'" confirm="Delete" :action="route('admin.roles.retire', ['roleId' => $role->id])" method="delete">
@@ -21,7 +21,7 @@
     <x-admin.flash />
     <div class="row row-cards">
         <div class="col-12 col-xl-7">
-            <x-card title="What the role may do" id="changeRoleTitle">
+            <x-card title="Permissions" id="changeRoleTitle">
                 @if ($mayChange)
                     @include('admin.roles.form', ['role' => $role, 'apart' => $apart])
                 @else

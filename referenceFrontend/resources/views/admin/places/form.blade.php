@@ -52,7 +52,7 @@
                 <legend class="form-label">Address</legend>
                 <p class="form-hint">Leave empty to use the address of the area it is inside.</p>
                 @for ($line = 0; $line < SavePlace::ADDRESS_LINES; $line++)
-                    @include('admin.shared.field', ['form' => SavePlace::FORM, 'field' => 'address.lines.'.$line, 'name' => 'address[lines]['.$line.']', 'label' => 'Line '.($line + 1), 'autocomplete' => 'off', 'value' => $address->lines[$line] ?? ''])
+                    @include('admin.shared.field', ['form' => SavePlace::FORM, 'field' => 'address.lines.'.$line, 'name' => 'address[lines]['.$line.']', 'label' => 'Address line '.($line + 1), 'autocomplete' => 'off', 'value' => $address->lines[$line] ?? ''])
                 @endfor
                 @include('admin.shared.field', ['form' => SavePlace::FORM, 'field' => 'address.city', 'name' => 'address[city]', 'label' => 'City', 'autocomplete' => 'off', 'value' => $address?->city ?? ''])
                 @include('admin.shared.field', ['form' => SavePlace::FORM, 'field' => 'address.region', 'name' => 'address[region]', 'label' => 'State or region', 'autocomplete' => 'off', 'value' => $address?->region ?? ''])

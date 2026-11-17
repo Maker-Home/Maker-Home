@@ -63,6 +63,6 @@ final readonly class CreateRole
             return $this->outcome->refused($request, $made, 'createRole', self::FORM, $backTo, []);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.roles.show', ['roleId' => $made->id]), 'The role was made.');
+        return $this->outcome->done($request, $this->urls->route('admin.roles.show', ['roleId' => $made->id]), 'The role was created.');
     }
 }

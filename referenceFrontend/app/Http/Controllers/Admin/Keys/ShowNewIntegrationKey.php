@@ -46,7 +46,7 @@ final readonly class ShowNewIntegrationKey
     {
         $permissions = $this->catalogue->all();
         if ($permissions instanceof Refusal) {
-            return $this->answers->refusedPage($permissions, 'listPermissions', 'New integration key');
+            return $this->answers->refusedPage($permissions, 'listPermissions', 'New API key');
         }
 
         $forKeys = PermissionCatalogue::forKeys($permissions);

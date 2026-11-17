@@ -38,7 +38,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/keys?quiet=yes&revoked=no');
 
         self::assertAdminPage($page);
-        self::assertMenuOffers($page, 'Integration keys');
+        self::assertMenuOffers($page, 'API keys');
         $page->assertSeeInOrder(['Frontend', 'Working', 'Door reader', 'Gone quiet', 'Old script', 'Revoked']);
         $this->assertSame(['quiet' => 'true', 'revoked' => 'false'], array_intersect_key($this->api->callsTo('GET', '/api/v1/integrationKeys')[0]['query'], ['quiet' => 1, 'revoked' => 1]));
         $page->assertSee('rel="next"', false);
@@ -101,7 +101,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/keys/'.A::id('past'));
 
         self::assertAdminPage($page);
-        $page->assertSee('data-testid="keyState">Ended</span>', false)->assertSee('data-testid="keyEndedHint"', false)->assertSee('Make a new key instead.');
+        $page->assertSee('data-testid="keyState">Ended</span>', false)->assertSee('data-testid="keyEndedHint"', false)->assertSee('Create a new key instead.');
         $page->assertDontSee('Replace the key')->assertDontSee('id="replaceKey"', false)->assertDontSee('data-testid="changeKey"', false);
         $page->assertSee('Revoke the key');
         $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('past'), 200, ['state' => 'ended', 'expiresAt' => A::MOMENT, 'permissionsHeld' => []] + A::integrationKey('past', 'Past its end'));
@@ -130,7 +130,7 @@ final class KeysScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($own);
         $own->assertSee('data-testid="ownKey"', false)->assertSee('data-testid="ownKeyRevokeWarning"', false)->assertSee('data-testid="ownKeyReplaceWarning"', false);
-        $own->assertSee('makes it a new key on the server')->assertSee('gives the site the new value and restarts it')->assertSee('The install guide says how.');
+        $own->assertSee('creates a new key for it on the server')->assertSee('gives the site the new value and restarts it')->assertSee('The install guide says how.');
         $own->assertDontSee('mh client')->assertDontSee('MH_FRONTEND_KEY');
         $other->assertOk()->assertDontSee('data-testid="ownKey', false);
     }
@@ -159,7 +159,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/keys');
 
         self::assertAdminPage($page, 403);
-        self::assertMenuLacks($page, 'Integration keys');
+        self::assertMenuLacks($page, 'API keys');
         $page->assertSeeInOrder(['You may not see the keys.', 'The permission missing is <code>system.integrationKey.view</code>. A system admin can give you a role that holds it.'], false);
         $page->assertDontSee('A developer\'s message the page never shows.');
     }
@@ -249,9 +249,9 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page->assertSee('pubdoor')->assertSeeInOrder(['Permissions given', 'See the roles.', 'List people.', 'Can use now', 'See the roles.', 'List people.']);
         $page->assertDontSee('<code>system.role.view</code>', false);
         $page->assertSee('Revoke the key')->assertSee('Replace the key');
-        $page->assertSee('<a class="btn btn-outline-primary" href="http://localhost/admin/keys/'.A::id('door').'/edit" data-mh-modal data-testid="changeKey">Change</a>', false);
+        $page->assertSee('<a class="btn btn-outline-primary" href="http://localhost/admin/keys/'.A::id('door').'/edit" data-mh-modal data-testid="changeKey">Edit</a>', false);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('maker').'">Sample Maker</a>', false);
-        $page->assertSee('The end date cannot be changed.');
+        $page->assertSee('The expiration cannot be changed.');
     }
 
     public function test_a_person_who_may_only_view_keys_is_offered_no_change_replacement_or_revocation(): void

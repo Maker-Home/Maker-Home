@@ -43,7 +43,7 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
 
         $again = $this->from('/admin/roles/new')->post('/admin/roles', [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456']);
 
-        $again->assertRedirect('/admin/roles/'.A::id('helpers'))->assertSessionHas(AdminFeedback::DONE, 'The role was made.');
+        $again->assertRedirect('/admin/roles/'.A::id('helpers'))->assertSessionHas(AdminFeedback::DONE, 'The role was created.');
         $sent = $this->api->callsTo('POST', '/api/v1/roles');
         $this->assertCount(2, $sent);
         $this->assertEquals($sent[0]['body'], $sent[1]['body'], 'The form is sent again as it was typed.');

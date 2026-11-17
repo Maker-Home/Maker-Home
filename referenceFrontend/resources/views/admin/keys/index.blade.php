@@ -27,7 +27,7 @@
         return ['label' => $label, 'href' => route('admin.keys.index', $next), 'current' => $current];
     };
     $chips = [
-        ['label' => 'Every key', 'href' => route('admin.keys.index'), 'current' => $chosen === []],
+        ['label' => 'All keys', 'href' => route('admin.keys.index'), 'current' => $chosen === []],
         $chip('Not revoked', 'revoked', 'no'),
         $chip('Stopped checking in', 'quiet', 'yes'),
         $chip('Can see personal data', 'readsPersonalData', 'yes'),
@@ -40,9 +40,9 @@
         }
     }
 @endphp
-<x-layouts.admin title="Integration keys">
-    <x-page-header title="Integration keys">
-        An integration key lets a script, a door reader or another system use MakerHome without a person signing in.
+<x-layouts.admin title="API keys">
+    <x-page-header title="API keys">
+        An API key lets a script, a door reader or another system use MakerHome without a person signing in.
         <x-slot:actions>
             @if ($mayManage)
                 <a class="btn btn-primary" href="{{ route('admin.keys.new') }}" data-mh-modal data-testid="newKey">New key</a>
@@ -55,26 +55,26 @@
         @if ($keys->items === [])
             @if ($chosen !== [])
                 <x-empty testid="noKeys">
-                    No key matches.
-                    <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.keys.index') }}">Show every key</a></x-slot:action>
+                    No results.
+                    <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.keys.index') }}">Show all keys</a></x-slot:action>
                 </x-empty>
             @else
                 <x-empty testid="noKeys">
-                    No key has been made yet.
+                    No key has been created yet.
                     @if ($mayManage)
                         <x-slot:action><a class="btn btn-outline-primary" href="{{ route('admin.keys.new') }}" data-mh-modal>New key</a></x-slot:action>
                     @endif
                 </x-empty>
             @endif
         @else
-            <x-table label="Integration keys" :headings="['Name', 'Status', 'Signs people in', 'Last used', 'End date']">
+            <x-table label="API keys" :headings="['Name', 'Status', 'Signs people in', 'Last used', 'Expiration']">
                 @foreach ($keys->items as $key)
                     <tr>
                         <td><a href="{{ route('admin.keys.show', ['integrationKeyId' => $key->id]) }}">{{ $key->name }}</a></td>
                         <td><x-admin.key-state :key="$key" /></td>
                         <td><x-admin.key-client :key="$key" :name="$key->clientId === null ? null : ($clientNames[$key->clientId] ?? null)" none="No" /></td>
                         <td>{{ $moments->show($key->lastUsedAt) }}</td>
-                        <td>{{ $moments->show($key->expiresAt, 'No end date') }}</td>
+                        <td>{{ $moments->show($key->expiresAt, 'No expiration') }}</td>
                     </tr>
                 @endforeach
             </x-table>

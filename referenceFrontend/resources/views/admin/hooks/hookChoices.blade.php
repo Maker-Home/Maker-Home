@@ -12,7 +12,7 @@
     $carriesAtFault = $refusal !== null && $refusal->concerns('carriesPersonalData');
 @endphp
 <div class="mb-3">
-    <label class="form-label required" for="subscriptionAddress">Web address</label>
+    <label class="form-label required" for="subscriptionAddress">URL</label>
     <input type="url" @class(['form-control', 'is-invalid' => $addressAtFault]) id="subscriptionAddress" name="address" value="{{ $address }}" autocomplete="off" required aria-describedby="subscriptionAddressHint{{ $addressAtFault ? ' subscriptionAddressError' : '' }}" @if ($addressAtFault) aria-invalid="true" @endif>
     <div class="form-hint" id="subscriptionAddressHint">Where the messages are sent. It must start with https:// and be reachable from the internet.</div>
     @if ($addressAtFault)

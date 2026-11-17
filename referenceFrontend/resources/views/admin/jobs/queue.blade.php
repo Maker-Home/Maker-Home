@@ -32,7 +32,7 @@
         @elseif ($items === [])
             <x-empty testid="noQueueItems">No tasks found.</x-empty>
         @else
-            <x-table label="The tasks" :headings="['Task', 'Status', 'Attempts', 'Next attempt', 'What went wrong', 'Added', 'Log', 'Actions']" actions>
+            <x-table label="The tasks" :headings="['Task', 'Status', 'Attempts', 'Next attempt', 'Error', 'Added', 'Log', 'Actions']" actions>
                 @foreach ($items as $item)
                     @php($itemState = is_string($item->state) ? $item->state : $item->state->value)
                     <tr data-testid="queueItem" data-id="{{ $item->id }}">

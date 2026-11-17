@@ -11,10 +11,10 @@
     $refused = $refused instanceof \App\Support\Api\ShownRefusal ? $refused : null;
 @endphp
 <x-layouts.admin title="Your sign-ins">
-    <x-page-header title="Your sign-ins">Where you are signed in, and the personal tokens you made.
+    <x-page-header title="Your sign-ins">Where you are signed in, and the personal access tokens you created.
         <x-slot:actions>
             <x-confirm-action id="endAll" testid="endAll" label="Sign out everywhere" title="Sign out everywhere?" confirm="Sign out everywhere" :action="route('admin.sessions.endAll')" method="delete">
-                <p class="mb-0">You are signed out on every browser and device, this one included. Your personal tokens keep working. Revoke each one separately.</p>
+                <p class="mb-0">You are signed out on every browser and device, this one included. Your personal access tokens keep working. Revoke each one separately.</p>
             </x-confirm-action>
         </x-slot:actions>
     </x-page-header>
@@ -40,39 +40,39 @@
         <x-admin.pager :cursor="$sessions->nextCursor" label="Pages of your sign-ins" footer />
     </section>
     <x-grid>
-        <x-card title="Personal tokens" id="tokensTitle" flush data-testid="personalTokens">
+        <x-card title="Personal access tokens" id="tokensTitle" flush data-testid="personalTokens">
             @if ($tokens->items === [])
-                <div class="card-body"><x-empty testid="noTokens">You have made no personal tokens.</x-empty></div>
+                <div class="card-body"><x-empty testid="noTokens">You have created no personal access tokens.</x-empty></div>
             @else
-                <x-table label="Your personal tokens" :headings="['What it is for', 'Made', 'Last used', 'Expires', 'Revoke']" actions>
+                <x-table label="Your personal access tokens" :headings="['Name', 'Created', 'Last used', 'Expires', 'Revoke']" actions>
                     @foreach ($tokens->items as $personalToken)
                         <tr>
                             <td>{{ $personalToken->name }}</td>
                             <td>{{ $moments->show($personalToken->createdAt) }}</td>
                             <td>{{ $moments->show($personalToken->lastUsedAt, 'Not used yet') }}</td>
-                            <td>{{ $moments->show($personalToken->expiresAt, 'No end date') }}</td>
+                            <td>{{ $moments->show($personalToken->expiresAt, 'No expiration') }}</td>
                             <td>
                                 <x-confirm-action :id="'revoke-'.$personalToken->id" small label="Revoke" :title="'Revoke '.$personalToken->name.'?'" confirm="Revoke it" :action="route('admin.sessions.revokeToken', ['personalTokenId' => $personalToken->id])" method="delete" :level="3">
-                                    <p class="mb-0">It stops working at once.</p>
+                                    <p class="mb-0">It stops working immediately.</p>
                                 </x-confirm-action>
                             </td>
                         </tr>
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager :cursor="$tokens->nextCursor" name="tokensCursor" label="Pages of the personal tokens" footer />
+            <x-admin.pager :cursor="$tokens->nextCursor" name="tokensCursor" label="Pages of the personal access tokens" footer />
         </x-card>
-        <x-card title="Make a personal token" id="makeTokenTitle">
+        <x-card title="Create a personal access token" id="makeTokenTitle">
             <form method="post" action="{{ route('admin.sessions.makeToken') }}" novalidate data-testid="makeTokenForm">
                 @csrf
                 <div class="mb-3">
-                    <label class="form-label required" for="tokenName">What it is for</label>
+                    <label class="form-label required" for="tokenName">Name</label>
                     <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="tokenName" name="name" value="{{ old('name', '') }}" required maxlength="100" aria-describedby="tokenNameHint tokenNameError">
-                    <div class="form-hint" id="tokenNameHint">A personal token lets your own scripts act as you. It reaches only your own records, never what your roles let you do. Up to 100 characters.</div>
+                    <div class="form-hint" id="tokenNameHint">A personal access token lets your own scripts act as you. It reaches only your own records, never what your roles let you do. Up to 100 characters.</div>
                     <x-admin.field-error field="name" id="tokenNameError" />
                 </div>
                 <p class="form-hint">You may be asked to confirm it is you. The token is shown once, on the next page.</p>
-                <button type="submit" class="btn btn-primary">Make the token</button>
+                <button type="submit" class="btn btn-primary">Create the token</button>
             </form>
         </x-card>
     </x-grid>

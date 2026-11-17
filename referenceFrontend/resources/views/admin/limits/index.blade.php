@@ -13,7 +13,7 @@
     }
 @endphp
 <x-layouts.admin title="Limits">
-    <x-page-header title="Limits">Who has made too many tries now, and when each can try again.
+    <x-page-header title="Limits">Who has made too many attempts now, and when each can try again.
         <x-slot:actions>
             <a class="btn btn-outline-secondary" href="{{ route('admin.limits.blocked') }}">Blocked IP addresses</a>
         </x-slot:actions>
@@ -26,7 +26,7 @@
                 <x-empty testid="noHits">
                     Nobody is over a limit now.
                     @if ($rateLimitClass !== null)
-                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.limits.index') }}">Show every limit</a></x-slot:action>
+                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.limits.index') }}">Show all limits</a></x-slot:action>
                     @endif
                 </x-empty>
             </div>

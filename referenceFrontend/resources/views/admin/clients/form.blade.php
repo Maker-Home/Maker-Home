@@ -12,7 +12,7 @@
     <x-admin.field-error field="name" id="clientNameError" />
 </div>
 <div class="mb-3">
-    <label class="form-label required" for="clientAddresses">Sign-in return addresses</label>
+    <label class="form-label required" for="clientAddresses">Redirect URIs</label>
     <textarea @class(['form-control', 'font-monospace', 'is-invalid' => $addressesAtFault]) id="clientAddresses" name="returnAddresses" rows="4" required aria-describedby="clientAddressesHint">{{ old('returnAddresses', $client === null ? '' : implode("\n", $client->returnAddresses)) }}</textarea>
-    <div class="form-hint" id="clientAddressesHint">One web address on each line, exactly as the app sends it. Sign-in fails if the app sends an address that is not listed here exactly.</div>
+    <div class="form-hint" id="clientAddressesHint">One URL on each line, exactly as the app sends it. Sign-in fails if the app sends a URL that is not listed here exactly.</div>
 </div>

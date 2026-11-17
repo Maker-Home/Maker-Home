@@ -42,7 +42,7 @@
             <div class="mb-3">
                 <label class="form-label" for="runAt">Date and time to run once</label>
                 <input type="datetime-local" @class(['form-control', 'is-invalid' => $fieldError('runAt') !== null]) id="runAt" name="runAt" value="{{ old('runAt', '') }}" aria-describedby="runAtHelp{{ $fieldError('runAt') !== null ? ' runAtError' : '' }}" @if ($fieldError('runAt') !== null) aria-invalid="true" @endif>
-                <div class="form-hint" id="runAtHelp">Times are local time. A task set to run once is taken off the schedule after it runs.</div>
+                <div class="form-hint" id="runAtHelp">Times are local time. A task set to run once is removed from the schedule after it runs.</div>
                 @if ($fieldError('runAt') !== null)
                     <div class="invalid-feedback" id="runAtError">{{ $fieldError('runAt') }}</div>
                 @endif

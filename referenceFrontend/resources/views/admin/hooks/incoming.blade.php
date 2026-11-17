@@ -27,7 +27,7 @@
         @endif
     @endif
 
-    <x-chips label="Show messages by where they stand" :chips="$chips" class="mb-2" />
+    <x-chips label="Show messages by status" :chips="$chips" class="mb-2" />
     @if ($plugins !== null)
         <x-filters :action="route('admin.incomingWebhooks')" id="incomingFilters" :active="$pluginId !== null ? 1 : 0" label="Filter the messages by plugin" class="mb-3" data-testid="incomingFilters">
             @if ($state !== null)
@@ -36,7 +36,7 @@
             <div>
                 <label class="form-label" for="filterPlugin">Plugin</label>
                 <select @class(['form-select', 'is-invalid' => $pluginAtFault]) id="filterPlugin" name="pluginId" @if ($pluginAtFault) aria-invalid="true" aria-describedby="filterPluginError" @endif>
-                    <option value="">Every plugin</option>
+                    <option value="">All plugins</option>
                     @foreach ($plugins as $plugin)
                         <option value="{{ $plugin->id }}" @selected($pluginId === $plugin->id)>{{ $plugin->name }}</option>
                     @endforeach
@@ -59,7 +59,7 @@
         @if ($calls === [])
             <div class="card-body">
                 <x-empty testid="noCalls">
-                    {{ $filtered ? 'No messages match.' : 'No messages have arrived yet.' }}
+                    {{ $filtered ? 'No results.' : 'No messages have arrived yet.' }}
                     @if ($filtered)
                         <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.incomingWebhooks') }}">Show all</a></x-slot:action>
                     @endif

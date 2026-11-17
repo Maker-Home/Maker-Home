@@ -67,7 +67,7 @@ final readonly class ShowIntegrationKey
     {
         $key = $this->api->readIntegrationKey($integrationKeyId);
         if ($key instanceof Refusal) {
-            return $this->answers->refusedPage($key, 'readIntegrationKey', 'Integration key');
+            return $this->answers->refusedPage($key, 'readIntegrationKey', 'API key');
         }
 
         return new Response($this->views->make('admin.keys.show', [

@@ -57,6 +57,6 @@ final readonly class RemoveScheduledJob implements ProvenAction
     {
         $removed = $this->api->removeScheduledJob(is_string($data['scheduledJobId'] ?? null) ? $data['scheduledJobId'] : '');
 
-        return $removed instanceof Refusal ? $this->refusals->forPerson($removed, 'removeScheduledJob') : 'The task was taken off the schedule.';
+        return $removed instanceof Refusal ? $this->refusals->forPerson($removed, 'removeScheduledJob') : 'The task was removed from the schedule.';
     }
 }

@@ -20,7 +20,7 @@
     ];
     // Set by a link on a line, and drawn only while set.
     $setByLinks = ['id'];
-    $levelChoices = ['' => 'Any'];
+    $levelChoices = ['' => 'All'];
     foreach ($levels as $level) {
         $levelChoices[$level->value] = Words::of($level);
     }
@@ -41,7 +41,7 @@
                 @endif
             </div>
         @endforeach
-        <x-choices name="level" id="log-level" label="This level or worse" :choices="$levelChoices" :value="$filters['level'] ?? ''" />
+        <x-choices name="level" id="log-level" label="This level and above" :choices="$levelChoices" :value="$filters['level'] ?? ''" />
         <p class="form-hint mb-0" data-testid="logTimes">Times are in the organization's own time zone.</p>
     </x-filters>
 
@@ -53,7 +53,7 @@
             <x-empty testid="noLines">
                 No lines found.
                 @if ($active > 0)
-                    <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.log') }}">Show every line</a></x-slot:action>
+                    <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.log') }}">Show all lines</a></x-slot:action>
                 @endif
             </x-empty>
         @else

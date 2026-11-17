@@ -51,7 +51,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/limits/blocked');
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['198.51.100.0/24', 'Guessing passwords', 'Stays until an admin lifts it']);
+        $page->assertSeeInOrder(['198.51.100.0/24', 'Guessing passwords', 'Stays until an admin unblocks it']);
         $page->assertSee('cursor=nextBlocks', false);
     }
 
@@ -86,7 +86,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', '/api/v1/blockedAddresses/'.A::id('gone'), 404, A::refusal('notFound', 'There is no such block.'));
         $this->api->answer('GET', '/api/v1/blockedAddresses', 200, A::list([]));
 
-        $this->delete('/admin/limits/blocked/'.A::id('block'))->assertRedirect('/admin/limits/blocked')->assertSessionHas(AdminFeedback::DONE, 'The block was lifted.');
+        $this->delete('/admin/limits/blocked/'.A::id('block'))->assertRedirect('/admin/limits/blocked')->assertSessionHas(AdminFeedback::DONE, 'The IP address was unblocked.');
         $this->assertBackWithRefusal($this->from('/admin/limits/blocked')->delete('/admin/limits/blocked/'.A::id('gone')), '/admin/limits/blocked', 'There is no such block.');
     }
 
@@ -109,7 +109,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['class="mh-page-header__actions"', 'href="http://localhost/admin/limits/blocked/new" data-mh-modal data-testid="openBlockForm"'], false);
-        $page->assertSee('data-testid="lift-'.A::id('block').'"', false)->assertSee('Lift the block of 198.51.100.0/24?')->assertDontSee('data-bs-toggle="modal"', false);
+        $page->assertSee('data-testid="lift-'.A::id('block').'"', false)->assertSee('Unblock 198.51.100.0/24?')->assertDontSee('data-bs-toggle="modal"', false);
         $page->assertDontSee('data-testid="blockForm"', false);
     }
 

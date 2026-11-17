@@ -15,7 +15,7 @@
                 <form method="post" action="{{ route('admin.webhookDeliveries.replay', ['webhookDeliveryId' => $delivery->id]) }}" data-testid="replayForm">
                     @csrf
                     <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $keys->forForm(request(), \App\Http\Controllers\Admin\Hooks\ReplayWebhookDelivery::FORM) }}">
-                    <button type="submit" class="btn btn-primary">Send it again</button>
+                    <button type="submit" class="btn btn-primary">Resend</button>
                 </form>
             </x-slot:actions>
         @endif
@@ -33,7 +33,7 @@
                     <dd>{{ $delivery->attempts }}</dd>
                     <dt>Last attempt</dt>
                     <dd><x-moment :at="$delivery->lastAttemptAt" /></dd>
-                    <dt>Last reply</dt>
+                    <dt>Response</dt>
                     <dd>{{ IntegrationWords::reply($delivery->lastStatus) }}</dd>
                     <dt>Next attempt</dt>
                     <dd class="mb-0"><x-moment :at="$delivery->nextAttemptAt" /></dd>

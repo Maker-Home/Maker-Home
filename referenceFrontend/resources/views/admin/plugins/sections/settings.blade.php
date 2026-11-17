@@ -26,7 +26,7 @@
             <dl class="mb-0" data-testid="manifest">
                 <dt>Status</dt>
                 <dd>{{ IntegrationWords::pluginState($settings->state) }}@if (! $settings->fits), but not used here @endif</dd>
-                <dt>Used for</dt>
+                <dt>Type</dt>
                 <dd>{{ IntegrationWords::capability($plugin->capability) }}</dd>
                 <dt>What it can do</dt>
                 <dd data-testid="abilities">
@@ -40,9 +40,9 @@
                         </ul>
                     @endif
                 </dd>
-                <dt>Access to give it</dt>
+                <dt>Required permissions</dt>
                 <dd data-testid="leastAuthority">{{ $settings->leastAuthority ?? 'None stated' }}</dd>
-                <dt>Address to give the outside system</dt>
+                <dt>Webhook URL</dt>
                 <dd class="text-break">{{ $settings->incomingWebhookAddress ?? 'None. A plugin has one only if it takes incoming webhooks, and only while it is not off and can run.' }}</dd>
                 <dt>Plugin id</dt>
                 <dd class="mb-0"><code data-testid="pluginId">{{ $plugin->id }}</code></dd>
@@ -115,7 +115,7 @@
         @elseif ($faults === [])
             <div class="card-body"><x-empty testid="noFaults">No problems recorded.</x-empty></div>
         @else
-            <x-table label="The problems" :headings="['When', 'What went wrong', 'What it was doing', 'Technical detail', 'Log reference']" data-testid="faults">
+            <x-table label="The problems" :headings="['When', 'Error', 'What it was doing', 'Technical detail', 'Request ID']" data-testid="faults">
                 @foreach ($faults as $fault)
                     <tr>
                         <td><x-moment :at="$fault->at" /></td>

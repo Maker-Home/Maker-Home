@@ -8,7 +8,7 @@
     $wordValue = $value instanceof \BackedEnum ? (string) $value->value : (string) $value;
     $wordLists = [
         'event' => [
-            'overLimit' => 'Too many tries',
+            'overLimit' => 'Too many attempts',
             'badCredential' => 'A sign-in or key that was not accepted',
             'addressBlocked' => 'Tried from a blocked IP address',
             'wrongPassword' => 'Wrong passwords from one IP address',
@@ -31,14 +31,14 @@
             'methodRequest' => 'A request to save a payment method',
             'serviceHolding' => 'An extra service',
             'dispute' => 'A payment dispute',
-            'heldPayment' => 'A payment with no member',
+            'heldPayment' => 'An unmatched payment',
             'payment' => 'A payment waiting for a decision',
         ],
         'per' => [
             'address' => 'IP address',
             'target' => 'Recipient or account',
             'person' => 'Person',
-            'token' => 'Personal token',
+            'token' => 'Personal access token',
             'key' => 'Key',
         ],
     ];

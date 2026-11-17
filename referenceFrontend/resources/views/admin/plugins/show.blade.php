@@ -39,7 +39,7 @@
         <x-slot:actions>
             @if ($settings !== null && $mayManage)
                 @if ($settings->state === PluginState::InUse)
-                    <x-confirm-action id="switchOff" testid="switchOffForm" label="Switch off" :title="'Switch '.$plugin->name.' off?'" confirm="Switch it off" :action="$stateRoute" method="put">
+                    <x-confirm-action id="switchOff" testid="switchOffForm" label="Disable" :title="'Disable '.$plugin->name.'?'" confirm="Disable" :action="$stateRoute" method="put">
                         <x-slot:fields><input type="hidden" name="state" value="{{ PluginState::Off->value }}"></x-slot:fields>
                         <p>{{ IntegrationWords::pluginStateMeaning(PluginState::Off) }}</p>
                         <p class="mb-0 text-secondary">You will be asked to confirm it is you.</p>
@@ -50,7 +50,7 @@
                         @csrf
                         @method('PUT')
                         <input type="hidden" name="state" value="{{ PluginState::InUse->value }}">
-                        <button type="submit" class="btn btn-primary">{{ $settings->state === PluginState::InUse ? 'Switch on again' : 'Switch on' }}</button>
+                        <button type="submit" class="btn btn-primary">{{ $settings->state === PluginState::InUse ? 'Approve update' : 'Enable' }}</button>
                     </form>
                 @endif
                 @if ($settings->fits)

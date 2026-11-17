@@ -233,7 +233,7 @@ final class QueuesTest extends AdminTestCase
 
         $page = $this->get('/admin/queues/securityEvents')->assertOk();
 
-        $page->assertSee('Too many tries, 14 times')->assertSee('Sign in, per IP address')->assertSee('<code>192.0.2.10</code>', false);
+        $page->assertSee('Too many attempts, 14 times')->assertSee('Sign in, per IP address')->assertSee('<code>192.0.2.10</code>', false);
         $page->assertSee('Wrong passwords from one IP address, once')->assertSee('Not shown to you');
         $page->assertSee('href="http://localhost/admin/queues/securityEvents/events/EventEventEventEvent01"', false);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="itemLeadsTo"'));

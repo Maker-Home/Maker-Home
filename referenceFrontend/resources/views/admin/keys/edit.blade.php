@@ -7,12 +7,12 @@
 @php
     $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
 @endphp
-<x-layouts.admin title="Change the key" width="reading">
-    <x-modal-page title="Change the key" id="changeKey" testid="changeKeyForm" save="Save the key" method="patch"
+<x-layouts.admin title="Edit the key" width="reading">
+    <x-modal-page title="Edit the key" id="changeKey" testid="changeKeyForm" save="Save the key" method="patch"
                   :back="route('admin.keys.show', ['integrationKeyId' => $key->id])"
                   :action="route('admin.keys.change', ['integrationKeyId' => $key->id])"
                   :refusal="$refused">
-        <x-slot:line>Permissions cannot be changed: for other permissions, make a new key.</x-slot:line>
+        <x-slot:line>Permissions cannot be changed: for other permissions, create a new key.</x-slot:line>
         <div class="mb-3">
             <label class="form-label required" for="keyName">Name</label>
             <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="keyName" name="name" value="{{ old('name', $key->name) }}" required maxlength="100" aria-describedby="keyNameError">

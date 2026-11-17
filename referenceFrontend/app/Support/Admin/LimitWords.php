@@ -29,7 +29,7 @@ final readonly class LimitWords
             RateLimitClass::Checkout => 'Paying without signing in',
             RateLimitClass::SignedInMember => 'Members on their own pages',
             RateLimitClass::Admin => 'Admins at work',
-            RateLimitClass::Integration => 'Integration keys',
+            RateLimitClass::Integration => 'API keys',
             RateLimitClass::AccessCheck => 'Door and tool readers',
             RateLimitClass::IncomingNotification => 'Incoming webhooks',
             RateLimitClass::HardwareSetUp => 'Setting up hardware',
@@ -48,8 +48,8 @@ final readonly class LimitWords
             CountedBy::Address => 'IP address',
             CountedBy::Target => 'Account or address tried',
             CountedBy::Person => 'Person',
-            CountedBy::Token => 'Personal token',
-            CountedBy::Key => 'Integration key',
+            CountedBy::Token => 'Personal access token',
+            CountedBy::Key => 'API key',
             default => Words::of($countedBy),
         };
     }

@@ -79,7 +79,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Remove the app', 'data-testid="clientAddresses"', 'https://app.example.org/a', 'https://app.example.org/b'], false);
-        $page->assertSee('href="http://localhost/admin/clients/'.A::id('app').'/edit" data-mh-modal data-testid="changeClient">Change</a>', false);
+        $page->assertSee('href="http://localhost/admin/clients/'.A::id('app').'/edit" data-mh-modal data-testid="changeClient">Edit</a>', false);
         $page->assertDontSee('name="returnAddresses"', false);
         self::assertAdminPage($form);
         $form->assertSee('data-mh-modal-body', false)->assertSee("https://app.example.org/a\nhttps://app.example.org/b", false)->assertSee('name="_method" value="PATCH"', false);
@@ -149,7 +149,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('data-testid="ownClient"', false)->assertSee('data-testid="ownClientWarning"', false);
-        $page->assertDontSee('mh client')->assertSee('registers the site again on the server')->assertSeeInOrder(['The return addresses this site uses', 'http://localhost/signIn/return'], false);
+        $page->assertDontSee('mh client')->assertSee('registers the site again on the server')->assertSeeInOrder(['The redirect URIs this site uses', 'http://localhost/signIn/return'], false);
         $page->assertSee("Removing it revokes this site's key, so every page here stops, for you and everyone else.", false);
         $page->assertDontSee('stops everyone signing in here');
         $page->assertDontSee('<li><code>http://localhost/reauthentication/return</code></li>', false);

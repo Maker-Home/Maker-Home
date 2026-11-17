@@ -50,7 +50,7 @@ final readonly class ShowAgeBands
     {
         $permissions = $this->catalogue->all();
         if ($permissions instanceof Refusal) {
-            return $this->answers->refusedPage($permissions, 'listPermissions', 'Age bands');
+            return $this->answers->refusedPage($permissions, 'listPermissions', 'Age groups');
         }
         try {
             $setting = $this->api->readSetting(AgeBands::SETTING);

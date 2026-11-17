@@ -16,14 +16,14 @@
             <x-admin.field-error field="range" id="blockRangeError" />
         </div>
         <div class="mb-3">
-            <label class="form-label required" for="blockReason">Why</label>
+            <label class="form-label required" for="blockReason">Reason</label>
             <input type="text" @class(['form-control', 'is-invalid' => $refusal?->concerns('reason')]) id="blockReason" name="reason" value="{{ old('reason', '') }}" required maxlength="500" aria-describedby="blockReasonError">
             <x-admin.field-error field="reason" id="blockReasonError" />
         </div>
         <div class="mb-3">
             <label class="form-label" for="blockEndsAt">Ends</label>
             <input type="datetime-local" @class(['form-control', 'is-invalid' => $refusal?->concerns('endsAt')]) id="blockEndsAt" name="endsAt" value="{{ old('endsAt', '') }}" aria-describedby="blockEndsAtHint blockEndsAtError">
-            <div class="form-hint" id="blockEndsAtHint">Leave it empty to block until an admin lifts it. Times are in {{ $zone }}.</div>
+            <div class="form-hint" id="blockEndsAtHint">Leave it empty to block until an admin unblocks it. Times are in {{ $zone }}.</div>
             <x-admin.field-error field="endsAt" id="blockEndsAtError" />
         </div>
         <label class="form-check mb-0">

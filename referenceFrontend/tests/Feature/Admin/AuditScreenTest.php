@@ -31,7 +31,7 @@ final class AuditScreenTest extends SystemScreenTestCase
         $items = self::changeItems((string) $response->getContent());
         $this->assertSame([
             'Name Old Name → New Name',
-            'Second factor changed (a hidden value, never recorded)',
+            'Second factor changed (a secret, never recorded)',
             'Date of birth 1990-01-02 → 1990-02-01 (sensitive)',
             'Phone changed (the values were removed, or you do not have permission to see them)',
         ], $items, 'Each change is drawn as its audit class allows, and a sensitive one with its values gone does not read as empty to empty.');
@@ -194,9 +194,9 @@ final class AuditScreenTest extends SystemScreenTestCase
         $this->organizationIn();
         $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [], 'nextCursor' => null, 'recordsNotFollowed' => 0]);
 
-        $this->get('/admin/audit')->assertOk()->assertSee('No entries found.')->assertDontSee('Show every entry');
+        $this->get('/admin/audit')->assertOk()->assertSee('No entries found.')->assertDontSee('Show all entries');
         $this->get('/admin/audit?type=security')->assertOk()->assertSee('No entries found.')
-            ->assertSee('<a class="btn btn-outline-secondary" href="http://localhost/admin/audit">Show every entry</a>', false);
+            ->assertSee('<a class="btn btn-outline-secondary" href="http://localhost/admin/audit">Show all entries</a>', false);
     }
 
     public function test_the_ids_an_entry_sets_by_its_links_have_no_field_until_they_are_set(): void

@@ -5,7 +5,7 @@
     A refusal comes back here, drawn in the server's words with what was typed.
 --}}
 <x-layouts.admin title="New role" width="reading">
-    <x-modal-page title="New role" id="newRole" testid="newRoleForm" save="Make the role"
+    <x-modal-page title="New role" id="newRole" testid="newRoleForm" save="Create the role"
                   :back="route('admin.roles.index')"
                   :action="route('admin.roles.create')"
                   :refusal="app(\App\Services\Admin\AdminFeedback::class)->refusal()">

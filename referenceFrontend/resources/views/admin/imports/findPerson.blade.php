@@ -34,7 +34,7 @@
                         @endif
                     </a>
                 @empty
-                    <div class="list-group-item"><x-empty>Nobody matches.</x-empty></div>
+                    <div class="list-group-item"><x-empty>No results.</x-empty></div>
                 @endforelse
             </div>
             <x-admin.pager :cursor="$people->nextCursor" label="Pages of the people found" footer />

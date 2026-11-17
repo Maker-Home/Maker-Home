@@ -27,7 +27,7 @@ final class BackupsScreenTest extends SystemScreenTestCase
         $response = $this->get('/admin/backups')->assertOk();
 
         $response->assertSee('data-testid="fresh"', false)->assertSee('1.2 MB')->assertSee('title="1,234,567 bytes"', false)->assertSee('folderBackup')->assertSee('backups/sample.dump.enc');
-        $response->assertSeeInOrder(['Stored files backup', 'Last whole backup', '2.3 KB', 'backups/sample.files.enc']);
+        $response->assertSeeInOrder(['Stored files backup', 'Last full backup', '2.3 KB', 'backups/sample.files.enc']);
         $response->assertSee('data-testid="restoreOutcome">Passed</span>', false)->assertSee('>working</span>', false)->assertSee('The backup is up to date.');
         self::assertNothingInline($response);
     }
@@ -41,8 +41,8 @@ final class BackupsScreenTest extends SystemScreenTestCase
 
         $response = $this->get('/admin/backups')->assertOk();
 
-        $response->assertSee('data-testid="stale"', false)->assertSee('The backup is out of date.')->assertSee('There has been no good backup yet.')->assertSee('>Failed</span>', false)->assertSee('not working');
-        $response->assertSee('The stored files have not been backed up whole yet.');
+        $response->assertSee('data-testid="stale"', false)->assertSee('The backup is out of date.')->assertSee('There has been no successful backup yet.')->assertSee('>Failed</span>', false)->assertSee('not working');
+        $response->assertSee('There has been no full backup of the stored files yet.');
     }
 
     public function test_a_person_the_api_refuses_sees_its_words_beside_the_health_and_no_menu_entry(): void

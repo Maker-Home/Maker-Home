@@ -76,7 +76,7 @@
             </x-card>
         </div>
         <div class="col-12 col-xl-5">
-            <x-card title="What they may do" id="mayTitle" testid="personPermissions" flush>
+            <x-card title="Permissions" id="mayTitle" testid="personPermissions" flush>
                 @if ($permissions->items === [])
                     <x-empty>No role gives them any permission.</x-empty>
                 @else
@@ -94,7 +94,7 @@
                         @endforeach
                     </div>
                 @endif
-                <x-admin.pager :cursor="$permissions->nextCursor" name="permissionsCursor" label="Pages of what they may do" :footer="true" />
+                <x-admin.pager :cursor="$permissions->nextCursor" name="permissionsCursor" label="Pages of the permissions" :footer="true" />
             </x-card>
         </div>
     </div>

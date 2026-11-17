@@ -99,7 +99,7 @@ final readonly class SetSetting implements ProvenAction
         if (($data['wasSecret'] ?? false) === true && $text === '' && ! $clear) {
             return new ShownRefusal(
                 RefusalCode::Malformed->value,
-                'Nothing was changed. The hidden value is the same as before. Type a new value to replace it.',
+                'Nothing was changed. The secret is the same as before. Type a new value to replace it.',
                 ['value' => 'Type the new value. If you leave this empty, the current value stays.'],
             );
         }

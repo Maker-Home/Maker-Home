@@ -54,7 +54,7 @@
     // Who did it, where a word says it: a person is named by their id alone.
     $actorWords = static fn (mixed $type): string => match ($named($type)) {
         'person' => '',
-        'integrationKey' => 'Integration key',
+        'integrationKey' => 'API key',
         'system' => 'The system',
         'commandLine' => 'A system admin, on the server',
         'link' => 'Someone with an emailed link',
@@ -83,7 +83,7 @@
     // What the credential was, where it adds to who did it; nothing where it does not.
     $credentialWords = static fn (mixed $type): string => match ($named($type)) {
         'token' => 'Signed in',
-        'personalToken' => 'With a personal token',
+        'personalToken' => 'With a personal access token',
         'integrationKey', 'commandLine' => '',
         'none' => 'Not signed in',
         'link' => 'With an emailed link',
@@ -161,7 +161,7 @@
         'from' => ['From', 'datetime-local'],
         'to' => ['Until', 'datetime-local'],
         'actorPersonId' => ['Done by', 'text'],
-        'integrationKeyId' => ['Done with the integration key', 'text'],
+        'integrationKeyId' => ['Done with the API key', 'text'],
         'aboutPersonId' => ['About', 'text'],
         'recordType' => ['Record type', 'text'],
         'recordId' => ['Record id', 'text'],
@@ -171,7 +171,7 @@
     ];
     // Set by a link in an entry, and drawn only while set.
     $setByLinks = ['recordId', 'requestId'];
-    $typeChoices = ['' => 'Any'];
+    $typeChoices = ['' => 'All'];
     foreach ($types as $type) {
         $typeChoices[$type->value] = $typeWords($type);
     }
@@ -204,7 +204,7 @@
             <x-empty testid="noEntries">
                 No entries found.
                 @if ($active > 0)
-                    <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.audit') }}">Show every entry</a></x-slot:action>
+                    <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.audit') }}">Show all entries</a></x-slot:action>
                 @endif
             </x-empty>
         @else
@@ -261,7 +261,7 @@
                                             <li data-testid="auditChange">
                                                 <strong>{{ $words($change->field) }}</strong>
                                                 @if ($named($change->auditClass) === 'secret')
-                                                    changed (a hidden value, never recorded)
+                                                    changed (a secret, never recorded)
                                                 @elseif ($named($change->auditClass) === 'sensitive' && $change->before === null && $change->after === null)
                                                     changed (the values were removed, or you do not have permission to see them)
                                                 @else

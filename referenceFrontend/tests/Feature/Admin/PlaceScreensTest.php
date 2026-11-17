@@ -185,7 +185,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($new);
         $new->assertSeeInOrder(['Add an area', 'Name', 'Inside', 'Nothing: a building or a site', 'Main building', 'Classroom', 'Wood shop', 'Wood room', 'That area\'s steward looks after this one too.']);
-        $new->assertSeeInOrder(['Address', 'Leave empty to use the address of the area it is inside.', 'Line 1', 'Line 2', 'Line 3', 'City', 'State or region', 'Postal code', 'Country']);
+        $new->assertSeeInOrder(['Address', 'Leave empty to use the address of the area it is inside.', 'Address line 1', 'Address line 2', 'Address line 3', 'City', 'State or region', 'Postal code', 'Country']);
         $this->api->answer('POST', '/api/v1/areas', 201, self::area('bench', 'Bench', parent: 'room'));
         $this->post('/admin/areas', ['name' => 'Bench', 'areaId' => A::id('room'), 'drawnAreaId' => '', 'address' => ['lines' => ['', '', ''], 'city' => '', 'region' => '', 'postalCode' => '', 'country' => ''], 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect('/admin/areas');
         $this->assertSame(['name' => 'Bench', 'parentId' => A::id('room'), 'address' => null], $this->api->callsTo('POST', '/api/v1/areas')[0]['body']);

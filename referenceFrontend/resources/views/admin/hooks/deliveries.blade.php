@@ -26,7 +26,7 @@
         <p data-testid="oneSubscription">Showing only the deliveries to <a href="{{ route('admin.webhooks.show', ['webhookSubscriptionId' => $subscriptionId]) }}">one outgoing webhook</a>. <a href="{{ route('admin.webhookDeliveries') }}">Show all deliveries</a>.</p>
     @endif
 
-    <x-chips label="Show deliveries by where they stand" :chips="$chips" class="mb-2" />
+    <x-chips label="Show deliveries by status" :chips="$chips" class="mb-2" />
     <x-filters :action="route('admin.webhookDeliveries')" id="deliveryFilters" :active="$hookName !== null ? 1 : 0" label="Filter the deliveries by what happened" class="mb-3" data-testid="deliveryFilters">
         @if ($subscriptionId !== null)
             <input type="hidden" name="webhookSubscriptionId" value="{{ $subscriptionId }}">
@@ -37,7 +37,7 @@
         <div>
             <label class="form-label" for="filterHook">What happened</label>
             <select class="form-select" id="filterHook" name="hookName">
-                <option value="">Anything</option>
+                <option value="">All</option>
                 @foreach (HookName::cases() as $case)
                     <option value="{{ $case->value }}" @selected($hookName === $case)>{{ IntegrationWords::hook($case) }}</option>
                 @endforeach
@@ -50,14 +50,14 @@
         @if ($deliveries === [])
             <div class="card-body">
                 <x-empty testid="noDeliveries">
-                    {{ $filtered ? 'No deliveries match.' : 'Nothing has been sent yet.' }}
+                    {{ $filtered ? 'No results.' : 'Nothing has been sent yet.' }}
                     @if ($filtered)
                         <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.webhookDeliveries', array_filter(['webhookSubscriptionId' => $subscriptionId])) }}">Show all</a></x-slot:action>
                     @endif
                 </x-empty>
             </div>
         @else
-            <x-table label="The deliveries" :headings="['What happened', 'Status', 'Attempts', 'Last attempt', 'Last reply', 'Next attempt']" data-testid="deliveries">
+            <x-table label="The deliveries" :headings="['What happened', 'Status', 'Attempts', 'Last attempt', 'Response', 'Next attempt']" data-testid="deliveries">
                 @foreach ($deliveries as $delivery)
                     <tr data-testid="delivery">
                         <td><a href="{{ route('admin.webhookDeliveries.show', ['webhookDeliveryId' => $delivery->id]) }}">{{ IntegrationWords::hook($delivery->hookName) }}</a></td>

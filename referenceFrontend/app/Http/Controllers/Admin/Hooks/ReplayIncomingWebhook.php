@@ -46,7 +46,7 @@ final readonly class ReplayIncomingWebhook
             $this->api->replayIncomingWebhook($incomingWebhookId, $key),
             'replayIncomingWebhook',
             $this->urls->route('admin.incomingWebhooks.show', ['incomingWebhookId' => $incomingWebhookId]),
-            'The message will be processed again shortly.',
+            'The message will be retried shortly.',
             null,
             $key === null ? [] : [IdempotencyKeys::FIELD => $key],
             self::FORM,

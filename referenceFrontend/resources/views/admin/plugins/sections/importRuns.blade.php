@@ -38,7 +38,7 @@
     @elseif ($runs === [])
         <div class="card-body">
             <x-empty testid="noRuns">
-                {{ $runState !== null ? 'No runs match.' : 'No import has run yet.' }}
+                {{ $runState !== null ? 'No results.' : 'No import has run yet.' }}
                 @if ($runState !== null)
                     <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.plugins.show', ['pluginId' => $plugin->id]) }}">Show all</a></x-slot:action>
                 @endif

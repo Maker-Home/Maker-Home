@@ -58,7 +58,7 @@
     @if ($setting === null)
         <x-refusal :refusal="$readRefusal" />
     @else
-        <x-card title="Change it" id="changeTitle" testid="settingChange">
+        <x-card title="Edit" id="changeTitle" testid="settingChange">
             <dl class="row" data-testid="settingNow">
                 <dt class="col-sm-4">Now</dt>
                 <dd class="col-sm-8">@include('admin.settings.value', ['setting' => $setting])</dd>
@@ -114,10 +114,10 @@
                         <button type="submit" class="btn btn-primary">Save the value</button>
                         @if (! $setting->secret && $type === SettingType::Text)
                             <details class="mh-confirm-action" id="secretConfirm" data-mh-confirm-action data-testid="secretConfirm">
-                                <summary class="btn btn-outline-secondary">Save as a hidden value</summary>
+                                <summary class="btn btn-outline-secondary">Save as a secret</summary>
                                 <div class="mh-confirm-action__body" data-mh-confirm-action-body data-mh-modal-title-id="secretConfirmTitle">
                                     <header class="mh-modal__header">
-                                        <h2 class="mh-modal__title" id="secretConfirmTitle">Save {{ $name }} as a hidden value?</h2>
+                                        <h2 class="mh-modal__title" id="secretConfirmTitle">Save {{ $name }} as a secret?</h2>
                                     </header>
                                     <div class="mh-modal__fields">
                                         <p>The value you typed is saved and never shown again, here or anywhere else.</p>
@@ -125,7 +125,7 @@
                                     </div>
                                     <footer class="mh-modal__actions">
                                         <a class="btn btn-link" href="{{ request()->getPathInfo() }}" data-mh-modal-close>Go back</a>
-                                        <button type="submit" class="btn btn-primary" form="settingSet" name="secret" value="1">Save as a hidden value</button>
+                                        <button type="submit" class="btn btn-primary" form="settingSet" name="secret" value="1">Save as a secret</button>
                                     </footer>
                                 </div>
                             </details>
@@ -156,7 +156,7 @@
             <summary class="card-header">Details</summary>
             <div class="card-body">
                 <dl class="row mb-0">
-                    <dt class="col-sm-4">Last changed</dt>
+                    <dt class="col-sm-4">Last updated</dt>
                     <dd class="col-sm-8"><x-moment :at="$setting->updatedAt" /></dd>
                     <dt class="col-sm-4">Type of value</dt>
                     <dd class="col-sm-8" data-testid="settingType">{{ match ($type) { SettingType::Text => 'Text', SettingType::Integer => 'A whole number', SettingType::Boolean => 'On or off', SettingType::Structured => 'A list, or a set of named values' } }}</dd>
