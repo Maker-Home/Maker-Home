@@ -61,7 +61,7 @@ use Tests\Support\FakeActorContext;
  * What cannot go back to a method stays as credit, and the preview says how much goes where, to the minor
  * unit. The refund asks its own permission and a recent reauthentication, on the admin's own membership as
  * well, and neither where nothing is refunded. No order of any refund gives back more than its payment
- * still holds.
+ * still holds, nor more of the term's line than it still stands at once the change gave back its unused days.
  */
 final class PlanChangeRefundTest extends BillingTestCase
 {
@@ -306,24 +306,30 @@ final class PlanChangeRefundTest extends BillingTestCase
         $this->assertSame($counts, [DB::table('invoices')->count(), DB::table('refund_orders')->count()]);
     }
 
-    public function test_an_ordinary_refund_after_the_change_is_held_to_what_the_payment_still_holds(): void
+    public function test_an_ordinary_refund_after_the_change_is_held_to_what_the_term_s_line_still_stands_at(): void
     {
         $term = $this->paidThroughPlugin('pending');
         [$admin, $as] = $this->signedIn(self::ADMIN);
         $difference = (int) $this->preview($term, $as)->json('now.refundAmount.amount');
         $this->moveDownNow($term, $difference, $as)->assertStatus(202);
         $orders = $this->app->make(RefundOrders::class);
+        $credited = $this->app->make(LedgerReader::class)->figures([$term['line']->id])[$term['line']->id]->credited;
+        $this->assertGreaterThan($difference, $credited, 'The change\'s credit line gave back the unused days, of which the difference is the part not spent on the new plan.');
 
         $whole = $orders->order($term['payment'], new Money(2500, self::CURRENCY), null, 'The whole term.', $admin);
         $this->assertInstanceOf(Refusal::class, $whole);
-        $this->assertSame(RefusalCode::RefundTooLarge, $whole->code, 'The term\'s line is untouched, but the payment holds only what the change left.');
-        $rest = $orders->order($term['payment'], new Money(2500 - $difference, self::CURRENCY), null, 'The rest.', $admin);
+        $this->assertSame(RefusalCode::RefundTooLarge, $whole->code);
+        $held = $orders->order($term['payment'], new Money(2500 - $difference, self::CURRENCY), null, 'What the payment still holds.', $admin);
+        $this->assertInstanceOf(Refusal::class, $held);
+        $this->assertSame(RefusalCode::RefundTooLarge, $held->code, 'The payment still holds it, but the change gave back the unused days of the term\'s line already.');
+        $this->assertSame(2500 - $credited, $orders->refundable($term['payment']));
+        $rest = $orders->order($term['payment'], new Money(2500 - $credited, self::CURRENCY), null, 'The rest.', $admin);
         $this->assertInstanceOf(RefundOrder::class, $rest);
-        $this->assertSame(2500 - $difference, $orders->stillHolds($term['payment']));
 
         $confirmed = $orders->confirm($rest, $admin);
         $this->assertInstanceOf(RefundOrder::class, $confirmed);
-        $this->assertSame(0, $orders->stillHolds($term['payment']), 'Never more than the payment took.');
+        $this->assertSame(2500 - $difference - (2500 - $credited), $orders->stillHolds($term['payment']), 'Never more than the payment took.');
+        $this->assertSame(0, $orders->refundable($term['payment']));
         $again = $orders->order($term['payment'], new Money(1, self::CURRENCY), null, 'One more.', $admin);
         $this->assertInstanceOf(Refusal::class, $again);
         $this->assertSame(RefusalCode::RefundTooLarge, $again->code);

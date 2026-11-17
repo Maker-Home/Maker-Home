@@ -12,6 +12,6 @@ enum PlanChangeRefundTo: string
     /** Refunded to the payment method that paid the present term. */
     case PaymentMethod = 'paymentMethod';
 
-    /** Left on the account as credit, which pays coming charges, where the payment cannot be refunded to its method. */
+    /** Left as credit, which pays coming charges, where the payment cannot be refunded to its method. */
     case Credit = 'credit';
 }

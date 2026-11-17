@@ -89,6 +89,7 @@ final readonly class PaymentAnswers
             $charge?->publicId(),
             $dispute === null ? null : new LedgerPaymentDispute($dispute->publicId(), $this->disputes->statusOf($dispute)),
             $whole ? $this->openOrders($payment) : null,
+            $whole ? $this->orders->refundable($payment) : null,
         );
     }
 

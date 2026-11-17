@@ -11,6 +11,7 @@ use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
+use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\PaymentAllocation;
 use App\Models\Ledger\Refund;
 use App\Models\Ledger\RefundCredit;
@@ -41,7 +42,10 @@ use Tests\Support\Memberships\ConcurrentPlanChangeRefund;
  * truly meet. Two admins moving the same membership down at once make one change and one refund order. A
  * change and an ordinary refund of the term's payment at once never order back more than the payment took.
  * The worker recording the refund and a billing run spending credit at once leave the credit held to the
- * refund, so the refund takes it whole and nothing of it is spent.
+ * refund, so the refund takes it whole and nothing of it is spent. A change and a void of the term's line, a
+ * part refund of the term's payment or a refund of a household's former payer's payment of it, and a void and
+ * a refund of what the change left of the line, each sent together, give the line back no more than it
+ * charged (PAY-42, R645): every one takes the lock of every payer of the line first.
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -118,16 +122,118 @@ final class PlanChangeRefundRacesTest extends BillingTestCase
         $this->assertSame(1000, $this->app->make(LedgerReader::class)->view($invoice)->owed());
     }
 
+    public function test_the_change_and_a_void_of_the_whole_term_s_line_at_once_never_give_back_more_than_it_charged(): void
+    {
+        $term = $this->paidThroughPlugin();
+        $refund = $this->refundShown($term);
+        $admin = $this->people->person()->public_id;
+
+        [$change, $void] = $this->runTogether([
+            ['moveDownNow', [$term['membership']->public_id, $admin, $term['to']->public_id, (string) $refund]],
+            ['voidLine', [$term['line']->public_id, '2500']],
+        ]);
+
+        $figures = $this->app->make(LedgerReader::class)->figures([$term['line']->id])[$term['line']->id];
+        $this->assertLessThanOrEqual(2500, $figures->voided + $figures->credited, "The term's line gives back no more than it charged: {$change}, {$void}.");
+        if ($void === 'voided') {
+            $this->assertSame([2500, 0], [$figures->voided, $figures->credited], 'The void came first: no credit line names the line voided.');
+        } else {
+            $this->assertSame(RefusalCode::NothingOwed->value, $void, 'The change came first: the void of the whole is refused.');
+            $this->assertGreaterThan(0, $figures->credited);
+        }
+    }
+
+    public function test_the_change_and_a_part_refund_of_the_term_s_payment_at_once_never_give_back_more_than_the_line_charged(): void
+    {
+        $term = $this->paidThroughPlugin();
+        $refund = $this->refundShown($term);
+        $admin = $this->people->person()->public_id;
+
+        [$change, $ordinary] = $this->runTogether([
+            ['moveDownNow', [$term['membership']->public_id, $admin, $term['to']->public_id, (string) $refund]],
+            ['orderRefund', [$term['payment']->public_id, $admin, '1000']],
+        ]);
+
+        $this->assertOneGivesBack($term, $change, $ordinary);
+    }
+
+    public function test_the_change_and_a_refund_of_a_former_payer_s_payment_of_the_term_at_once_never_give_back_more_than_the_line_charged(): void
+    {
+        $term = $this->householdTermPaidByFormerPayer();
+        $this->assertSame(0, $this->refundShown($term, false), 'The former payer\'s card is not refunded by the change.');
+        $admin = $this->people->person()->public_id;
+
+        [$change, $ordinary] = $this->runTogether([
+            ['moveDownNow', [$term['membership']->public_id, $admin, $term['to']->public_id, '0']],
+            ['orderRefund', [$term['payment']->public_id, $admin, '1000']],
+        ]);
+
+        $this->assertOneGivesBack($term, $change, $ordinary);
+    }
+
+    public function test_a_void_and_a_refund_of_what_is_left_of_the_term_s_line_after_a_change_at_once_give_it_back_once(): void
+    {
+        $term = $this->paidThroughPlugin('neverWorks');
+        $refund = $this->refundShown($term);
+        $change = $this->app->make(MembershipPlanChanges::class)->change($term['membership'], $term['to'], PlanChangeTimeframe::Now, $term['today'], new Money($refund, self::CURRENCY), $this->people->person(), true, true);
+        $this->assertInstanceOf(MembershipPlanChange::class, $change);
+        $rest = $this->app->make(LedgerReader::class)->figures([$term['line']->id])[$term['line']->id]->standing();
+        $this->assertGreaterThan(0, $rest);
+        DB::table('jobs')->where('queue', $this->queue)->delete();
+        $admin = $this->people->person()->public_id;
+
+        [$void, $ordinary] = $this->runTogether([
+            ['voidLine', [$term['line']->public_id, (string) $rest]],
+            ['orderRefund', [$term['payment']->public_id, $admin, (string) $rest]],
+        ]);
+
+        $this->assertNotSame($void === 'voided', $ordinary === 'ordered', "Exactly one gives the rest back: {$void}, {$ordinary}.");
+        $this->assertContains($void === 'voided' ? $ordinary : $void, [RefusalCode::RefundTooLarge->value, RefusalCode::RefundUnderWay->value, RefusalCode::NothingOwed->value]);
+        $figures = $this->app->make(LedgerReader::class)->figures([$term['line']->id])[$term['line']->id];
+        $this->assertLessThanOrEqual(2500, $figures->voided + $figures->credited + $this->heldOfLine($term['line']));
+    }
+
+    /**
+     * Hold that exactly one of a change and an ordinary refund of the term's payment gave money back, and that
+     * the term's line, by what the change's credit line gave back and what refunds under way hold of it, gives
+     * back no more than it charged.
+     *
+     * @param  array{line: InvoiceLine, membership: Membership}  $term  The term.
+     * @param  string  $change  What the change printed.
+     * @param  string  $ordinary  What the ordinary refund printed.
+     */
+    private function assertOneGivesBack(array $term, string $change, string $ordinary): void
+    {
+        $changed = ! in_array($change, [RefusalCode::RefundUnderWay->value, RefusalCode::RefundTooLarge->value], true);
+        $this->assertNotSame($changed, $ordinary === 'ordered', "Exactly one of them gives money back: {$change}, {$ordinary}.");
+        $figures = $this->app->make(LedgerReader::class)->figures([$term['line']->id])[$term['line']->id];
+        $this->assertLessThanOrEqual(2500, $figures->credited + $this->heldOfLine($term['line']), 'Never more than the line charged.');
+        $this->assertSame($changed ? 1 : 0, $this->stored(MembershipPlanChange::class)->where('membership_id', $term['membership']->id)->count(), 'A change refused writes nothing.');
+    }
+
+    /**
+     * What refunds under way hold of a line.
+     *
+     * @param  InvoiceLine  $line  The line.
+     */
+    private function heldOfLine(InvoiceLine $line): int
+    {
+        return $this->app->make(RefundHolds::class)->heldOf($line);
+    }
+
     /**
      * What the review of a move down made now of a term shows is refunded to the card.
      *
      * @param  array{membership: Membership, to: Plan}  $term  The term.
+     * @param  bool  $toTheCard  Whether some of it must go back to the card.
      */
-    private function refundShown(array $term): int
+    private function refundShown(array $term, bool $toTheCard = true): int
     {
         $preview = $this->app->make(MembershipPlanChanges::class)->preview($term['membership'], $term['to'], true, true);
         $this->assertInstanceOf(PlanChangePreview::class, $preview);
-        $this->assertGreaterThan(0, $preview->refundAmount);
+        if ($toTheCard) {
+            $this->assertGreaterThan(0, $preview->refundAmount);
+        }
 
         return $preview->refundAmount;
     }

@@ -15,8 +15,8 @@ final readonly class PlanChangeRefund
      * The fields, as the contract names them.
      *
      * @param  Money  $amount  What is given back, tax included: the change's credit less its charge.
-     * @param  PlanChangeRefundTo|string  $refundTo  `paymentMethod` where any of it is refunded to the payment method that paid the present term, `credit` where all of it is left on the account as credit.
-     * @param  Money  $refundAmount  What of it is refunded to the payment method that paid the present term, tax included; the rest, amount less refundAmount, is left on the account as credit. Send it back as changeMembershipPlan's refundAmount.
+     * @param  PlanChangeRefundTo|string  $refundTo  `paymentMethod` where any of it is refunded to the payment method that paid the present term, `credit` where all of it is left as credit.
+     * @param  Money  $refundAmount  What of it is refunded to the payment method that paid the present term, tax included; the rest, amount less refundAmount, is left as credit. Send it back as changeMembershipPlan's refundAmount.
      */
     public function __construct(
         public Money $amount,

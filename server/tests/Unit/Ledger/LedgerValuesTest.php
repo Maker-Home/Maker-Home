@@ -55,6 +55,15 @@ final class LedgerValuesTest extends TestCase
         $this->assertSame($figures->voided + $figures->waived, $figures->adjusted);
     }
 
+    public function test_what_a_line_still_stands_at_takes_off_its_voids_amounts_waived_refunds_and_what_later_lines_gave_back(): void
+    {
+        $this->assertSame(1070, (new LineFigures(1070, 70, 0, 0, 1070, 0, 1070, 0, true, false))->standing());
+        $this->assertSame(1070 - 100 - 50 - 200 - 400, (new LineFigures(1070, 70, 100, 50, 920, 200, 920, 0, true, false, 400))->standing());
+        $changed = new LineFigures(2500, 0, 0, 0, 2500, 0, 2500, 0, true, false, 1750);
+        $this->assertSame([750, true, LedgerLineState::Paid], [$changed->standing(), $changed->paidInFull, $changed->state()], 'A later line that gives back part of it changes neither what is owed nor where it stands.');
+        $this->assertSame(0, (new LineFigures(-200, 0, 0, 0, 0, 0, 0, 0, false, false))->standing(), 'A line that gives back stands at nothing.');
+    }
+
     /**
      * A refund's amount, a tax, the line's total, and the tax's share.
      *

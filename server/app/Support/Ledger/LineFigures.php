@@ -10,13 +10,15 @@ use App\Services\Ledger\LedgerReader;
 /**
  * What a line of an invoice comes to, as the ledger's reader worked it out from the rows (docs/design.md
  * PAY-5, P6): its total with tax, what voids and amounts waived took off it, what was paid of it and given back,
- * what is still owed, and whether it is paid in full or void. Every amount is in minor units of the invoice's
+ * what later lines that give back part of it gave back, what it still stands at, what is still owed, and whether
+ * it is paid in full or void. Every amount is in minor units of the invoice's
  * currency. The reader is the one place that decides what is owed and whether a line is paid in full or void
  * ({@see LedgerReader}); this value carries what it decided and names the state.
  *
  * A line is paid in full when nothing is owed of it and it was not voided whole: paid, waived, or priced at
  * nothing. It is void when it was voided whole, a line that gives back among them. A refund gives money
- * back and leaves what is owed where it was (R164).
+ * back and leaves what is owed where it was (R164), and so does a later line that gives back part of it, as the
+ * credit line of a change of plan gives back the unused days of a term (PAY-42).
  */
 final readonly class LineFigures
 {
@@ -35,6 +37,8 @@ final readonly class LineFigures
      * @param  int  $owed  What is still owed on it.
      * @param  bool  $paidInFull  Whether nothing is owed of it and it was not voided whole.
      * @param  bool  $void  Whether it was voided whole.
+     * @param  int  $credited  What the later lines that name it gave back of it, with their taxes, each less
+     *                         its own voids: the credit lines of changes of plan.
      */
     public function __construct(
         public int $total,
@@ -47,6 +51,7 @@ final readonly class LineFigures
         private int $owed,
         public bool $paidInFull,
         public bool $void,
+        public int $credited = 0,
     ) {
         $this->adjusted = $voided + $waived;
     }
@@ -65,6 +70,16 @@ final readonly class LineFigures
     public function owed(): int
     {
         return $this->owed;
+    }
+
+    /**
+     * What the line still stands at, the one figure every way of giving money back of it reads (PAY-16,
+     * R645): its total less what voids, amounts waived, refunds and the later lines that give back part of it
+     * took off it. Nothing for a line that gives back.
+     */
+    public function standing(): int
+    {
+        return $this->total < 0 ? 0 : $this->total - $this->voided - $this->waived - $this->refunded - $this->credited;
     }
 
     /**

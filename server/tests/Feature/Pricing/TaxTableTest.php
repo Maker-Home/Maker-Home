@@ -217,7 +217,7 @@ final class TaxTableTest extends PricingTestCase
     }
 
     /**
-     * A thing to bill in dollars.
+     * A thing to bill in dollars. One that carries the taxes of a charge names a sample line it gives back part of.
      *
      * @param  InvoiceLineType  $type  Its type.
      * @param  int  $amount  Its amount, in cents.
@@ -227,7 +227,7 @@ final class TaxTableTest extends PricingTestCase
      */
     private function item(InvoiceLineType $type, int $amount, ?string $taxClassKey = null, ?array $givesBackTaxes = null, ?string $givesBackClassKey = null): DueItem
     {
-        return new DueItem($type, 'sample'.$this->ids->next()->value, 'A sample line', new Money($amount, 'USD'), taxClassKey: $taxClassKey, givesBackTaxes: $givesBackTaxes, givesBackClassKey: $givesBackClassKey);
+        return new DueItem($type, 'sample'.$this->ids->next()->value, 'A sample line', new Money($amount, 'USD'), taxClassKey: $taxClassKey, givesBackTaxes: $givesBackTaxes, givesBackClassKey: $givesBackClassKey, givesBackLineId: $givesBackTaxes === null ? null : 'sampleLine'.$this->ids->next()->value);
     }
 
     /**

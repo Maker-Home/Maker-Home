@@ -33,9 +33,11 @@ use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\StuckAge;
+use App\Support\Api\StandardRefusals;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Ledger\PaidLineShare;
+use App\Support\Ledger\PayerNoLongerStands;
 use App\Support\Memberships\Money;
 use App\Support\PaymentReports\PaymentReportsSettings;
 use App\Support\PaymentReports\RefundOrderView;
@@ -76,7 +78,11 @@ use Psr\Log\LoggerInterface;
  * less what its refunds gave back and its orders under way hold. A payment whose charge is disputed, the
  * dispute open or lost, is not refunded here: the payment company gives it back, or has. Every write takes
  * the payer's ledger lock, so an order, a confirmation and the recording of a refund never overlap. The
- * same confirmation made twice is answered with the order as it stands, and gives nothing back twice.
+ * same confirmation made twice is answered with the order as it stands, and gives nothing back twice. An
+ * order and a confirmation take the lock of every payer of the lines the payment paid as well, so they never
+ * overlap a void of one of those lines, or a later line that gives back part of one, whoever's ledger that
+ * writes ({@see Ledger::lockPayersOf()}). What may go back of a line is never more than the line still stands
+ * at, less what refunds under way hold of it.
  * What refunds under way hold is answered to the ledger's writer, which voids no line and releases no
  * credit that one holds ({@see RefundHolds}).
  */
@@ -98,6 +104,8 @@ final readonly class RefundOrders
      * @param  LoggerInterface  $log  The log.
      * @param  RefundHolds  $holds  What refunds under way hold of a payment's credit.
      * @param  StuckAge  $stuck  Whether an order is stuck.
+     * @param  RefundHolds  $holds  What refunds under way hold of a payment's credit and of a line.
+     * @param  Ledger  $writer  The lock of every payer of the lines an order gives back of.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -112,6 +120,7 @@ final readonly class RefundOrders
         private LoggerInterface $log,
         private RefundHolds $holds,
         private StuckAge $stuck,
+        private Ledger $writer,
     ) {}
 
     /**
@@ -219,8 +228,9 @@ final readonly class RefundOrders
      *                             payment did not pay, `refundTooLarge` for more than is left of it, of the
      *                             credit named, or of what the payment still holds, `partRefundNotOffered`
      *                             for less than its charge took where the plugin gives back only the whole,
-     *                             or `paidThroughStays` for a yes to moving the paid-through day back on
-     *                             anything but the whole of a term's dues.
+     *                             `paidThroughStays` for a yes to moving the paid-through day back on
+     *                             anything but the whole of a term's dues, or `notFound` for a payer merged
+     *                             into another person while it was on its way.
      *
      * @throws \LogicException When the amount is not above nothing, the payment's payer is not on file, or a
      *                         credit is named with lines, with a yes to moving the paid-through day back, or
@@ -236,7 +246,9 @@ final readonly class RefundOrders
         }
 
         return $this->database->transaction(function () use ($payment, $amount, $lines, $reason, $by, $movesPaidThroughBack, $credit): RefundOrder|Refusal {
-            $this->lockPayer($payment);
+            if (! $this->lockPayersOf($payment)) {
+                return StandardRefusals::notFound();
+            }
             $from = $this->sourceOf($payment);
             if ($from instanceof Refusal) {
                 return $from;
@@ -301,8 +313,9 @@ final readonly class RefundOrders
      * @param  Person  $by  The admin who confirms it.
      * @return RefundOrder|Refusal A refusal with code `refundOrderLapsed` for an order that has lapsed,
      *                             `paymentDisputed` where its payment's charge was disputed since it was
-     *                             ordered, or `refundTooLarge` where what it gives back is no longer left
-     *                             of its payment, of the credit it names, or of what its payment still holds.
+     *                             ordered, `refundTooLarge` where what it gives back is no longer left
+     *                             of its payment, of the credit it names, or of what its payment still holds,
+     *                             or `notFound` for a payer merged into another person while it was on its way.
      *
      * @throws \LogicException When its payment is not on file, which a foreign key prevents.
      */
@@ -311,7 +324,9 @@ final readonly class RefundOrders
         $payment = Payment::query()->whereKey($order->payment_id)->firstOrFail();
 
         return $this->database->transaction(function () use ($order, $by, $payment): RefundOrder|Refusal {
-            $this->lockPayer($payment);
+            if (! $this->lockPayersOf($payment)) {
+                return StandardRefusals::notFound();
+            }
             $fresh = RefundOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
             if ($fresh->state !== PaymentReportsRefundState::AwaitingConfirmation) {
                 return $fresh;
@@ -349,7 +364,10 @@ final readonly class RefundOrders
     /**
      * What is left to give back of each line a payment paid, by the line's row key: what it paid of the
      * line, less what a void gave back of it, what the ledger's refunds of the payment gave back, and what
-     * each refund of it confirmed and not yet settled holds. Read under the payer's lock to be relied on.
+     * each refund of it confirmed and not yet settled holds; and never more than what was paid of the line
+     * by anyone, less what refunds of any payment and the later lines that give back part of it gave back,
+     * and what every refund of it under way holds (PAY-16, PAY-42, R645). Read under the lock of the line's
+     * payers to be relied on.
      *
      * @param  Payment  $payment  The payment.
      * @return array<int, int> In minor units, in the order the payment paid the lines.
@@ -362,12 +380,17 @@ final readonly class RefundOrders
         $held = RefundOrderLine::query()->whereIn('refund_order_id', RefundOrder::query()->select('id')->where('payment_id', $payment->id)->whereIn('state', $underWay))
             ->selectRaw('invoice_line_id, sum(amount) as amount')->groupBy('invoice_line_id')->pluck('amount', 'invoice_line_id')->all();
         $left = [];
+        $lines = [];
         foreach ($this->ledger->paymentView($payment)->paid as $share) {
             $key = $share->line->id;
             $left[$key] = ($left[$key] ?? 0) + $share->amount;
+            $lines[$key] = $share->line;
         }
+        $figures = $this->ledger->figures(array_keys($left));
         foreach ($left as $key => $amount) {
-            $left[$key] = max(0, $amount - (int) ($refunded[$key] ?? 0) - (int) ($held[$key] ?? 0));
+            $line = $figures[$key];
+            $standing = $line->paid - $line->refunded - $line->credited - $this->holds->heldOf($lines[$key]);
+            $left[$key] = max(0, min($amount - (int) ($refunded[$key] ?? 0) - (int) ($held[$key] ?? 0), $standing));
         }
 
         return $left;
@@ -407,11 +430,12 @@ final readonly class RefundOrders
 
     /**
      * What of an amount a credit of a line can go back to the payment method that paid the line, and
-     * through which payment (PAY-41): of the payments of the payer that paid the line, the newest first, the
+     * through which payment (PAY-41): of the payments of the payer that paid the line, or paid the line that
+     * a credit line that paid it gives back part of, as the term's payment paid for a change made earlier in
+     * the term ({@see paymentsOf()}), the newest first, the
      * first that this part can refund here, not disputed, through a plugin that can be asked and that gives
      * back a part where less than its charge goes back; the amount is the least of the amount asked, what
-     * that payment paid of the line less what refunds and voids gave back or refunds under way hold of it,
-     * and what the payment still holds. Null where no payment can take any: the amount stays as credit.
+     * that is left of the line that payment paid ({@see leftOf()}), and what the payment still holds. Null where no payment can take any: the amount stays as credit.
      * Read under the payer's lock to be relied on.
      *
      * @param  InvoiceLine  $line  The line whose payment the money goes back to.
@@ -424,13 +448,13 @@ final readonly class RefundOrders
         if ($amount <= 0) {
             return null;
         }
-        $paying = PaymentAllocation::query()->select('payment_id')->where('invoice_line_id', $line->id)->whereNotNull('payment_id');
-        foreach (Payment::query()->whereIn('id', $paying)->where('payer_person_id', $payer->id)->orderByDesc('id')->get() as $payment) {
+        $paidLine = $this->paymentsOf($line);
+        foreach (Payment::query()->whereIn('id', array_keys($paidLine))->where('payer_person_id', $payer->id)->orderByDesc('id')->get() as $payment) {
             $from = $this->sourceOf($payment);
             if ($from instanceof Refusal || $this->disputed($from->charge)) {
                 continue;
             }
-            $back = min($amount, $this->leftOf($payment)[$line->id] ?? 0, $this->stillHolds($payment));
+            $back = min($amount, $this->leftOf($payment)[$paidLine[$payment->id]] ?? 0, $this->stillHolds($payment));
             if ($back <= 0 || ($back < $from->charged->amount && ! $from->plugin->can(PaymentAbility::RefundsInPart))) {
                 continue;
             }
@@ -439,6 +463,77 @@ final readonly class RefundOrders
         }
 
         return null;
+    }
+
+    /**
+     * What may be refunded of a payment now, the one figure a refund form offers (PAY-10, PAY-16): what is
+     * left of each line it paid and of the credit it left awaiting a decision, added up, and never more than
+     * the payment still holds. It is not read under a lock: each step reads it again as it acts.
+     *
+     * @param  Payment  $payment  The payment.
+     * @return int In minor units of the payment's currency.
+     */
+    public function refundable(Payment $payment): int
+    {
+        return min($this->stillHolds($payment), array_sum($this->leftOf($payment)) + $this->creditLeftOf($payment));
+    }
+
+    /**
+     * The payments that paid a line, each with the row key of the line it paid: the line's own, and,
+     * where a credit line that gives back part of another line paid it, the payments of that other line,
+     * and so on back. A payment met twice keeps the nearest line.
+     *
+     * @param  InvoiceLine  $line  The line.
+     * @return array<int, int> The line's row key, by the payment's row key.
+     */
+    private function paymentsOf(InvoiceLine $line): array
+    {
+        $found = [];
+        $seen = [];
+        $lineKey = $line->id;
+        $next = [$lineKey];
+        while ($next !== []) {
+            $lineKey = array_shift($next);
+            if (isset($seen[$lineKey])) {
+                continue;
+            }
+            $seen[$lineKey] = true;
+            foreach (PaymentAllocation::query()->where('invoice_line_id', $lineKey)->orderBy('id')->get() as $allocation) {
+                if ($allocation->payment_id !== null) {
+                    $found[$allocation->payment_id] ??= $lineKey;
+                } elseif ($allocation->from_line_id !== null) {
+                    $named = InvoiceLine::query()->whereKey($allocation->from_line_id)->value('gives_back_of_line_id');
+                    if ($named !== null) {
+                        $next[] = (int) $named;
+                    }
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Take the ledger lock of the payment's payer and of every payer of the lines it paid, in the order of
+     * their keys ({@see Ledger::lockPayersOf()}), for the transaction.
+     *
+     * @param  Payment  $payment  The payment.
+     * @return bool False where one of them was merged into another person meanwhile, which a caller answers
+     *              as not found.
+     *
+     * @throws \RuntimeException When another write holds a lock too long.
+     */
+    private function lockPayersOf(Payment $payment): bool
+    {
+        $payer = (int) Payment::query()->whereKey($payment->id)->value('payer_person_id');
+        $lines = array_values(InvoiceLine::query()->whereIn('id', PaymentAllocation::query()->select('invoice_line_id')->where('payment_id', $payment->id))->orderBy('id')->get()->all());
+        try {
+            $this->writer->lockPayersOf($lines, [$payer]);
+        } catch (PayerNoLongerStands) {
+            return false;
+        }
+
+        return true;
     }
 
     /**

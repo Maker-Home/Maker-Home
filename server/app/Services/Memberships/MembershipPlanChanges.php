@@ -50,9 +50,11 @@ use App\Support\Billing\Proration;
 use App\Support\Billing\Term;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LedgerAmounts;
+use App\Support\Ledger\LineFigures;
 use App\Support\Ledger\LineTerm;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PaidLine;
+use App\Support\Ledger\PayerNoLongerStands;
 use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\Money;
@@ -63,6 +65,7 @@ use App\Support\Pricing\ChargedTaxRate;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -93,7 +96,11 @@ use Psr\Log\LoggerInterface;
  * Every write takes the people first and then the membership's row for update, the order a merge and a
  * cancellation take them in, so two changes asked at once take turns and the second is refused as waiting
  * behind the first, and a change and a cancel never cross. The database holds one waiting change for one
- * membership as well.
+ * membership as well. A change then takes the ledger lock of every payer of the lines that may pay for the
+ * present term, before it reads any figure of them, so a void, a refund or a refund's confirmation of the
+ * present line never lands between its pricing and its invoice. The credit line names the present line it
+ * gives back part of, which then stands at that much less, so the same days are never given back twice by a
+ * void, a refund or a second change in the term, which is worked from the first change's charge line.
  */
 final readonly class MembershipPlanChanges
 {
@@ -348,6 +355,7 @@ final readonly class MembershipPlanChanges
     private function changing(Membership $membership, Plan $to, ?PlanChangeTimeframe $takesEffect, string $effectiveOn, ?Money $refundAmount, Person $by, true|Refusal $mayMoveDown, bool $anyPlan): MembershipPlanChange
     {
         $stored = $this->held($membership);
+        $this->lockLedger($stored);
         $refusal = $this->refusal($stored, $to, $anyPlan);
         if ($refusal !== null) {
             throw new PlanChangeRefused($refusal);
@@ -573,7 +581,9 @@ final readonly class MembershipPlanChanges
     }
 
     /**
-     * The change priced for today, with its two lines and which way it goes; for a move down, the day it takes
+     * The change priced for today, with its two lines and which way it goes. The credit line names the present
+     * line it gives back part of, and with its tax is never more than that line still stands at
+     * ({@see LineFigures::standing()}). For a move down, the day it takes
      * effect if the member finishes the paid term as well, and where what it gives back today goes: as much as
      * the payment that paid the present term can take back to its method ({@see RefundOrders::toPaymentMethod()}),
      * the rest as credit.
@@ -603,20 +613,33 @@ final readonly class MembershipPlanChanges
         $credit = $prorated->credit->amount->amount;
         $taxes = null;
         $taxClass = null;
+        $givesBackOf = null;
         if ($line !== null && $credit > 0) {
             $taxes = array_map(static fn (InvoiceLineTax $tax): ChargedTaxRate => new ChargedTaxRate($tax->name, $tax->rate_millionths), array_values(InvoiceLineTax::query()->where('invoice_line_id', $line->id)->orderBy('position')->get()->all()));
             $taxClass = $line->tax_class_key;
+            $givesBackOf = $line->public_id;
         }
-        $items = [
-            new DueItem(InvoiceLineType::PlanChangeCredit, $forId, self::words("Unused days of {$from->name}", $prorated->credit->days, $today, $term, $prorated->credit->termPrice, $from->term), new Money(-$credit, $from->price_currency), new LineTerm($today, $term->lastDay), null, $taxes, $taxClass),
-            new DueItem(InvoiceLineType::PlanChangeCharge, $forId, self::words($to->name, $prorated->charge->days, $today, $newTerm, $prorated->charge->termPrice, $to->term), $prorated->charge->amount, new LineTerm($today, $newTerm->lastDay)),
-        ];
-        $lines = $this->quotes->quote(new PriceRequest($items, $today, $payer->public_id));
+        $creditWords = self::words("Unused days of {$from->name}", $prorated->credit->days, $today, $term, $prorated->credit->termPrice, $from->term);
+        $chargeItem = new DueItem(InvoiceLineType::PlanChangeCharge, $forId, self::words($to->name, $prorated->charge->days, $today, $newTerm, $prorated->charge->termPrice, $to->term), $prorated->charge->amount, new LineTerm($today, $newTerm->lastDay));
+        $creditItem = static fn (int $amount): DueItem => new DueItem(InvoiceLineType::PlanChangeCredit, $forId, $creditWords, new Money(-$amount, $from->price_currency), new LineTerm($today, $term->lastDay), null, $amount > 0 ? $taxes : null, $amount > 0 ? $taxClass : null, $amount > 0 ? $givesBackOf : null);
+        $lines = $this->quotes->quote(new PriceRequest([$creditItem($credit), $chargeItem], $today, $payer->public_id));
         if ($lines instanceof Refusal) {
             return $lines;
         }
         if ($lines === []) {
             throw new \LogicException('A price quote answers a line for each item it is asked.');
+        }
+        // The credit with its tax never gives back more than the line still stands at: rounding the price up
+        // and its tax half up could pass it by a minor unit, so the price is taken down by that much.
+        $over = $line === null ? 0 : -$lines[0]->total()->amount - max(0, $this->ledgerReader->figures([$line->id])[$line->id]->standing());
+        if ($over > 0) {
+            $lines = $this->quotes->quote(new PriceRequest([$creditItem(max(0, $credit - $over)), $chargeItem], $today, $payer->public_id));
+            if ($lines instanceof Refusal) {
+                return $lines;
+            }
+            if ($lines === []) {
+                throw new \LogicException('A price quote answers a line for each item it is asked.');
+            }
         }
         $down = $direction === PlanChangeDirection::Down;
         $givesBack = -array_sum(array_map(static fn (PricedLine $priced): int => $priced->total()->amount, $lines));
@@ -640,16 +663,16 @@ final readonly class MembershipPlanChanges
     }
 
     /**
-     * The line of the ledger that pays for the term holding today: the latest line of a membership term of
-     * this membership whose days hold today and that is not void; null where none is on the ledger here.
+     * The line of the ledger that pays for the term holding today: the latest line not void whose days hold
+     * today, of this membership's term lines and the charge lines of its changes applied, so a second change
+     * in a term is worked from the first change's charge line; null where none is on the ledger here.
      *
      * @param  Membership  $membership  The membership.
      * @param  string  $today  Today, `Y-m-d`.
      */
     private function presentLine(Membership $membership, string $today): ?InvoiceLine
     {
-        $lines = array_values(InvoiceLine::query()->where('type', InvoiceLineType::MembershipTerm->value)->where('for_record', $membership->public_id)
-            ->where('term_starts_on', '<=', $today)->where('term_ends_on', '>=', $today)->orderByDesc('id')->get()->all());
+        $lines = $this->linesHolding($membership, $today);
         $figures = $this->ledgerReader->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
         foreach ($lines as $line) {
             if (! $figures[$line->id]->void) {
@@ -658,6 +681,44 @@ final readonly class MembershipPlanChanges
         }
 
         return null;
+    }
+
+    /**
+     * The lines that may pay for the term holding today, the latest first, void or not: the membership's
+     * term lines and the charge lines of its changes applied, whose days hold today.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  string  $today  Today, `Y-m-d`.
+     * @return list<InvoiceLine>
+     */
+    private function linesHolding(Membership $membership, string $today): array
+    {
+        $applied = MembershipPlanChange::query()->select('public_id')->where('membership_id', $membership->id)->where('state', PlanChangeState::Applied->value);
+
+        return array_values(InvoiceLine::query()
+            ->where(static fn (Builder $query): Builder => $query
+                ->where(static fn (Builder $term): Builder => $term->where('type', InvoiceLineType::MembershipTerm->value)->where('for_record', $membership->public_id))
+                ->orWhere(static fn (Builder $charge): Builder => $charge->where('type', InvoiceLineType::PlanChangeCharge->value)->whereIn('for_record', $applied)))
+            ->where('term_starts_on', '<=', $today)->where('term_ends_on', '>=', $today)->orderByDesc('id')->get()->all());
+    }
+
+    /**
+     * Take the ledger lock of every payer of the lines that may pay for the term holding today, and of the
+     * membership's payer, in the order of their keys, before any figure of them is read (R645, PAY-16): so
+     * no void, refund or refund's confirmation of those lines lands between the change's reading of what the
+     * present line stands at and its invoice.
+     *
+     * @param  Membership  $membership  The membership, held.
+     *
+     * @throws PlanChangeRefused With `notFound` where a payer was merged into another person meanwhile.
+     */
+    private function lockLedger(Membership $membership): void
+    {
+        try {
+            $this->ledger->lockPayersOf($this->linesHolding($membership, $this->days->today()), [$this->payerOf($membership)->id]);
+        } catch (PayerNoLongerStands) {
+            throw new PlanChangeRefused(StandardRefusals::notFound());
+        }
     }
 
     /**
@@ -679,7 +740,8 @@ final readonly class MembershipPlanChanges
 
     /**
      * What the present term's line stands at before tax, for the whole of its term: its price before tax less
-     * what voids, amounts waived and refunds took off it, in the same share, and where the line paid for only
+     * what voids, amounts waived, refunds and the later lines that give back part of it took off it, in the
+     * same share ({@see LineFigures::standing()}), and where the line paid for only
      * part of the term, as much for the whole term at the same rate. Rounded up, in the member's favor.
      *
      * @param  InvoiceLine  $line  The line.
@@ -688,7 +750,7 @@ final readonly class MembershipPlanChanges
     private function wholeTermStanding(InvoiceLine $line, Term $term): int
     {
         $figures = $this->ledgerReader->figures([$line->id])[$line->id];
-        $standing = $figures->total - $figures->adjusted - $figures->refunded;
+        $standing = $figures->standing();
         if ($figures->total <= 0 || $standing <= 0 || $line->amount <= 0) {
             return 0;
         }

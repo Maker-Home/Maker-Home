@@ -91,6 +91,13 @@ use Psr\Log\LoggerInterface;
  * ({@see RefundsUnderWay}), and what a void gives back goes to each who paid the line. An invoice that
  * only its own lines have paid can be voided whole, and leaves no credit ({@see voidWhole()}).
  *
+ * A charged line gives back, by its voids, its refunds and the later lines that give back part of it, as the
+ * credit line of a change of plan names the term's line, no more than it charged (PAY-42, PAY-16): each reads
+ * what the line still stands at from the reader's one statement of a line's figures
+ * ({@see LineFigures::standing()}), under the lock of every payer of the line ({@see lockPayersOf()}), and
+ * refuses the rest. A refund's tax counts the tax those lines returned, so a line given back whole returns
+ * each tax to the minor unit (PAY-69).
+ *
  * A payment announces `payment.succeeded` and a refund `payment.refunded` where the row is written, and
  * each pushes the job that sends its notice, but for a payment that asks for no receipt; an invoice raised here whose charge is not ordered with it
  * pushes the job of `invoice.raised`, which sends nothing if the invoice is paid by the time it runs. A row an import brings announces nothing,
@@ -152,11 +159,15 @@ final readonly class Ledger
      *
      * @param  NewInvoice  $invoice  The invoice.
      * @return Invoice|Refusal A refusal with code `currencyRefused` for a line in another currency than the
-     *                         organization's, or `notFound` for a payer merged into another person. One
-     *                         raised before with the same origin key is answered as it is.
+     *                         organization's, `notFound` for a payer merged into another person, and for a
+     *                         line that gives back part of a line already charged, `refundUnderWay` while a
+     *                         refund of that line is on its way at a payment company, or `refundTooLarge`
+     *                         for more than that line still stands at (PAY-42, PAY-16). One raised before
+     *                         with the same origin key is answered as it is.
      *
      * @throws \LogicException When an import run calls it, the invoice carries a moment it was raised at a
-     *                         source, or the origin key names another payer's invoice.
+     *                         source, the origin key names another payer's invoice, or a line names a line to
+     *                         give back part of that is not on file.
      * @throws PaidLineHandlerFailed When the handler of a line priced at nothing throws.
      */
     public function raise(NewInvoice $invoice): Invoice|Refusal
@@ -433,6 +444,9 @@ final readonly class Ledger
                     }
                 }
                 $this->takeCredit($row, $credits, $fromCredit);
+                if ($credit !== null && array_sum($named) < $amount) {
+                    $this->log->error('Money went back that pays out a credit, and less of the credit was left than went back: the rest is taken from the payment\'s lines and credit', ['paymentId' => $payment->public_id, 'refundId' => $row->public_id, 'creditId' => $credit->public_id, 'fromCredit' => array_sum($named), 'amount' => $amount]);
+                }
                 if ($rest > 0) {
                     $this->log->error('Money went back of a payment that its lines and its credit could not take, and is kept on the refund as not applied', ['paymentId' => $payment->public_id, 'refundId' => $row->public_id, 'unapplied' => $rest]);
                 }
@@ -586,9 +600,7 @@ final readonly class Ledger
                 // A household's invoice is paid by its present payer, and what a void gives back goes to each
                 // who paid it: every one of them is locked, in the order of their keys, so an adjustment and a
                 // payment of it never overlap.
-                foreach ($this->payersOf($invoice, $line, $payer) as $held) {
-                    $this->lock($held);
-                }
+                $this->lockPayersOf([$line], [$payer->id]);
                 $figures = $this->reader->figures([$line->id])[$line->id];
                 $refusal = $this->adjustmentRefusal($figures, $type, $amount, $invoice->currency);
                 if ($refusal !== null) {
@@ -918,12 +930,17 @@ final readonly class Ledger
 
     /**
      * Raise an invoice, quietly for an import. Where a handler throws, the invoice is raised again with its
-     * lines that give back kept whole as credit, spent on nothing.
+     * lines that give back kept whole as credit, spent on nothing. A line that gives back part of a line
+     * already charged is held to what that line still stands at ({@see givingBackRefusal()}), under the lock
+     * of every payer of that line, taken with the invoice's payer's in the order of their keys.
      *
      * @param  NewInvoice  $invoice  The invoice.
      * @param  bool  $silent  Whether it is the import's.
+     * @return Invoice|Refusal A refusal with code `currencyRefused`, `notFound`, `refundUnderWay` or
+     *                         `refundTooLarge`, as {@see raise()} answers them.
      *
-     * @throws \LogicException When the origin key names another payer's invoice.
+     * @throws \LogicException When the origin key names another payer's invoice, or a line names a line to
+     *                         give back part of that is not on file.
      * @throws PaidLineHandlerFailed When the handler of a line priced at nothing throws.
      */
     private function raising(NewInvoice $invoice, bool $silent): Invoice|Refusal
@@ -933,9 +950,11 @@ final readonly class Ledger
             return $refusal;
         }
 
+        $givenBack = $this->linesGivenBack($invoice);
+
         try {
-            return $this->database->transaction(function () use ($invoice, $silent): Invoice {
-                $this->lock($invoice->payer);
+            return $this->database->transaction(function () use ($invoice, $silent, $givenBack): Invoice|Refusal {
+                $this->lockPayersOf(array_values(array_map(static fn (array $named): InvoiceLine => $named['line'], $givenBack)), [$invoice->payer->id]);
                 if ($invoice->originKey !== null) {
                     $existing = Invoice::query()->where('origin_key', $invoice->originKey)->first();
                     if ($existing !== null) {
@@ -945,6 +964,10 @@ final readonly class Ledger
 
                         return $existing;
                     }
+                }
+                $refusal = $this->givingBackRefusal($givenBack, $invoice->payer);
+                if ($refusal !== null) {
+                    return $refusal;
                 }
                 try {
                     return $this->database->transaction(fn (): Invoice => $this->invoiceRows($invoice, $silent, true));
@@ -961,6 +984,62 @@ final readonly class Ledger
         } catch (PayerNoLongerStands) {
             return StandardRefusals::notFound();
         }
+    }
+
+    /**
+     * The lines already charged that an invoice's lines give back part of, by row key, each with what the
+     * invoice's lines give back of it in all, tax included.
+     *
+     * @param  NewInvoice  $invoice  The invoice.
+     * @return array<int, array{line: InvoiceLine, amount: int}>
+     *
+     * @throws \LogicException When a line names a line that is not on file.
+     */
+    private function linesGivenBack(NewInvoice $invoice): array
+    {
+        $given = [];
+        foreach ($invoice->lines as $priced) {
+            if ($priced->item->givesBackLineId === null) {
+                continue;
+            }
+            $line = InvoiceLine::query()->where('public_id', $priced->item->givesBackLineId)->first();
+            if ($line === null) {
+                throw new \LogicException('A line that gives back part of a charge names a line on file.');
+            }
+            $given[$line->id] = ['line' => $line, 'amount' => ($given[$line->id]['amount'] ?? 0) - $priced->total()->amount];
+        }
+
+        return $given;
+    }
+
+    /**
+     * The refusal of lines that give back more of a line already charged than it still stands at, or that
+     * give back part of one while a refund of it is on its way, which might give the same money back twice
+     * (PAY-16, R645); null where each line can take what is given back of it. Read under the lock of every
+     * payer of those lines.
+     *
+     * @param  array<int, array{line: InvoiceLine, amount: int}>  $givenBack  Each line with what is given back of it.
+     * @param  Person  $payer  The invoice's payer.
+     */
+    private function givingBackRefusal(array $givenBack, Person $payer): ?Refusal
+    {
+        if ($givenBack === []) {
+            return null;
+        }
+        $figures = $this->reader->figures(array_keys($givenBack));
+        foreach ($givenBack as $key => ['line' => $line, 'amount' => $amount]) {
+            if ($this->underWay->heldOf($line) > 0) {
+                return new Refusal(RefusalCode::RefundUnderWay, 'A refund of the line this gives back part of is on its way at the payment company, so it is not raised now. Try again once the refund is settled.', 'A refund confirmed and not yet settled holds part of the line; giving back part of it now could give the same money back twice.');
+            }
+            $standing = max(0, $figures[$key]->standing());
+            if ($amount > $standing) {
+                $this->log->warning('A line that gives back part of a charge was refused for more than the charge still stands at', ['payerPersonId' => $payer->public_id, 'lineId' => $line->public_id, 'givenBack' => $amount, 'standing' => $standing]);
+
+                return new Refusal(RefusalCode::RefundTooLarge, 'That gives back more than is left of the line it gives back part of.', "The line {$line->public_id} still stands at {$standing}.");
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -1000,6 +1079,7 @@ final readonly class Ledger
                 'term_starts_on' => $priced->item->term?->startsOn,
                 'term_ends_on' => $priced->item->term?->endsOn,
                 'tax_class_key' => $priced->taxClassKey,
+                'gives_back_of_line_id' => $priced->item->givesBackLineId === null ? null : (int) InvoiceLine::query()->where('public_id', $priced->item->givesBackLineId)->value('id'),
             ]);
             foreach ($priced->adjustments as $order => $change) {
                 $this->create(new InvoiceLinePriceChange, ['invoice_line_id' => $line->id, 'position' => $order, 'amount' => $change->amount->amount, 'reason' => $change->reason, 'rule' => $change->rule]);
@@ -1362,7 +1442,8 @@ final readonly class Ledger
     }
 
     /**
-     * The refusal of an adjustment the line cannot take; null where it can.
+     * The refusal of an adjustment the line cannot take; null where it can. A void takes no more than the line
+     * less what voids and the later lines that give back part of it took (PAY-42, PAY-16).
      *
      * @param  LineFigures  $figures  What the line comes to now.
      * @param  LedgerAdjustmentType  $type  A void, or an amount waived.
@@ -1374,15 +1455,21 @@ final readonly class Ledger
         if ($figures->total < 0 || $figures->void) {
             return new Refusal(RefusalCode::NothingOwed, 'That line is a credit or is already void, so there is nothing on it to void or waive.', 'The line is below nothing or was voided whole.');
         }
-        $most = $type === LedgerAdjustmentType::Waive ? $figures->owed() : $figures->total - $figures->voided;
+        $most = max(0, $type === LedgerAdjustmentType::Waive ? $figures->owed() : $figures->total - $figures->voided - $figures->credited);
         if ($amount <= $most) {
             return null;
         }
         $words = LedgerAmounts::words(new Money($most, $currency));
+        if ($type === LedgerAdjustmentType::Waive) {
+            return new Refusal(RefusalCode::NothingOwed, "Only {$words} is owed on that line. To return what was paid, use a refund or a void.", "The line owes {$most}; an amount waived forgives no more than is owed.", ['amount' => "At most {$most}."]);
+        }
+        if ($figures->credited > 0) {
+            $credited = LedgerAmounts::words(new Money($figures->credited, $currency));
 
-        return $type === LedgerAdjustmentType::Waive
-            ? new Refusal(RefusalCode::NothingOwed, "Only {$words} is owed on that line. To return what was paid, use a refund or a void.", "The line owes {$most}; an amount waived forgives no more than is owed.", ['amount' => "At most {$most}."])
-            : new Refusal(RefusalCode::NothingOwed, "Only {$words} is left of that line to void.", "The line has {$most} that is not voided; a void takes no more.", ['amount' => "At most {$most}."]);
+            return new Refusal(RefusalCode::NothingOwed, "Only {$words} is left of that line to void: a later line gave back {$credited} of it already.", "The line has {$most} that is neither voided nor given back by a later line ({$figures->credited}); a void takes no more.", ['amount' => "At most {$most}."]);
+        }
+
+        return new Refusal(RefusalCode::NothingOwed, "Only {$words} is left of that line to void.", "The line has {$most} that is not voided; a void takes no more.", ['amount' => "At most {$most}."]);
     }
 
     /**
@@ -1464,34 +1551,64 @@ final readonly class Ledger
     }
 
     /**
-     * Everyone whose ledger rows an adjustment of a line may write, in the order of their keys: who the
-     * invoice was raised for, who pays it now, and each who paid the line by a payment or by credit, since
-     * what a void gives back goes to each of them.
+     * Take the ledger lock of every payer of some lines, and of some more payers, in the order of their keys,
+     * for the transaction (PAY-16, R645): who each line's invoice was raised for, who pays it now, and each
+     * who paid the line by a payment or by credit. Every way of giving money back of a line reads what it
+     * still stands at under this lock, so a void, a refund and a later line that gives back part of it never
+     * overlap, whoever's ledger each writes. Called inside a transaction; a lock taken already is taken again
+     * at no cost.
      *
-     * @param  Invoice  $invoice  The invoice.
-     * @param  InvoiceLine  $line  Its line.
-     * @param  Person  $payer  Who it was raised for.
-     * @return list<Person>
+     * @param  list<InvoiceLine>  $lines  The lines.
+     * @param  list<int>  $payerKeys  The row keys of more payers to lock with them.
+     *
+     * @throws PayerNoLongerStands When one of them was merged into another person, or is not on file.
+     * @throws \RuntimeException When another write of their rows holds a lock past the wait.
      */
-    private function payersOf(Invoice $invoice, InvoiceLine $line, Person $payer): array
+    public function lockPayersOf(array $lines, array $payerKeys = []): void
     {
+        $keys = $payerKeys;
+        foreach ($lines as $line) {
+            $keys = [...$keys, ...$this->payerKeysOf($line)];
+        }
+        $keys = array_values(array_unique($keys));
+        sort($keys);
+        // Every payer's row first, then every ledger lock, as a merge takes them: a write that holds a payer's
+        // row to change it, as a change of plan holds the membership's holder, and then asks these locks,
+        // never waits on a write that holds a ledger lock here and waits for that row.
+        foreach ($keys as $key) {
+            $this->standing($key);
+        }
+        foreach ($keys as $key) {
+            $this->lockKey($key);
+        }
+    }
+
+    /**
+     * The row keys of everyone whose ledger rows a giving back of a line may write: who its invoice was
+     * raised for, who pays it now, and each who paid it by a payment or by credit, since what a void gives
+     * back goes to each of them.
+     *
+     * @param  InvoiceLine  $line  The line.
+     * @return list<int>
+     */
+    private function payerKeysOf(InvoiceLine $line): array
+    {
+        $invoice = Invoice::query()->whereKey($line->invoice_id)->firstOrFail();
         $paidBy = PaymentAllocation::query()->where('invoice_line_id', $line->id)->whereNotNull('payment_id')->pluck('payment_id')->all();
         $spentFrom = PaymentAllocation::query()->where('invoice_line_id', $line->id)->whereNotNull('credit_id')->pluck('credit_id')->all();
-        $keys = [
-            $payer->id,
+
+        return array_values([
+            $invoice->payer_person_id,
             $invoice->presentPayerKey(),
             ...array_map(static fn (mixed $key): int => (int) $key, Payment::query()->whereIn('id', $paidBy)->pluck('payer_person_id')->all()),
             ...array_map(static fn (mixed $key): int => (int) $key, Credit::query()->whereIn('id', $spentFrom)->pluck('payer_person_id')->all()),
-        ];
-        $keys = array_values(array_unique($keys));
-        sort($keys);
-
-        return array_values(Person::query()->whereIn('id', $keys)->orderBy('id')->get()->all());
+        ]);
     }
 
     /**
      * What is left of a payment's pay of one line to give back: what it paid of the line, less what
-     * refunds of it and voids of the line gave back of that.
+     * refunds of it and voids of the line gave back of that, and never more than what was paid of the line
+     * by anyone, less what refunds and the later lines that give back part of it gave back (PAY-16, PAY-42).
      *
      * @param  Payment  $payment  The payment.
      * @param  InvoiceLine  $line  The line.
@@ -1502,16 +1619,18 @@ final readonly class Ledger
         $refunded = (int) RefundLine::query()->where('invoice_line_id', $line->id)
             ->whereIn('refund_id', Refund::query()->select('id')->where('payment_id', $payment->id))->sum('amount');
         $givenBack = (int) Credit::query()->where('given_back_of_line_id', $line->id)->where('from_payment_id', $payment->id)->sum('amount');
+        $figures = $this->reader->figures([$line->id])[$line->id];
 
-        return $paid - $refunded - $givenBack;
+        return min($paid - $refunded - $givenBack, $figures->paid - $figures->refunded - $figures->credited);
     }
 
     /**
-     * Write what a refund gives back of one line: of each tax its share of all that refunds have given back
-     * of the line, of any payment, this part included, rounded half up, less what every earlier refund
-     * gave back of that tax; and the rest of the part as the line's price. So a line given back in parts,
-     * or by refunds of several payments that paid it, gives back each tax to the minor unit, as it was
-     * charged.
+     * Write what a refund gives back of one line: of each tax its share of all that refunds and the later
+     * lines that give back part of it have given back of the line, of any payment, this part included,
+     * rounded half up, less what every earlier refund and those lines' own tax rows gave back of that tax;
+     * and the rest of the part as the line's price. So a line given back in parts, by refunds of several
+     * payments that paid it, or by a change of plan's credit line and a refund, gives back each tax to the
+     * minor unit, as it was charged (PAY-69).
      *
      * @param  Refund  $refund  The refund.
      * @param  InvoiceLine  $line  The line.
@@ -1522,11 +1641,13 @@ final readonly class Ledger
         $taxes = InvoiceLineTax::query()->where('invoice_line_id', $line->id)->orderBy('position')->get()->all();
         $total = $line->amount + array_sum(array_map(static fn (InvoiceLineTax $tax): int => $tax->amount, $taxes));
         $earlier = RefundLine::query()->where('invoice_line_id', $line->id)->where('refund_id', '!=', $refund->id)->get();
-        $givenBack = (int) $earlier->sum('amount') + $amount;
+        $figures = $this->reader->figures([$line->id])[$line->id];
+        $creditedTaxes = $this->creditedTaxes($line);
+        $givenBack = (int) $earlier->sum('amount') + $figures->credited + $amount;
         $price = $amount;
         foreach ($taxes as $tax) {
-            $before = (int) $earlier->where('invoice_line_tax_id', $tax->id)->sum('amount');
-            $back = RefundShares::share($givenBack, $tax->amount, $total) - $before;
+            $before = (int) $earlier->where('invoice_line_tax_id', $tax->id)->sum('amount') + ($creditedTaxes[$tax->name] ?? 0);
+            $back = max(0, RefundShares::share($givenBack, $tax->amount, $total) - $before);
             $price -= $back;
             if ($back > 0) {
                 $this->create(new RefundLine, ['refund_id' => $refund->id, 'invoice_line_id' => $line->id, 'invoice_line_tax_id' => $tax->id, 'amount' => $back]);
@@ -1535,6 +1656,26 @@ final readonly class Ledger
         if ($price > 0) {
             $this->create(new RefundLine, ['refund_id' => $refund->id, 'invoice_line_id' => $line->id, 'invoice_line_tax_id' => null, 'amount' => $price]);
         }
+    }
+
+    /**
+     * What the later lines that give back part of a line returned of each of its taxes, by the tax's name:
+     * their own tax rows, of each such line not voided. A line that gives back is voided only whole.
+     *
+     * @param  InvoiceLine  $line  The line.
+     * @return array<string, int> In minor units, above nothing.
+     */
+    private function creditedTaxes(InvoiceLine $line): array
+    {
+        $givers = array_values(InvoiceLine::query()->where('gives_back_of_line_id', $line->id)->pluck('id')->map(static fn (mixed $key): int => (int) $key)->all());
+        $figures = $this->reader->figures($givers);
+        $standing = array_values(array_filter($givers, static fn (int $key): bool => ! $figures[$key]->void));
+        $returned = [];
+        foreach (InvoiceLineTax::query()->whereIn('invoice_line_id', $standing)->get() as $tax) {
+            $returned[$tax->name] = ($returned[$tax->name] ?? 0) - $tax->amount;
+        }
+
+        return $returned;
     }
 
     /**
@@ -1594,12 +1735,37 @@ final readonly class Ledger
      */
     private function lock(Person $payer): void
     {
-        $standing = Person::query()->whereKey($payer->id)->sharedLock()->first();
+        $this->lockKey($payer->id);
+    }
+
+    /**
+     * {@see lock()} a payer by row key.
+     *
+     * @param  int  $payerKey  The payer's row key.
+     *
+     * @throws PayerNoLongerStands When the payer was merged into another person, or is not on file.
+     * @throws \RuntimeException When another write of their rows holds the lock past the wait.
+     */
+    private function lockKey(int $payerKey): void
+    {
+        $this->standing($payerKey);
+        if (! $this->locks->takeForTransaction(self::payerLock($payerKey), self::LOCK_WAIT_SECONDS)) {
+            throw new \RuntimeException('Another write of this payer\'s ledger rows is taking too long.');
+        }
+    }
+
+    /**
+     * Read a payer again under a shared lock of their row, and check they still stand.
+     *
+     * @param  int  $payerKey  The payer's row key.
+     *
+     * @throws PayerNoLongerStands When the payer was merged into another person, or is not on file.
+     */
+    private function standing(int $payerKey): void
+    {
+        $standing = Person::query()->whereKey($payerKey)->sharedLock()->first();
         if ($standing === null || $standing->merged_into_person_id !== null) {
             throw new PayerNoLongerStands('The payer was merged into another person while the write was on its way.');
-        }
-        if (! $this->locks->takeForTransaction(self::payerLock($payer->id), self::LOCK_WAIT_SECONDS)) {
-            throw new \RuntimeException('Another write of this payer\'s ledger rows is taking too long.');
         }
     }
 

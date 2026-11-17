@@ -9,8 +9,10 @@ use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Memberships\PlanChangeTimeframe;
 use App\Models\Ledger\Invoice;
+use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPlanChange;
@@ -55,6 +57,8 @@ use Tests\Support\StaticSettings;
  *   own that has given the money back, and prints `worked`.
  * - `spendCredit` (invoice): spends the payer's credit on the invoice as a billing run does, and prints
  *   what it spent, or the refusal's code.
+ * - `voidLine` (line, amount): an admin voids that much of the line, and prints `voided`, or the refusal's
+ *   code.
  */
 final class ConcurrentPlanChangeRefund
 {
@@ -108,6 +112,7 @@ final class ConcurrentPlanChangeRefund
             'orderRefund' => self::ordering($app, $values[0], $values[1], (int) $values[2], $currency),
             'carryOutRefund' => self::carrying($app, $company, $values[0]),
             'spendCredit' => self::spending($app, $values[0]),
+            'voidLine' => self::voiding($app, $values[0], (int) $values[1]),
             default => throw new \LogicException("No such work: {$work}."),
         };
         $locks = $app->make(NamedLock::class);
@@ -226,6 +231,30 @@ final class ConcurrentPlanChangeRefund
             $spent = $ledger->spendCredit($invoice);
 
             return $spent instanceof Refusal ? $spent->code->value : (string) $spent;
+        };
+    }
+
+    /**
+     * Void part or all of a line, as an admin does.
+     *
+     * @param  Application  $app  The application.
+     * @param  string  $lineId  The line's public id.
+     * @param  int  $amount  How much, in minor units.
+     * @return \Closure(): string The work, answering what it prints.
+     *
+     * @throws \RuntimeException When the line is not there.
+     */
+    private static function voiding(Application $app, string $lineId, int $amount): \Closure
+    {
+        $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $line = (new InvoiceLine)->newQuery()->where('public_id', $lineId)->first() ?? throw new \RuntimeException('No such line.');
+        $invoice = (new Invoice)->newQuery()->whereKey($line->invoice_id)->first() ?? throw new \RuntimeException('No such invoice.');
+        $ledger = $app->make(Ledger::class);
+
+        return static function () use ($ledger, $invoice, $line, $amount): string {
+            $voided = $ledger->adjust($invoice, $line, LedgerAdjustmentType::Void, $amount, 'A void sent with other work.', null);
+
+            return $voided instanceof Refusal ? $voided->code->value : 'voided';
         };
     }
 

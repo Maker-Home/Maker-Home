@@ -54,6 +54,7 @@ final readonly class LedgerPayment implements PersonRecordAnswer
      * @param  ?PublicId  $chargeId  The charge through which a plugin here took it; null for a payment recorded by hand or brought by the import.
      * @param  ?LedgerPaymentDispute  $dispute  The newest dispute of its charge; null for none. Given only to a caller who may read disputes (`money.dispute.view`).
      * @param  ?list<LedgerPaymentRefundOrder>  $openRefundOrders  Each order to refund it that is not settled yet, the oldest first: waiting for its confirmation, or confirmed and not yet given back or failed. Given by the read alone.
+     * @param  ?Money  $refundable  What may be refunded of it now, tax included: what is left of each line it paid, which a later line that gave back part of a line, as a change of plan's credit, takes off, and of the credit it left awaiting a decision, never more than the payment less what its refunds gave back and its refunds under way hold. The most a refund of it takes. Given by the read alone.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
@@ -77,6 +78,8 @@ final readonly class LedgerPayment implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[ShownWith(Permission::MoneyDisputeView)] public ?LedgerPaymentDispute $dispute,
         /** @var list<LedgerPaymentRefundOrder> Each order to refund it that is not settled yet, the oldest first. Given by the read alone. */
         #[Visibility(VisibilityClass::Money)] #[ReadAlone] public ?array $openRefundOrders,
+        /** @var Money|null What may be refunded of it now; given by the read alone. */
+        #[Visibility(VisibilityClass::Admin)] #[ReadAlone] public ?Money $refundable,
     ) {}
 
     /**
@@ -89,8 +92,9 @@ final readonly class LedgerPayment implements PersonRecordAnswer
      * @param  ?PublicId  $chargeId  The charge through which a plugin here took it; null for none.
      * @param  ?LedgerPaymentDispute  $dispute  The newest dispute of its charge; null for none.
      * @param  ?list<LedgerPaymentRefundOrder>  $openRefundOrders  Each order to refund it not settled yet; null in a row of a list.
+     * @param  ?int  $refundable  What may be refunded of it now, in minor units; null in a row of a list.
      */
-    public static function of(PaymentView $view, ?PublicId $recordedBy, ?PaidPurchase $purchase, ?string $companyReference, ?PublicId $chargeId, ?LedgerPaymentDispute $dispute, ?array $openRefundOrders): self
+    public static function of(PaymentView $view, ?PublicId $recordedBy, ?PaidPurchase $purchase, ?string $companyReference, ?PublicId $chargeId, ?LedgerPaymentDispute $dispute, ?array $openRefundOrders, ?int $refundable = null): self
     {
         $payment = $view->payment;
         $currency = $payment->currency;
@@ -115,6 +119,7 @@ final readonly class LedgerPayment implements PersonRecordAnswer
             $chargeId,
             $dispute,
             $openRefundOrders,
+            $refundable === null ? null : new Money($refundable, $currency),
         );
     }
 

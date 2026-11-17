@@ -38,7 +38,7 @@ use App\Support\Refusal;
  * in the same act, and the rest is left to the payer as credit. The caller sends `refundAmount`, the amount the
  * preview's `now.refundAmount` showed, and the change is refused as malformed where that has moved. The refund
  * is ordered and confirmed with the change and followed by `refundOrderId` with readRefundOrder; while it is
- * under way the credit it pays out is held, and where it fails the credit stays on the account and the plan
+ * under way the credit it pays out is held, and where it fails the credit stays as the payer's credit and the plan
  * stays changed. A change of term length made at once makes today the account's billing day. The payer is
  * asked no reauthentication, since the change is shown first; an admin is asked a recent one, and an admin who
  * orders a charge for the payer holds the permission to charge any invoice as well. Where anything is

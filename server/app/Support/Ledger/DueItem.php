@@ -33,10 +33,13 @@ final readonly class DueItem
      * @param  ?string  $givesBackClassKey  Where it gives back part of a line already charged, the key of the
      *                                      class that line was priced in, null for none: the line is filed
      *                                      in that class, as the charge was (PAY-69). Null for any other line.
+     * @param  ?string  $givesBackLineId  Where it gives back part of a line already charged, that line's public
+     *                                    id, given with its taxes: the line it becomes names it, and that line
+     *                                    stands at that much less (PAY-42, PAY-16). Null for any other line.
      *
      * @throws \InvalidArgumentException When the words are empty, or the taxes or the class of a charged line
-     *                                   are given for an amount that is not below nothing, or its class
-     *                                   without its taxes.
+     *                                   are given for an amount that is not below nothing, its class without
+     *                                   its taxes, or the line without its taxes or its taxes without the line.
      */
     public function __construct(
         public InvoiceLineType $type,
@@ -47,6 +50,7 @@ final readonly class DueItem
         public ?string $taxClassKey = null,
         public ?array $givesBackTaxes = null,
         public ?string $givesBackClassKey = null,
+        public ?string $givesBackLineId = null,
     ) {
         if (trim($words) === '') {
             throw new \InvalidArgumentException('A thing to bill says what it is.');
@@ -56,6 +60,9 @@ final readonly class DueItem
         }
         if ($givesBackClassKey !== null && $givesBackTaxes === null) {
             throw new \InvalidArgumentException('Only a line that gives back part of a charge, with its taxes, carries the class of that charge.');
+        }
+        if (($givesBackLineId === null) !== ($givesBackTaxes === null)) {
+            throw new \InvalidArgumentException('A line that gives back part of a charge names that charge\'s line and carries its taxes, both or neither.');
         }
     }
 }
