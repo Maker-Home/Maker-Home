@@ -3,16 +3,20 @@
     in the strip the sign-in and security pages share: each browser they are signed in on, by a short name
     of the browser and its system (App\Support\Portal\DeviceName), when they signed in there and when it
     was last used, with Sign out on each; Sign out everywhere, an "are you sure" box (<x-confirm-action>);
-    and under them their personal tokens, for their own scripts, with Revoke on each and the form that
-    makes one. The tab Personal tokens leads to that part. Each list is a table that stacks on a phone, a
-    page at a time. A form that signs this browser out is marked for the portal's script, which forgets
-    what it kept on the phone as the form is sent.
+    then the phones with their badge (POR-5), each by its name, when it was added and when it was last
+    used, with Revoke on each one not revoked; and under them their personal tokens, for their own
+    scripts, with Revoke on each and the form that makes one. The tab Personal tokens leads to that part.
+    Each list is a table that stacks on a phone, a page at a time. A form that signs this browser out is
+    marked for the portal's script, which forgets what it kept on the phone as the form is sent. Each
+    phone's row and Revoke carry its id for the badge's script, which marks the phone in hand "This phone"
+    and forgets its key as its Revoke is sent.
 --}}
 @use('App\Support\Portal\DeviceName')
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
     $sessionsForm = \App\Http\Controllers\Portal\Security\EndSignInSession::FORM;
     $tokensForm = \App\Http\Controllers\Portal\Security\RevokePersonalToken::FORM;
+    $phonesForm = \App\Http\Controllers\Portal\Badge\RevokeEnrollment::FORM;
     $makeForm = \App\Http\Controllers\Portal\Security\MakePersonalToken::FORM;
     $nameFault = $faults->fieldFor($makeForm, 'name');
 @endphp
@@ -55,6 +59,43 @@
             @endforeach
         </x-table>
         <x-admin.pager :cursor="$sessions->nextCursor" label="More places you are signed in" footer />
+    </section>
+
+    <section class="card mb-3" aria-labelledby="badgePhonesTitle" data-testid="badgePhones">
+        <div class="card-header"><h2 class="card-title" id="badgePhonesTitle">Phones with your badge</h2></div>
+        @if ($faults->refusalFor($phonesForm) !== null)
+            <div class="card-body pb-0"><x-refusal :refusal="$faults->refusalFor($phonesForm)" /></div>
+        @endif
+        @if ($phones->items === [])
+            <div class="card-body pb-0">
+                <x-empty icon="qrcode" testid="noBadgePhones">No phone has your badge yet. Open the portal on your phone to add it.</x-empty>
+            </div>
+        @else
+            <x-table label="Phones with your badge" :headings="['Phone', 'Added', 'Last used', 'Revoke']" actions>
+                @foreach ($phones->items as $phone)
+                    <tr data-mh-badge-enrollment="{{ $phone->id }}">
+                        <td>
+                            <span class="badge bg-info-lt me-1" data-mh-this-phone hidden>This phone</span>
+                            <span class="fw-bold">{{ $phone->name }}</span>
+                        </td>
+                        <td>{{ $moments->show($phone->createdAt) }}</td>
+                        <td>{{ $moments->show($phone->lastUsedAt) }}</td>
+                        <td>
+                            @if ($phone->revokedAt === null)
+                                <form method="post" action="{{ route('portal.security.revokeBadgeEnrollment', ['badgeEnrollmentId' => $phone->id]) }}" data-mh-badge-revoke="{{ $phone->id }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Revoke<span class="visually-hidden"> {{ $phone->name }}</span></button>
+                                </form>
+                            @else
+                                <span class="text-secondary">Revoked {{ $moments->show($phone->revokedAt) }}</span>
+                            @endif
+                        </td>
+                    </tr>
+                @endforeach
+            </x-table>
+            <x-admin.pager :cursor="$phones->nextCursor" name="phonesCursor" label="More phones with your badge" footer />
+        @endif
     </section>
 
     <section class="card" aria-labelledby="tokensTitle" data-testid="personalTokens">

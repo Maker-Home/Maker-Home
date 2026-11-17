@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 124 of 307. Partly built: 84. Not started: 99.
+In the whole section, built: 127 of 307. Partly built: 81. Not started: 99.
 
 ### Members and plans
 Built: 10 of 31.
@@ -165,7 +165,7 @@ Built: 0 of 13.
 | Regular use counts as a refresher | Later | Useful | question 24 | |
 
 ### Access to tools and areas
-Built: 10 of 32.
+Built: 11 of 32.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -176,7 +176,7 @@ Built: 10 of 32.
 | A first slice of access, built ahead of the rest so that the reference reader on a bench asks the real server: a printed code that an admin makes for a person and revokes, the answer worked out from that person's standing, a record of each check, and a read by which a key learns its own state. The rest of access is built in phase 4, and nothing changes at the hackerspace's doors until then | Launch | Asked | D209, ACC-1, ACC-4, ACC-8, ACC-13, INT-14 | Part: the server, asked by the reference reader; no screen makes a printed code or reads the record |
 | A second slice of access, built now and landed part by part: hardware, then tools and areas as records, then the who's-here screen | Launch | Asked | D256, section 10.8 | Part: hardware, tools and areas; no who's-here screen |
 | One reader guarding several tools | Launch | Useful | ACC-20 | |
-| Rotating badge on the phone, made offline. The code that a member shows is always this rotating one | Launch | Asked | ACC-5, D303 | Part: the server enrolls a phone and checks a badge's code; no page makes a code yet |
+| Rotating badge on the phone, made offline. The code that a member shows is always this rotating one | Launch | Asked | ACC-5, D303 | ✓ |
 | Let in by either the QR badge, where the reader has a camera, or the assigned access card | Launch | Asked | ACC-4 | |
 | A person can hold more than one access card at once, and each is replaced or unbound by itself | Launch | Asked | ACC-6, D195 | |
 | Today's access card system asks the member system's API: card number in, approval or not out, and nothing else | Launch | Asked | ACC-21 | |
@@ -270,16 +270,16 @@ Built: 0 of 7.
 | Propose a brand-new course to teach | Next | Hand | EVT-19 | |
 
 ### Member portal
-Built: 7 of 17.
+Built: 9 of 17.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | Fully responsive | Launch | Asked | POR-1 | ✓ |
 | Installs on a phone like an app | Launch | Asked | POR-2 | ✓ |
 | Opens with no network; badge works offline | Launch | Asked | POR-3, POR-4 | Part: the portal opens with no network; there is no badge |
-| The badge's screen shows the code to scan, on a white panel, and says nothing of membership or standing. It asks the phone to keep its screen awake. The badge is opened from a button in the header at a phone's width, and from a tile on the home | Launch | Asked | POR-4, D263, D301 | Part: the look, in the kit; no page makes or shows a code yet |
+| The badge's screen shows the code to scan, on a white panel, and says nothing of membership or standing. It asks the phone to keep its screen awake. The badge is opened from a button in the header at a phone's width, and from a tile on the home | Launch | Asked | POR-4, D263, D301 | ✓ |
 | The membership card on the home is not shown at a phone's width, except while it offers becoming a member, joining again or keeping a membership | Launch | Asked | POR-19, D301 | ✓ |
-| Managing enrolled phones | Launch | Safe | POR-5 | Part: the server lists and revokes them; no screen |
+| Managing enrolled phones | Launch | Safe | POR-5 | ✓ |
 | Sign-in and security, on the portal's own pages: seeing where they are signed in and ending any one or all, changing a password or the sign-in address, turning a second factor on or off | Launch | Safe | POR-16, SEC-21 | ✓ |
 | Membership, services, payments, receipts | Launch | WA | POR-6 | ✓ |
 | Events, registrations, class requests | Launch | WA | POR-8 | Part: the calendar and registrations; no class requests |

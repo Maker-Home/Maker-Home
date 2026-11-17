@@ -16,7 +16,8 @@
     dialog that confirms it is you is drawn by the page shell.
 
     The header holds the search box (<x-search-box>) and its magnifier for a phone (<x-search-link>), which sends its words to the admin area's results
-    page, with its script, assets/search.js, ahead of the page's own `scripts`.
+    page, with its script, assets/search.js, ahead of the page's own `scripts`. On a phone it holds the
+    badge button (<x-badge-button>), first on the right, which leads to the badge page.
 --}}
 @props(['title', 'scripts' => null, 'width' => 'full'])
 @inject('organization', 'App\Services\Admin\OrganizationTime')
@@ -54,6 +55,7 @@
         </x-menu>
     </x-slot:menu>
     <x-slot:actions>
+        <x-badge-button :href="route('portal.badge', [], false)" />
         @if ($showsSwitch)
             <x-area-switch area="admin" />
         @endif

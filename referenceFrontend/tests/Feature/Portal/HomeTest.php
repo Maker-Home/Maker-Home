@@ -262,7 +262,7 @@ final class HomeTest extends PortalTestCase
             $this->assertMatchesRegularExpression('#<nav class="mh-switch" aria-label="Switch between the public pages and the admin pages" data-testid="'.$switch.'">\s*<a href="http://localhost/portal"\s+aria-current="true"\s*>Public</a>\s*<a href="http://localhost/admin"\s*>Admin</a>#', $html);
         }
         $this->assertMatchesRegularExpression('#data-testid="portalNavigation"[^>]*>\s*<div class="mh-menu__before">\s*<nav class="mh-switch"#', $html, 'On a phone the switch is the first thing in the menu\'s sheet.');
-        $this->assertMatchesRegularExpression('#<div class="mh-header__actions">\s*<nav class="mh-switch".*data-testid="accountMenu"#s', $html, 'On a wide screen the switch stands before the account menu.');
+        $this->assertMatchesRegularExpression('#<div class="mh-header__actions">\s*<a class="mh-badge-button"[^>]*>.*?</a>\s*<nav class="mh-switch".*data-testid="accountMenu"#s', $html, 'On a wide screen the switch stands before the account menu, after the badge button, which only a phone shows.');
     }
 
     public function test_an_entry_whose_page_is_not_for_the_person_is_not_offered(): void

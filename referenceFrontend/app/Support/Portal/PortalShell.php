@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Support\Portal;
 
 /**
- * The files of the portal's installable, offline shell (docs/design.md POR-2, POR-3; docs/codingStandards.md,
- * JavaScript): the portal's own script, the service worker's source, the generic icons, and the version
- * that ties the service worker to what it keeps.
+ * The files of the portal's installable, offline shell (docs/design.md POR-2, POR-3, ACC-28;
+ * docs/codingStandards.md, JavaScript): the portal's own script, the badge's script and the QR code
+ * encoder it draws with, the service worker's source, the generic icons, and the version that ties the
+ * service worker to what it keeps.
  *
  * Every file's address carries its modification time, so a changed file is fetched again. The version is
- * the newest modification time among the files the offline page is made of, its views included, and it
+ * the newest modification time among the files the two generic pages, the offline page and the badge
+ * page, are made of, their views included, and it
  * travels in the service worker's own address: a changed shell is a new address, so the browser installs
  * the worker again, and the worker keeps that version's files under a name of its own and drops the last.
  */
@@ -18,6 +20,12 @@ final readonly class PortalShell
 {
     /** The portal's own script, which every portal page loads. */
     public const string SCRIPT = 'assets/portal/portal.js';
+
+    /** The badge's script, which every signed-in portal page and the badge page load. */
+    public const string BADGE_SCRIPT = 'assets/portal/badge.js';
+
+    /** The QR code encoder the badge page draws the code with, committed as its package publishes it. */
+    public const string ENCODER = 'assets/vendor/qrcode-generator/qrcode.js';
 
     /** The service worker's source, which `/portal/serviceWorker.js` answers. */
     public const string WORKER = 'assets/portal/serviceWorker.js';
@@ -33,7 +41,10 @@ final readonly class PortalShell
     public const array PAGE_ASSETS = ['assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js'];
 
     /** The views the offline page is made of, under the views folder. */
-    public const array OFFLINE_VIEWS = ['portal/shell/offline.blade.php', 'components/layouts/portal.blade.php', 'components/layouts/page.blade.php'];
+    public const array OFFLINE_VIEWS = ['portal/shell/offline.blade.php', 'components/layouts/portal.blade.php', 'components/layouts/page.blade.php', 'components/badge-button.blade.php'];
+
+    /** The views the badge page is made of, under the views folder, beyond the page shell. */
+    public const array BADGE_VIEWS = ['portal/badge/show.blade.php', 'components/layouts/badge.blade.php'];
 
     /**
      * @param  string  $publicPath  The frontend's public folder.
@@ -60,8 +71,8 @@ final readonly class PortalShell
     public function version(): string
     {
         $files = [
-            ...array_map(fn (string $asset): string => $this->publicPath.'/'.$asset, [self::SCRIPT, self::WORKER, ...array_values(self::ICONS), ...self::PAGE_ASSETS]),
-            ...array_map(fn (string $view): string => $this->viewsPath.'/'.$view, self::OFFLINE_VIEWS),
+            ...array_map(fn (string $asset): string => $this->publicPath.'/'.$asset, [self::SCRIPT, self::BADGE_SCRIPT, self::ENCODER, self::WORKER, ...array_values(self::ICONS), ...self::PAGE_ASSETS]),
+            ...array_map(fn (string $view): string => $this->viewsPath.'/'.$view, [...self::OFFLINE_VIEWS, ...self::BADGE_VIEWS]),
         ];
 
         return (string) max(array_map(static fn (string $file): int => (int) filemtime($file), $files));

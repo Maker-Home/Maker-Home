@@ -32,6 +32,11 @@
 
     The header holds the search box (<x-search-box>) and its magnifier for a phone (<x-search-link>), which sends its words to the member's results page,
     with its script, assets/search.js; the offline page draws neither, since a search needs the network.
+
+    On a phone the header holds the badge button (<x-badge-button>), first on the right, on every page
+    and on the offline page too, since the badge page works with no network. Every page but the offline
+    page loads the badge's script (public/assets/portal/badge.js) with the person's id and name, so a
+    phone is enrolled quietly the first time the person opens the portal on it (ACC-26).
 --}}
 @props(['title', 'offline' => false, 'scripts' => null, 'width' => 'full', 'lead' => null])
 @inject('shell', 'App\Support\Portal\PortalShell')
@@ -52,6 +57,9 @@
         <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::SCRIPT) }}" data-service-worker="{{ $shell->workerAddress(route('portal.shell.worker', [], false)) }}" data-worker-scope="/portal" data-update-browser="{{ route('portal.shell.updateBrowser', [], false) }}" defer></script>
         @unless ($offline)
             <script src="/assets/search.js?v={{ (int) filemtime(public_path('assets/search.js')) }}" defer></script>
+            @if ($caller?->id() !== null)
+                <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::BADGE_SCRIPT) }}" data-mh-badge="portal" data-person-id="{{ $caller->id() }}" data-person-name="{{ $caller->name() }}" data-enroll-address="{{ route('portal.badge.enroll', [], false) }}" defer></script>
+            @endif
         @endunless
         {{ $scripts }}
     </x-slot:scripts>
@@ -92,8 +100,13 @@
             @endforeach
         </x-menu>
     </x-slot:menu>
-    @unless ($offline)
+    @if ($offline)
         <x-slot:actions>
+            <x-badge-button :href="route('portal.badge', [], false)" />
+        </x-slot:actions>
+    @else
+        <x-slot:actions>
+            <x-badge-button :href="route('portal.badge', [], false)" />
             @if ($hasAdminPages)
                 <x-area-switch area="member" />
             @endif
@@ -103,7 +116,7 @@
                 @endforeach
             </x-account-menu>
         </x-slot:actions>
-    @endunless
+    @endif
     @unless ($offline)
         @foreach ($slots->banners() as $banner)
             @include($banner)

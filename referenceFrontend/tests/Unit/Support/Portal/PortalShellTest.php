@@ -12,8 +12,8 @@ final class PortalShellTest extends TestCase
     public function test_the_worker_address_changes_when_a_file_of_the_shell_changes(): void
     {
         $folder = sys_get_temp_dir().'/portalShell'.bin2hex(random_bytes(4));
-        $files = [PortalShell::SCRIPT, PortalShell::WORKER, ...array_values(PortalShell::ICONS), ...PortalShell::PAGE_ASSETS];
-        foreach ([...array_map(static fn (string $file): string => 'public/'.$file, $files), ...array_map(static fn (string $view): string => 'views/'.$view, PortalShell::OFFLINE_VIEWS)] as $file) {
+        $files = [PortalShell::SCRIPT, PortalShell::BADGE_SCRIPT, PortalShell::ENCODER, PortalShell::WORKER, ...array_values(PortalShell::ICONS), ...PortalShell::PAGE_ASSETS];
+        foreach ([...array_map(static fn (string $file): string => 'public/'.$file, $files), ...array_map(static fn (string $view): string => 'views/'.$view, [...PortalShell::OFFLINE_VIEWS, ...PortalShell::BADGE_VIEWS])] as $file) {
             if (! is_dir(dirname($folder.'/'.$file))) {
                 mkdir(dirname($folder.'/'.$file), 0777, true);
             }
@@ -27,6 +27,28 @@ final class PortalShellTest extends TestCase
 
         $this->assertSame('/portal/serviceWorker.js?v=1000', $before);
         $this->assertSame('/portal/serviceWorker.js?v=2000', $shell->workerAddress('/portal/serviceWorker.js'));
+    }
+
+    public function test_the_worker_address_changes_when_a_file_of_the_badge_page_changes(): void
+    {
+        $folder = sys_get_temp_dir().'/portalShell'.bin2hex(random_bytes(4));
+        $files = [PortalShell::SCRIPT, PortalShell::BADGE_SCRIPT, PortalShell::ENCODER, PortalShell::WORKER, ...array_values(PortalShell::ICONS), ...PortalShell::PAGE_ASSETS];
+        foreach ([...array_map(static fn (string $file): string => 'public/'.$file, $files), ...array_map(static fn (string $view): string => 'views/'.$view, [...PortalShell::OFFLINE_VIEWS, ...PortalShell::BADGE_VIEWS])] as $file) {
+            if (! is_dir(dirname($folder.'/'.$file))) {
+                mkdir(dirname($folder.'/'.$file), 0777, true);
+            }
+            touch($folder.'/'.$file, 1000);
+        }
+        $shell = new PortalShell($folder.'/public', $folder.'/views');
+
+        touch($folder.'/public/'.PortalShell::BADGE_SCRIPT, 3000);
+        clearstatcache();
+        $afterTheScript = $shell->version();
+        touch($folder.'/views/portal/badge/show.blade.php', 4000);
+        clearstatcache();
+
+        $this->assertSame('3000', $afterTheScript);
+        $this->assertSame('4000', $shell->version());
     }
 
     public function test_a_files_address_carries_its_modification_time(): void

@@ -9,6 +9,7 @@ use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Contracts\AccessTokens;
 use App\Services\Admin\FormOutcome;
+use App\Services\Portal\BadgeSignOut;
 use App\Services\Portal\PortalPerson;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -19,7 +20,8 @@ use Illuminate\Http\Request;
  * `DELETE /portal/security/sessions/{signInSessionId}`: end one of the person's sign-in sessions, and every
  * token issued under it (docs/design.md POR-16, SEC-21, `endSignInSession`). Ending the session this
  * browser is signed in with signs this browser out too, and goes to the public home page; the portal's
- * script forgets what it kept on the phone as the form is sent (POR-3).
+ * script forgets what it kept on the phone as the form is sent (POR-3), and this phone's badge is revoked
+ * first (ACC-28).
  */
 final readonly class EndSignInSession
 {
@@ -32,6 +34,7 @@ final readonly class EndSignInSession
      * @param  AccessTokens  $tokens  Signs this browser out when its own session ends.
      * @param  FormOutcome  $outcome  Back to the security page.
      * @param  UrlGenerator  $urls  The security page and the home page.
+     * @param  BadgeSignOut  $badge  Revokes this phone's badge as this browser is signed out.
      */
     public function __construct(
         private ApiClient $api,
@@ -39,6 +42,7 @@ final readonly class EndSignInSession
         private AccessTokens $tokens,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
+        private BadgeSignOut $badge,
     ) {}
 
     /**
@@ -53,6 +57,9 @@ final readonly class EndSignInSession
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
+        }
+        if ($token->signInSessionId === $signInSessionId) {
+            $this->badge->revokeNamedIn($request);
         }
         $ended = $this->api->endSignInSession($token->personId, $signInSessionId);
         if ($ended instanceof Refusal) {

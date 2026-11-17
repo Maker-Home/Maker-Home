@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Services\Admin\Reauthentications;
+use App\Services\Portal\BadgeSignOut;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Illuminate\Contracts\Session\Session;
@@ -14,11 +15,23 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The portal's security page (App\Http\Controllers\Portal\Security): where the person is signed in,
- * ending one session or all, personal tokens made through the dialog that confirms it is you and
- * revoked, and the way to the portal's sign-in security pages (docs/design.md POR-16, SEC-21, API-18).
+ * ending one session or all, the phones with their badge and revoking one, personal tokens made through
+ * the dialog that confirms it is you and revoked, and the way to the portal's sign-in security pages
+ * (docs/design.md POR-5, POR-16, SEC-21, API-18, ACC-28). Signing this browser out revokes the phone's
+ * badge that the form names, before the sign-in ends.
  */
 final class SecurityTest extends PortalTestCase
 {
+    /**
+     * Give the list of the person's phones, which a test scripts itself only to say something else: none.
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/badgeEnrollments', 200, A::list([]));
+    }
+
     /** A browser's own identification string, as the API answers a sign-in's device. */
     private const string FIREFOX = 'Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0';
 
@@ -221,6 +234,115 @@ final class SecurityTest extends PortalTestCase
         self::assertPortalPage($this->get('/portal/security')->assertSee('You may not do that.'), 403);
         $this->delete('/portal/security/sessions')->assertRedirect();
         $this->assertSame([], $this->api->callsTo('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions'));
+    }
+
+    public function test_the_phones_with_ones_badge_are_listed_with_when_each_was_added_and_last_used_and_revoke(): void
+    {
+        $this->signInAsMember();
+        $this->scriptLists();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/badgeEnrollments', 200, A::list([
+            ['id' => A::id('thisPhone'), 'name' => 'Safari on iPhone', 'createdAt' => A::MOMENT, 'lastUsedAt' => '2030-01-15T10:00:00Z', 'revokedAt' => null],
+            ['id' => A::id('lostPhone'), 'name' => 'Chrome on Android', 'createdAt' => A::MOMENT, 'lastUsedAt' => null, 'revokedAt' => '2030-01-15T11:00:00Z'],
+        ]));
+
+        $response = $this->get('/portal/security');
+
+        self::assertPortalPage($response);
+        $html = (string) $response->getContent();
+        $response->assertSeeInOrder(['data-testid="signInSessions"', 'data-testid="badgePhones"', 'Phones with your badge', 'data-testid="personalTokens"'], false);
+        $response->assertSeeInOrder(['<tr data-mh-badge-enrollment="'.A::id('thisPhone').'">', '<span class="badge bg-info-lt me-1" data-mh-this-phone="" hidden="">This phone</span>', 'Safari on iPhone', '15 Jan 2030, 09:30 UTC', '15 Jan 2030, 10:00 UTC'], false);
+        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/security/badgeEnrollments/'.A::id('thisPhone').'" data-mh-badge-revoke="'.A::id('thisPhone').'">#', $html);
+        $response->assertSee('Revoke<span class="visually-hidden"> Safari on iPhone</span>', false);
+        $response->assertSeeInOrder(['Chrome on Android', 'Never', 'Revoked 15 Jan 2030, 11:00 UTC'], false);
+        $this->assertStringNotContainsString('badgeEnrollments/'.A::id('lostPhone'), $html, 'A revoked phone offers no Revoke.');
+    }
+
+    public function test_with_no_phone_the_list_says_how_to_add_one(): void
+    {
+        $this->signInAsMember();
+        $this->scriptLists();
+
+        $this->get('/portal/security')->assertSee('data-testid="noBadgePhones"', false)->assertSee('No phone has your badge yet. Open the portal on your phone to add it.');
+    }
+
+    public function test_revoking_a_phone_says_so(): void
+    {
+        $this->signInAsMember();
+        $this->scriptLists();
+        $phone = A::id('lostPhone');
+        $path = '/api/v1/people/'.$this->personId.'/badgeEnrollments/'.$phone;
+        $this->api->answer('DELETE', $path, 200, ['id' => $phone, 'name' => 'Phone', 'createdAt' => A::MOMENT, 'lastUsedAt' => null, 'revokedAt' => A::MOMENT]);
+
+        $this->delete('/portal/security/badgeEnrollments/'.$phone)->assertRedirect('http://localhost/portal/security');
+
+        $this->assertCount(1, $this->api->callsTo('DELETE', $path));
+        $this->get('/portal/security')->assertSee('The phone was revoked. Its badge no longer works.');
+    }
+
+    public function test_a_refused_revoke_comes_back_in_the_apis_words(): void
+    {
+        $this->signInAsMember();
+        $this->scriptLists();
+        $phone = A::id('someoneElses');
+        $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/badgeEnrollments/'.$phone, 404, A::refusal('notFound', 'There is no such phone.'));
+
+        $this->from('/portal/security')->delete('/portal/security/badgeEnrollments/'.$phone)->assertRedirect('http://localhost/portal/security');
+
+        $this->get('/portal/security')->assertSeeInOrder(['data-testid="badgePhones"', 'There is no such phone.', 'data-testid="personalTokens"'], false);
+    }
+
+    public function test_signing_out_revokes_the_phones_badge_the_form_names_before_the_sign_in_ends(): void
+    {
+        $this->signInAsMember();
+        $phone = A::id('thisPhone');
+        $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/badgeEnrollments/'.$phone, 200, ['id' => $phone, 'name' => 'Phone', 'createdAt' => A::MOMENT, 'lastUsedAt' => null, 'revokedAt' => A::MOMENT]);
+        $this->api->answer('POST', '/api/v1/frontendSignIns/signOuts', 204);
+        $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->sessionId, 204);
+
+        $this->post('/signOut', [BadgeSignOut::FIELD => $phone])->assertRedirect(route('public.home'));
+
+        $paths = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls);
+        $revoked = array_search('DELETE /api/v1/people/'.$this->personId.'/badgeEnrollments/'.$phone, $paths, true);
+        $signedOut = array_search('POST /api/v1/frontendSignIns/signOuts', $paths, true);
+        $this->assertIsInt($revoked, 'The phone\'s badge is revoked.');
+        $this->assertIsInt($signedOut);
+        $this->assertLessThan($signedOut, $revoked, 'It is revoked while the person is still signed in.');
+        $this->assertNull(session(SessionSignInStore::GRANT));
+    }
+
+    public function test_a_sign_out_that_names_no_phone_or_no_id_revokes_nothing(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('POST', '/api/v1/frontendSignIns/signOuts', 204);
+        $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->sessionId, 204);
+
+        $this->post('/signOut', [BadgeSignOut::FIELD => '../tokens/current'])->assertRedirect(route('public.home'));
+
+        foreach ($this->api->calls as $call) {
+            $this->assertStringNotContainsString('badgeEnrollments', $call['path']);
+        }
+    }
+
+    public function test_ending_this_browsers_session_or_every_session_revokes_the_phones_badge_first(): void
+    {
+        $this->signInAsMember();
+        $phone = A::id('thisPhone');
+        $revoke = '/api/v1/people/'.$this->personId.'/badgeEnrollments/'.$phone;
+        $this->api->answer('DELETE', $revoke, 200, ['id' => $phone, 'name' => 'Phone', 'createdAt' => A::MOMENT, 'lastUsedAt' => null, 'revokedAt' => A::MOMENT]);
+        $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->sessionId, 204);
+
+        $this->delete('/portal/security/sessions/'.$this->sessionId, [BadgeSignOut::FIELD => $phone])->assertRedirect('http://localhost');
+
+        $this->assertCount(1, $this->api->callsTo('DELETE', $revoke));
+        $this->assertSame('DELETE '.$revoke, $this->api->calls[array_key_last($this->api->calls) - 1]['method'].' '.$this->api->calls[array_key_last($this->api->calls) - 1]['path'], 'It is revoked just before the session ends.');
+
+        $this->signInAsMember();
+        $this->api->answer('DELETE', $revoke, 200, ['id' => $phone, 'name' => 'Phone', 'createdAt' => A::MOMENT, 'lastUsedAt' => null, 'revokedAt' => A::MOMENT]);
+        $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions', 204);
+
+        $this->delete('/portal/security/sessions', [BadgeSignOut::FIELD => $phone])->assertRedirect('http://localhost');
+
+        $this->assertCount(2, $this->api->callsTo('DELETE', $revoke));
     }
 
     /**

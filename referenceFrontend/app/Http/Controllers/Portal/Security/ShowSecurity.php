@@ -19,9 +19,9 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/security`: where the person is signed in, with the device and when each was first seen and
- * last used, and the personal tokens they made, each list a page at a time by its own cursor
- * (docs/design.md POR-16, SEC-21, API-18). From here they end one session or all of them, and make a
- * token or revoke one. How they sign in, the password, the sign-in address and the second factors, is
+ * last used, the phones with their badge, and the personal tokens they made, each list a page at a time
+ * by its own cursor (docs/design.md POR-5, POR-16, SEC-21, API-18). From here they end one session or all
+ * of them, revoke a phone, and make a token or revoke one. How they sign in, the password, the sign-in address and the second factors, is
  * the tab beside this one (App\Http\Controllers\Portal\SignInSecurity\ShowSignInSecurity).
  */
 final readonly class ShowSecurity
@@ -59,6 +59,10 @@ final readonly class ShowSecurity
         if ($sessions instanceof Refusal) {
             return $this->answers->refusedPage($sessions, 'listSignInSessions', self::TITLE);
         }
+        $phones = $this->api->listBadgeEnrollments($token->personId, FormInput::query($request, 'phonesCursor'));
+        if ($phones instanceof Refusal) {
+            return $this->answers->refusedPage($phones, 'listBadgeEnrollments', self::TITLE);
+        }
         $tokens = $this->api->listPersonalTokens($token->personId, FormInput::query($request, 'tokensCursor'));
         if ($tokens instanceof Refusal) {
             return $this->answers->refusedPage($tokens, 'listPersonalTokens', self::TITLE);
@@ -66,6 +70,7 @@ final readonly class ShowSecurity
 
         return new Response($this->views->make('portal.security.show', [
             'sessions' => $sessions,
+            'phones' => $phones,
             'tokens' => $tokens,
             'faults' => FormFaults::fromSession($this->session),
         ])->render());

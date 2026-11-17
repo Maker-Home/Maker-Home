@@ -8,7 +8,6 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Portal\Home\SendEmailConfirmationLink;
 use App\Services\Admin\AdminFeedback;
 use App\Support\Portal\PortalSlots;
-use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\View;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -17,7 +16,7 @@ use Tests\Support\Admin\ContractAnswers as A;
  * The cards of the member's home (App\Http\Controllers\Portal\Home\ShowHome): the membership with its
  * plan and the last day paid for, the calendar at the centre with its empty state, what is left to finish
  * with the way to send the confirming link again, what the person owes, their children, and for a person
- * with a role what waits for them. On a phone the badge tile leads, once the badge page exists, and the
+ * with a role what waits for them. On a phone the badge tile leads, and the
  * membership card is hidden unless it offers to join or to keep the membership. Each card shows what one operation answers, says so plainly when it has
  * nothing, or is not drawn, and tells a refusal in the API's own words.
  */
@@ -83,23 +82,14 @@ final class HomeCardsTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#class="mh-calendar__first">.*data-testid="toFinish".*</div>\s*<div class="mh-calendar__main">#s', $html);
     }
 
-    public function test_once_the_badge_page_exists_the_badge_tile_stands_first_under_the_greeting_and_leads_to_it(): void
+    public function test_the_badge_tile_stands_first_under_the_greeting_and_leads_to_the_badge_page(): void
     {
-        $this->defineTheBadgePage();
         $this->signInAsMember(['emailConfirmed' => false], [self::membershipAnswer('good')]);
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#data-testid="greeting".*<div class="mh-calendar__first">\s*<a class="mh-badge-tile" href="http://localhost/portal/badge" data-testid="badgeTile">.*Show my membership QR code.*Works with no signal\..*data-testid="standing".*data-testid="toFinish".*</div>\s*<div class="mh-calendar__main">#s', $html);
         $this->assertSame(1, substr_count($html, 'data-testid="badgeTile"'));
-    }
-
-    public function test_until_the_badge_page_exists_the_home_draws_no_tile_and_nothing_leads_to_it(): void
-    {
-        $this->signInAsMember([], [self::membershipAnswer('good')]);
-
-        $this->get('/portal')->assertOk()->assertDontSee('data-testid="badgeTile"', false)->assertDontSee('/portal/badge', false)
-            ->assertDontSee('Show my membership QR code');
     }
 
     public function test_on_a_phone_the_membership_card_is_hidden_and_stays_in_the_markup_for_the_offline_page(): void
@@ -453,15 +443,5 @@ final class HomeCardsTest extends PortalTestCase
     private static function agreementAnswer(string $key, string $name, bool $current): array
     {
         return ['personId' => A::id('signedIn'), 'agreementKey' => $key, 'name' => $name, 'currentVersionNumber' => 1, 'current' => $current, 'signatures' => []];
-    }
-
-    /**
-     * Define the badge page's route, as the package that builds the page does, so the home draws the tile.
-     */
-    private function defineTheBadgePage(): void
-    {
-        $router = $this->app->make(Router::class);
-        $router->get('/portal/badge', static fn (): string => '')->name('portal.badge');
-        $router->getRoutes()->refreshNameLookups();
     }
 }

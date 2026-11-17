@@ -1,15 +1,17 @@
-// The portal's service worker, of the project's own (docs/design.md POR-3; docs/codingStandards.md,
+// The portal's service worker, of the project's own (docs/design.md POR-3, ACC-28; docs/codingStandards.md,
 // JavaScript). /portal/serviceWorker.js answers this file, and the portal's script registers it with the
 // scope /portal.
 //
-// What it keeps: the generic offline page and the files that page loads, and nothing else. It fetches
-// them itself, at install, with no cookie, so nothing it keeps was ever an answer to a signed-in request,
-// and the offline page holds no personal data: the portal's script fills it in on the phone. It never
-// puts an answer it passes through into its store.
+// What it keeps: the two generic pages, the offline page and the badge page, and the files those pages
+// load, and nothing else. It fetches them itself, at install, with no cookie, so nothing it keeps was
+// ever an answer to a signed-in request, and neither page holds personal data: the portal's scripts fill
+// them in on the phone. It never puts an answer it passes through into its store.
 //
 // What it answers:
-// - A page of the portal opened with no network: the offline page. With the network, the page as the
-//   frontend answers it, untouched.
+// - The badge page: from its store first, so a tap never waits on a weak signal; from the network where
+//   the store does not hold it.
+// - Any other page of the portal opened with no network: the offline page. With the network, the page as
+//   the frontend answers it, untouched.
 // - A file under /assets/ that it keeps: from its store. Any other file: from the network, untouched.
 // - Anything else, another method or another origin among it: not touched at all.
 //
@@ -20,6 +22,12 @@
 
 /** The offline page. */
 var OFFLINE = '/portal/offline';
+
+/** The badge page. */
+var BADGE = '/portal/badge';
+
+/** The pages it keeps. */
+var PAGES = [OFFLINE, BADGE];
 
 /** The store this version of the worker keeps its files in. */
 var PREFIX = 'mhPortalShell-';
@@ -60,23 +68,36 @@ function fetchToKeep(address) {
 }
 
 /**
- * Keep the offline page and the files it loads.
+ * Keep one page, once the files it loads are kept.
+ *
+ * @param {Cache} store The store.
+ * @param {string} address The page's address.
+ * @returns {Promise<void>}
+ */
+function keepPage(store, address) {
+    return fetchToKeep(address).then(function (page) {
+        return page.clone().text().then(function (html) {
+            return Promise.all(assetsOf(html).map(function (asset) {
+                return fetchToKeep(asset).then(function (file) {
+                    return store.put(asset, file);
+                });
+            })).then(function () {
+                return store.put(address, page);
+            });
+        });
+    });
+}
+
+/**
+ * Keep the generic pages and the files they load.
  *
  * @returns {Promise<void>}
  */
 function keepTheShell() {
     return caches.open(STORE).then(function (store) {
-        return fetchToKeep(OFFLINE).then(function (page) {
-            return page.clone().text().then(function (html) {
-                return Promise.all(assetsOf(html).map(function (address) {
-                    return fetchToKeep(address).then(function (file) {
-                        return store.put(address, file);
-                    });
-                })).then(function () {
-                    return store.put(OFFLINE, page);
-                });
-            });
-        });
+        return Promise.all(PAGES.map(function (address) {
+            return keepPage(store, address);
+        }));
     });
 }
 
@@ -105,6 +126,14 @@ self.addEventListener('fetch', function (event) {
     }
     var address = new URL(request.url);
     if (address.origin !== self.location.origin) {
+        return;
+    }
+    if (request.mode === 'navigate' && address.pathname === BADGE) {
+        event.respondWith(caches.open(STORE).then(function (store) {
+            return store.match(BADGE);
+        }).then(function (page) {
+            return page || fetch(request);
+        }));
         return;
     }
     if (request.mode === 'navigate') {

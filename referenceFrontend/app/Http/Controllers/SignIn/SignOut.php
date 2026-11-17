@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn;
 
+use App\Services\Portal\BadgeSignOut;
 use App\Services\SignIn\SignInFlow;
 use App\Support\LocalPath;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -21,16 +22,20 @@ use Illuminate\Http\Request;
  * A form that names a page to come back to in `returnTo`, a path on the frontend, goes on to the sign-in
  * form instead, which comes back to that page: the way on from a page the server refused because it no
  * longer knows the browser's sign-in (`signInNeeded`, the refusal component).
+ *
+ * A form that names this phone's badge enrollment has it revoked first ({@see BadgeSignOut}).
  */
 final readonly class SignOut
 {
     /**
      * @param  SignInFlow  $signIn  The sign-in.
      * @param  UrlGenerator  $urls  The home page's address.
+     * @param  BadgeSignOut  $badge  Revokes this phone's badge.
      */
     public function __construct(
         private SignInFlow $signIn,
         private UrlGenerator $urls,
+        private BadgeSignOut $badge,
     ) {}
 
     /** The form's field that names the page to sign in again for. */
@@ -39,10 +44,12 @@ final readonly class SignOut
     /**
      * Sign out.
      *
-     * @param  Request  $request  The form, which may name a page to sign in again for.
+     * @param  Request  $request  The form, which may name a page to sign in again for and this phone's
+     *                            badge enrollment.
      */
     public function __invoke(Request $request): RedirectResponse
     {
+        $this->badge->revokeNamedIn($request);
         if (! $this->signIn->signOut()) {
             return new RedirectResponse($this->urls->route('signOut.notFinished', [], false), 303);
         }

@@ -29,6 +29,7 @@ final class BackupsScreenTest extends SystemScreenTestCase
         $response->assertSee('data-testid="fresh"', false)->assertSee('1.2 MB')->assertSee('title="1,234,567 bytes"', false)->assertSee('folderBackup')->assertSee('backups/sample.dump.enc');
         $response->assertSeeInOrder(['Stored files backup', 'Last full backup', '2.3 KB', 'backups/sample.files.enc']);
         $response->assertSee('data-testid="restoreOutcome">Passed</span>', false)->assertSee('>working</span>', false)->assertSee('The backup is up to date.');
+        $this->assertMatchesRegularExpression('#<div class="mh-header__actions">\s*<a class="mh-badge-button" href="/portal/badge" aria-label="Show my membership QR code" data-testid="badgeButton">#', (string) $response->getContent(), 'The admin header holds the badge button first on the right, which only a phone shows.');
         self::assertNothingInline($response);
     }
 
