@@ -27,6 +27,7 @@ final class ReadSpecificationTest extends SystemTestCase
         $response->assertStatus(200);
         $this->assertStringStartsWith('application/json', (string) $response->headers->get('Content-Type'));
         $this->assertSame(ContractFiles::read($this->app->make(ContractFiles::class)->contractPath()), json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR));
+        $this->assertSame(file_get_contents($this->app->make(ContractFiles::class)->contractPath()), $response->getContent(), 'The answer is the committed file byte for byte.');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }
 

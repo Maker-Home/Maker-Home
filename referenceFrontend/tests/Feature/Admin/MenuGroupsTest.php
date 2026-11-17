@@ -51,6 +51,7 @@ final class MenuGroupsTest extends TestCase
         $this->assertSame(AdminMenuGroup::ReportsAndRecords, $groups['Reports']);
         $this->assertSame(AdminMenuGroup::SetUp, $groups['Needs attention']);
         $this->assertSame(AdminMenuGroup::Connections, $groups['Plugins']);
+        $this->assertSame(AdminMenuGroup::Connections, $groups['API documentation'], 'The API documentation stands beside the API keys.');
         $this->assertArrayNotHasKey('Imports', $groups, 'The imports stand on their plugin\'s page.');
         $this->assertSame(AdminMenuGroup::System, $groups['Limits and blocks']);
         $this->assertSame(AdminMenuGroup::Events, $groups['Events']);
@@ -68,7 +69,7 @@ final class MenuGroupsTest extends TestCase
             $this->assertSame(AdminMenuGroup::Money, $groups[$label], "{$label} stand in the money group.");
         }
         $this->assertSame(AdminMenuGroup::SetUp, $groups['Services'], 'The services stand where what is offered is set up.');
-        $this->assertCount(39, $groups, 'Today\'s entries but the person\'s own sign-in sessions, the memberships, the second factor resets and the imports.');
+        $this->assertCount(40, $groups, 'Today\'s entries but the person\'s own sign-in sessions, the memberships, the second factor resets and the imports.');
         $this->assertArrayNotHasKey('Sign-in sessions', $groups, 'The person\'s own sessions are reached from the account menu.');
         $this->assertSame(['Home'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
             $this->app->make(AdminMenu::class)->entries(),
