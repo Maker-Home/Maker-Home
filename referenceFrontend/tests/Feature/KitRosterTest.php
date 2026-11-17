@@ -262,7 +262,7 @@ final class KitRosterTest extends TestCase
     {
         parent::setUp();
         $this->api = new ScriptedApi;
-        $this->api->always('GET', self::ORGANIZATION, 200, ['name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'notSet' => []]);
+        $this->api->always('GET', self::ORGANIZATION, 200, ['name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'ageBands' => [0, 16, 18], 'notSet' => []]);
         $this->app->instance(ApiTransport::class, $this->api);
         Http::preventStrayRequests();
     }
