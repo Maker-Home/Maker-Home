@@ -16,8 +16,9 @@ use Symfony\Component\Process\Process;
  * the elements' style objects; and each style element the page's policy blocked is adopted as a
  * constructed stylesheet only where every selector begins with the id of an element inside the mount,
  * once that element is there, replaced when its text changes and dropped when it goes, or set on the
- * elements' style objects where the browser constructs no stylesheet. Skipped where Node is not installed,
- * as in the containers.
+ * elements' style objects where the browser constructs no stylesheet; and the card fields take the look
+ * of the page's own form field, in the dark theme and the light one, with the mount in the light color
+ * scheme PayPal's frames are drawn in. Skipped where Node is not installed, as in the containers.
  */
 final class PayPalCheckoutScriptTest extends TestCase
 {
@@ -73,6 +74,35 @@ final class PayPalCheckoutScriptTest extends TestCase
         $this->assertSame([self::NUMBER_NARROW, self::EXPIRY, self::NUMBER_CHANGED], $ran['adoptedAfterChange'] ?? null, 'A changed text replaces its sheet.');
         $this->assertSame([self::EXPIRY], $ran['adoptedAfterRemoval'] ?? null, 'A removed style element\'s sheet is dropped.');
         $this->assertSame(0, $ran['adoptedAfterMountAgain'] ?? null, 'Drawing the fields again drops every sheet adopted before.');
+    }
+
+    /**
+     * The card fields take the look of the page's own form field in the dark theme and the light one alike.
+     */
+    public function test_the_card_fields_take_the_look_of_the_page_s_own_form_field_in_either_theme(): void
+    {
+        $look = $this->ran()['look'] ?? null;
+        $this->assertIsArray($look);
+        $shared = ['border-radius' => '6px', 'font-family' => '"Inter", sans-serif', 'font-size' => '14px', 'font-weight' => '400', 'line-height' => '20px', 'padding' => '8px 12px 8px 12px'];
+
+        $this->assertSame([
+            'style' => [
+                'input' => ['color' => 'rgb(220, 225, 231)', 'background' => 'rgb(26, 36, 51)', 'border' => '1px solid rgb(56, 70, 89)', ...$shared],
+                '.invalid' => ['color' => 'rgb(255, 120, 120)', 'border' => '1px solid rgb(214, 57, 57)'],
+            ],
+            'colorScheme' => 'light',
+            'fieldLeft' => false,
+        ], $look['dark'] ?? null, 'The dark theme.');
+        $this->assertSame([
+            'style' => [
+                'input' => ['color' => 'rgb(24, 36, 51)', 'background' => 'rgb(255, 255, 255)', 'border' => '1px solid rgb(218, 223, 229)', ...$shared],
+                '.invalid' => ['color' => 'rgb(214, 57, 57)', 'border' => '1px solid rgb(214, 57, 57)'],
+            ],
+            'colorScheme' => 'light',
+            'fieldLeft' => false,
+        ], $look['light'] ?? null, 'The light theme.');
+        $this->assertSame('rgb(21, 31, 44)', $look['clear']['style']['input']['background'] ?? null, 'A transparent field takes the background around the card fields.');
+        $this->assertSame(['style' => null, 'colorScheme' => 'light', 'fieldLeft' => false], $look['uncomputed'] ?? null, 'Where no style is computed, PayPal\'s own look is left as it is.');
     }
 
     /**

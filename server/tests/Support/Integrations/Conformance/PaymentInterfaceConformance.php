@@ -484,6 +484,29 @@ abstract class PaymentInterfaceConformance extends TestCase
         }
     }
 
+    public function test_a_charge_of_a_saved_method_is_taken_once_whether_or_not_it_is_recurring(): void
+    {
+        $plugin = $this->plugin();
+        $this->assertFalse((new PaymentChargeRequest($this->reference('default'), $this->reference('key-default'), 'any-token', new Money(self::CHARGED, self::CURRENCY), 'Conformance'))->recurring, 'A charge is not recurring unless it is said to be.');
+        if (! in_array(PaymentAbility::ChargesSavedMethod, $this->abilities(), true)) {
+            return;
+        }
+        $token = $this->savedMethod($plugin, PaymentOutcome::Succeeded, null);
+        $once = new PaymentChargeRequest($this->reference('once'), $this->reference('key-once'), $token, new Money(self::CHARGED, self::CURRENCY), 'Conformance');
+        $recurring = new PaymentChargeRequest($this->reference('recurring'), $this->reference('key-recurring'), $token, new Money(self::CHARGED, self::CURRENCY), 'Conformance', true);
+
+        foreach ([$once, $recurring] as $request) {
+            $charged = $plugin->chargeSavedMethod($request);
+            $again = $plugin->chargeSavedMethod($request);
+
+            foreach ([$charged, $again] as $answer) {
+                $this->assertInstanceOf(PaymentCharge::class, $answer);
+                $this->assertSame([PaymentOutcome::Succeeded, $request->reference, self::CHARGED], [$answer->outcome, $answer->reference, $answer->amount->amount]);
+            }
+            $this->assertSame(1, $this->timesTaken($request->reference));
+        }
+    }
+
     public function test_a_refund_gives_back_once_however_often_it_is_asked(): void
     {
         $plugin = $this->plugin();

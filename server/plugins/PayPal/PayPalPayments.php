@@ -319,7 +319,8 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
      * the reference that holds nothing yet is captured; otherwise a new one is made, with no payment
      * source, so nothing can be taken by it alone, and its id is kept before it is captured with the
      * vault's id and a stored credential that says the merchant started the charge and the method was used
-     * before. The capture carries the request's idempotency key, so a repeat moves money once.
+     * before, and, for a card, whether the charge is recurring. The capture carries the request's idempotency
+     * key, so a repeat moves money once.
      *
      * @param  PaymentChargeRequest  $request  The charge.
      * @return PaymentCharge|Refusal A failed charge that never works for a method the vault does not hold,
@@ -709,7 +710,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
      */
     private function captureSaved(PayPalSettings $settings, PaymentChargeRequest $request, string $orderId, string $type, array $charged): PaymentCharge|Refusal
     {
-        $captured = $this->api->captureOrder($settings, $orderId, self::savedCapture($type, $request->methodToken), $request->idempotencyKey);
+        $captured = $this->api->captureOrder($settings, $orderId, self::savedCapture($type, $request->methodToken, $request->recurring), $request->idempotencyKey);
         if ($captured instanceof Refusal) {
             return $captured;
         }
@@ -1169,17 +1170,19 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
 
     /**
      * The capture of an order made to charge a saved method: the vault's id as its payment source, and a
-     * stored credential that says the merchant started it with a method used before; a card's also says the
-     * charge is not one of a fixed series.
+     * stored credential that says the merchant started it with a method used before. A card's also says
+     * whether the charge is one of a series on a fixed interval, `RECURRING`, or not, `UNSCHEDULED`. A PayPal
+     * account's says neither, since it must match how the account was saved, which named no pattern.
      *
      * @param  string  $type  The type of the method, `card` or `paypal`.
      * @param  string  $vaultId  The vault's id for the method.
+     * @param  bool  $recurring  Whether the charge is one of a series on a fixed interval.
      */
-    private static function savedCapture(string $type, #[\SensitiveParameter] string $vaultId): OrderCaptureRequest
+    private static function savedCapture(string $type, #[\SensitiveParameter] string $vaultId, bool $recurring): OrderCaptureRequest
     {
         $source = new OrderCaptureRequestPaymentSource;
         if ($type === 'card') {
-            $stored = new CardStoredCredential(PaymentInitiator::MERCHANT, StoredPaymentSourcePaymentType::UNSCHEDULED);
+            $stored = new CardStoredCredential(PaymentInitiator::MERCHANT, $recurring ? StoredPaymentSourcePaymentType::RECURRING : StoredPaymentSourcePaymentType::UNSCHEDULED);
             $stored->setUsage(StoredPaymentSourceUsageType::SUBSEQUENT);
             $card = new CardRequest;
             $card->setVaultId($vaultId);

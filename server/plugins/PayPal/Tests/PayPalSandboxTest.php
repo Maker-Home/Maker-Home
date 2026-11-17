@@ -102,8 +102,8 @@ use Tests\TestCase;
  *   credential the merchant started, `UNSCHEDULED`, with the payer away, without
  *   `MISSING_PREVIOUS_REFERENCE`, and sent again takes the money once; and a vault id the account does
  *   not hold is answered 403 with `PERMISSION_DENIED`, not 422 with `INVALID_VAULT_ID` as the Orders v2
- *   errors give it. To confirm: whether dues are to be marked `RECURRING`, which the charge as the core
- *   asks it does not say.
+ *   errors give it. The same card charged as `RECURRING`, as the core asks of a renewal, is captured
+ *   `COMPLETED` with the bank's code `0000`, and sent again takes the money once.
  * - To confirm: that a saved PayPal account is charged with the payer away, since saving one needs the
  *   payer to approve the setup token in a browser.
  * - To confirm: that the button and the card fields load from `www.paypal.com` under the client id in
@@ -368,13 +368,14 @@ final class PayPalSandboxTest extends TestCase
 
     /**
      * A card payment made by the API is captured, saved, refunded in part and the rest once each, and the
-     * saved card is charged with the payer away.
+     * saved card is charged with the payer away, once as unscheduled and once as recurring.
      */
     public function test_a_card_payment_is_captured_saved_refunded_in_part_and_the_rest_and_charged_again_with_the_payer_away(): void
     {
         $settings = $this->settings();
         $api = $this->api();
-        $plugin = $this->plugin($api);
+        $store = new MemoryPluginStore;
+        $plugin = $this->plugin($api, $store);
         $reference = self::reference();
 
         $made = $api->createOrder($settings, $this->cardOrder($reference), 'key-'.$reference);
@@ -413,6 +414,20 @@ final class PayPalSandboxTest extends TestCase
         $this->assertSame([PaymentOutcome::Succeeded, 'COMPLETED'], [$charge->outcome, $charge->detail], 'A saved card charged with the payer away, UNSCHEDULED: '.json_encode($charge));
         $this->assertInstanceOf(PaymentCharge::class, $repeat);
         $this->assertSame($charge->companyReference, $repeat->companyReference, 'A charge sent again takes the money once.');
+        $series = new PaymentChargeRequest('series-'.$reference, 'key-series-'.$reference, $vaulted->token, new Money(150, 'USD'), 'A sandbox renewal with the payer away', true);
+        $renewal = $plugin->chargeSavedMethod($series);
+        $renewalAgain = $plugin->chargeSavedMethod($series);
+        $this->assertInstanceOf(PaymentCharge::class, $renewal, $renewal instanceof Refusal ? $renewal->message : '');
+        $this->assertSame([PaymentOutcome::Succeeded, 'COMPLETED'], [$renewal->outcome, $renewal->detail], 'A saved card charged with the payer away, RECURRING: '.json_encode($renewal));
+        $this->assertInstanceOf(PaymentCharge::class, $renewalAgain);
+        $this->assertSame($renewal->companyReference, $renewalAgain->companyReference, 'A recurring charge sent again takes the money once.');
+        $kept = $store->get('charge:'.$series->reference);
+        $renewalOrders = is_array($kept) && is_array($kept['orders'] ?? null) ? $kept['orders'] : [];
+        $this->assertCount(1, $renewalOrders);
+        $renewalOrder = $api->getOrder($settings, (string) $renewalOrders[0]);
+        $this->assertInstanceOf(PayPalAnswer::class, $renewalOrder);
+        $renewalCapture = PayPalTranslation::captureOf($renewalOrder->body);
+        $this->assertSame(['COMPLETED', '0000'], [$renewalCapture['status'] ?? null, $renewalCapture['processor_response']['response_code'] ?? null], 'PayPal\'s capture of a recurring charge: '.json_encode($renewalCapture));
         $this->assertTrue($plugin->removeMethod($vaulted->token));
         $this->assertTrue($plugin->removeMethod($vaulted->token), 'A method deleted before is removed already.');
         $gone = $api->getPaymentToken($settings, $vaulted->token);

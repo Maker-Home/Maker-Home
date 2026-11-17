@@ -37,7 +37,7 @@ use Plugins\PayPal\PayPalSettings;
  * A saved card or PayPal account charged with the payer away (docs/design.md section 8.2, PAY-16, R162,
  * D277): by an order made with no payment source, kept under the charge's reference before anything is
  * captured, then captured with the vault's id and a stored credential the merchant started, under the
- * request's idempotency key. A charge PayPal turned down, and a method the vault no longer holds, fail
+ * request's idempotency key, a card's sent as recurring or unscheduled as the request says. A charge PayPal turned down, and a method the vault no longer holds, fail
  * and are kept so, and a repeat asks PayPal to take nothing again. A capture PayPal may have made is
  * never answered as not done; it is read again by the reference and taken once. Nothing of the method's
  * token is in a fault.
@@ -79,6 +79,51 @@ final class PayPalSavedChargeTest extends TestCase
         $this->assertSame(['card' => ['vault_id' => $token, 'stored_credential' => ['payment_initiator' => 'MERCHANT', 'payment_type' => 'UNSCHEDULED', 'usage' => 'SUBSEQUENT']]], $captures[0]->data()['payment_source']);
         $this->assertSame([$request->idempotencyKey], $captures[0]->header('PayPal-Request-Id'));
         $this->assertSame(1, $this->harness->paypal->timesTaken($request->reference));
+    }
+
+    /**
+     * A saved card's charge said to be recurring is sent to PayPal as recurring, and one not said to be as unscheduled.
+     */
+    public function test_a_saved_card_s_recurring_charge_is_sent_as_recurring_and_any_other_as_unscheduled(): void
+    {
+        $token = $this->savedCard('charged-series-save-0001');
+        $plugin = $this->harness->plugin();
+        $sent = [];
+        foreach (['charged-series-0001' => true, 'charged-single-0001' => false] as $reference => $recurring) {
+            $charge = $plugin->chargeSavedMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $token, new Money(1800, 'USD'), 'Monthly dues', $recurring));
+            $this->assertInstanceOf(PaymentCharge::class, $charge);
+            $this->assertSame(PaymentOutcome::Succeeded, $charge->outcome);
+            $orderId = (string) array_key_last($this->harness->paypal->orders());
+            $sent[$reference] = $this->harness->paypal->requestsTo('POST', self::ORDERS.'/'.$orderId.'/capture')[0]->data()['payment_source']['card']['stored_credential'];
+        }
+
+        $this->assertSame([
+            'charged-series-0001' => ['payment_initiator' => 'MERCHANT', 'payment_type' => 'RECURRING', 'usage' => 'SUBSEQUENT'],
+            'charged-single-0001' => ['payment_initiator' => 'MERCHANT', 'payment_type' => 'UNSCHEDULED', 'usage' => 'SUBSEQUENT'],
+        ], $sent);
+    }
+
+    /**
+     * A saved PayPal account's charge says no pattern of use, recurring or not, since it must match how the account was saved.
+     */
+    public function test_a_saved_paypal_account_s_recurring_charge_says_no_pattern_of_use(): void
+    {
+        $plugin = $this->harness->plugin();
+        $save = new PaymentCheckoutRequest('charged-acct-series-save-0001', 'key-charged-acct-series-save-0001', new Money(0, 'USD'), true, 'Save an account', 'https://frontend.example.org/checkout/return', 'https://frontend.example.org/checkout/cancel', 'Zq3x9KfT2mWbN8vRpL4s');
+        $start = $plugin->beginCheckout($save);
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
+        $this->harness->paypal->approve((string) $start->companyReference);
+        $saved = $plugin->completeCheckout(new PaymentCheckoutCompletion($save->reference, 'done-'.$save->reference, $save->amount, true, $save->description, ['state' => 'Zq3x9KfT2mWbN8vRpL4s'], $start->companyReference));
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $token = (string) $saved->savedMethod?->token;
+
+        $charge = $plugin->chargeSavedMethod(new PaymentChargeRequest('charged-acct-series-0001', 'key-charged-acct-series-0001', $token, new Money(1800, 'USD'), 'Monthly dues', true));
+
+        $this->assertInstanceOf(PaymentCharge::class, $charge);
+        $this->assertSame(PaymentOutcome::Succeeded, $charge->outcome);
+        $orderId = (string) array_key_last($this->harness->paypal->orders());
+        $capture = $this->harness->paypal->requestsTo('POST', self::ORDERS.'/'.$orderId.'/capture')[0];
+        $this->assertSame(['paypal' => ['vault_id' => $token, 'stored_credential' => ['payment_initiator' => 'MERCHANT', 'usage' => 'SUBSEQUENT']]], $capture->data()['payment_source']);
     }
 
     /**

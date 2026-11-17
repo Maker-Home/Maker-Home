@@ -67,7 +67,7 @@ final class PayPalCheckoutFieldsTest extends TestCase
         $presentation = $start->presentation;
         $settings = $presentation->settings;
         $this->assertSame(PaymentPresentationType::Fields, $presentation->type);
-        $this->assertSame(['https://www.paypal.com/sdk/js?client-id='.RecordedPayPal::CLIENT_ID.'&components=buttons,card-fields&currency=USD&intent=capture'], $presentation->scripts);
+        $this->assertSame(['https://www.paypal.com/sdk/js?client-id='.RecordedPayPal::CLIENT_ID.'&components=buttons,card-fields&currency=USD&intent=capture&disable-funding=paylater,credit'], $presentation->scripts, 'Neither Pay Later nor PayPal Credit is offered.');
         $this->assertSame('data-csp-nonce', $presentation->nonceAttribute, 'PayPal\'s script reads the page\'s nonce from this attribute.');
         $this->assertSame(['type', 'checkout', 'paypal', 'card'], array_keys($settings));
         $this->assertSame(['order', $start->companyReference, $start->companyReference], [$settings['type'], $settings['checkout'], $settings['paypal']], 'The checkout\'s id is the button\'s order.');

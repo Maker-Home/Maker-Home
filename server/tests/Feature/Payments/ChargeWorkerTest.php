@@ -56,7 +56,8 @@ use Tests\Support\Payments\ToldFollowUps;
  * is dropped past its life; a follow-up that throws keeps a payment; a charge of a person merged away is
  * paid for the person kept, on the day its company took it; a second job straight after a lost answer
  * sends nothing; the settling job reaches every charge and reports a stuck one; a description a plugin
- * would refuse is refused at the order; a removal refused for good is reported. Each money case moves
+ * would refuse is refused at the order; a removal refused for good is reported; a renewal and a recovery
+ * case's retry are sent as recurring, and no other origin is. Each money case moves
  * money once, and time is moved with the clock.
  */
 final class ChargeWorkerTest extends PaymentsTestCase
@@ -471,6 +472,24 @@ final class ChargeWorkerTest extends PaymentsTestCase
 
         $this->assertSame(PaymentsRemovalState::Ordered, $this->stored(MethodRemoval::class)->where('payment_method_id', $method->id)->sole()->state);
         $this->assertTrue($log->has('error', 'A removal was refused by its payment company, and waits for an admin'));
+    }
+
+    public function test_a_renewal_and_a_recovery_retry_are_sent_as_recurring_and_no_other_origin_is(): void
+    {
+        $plugin = $this->fakePlugin();
+        $payer = $this->people->person();
+        $this->savedFake($payer, $plugin);
+        $sent = [];
+        foreach (PaymentsChargeOrigin::cases() as $origin) {
+            $lines = $this->app->make(LedgerReader::class)->linesOf($this->ledgerRows->invoice($payer, [1200]));
+            $charge = DB::transaction(fn (): Charge|Refusal => $this->app->make(Charger::class)->chargeSavedMethod(new ChargeOrder($payer, $lines, $origin, 'Dues', false)));
+            $this->assertInstanceOf(Charge::class, $charge);
+            $this->work();
+            $sent[$origin->value] = $this->company->recurring[$charge->public_id] ?? null;
+        }
+
+        $expected = array_map(static fn (PaymentsChargeOrigin $origin): bool => in_array($origin, [PaymentsChargeOrigin::Renewal, PaymentsChargeOrigin::RecoveryRetry], true), PaymentsChargeOrigin::cases());
+        $this->assertSame(array_combine(array_map(static fn (PaymentsChargeOrigin $origin): string => $origin->value, PaymentsChargeOrigin::cases()), $expected), $sent);
     }
 
     public function test_a_pending_charge_settled_later_moves_money_once(): void

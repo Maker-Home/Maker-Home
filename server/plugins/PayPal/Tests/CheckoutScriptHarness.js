@@ -44,8 +44,8 @@ function rulesOf(text) {
     return rules;
 }
 
-/** A fresh page, with its own watchers and stylesheets. */
-function page(constructed) {
+/** A fresh page, with its own watchers and stylesheets, and the computed style a case gives its elements. */
+function page(constructed, computed) {
     const watchers = [];
     const queue = [];
     const all = [];
@@ -162,6 +162,9 @@ function page(constructed) {
         this.cssRules = rulesOf(text);
     };
     const window = { MutationObserver, console };
+    if (computed) {
+        window.getComputedStyle = (node) => computed(node);
+    }
     if (constructed) {
         window.CSSStyleSheet = CSSStyleSheet;
     }
@@ -170,8 +173,8 @@ function page(constructed) {
 }
 
 /** Load the script into a fresh page, with a stand-in of PayPal's script. */
-function loaded(source, constructed) {
-    const at = page(constructed);
+function loaded(source, constructed, computed) {
+    const at = page(constructed, computed);
     const paypal = { buttons: null, fields: null };
     at.window.paypal = {
         Buttons(options) {
@@ -189,6 +192,25 @@ function loaded(source, constructed) {
     const mount = at.body.appendChild(at.element('div'));
     at.flush();
     return { at, paypal, mount, plugin: at.window.mhCheckoutPlugin };
+}
+
+/**
+ * The computed style of a page in a theme: its form field's, the same field's when it is marked invalid,
+ * the background of the element the mount is in, and nothing drawn by any other element.
+ */
+function themed(theme) {
+    return (node) => {
+        if (node.tagName === 'INPUT') {
+            return { ...theme.field, ...(String(node.className).split(' ').includes('is-invalid') ? theme.invalid : {}) };
+        }
+
+        return { backgroundColor: node.tagName === 'BODY' ? theme.page : 'rgba(0, 0, 0, 0)' };
+    };
+}
+
+/** Whether an element or any element under it is a form field. */
+function holdsInput(node) {
+    return node.tagName === 'INPUT' || node.children.some(holdsInput);
 }
 
 /** The line under the button: its words, or nothing when it is hidden. */
@@ -261,6 +283,28 @@ async function run() {
         await plugin.mount(mount, settings);
         at.flush();
         out.adoptedAfterMountAgain = at.document.adoptedStyleSheets.length;
+    }
+
+    const field = {
+        borderTopWidth: '1px', borderTopStyle: 'solid', borderTopLeftRadius: '6px',
+        fontFamily: '"Inter", sans-serif', fontSize: '14px', fontWeight: '400', lineHeight: '20px',
+        paddingTop: '8px', paddingRight: '12px', paddingBottom: '8px', paddingLeft: '12px',
+    };
+    const themes = {
+        dark: { page: 'rgb(21, 31, 44)', field: { ...field, color: 'rgb(220, 225, 231)', backgroundColor: 'rgb(26, 36, 51)', borderTopColor: 'rgb(56, 70, 89)' }, invalid: { color: 'rgb(255, 120, 120)', borderTopColor: 'rgb(214, 57, 57)' } },
+        light: { page: 'rgb(255, 255, 255)', field: { ...field, color: 'rgb(24, 36, 51)', backgroundColor: 'rgb(255, 255, 255)', borderTopColor: 'rgb(218, 223, 229)' }, invalid: { color: 'rgb(214, 57, 57)', borderTopColor: 'rgb(214, 57, 57)' } },
+        clear: { page: 'rgb(21, 31, 44)', field: { ...field, color: 'rgb(220, 225, 231)', backgroundColor: 'rgba(0, 0, 0, 0)', borderTopColor: 'rgb(56, 70, 89)' }, invalid: {} },
+    };
+    out.look = {};
+    for (const [name, theme] of Object.entries(themes)) {
+        const { paypal, mount, plugin } = loaded(source, true, themed(theme));
+        await plugin.mount(mount, settings);
+        out.look[name] = { style: paypal.fields.style || null, colorScheme: mount.style.colorScheme || null, fieldLeft: holdsInput(mount) };
+    }
+    {
+        const { paypal, mount, plugin } = loaded(source, true);
+        await plugin.mount(mount, settings);
+        out.look.uncomputed = { style: paypal.fields.style || null, colorScheme: mount.style.colorScheme || null, fieldLeft: holdsInput(mount) };
     }
 
     {

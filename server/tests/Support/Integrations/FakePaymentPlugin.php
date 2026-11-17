@@ -346,6 +346,7 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
     #[\Override]
     public function chargeSavedMethod(PaymentChargeRequest $request): PaymentCharge|Refusal
     {
+        $this->company->recurring[$request->reference] = $request->recurring;
         if ($this->script->before($this->context->name, 'chargeSavedMethod')) {
             return new PaymentCharge('another-'.$request->reference, 'fake-ch-other', PaymentOutcome::Succeeded, null, $request->amount, $this->now());
         }

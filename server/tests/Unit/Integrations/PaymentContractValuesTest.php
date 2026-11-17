@@ -175,6 +175,8 @@ final class PaymentContractValuesTest extends TestCase
     {
         $request = new PaymentChargeRequest('charge-reference-1', 'charge-key-000001', 'tok-1', new Money(1800, 'USD'), 'Invoice 50002 2026-11-14');
         $this->assertSame('Invoice 50002 2026-11-14', $request->description);
+        $this->assertFalse($request->recurring, 'A charge is not recurring unless it is said to be.');
+        $this->assertTrue((new PaymentChargeRequest('charge-reference-2', 'charge-key-000002', 'tok-1', new Money(1800, 'USD'), 'Dues', true))->recurring);
         $charge = new PaymentCharge('charge-reference-1', 'ch_1', PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'), detail: 'code 51: 2026-11-14 03:00:02');
         $this->assertSame('code 51: 2026-11-14 03:00:02', $charge->detail);
     }

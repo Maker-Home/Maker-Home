@@ -20,6 +20,7 @@ use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PluginWork;
 use App\Enums\Ledger\LedgerPaymentMethod;
+use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Payments\PaymentsDropReason;
 use App\Jobs\Payments\CarryOutCharge;
@@ -114,6 +115,9 @@ final readonly class ChargeWorker
 
     /** The detail of a charge an admin settled by hand. */
     public const string BY_HAND_DETAIL = 'settledByHand';
+
+    /** @var list<PaymentsChargeOrigin> The origins whose charges are one of a series on a fixed interval, sent as recurring. */
+    private const array RECURRING_ORIGINS = [PaymentsChargeOrigin::Renewal, PaymentsChargeOrigin::RecoveryRetry];
 
     /**
      * @param  ConnectionInterface  $database  The two short transactions.
@@ -876,7 +880,8 @@ final readonly class ChargeWorker
     }
 
     /**
-     * What the plugin is asked: the charge under its own id, and the key made from it.
+     * What the plugin is asked: the charge under its own id, and the key made from it. A renewal's charge and
+     * a recovery case's retry of one are one of a series on a fixed interval, and are sent as recurring.
      *
      * @param  Charge  $charge  The charge.
      *
@@ -889,7 +894,7 @@ final readonly class ChargeWorker
             throw new \LogicException('A charge of a saved method names its method.');
         }
 
-        return new PaymentChargeRequest($charge->public_id, 'charge:'.$charge->public_id, $this->methods->tokenOf($method), new Money($charge->amount, $charge->currency), $charge->description);
+        return new PaymentChargeRequest($charge->public_id, 'charge:'.$charge->public_id, $this->methods->tokenOf($method), new Money($charge->amount, $charge->currency), $charge->description, in_array($charge->origin, self::RECURRING_ORIGINS, true));
     }
 
     /**

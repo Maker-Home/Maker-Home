@@ -72,6 +72,9 @@ final class FakePaymentCompany
     /** @var array<string, int> How many times it took money, or held it, under each reference. */
     public array $taken = [];
 
+    /** @var array<string, bool> Whether its plugin was last asked to charge a saved method as recurring, under each reference. */
+    public array $recurring = [];
+
     /** @var array<string, int> How many times it took money it held, under each reference. */
     public array $captured = [];
 

@@ -11,7 +11,7 @@ use App\Contracts\Capabilities\PluginNonsense;
 /**
  * PayPal's button and its card fields on the checkout page (docs/design.md PAY-1, PAY-2, SEC-18): the
  * page loads PayPal's JavaScript SDK with its buttons and card fields components under the REST app's
- * client id, at the one address PayPal's sandbox and live system share, and the plugin's own small script
+ * client id, at the one address PayPal's sandbox and live system share, with Pay Later and PayPal Credit turned off, and the plugin's own small script
  * (`checkout.js`) draws them and hands back what PayPal approved. A card is typed into PayPal's frames
  * alone, and the client secret never reaches the page.
  *
@@ -38,6 +38,14 @@ final class CheckoutFields
     /** The SDK's components the page draws. */
     public const string COMPONENTS = 'buttons,card-fields';
 
+    /**
+     * The funding sources PayPal's script is told not to offer: Pay Later and PayPal Credit, PayPal's credit
+     * offers, which are left off for dues and fees. PayPal documents the `disable-funding` parameter of its
+     * script's address, a list separated by commas, and its values `paylater` and `credit`, in the
+     * JavaScript SDK's script configuration.
+     */
+    public const string DISABLED_FUNDING = 'paylater,credit';
+
     /** The hosts PayPal's guide to a page's policy lists for its SDK. */
     public const array HOSTS = ['*.paypal.com', '*.paypalobjects.com'];
 
@@ -62,7 +70,7 @@ final class CheckoutFields
     public static function presentation(string $type, string $checkout, ?string $paypal, ?string $card, string $clientId, string $currency): PaymentPresentation
     {
         // The components are written with their comma, as PayPal's guides write them.
-        $script = self::SDK.'?client-id='.rawurlencode($clientId).'&components='.self::COMPONENTS.'&currency='.rawurlencode($currency).'&intent=capture';
+        $script = self::SDK.'?client-id='.rawurlencode($clientId).'&components='.self::COMPONENTS.'&currency='.rawurlencode($currency).'&intent=capture&disable-funding='.self::DISABLED_FUNDING;
         $hosts = new PaymentCheckoutHosts(self::HOSTS, self::HOSTS, self::HOSTS, self::HOSTS, self::HOSTS);
 
         return PaymentPresentation::fields([$script], $hosts, [

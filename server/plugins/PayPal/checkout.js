@@ -29,6 +29,16 @@
 // stylesheets, the rules of a text whose selectors are each such an id alone are set on those elements'
 // style objects. What PayPal's script asks for is then what is laid out, however it changes from one
 // version to the next.
+//
+// The card fields are drawn in the page's own look. Before drawing them the script reads the computed
+// style of a form field of the page's own kit, drawn hidden for a moment where the fields go, and of the
+// same field marked invalid, and passes its colours, border, corners, type and padding to PayPal as the
+// card fields' style option; where the field's background is transparent, it passes the background of
+// the nearest element around the fields that has one, so it follows the page's light and dark theme with
+// nothing written twice. The mount asks for the light color scheme, which is what PayPal's frames are
+// drawn in: a browser paints a frame whose scheme differs from its element's with an opaque background,
+// which on a dark page shows as white boxes and a white strip between PayPal's buttons. Nothing the
+// script puts in the mount draws a background of its own.
 (function () {
     'use strict';
 
@@ -64,6 +74,12 @@
 
     /** The blocked style elements whose text names an element not yet inside the mount. */
     var waitingStyles = [];
+
+    /** The class of the page's own form field, whose look the card fields take. */
+    var FIELD_CLASS = 'form-control';
+
+    /** The class the page's own form field takes when what was typed in it is refused. */
+    var INVALID_CLASS = 'is-invalid';
 
     /** What an id at the start of a selector looks like. */
     var LEADING_ID = /^#([A-Za-z0-9_-]+)(?![A-Za-z0-9_-])/;
@@ -479,6 +495,99 @@
     }
 
     /**
+     * Whether a computed colour lets everything behind it show: transparent, or with no opacity.
+     *
+     * @param {string} colour The colour, as the browser computed it.
+     * @return {boolean}
+     */
+    function seeThrough(colour) {
+        var text = String(colour || '').trim();
+        if (text === '' || text === 'transparent') {
+            return true;
+        }
+        var alpha = /\/\s*([\d.]+)(%?)\s*\)$/.exec(text) || /^rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)(%?)\s*\)$/.exec(text);
+
+        return alpha !== null && parseFloat(alpha[1]) === 0;
+    }
+
+    /**
+     * The background of the nearest element at or around a node that draws one; empty where none does.
+     *
+     * @param {Node} node Where to begin.
+     * @return {string}
+     */
+    function backgroundAround(node) {
+        for (var at = node; at && at.nodeType === 1; at = at.parentNode) {
+            var colour = window.getComputedStyle(at).backgroundColor;
+            if (!seeThrough(colour)) {
+                return colour;
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * The look of the page's own form field drawn in a holder, as the card fields' style option takes it.
+     *
+     * @param {HTMLElement} holder Where the field is drawn, hidden, for as long as it is read.
+     * @param {string} className The field's classes.
+     * @return {Object<string, string>}
+     */
+    function fieldLook(holder, className) {
+        var probe = document.createElement('input');
+        probe.className = className;
+        probe.hidden = true;
+        probe.setAttribute('aria-hidden', 'true');
+        probe.setAttribute('tabindex', '-1');
+        holder.appendChild(probe);
+        var computed = window.getComputedStyle(probe);
+        var look = {
+            color: computed.color,
+            background: seeThrough(computed.backgroundColor) ? backgroundAround(holder) : computed.backgroundColor,
+            border: computed.borderTopWidth && computed.borderTopStyle && computed.borderTopColor
+                ? computed.borderTopWidth + ' ' + computed.borderTopStyle + ' ' + computed.borderTopColor : '',
+            'border-radius': computed.borderTopLeftRadius,
+            'font-family': computed.fontFamily,
+            'font-size': computed.fontSize,
+            'font-weight': computed.fontWeight,
+            'line-height': computed.lineHeight,
+            padding: computed.paddingTop && computed.paddingRight && computed.paddingBottom && computed.paddingLeft
+                ? [computed.paddingTop, computed.paddingRight, computed.paddingBottom, computed.paddingLeft].join(' ') : '',
+        };
+        holder.removeChild(probe);
+        Object.keys(look).forEach(function (name) {
+            if (typeof look[name] !== 'string' || look[name] === '') {
+                delete look[name];
+            }
+        });
+
+        return look;
+    }
+
+    /**
+     * The card fields' style option: the look of the page's own form field, and its colour and border
+     * when what was typed is refused. Null where the browser computes no style.
+     *
+     * @param {HTMLElement} holder Where the card fields go.
+     * @return {Object|null}
+     */
+    function pageFieldStyle(holder) {
+        if (typeof window.getComputedStyle !== 'function') {
+            return null;
+        }
+        var invalid = fieldLook(holder, FIELD_CLASS + ' ' + INVALID_CLASS);
+        var refused = {};
+        ['color', 'border'].forEach(function (name) {
+            if (invalid[name] !== undefined) {
+                refused[name] = invalid[name];
+            }
+        });
+
+        return { input: fieldLook(holder, FIELD_CLASS), '.invalid': refused };
+    }
+
+    /**
      * Draw PayPal's four card fields into a holder, where PayPal says they can be used here.
      *
      * @param {HTMLElement} holder Where.
@@ -499,6 +608,10 @@
         options.onCancel = function () {
             settle(false, new Error(WORDS.bankClosed));
         };
+        var style = pageFieldStyle(holder);
+        if (style !== null) {
+            options.style = style;
+        }
         var made = window.paypal.CardFields(options);
         if (!made.isEligible()) {
             return Promise.resolve(false);
@@ -525,6 +638,8 @@
                 return Promise.reject(new Error(WORDS.notStarted));
             }
             element.textContent = '';
+            // PayPal's frames are drawn in the light scheme; a mount of the same scheme lets them show the page behind them.
+            element.style.colorScheme = 'light';
             watchStyles(element);
             type = String(settings.type);
             checkout = String(settings.checkout);
