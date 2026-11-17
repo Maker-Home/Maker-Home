@@ -17,7 +17,9 @@ use App\Support\System\SystemSettings;
  * {@see self::ageBands()}, so a value the check lets through is always one the reader can read.
  * `idCheckSeconds` is how long an ID check seen for a change of another person's sign-in address allows
  * that change to be confirmed (MEM-21, D119), at least ten minutes, by default two days, which outlasts
- * the confirming link. The organization's time zone is the system part's setting and only read here.
+ * the confirming link. `ageBandNoticeDays` is how many days ahead of a birthday that moves a person into
+ * another band the person and their guardians are told of it (AGE-7), at least one, by default thirty.
+ * The organization's time zone is the system part's setting and only read here.
  */
 final class PeopleSettings
 {
@@ -26,6 +28,9 @@ final class PeopleSettings
 
     /** How long an ID check allows its change to be confirmed, in seconds. */
     public const string ID_CHECK_SECONDS = 'idCheckSeconds';
+
+    /** How many days ahead a birthday that moves a person into another age band is told. */
+    public const string AGE_BAND_NOTICE_DAYS = 'ageBandNoticeDays';
 
     /** The organization's time zone, an IANA name, declared by the system part. */
     public const string TIME_ZONE = SystemSettings::ORGANIZATION_TIME_ZONE;
@@ -40,6 +45,7 @@ final class PeopleSettings
         return [
             new SettingDeclaration(self::AGE_BANDS, SettingType::Structured, [0, 16, 18]),
             new SettingDeclaration(self::ID_CHECK_SECONDS, SettingType::Integer, 172_800),
+            new SettingDeclaration(self::AGE_BAND_NOTICE_DAYS, SettingType::Integer, 30),
         ];
     }
 
@@ -58,6 +64,7 @@ final class PeopleSettings
                 return is_string($bands) ? $bands : null;
             },
             self::ID_CHECK_SECONDS => SettingChecks::atLeast(600),
+            self::AGE_BAND_NOTICE_DAYS => SettingChecks::atLeast(1),
         ];
     }
 

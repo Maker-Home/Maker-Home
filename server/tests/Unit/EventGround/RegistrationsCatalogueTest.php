@@ -65,12 +65,11 @@ final class RegistrationsCatalogueTest extends TestCase
         $this->assertTrue(Permission::EventsRegistrationViewAll->readsPersonalData());
     }
 
-    public function test_a_person_registers_reads_and_cancels_their_own_or_a_childs_and_no_role_registers_or_reads_for_them(): void
+    public function test_a_person_registers_reads_and_cancels_their_own_or_a_childs_an_adult_reads_the_family_accounts_and_no_role_registers_or_reads_for_them(): void
     {
         $this->assertSame([Relationship::Own, Relationship::Guardian], Permission::EventsRegistrationRegister->relationships());
-        foreach ([Permission::EventsRegistrationView, Permission::EventsRegistrationCancel] as $permission) {
-            $this->assertSame([Relationship::Own, Relationship::Guardian, Relationship::ScopeSubject], $permission->relationships(), $permission->value.': and the link that manages one registration.');
-        }
+        $this->assertSame([Relationship::Own, Relationship::Guardian, Relationship::ScopeSubject], Permission::EventsRegistrationCancel->relationships(), 'And the link that manages one registration.');
+        $this->assertSame([Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult, Relationship::Guardian, Relationship::ScopeSubject], Permission::EventsRegistrationView->relationships(), 'An adult on a family account reads the others\' registrations, and a person under 18 on it does not.');
         $this->assertSame([Relationship::ScopeSubject], Permission::EventsRegistrationConfirmAddress->relationships(), 'Only the link that proves an address presses its button.');
         $everything = LevelPermissions::givenBy(AreaLevels::everywhere(Level::Manage), []);
         $this->assertNotContains(Permission::EventsRegistrationRegister, $everything);

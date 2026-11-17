@@ -23,11 +23,13 @@ use App\Contracts\Queues\QueueReader;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\SearchGroup;
+use App\Jobs\People\AnnounceAgeBandChanges;
 use App\Models\People\ContactPoint;
 use App\Models\People\Guardianship;
 use App\Models\People\Household;
 use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
+use App\Services\People\AgeBandNotices;
 use App\Services\People\GuardianshipService;
 use App\Services\People\HouseholdPathResolver;
 use App\Services\People\HouseholdService;
@@ -46,16 +48,20 @@ use App\Services\People\SignInAddressService;
 use App\Services\People\SuspensionService;
 use App\Services\People\UnavailableSignInAddressConfirmations;
 use App\Services\Queues\Facts\GuardianMissing;
+use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Audit\PersonRecordReferences;
+use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PeopleSettings;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
+use App\Support\Scheduling\SchedulableJobs;
 use App\Support\Search\SearchSources;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -68,6 +74,7 @@ use Illuminate\Support\ServiceProvider;
  * address) is a contract here with a stand-in, bound only if that part has not bound its own. The part resolves the path parameters
  * `personId`, `guardianPersonId` and `householdId`, holds the registry every part with a reference to
  * a person adds its holder to, adds its own holder first, and declares the age bands with their check.
+ * It schedules the daily notice ahead of a birthday that moves a person into another band (AGE-7).
  */
 final class PeopleServiceProvider extends ServiceProvider
 {
@@ -96,8 +103,8 @@ final class PeopleServiceProvider extends ServiceProvider
 
     /**
      * Declare the settings and their checks, resolve the part's path parameters, register the part's own
-     * holder, name the records whose kept-apart values in the trail are a person's fields, and offer the
-     * people to search.
+     * holder, name the records whose kept-apart values in the trail are a person's fields, offer the
+     * people to search, and declare and schedule the notice ahead of a change of age band.
      */
     public function boot(): void
     {
@@ -122,5 +129,15 @@ final class PeopleServiceProvider extends ServiceProvider
         $this->app->make(SearchSources::class)->add(SearchGroup::People, fn (): SearchSource => $this->app->make(PeopleSearchSource::class));
 
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::GuardianMissing, 'Guardian missing', [QueueKey::GuardianMissing->startingRole()], fn (): QueueReader => $this->app->make(GuardianMissing::class)));
+
+        $catalogue = $this->app->make(NotificationCatalogue::class);
+        foreach (AgeBandNotices::entries() as $entry) {
+            $catalogue->declare($entry);
+        }
+        $this->app->make(SchedulableJobs::class)->register(AnnounceAgeBandChanges::class);
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->job(AnnounceAgeBandChanges::class)->name(AnnounceAgeBandChanges::key())->daily()
+                ->timezone($this->app->make(ScheduledJobEvents::class)->organizationTimeZone());
+        });
     }
 }

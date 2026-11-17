@@ -104,6 +104,9 @@ enum WorkingTable: string
     // The badges part.
     case BadgeEnrollmentUses = 'badge_enrollment_uses';
 
+    // The people part.
+    case AgeBandAnnouncements = 'age_band_announcements';
+
     /**
      * Why the table holds working state and not a record: one line, for the review.
      */
@@ -176,6 +179,8 @@ enum WorkingTable: string
             self::ProcessMasterKeys => 'Which master key each running worker and scheduler encrypts under, heard from as it runs, so a retired key is not said free to leave while one still writes under it (SEC-64).',
             // The badges part.
             self::BadgeEnrollmentUses => 'When each enrolled phone\'s badge was last accepted, and the moment its code said it was made, stamped at every accepted scan so a code is used once (ACC-5).',
+            // The people part.
+            self::AgeBandAnnouncements => 'Which birthday that moves a person into another age band was told ahead, so each is told once (AGE-7).',
         };
     }
 

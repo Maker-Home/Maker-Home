@@ -14,8 +14,9 @@ use App\Support\Registrations\RegistrationFilter;
 
 /**
  * List a person's registrations for events (docs/design.md POR-8): every one, canceled ones included, the
- * oldest first, with where each stands. A person reads their own, and a guardian their child's; a person
- * the caller may not be given is answered not found, as an id that names nobody (R129).
+ * oldest first, with where each stands. A person reads their own, a guardian their child's, and an adult
+ * on a family account those of everyone on it (PRM-15, D142); a person the caller may not be given is
+ * answered not found, as an id that names nobody (R129).
  */
 final readonly class ListPersonEventRegistrations
 {

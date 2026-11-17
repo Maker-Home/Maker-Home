@@ -1178,9 +1178,10 @@ enum Permission: string
     case EventsRegistrationRegister = 'events.registration.register';
 
     /**
-     * Read one's own registrations for events, or a child's. No role gives it.
+     * Read one's own registrations for events, a child's, or those of the others on a family account where
+     * one is an adult on it. No role gives it.
      *
-     * @see docs/design.md POR-8
+     * @see docs/design.md POR-8, PRM-15, D142
      */
     case EventsRegistrationView = 'events.registration.view';
 
@@ -1793,7 +1794,8 @@ enum Permission: string
             // The registrations part.
             // A registration's links reach the one registration each was issued for (SEC-32).
             self::EventsRegistrationRegister => [Relationship::Own, Relationship::Guardian],
-            self::EventsRegistrationView,
+            // An adult on a family account reads the registrations of everyone on it (D142).
+            self::EventsRegistrationView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult, Relationship::Guardian, Relationship::ScopeSubject],
             self::EventsRegistrationCancel => [Relationship::Own, Relationship::Guardian, Relationship::ScopeSubject],
             self::EventsRegistrationConfirmAddress => [Relationship::ScopeSubject],
             // A place on a waitlist is its person's, and its link reaches that one place.
