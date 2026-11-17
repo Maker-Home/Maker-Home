@@ -82,7 +82,7 @@ final readonly class PeopleListReport implements ReportDefinition
     public function numbers(): array
     {
         return [
-            new ReportNumber('On file', 'A person is on file from the day their record was made. A record merged into another is not on file; the person it was merged into is.'),
+            new ReportNumber('On file', 'A person is on file from the day their record was created. A record merged into another is not on file; the person it was merged into is.'),
             new ReportNumber('Standing', 'Where the person stood at the end of the day, or now for today, from the memberships that covered them then and any suspension: the best of them, or none where nothing covered them.'),
         ];
     }

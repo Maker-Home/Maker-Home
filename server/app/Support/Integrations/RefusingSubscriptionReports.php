@@ -27,6 +27,6 @@ final readonly class RefusingSubscriptionReports implements SeamDefault, Subscri
     #[\Override]
     public function record(InstalledPlugin $plugin, SubscriptionReport $report): Refusal
     {
-        return new Refusal(RefusalCode::Unavailable, 'Subscription reports cannot be taken yet.', 'Nothing takes reports of subscriptions a payment company runs in this server yet.');
+        return new Refusal(RefusalCode::Unavailable, 'Subscription reports cannot be accepted yet.', 'Nothing takes reports of subscriptions a payment company runs in this server yet.');
     }
 }

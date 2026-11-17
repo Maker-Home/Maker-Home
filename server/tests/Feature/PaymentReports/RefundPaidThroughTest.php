@@ -103,7 +103,7 @@ final class RefundPaidThroughTest extends PaymentReportsTestCase
 
         $this->callOperation('POST', $this->orderPath($term['payment']), ['amount' => ['amount' => 2499, 'currency' => self::CURRENCY], 'reason' => 'Part.', 'movesPaidThroughBack' => true], [...$as, ...$this->key()])
             ->assertStatus(422)->assertJsonPath('error.code', 'paidThroughStays')
-            ->assertJsonPath('error.message', 'The paid-through day moves back only when the whole of a membership term\'s dues is given back. Give back the whole term, or leave the day where it is.');
+            ->assertJsonPath('error.message', 'The paid-through day moves back only when the whole of a membership term\'s dues is refunded. Refund the whole term, or leave the day where it is.');
         $this->callOperation('POST', $this->orderPath($fee['payment']), ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'reason' => 'Not dues.', 'movesPaidThroughBack' => true], [...$as, ...$this->key()])
             ->assertStatus(422)->assertJsonPath('error.code', 'paidThroughStays');
         $this->callOperation('POST', $this->orderPath($term['payment']), ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'reason' => 'Odd.', 'movesPaidThroughBack' => 'yes'], [...$as, ...$this->key()])

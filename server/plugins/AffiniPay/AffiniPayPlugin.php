@@ -409,7 +409,7 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
         if ($answer->hasCode('resource_exists')) {
             $again = $this->bySource($request->reference, $secretKey);
             if (! is_array($again)) {
-                throw new PluginFailure('The payment gateway holds a refund under the system\'s id and did not answer it when read, so where it stands is not known.');
+                throw new PluginFailure('The payment gateway holds a refund under the system\'s id and did not answer it when read, so its status is not known.');
             }
 
             return self::refundOf($again, $request, $now);
@@ -732,7 +732,7 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
         if ($answer->hasCode('resource_exists')) {
             $again = $this->bySource($reference, $secretKey);
             if (! is_array($again)) {
-                throw new PluginFailure('The payment gateway holds a charge under the system\'s id and did not answer it when read, so where it stands is not known.');
+                throw new PluginFailure('The payment gateway holds a charge under the system\'s id and did not answer it when read, so its status is not known.');
             }
 
             return self::inCurrency(GatewayRecords::charge($again, $reference, $now), $amount);
@@ -992,7 +992,7 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
     {
         $kept = $this->bySource($request->reference, $secretKey);
         if ($kept instanceof Refusal) {
-            throw new PluginFailure('The payment gateway refused the refund and could not be read for one under the system\'s id, so whether it was given back is not known.');
+            throw new PluginFailure('The payment gateway refused the refund and could not be read for one under the system\'s id, so whether it was refunded is not known.');
         }
 
         return $kept === null
@@ -1158,7 +1158,7 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
     {
         $accounts = $merchant['merchant_accounts'] ?? null;
         if (! is_array($accounts) || $accounts === []) {
-            return 'The merchant has no card account, so it can take and give back no card payment.';
+            return 'The merchant has no card account, so it can neither charge nor refund a card payment.';
         }
         if ($accountId === null) {
             return null;
@@ -1232,7 +1232,7 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
      */
     private static function entryUsed(): Refusal
     {
-        return new Refusal(RefusalCode::Malformed, 'The card entry was used already or has run out. Enter the card again.', 'The gateway has no method under the one-time token: it was used, or its five minutes ran out.');
+        return new Refusal(RefusalCode::Malformed, 'The card entry was already used or has expired. Enter the card again.', 'The gateway has no method under the one-time token: it was used, or its five minutes ran out.');
     }
 
     /**

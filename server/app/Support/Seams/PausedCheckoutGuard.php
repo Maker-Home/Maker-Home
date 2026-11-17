@@ -28,7 +28,7 @@ final readonly class PausedCheckoutGuard implements CheckoutGuard, SeamDefault
     {
         return new Refusal(
             RefusalCode::CheckoutPaused,
-            'Payments cannot be taken here just now.',
+            'Payments cannot be accepted here just now.',
             'Checkout is not open on this server yet: no checkout guard is bound (SEC-12).',
         );
     }

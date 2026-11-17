@@ -140,13 +140,13 @@ final readonly class NotificationWordings
         foreach ($wordings as $wording) {
             $missing = self::droppedParameters($entry, $wording);
             if ($missing !== []) {
-                $dropped[self::fieldOf($wording->version).'.body'] = 'A notice to a starting role keeps every value its default names: '.implode(', ', $missing).'.';
+                $dropped[self::fieldOf($wording->version).'.body'] = 'A notification to a starting role keeps every value its default names: '.implode(', ', $missing).'.';
             }
         }
 
         return $dropped === []
             ? true
-            : new Refusal(RefusalCode::WordingDropsParameter, 'This notice tells an act that oversees the people who may word it, so its wording keeps every value it names.', 'A wording of a notice to a starting role names every parameter its default in the same version names, in each version.', $dropped);
+            : new Refusal(RefusalCode::WordingDropsParameter, 'This notification tells an act that oversees the people who may word it, so its wording keeps every value it names.', 'A wording of a notice to a starting role names every parameter its default in the same version names, in each version.', $dropped);
     }
 
     /**
@@ -234,7 +234,7 @@ final readonly class NotificationWordings
             throw new \LogicException('Each version of a wording is sent once.');
         }
         $placeProblems = $places !== null && $places !== [] && $entry->audience->isPersonal()
-            ? ['sharedPlaces' => 'A notice to people is never posted to a shared place.']
+            ? ['sharedPlaces' => 'A notification to people is never posted to a shared place.']
             : [];
         $judged = self::judge($entry, $wordings, $placeProblems);
         if ($judged instanceof Refusal) {

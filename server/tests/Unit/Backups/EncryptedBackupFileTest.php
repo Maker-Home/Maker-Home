@@ -75,7 +75,7 @@ final class EncryptedBackupFileTest extends TestCase
         $this->assertSame($commit, (new EncryptedBackupReader($path, new BackupKeys($key)))->codeVersion);
         $this->assertNull((new EncryptedBackupReader($this->written('PGDMP', $key), new BackupKeys($key)))->codeVersion, 'A backup made where the version is not known says so.');
         file_put_contents($path, substr_replace($bytes, chr(ord($bytes[EncryptedBackupFile::CODE_VERSION_AT]) ^ 1), EncryptedBackupFile::CODE_VERSION_AT, 1));
-        $this->assertFailure('The backup does not decrypt with the backup key of its version: the key is not the one it was made with, or the file was changed.', $path, new BackupKeys($key));
+        $this->assertFailure('The backup does not decrypt with the backup key of its version: the key is not the one it was created with, or the file was changed.', $path, new BackupKeys($key));
     }
 
     public function test_a_backup_of_the_form_before_the_code_version_reads_as_one_whose_version_is_not_known(): void
@@ -102,16 +102,16 @@ final class EncryptedBackupFileTest extends TestCase
         $bytes = (string) file_get_contents($path);
 
         file_put_contents($path, substr_replace($bytes, chr(EncryptedBackupFile::typeByte(BackupType::AuditTrail)), 9, 1));
-        $this->assertFailure('The backup does not decrypt with the backup key of its version: the key is not the one it was made with, or the file was changed.', $path, new BackupKeys($key));
+        $this->assertFailure('The backup does not decrypt with the backup key of its version: the key is not the one it was created with, or the file was changed.', $path, new BackupKeys($key));
         file_put_contents($path, substr_replace($bytes, chr(ord($bytes[17]) ^ 1), 17, 1));
-        $this->assertFailure('The backup does not decrypt with the backup key of its version: the key is not the one it was made with, or the file was changed.', $path, new BackupKeys($key));
+        $this->assertFailure('The backup does not decrypt with the backup key of its version: the key is not the one it was created with, or the file was changed.', $path, new BackupKeys($key));
     }
 
     public function test_another_key_of_the_same_version_does_not_decrypt(): void
     {
         $path = $this->written(random_bytes(100), $this->key(1));
 
-        $this->assertFailure('The backup does not decrypt with the backup key of its version: the key is not the one it was made with, or the file was changed.', $path, new BackupKeys($this->key(1)));
+        $this->assertFailure('The backup does not decrypt with the backup key of its version: the key is not the one it was created with, or the file was changed.', $path, new BackupKeys($this->key(1)));
     }
 
     public function test_a_backup_made_with_a_retired_key_is_read_with_that_key_and_one_not_held_is_named(): void
@@ -122,7 +122,7 @@ final class EncryptedBackupFileTest extends TestCase
         $path = $this->written($plain, $retired);
 
         $this->assertSame($plain, $this->readAll($path, new BackupKeys($current, [$retired])));
-        $this->assertFailure('The backup was made with version 3 of the backup key, which neither MH_BACKUP_KEY (version 4) nor MH_BACKUP_KEY_PREVIOUS holds here.', $path, new BackupKeys($current));
+        $this->assertFailure('The backup was created with version 3 of the backup key, which neither MH_BACKUP_KEY (version 4) nor MH_BACKUP_KEY_PREVIOUS holds here.', $path, new BackupKeys($current));
     }
 
     public function test_a_retired_key_of_the_current_version_is_refused(): void
@@ -140,7 +140,7 @@ final class EncryptedBackupFileTest extends TestCase
         $at = strlen($bytes) - 40;
         file_put_contents($path, substr($bytes, 0, $at).chr(ord($bytes[$at]) ^ 0x80).substr($bytes, $at + 1));
 
-        $this->assertFailure('The backup file was changed after it was made: a part of it does not decrypt.', $path, new BackupKeys($key));
+        $this->assertFailure('The backup file was changed after it was created: a part of it does not decrypt.', $path, new BackupKeys($key));
     }
 
     public function test_two_parts_swapped_a_middle_part_removed_or_the_last_part_repeated_shows(): void
@@ -149,7 +149,7 @@ final class EncryptedBackupFileTest extends TestCase
         $path = $this->written(random_bytes(EncryptedBackupFile::PART_BYTES * 3 + 10), $key);
         [$header, $parts] = $this->parts((string) file_get_contents($path));
         $this->assertCount(4, $parts);
-        $changed = 'The backup file was changed after it was made: a part of it does not decrypt.';
+        $changed = 'The backup file was changed after it was created: a part of it does not decrypt.';
 
         file_put_contents($path, $header.$parts[0].$parts[2].$parts[1].$parts[3]);
         $this->assertFailure($changed, $path, new BackupKeys($key));
@@ -158,7 +158,7 @@ final class EncryptedBackupFileTest extends TestCase
         file_put_contents($path, $header.$parts[0].$parts[1].$parts[2].$parts[3].$parts[3]);
         $this->assertFailure('The backup file carries bytes after its last part: it was changed.', $path, new BackupKeys($key));
         file_put_contents($path, $header.$parts[1].$parts[0].$parts[2].$parts[3]);
-        $this->assertFailure('The backup does not decrypt with the backup key of its version: the key is not the one it was made with, or the file was changed.', $path, new BackupKeys($key));
+        $this->assertFailure('The backup does not decrypt with the backup key of its version: the key is not the one it was created with, or the file was changed.', $path, new BackupKeys($key));
     }
 
     public function test_a_file_cut_short_or_running_on_shows(): void
@@ -185,7 +185,7 @@ final class EncryptedBackupFileTest extends TestCase
 
         $bytes = (string) file_get_contents($this->written(random_bytes(10), $this->key(1)));
         file_put_contents($path, substr_replace($bytes, chr(1), 4, 1));
-        $this->assertFailure('The backup is in a form of the backup file that this system does not read: it does not say under its seal what it holds or when it was made.', $path, new BackupKeys($this->key(1)));
+        $this->assertFailure('The backup is in a form of the backup file that this system does not read: it does not say under its seal what it holds or when it was created.', $path, new BackupKeys($this->key(1)));
     }
 
     /**

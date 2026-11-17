@@ -55,7 +55,7 @@ use Psr\Clock\ClockInterface;
 final readonly class SignInSessionService implements SignInSessions
 {
     /** The device a personal token's session names. */
-    public const string PERSONAL_TOKEN_DEVICE = 'Personal token';
+    public const string PERSONAL_TOKEN_DEVICE = 'Personal access token';
 
     /** How a moment is written to a working table: with its microseconds and its offset. */
     public const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';

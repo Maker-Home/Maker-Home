@@ -41,7 +41,7 @@ final readonly class RetryFailedCharges implements SchedulableJob
     #[\Override]
     public static function description(): string
     {
-        return 'Tries again, on their days, the payments that failed for a reason that may work later.';
+        return 'Retries, on their days, the payments that failed for a reason that may work later.';
     }
 
     /**

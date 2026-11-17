@@ -235,7 +235,7 @@ final readonly class FrontendCodes
     {
         return new Refusal(
             RefusalCode::SignInNeeded,
-            'Sign in again to go on.',
+            'Sign in again to continue.',
             'The browser is not signed in to a live sign-in session.',
         );
     }

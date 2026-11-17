@@ -144,7 +144,7 @@ final readonly class BackupLibrary
             throw new BackupFailure("The destination {$destination->name} did not give the backup {$backup->name} back: {$given->message}");
         }
         if (! is_file($file) || ! hash_equals($record->sha256 ?? $backup->sha256, (string) hash_file('sha256', $file))) {
-            throw new BackupFailure("The backup {$backup->name} as the destination gave it back does not match the digest recorded when it was made: it was changed or damaged.");
+            throw new BackupFailure("The backup {$backup->name} as the destination gave it back does not match the digest recorded when it was created: it was changed or damaged.");
         }
     }
 

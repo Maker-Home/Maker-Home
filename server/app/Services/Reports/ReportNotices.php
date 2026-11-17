@@ -81,7 +81,7 @@ final readonly class ReportNotices
                 canBeTurnedOff: true,
                 everywhere: false,
                 timing: Timing::AtOnce,
-                defaults: [Wording::long('{reportName} could not be made', 'The report {reportName} for {day} could not be made. Run it again, and tell an admin if it fails again. {link}'), Wording::short('The report {reportName} for {day} could not be made. Run it again, and tell an admin if it fails again. {link}')],
+                defaults: [Wording::long('{reportName} could not be generated', 'The report {reportName} for {day} could not be generated. Run it again, and tell an admin if it fails again. {link}'), Wording::short('The report {reportName} for {day} could not be generated. Run it again, and tell an admin if it fails again. {link}')],
                 samples: ['reportName' => 'Sample report', 'day' => 'the day it is for', 'link' => 'the address of the reports'],
             ),
             new NotificationEntry(

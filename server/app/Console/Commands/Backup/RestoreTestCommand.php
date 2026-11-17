@@ -28,7 +28,7 @@ use Illuminate\Console\Attributes\Signature;
  *     mh backup restore-test --for=<person id> --keys-from=<file of keys>
  */
 #[Signature('mh:backup:restore-test
-    {name? : The backup to restore, by its name; the newest good one when left out}
+    {name? : The backup to restore, by its name; the newest successful one when left out}
     {--for= : The id of the person the test is made for}
     {--ask-keys : Ask for the backup key and the master key to prove, in place of the environment\'s}
     {--keys-from= : A file holding the backup key and the master key to prove, in the environment\'s form}')]

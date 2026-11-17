@@ -27,7 +27,7 @@ final class FailureResponse extends JsonResponse
                 'error' => [
                     'code' => $code->value,
                     'message' => $unavailable ? 'The system is down for a short while. Please try again soon.' : 'Something went wrong. Please try again.',
-                    'devMessage' => $unavailable ? 'The server is down for maintenance.' : 'The server failed unexpectedly. The MH-Request-Id of this answer finds it in the log.',
+                    'devMessage' => $unavailable ? 'The server is down for maintenance.' : 'The server failed unexpectedly. The request ID of this response finds it in the log.',
                     'fields' => (object) [],
                 ],
             ], AnswerWriter::JSON_FLAGS),

@@ -41,7 +41,7 @@ final class PostgresToolsTest extends TestCase
         $found = (new PostgresTools([$this->folder()]))->find('pg_restore');
 
         $this->assertInstanceOf(Refusal::class, $found);
-        $this->assertSame([RefusalCode::Unavailable, 'pg_restore is not installed here, so no backup can be made or restored.'], [$found->code, $found->message]);
+        $this->assertSame([RefusalCode::Unavailable, 'pg_restore is not installed here, so no backup can be created or restored.'], [$found->code, $found->message]);
     }
 
     public function test_a_dump_hands_on_the_output_and_a_restore_is_fed_its_input(): void

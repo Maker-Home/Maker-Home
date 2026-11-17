@@ -142,7 +142,7 @@ final readonly class RestoreTester
         $batch = $this->ids->next()->value;
         $startedAt = $this->now();
         if (! $this->work->begin()) {
-            return $this->record($batch, $startedAt, $forPerson, null, null, BackupOutcome::Failed, 'Another backup, restore or restore test is running now, so this test was not made.');
+            return $this->record($batch, $startedAt, $forPerson, null, null, BackupOutcome::Failed, 'Another backup, restore or restore test is running now, so this test was not run.');
         }
         $files = [];
         $chosen = null;
@@ -206,7 +206,7 @@ final readonly class RestoreTester
             throw new BackupFailure('A restore is tested on a PostgreSQL server.');
         }
         $reader = new EncryptedBackupReader($file, $keys, BackupType::Database);
-        $found = ['The backup of the database made at '.CarbonImmutable::instance($reader->madeAt)->format('Y-m-d H:i:s').' UTC opens with backup key version '.$reader->keyVersion.($backupKeyGiven ? ', given by hand.' : ', from the environment.')];
+        $found = ['The backup of the database created at '.CarbonImmutable::instance($reader->madeAt)->format('Y-m-d H:i:s').' UTC opens with backup key version '.$reader->keyVersion.($backupKeyGiven ? ', entered manually.' : ', from the environment.')];
         $scratch = self::scratchNameFor($server->getDatabaseName());
         $connectionName = 'restoreTest_'.$scratch;
         try {
@@ -215,7 +215,7 @@ final readonly class RestoreTester
             try {
                 $this->migrations->during(static fn (): bool => $server->statement('CREATE DATABASE "'.$scratch.'"'));
             } catch (\Throwable $refused) {
-                throw new BackupFailure('The scratch database could not be made: the database account needs the right to create databases.', 0, $refused);
+                throw new BackupFailure('The scratch database could not be created: the database account needs the right to create databases.', 0, $refused);
             }
             try {
                 $this->tools->restore($pgRestore, DatabaseAddress::of($server)->withDatabase($scratch), static fn (): ?string => $reader->next());
@@ -247,16 +247,16 @@ final readonly class RestoreTester
     {
         $measured = $this->disk->measure();
         if ($measured->freeBytes === null) {
-            throw new BackupFailure("No scratch copy of the database was made, because the database host's free disk is unknown: {$measured->detail}");
+            throw new BackupFailure("No scratch copy of the database was created, because the database host's free disk is unknown: {$measured->detail}");
         }
         $sized = $server->selectOne('SELECT pg_database_size(current_database()) AS size');
         $size = is_object($sized) && is_numeric($sized->size ?? null) ? (int) $sized->size : null;
         if ($size === null) {
-            throw new BackupFailure('No scratch copy of the database was made, because the size of the live database could not be read.');
+            throw new BackupFailure('No scratch copy of the database was created, because the size of the live database could not be read.');
         }
         $needed = $size + $this->diskGuard->marginBytes();
         if ($measured->freeBytes <= $needed) {
-            throw new BackupFailure('No scratch copy of the database was made: the database host has '.ByteSize::format($measured->freeBytes).' free, and a copy of the live database ('.ByteSize::format($size).') needs more than that above the margin of '.ByteSize::format($this->diskGuard->marginBytes()).'.');
+            throw new BackupFailure('No scratch copy of the database was created: the database host has '.ByteSize::format($measured->freeBytes).' free, and a copy of the live database ('.ByteSize::format($size).') needs more than that above the margin of '.ByteSize::format($this->diskGuard->marginBytes()).'.');
         }
     }
 
@@ -278,7 +278,7 @@ final readonly class RestoreTester
     {
         $lacking = $this->earlier->lacking($restored);
         if ($lacking !== []) {
-            throw new BackupFailure('The restored database lacks '.count($lacking).' of the migrations this version of the code has, the first of them '.$lacking[0].', so the backup was made by an earlier version and nothing in it was read. A backup is restored and tested with the version that made it.');
+            throw new BackupFailure('The restored database lacks '.count($lacking).' of the migrations this version of the code has, the first of them '.$lacking[0].', so the backup was created by an earlier version and nothing in it was read. A backup is restored and tested with the version that created it.');
         }
         $counts = TableCounts::of($restored);
         if (($counts['migrations'] ?? 0) === 0) {
@@ -293,11 +293,11 @@ final readonly class RestoreTester
                 }
             }
             if ($differ !== []) {
-                throw new BackupFailure('The restored database does not hold the rows the backup was made with: '.implode(', ', array_slice($differ, 0, 5)).'.');
+                throw new BackupFailure('The restored database does not hold the rows the backup was created with: '.implode(', ', array_slice($differ, 0, 5)).'.');
             }
-            $found[] = 'Every table holds the rows it held when the backup was made.';
+            $found[] = 'Every table holds the rows it held when the backup was created.';
         } else {
-            $found[] = 'This server has no record of the rows the backup was made with, so they were not compared.';
+            $found[] = 'This server has no record of the rows the backup was created with, so they were not compared.';
         }
 
         $previous = $this->databases->getDefaultConnection();
@@ -314,9 +314,9 @@ final readonly class RestoreTester
         $copy = $record === null ? null : $this->runs->backupInBatch($record->batch, BackupType::AuditTrail);
         if ($copy?->auditLastSequence !== null) {
             if ($copy->auditLastSequence !== $verdict->entriesChecked) {
-                throw new BackupFailure("The restored audit trail holds {$verdict->entriesChecked} entries, and the copy of the trail made with the backup holds {$copy->auditLastSequence}.");
+                throw new BackupFailure("The restored audit trail holds {$verdict->entriesChecked} entries, and the copy of the trail created with the backup holds {$copy->auditLastSequence}.");
             }
-            $found[] = 'It ends where the copy of the trail made with it ends.';
+            $found[] = 'It ends where the copy of the trail created with it ends.';
         }
         $found[] = $this->openEncryptedValue($restored, $masterKeys, $masterGiven);
 
@@ -346,10 +346,10 @@ final readonly class RestoreTester
         try {
             $masterKeys->decrypt(is_string($setting) ? SettingValues::purpose() : AuditChainWriter::sensitiveValuePurpose(), $stored);
         } catch (\RuntimeException $closed) {
-            throw new BackupFailure("In the restored database {$what} does not open with the master key".($masterGiven ? ' given by hand' : ' from the environment').": {$closed->getMessage()}");
+            throw new BackupFailure("In the restored database {$what} does not open with the master key".($masterGiven ? ' entered manually' : ' from the environment').": {$closed->getMessage()}");
         }
 
-        return ucfirst($what).' in it opens with the master key'.($masterGiven ? ' given by hand.' : ' from the environment.');
+        return ucfirst($what).' in it opens with the master key'.($masterGiven ? ' entered manually.' : ' from the environment.');
     }
 
     /**
@@ -376,7 +376,7 @@ final readonly class RestoreTester
                 return 'It records no stored file, and none was backed up with it.';
             }
 
-            throw new BackupFailure('The restored database records '.count($recorded).' stored files, and no backup of their bytes was made with it, so a restore would bring back none of them.');
+            throw new BackupFailure('The restored database records '.count($recorded).' stored files, and no backup of their bytes was created with it, so a restore would bring back none of them.');
         }
         [$kept, $keptRecord] = $made;
         $noRoom = $this->room->shortfall($kept->sizeBytes, 'the stored files');
@@ -398,7 +398,7 @@ final readonly class RestoreTester
             throw new BackupFailure(implode(' ', $checked['problems']).' The backup is '.$kept->name.'.');
         }
 
-        return "The stored files made with it hold all {$checked['whole']} of the files it records whole.";
+        return "The stored files created with it hold all {$checked['whole']} of the files it records whole.";
     }
 
     /**

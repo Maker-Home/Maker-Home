@@ -877,7 +877,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
      */
     private static function secondFactorNeeded(Permission $permission): Refusal
     {
-        return new Refusal(RefusalCode::SecondFactorNeeded, 'Give your second factor to use this role, or set one up on the security page if you have none.', "Only a role gives {$permission->value} here, and the role's powers are not live in this session.");
+        return new Refusal(RefusalCode::SecondFactorNeeded, 'Verify with your second factor to use this role, or set one up on the security page if you have none.', "Only a role gives {$permission->value} here, and the role's powers are not live in this session.");
     }
 
     /**

@@ -123,11 +123,11 @@ final readonly class ImportComparison
             $standing = $one['membershipId'] === null ? null : ($standings[$one['membershipId']] ?? null);
             if ($standing === Standing::Good || $standing === Standing::Grace) {
                 $held++;
-                $tally->difference(ImportType::Memberships->value, $one['reference'], 'The source has switched it off, and its standing here does not say so.', $recordPeople[$one['personReference'] ?? ''] ?? null);
+                $tally->difference(ImportType::Memberships->value, $one['reference'], 'The source has disabled it, and its standing here does not say so.', $recordPeople[$one['personReference'] ?? ''] ?? null);
             }
         }
 
-        return [['measure' => 'memberships the source has switched off, against those of them good or in grace here', 'source' => count($off), 'here' => $held]];
+        return [['measure' => 'memberships the source has disabled, against those of them good or in grace here', 'source' => count($off), 'here' => $held]];
     }
 
     /**

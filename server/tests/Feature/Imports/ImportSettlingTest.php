@@ -125,11 +125,11 @@ final class ImportSettlingTest extends ImportsTestCase
 
         $made = $this->stored(Person::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'd1')->sole()->localId())->sole();
         $this->assertSame(1, $run->possibleDuplicateCount);
-        $this->assertSame([['people', 'd1', 'It was made here and looks like someone already on record.', $made->id]], $this->differencesOf($run));
+        $this->assertSame([['people', 'd1', 'It was created here and looks like someone already on record.', $made->id]], $this->differencesOf($run));
         $other = $this->source();
         $this->held->hold($other->name(), self::personRecord('d1', $name, [ImportFields::EMAIL => "rush-dry-{$tail}@example.org", ImportFields::DATE_OF_BIRTH => $this->day(-12000)]));
         $dry = $this->importFrom($other, true);
-        $this->assertSame([['people', 'd1', 'It was made here and looks like someone already on record.', null]], $this->differencesOf($dry), 'A dry run lists it and names nobody it would make, since nobody is kept.');
+        $this->assertSame([['people', 'd1', 'It was created here and looks like someone already on record.', null]], $this->differencesOf($dry), 'A dry run lists it and names nobody it would make, since nobody is kept.');
     }
 
     public function test_a_record_the_source_no_longer_gives_is_listed_by_its_person_and_nothing_is_ended(): void

@@ -174,7 +174,7 @@ final class NotificationsServiceProvider extends ServiceProvider
         $this->app->make(PluginDependents::class)->add(function (InstalledPlugin $plugin): ?string {
             $tied = $plugin->recordId === null || $plugin->state === PluginState::HistoryOnly ? 0 : $this->app->make(ChatAccountService::class)->countAt($plugin->recordId);
 
-            return $tied === 0 ? null : "{$tied} people's chat accounts are tied to it; untie them, or wind it down to history only, first.";
+            return $tied === 0 ? null : "{$tied} people's chat accounts are linked to it; unlink them, or wind it down to history only, first.";
         });
         // The transport email goes by still serves sign-in links and every notice (INT-13, INT-15): the one
         // the setting names, or, while it names none, the one transport in use that carries email.

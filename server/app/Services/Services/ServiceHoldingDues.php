@@ -203,7 +203,7 @@ final readonly class ServiceHoldingDues implements DueItemSource
     {
         return match ($state) {
             ServiceHoldingState::Active => $ending ? 'ending' : 'active',
-            ServiceHoldingState::Grace => 'in grace',
+            ServiceHoldingState::Grace => 'in grace period',
             ServiceHoldingState::Expired => 'expired',
             ServiceHoldingState::Ended => 'ended',
         };

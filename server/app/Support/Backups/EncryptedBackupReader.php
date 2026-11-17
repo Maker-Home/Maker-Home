@@ -78,7 +78,7 @@ final class EncryptedBackupReader
         $format = ord($start[4]);
         if ($format !== EncryptedBackupFile::FORMAT && $format !== EncryptedBackupFile::FORMAT_WITHOUT_CODE_VERSION) {
             $this->close();
-            throw new BackupFailure('The backup is in a form of the backup file that this system does not read: it does not say under its seal what it holds or when it was made.');
+            throw new BackupFailure('The backup is in a form of the backup file that this system does not read: it does not say under its seal what it holds or when it was created.');
         }
         $rest = $this->take(EncryptedBackupFile::headerBytes($format) - strlen($start));
         if ($rest === null) {
@@ -91,7 +91,7 @@ final class EncryptedBackupReader
         $key = $keys->forVersion($this->keyVersion);
         if ($key === null) {
             $this->close();
-            throw new BackupFailure("The backup was made with version {$this->keyVersion} of the backup key, which neither MH_BACKUP_KEY (version {$keys->current->version}) nor MH_BACKUP_KEY_PREVIOUS holds here.");
+            throw new BackupFailure("The backup was created with version {$this->keyVersion} of the backup key, which neither MH_BACKUP_KEY (version {$keys->current->version}) nor MH_BACKUP_KEY_PREVIOUS holds here.");
         }
         $type = EncryptedBackupFile::typeOf(ord($header[9]));
         $microseconds = self::number('J', substr($header, 10, 8));
@@ -160,8 +160,8 @@ final class EncryptedBackupReader
         if ($opened === false) {
             $this->close();
             throw new BackupFailure($this->started
-                ? 'The backup file was changed after it was made: a part of it does not decrypt.'
-                : 'The backup does not decrypt with the backup key of its version: the key is not the one it was made with, or the file was changed.');
+                ? 'The backup file was changed after it was created: a part of it does not decrypt.'
+                : 'The backup does not decrypt with the backup key of its version: the key is not the one it was created with, or the file was changed.');
         }
         $this->started = true;
         [$plain, $tag] = $opened;

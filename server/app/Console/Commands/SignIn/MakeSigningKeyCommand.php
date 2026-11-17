@@ -23,8 +23,8 @@ use Illuminate\Console\Command;
  *     mh signIn make-signing-key --replace
  */
 #[Signature('mh:signIn:make-signing-key
-    {--replace : Replace the pair in place; every token and personal token stops at once}')]
-#[Description('Make the key pair that signs people\'s tokens, or replace it')]
+    {--replace : Replace the pair in place; every token and personal access token stops working immediately}')]
+#[Description('Create the key pair that signs people\'s tokens, or replace it')]
 final class MakeSigningKeyCommand extends Command
 {
     /**

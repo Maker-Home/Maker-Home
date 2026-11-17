@@ -689,7 +689,7 @@ final readonly class Checkouts
      */
     private static function expired(): Refusal
     {
-        return new Refusal(RefusalCode::CheckoutExpired, 'This payment was begun too long ago and has run out. Start it again.', 'The checkout is past the time the payment company gave it (expiresAt), so it is not completed or tried again.');
+        return new Refusal(RefusalCode::CheckoutExpired, 'This payment was begun too long ago and has expired. Start it again.', 'The checkout is past the time the payment company gave it (expiresAt), so it is not completed or tried again.');
     }
 
     /**

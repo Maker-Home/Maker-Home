@@ -118,7 +118,7 @@ final readonly class LocalDiskStorage implements StorageInterface
                 return $this->unavailable('The file could not be copied into the folder: it may be full or not writable.');
             }
             if ($copied !== [$object->sizeBytes, $object->sha256]) {
-                return $this->unavailable('The copy in the folder does not match the file it was made from.');
+                return $this->unavailable('The copy in the folder does not match the file it was created from.');
             }
             if (! $this->inside(dirname($partial))) {
                 return self::outside('A folder of the name was made a link that leads out of the store while the file was copied.');
@@ -380,7 +380,7 @@ final readonly class LocalDiskStorage implements StorageInterface
             if (@mkdir($path, $mode)) {
                 $made[] = $path;
             } elseif (! is_dir($path)) {
-                return $this->unavailable('A folder for the file could not be made in the folder files are kept in.');
+                return $this->unavailable('A folder for the file could not be created in the folder files are kept in.');
             }
             // Made with the store's own mode, whatever the account's mask, so every account that uses the store reaches it.
             @chmod($path, $mode);

@@ -387,7 +387,7 @@ final class SignInStepTest extends SecondFactorPagesTestCase
         $late = $this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->nextCode($made['secret'])]);
 
         $this->assertSame('/signIn', $this->pathOf($late));
-        $this->follow($late)->assertSee('That sign-in has run out.');
+        $this->follow($late)->assertSee('That sign-in has expired.');
         $this->assertSame([], $this->sessionsOf($made['person']));
     }
 

@@ -129,7 +129,7 @@ final readonly class NotificationPreferenceBook
             }
         }
         if ($channels === [] && ! $entry->canBeTurnedOff) {
-            return new Refusal(RefusalCode::ChannelNeeded, 'This notice cannot be switched off. Choose at least one way to be sent it.', 'The notification may not be switched off, so channels names at least one.', ['channels' => 'At least one channel stays on.']);
+            return new Refusal(RefusalCode::ChannelNeeded, 'This notification cannot be turned off. Choose at least one way to receive it.', 'The notification may not be switched off, so channels names at least one.', ['channels' => 'At least one channel stays on.']);
         }
         if (in_array(Channel::Text, $channels, true) && $this->consents->numberFor($person) === null) {
             return new Refusal(RefusalCode::ConsentNeeded, 'Agree to texts at your confirmed number before you choose them.', 'The person holds no consent to texts at a confirmed number.', ['channels' => 'Texts need consent first.']);

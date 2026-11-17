@@ -57,7 +57,7 @@ final readonly class StartMethodRequests
         foreach ($request->personIds() as $place => $personId) {
             $person = $this->people->find($personId);
             if ($person === null || $person->merged_into_person_id !== null || ! $this->sight->shows($caller, $person->publicId())) {
-                return new Refusal(RefusalCode::UnknownReference, 'That person is not on file.', 'A personId names no person.', ["personIds.{$place}" => 'No such person.']);
+                return new Refusal(RefusalCode::UnknownReference, 'That person was not found.', 'A personId names no person.', ["personIds.{$place}" => 'No such person.']);
             }
             $people[] = $person;
         }

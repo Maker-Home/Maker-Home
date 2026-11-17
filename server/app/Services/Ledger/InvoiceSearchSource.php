@@ -174,7 +174,7 @@ final readonly class InvoiceSearchSource implements SearchSource
                 continue;
             }
             $detail = LedgerAmounts::words(new Money($summary->total, $summary->currency)).', '
-                .LedgerAmounts::words(new Money($summary->owed, $summary->currency)).' owed, raised on '.(new \DateTimeImmutable($this->days->dayOf($summary->raisedAt)))->format(self::DAY);
+                .LedgerAmounts::words(new Money($summary->owed, $summary->currency)).' owed, created on '.(new \DateTimeImmutable($this->days->dayOf($summary->raisedAt)))->format(self::DAY);
             $lines[] = new SearchResult($hit->id, new MarkedText($summary->payer->name), new MarkedText($detail), $summary->state === LedgerInvoiceState::Void);
         }
 

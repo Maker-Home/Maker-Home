@@ -297,7 +297,7 @@ final readonly class Charger
         }
         $standing = Person::query()->whereKey($payer->id)->sharedLock()->first();
         if ($standing === null || $standing->merged_into_person_id !== null) {
-            return new Refusal(RefusalCode::NotFound, 'That person is not on file.', 'The payer was merged into another person while the charge was on its way (MEM-14).');
+            return new Refusal(RefusalCode::NotFound, 'That person was not found.', 'The payer was merged into another person while the charge was on its way (MEM-14).');
         }
         if ($originKey === null) {
             return null;

@@ -49,12 +49,12 @@ final class SettleChargeByHandRequest extends ApiRequest
         return [
             'companyReference' => function (Validator $validator): void {
                 if ($validator->errors()->isEmpty() && ($this->taken() !== $this->has('companyReference') || ($this->has('companyReference') && ! PaymentFields::isCompanyRecordId((string) $this->input('companyReference'))))) {
-                    $validator->errors()->add('companyReference', 'A charge taken is given the company\'s id for it, and one not taken is given none.');
+                    $validator->errors()->add('companyReference', 'A charge that went through is given the company\'s id for it, and one that did not is given none.');
                 }
             },
             'takenOn' => function (Validator $validator) use ($days): void {
                 if ($validator->errors()->isEmpty() && ($this->taken() !== $this->has('takenOn') || (string) $this->input('takenOn') > $days->today())) {
-                    $validator->errors()->add('takenOn', 'A charge taken is given the day it was taken, today or earlier, and one not taken is given none.');
+                    $validator->errors()->add('takenOn', 'A charge that went through is given the day it was charged, today or earlier, and one that did not is given none.');
                 }
             },
         ];

@@ -27,6 +27,6 @@ final readonly class RefusingPaymentReports implements PaymentReports, SeamDefau
     #[\Override]
     public function record(InstalledPlugin $plugin, PaymentReport $report): Refusal
     {
-        return new Refusal(RefusalCode::Unavailable, 'Payment reports cannot be taken yet.', 'Nothing takes payment reports in this server yet.');
+        return new Refusal(RefusalCode::Unavailable, 'Payment reports cannot be accepted yet.', 'Nothing takes payment reports in this server yet.');
     }
 }

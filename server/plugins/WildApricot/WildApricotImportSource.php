@@ -148,18 +148,18 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
         $map = FieldMap::read($text);
         if (is_string($map)) {
             // A map not yet set waits for the survey of the account's fields; one set that does not read is a fault to correct.
-            return new SelfTestOutcome($text === null || trim($text) === '', "The key was taken for account {$account}. {$map}");
+            return new SelfTestOutcome($text === null || trim($text) === '', "The key was accepted for account {$account}. {$map}");
         }
         $wrong = $this->mapAgainstFields($map, $key, $this->context->settings->integer('accountId'));
         if ($wrong !== null) {
-            return new SelfTestOutcome(false, "The key was taken for account {$account}, but {$wrong->message}");
+            return new SelfTestOutcome(false, "The key was accepted for account {$account}, but {$wrong->message}");
         }
         $unknown = $map->unknownDocumentNames();
         if ($unknown !== []) {
-            return new SelfTestOutcome(false, "The key was taken for account {$account}, but the field map names what the account's invoices and payments have no property for: ".implode(', ', $unknown).'. Nothing is read until the map is corrected.');
+            return new SelfTestOutcome(false, "The key was accepted for account {$account}, but the field map names what the account's invoices and payments have no property for: ".implode(', ', $unknown).'. Nothing is read until the map is corrected.');
         }
 
-        return new SelfTestOutcome(true, "The key was taken for account {$account}. The field map reads, and the account has every field it names.");
+        return new SelfTestOutcome(true, "The key was accepted for account {$account}. The field map reads, and the account has every field it names.");
     }
 
     /**
@@ -183,7 +183,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
         return [
             new PluginFact('Account', $accountId === null ? 'The one its key belongs to' : "Number {$accountId}"),
             $keySaved
-                ? new PluginFact('Key', 'Saved. It changes nothing at the account when it was made with the read-only access setting.')
+                ? new PluginFact('Key', 'Saved. It changes nothing at the account when it was created with the read-only access setting.')
                 : new PluginFact('Key', 'Not saved yet', null, FactTone::Warning),
             $map === null || trim($map) === ''
                 ? new PluginFact('Field map', 'Not set yet, so nothing is read', null, FactTone::Warning)

@@ -78,7 +78,7 @@ final readonly class AssignMembership
         if ($holder === null || $plan === null) {
             $fields = array_filter(['personId' => $holder === null ? 'No such person.' : null, 'planId' => $plan === null ? 'No such plan.' : null]);
 
-            return new Refusal(RefusalCode::UnknownReference, 'That person or plan is not on file.', 'personId or planId names no record; fields says which.', $fields);
+            return new Refusal(RefusalCode::UnknownReference, 'That person or plan was not found.', 'personId or planId names no record; fields says which.', $fields);
         }
         $membership = $this->memberships->assign($holder, $plan, $request->type(), $request->reason(), $request->endsOn(), $by);
         if ($membership instanceof Refusal) {

@@ -114,7 +114,7 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
         $named = $this->imported(500)['payment'];
 
         $this->callOperation('POST', $this->orderPath($noId), $body, [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'notRefundableHere')
-            ->assertJsonPath('error.message', 'This payment was not taken through this system, so it is refunded where it was made.');
+            ->assertJsonPath('error.message', 'This payment was not charged through this system, so it is refunded where it was made.');
         $this->settings->set(PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN, []);
         $this->callOperation('POST', $this->orderPath($named), $body, [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'notRefundableHere');
         $abilities = array_values(array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::RefundsChargesMadeElsewhere));

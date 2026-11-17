@@ -233,7 +233,7 @@ final readonly class SesEmailTransport implements MessageTransportInterface, Web
             ]);
         } catch (AwsException $failed) {
             if ($failed->isConnectionError() || ($failed->getStatusCode() ?? 500) >= 500) {
-                return new Refusal(RefusalCode::Unavailable, 'Amazon\'s notice service could not be asked to confirm the subscription now.', 'The confirmation is held until it is replayed.');
+                return new Refusal(RefusalCode::Unavailable, 'Amazon\'s notification service could not be asked to confirm the subscription now.', 'The confirmation is held until it is replayed.');
             }
 
             return CallProof::refused('Amazon did not confirm the subscription ('.self::codeOf($failed).').');
@@ -254,7 +254,7 @@ final readonly class SesEmailTransport implements MessageTransportInterface, Web
     {
         $notice = NoticeProof::read($call->body);
         if (is_string($notice)) {
-            return new ProcessedCall('The call is not a notice, so nothing was done.');
+            return new ProcessedCall('The call is not a notification, so nothing was done.');
         }
         if ($notice['Type'] === 'SubscriptionConfirmation') {
             return new ProcessedCall('The subscription to the topic is confirmed.');
@@ -266,7 +266,7 @@ final readonly class SesEmailTransport implements MessageTransportInterface, Web
         }
         $delivery = DeliveryNotice::read(is_string($notice['Message']) ? $notice['Message'] : '');
         if ($delivery === null) {
-            return new ProcessedCall('The notice is not one of SES\'s about a message, so nothing was done.');
+            return new ProcessedCall('The notification is not one of SES\'s about a message, so nothing was done.');
         }
         foreach ($delivery->reports as $report) {
             $taken = $this->reports->record($report);

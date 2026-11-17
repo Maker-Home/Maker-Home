@@ -51,7 +51,7 @@ final class PluginRegistryTest extends IntegrationsTestCase
         $plugin = $this->plugin($name);
         $registry = $this->app->make(PluginRegistry::class);
 
-        $this->assertSame('It was made for another version of this server: it is of version 0 of its type, and this server takes version '.MessageTransportInterface::VERSION.'. Install the version of the plugin made for this server.', $plugin->unfit);
+        $this->assertSame('It was built for another version of this server: it is of version 0 of its type, and this server takes version '.MessageTransportInterface::VERSION.'. Install the version of the plugin built for this server.', $plugin->unfit);
         $this->assertNotContains($name, array_map(static fn (InstalledPlugin $one): string => $one->name(), $registry->ofCapability(Capability::MessageTransportInterface)));
         $refused = $registry->messageTransport($plugin);
         $this->assertInstanceOf(Refusal::class, $refused);
@@ -72,7 +72,7 @@ final class PluginRegistryTest extends IntegrationsTestCase
             $found[$folder->manifest->name] = $folder->unfit;
         }
 
-        $this->assertSame('It was made for another version of this server: it is of version 0 of its type, and this server takes version '.MessageTransportInterface::VERSION.'. Install the version of the plugin made for this server.', $found[$oldVersion] ?? null);
+        $this->assertSame('It was built for another version of this server: it is of version 0 of its type, and this server takes version '.MessageTransportInterface::VERSION.'. Install the version of the plugin built for this server.', $found[$oldVersion] ?? null);
         $this->assertSame('This version of the server cannot do the type of work this plugin is for. Update the server to a version that can, or remove the plugin.', $found[$noContract] ?? null);
         $this->assertSame('Its code does not do the work it says it is for. Ask its developer for a version that works with this server.', $found[$notImplemented] ?? null);
         foreach ($found as $reason) {

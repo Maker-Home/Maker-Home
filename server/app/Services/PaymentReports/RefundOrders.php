@@ -232,10 +232,10 @@ final readonly class RefundOrders
             if ($amount->amount < $from->charged->amount && ! $plugin->can(PaymentAbility::RefundsInPart)) {
                 $whole = LedgerAmounts::words($from->charged);
 
-                return new Refusal(RefusalCode::PartRefundNotOffered, "The payment company that took this payment gives back only the whole of it, {$whole}.", 'The plugin does not declare '.PaymentAbility::RefundsInPart->value.' (PAY-10).');
+                return new Refusal(RefusalCode::PartRefundNotOffered, "The payment company this payment was charged through refunds only the whole of it, {$whole}.", 'The plugin does not declare '.PaymentAbility::RefundsInPart->value.' (PAY-10).');
             }
             if ($movesPaidThroughBack && ! $this->givesBackWholeTerms($parts)) {
-                return new Refusal(RefusalCode::PaidThroughStays, 'The paid-through day moves back only when the whole of a membership term\'s dues is given back. Give back the whole term, or leave the day where it is.', 'A yes to moving the paid-through day back is taken only where every line the refund gives back is a membership term, given back whole (R567).');
+                return new Refusal(RefusalCode::PaidThroughStays, 'The paid-through day moves back only when the whole of a membership term\'s dues is refunded. Refund the whole term, or leave the day where it is.', 'A yes to moving the paid-through day back is taken only where every line the refund gives back is a membership term, given back whole (R567).');
             }
             $order = new RefundOrder([
                 'payment_id' => $payment->id,
@@ -530,7 +530,7 @@ final readonly class RefundOrders
         $installed = is_string($publicId) ? $this->registry->find($publicId) : null;
         $handed = $installed === null ? null : $this->registry->paymentPlugin($installed, PluginWork::Past);
         if ($installed === null || $handed instanceof Refusal) {
-            return new Refusal(RefusalCode::PluginNotOffered, 'The payment company that took this payment cannot be asked to give it back now.', 'A refund goes through the plugin that took the payment, while it is installed and not switched off (PAY-50).');
+            return new Refusal(RefusalCode::PluginNotOffered, 'The payment company this payment was charged through cannot be asked to refund it now.', 'A refund goes through the plugin that took the payment, while it is installed and not switched off (PAY-50).');
         }
 
         return $installed;
@@ -553,7 +553,7 @@ final readonly class RefundOrders
      */
     private static function disputedRefusal(): Refusal
     {
-        return new Refusal(RefusalCode::PaymentDisputed, 'This payment is disputed at the payment company, so it is not refunded here. The dispute decides whether the money goes back.', 'A payment whose charge has a dispute open or lost is not refunded through its plugin (PAY-11).');
+        return new Refusal(RefusalCode::PaymentDisputed, 'This payment is disputed at the payment company, so it is not refunded here. The dispute decides whether the money is refunded.', 'A payment whose charge has a dispute open or lost is not refunded through its plugin (PAY-11).');
     }
 
     /**
@@ -569,7 +569,7 @@ final readonly class RefundOrders
      */
     private static function notRefundableHere(): Refusal
     {
-        return new Refusal(RefusalCode::NotRefundableHere, 'This payment was not taken through this system, so it is refunded where it was made.', 'Only a payment a plugin took here through a charge that succeeded, or one the import brought with its payment company\'s id and a plugin here that refunds a charge made elsewhere, is refunded through a plugin (PAY-50, D217).');
+        return new Refusal(RefusalCode::NotRefundableHere, 'This payment was not charged through this system, so it is refunded where it was made.', 'Only a payment a plugin took here through a charge that succeeded, or one the import brought with its payment company\'s id and a plugin here that refunds a charge made elsewhere, is refunded through a plugin (PAY-50, D217).');
     }
 
     /**
@@ -577,6 +577,6 @@ final readonly class RefundOrders
      */
     private static function tooLarge(): Refusal
     {
-        return new Refusal(RefusalCode::RefundTooLarge, 'That is more than is left of the payment to give back.', 'What may go back of a line is what the payment paid of it, less what refunds, voids and refunds under way gave back or hold.');
+        return new Refusal(RefusalCode::RefundTooLarge, 'That is more than is left of the payment to refund.', 'What may go back of a line is what the payment paid of it, less what refunds, voids and refunds under way gave back or hold.');
     }
 }

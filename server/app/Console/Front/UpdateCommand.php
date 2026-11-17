@@ -336,7 +336,7 @@ final readonly class UpdateCommand
         if ($this->workplace->productionHost) {
             $this->terminal->line('Building the images again and making the server and the frontend again on them.');
             if ($this->compose(['up', '-d', '--build', ...self::STEP_SERVICES]) !== 0) {
-                return $this->failedAfterPull('The images could not be built or the services made again; the packages were not installed.', $left);
+                return $this->failedAfterPull('The images could not be built or the services recreated; the packages were not installed.', $left);
             }
         }
         foreach ($this->projects() as $project) {
@@ -378,7 +378,7 @@ final readonly class UpdateCommand
         } else {
             $this->terminal->line('Telling the workers to restart on the new code.');
             if ($this->workplace->artisan(['queue:restart']) !== 0) {
-                return $this->failedAfterPull('queue:restart failed; restart the workers by hand.', $left);
+                return $this->failedAfterPull('queue:restart failed; restart the workers manually.', $left);
             }
         }
         $this->recordFinished($reached);

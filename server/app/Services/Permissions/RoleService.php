@@ -139,7 +139,7 @@ final readonly class RoleService
             $carried = $this->holdings->apartOf([$stored])[$stored->id] ?? [];
             if ($by !== null && self::raises($stored, $carried, $levels, $permissionsApart)
                 && $this->holdings->current()->where('person_id', $by->id)->where('role_id', $stored->id)->exists()) {
-                return new Refusal(RefusalCode::OwnRoles, 'Nobody raises what a role they hold gives. Another system admin can.', 'The change raises a level or adds a permission apart on a role the caller holds.');
+                return new Refusal(RefusalCode::OwnRoles, 'Nobody can raise the permissions of a role they have. Another system admin can.', 'The change raises a level or adds a permission apart on a role the caller holds.');
             }
             if ($permissionsApart !== null && in_array(Permission::SystemGlobalAdmin, $carried, true)
                 && ! in_array(Permission::SystemGlobalAdmin, $permissionsApart, true)
@@ -201,10 +201,10 @@ final readonly class RoleService
                 return StandardRefusals::notFound();
             }
             if ($stored->starting_key !== null && in_array($stored->starting_key, array_map(StartingRoles::keyOf(...), StartingRoles::TOLD), true)) {
-                return new Refusal(RefusalCode::NoticesGoToRole, 'The system sends notices to this role, so it cannot be deleted. Its holdings can be ended.', 'A starting role that notices are sent to is never retired (R211).');
+                return new Refusal(RefusalCode::NoticesGoToRole, 'The system sends notifications to this role, so it cannot be deleted. Its holdings can be ended.', 'A starting role that notices are sent to is never retired (R211).');
             }
             if ($this->holdings->current()->where('role_id', $stored->id)->exists()) {
-                return new Refusal(RefusalCode::RoleStillHeld, 'Someone still holds this role. End each holding first.', 'The role is still given to someone; end every holding of it before it is retired.');
+                return new Refusal(RefusalCode::RoleStillHeld, 'Someone still has this role. End each holding first.', 'The role is still given to someone; end every holding of it before it is retired.');
             }
             $stored->retired_at = CarbonImmutable::instance($this->clock->now())->utc();
             $stored->save();

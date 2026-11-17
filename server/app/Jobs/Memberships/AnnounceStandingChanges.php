@@ -36,7 +36,7 @@ final readonly class AnnounceStandingChanges implements SchedulableJob
     #[\Override]
     public static function description(): string
     {
-        return 'Announces each membership that started, entered grace, lapsed or ended, once.';
+        return 'Announces each membership that started, entered its grace period, lapsed or ended, once.';
     }
 
     /**

@@ -74,7 +74,7 @@ final class SecondFactorAgainTest extends AgainTestCase
         $waits = $this->give($browser, ['way' => 'authenticatorCode', 'answer' => $this->nextCode($browser['secret'])]);
 
         $waits->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
-        $this->assertStringContainsString('Too many wrong answers', (string) $waits->json('error.message'));
+        $this->assertStringContainsString('Too many failed attempts', (string) $waits->json('error.message'));
         $this->callOperation('GET', self::ROLES, headers: $browser['headers'])->assertStatus(403);
     }
 

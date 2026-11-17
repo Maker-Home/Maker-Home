@@ -280,7 +280,7 @@ final readonly class SecondFactorService implements SecondFactorStates
             return StandardRefusals::malformed(['name' => 'A name of 1 to '.self::NAME_MAX_LENGTH.' characters.']);
         }
         if (preg_match('/^[A-Z2-7]{32}$/', $secret) !== 1) {
-            return StandardRefusals::malformed(['secret' => 'The secret this server made for the app.']);
+            return StandardRefusals::malformed(['secret' => 'The secret this server created for the app.']);
         }
         $guess = $this->wrong->guess($person, $provenIn);
         if ($guess instanceof Refusal) {
@@ -702,7 +702,7 @@ final readonly class SecondFactorService implements SecondFactorStates
     {
         return new Refusal(
             RefusalCode::ReauthenticationNeeded,
-            'You have a second factor now. Give it first, then set this one up again.',
+            'You have a second factor now. Verify it first, then set this one up again.',
             'The set-up began on a password alone, and the person has set up a second factor since.',
         );
     }

@@ -106,7 +106,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
 
         $answered = $this->probe('POST', 'signIn/authenticatorCode', ['answer' => $this->nextCode($made['secret'])]);
 
-        $this->assertSame(['offer' => false, 'state' => null, 'address' => '/signIn', 'code' => 'signInRanOut', 'fields' => [], 'wrong' => false, 'notice' => 'That sign-in has run out. Sign in again.'], $answered);
+        $this->assertSame(['offer' => false, 'state' => null, 'address' => '/signIn', 'code' => 'signInRanOut', 'fields' => [], 'wrong' => false, 'notice' => 'That sign-in has expired. Sign in again.'], $answered);
         $this->assertFalse($this->inProgressKept(), 'The sign-in in progress is taken out.');
         $this->assertSame([], $this->sessionsOf($made['person']));
     }

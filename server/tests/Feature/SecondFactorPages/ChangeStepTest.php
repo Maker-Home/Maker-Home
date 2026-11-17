@@ -77,7 +77,7 @@ final class ChangeStepTest extends SecondFactorPagesTestCase
         $made = $this->withAuthenticator();
         $this->signInWithCode($made);
         $this->assertSame('/signIn/secondFactor/change', $this->pathOf($this->browse('POST', '/signIn/security/secondFactor/recoveryCodes')));
-        $this->browse('GET', '/signIn/secondFactor/change')->assertSee('Make new recovery codes in place of the ones you have');
+        $this->browse('GET', '/signIn/secondFactor/change')->assertSee('Create new recovery codes in place of the ones you have');
         $back = $this->browse('POST', '/signIn/secondFactor/change/code', ['code' => $this->nextCode($made['secret'])]);
         $this->assertSame('/signIn/security/secondFactor', $this->pathOf($back), 'Back to the page the change is made on.');
 

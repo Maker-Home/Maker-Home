@@ -32,7 +32,7 @@ final class CheckoutLimitsTest extends CheckoutsTestCase
         $this->travelTo($expiresAt->addSecond());
 
         $this->complete($id, $secret)->assertStatus(409)->assertJsonPath('error.code', 'checkoutExpired')
-            ->assertJsonPath('error.message', 'This payment was begun too long ago and has run out. Start it again.');
+            ->assertJsonPath('error.message', 'This payment was begun too long ago and has expired. Start it again.');
         $this->callOperation('GET', '/api/v1/checkouts/'.$id.'?secret='.urlencode($secret))->assertStatus(200)->assertJsonPath('state', 'expired');
         $this->work();
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), 'Nothing is charged.');

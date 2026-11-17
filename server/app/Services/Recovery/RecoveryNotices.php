@@ -134,7 +134,7 @@ final readonly class RecoveryNotices
                 '{organization}: a payment for {what} is still due, and the access it gives ends on {endsOn} unless it is paid.', []),
             self::entry(self::COME_BACK, Audience::Payer, [Channel::Email, Channel::ChatDirectMessage], RecoveryComeBackStillOpen::class,
                 'Come back to {organization}',
-                'Hello {name}. Your {what} has ended. You are welcome back at any time, and certifications that have not run out still count. You can come back here: {address}',
+                'Hello {name}. Your {what} has ended. You are welcome back at any time, and certifications that have not expired still count. You can come back here: {address}',
                 '{organization}: your {what} has ended, and you are welcome back at any time: {address}', []),
             self::entry(self::METHOD_REQUESTED, Audience::Person, [Channel::Email, Channel::ChatDirectMessage], MethodRequestStillWaiting::class,
                 'Please save a card with {organization}',
@@ -235,7 +235,7 @@ final readonly class RecoveryNotices
     public static function why(RecoveryMethodRequestReason $reason): string
     {
         return match ($reason) {
-            RecoveryMethodRequestReason::PluginClosing => 'The way payments are taken is moving to a new payment company, and the payment method you have on file stays with the old one.',
+            RecoveryMethodRequestReason::PluginClosing => 'Payments are moving to a new payment company, and the payment method you have on file stays with the old one.',
             RecoveryMethodRequestReason::CardNotTakenOver => 'We are moving to a new member system, and the card you pay your dues with cannot be moved to it. Your dues, your renewal day and your access card stay the same.',
             RecoveryMethodRequestReason::LegacySubscriber => 'You pay by a subscription the payment company runs, and you are invited to move to a saved payment method here.',
         };

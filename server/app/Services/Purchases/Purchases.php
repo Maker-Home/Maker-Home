@@ -558,7 +558,7 @@ final readonly class Purchases
      */
     public function notOpen(): Refusal
     {
-        return new Refusal(RefusalCode::PurchaseExpired, 'The time to pay for this has run out. Start again.', 'The purchase is no longer open: its time ran out, or it was completed or canceled.');
+        return new Refusal(RefusalCode::PurchaseExpired, 'The time to pay for this has expired. Start again.', 'The purchase is no longer open: its time ran out, or it was completed or canceled.');
     }
 
     /**
@@ -721,7 +721,7 @@ final readonly class Purchases
         $this->log->warning('A purchase was refused past the bound on open purchases', ['bound' => $which]);
         $over = StandardRefusals::overLimit();
 
-        return new Refusal($over->code, 'Too many of these are waiting to be paid. Finish or cancel one first, or wait for it to run out.', 'The bound on open purchases for the '.$which.' is reached (SEC-13).');
+        return new Refusal($over->code, 'Too many of these are waiting to be paid. Finish or cancel one first, or wait for it to expire.', 'The bound on open purchases for the '.$which.' is reached (SEC-13).');
     }
 
     /**

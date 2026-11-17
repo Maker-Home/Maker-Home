@@ -172,7 +172,7 @@ final readonly class WrongAnswers
 
         return new Refusal(
             RefusalCode::OverLimit,
-            'Too many wrong answers. Wait '.($minutes === 1 ? 'a minute' : $minutes.' minutes').', then try again.',
+            'Too many failed attempts. Wait '.($minutes === 1 ? 'a minute' : $minutes.' minutes').', then try again.',
             'Too many wrong second-factor answers for this person; the next is checked once the wait ends.',
         );
     }

@@ -59,7 +59,7 @@ final readonly class RegisterPersonForEvent
         }
         $person = $this->people->find($request->personId());
         if ($person === null || ! in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $person->publicId()), true)) {
-            return new Refusal(RefusalCode::UnknownReference, 'That person is not on file.', 'personId names no person the caller may see.', ['personId' => 'No such person.']);
+            return new Refusal(RefusalCode::UnknownReference, 'That person was not found.', 'personId names no person the caller may see.', ['personId' => 'No such person.']);
         }
         $made = $this->registrations->register(new RegistrationAsk($eventId, $person, [], $by, adminReason: $request->reason(), withoutCharge: $request->withoutCharge(), guestCount: $request->guestCount()));
 

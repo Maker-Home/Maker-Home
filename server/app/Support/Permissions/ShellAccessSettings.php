@@ -62,7 +62,7 @@ final readonly class ShellAccessSettings
             }
             foreach (array_keys($value) as $id) {
                 if (! $stands((string) $id)) {
-                    return "{$id} is not the id of a person on file: it is typed wrong, or is a record merged into another, whose id leads to the person kept.";
+                    return "{$id} is not the id of a person on record: it is typed wrong, or is a record merged into another, whose id leads to the person kept.";
                 }
             }
 

@@ -177,7 +177,7 @@ final class PluginDependents
         return $state === PluginState::Off
             ? new Refusal(
                 RefusalCode::StillDependedOn,
-                "The {$plugin->name()} plugin cannot be switched off yet: ".implode(' ', $reasons),
+                "The {$plugin->name()} plugin cannot be disabled yet: ".implode(' ', $reasons),
                 'Something still depends on the plugin; the message names what, and what to change first.',
             )
             : new Refusal(

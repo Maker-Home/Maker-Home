@@ -145,6 +145,6 @@ final readonly class StartCheckout
      */
     private static function unknown(): Refusal
     {
-        return new Refusal(RefusalCode::UnknownReference, 'That invoice is not on file.', 'An invoice named is not on file, or is not one the caller may pay.', ['invoiceIds' => 'This names an invoice that is not on file.']);
+        return new Refusal(RefusalCode::UnknownReference, 'That invoice was not found.', 'An invoice named is not on file, or is not one the caller may pay.', ['invoiceIds' => 'This names an invoice that was not found.']);
     }
 }

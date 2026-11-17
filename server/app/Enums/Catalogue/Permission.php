@@ -17,11 +17,14 @@ enum Permission: string
     /** List and search the people on record. */
     case MembersPersonList = 'members.person.list';
 
-    /** Read one person's record, as far as each field's visibility class allows. */
+    /** Read one person's record, showing only the fields this caller may see. */
     case MembersPersonView = 'members.person.view';
 
     /**
-     * See a person's date of birth (SEC-6). No operation requires it. The visibility class age names it.
+     * See a person's date of birth. No action asks for it alone: it decides whether the date of birth is shown
+     * on a person's record.
+     *
+     * @see docs/design.md SEC-6
      */
     case MembersPersonViewAge = 'members.person.viewAge';
 
@@ -34,19 +37,39 @@ enum Permission: string
     /** Change a person's name or date of birth. */
     case MembersPersonCorrect = 'members.person.correct';
 
-    /** Merge two records where neither has a sign-in (MEM-14). */
+    /**
+     * Merge two records where neither has a sign-in.
+     *
+     * @see docs/design.md MEM-14
+     */
     case MembersPersonMerge = 'members.person.merge';
 
-    /** Merge two records where either has a sign-in (MEM-14, PRM-2). */
+    /**
+     * Merge two records where either has a sign-in.
+     *
+     * @see docs/design.md MEM-14, PRM-2
+     */
     case MembersPersonMergeWithSignIn = 'members.person.mergeWithSignIn';
 
-    /** Suspend or reinstate a person (MEM-10, PRM-2). */
+    /**
+     * Suspend or reinstate a person.
+     *
+     * @see docs/design.md MEM-10, PRM-2
+     */
     case MembersPersonSuspend = 'members.person.suspend';
 
-    /** Bring one person's record up to date from the import source on the spot (MIG-29). */
+    /**
+     * Bring one person's record up to date from the import source on the spot.
+     *
+     * @see docs/design.md MIG-29
+     */
     case MembersPersonRefresh = 'members.person.refresh';
 
-    /** Add or remove a guardian on a person's record (AGE-8). */
+    /**
+     * Add or remove a guardian on a person's record.
+     *
+     * @see docs/design.md AGE-8
+     */
     case MembersGuardianManage = 'members.guardian.manage';
 
     /** List and search memberships. */
@@ -55,608 +78,1187 @@ enum Permission: string
     /** Read a person's memberships, their standing and their household. */
     case MembersMembershipView = 'members.membership.view';
 
-    /** Assign a membership without charge (MEM-11). */
+    /**
+     * Assign a membership without charge.
+     *
+     * @see docs/design.md MEM-11
+     */
     case MembersMembershipAssign = 'members.membership.assign';
 
     /** Read the plans. */
     case MembersPlanView = 'members.plan.view';
 
     /**
-     * Read and end one's own tokens and sign-in sessions, make and revoke one's own personal tokens, and
-     * ask for a reauthentication (SEC-21, API-18, SEC-59).
+     * Read and end one's own tokens and sign-in sessions, create and revoke one's own personal access tokens,
+     * and ask for a reauthentication.
+     *
+     * @see docs/design.md SEC-21, API-18, SEC-59
      */
     case MembersSignInOwn = 'members.signIn.own';
 
-    /** Change another person's sign-in address, after checking a photo ID (MEM-21, PRM-2). */
+    /**
+     * Change another person's sign-in address, after checking a photo ID.
+     *
+     * @see docs/design.md MEM-21, PRM-2
+     */
     case MembersSignInAddressChangeForAnother = 'members.signInAddress.changeForAnother';
 
-    /** Reset a person's second factor (SEC-61, PRM-2). */
+    /**
+     * Reset a person's second factor.
+     *
+     * @see docs/design.md SEC-61, PRM-2
+     */
     case MembersSecondFactorReset = 'members.secondFactor.reset';
 
-    /** Create a plan, and change a plan and its price (MEM-3, PRM-2). */
+    /**
+     * Create a plan, and change a plan and its price.
+     *
+     * @see docs/design.md MEM-3, PRM-2
+     */
     case MoneyPlanManage = 'money.plan.manage';
 
-    /** Read the catalogue of notifications (NTF-1). */
+    /**
+     * Read the catalogue of notifications.
+     *
+     * @see docs/design.md NTF-1
+     */
     case MessagesNotificationView = 'messages.notification.view';
 
     /**
-     * Edit a notification's wording and the shared places it is sent to, preview it and send oneself a
-     * test (NTF-1, SLK-5).
+     * Edit a notification's wording and the shared places it is sent to, preview it and send oneself a test.
+     *
+     * @see docs/design.md NTF-1, SLK-5
      */
     case MessagesNotificationManage = 'messages.notification.manage';
 
-    /** Read the record of the messages sent to a person (MSG-8). */
+    /**
+     * Read the record of the messages sent to a person.
+     *
+     * @see docs/design.md MSG-8
+     */
     case MessagesRecordView = 'messages.record.view';
 
-    /** Tie a person to their account at a chat transport by hand, or untie it (SLK-2). */
+    /**
+     * Link a person to their account at a chat service manually, or unlink it.
+     *
+     * @see docs/design.md SLK-2
+     */
     case MessagesChatAccountTie = 'messages.chatAccount.tie';
 
     /**
-     * Export personal data, by any path (REP-7, PRM-2). No operation requires it by itself. Marking a
-     * webhook as carrying personal data, and making a key that reads personal data, ask for it (INT-8,
-     * PRM-12).
+     * Export personal data, by any path. No action asks for it alone. It is needed to mark a webhook as
+     * carrying personal data, and to create an API key that reads personal data.
+     *
+     * @see docs/design.md REP-7, PRM-2, INT-8, PRM-12
      */
     case ReportsPersonalDataExport = 'reports.personalData.export';
 
     /**
-     * The global admin permission. Give, change or end a person's role, and create, change or retire a
-     * role and what it may do (PRM-7, D141).
+     * The global admin permission. Give, change or end a person's role, and create, change or retire a role and
+     * what it may do.
+     *
+     * @see docs/design.md PRM-7, D141
      */
     case SystemGlobalAdmin = 'system.globalAdmin';
 
-    /** Read the roles, who holds each, and what a person may do and which role gives it (PRM-8). */
+    /**
+     * Read the roles, who has each, and what a person may do and which role gives it.
+     *
+     * @see docs/design.md PRM-8
+     */
     case SystemRoleView = 'system.role.view';
 
-    /** Read the registered clients (API-14). */
+    /**
+     * Read the registered clients.
+     *
+     * @see docs/design.md API-14
+     */
     case SystemClientView = 'system.client.view';
 
-    /** Register, change or remove a client (API-14). */
+    /**
+     * Register, change or remove a client.
+     *
+     * @see docs/design.md API-14
+     */
     case SystemClientManage = 'system.client.manage';
 
-    /** Read the integration keys and the health of each (INT-14). */
+    /**
+     * Read the API keys and the health of each.
+     *
+     * @see docs/design.md INT-14
+     */
     case SystemIntegrationKeyView = 'system.integrationKey.view';
 
-    /** Make, change, replace or revoke an integration key (API-22, PRM-12). */
+    /**
+     * Create, change, replace or revoke an API key.
+     *
+     * @see docs/design.md API-22, PRM-12
+     */
     case SystemIntegrationKeyManage = 'system.integrationKey.manage';
 
-    /** Read the installed plugins and their recent faults (ADM-4). */
+    /**
+     * Read the installed plugins and their recent errors.
+     *
+     * @see docs/design.md ADM-4
+     */
     case SystemPluginView = 'system.plugin.view';
 
     /**
-     * Open the list of plugins and a plugin's page (INT-6, R575). It shows nothing by itself: each section
-     * of the page asks its own permission besides, and a plugin of which the caller may be shown no
-     * section is not found.
+     * Open the list of plugins and a plugin's page. It shows nothing by itself: each section of the page needs
+     * its own permission as well, and a plugin of which the person may see no section is not found.
+     *
+     * @see docs/design.md INT-6, R575
      */
     case SystemPluginPageView = 'system.pluginPage.view';
 
-    /** Change a plugin's state and run its test (INT-15, SEC-25). */
+    /**
+     * Change a plugin's state and run its test.
+     *
+     * @see docs/design.md INT-15, SEC-25
+     */
     case SystemPluginManage = 'system.plugin.manage';
 
-    /** Change a plugin's keys and settings (INT-6, PRM-2). */
+    /**
+     * Change a plugin's keys and settings.
+     *
+     * @see docs/design.md INT-6, PRM-2
+     */
     case SystemPluginChangeKeys = 'system.plugin.changeKeys';
 
-    /** Read the outgoing webhook subscriptions (INT-8). */
+    /**
+     * Read the outgoing webhook subscriptions.
+     *
+     * @see docs/design.md INT-8
+     */
     case SystemWebhookSubscriptionView = 'system.webhookSubscription.view';
 
-    /** Add, change or remove an outgoing webhook subscription (INT-8). */
+    /**
+     * Add, change or remove an outgoing webhook subscription.
+     *
+     * @see docs/design.md INT-8
+     */
     case SystemWebhookSubscriptionManage = 'system.webhookSubscription.manage';
 
-    /** Read the delivery log of outgoing webhooks (INT-8). */
+    /**
+     * Read the delivery log of outgoing webhooks.
+     *
+     * @see docs/design.md INT-8
+     */
     case SystemWebhookDeliveryView = 'system.webhookDelivery.view';
 
-    /** Send an outgoing webhook delivery again (INT-8). */
+    /**
+     * Resend an outgoing webhook delivery.
+     *
+     * @see docs/design.md INT-8
+     */
     case SystemWebhookDeliveryReplay = 'system.webhookDelivery.replay';
 
-    /** Read the log of incoming webhooks, stored messages included (INT-9). */
+    /**
+     * Read the log of incoming webhooks, stored messages included.
+     *
+     * @see docs/design.md INT-9
+     */
     case SystemIncomingWebhookView = 'system.incomingWebhook.view';
 
-    /** Process a stored incoming webhook again, or give up one that failed (OPS-13, R213). */
+    /**
+     * Retry a stored incoming webhook, or give up one that failed.
+     *
+     * @see docs/design.md OPS-13, R213
+     */
     case SystemIncomingWebhookReplay = 'system.incomingWebhook.replay';
 
-    /** Read the scheduled jobs, their runs and the job queue (OPS-4, OPS-12). */
+    /**
+     * Read the scheduled jobs, their runs and the job queue.
+     *
+     * @see docs/design.md OPS-4, OPS-12
+     */
     case SystemJobView = 'system.job.view';
 
-    /** Schedule a job, or remove one a person scheduled (OPS-12). */
+    /**
+     * Schedule a job, or remove one a person scheduled.
+     *
+     * @see docs/design.md OPS-12
+     */
     case SystemJobSchedule = 'system.job.schedule';
 
     /** Try a failed item of the job queue again. */
     case SystemJobRetry = 'system.job.retry';
 
-    /** Read the audit trail (AUD-7). */
+    /**
+     * Read the audit trail.
+     *
+     * @see docs/design.md AUD-7
+     */
     case SystemAuditView = 'system.audit.view';
 
-    /** Search the logs (LOG-4). */
+    /**
+     * Search the logs.
+     *
+     * @see docs/design.md LOG-4
+     */
     case SystemLogView = 'system.log.view';
 
-    /** See the last good backup and the last tested restore, and whether the backup is stale (OPS-36). */
+    /**
+     * See the last successful backup and the last tested restore, and whether the backup is out of date.
+     *
+     * @see docs/design.md OPS-36
+     */
     case SystemBackupView = 'system.backup.view';
 
-    /** See what is being limited, and the blocked addresses (SEC-7). */
+    /**
+     * See what is being limited, and the blocked addresses.
+     *
+     * @see docs/design.md SEC-7
+     */
     case SystemRateLimitView = 'system.rateLimit.view';
 
-    /** Block an address or a range, or lift a block (SEC-7, SEC-29). */
+    /**
+     * Block an address or a range, or unblock it.
+     *
+     * @see docs/design.md SEC-7, SEC-29
+     */
     case SystemAddressBlock = 'system.address.block';
 
-    /** Read the system settings. A secret shows only whether it is set (SEC-4). */
+    /**
+     * Read the system settings. A secret shows only whether it is set.
+     *
+     * @see docs/design.md SEC-4
+     */
     case SystemSettingView = 'system.setting.view';
 
-    /** Change a system setting (OPS-16, PRM-14). */
+    /**
+     * Change a system setting.
+     *
+     * @see docs/design.md OPS-16, PRM-14
+     */
     case SystemSettingManage = 'system.setting.manage';
 
-    /** Read the import runs and their comparisons (MIG-3). */
+    /**
+     * Read the import runs and their comparisons.
+     *
+     * @see docs/design.md MIG-3
+     */
     case SystemImportView = 'system.import.view';
 
-    /** Start an import run (MIG-2, MIG-3). */
+    /**
+     * Start an import run.
+     *
+     * @see docs/design.md MIG-2, MIG-3
+     */
     case SystemImportRun = 'system.import.run';
 
-    /** See the queues given to a role the caller holds, take an item and add a note (QUE-1, QUE-2). */
+    /**
+     * See the queues given to a role the person has, take an item and add a note.
+     *
+     * @see docs/design.md QUE-1, QUE-2
+     */
     case SystemQueueWork = 'system.queue.work';
 
-    /** Set which roles a queue is given to and where it posts (QUE-3, QUE-4). */
+    /**
+     * Set which roles a queue is given to and where it posts.
+     *
+     * @see docs/design.md QUE-3, QUE-4
+     */
     case SystemQueueManage = 'system.queue.manage';
 
     /**
-     * State the address of the person a call is made for. The one permission a frontend's key holds
-     * (API-17, SEC-54). No operation requires it. The API layer reads it.
+     * State the address of the person a call is made for. It is the one permission a frontend's API key has. No
+     * action asks for it: the server checks it on each call that states an address.
+     *
+     * @see docs/design.md API-17, SEC-54
      */
     case SystemCallerAddressState = 'system.callerAddress.state';
 
     // The agreements part.
 
-    /** Read the agreements a person has signed and which of them are current (AGR-2, AGR-3). */
+    /**
+     * Read the agreements a person has signed and which of them are current.
+     *
+     * @see docs/design.md AGR-2, AGR-3
+     */
     case MembersAgreementView = 'members.agreement.view';
 
-    /** Sign an agreement for oneself, or for a child as their guardian (AGR-2, AGR-8). */
+    /**
+     * Sign an agreement for oneself, or for a child as their guardian.
+     *
+     * @see docs/design.md AGR-2, AGR-8
+     */
     case MembersAgreementSign = 'members.agreement.sign';
 
-    /** Write an agreement, publish a new version of it and say who must sign it (AGR-1, MEM-12). */
+    /**
+     * Write an agreement, publish a new version of it and say who must sign it.
+     *
+     * @see docs/design.md AGR-1, MEM-12
+     */
     case MembersAgreementManage = 'members.agreement.manage';
 
     // The membership changes part.
 
-    /** Change a membership's plan or cancel it (MEM-7, MEM-9). */
+    /**
+     * Change a membership's plan or cancel it.
+     *
+     * @see docs/design.md MEM-7, MEM-9
+     */
     case MembersMembershipChange = 'members.membership.change';
 
-    /** Add a person to a household's membership, or take one off (MEM-2). */
+    /**
+     * Add a person to a household's membership, or take one off.
+     *
+     * @see docs/design.md MEM-2
+     */
     case MembersHouseholdManage = 'members.household.manage';
 
     // The joining part.
 
-    /** Join as oneself while signed in, or on a screen handed over to one (MEM-4). */
+    /**
+     * Join as oneself while signed in, or on a screen handed over to one.
+     *
+     * @see docs/design.md MEM-4
+     */
     case MembersJoiningOwn = 'members.joining.own';
 
-    /** Approve or turn down a joining on a plan that needs approval (MEM-4). */
+    /**
+     * Approve or turn down a joining on a plan that needs approval.
+     *
+     * @see docs/design.md MEM-4
+     */
     case MembersJoiningApprove = 'members.joining.approve';
 
     // The hand-overs part.
 
-    /** Start a hand-over, in which a person fills in their own forms on an admin's screen (ADM-10, SEC-33). */
+    /**
+     * Start a hand-over, in which a person fills in their own forms on an admin's screen.
+     *
+     * @see docs/design.md ADM-10, SEC-33
+     */
     case MembersHandOverStart = 'members.handOver.start';
 
-    /** Fill in one's own forms in a hand-over (ADM-10, SEC-33). */
+    /**
+     * Fill in one's own forms in a hand-over.
+     *
+     * @see docs/design.md ADM-10, SEC-33
+     */
     case MembersHandOverUse = 'members.handOver.use';
 
     // The single-purpose links part.
 
     /**
-     * End the single-purpose link's token one holds, and its session, whether or not the link names a
-     * person (API-19, SEC-32).
+     * End the token of the single-purpose link one has opened, and its session, whether or not the link names a
+     * person.
+     *
+     * @see docs/design.md API-19, SEC-32
      */
     case MembersLinkTokenEnd = 'members.linkToken.end';
 
     // The directory part.
 
-    /** Define the fields a member may fill in on their profile and their directory entry (POR-9, DIR-1). */
+    /**
+     * Define the fields a member may fill in on their profile and their directory entry.
+     *
+     * @see docs/design.md POR-9, DIR-1
+     */
     case MembersProfileFieldManage = 'members.profileField.manage';
 
-    /** Choose whether one is in the directory and what it shows of one (DIR-1). */
+    /**
+     * Choose whether one is in the directory and what it shows of one.
+     *
+     * @see docs/design.md DIR-1
+     */
     case MembersDirectoryOwn = 'members.directory.own';
 
-    /** Search the member directory. Held by every person in good standing or grace, and by no key (DIR-2). */
+    /**
+     * Search the member directory. Every person in good standing or in their grace period has it, and no API
+     * key does.
+     *
+     * @see docs/design.md DIR-2
+     */
     case MembersDirectorySearch = 'members.directory.search';
 
     // The services part.
 
-    /** Read a person's holdings of extra services (SVC-2, SVC-12). */
+    /**
+     * Read a person's holdings of extra services.
+     *
+     * @see docs/design.md SVC-2, SVC-12
+     */
     case MembersServiceHoldingView = 'members.serviceHolding.view';
 
-    /** List and search the holdings of extra services (SVC-7). */
+    /**
+     * List and search the holdings of extra services.
+     *
+     * @see docs/design.md SVC-7
+     */
     case MembersServiceHoldingList = 'members.serviceHolding.list';
 
-    /** Take an extra service, or keep an included unit by paying for it (SVC-2, SVC-11). */
+    /**
+     * Take an extra service, or keep an included unit by paying for it.
+     *
+     * @see docs/design.md SVC-2, SVC-11
+     */
     case MembersServiceHoldingTake = 'members.serviceHolding.take';
 
-    /** Give a person a unit of an extra service, end a holding or move it (SVC-8, SVC-12). */
+    /**
+     * Assign a unit of an extra service to a person, end a holding or move it.
+     *
+     * @see docs/design.md SVC-8, SVC-12
+     */
     case MembersServiceHoldingAssign = 'members.serviceHolding.assign';
 
-    /** Read the units of the extra services and who holds each (SVC-12). */
+    /**
+     * Read the units of the extra services and who has each.
+     *
+     * @see docs/design.md SVC-12
+     */
     case MembersServiceUnitView = 'members.serviceUnit.view';
 
-    /** Add, change or retire a unit of an extra service (SVC-1). */
+    /**
+     * Add, change or retire a unit of an extra service.
+     *
+     * @see docs/design.md SVC-1
+     */
     case MembersServiceUnitManage = 'members.serviceUnit.manage';
 
-    /** Define an extra service and its price, change it or retire it (SVC-1). */
+    /**
+     * Define an extra service and its price, change it or retire it.
+     *
+     * @see docs/design.md SVC-1
+     */
     case MoneyServiceManage = 'money.service.manage';
 
     // The ledger part.
 
-    /** List and search the invoices (PAY-5). */
+    /**
+     * List and search the invoices.
+     *
+     * @see docs/design.md PAY-5
+     */
     case MoneyInvoiceList = 'money.invoice.list';
 
-    /** Read an invoice and its lines (PAY-5). */
+    /**
+     * Read an invoice and its lines.
+     *
+     * @see docs/design.md PAY-5
+     */
     case MoneyInvoiceView = 'money.invoice.view';
 
-    /** Raise an invoice by hand (PAY-5). */
+    /**
+     * Create an invoice manually.
+     *
+     * @see docs/design.md PAY-5
+     */
     case MoneyInvoiceRaise = 'money.invoice.raise';
 
-    /** Void or waive a line of an invoice, by a new row that names it (PAY-5). */
+    /**
+     * Void or waive a line of an invoice, by a new row that names it.
+     *
+     * @see docs/design.md PAY-5
+     */
     case MoneyInvoiceAdjust = 'money.invoice.adjust';
 
-    /** Pay an invoice with a saved method, one's own, or a member's after raising it (PAY-5). */
+    /**
+     * Pay an invoice with a saved method, one's own, or a member's after creating it.
+     *
+     * @see docs/design.md PAY-5
+     */
     case MoneyInvoicePay = 'money.invoice.pay';
 
-    /** List and search the payments (PAY-5). */
+    /**
+     * List and search the payments.
+     *
+     * @see docs/design.md PAY-5
+     */
     case MoneyPaymentList = 'money.payment.list';
 
-    /** Read a payment and what it paid (PAY-5). */
+    /**
+     * Read a payment and what it paid.
+     *
+     * @see docs/design.md PAY-5
+     */
     case MoneyPaymentView = 'money.payment.view';
 
-    /** Record a payment made outside the system, by cash or check (PAY-12). */
+    /**
+     * Record a payment made outside the system, by cash or check.
+     *
+     * @see docs/design.md PAY-12
+     */
     case MoneyPaymentRecordOutside = 'money.payment.recordOutside';
 
-    /** Pay a payer's credit back to them (PAY-5). */
+    /**
+     * Pay a payer's credit back to them.
+     *
+     * @see docs/design.md PAY-5
+     */
     case MoneyCreditPayOut = 'money.credit.payOut';
 
     // The payments part.
 
-    /** Read a payer's saved method, by its hints (PAY-3). */
+    /**
+     * Read a payer's saved method, by its hints.
+     *
+     * @see docs/design.md PAY-3
+     */
     case MoneyPaymentMethodView = 'money.paymentMethod.view';
 
-    /** Save a payment method, replace it or remove it (PAY-3, PAY-46). */
+    /**
+     * Save a payment method, replace it or remove it.
+     *
+     * @see docs/design.md PAY-3, PAY-46
+     */
     case MoneyPaymentMethodChange = 'money.paymentMethod.change';
 
-    /** Settle by hand a charge that could not be settled, as the payment company's own records show it (PAY-16). */
+    /**
+     * Settle manually a charge that could not be settled, as the payment company's own records show it.
+     *
+     * @see docs/design.md PAY-16
+     */
     case MoneyChargeSettleByHand = 'money.charge.settleByHand';
 
     // The billing part.
 
-    /** Read a payer's account: what is billed, when, and what is owed (PAY-32). */
+    /**
+     * Read a payer's account: what is billed, when, and what is owed.
+     *
+     * @see docs/design.md PAY-32
+     */
     case MoneyAccountView = 'money.account.view';
 
-    /** Read the billing runs and what each charged (PAY-33). */
+    /**
+     * Read the billing runs and what each charged.
+     *
+     * @see docs/design.md PAY-33
+     */
     case MoneyBillingView = 'money.billing.view';
 
-    /** Run the billing of one account now (PAY-33). */
+    /**
+     * Run the billing of one account now.
+     *
+     * @see docs/design.md PAY-33
+     */
     case MoneyBillingRun = 'money.billing.run';
 
     // The recovery part.
 
-    /** List the cases of failed payments and the requests to save a method (PAY-22). */
+    /**
+     * List the cases of failed payments and the requests to save a method.
+     *
+     * @see docs/design.md PAY-22
+     */
     case MoneyRecoveryList = 'money.recovery.list';
 
-    /** Read a case of a failed payment and where it stands (PAY-22). */
+    /**
+     * Read a case of a failed payment and its status.
+     *
+     * @see docs/design.md PAY-22
+     */
     case MoneyRecoveryView = 'money.recovery.view';
 
-    /** Work a case of a failed payment: note it, try the charge again, extend its grace (PAY-26). */
+    /**
+     * Work a case of a failed payment: note it, try the charge again, extend its grace period.
+     *
+     * @see docs/design.md PAY-26
+     */
     case MoneyRecoveryWork = 'money.recovery.work';
 
-    /** Close a case of a failed payment, and change the steps of the sequence (PAY-23). */
+    /**
+     * Close a case of a failed payment, and change the steps of the sequence.
+     *
+     * @see docs/design.md PAY-23
+     */
     case MoneyRecoveryManage = 'money.recovery.manage';
 
     // The payment reports part.
 
-    /** Refund a payment, in whole or in part (PAY-10, PRM-14). */
+    /**
+     * Refund a payment, in whole or in part.
+     *
+     * @see docs/design.md PAY-10, PRM-14
+     */
     case MoneyPaymentRefund = 'money.payment.refund';
 
-    /** Read the disputes a payment company reported (PAY-11). */
+    /**
+     * Read the disputes a payment company reported.
+     *
+     * @see docs/design.md PAY-11
+     */
     case MoneyDisputeView = 'money.dispute.view';
 
-    /** Answer a dispute and note it (PAY-11). */
+    /**
+     * Answer a dispute and note it.
+     *
+     * @see docs/design.md PAY-11
+     */
     case MoneyDisputeWork = 'money.dispute.work';
 
     // The pricing part.
 
-    /** Read the tax table: each tax, its rate and what it applies to (PAY-66). */
+    /**
+     * Read the tax table: each tax, its rate and what it applies to.
+     *
+     * @see docs/design.md PAY-66
+     */
     case MoneyTaxTableView = 'money.taxTable.view';
 
-    /** Add a tax or a rate to the tax table, or say what it applies to (PAY-66). */
+    /**
+     * Add a tax or a rate to the tax table, or say what it applies to.
+     *
+     * @see docs/design.md PAY-66
+     */
     case MoneyTaxTableManage = 'money.taxTable.manage';
 
-    /** Read the discount codes and their uses (PAY-17). */
+    /**
+     * Read the discount codes and their uses.
+     *
+     * @see docs/design.md PAY-17
+     */
     case MoneyDiscountCodeView = 'money.discountCode.view';
 
-    /** Make a discount code, change its limits and its end (PAY-17). */
+    /**
+     * Create a discount code, change its limits and its expiration.
+     *
+     * @see docs/design.md PAY-17
+     */
     case MoneyDiscountCodeManage = 'money.discountCode.manage';
 
     // The donations part.
 
-    /** List and search the donations (PAY-18). */
+    /**
+     * List and search the donations.
+     *
+     * @see docs/design.md PAY-18
+     */
     case MoneyDonationList = 'money.donation.list';
 
-    /** Read a donation, a recurring one included (PAY-18). */
+    /**
+     * Read a donation, a recurring one included.
+     *
+     * @see docs/design.md PAY-18
+     */
     case MoneyDonationView = 'money.donation.view';
 
-    /** Stop one's own recurring donation (PAY-18). */
+    /**
+     * Stop one's own recurring donation.
+     *
+     * @see docs/design.md PAY-18
+     */
     case MoneyDonationStop = 'money.donation.stop';
 
     // The legacy subscriptions part.
 
-    /** Read a legacy subscription a payment company runs for a member (PAY-52). */
+    /**
+     * Read a legacy subscription a payment company runs for a member.
+     *
+     * @see docs/design.md PAY-52
+     */
     case MoneyLegacySubscriptionView = 'money.legacySubscription.view';
 
-    /** Move one's own membership from a legacy subscription to a saved method (PAY-59). */
+    /**
+     * Move one's own membership from a legacy subscription to a saved method.
+     *
+     * @see docs/design.md PAY-59
+     */
     case MoneyLegacySubscriptionMove = 'money.legacySubscription.move';
 
-    /** Tie a legacy subscription to its member, or end it (PAY-52, PAY-58). */
+    /**
+     * Link a legacy subscription to its member, or end it.
+     *
+     * @see docs/design.md PAY-52, PAY-58
+     */
     case MoneyLegacySubscriptionManage = 'money.legacySubscription.manage';
 
-    /** Read the payments that arrived for no member on record (PAY-54). */
+    /**
+     * Read the payments that arrived for no member on record.
+     *
+     * @see docs/design.md PAY-54
+     */
     case MoneyHeldPaymentView = 'money.heldPayment.view';
 
     /**
-     * Give a payment that arrived for no member to the member it was for (PAY-54). Refunding such a
-     * payment instead is asked under `money.payment.refund`, for a person only (PRM-14).
+     * Give a payment that arrived for no member to the member it was for. Refunding such a payment instead
+     * needs the permission to refund a payment, and is for a person only.
+     *
+     * @see docs/design.md PAY-54, PRM-14
      */
     case MoneyHeldPaymentAssign = 'money.heldPayment.assign';
 
     // The read-in part.
 
-    /** Read the sales a register or a payment company took outside the system (PAY-61). */
+    /**
+     * Read the sales a register or a payment company charged outside the system.
+     *
+     * @see docs/design.md PAY-61
+     */
     case MoneyOutsideSaleView = 'money.outsideSale.view';
 
-    /** Read how what the payment companies report agrees with the ledger (PAY-14). */
+    /**
+     * Read how what the payment companies report agrees with the ledger.
+     *
+     * @see docs/design.md PAY-14
+     */
     case MoneyReconciliationView = 'money.reconciliation.view';
 
-    /** Read a payment company's reports now, and settle a difference (PAY-14). */
+    /**
+     * Read a payment company's reports now, and settle a difference.
+     *
+     * @see docs/design.md PAY-14
+     */
     case MoneyReconciliationRun = 'money.reconciliation.run';
 
-    /** Export the ledger as a plain file for the books (PAY-15). */
+    /**
+     * Export the ledger as a plain file for the books.
+     *
+     * @see docs/design.md PAY-15
+     */
     case MoneyAccountingExport = 'money.accounting.export';
 
     // The billing switch part.
 
-    /** Read shadow billing, the matching of saved cards and which memberships are switched (MIG-15, MIG-13). */
+    /**
+     * Read shadow billing, the matching of saved cards and which memberships are switched.
+     *
+     * @see docs/design.md MIG-15, MIG-13
+     */
     case MoneySwitchView = 'money.switch.view';
 
-    /** Switch a membership's biller, or hand it back (MIG-14, MIG-16). */
+    /**
+     * Switch a membership's biller, or hand it back.
+     *
+     * @see docs/design.md MIG-14, MIG-16
+     */
     case MoneySwitchManage = 'money.switch.manage';
 
     // The notifications part.
 
-    /** Read a person's choices of how they are told what (NTF-3). */
+    /**
+     * Read a person's choices of how they are told what.
+     *
+     * @see docs/design.md NTF-3
+     */
     case MessagesPreferenceView = 'messages.preference.view';
 
-    /** Change one's own choices of how one is told what (NTF-3). */
+    /**
+     * Change one's own choices of how one is told what.
+     *
+     * @see docs/design.md NTF-3
+     */
     case MessagesPreferenceChange = 'messages.preference.change';
 
-    /** Give one's consent to be sent texts (MSG-9). */
+    /**
+     * Give one's consent to be sent texts.
+     *
+     * @see docs/design.md MSG-9
+     */
     case MessagesTextConsentGive = 'messages.textConsent.give';
 
-    /** Withdraw a person's consent to be sent texts, one's own or, at a person's word, theirs (MSG-9). */
+    /**
+     * Withdraw a person's consent to be sent texts, one's own or, at a person's word, theirs.
+     *
+     * @see docs/design.md MSG-9
+     */
     case MessagesTextConsentWithdraw = 'messages.textConsent.withdraw';
 
     // The mailing lists part.
 
-    /** Subscribe to a mailing list, or unsubscribe from one (MSG-5). */
+    /**
+     * Subscribe to a mailing list, or unsubscribe from one.
+     *
+     * @see docs/design.md MSG-5
+     */
     case MessagesSubscriptionOwn = 'messages.subscription.own';
 
-    /** Read the mailing lists (MSG-3). */
+    /**
+     * Read the mailing lists.
+     *
+     * @see docs/design.md MSG-3
+     */
     case MessagesListView = 'messages.list.view';
 
-    /** Read who is on a mailing list (MSG-3). */
+    /**
+     * Read who is on a mailing list.
+     *
+     * @see docs/design.md MSG-3
+     */
     case MessagesListViewMembers = 'messages.list.viewMembers';
 
-    /** Make, change or retire a mailing list (MSG-3). */
+    /**
+     * Create, change or retire a mailing list.
+     *
+     * @see docs/design.md MSG-3
+     */
     case MessagesListManage = 'messages.list.manage';
 
     // The blasts part.
 
-    /** Read the blasts, written and sent (MSG-4). */
+    /**
+     * Read the blasts, written and sent.
+     *
+     * @see docs/design.md MSG-4
+     */
     case MessagesBlastView = 'messages.blast.view';
 
-    /** Write a blast, preview it and send it to oneself as a test (MSG-4). */
+    /**
+     * Write a blast, preview it and send it to oneself as a test.
+     *
+     * @see docs/design.md MSG-4
+     */
     case MessagesBlastWrite = 'messages.blast.write';
 
-    /** Send a blast. A holding can limit it to one mailing list (MSG-4, MSG-7, PRM-5). */
+    /**
+     * Send a blast. A role's holding of it can be limited to one mailing list.
+     *
+     * @see docs/design.md MSG-4, MSG-7, PRM-5
+     */
     case MessagesBlastSend = 'messages.blast.send';
 
     // The channels part.
 
-    /** Read the automatic channels and who they hold (SLK-4). */
+    /**
+     * Read the automatic channels and who is in each.
+     *
+     * @see docs/design.md SLK-4
+     */
     case MessagesChannelView = 'messages.channel.view';
 
-    /** Make, change or retire an automatic channel (SLK-4). */
+    /**
+     * Create, change or retire an automatic channel.
+     *
+     * @see docs/design.md SLK-4
+     */
     case MessagesChannelManage = 'messages.channel.manage';
 
     // The pages part.
 
-    /** Read a page made for an audience one is in (CNT-1, CNT-2). */
+    /**
+     * Read a page created for an audience one is in.
+     *
+     * @see docs/design.md CNT-1, CNT-2
+     */
     case MessagesPageRead = 'messages.page.read';
 
-    /** Read every page, whatever its audience (CNT-1). */
+    /**
+     * Read every page, whatever its audience.
+     *
+     * @see docs/design.md CNT-1
+     */
     case MessagesPageViewAll = 'messages.page.viewAll';
 
-    /** Write a page, give it its audience and its files, and retire it (CNT-1, CNT-4). */
+    /**
+     * Write a page, give it its audience and its files, and retire it.
+     *
+     * @see docs/design.md CNT-1, CNT-4
+     */
     case MessagesPageManage = 'messages.page.manage';
 
     // The reports part.
 
-    /** Run a report of the catalogue (REP-4). */
+    /**
+     * Run a report of the catalogue.
+     *
+     * @see docs/design.md REP-4
+     */
     case ReportsReportRun = 'reports.report.run';
 
-    /** Keep one's own saved views of a report (REP-3). */
+    /**
+     * Keep one's own saved views of a report.
+     *
+     * @see docs/design.md REP-3
+     */
     case ReportsSavedViewOwn = 'reports.savedView.own';
 
-    /** Schedule a report to be sent, and stop a schedule (REP-5). */
+    /**
+     * Schedule a report to be sent, and stop a schedule.
+     *
+     * @see docs/design.md REP-5
+     */
     case ReportsScheduleManage = 'reports.schedule.manage';
 
     /**
-     * Read the numbers to watch, each one count with its written definition (REP-1, REP-6). A number is
-     * given only to a holder of the permission of what it counts, for every record.
+     * Read the numbers to watch, each one count with its written definition. A number is shown only to a person
+     * who may read everything it counts.
+     *
+     * @see docs/design.md REP-1, REP-6
      */
     case ReportsMetricView = 'reports.metric.view';
 
     // The checkout guard part.
 
-    /** Read how the checkout guard stands: attempts counted, whether checkout is paused (SEC-12). */
+    /**
+     * Read the status of the checkout guard: attempts counted, and whether checkout is paused.
+     *
+     * @see docs/design.md SEC-12
+     */
     case SystemCheckoutView = 'system.checkout.view';
 
-    /** Pause or restart checkout, and set when a challenge is asked (SEC-12, SEC-15). */
+    /**
+     * Pause or restart checkout, and set when a challenge is asked.
+     *
+     * @see docs/design.md SEC-12, SEC-15
+     */
     case SystemCheckoutManage = 'system.checkout.manage';
 
     // Signing in on a frontend.
 
     /**
      * Pass on what a person typed to sign in, to give a reauthentication or to change how they sign in, to the
-     * operations only a first-party frontend may call (API-13, API-17, SEC-54). It is the mark of a
-     * frontend's key, which holds it beside stating the caller's address and names the one client it
-     * serves. No operation requires it of a caller: the API layer reads it on the key alone, never on the
-     * person a call is made for, and a person holds it only so as to give it to a key.
+     * actions only the organization's own frontend may call. It marks a frontend's API key, which has it beside
+     * the permission to state the caller's address and names the one client it serves. No action asks for it of
+     * a person: the server checks it on the API key alone, and a person has it only so as to give it to an API
+     * key.
+     *
+     * @see docs/design.md API-13, API-17, SEC-54
      */
     case SystemSignInPass = 'system.signIn.pass';
 
     // The access part.
 
     /**
-     * Ask the access check whether the person who showed a code may go in now: the one permission a
-     * reader's key needs, and one a key may hold (ACC-8, ACC-14, PRM-14). It is not marked as reading
-     * personal data, since an answer names only the holder of the code shown, by a short name, and every
-     * check is recorded.
+     * Ask the access check whether the person who showed a code may go in now. It is the one permission a
+     * reader's API key needs, and one an API key may have. It is not marked as reading personal data, since an
+     * answer names only the holder of the code shown, by a short name, and every check is recorded.
+     *
+     * @see docs/design.md ACC-8, ACC-14, PRM-14
      */
     case AccessCheckStart = 'access.check.start';
 
     // The printed codes part.
 
-    /** List a person's printed codes, the revoked ones included, but never a code itself (ACC-4). */
+    /**
+     * List a person's printed codes, the revoked ones included, but never a code itself.
+     *
+     * @see docs/design.md ACC-4
+     */
     case AccessPrintedCodeView = 'access.printedCode.view';
 
     /**
-     * Make a printed code for a person, and revoke one (ACC-4). For a person only: making a way in is not
-     * for a key, as making a key is not (PRM-14).
+     * Create a printed code for a person, and revoke one. For a person only: an API key cannot create a way in,
+     * as it cannot create an API key.
+     *
+     * @see docs/design.md ACC-4, PRM-14
      */
     case AccessPrintedCodeManage = 'access.printedCode.manage';
 
     // The hardware part.
 
-    /** See the hardware the organization has attached or placed, with each piece's heartbeat (D38). */
+    /**
+     * See the hardware the organization has attached or placed, with each piece's heartbeat.
+     *
+     * @see docs/design.md D38
+     */
     case AccessHardwareView = 'access.hardware.view';
 
     /**
-     * Add hardware, set it up, change it, revoke it and retire it, and set what it shows and its
-     * demonstration (D38, R586). For a person only: making a way for hardware to get a key is not for a
-     * key, as making a key is not (PRM-14).
+     * Add hardware, set it up, change it, revoke it and retire it, and set what it shows and its demonstration.
+     * For a person only: an API key cannot give hardware a way to get a key, as it cannot create an API key.
+     *
+     * @see docs/design.md D38, R586, PRM-14
      */
     case AccessHardwareManage = 'access.hardware.manage';
 
     // The tools and areas part.
 
-    /** See the tools that access is controlled to, with whether each is in service and the hardware located there (ACC-29, ACC-12). */
+    /**
+     * See the tools that access is controlled to, with whether each is in service and the hardware located
+     * there.
+     *
+     * @see docs/design.md ACC-29, ACC-12
+     */
     case AccessToolView = 'access.tool.view';
 
-    /** Add, change and retire a tool (ACC-29). */
+    /**
+     * Add, change and retire a tool.
+     *
+     * @see docs/design.md ACC-29
+     */
     case AccessToolManage = 'access.tool.manage';
 
-    /** See the areas that access is controlled to, with whether each is in service and the hardware located there (ACC-29, ACC-12). */
+    /**
+     * See the areas that access is controlled to, with whether each is in service and the hardware located
+     * there.
+     *
+     * @see docs/design.md ACC-29, ACC-12
+     */
     case AccessAreaView = 'access.area.view';
 
-    /** Add, change, move inside another area and retire an area (ACC-29, D285). */
+    /**
+     * Add, change, move inside another area and retire an area.
+     *
+     * @see docs/design.md ACC-29, D285
+     */
     case AccessAreaManage = 'access.area.manage';
 
-    /** Take a tool or an area out of service with a reason, and return it to service (ACC-12, R598). */
+    /**
+     * Take a tool or an area out of service with a reason, and return it to service.
+     *
+     * @see docs/design.md ACC-12, R598
+     */
     case AccessOutOfServiceMark = 'access.outOfService.mark';
     // The events part.
 
-    /** Read the rooms events are held in (EVT-25). */
+    /**
+     * Read the rooms events are held in.
+     *
+     * @see docs/design.md EVT-25
+     */
     case EventsRoomView = 'events.room.view';
 
-    /** Add, rename and retire a room events are held in (EVT-25). */
+    /**
+     * Add, rename and retire a room events are held in.
+     *
+     * @see docs/design.md EVT-25
+     */
     case EventsRoomManage = 'events.room.manage';
 
-    /** Add, rename and retire the organization's own categories of event (EVT-29). */
+    /**
+     * Add, rename and retire the organization's own categories of event.
+     *
+     * @see docs/design.md EVT-29
+     */
     case EventsCategoryManage = 'events.category.manage';
 
-    /** Read the courses, the reusable definitions of classes, with their defaults and age lines (EVT-1, AGE-4). */
+    /**
+     * Read the courses, the reusable definitions of classes, with their defaults and age lines.
+     *
+     * @see docs/design.md EVT-1, AGE-4
+     */
     case EventsCourseView = 'events.course.view';
 
-    /** Add, change and retire a course, with its default prices, length, seats and age lines (EVT-1, AGE-4, PRM-13). */
+    /**
+     * Add, change and retire a course, with its default prices, duration, seats and age lines.
+     *
+     * @see docs/design.md EVT-1, AGE-4, PRM-13
+     */
     case EventsCourseManage = 'events.course.manage';
 
-    /** Read every event as admins see it, drafts and private events included, with an online event's link (ADM-1, EVT-26). */
+    /**
+     * Read every event as admins see it, drafts and private events included, with an online event's link.
+     *
+     * @see docs/design.md ADM-1, EVT-26
+     */
     case EventsEventViewAll = 'events.event.viewAll';
 
     /**
-     * Schedule, change, publish, move, cancel and repeat an event, and hold a room for a private use
-     * (EVT-1, EVT-8, EVT-15, EVT-25, EVT-26).
+     * Schedule, change, publish, move, cancel and repeat an event, and book a room for a private use.
+     *
+     * @see docs/design.md EVT-1, EVT-8, EVT-15, EVT-25, EVT-26
      */
     case EventsEventManage = 'events.event.manage';
 
     /**
-     * Read a published event made for an audience one is in, as an event for members is for the members
-     * (EVT-2, EVT-12). No role gives it: a person in the event's audience holds it for that event.
+     * Read a published event created for an audience one is in, as an event for members is for the members. No
+     * role gives it: a person in the event's audience has it for that event.
+     *
+     * @see docs/design.md EVT-2, EVT-12
      */
     case EventsEventRead = 'events.event.read';
 
     // The registrations part.
 
-    /** Register oneself, or a child one is the guardian of, for an event (EVT-3, AGE-6). No role gives it. */
+    /**
+     * Register oneself, or a child one is the guardian of, for an event. No role gives it.
+     *
+     * @see docs/design.md EVT-3, AGE-6
+     */
     case EventsRegistrationRegister = 'events.registration.register';
 
-    /** Read one's own registrations for events, or a child's (POR-8). No role gives it. */
+    /**
+     * Read one's own registrations for events, or a child's. No role gives it.
+     *
+     * @see docs/design.md POR-8
+     */
     case EventsRegistrationView = 'events.registration.view';
 
     /**
-     * Cancel a registration for an event (EVT-7): one's own, or a child's, until the event starts; and every
+     * Cancel a registration for an event: one's own, or a child's, until the event starts; and every
      * registration for a role that manages events, as the events role does.
+     *
+     * @see docs/design.md EVT-7
      */
     case EventsRegistrationCancel = 'events.registration.cancel';
 
-    /** List who is registered for an event, with where each registration stands and whether the waiver is signed (ADM-1). */
+    /**
+     * List who is registered for an event, with the status of each registration and whether the waiver is
+     * signed.
+     *
+     * @see docs/design.md ADM-1
+     */
     case EventsRegistrationViewAll = 'events.registration.viewAll';
 
-    /** Register a person for an event as an admin, with a reason, at no charge or with an invoice left to pay (EVT-3). */
+    /**
+     * Register a person for an event as an admin, with a reason, at no charge or with an invoice left to pay.
+     *
+     * @see docs/design.md EVT-3
+     */
     case EventsRegistrationManage = 'events.registration.manage';
 
     /**
-     * Prove the address a registration's confirmation was sent to, by the button in that email (EVT-4,
-     * SEC-32). No role gives it: only the token of that one link, for the registration it was issued for.
+     * Prove the address a registration's confirmation was sent to, by the button in that email. No role gives
+     * it: only the token of that one link, for the registration it was issued for.
+     *
+     * @see docs/design.md EVT-4, SEC-32
      */
     case EventsRegistrationConfirmAddress = 'events.registration.confirmAddress';
 
-    /** Read a place on an event's waitlist (EVT-31): one's own, by its link, or every one for a role that manages events. */
+    /**
+     * Read a place on an event's waitlist: one's own, by its link, or every one for a role that manages events.
+     *
+     * @see docs/design.md EVT-31
+     */
     case EventsWaitlistView = 'events.waitlist.view';
 
-    /** Leave an event's waitlist, which declines a seat offered (EVT-31): one's own, by its link, or any for a role that manages events. */
+    /**
+     * Leave an event's waitlist, which declines a seat offered: one's own, by its link, or any for a role that
+     * manages events.
+     *
+     * @see docs/design.md EVT-31
+     */
     case EventsWaitlistLeave = 'events.waitlist.leave';
 
-    /** Take a seat offered from an event's waitlist (EVT-31): one's own, by its link, or for a role that manages events. */
+    /**
+     * Take a seat offered from an event's waitlist: one's own, by its link, or for a role that manages events.
+     *
+     * @see docs/design.md EVT-31
+     */
     case EventsWaitlistAccept = 'events.waitlist.accept';
 
     // The search part.
 
     /**
-     * Search across the system for what one may read (ADM-13). It gives no record by itself: each type is
-     * searched only for a caller who may list it, and each line is read through the record's own
-     * operation. For a person only, for their own search alone.
+     * Search across the system for what one may read. It gives no record by itself: each type is searched only
+     * for a person who may list it, and each result is read as that record's own page reads it. For a person
+     * only, for their own search alone.
+     *
+     * @see docs/design.md ADM-13
      */
     case SystemSearchOwn = 'system.search.own';
 
-    /** Read how search stands: whether it is set up and working, and how much each group's copy holds (R602). */
+    /**
+     * Read the status of search: whether it is set up and working, and how much each group's index holds.
+     *
+     * @see docs/design.md R602
+     */
     case SystemSearchView = 'system.search.view';
 
-    /** Order the search copy rebuilt from the records, for one group or for all (R602). */
+    /**
+     * Rebuild the search index from the records, for one group or for all.
+     *
+     * @see docs/design.md R602
+     */
     case SystemSearchManage = 'system.search.manage';
 
     // The activity part.
 
     /**
-     * Read a person's activity, one list in time order (ADM-2, R525). Each type of line asks its own
-     * part's permission besides. No relationship gives it, so the list is an admin's.
+     * Read a person's activity, one list in time order. Each type of line needs its own permission as well. No
+     * relationship gives it, so the list is an admin's.
+     *
+     * @see docs/design.md ADM-2, R525
      */
     case MembersActivityView = 'members.activity.view';
 
     /**
-     * Read the access record: every scan at a door or a machine, with its answer and the key that asked
-     * (ACC-13, SEC-8). Reading it asks a recent reauthentication as well.
+     * Read the access record: every scan at a door or a machine, with its answer and the key that asked.
+     * Reading it asks a recent reauthentication as well.
+     *
+     * @see docs/design.md ACC-13, SEC-8
      */
     case AccessRecordView = 'access.record.view';
 

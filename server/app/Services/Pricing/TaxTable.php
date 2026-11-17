@@ -143,7 +143,7 @@ final readonly class TaxTable
             $this->lock(self::CLASS_LOCK_PREFIX.$key);
             $class = TaxClass::query()->where('key', $key)->lockForUpdate()->first() ?? new TaxClass(['key' => $key]);
             if ($taxed && (! $class->exists || ! $this->chargesSomething($class))) {
-                return new Refusal(RefusalCode::TaxRateNeeded, 'A class is taxed once it has a rate above nothing: add the rate first. It may start on a later day.', 'The class holds no rate above nothing in force or dated ahead, so taxed would charge nothing; add a rate with addTaxRate first.', ['taxed' => 'The class holds no rate above nothing.']);
+                return new Refusal(RefusalCode::TaxRateNeeded, 'A class is taxed once it has a rate greater than zero: add the rate first. It may start on a later day.', 'The class holds no rate above nothing in force or dated ahead, so taxed would charge nothing; add a rate with addTaxRate first.', ['taxed' => 'The class has no rate greater than zero.']);
             }
             $class->fill(['name' => $name, 'taxed' => $taxed, 'advised_by' => $advisedBy]);
             if (! $class->exists || $class->isDirty()) {

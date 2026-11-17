@@ -274,7 +274,7 @@ final readonly class BillingDays implements PersonReferenceHolder
             && (new BillingDay($from['day']))->dayOfMonth !== (new BillingDay($to['day']))->dayOfMonth) {
             return new Refusal(
                 RefusalCode::BillingDayConflict,
-                'Both records pay for a running membership, each on its own billing day. End the one made by mistake, then merge.',
+                'Both records pay for a running membership, each on its own billing day. End the one created by mistake, then merge.',
                 'Each record pays for a membership billed here that has not ended, on a different billing day, and a merge never chooses between them (PAY-33, MEM-14).',
             );
         }

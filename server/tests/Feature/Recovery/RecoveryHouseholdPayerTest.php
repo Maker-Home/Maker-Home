@@ -42,7 +42,7 @@ final class RecoveryHouseholdPayerTest extends RecoveryTestCase
         $this->changePayer($family['household'], $new);
 
         $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $oldSecret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused')
-            ->assertJsonPath('error.message', 'This link does not work. It may have run out or been used already.');
+            ->assertJsonPath('error.message', 'This link does not work. It may have expired or already been used.');
         $this->assertSame($new->id, $this->app->make(LedgerReader::class)->view($invoice)->payer->id);
         $this->assertSame([$former->id, $former->id], [$this->stored(Invoice::class)->whereKey($invoice->id)->sole()->payer_person_id, $case->refresh()->payer_person_id], 'Nothing written is rewritten.');
 

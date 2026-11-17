@@ -99,7 +99,7 @@ final readonly class CompanyReferences
         }
         $named = $this->refunds->importedPaymentsPlugin($payment);
         if ($named === null || ! $named->can(PaymentAbility::RefundsChargesMadeElsewhere)) {
-            return new Refusal(RefusalCode::NotRefundableHere, 'The payment company this payment was taken through is not set up here to give payments back.', 'No plugin is named for the payment\'s import source, or the one named does not refund a charge made elsewhere (PAY-50, D217).');
+            return new Refusal(RefusalCode::NotRefundableHere, 'The payment company this payment was charged through is not set up here to refund payments.', 'No plugin is named for the payment\'s import source, or the one named does not refund a charge made elsewhere (PAY-50, D217).');
         }
         $plugin = $this->registry->paymentPlugin($named, PluginWork::Past);
         if (! $plugin instanceof GuardedPaymentPlugin) {
@@ -111,7 +111,7 @@ final readonly class CompanyReferences
         $carried = ImportedPaymentDetail::query()->where('company_reference', $companyReference)->where('payment_id', '!=', $payment->id)->exists()
             || Charge::query()->where('company_reference', $companyReference)->exists();
         if ($carried) {
-            return self::notMatched('Another payment carries this charge ID already.', 'The id is kept for another payment the import brought, or a charge here carries it.');
+            return self::notMatched('Another payment carries this charge ID already.', 'The id is kept for another imported payment, or a charge here carries it.');
         }
         $read = $plugin->readChargeMadeElsewhere($companyReference);
         if ($read instanceof Refusal) {
@@ -154,10 +154,10 @@ final readonly class CompanyReferences
 
         return match (true) {
             $charge->voided => 'That charge was voided, so nothing of it was kept.',
-            $charge->outcome !== PaymentOutcome::Succeeded => 'That charge was not taken.',
-            $charge->madeHere => 'That charge was made by this system, not before it.',
+            $charge->outcome !== PaymentOutcome::Succeeded => 'That charge did not go through.',
+            $charge->madeHere => 'That charge was created by this system, not before it.',
             $charge->amount->amount !== $paid->amount || $charge->amount->currency !== $paid->currency => 'That charge is for '.LedgerAmounts::words($charge->amount).', and this payment is '.LedgerAmounts::words($paid).'.',
-            $apart > self::MOST_DAYS_APART => 'That charge was taken on '.$chargeDay.', more than a day from this payment, received on '.$payment->received_on.'.',
+            $apart > self::MOST_DAYS_APART => 'That charge was made on '.$chargeDay.', more than a day from this payment, received on '.$payment->received_on.'.',
             $kept !== null && $charge->cardLastFour !== null && $kept !== $charge->cardLastFour => 'That charge was paid with a card ending '.$charge->cardLastFour.', and this payment with one ending '.$kept.'.',
             default => null,
         };

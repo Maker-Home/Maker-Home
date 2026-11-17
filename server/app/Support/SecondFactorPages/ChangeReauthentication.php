@@ -133,7 +133,7 @@ final readonly class ChangeReauthentication
             $change === self::SECURITY.'/signInAddress' => 'Change your sign-in address',
             $change === self::FACTORS.'/authenticator' => 'Set up an authenticator app',
             $change === self::FACTORS.'/passkey' => 'Register a passkey or security key',
-            $change === self::FACTORS.'/recoveryCodes' => 'Make new recovery codes in place of the ones you have',
+            $change === self::FACTORS.'/recoveryCodes' => 'Create new recovery codes in place of the ones you have',
             str_starts_with($change, self::FACTORS.'/authenticators/') => 'Remove the authenticator app you chose',
             str_starts_with($change, self::FACTORS.'/passkeys/') => 'Remove the passkey or security key you chose',
             default => 'Make the change you asked for',

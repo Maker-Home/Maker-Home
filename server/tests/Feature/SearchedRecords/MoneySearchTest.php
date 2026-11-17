@@ -63,7 +63,7 @@ final class MoneySearchTest extends SearchedRecordsTestCase
         $this->assertSame([
             'id' => $invoice->public_id,
             'title' => ['text' => 'Odette '.ucfirst($surname), 'marks' => []],
-            'detail' => ['text' => LedgerAmounts::words(new Money(2000, $currency)).', '.LedgerAmounts::words(new Money(1500, $currency)).' owed, raised on '.$raisedOn, 'marks' => []],
+            'detail' => ['text' => LedgerAmounts::words(new Money(2000, $currency)).', '.LedgerAmounts::words(new Money(1500, $currency)).' owed, created on '.$raisedOn, 'marks' => []],
             'past' => false,
         ], $this->linesOf(SearchGroup::Invoices, $invoice->public_id, $admin)[0]);
 

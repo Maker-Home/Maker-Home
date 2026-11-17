@@ -18,7 +18,7 @@ use Illuminate\Console\Attributes\Signature;
  *     mh search status
  */
 #[Signature('mh:search:status')]
-#[Description('Say whether search answers, and how each group\'s copy stands against its records')]
+#[Description('Say whether search answers, and how each group\'s index stands against its records')]
 final class StatusCommand extends SearchCommand
 {
     /**

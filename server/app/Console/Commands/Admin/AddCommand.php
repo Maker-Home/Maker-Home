@@ -36,7 +36,7 @@ use Illuminate\Console\Command;
  */
 #[Signature('mh:admin:add
     {address : The email address the admin signs in with}
-    {--name= : The name of a person made here}
+    {--name= : The name of a person created here}
     {--person= : The id of a person on file to make a system admin, in place of the address\'s}
     {--for= : The id of the person the change is made for; left out only for the first system admin}')]
 #[Description('Add a system admin and print their one-time set-up link')]
@@ -64,7 +64,7 @@ final class AddCommand extends Command
 
         $person = $named === null ? $accounts->byAddress($address) : $people->find($named->value);
         if ($named !== null && $person === null) {
-            return $this->refused('Nobody on file has the id --person names.');
+            return $this->refused('No person was found with the id --person names.');
         }
         if ($person !== null) {
             $signInAddress = $signInAddresses->of($person)?->value;
@@ -76,7 +76,7 @@ final class AddCommand extends Command
             $this->line($reset
                 ? 'Their second factor will be reset: every factor and recovery code of theirs is removed and they are signed out everywhere.'
                 : 'They have no second factor, so none is reset.');
-            if ($this->input->isInteractive() && ! $this->confirm('Go on?', false)) {
+            if ($this->input->isInteractive() && ! $this->confirm('Continue?', false)) {
                 $this->line('Nothing was done.');
 
                 return self::FAILURE;

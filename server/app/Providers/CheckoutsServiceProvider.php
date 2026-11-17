@@ -75,7 +75,7 @@ final class CheckoutsServiceProvider extends ServiceProvider
             }
             $waiting = $this->app->make(Checkouts::class)->savingWaitingAt($plugin);
 
-            return $waiting === 0 ? null : "It has {$waiting} checkouts that save a payment method not yet settled; keep it until they are settled, and switch it off then.";
+            return $waiting === 0 ? null : "It has {$waiting} checkouts that save a payment method not yet settled; keep it until they are settled, and disable it then.";
         });
 
         // Added once every part has booted, so the settings' own store stays first in the list.

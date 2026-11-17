@@ -312,13 +312,13 @@ final readonly class Ledger
                 foreach ($refund->parts as $part) {
                     $left = $this->leftToRefund($refund->payment, $part->line);
                     if ($part->amount > $left) {
-                        return new Refusal(RefusalCode::RefundTooLarge, 'That is more than is left of the payment to give back.', "The line {$part->line->public_id} has {$left} left of this payment to give back.");
+                        return new Refusal(RefusalCode::RefundTooLarge, 'That is more than is left of the payment to refund.', "The line {$part->line->public_id} has {$left} left of this payment to give back.");
                     }
                 }
                 $credits = $this->creditLeftOf($refund->payment);
                 $inCredit = array_sum($credits);
                 if ($refund->fromCredit > $inCredit) {
-                    return new Refusal(RefusalCode::RefundTooLarge, 'That is more than is left of the payment to give back.', "The payment has {$inCredit} left as credit to give back.");
+                    return new Refusal(RefusalCode::RefundTooLarge, 'That is more than is left of the payment to refund.', "The payment has {$inCredit} left as credit to give back.");
                 }
                 $row = $this->refundRow($refund->payment, $refund->reference, $refund->reason, $refund->madeBy, null, 0, null);
                 foreach ($refund->parts as $part) {
@@ -469,7 +469,7 @@ final readonly class Ledger
                 if ($amount->amount > $left) {
                     $words = LedgerAmounts::words(new Money(max(0, $left), $payment->currency));
 
-                    return new Refusal(RefusalCode::RefundTooLarge, "Only {$words} of this payment has not gone back already.", "The payment less what its refunds gave back is {$left}.", ['amount' => 'At most '.max(0, $left).'.']);
+                    return new Refusal(RefusalCode::RefundTooLarge, "Only {$words} of this payment has not already been refunded.", "The payment less what its refunds gave back is {$left}.", ['amount' => 'At most '.max(0, $left).'.']);
                 }
 
                 return $this->refundAsMade($payment, 'outside.'.$this->ids->next()->value, $reason, $amount->amount, null, $disputeKey, $by, creditFirst: true, givenBackOn: $givenBackOn);
@@ -1316,7 +1316,7 @@ final readonly class Ledger
                 'credit' => (int) $key,
                 default => $payer->id,
             };
-            $this->create(new Credit, ['payer_person_id' => $to, 'amount' => $part, 'currency' => $this->reader->currency(), 'reason' => "Given back of a line voided: {$line->words}", 'from_payment_id' => $type === 'payment' ? (int) $key : null, 'from_line_id' => $type === 'line' ? (int) $key : null, 'given_back_of_line_id' => $line->id, 'awaiting_decision' => false, 'brought_by_import' => false]);
+            $this->create(new Credit, ['payer_person_id' => $to, 'amount' => $part, 'currency' => $this->reader->currency(), 'reason' => "Credit from a voided line: {$line->words}", 'from_payment_id' => $type === 'payment' ? (int) $key : null, 'from_line_id' => $type === 'line' ? (int) $key : null, 'given_back_of_line_id' => $line->id, 'awaiting_decision' => false, 'brought_by_import' => false]);
             $excess -= $part;
             if ($excess === 0) {
                 return;
@@ -1351,7 +1351,7 @@ final readonly class Ledger
     private function adjustmentRefusal(LineFigures $figures, LedgerAdjustmentType $type, int $amount, string $currency): ?Refusal
     {
         if ($figures->total < 0 || $figures->void) {
-            return new Refusal(RefusalCode::NothingOwed, 'That line gives back or is void already, so there is nothing on it to void or waive.', 'The line is below nothing or was voided whole.');
+            return new Refusal(RefusalCode::NothingOwed, 'That line is a credit or is already void, so there is nothing on it to void or waive.', 'The line is below nothing or was voided whole.');
         }
         $most = $type === LedgerAdjustmentType::Waive ? $figures->owed() : $figures->total - $figures->voided;
         if ($amount <= $most) {
@@ -1360,7 +1360,7 @@ final readonly class Ledger
         $words = LedgerAmounts::words(new Money($most, $currency));
 
         return $type === LedgerAdjustmentType::Waive
-            ? new Refusal(RefusalCode::NothingOwed, "Only {$words} is owed on that line. What was paid is given back by a refund or a void.", "The line owes {$most}; an amount waived forgives no more than is owed.", ['amount' => "At most {$most}."])
+            ? new Refusal(RefusalCode::NothingOwed, "Only {$words} is owed on that line. To return what was paid, use a refund or a void.", "The line owes {$most}; an amount waived forgives no more than is owed.", ['amount' => "At most {$most}."])
             : new Refusal(RefusalCode::NothingOwed, "Only {$words} is left of that line to void.", "The line has {$most} that is not voided; a void takes no more.", ['amount' => "At most {$most}."]);
     }
 

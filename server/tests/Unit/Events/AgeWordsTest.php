@@ -27,7 +27,7 @@ final class AgeWordsTest extends TestCase
         $this->assertSame(['Ages 13 to 17 come with a guardian'], AgeWords::of(self::bands([0, 13, 18], [AgeLine::Alone, AgeLine::WithGuardian, AgeLine::Alone])));
         $this->assertSame(['Age 17 comes with a guardian'], AgeWords::of(self::bands([0, 17, 18], [AgeLine::Alone, AgeLine::WithGuardian, AgeLine::Alone])));
         $this->assertSame(['Ages 65 and up come with a guardian'], AgeWords::of(self::bands([0, 65], [AgeLine::Alone, AgeLine::WithGuardian])));
-        $this->assertSame(['Everyone comes with a guardian'], AgeWords::of(self::bands([0], [AgeLine::WithGuardian])));
+        $this->assertSame(['Everyone attends with a guardian'], AgeWords::of(self::bands([0], [AgeLine::WithGuardian])));
     }
 
     public function test_bands_that_come_alone_say_nothing_and_a_band_shut_out_above_an_open_one_says_it_is_not_for_them(): void

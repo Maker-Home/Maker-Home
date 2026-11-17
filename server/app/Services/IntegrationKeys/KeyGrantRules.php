@@ -95,7 +95,7 @@ final readonly class KeyGrantRules
         if ($this->suspensions->isSuspended($maker)) {
             return new Refusal(
                 RefusalCode::PermissionNotHeld,
-                'A suspended person holds nothing to give a key.',
+                'A suspended person has no permissions to give an API key.',
                 'The person named is suspended, and a key holds nothing while its maker is (R71).',
             );
         }
@@ -105,7 +105,7 @@ final readonly class KeyGrantRules
         if (! $frontendByGlobalAdmin && ! $holdings->gives(Permission::SystemIntegrationKeyManage)) {
             return new Refusal(
                 RefusalCode::PermissionMissing,
-                'Only a person who may make keys can have one made for them.',
+                'Only a person who may create API keys can have one created for them.',
                 'The person named does not hold system.integrationKey.manage by their roles.',
                 permission: Permission::SystemIntegrationKeyManage,
             );
@@ -155,7 +155,7 @@ final readonly class KeyGrantRules
         }
         if ($client !== null && ! FrontendOrigin::anyIn($client->redirect_uris)) {
             return StandardRefusals::malformed(
-                ['clientId' => 'None of this client\'s return addresses is on a host a frontend can state as its own address: a host in brackets, with an underscore or in letters other than a to z is not. Register an address on a plain host name first.'],
+                ['clientId' => 'None of this client\'s redirect URIs is on a host a frontend can state as its own address: a host in brackets, with an underscore or in letters other than a to z is not. Register a redirect URI on a plain host name first.'],
                 'A marked key names a client one of whose return addresses has an origin the first-party step compares (API-17, FrontendOrigin).',
             );
         }
@@ -175,7 +175,7 @@ final readonly class KeyGrantRules
         $type = IntegrationKeyType::of($given);
         if ($type === null) {
             return StandardRefusals::malformed(
-                ['permissions' => 'A frontend\'s key holds stating the caller\'s address, alone or with passing on sign-ins, and nothing else.'],
+                ['permissions' => 'A frontend\'s API key has the permission to state the caller\'s address, alone or with the permission to pass on sign-ins, and nothing else.'],
                 'system.callerAddress.state is held alone or with system.signIn.pass, and system.signIn.pass only beside it (API-17, API-13).',
             );
         }
@@ -183,7 +183,7 @@ final readonly class KeyGrantRules
             if ($permission->personOnly()) {
                 return new Refusal(
                     RefusalCode::PersonOnlyPermission,
-                    'That permission is for a person only, and no key may hold it.',
+                    'That permission is for a person only, and no API key may have it.',
                     "{$permission->value} is marked personOnly in the catalogue (PRM-14).",
                     ['permissions' => "{$permission->value} is for a person only."],
                 );
@@ -193,9 +193,9 @@ final readonly class KeyGrantRules
             if (! $holds($permission)) {
                 return new Refusal(
                     RefusalCode::PermissionNotHeld,
-                    'A key cannot be given a permission you do not hold.',
+                    'An API key cannot be given a permission you do not have.',
                     "The caller does not hold {$permission->value} for every record (PRM-12).",
-                    ['permissions' => "You do not hold {$permission->value}."],
+                    ['permissions' => "You do not have {$permission->value}."],
                 );
             }
         }
@@ -205,7 +205,7 @@ final readonly class KeyGrantRules
         if (! $holds(Permission::ReportsPersonalDataExport)) {
             return new Refusal(
                 RefusalCode::ExportPermissionNeeded,
-                'A key that reads personal data needs the permission to export personal data.',
+                'An API key that reads personal data needs the permission to export personal data.',
                 'A key given a permission that reads personal data is made only by a holder of reports.personalData.export (PRM-12).',
                 ['permissions' => 'This needs the permission to export personal data.'],
             );
@@ -213,9 +213,9 @@ final readonly class KeyGrantRules
         if ($expiresAt === null) {
             return new Refusal(
                 RefusalCode::EndDateNeeded,
-                'A key that reads personal data needs an end date.',
+                'An API key that reads personal data needs an expiration date.',
                 'A key given a permission that reads personal data carries expiresAt (PRM-12).',
-                ['expiresAt' => 'A key that reads personal data needs an end date.'],
+                ['expiresAt' => 'An API key that reads personal data needs an expiration date.'],
             );
         }
 

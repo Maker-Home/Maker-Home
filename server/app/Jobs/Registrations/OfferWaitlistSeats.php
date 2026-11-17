@@ -39,7 +39,7 @@ final readonly class OfferWaitlistSeats implements SchedulableJob
     #[\Override]
     public static function description(): string
     {
-        return 'Offers the seats that came free at each event to the people on its waitlist, and reminds them before an offer runs out.';
+        return 'Offers the seats that came free at each event to the people on its waitlist, and reminds them before an offer expires.';
     }
 
     /**

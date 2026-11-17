@@ -77,7 +77,7 @@ final class LedgerServiceProvider extends ServiceProvider
         $paths->register('creditPayoutOrderId', fn (): PathRecordResolver => $this->app->make(CreditPayoutOrderPathResolver::class));
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(LedgerReferenceHolder::class));
-        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::PaymentsWithNoMember, 'Payments with no member', [QueueKey::PaymentsWithNoMember->startingRole()], fn (): QueueReader => $this->app->make(PaymentsAwaitingDecision::class)));
+        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::PaymentsWithNoMember, 'Unmatched payments', [QueueKey::PaymentsWithNoMember->startingRole()], fn (): QueueReader => $this->app->make(PaymentsAwaitingDecision::class)));
 
         foreach (LedgerSettings::declarations() as $declaration) {
             $this->app->make(SettingDeclarations::class)->declare($declaration);

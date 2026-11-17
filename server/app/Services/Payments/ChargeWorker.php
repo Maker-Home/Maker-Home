@@ -252,7 +252,7 @@ final readonly class ChargeWorker
         if (($companyReference === null) !== ($takenOn === null)) {
             throw new \LogicException('A charge taken is settled with its company\'s reference and its day, and one not taken with neither.');
         }
-        $notStuck = new Refusal(RefusalCode::ChargeNotStuck, 'This charge is still being settled, and is not settled by hand.', 'Only a charge sent or pending for longer than '.PaymentsSettings::STUCK_AFTER_SECONDS.' is settled by hand, and not while the worker holds it (PAY-16).');
+        $notStuck = new Refusal(RefusalCode::ChargeNotStuck, 'This charge is still being settled, and is not settled manually.', 'Only a charge sent or pending for longer than '.PaymentsSettings::STUCK_AFTER_SECONDS.' is settled by hand, and not while the worker holds it (PAY-16).');
         if (! $this->locks->takeForTransaction(self::lockOf($charge->public_id), self::LOCK_WAIT_SECONDS)) {
             return $notStuck;
         }

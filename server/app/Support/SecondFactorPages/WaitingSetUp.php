@@ -35,7 +35,7 @@ final readonly class WaitingSetUp
     public const int LIFE_SECONDS = 600;
 
     /** What a person is told whose form was drawn for a set-up that a newer one replaced. */
-    public const string REPLACED = 'A newer set-up, begun in another tab or window, replaced that one. Go on with this one.';
+    public const string REPLACED = 'A newer set-up, begun in another tab or window, replaced that one. Continue with this one.';
 
     /** Where it is kept in the browser's session. */
     private const string SESSION_KEY = 'secondFactorPages.waitingSetUp';

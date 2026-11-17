@@ -624,7 +624,7 @@ final readonly class Reauthenticating
      */
     private static function linkNotWorking(): Refusal
     {
-        return new Refusal(RefusalCode::LinkNotWorking, 'That link does not work. It may have been used already or run out.', 'The link is used, has run out, or is not for this browser (SEC-20, R91).');
+        return new Refusal(RefusalCode::LinkNotWorking, 'That link does not work. It may have already been used or expired.', 'The link is used, has run out, or is not for this browser (SEC-20, R91).');
     }
 
     /**

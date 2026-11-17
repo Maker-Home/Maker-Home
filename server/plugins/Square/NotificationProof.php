@@ -63,7 +63,7 @@ final readonly class NotificationProof
         }
         $age = $call->receivedAt->getTimestamp() - $notification->createdAt->getTimestamp();
         if ($age > self::MADE_WITHIN_SECONDS || $age < -self::AHEAD_SECONDS) {
-            return CallProof::refused('The notification was not made recently.');
+            return CallProof::refused('The notification was not created recently.');
         }
 
         return $notification;

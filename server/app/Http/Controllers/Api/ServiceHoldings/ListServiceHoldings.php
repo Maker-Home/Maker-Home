@@ -44,7 +44,7 @@ final readonly class ListServiceHoldings
         if ($request->serviceId() !== null) {
             $service = $this->services->find($request->serviceId());
             if ($service === null) {
-                return new Refusal(RefusalCode::UnknownReference, 'That service is not on file.', 'serviceId names no service.', ['serviceId' => 'No such service.']);
+                return new Refusal(RefusalCode::UnknownReference, 'That service was not found.', 'serviceId names no service.', ['serviceId' => 'No such service.']);
             }
             $serviceKey = $service->id;
         }

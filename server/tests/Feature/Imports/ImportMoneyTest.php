@@ -161,7 +161,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame(1, $run->refusedCount);
-        $this->assertStringContainsString('changed it after it was brought', $this->unplacedOf($run)[0]->reason);
+        $this->assertStringContainsString('changed it after it was imported', $this->unplacedOf($run)[0]->reason);
         $line = $this->stored(InvoiceLine::class)->where('invoice_id', $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey($source->id->value, 'inv-9'))->sole()->id)->sole();
         $this->assertSame(1000, $line->amount, 'A ledger row is never changed.');
     }
@@ -324,7 +324,7 @@ final class ImportMoneyTest extends ImportsTestCase
 
         $this->assertSame(1, $run->refusedCount);
         $this->assertSame(['payments', 'pay-1'], [$this->unplacedOf($run)[0]->type, $this->unplacedOf($run)[0]->sourceReference]);
-        $this->assertStringContainsString('allocated it otherwise since it was brought', $this->unplacedOf($run)[0]->reason);
+        $this->assertStringContainsString('allocated it otherwise since it was imported', $this->unplacedOf($run)[0]->reason);
         $this->assertSame($allocations, $this->rows('payment_allocations'), 'No row of the ledger is written or changed.');
     }
 

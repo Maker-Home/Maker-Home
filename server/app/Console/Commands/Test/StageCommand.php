@@ -46,7 +46,7 @@ use Tests\TestRun;
  */
 #[Hidden]
 #[Signature('mh:test:stage {folder : The run\'s folder under tests/e2e/runs/, made and locked by mh test e2e}')]
-#[Description('Hold a browser stage until its run ends; started by mh test e2e, never by hand')]
+#[Description('Hold a browser stage until its run ends; started by mh test e2e, never manually')]
 final class StageCommand extends Command
 {
     /** The server's name for the browser; Chromium sends every name ending in .localhost to the loopback. */
@@ -123,7 +123,7 @@ final class StageCommand extends Command
         try {
             $run = TestRun::start($repository.'/'.BrowserStage::FOLDER.'/'.BrowserStage::SERVER_LOG);
         } catch (\Throwable $failure) {
-            $this->report($folder, $this->status->becoming(StageState::Stopped, 'its world could not be made: '.$failure->getMessage()));
+            $this->report($folder, $this->status->becoming(StageState::Stopped, 'its world could not be created: '.$failure->getMessage()));
 
             return self::FAILURE;
         }
@@ -198,7 +198,7 @@ final class StageCommand extends Command
         try {
             $run->prepareDatabase();
         } catch (\RuntimeException|\PDOException $failure) {
-            return 'its database could not be made: '.$failure->getMessage();
+            return 'its database could not be created: '.$failure->getMessage();
         }
         $install = StageProcess::start('the install', [PHP_BINARY, ...BuiltInServer::PHP_OPTIONS, 'artisan', 'mh:db:install'], $app->basePath(), $run->temporaryDirectory.'/install.out');
         if ($install->wait() !== 0) {

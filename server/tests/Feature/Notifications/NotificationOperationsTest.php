@@ -122,7 +122,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
         $this->assertSame('Password changed for Sample Member Two', $this->outbox->to($this->emailOf($person))[0]->subject);
 
-        $this->callOperation('PATCH', '/api/v1/notifications/security.passwordChanged', ['longVersion' => ['subject' => 'Your password was changed', 'body' => 'Hello {name}. The password of your {organization} account was changed at {when}. If you did not change it, tell an admin at once.']], $as)->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/notifications/security.passwordChanged', ['longVersion' => ['subject' => 'Your password was changed', 'body' => 'Hello {name}. The password of your {organization} account was changed at {when}. If you did not change it, tell an admin immediately.']], $as)->assertStatus(200);
         $this->assertSame(0, DB::table('notification_wordings')->where('notification_key', 'security.passwordChanged')->count(), 'Wording set back to the default leaves no row.');
     }
 
@@ -134,7 +134,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $this->tieChat($person, $chat);
         DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($this->emailOf($person), NotWorkingReason::Bounced, null));
 
-        $default = 'Hello {name}. The password of your {organization} account was changed at {when}. If you did not change it, tell an admin at once.';
+        $default = 'Hello {name}. The password of your {organization} account was changed at {when}. If you did not change it, tell an admin immediately.';
 
         $changed = $this->callOperation('PATCH', '/api/v1/notifications/security.passwordChanged', [
             'longVersion' => ['subject' => 'Your password changed', 'body' => 'Dear {name}, your password changed at {when}.'],
@@ -223,7 +223,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
         $this->callOperation('PATCH', $path, ['shortVersion' => ['body' => $default]], $as)->assertStatus(200);
         $this->callOperation('PATCH', '/api/v1/notifications/security.roleEnded', ['shortVersion' => ['body' => 'A role ended.']], $as)->assertStatus(200);
-        $this->callOperation('PATCH', '/api/v1/notifications/security.roleEnded', ['shortVersion' => ['body' => 'Hello {name}. A role you held in {organization} ended at {when}.']], $as)->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/notifications/security.roleEnded', ['shortVersion' => ['body' => 'Hello {name}. A role you had in {organization} ended at {when}.']], $as)->assertStatus(200);
         $this->assertSame(0, DB::table('notification_wordings')->whereIn('notification_key', ['board.systemAdminMade', 'security.roleEnded'])->count(), 'A notice the person it is about receives may say less.');
     }
 

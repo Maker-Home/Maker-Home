@@ -96,7 +96,7 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
 
         $this->assertInstanceOf(Refusal::class, $replayed);
         $this->assertSame(RefusalCode::CallNotKept, $replayed->code);
-        $this->assertSame('What was kept of this call was cleared once it was done with, so it cannot be played again.', $replayed->message);
+        $this->assertSame('What was kept of this call was cleared once it was done with, so it cannot be retried.', $replayed->message);
         $this->assertSame(['processed', null], [$this->rows($plugin)[0]->state, $this->rows($plugin)[0]->kept_body], 'It is not left waiting with no body.');
         $this->assertSame(0, DB::table('jobs')->where('payload', 'like', '%'.$plugin->id->value.'%')->count());
     }

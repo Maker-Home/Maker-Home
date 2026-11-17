@@ -60,7 +60,7 @@ final class MarkedKeyClientTest extends SignInTestCase
         ]);
 
         $this->assertSame(1, $exit, $output);
-        $this->assertStringContainsString('None of the return addresses is on a host a frontend can state as its own address', $output);
+        $this->assertStringContainsString('None of the redirect URIs is on a host a frontend can state as its own address', $output);
         $this->assertSame($before, [DB::table('oauth_clients')->count(), DB::table('integration_keys')->count()]);
     }
 }

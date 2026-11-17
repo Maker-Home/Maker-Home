@@ -34,7 +34,7 @@ final class NobodyTest extends FrontendSecondFactorStepTestCase
             $begun = $this->begin($handle);
 
             $answered->assertStatus(409)->assertJsonPath('error.code', 'signInRanOut');
-            $this->assertSame('That sign-in has run out. Sign in again.', $answered->json('error.message'), $meanwhile);
+            $this->assertSame('That sign-in has expired. Sign in again.', $answered->json('error.message'), $meanwhile);
             $begun->assertStatus(409)->assertJsonPath('error.code', 'signInRanOut');
             $this->assertSame([], $this->sessionsOf($made['person']), $meanwhile);
             $this->assertSame([], $this->sessionsOf($other), $meanwhile);

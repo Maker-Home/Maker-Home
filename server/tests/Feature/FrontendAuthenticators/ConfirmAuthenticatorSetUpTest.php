@@ -148,7 +148,7 @@ final class ConfirmAuthenticatorSetUpTest extends FrontendAuthenticatorsTestCase
 
         foreach ([1, 2] as $press) {
             $this->as('POST', $this->of($person, 'authenticators'), $as, ['setUpId' => $first->json('setUpId'), 'name' => 'Phone', 'code' => '000000'])
-                ->assertStatus(404)->assertJsonPath('error.code', 'notFound')->assertJsonPath('error.message', 'A newer set-up, begun in another tab or window, replaced that one. Go on with this one.');
+                ->assertStatus(404)->assertJsonPath('error.code', 'notFound')->assertJsonPath('error.message', 'A newer set-up, begun in another tab or window, replaced that one. Continue with this one.');
         }
 
         $this->as('POST', $this->of($person, 'authenticators'), $as, ['setUpId' => $second->json('setUpId'), 'name' => 'Phone', 'code' => $this->codeFor((string) $second->json('secret'))])

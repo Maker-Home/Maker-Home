@@ -352,7 +352,7 @@ final readonly class GuardedPaymentPlugin
             return self::notAReference();
         }
         if (! PaymentFields::isCompanyRecordId($companyReference)) {
-            return new Refusal(RefusalCode::Malformed, 'That hold cannot be let go.', 'A hold is named by the payment company\'s own id for it, in printable characters.');
+            return new Refusal(RefusalCode::Malformed, 'That hold cannot be released.', 'A hold is named by the payment company\'s own id for it, in printable characters.');
         }
 
         /** @var true|PaymentOutcomeUnknown|Refusal */

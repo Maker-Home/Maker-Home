@@ -65,8 +65,8 @@ final readonly class BillingNotices
         return [
             self::entry(self::RENEWAL_COMING, 'Your membership with {organization} renews soon', RenewalComingReason::class,
                 'Hello {name}. Your {plan} membership with {organization} renews on {renewsOn}, and {amount} will be charged then.'),
-            self::entry(self::CARD_EXPIRING, 'Your saved card runs out before your renewal', CardExpiringReason::class,
-                'Hello {name}. The card ending {lastFour} that {organization} charges runs out before your next renewal on {renewsOn}. You can save another at {payAt}.'),
+            self::entry(self::CARD_EXPIRING, 'Your saved card expires before your renewal', CardExpiringReason::class,
+                'Hello {name}. The card ending {lastFour} that {organization} charges expires before your next renewal on {renewsOn}. You can save another at {payAt}.'),
         ];
     }
 

@@ -53,7 +53,7 @@ final class PeopleSettings
     {
         return [
             self::AGE_BANDS => static function (string|int|bool|array $starts): ?string {
-                $bands = is_array($starts) ? self::ageBands($starts) : 'The age bands are a list of ages.';
+                $bands = is_array($starts) ? self::ageBands($starts) : 'The age groups are a list of ages.';
 
                 return is_string($bands) ? $bands : null;
             },
@@ -71,19 +71,19 @@ final class PeopleSettings
     public static function ageBands(array $starts): array|string
     {
         if (! array_is_list($starts) || $starts === []) {
-            return 'The age bands are a list of the age each band starts at, youngest first.';
+            return 'The age groups are a list of the age each group starts at, youngest first.';
         }
         if ($starts[0] !== 0) {
-            return 'The first age band starts at 0.';
+            return 'The first age group starts at 0.';
         }
         $bands = [];
         foreach ($starts as $index => $from) {
             $until = $starts[$index + 1] ?? null;
             if (! is_int($from) || ($until !== null && ! is_int($until))) {
-                return 'An age band starts at a whole number of years.';
+                return 'An age group starts at a whole number of years.';
             }
             if ($until !== null && $until <= $from) {
-                return 'Each age band starts at a greater age than the one before.';
+                return 'Each age group starts at a greater age than the one before.';
             }
             $bands[] = new AgeBand($from, $until);
         }

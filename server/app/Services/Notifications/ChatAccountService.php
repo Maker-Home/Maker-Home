@@ -239,7 +239,7 @@ final readonly class ChatAccountService implements ChatAccounts
             if ($holder !== null && $holder->person_id !== $person->id) {
                 $takes = $holder->tied_by === TiedBy::Match && ($tiedBy === TiedBy::Import || ($tiedBy === TiedBy::Match && $overAnotherMatch));
                 if (! $takes) {
-                    return new Refusal(RefusalCode::ChatAccountTaken, 'That chat account is tied to someone else.', 'A chat account belongs to one person, and this one is tied to another person at this transport.');
+                    return new Refusal(RefusalCode::ChatAccountTaken, 'That chat account is linked to someone else.', 'A chat account belongs to one person, and this one is tied to another person at this transport.');
                 }
                 $holder->delete();
                 $took = true;

@@ -64,7 +64,7 @@ final readonly class UnsubscribeOneClick
         $addressId = $this->links->recordOfSecret(SinglePurposeLinkType::ManageSubscriptions, $request->secret());
         $address = $addressId === null ? null : $this->subscriptions->findAddressById($addressId);
         if ($address === null) {
-            return $this->guesses->refusedCredential($callerAddress) ?? new Refusal(RefusalCode::LinkRefused, 'This link does not work. It may have run out.', 'The secret names no link that works now.');
+            return $this->guesses->refusedCredential($callerAddress) ?? new Refusal(RefusalCode::LinkRefused, 'This link does not work. It may have expired.', 'The secret names no link that works now.');
         }
         $this->subscriptions->unsubscribe($address, null, ListUnsubscribeWay::OneClick);
 

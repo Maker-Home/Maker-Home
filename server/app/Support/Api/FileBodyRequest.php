@@ -117,7 +117,7 @@ abstract class FileBodyRequest extends ApiRequest
 
             return new Refusal(
                 RefusalCode::Unavailable,
-                'The file could not be taken just now. Send it again in '.self::RETRY_SECONDS.' seconds.',
+                'The file could not be accepted just now. Send it again in '.self::RETRY_SECONDS.' seconds.',
                 'Fewer bytes of the body arrived than its Content-Length states, so the server could not hold it now; send it again in '.self::RETRY_SECONDS.' seconds.',
             );
         }

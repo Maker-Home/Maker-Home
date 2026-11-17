@@ -165,7 +165,7 @@ final readonly class ImportedInvoice
         }
         $due = $dueOn ?? $raisedOn;
         if ($due === null) {
-            return new ImportRowProblem('It carries neither the day it was raised nor the day it is due.');
+            return new ImportRowProblem('It carries neither the day it was created nor the day it is due.');
         }
         $code = ImportFields::text($fields, ImportFields::CURRENCY) ?? $currency;
         if (preg_match('/^[A-Z]{3}$/', $code) !== 1) {

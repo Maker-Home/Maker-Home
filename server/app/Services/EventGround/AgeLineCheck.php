@@ -47,9 +47,9 @@ final readonly class AgeLineCheck
 
                 return new Refusal(
                     RefusalCode::AgeBandUnknown,
-                    "No age band starts at {$given['fromAge']}. The bands start at {$named}.",
+                    "No age group starts at {$given['fromAge']}. The bands start at {$named}.",
                     "fromAge {$given['fromAge']} starts no age band; the bands start at {$named}.",
-                    [$field => "No age band starts at {$given['fromAge']}."],
+                    [$field => "No age group starts at {$given['fromAge']}."],
                 );
             }
             if (isset($checked[$given['fromAge']])) {

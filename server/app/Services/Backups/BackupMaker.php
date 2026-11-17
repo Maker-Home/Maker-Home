@@ -114,7 +114,7 @@ final readonly class BackupMaker
         $batch = $this->ids->next()->value;
         $startedAt = $this->now();
         if (! $this->work->begin()) {
-            return $this->failed($batch, $startedAt, $forPerson, 'Another backup, restore or restore test is running now, so this backup was not made.', null, []);
+            return $this->failed($batch, $startedAt, $forPerson, 'Another backup, restore or restore test is running now, so this backup was not created.', null, []);
         }
         $files = [];
         try {

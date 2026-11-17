@@ -40,7 +40,7 @@ final readonly class AnnounceRecoveryMoments implements SchedulableJob
     #[\Override]
     public static function description(): string
     {
-        return 'Tells, once each, that a payment problem is over, needs a personal contact, or is near the end of its grace, and starts the come-back messages after a lapse.';
+        return 'Tells, once each, that a payment problem is over, needs a personal contact, or is near the end of its grace period, and starts the come-back messages after a lapse.';
     }
 
     /**

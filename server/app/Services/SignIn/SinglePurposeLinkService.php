@@ -414,7 +414,7 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
      */
     private static function refused(): Refusal
     {
-        return new Refusal(RefusalCode::LinkRefused, 'This link does not work. It may have run out or been used already.', 'The secret names no link that works now.');
+        return new Refusal(RefusalCode::LinkRefused, 'This link does not work. It may have expired or already been used.', 'The secret names no link that works now.');
     }
 
     /**

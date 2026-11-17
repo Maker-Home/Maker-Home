@@ -109,7 +109,7 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
         if ($totals === null) {
             return $attempt->payerPersonId === null
                 ? self::paused('The checkout guard cannot read its counts, so it refuses.')
-                : new Refusal(RefusalCode::Unavailable, 'Payments cannot be taken just now. Please try again later.', 'The checkout guard cannot read its counts, so it refuses.');
+                : new Refusal(RefusalCode::Unavailable, 'Payments cannot be accepted just now. Please try again later.', 'The checkout guard cannot read its counts, so it refuses.');
         }
         $declines = $this->conditions->sourceDeclines();
         $starts = $this->conditions->sourceStarts();
@@ -171,7 +171,7 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
         if ($totals === null) {
             return $attempt->payerPersonId === null
                 ? self::paused('The checkout guard cannot read its counts, so it refuses.')
-                : new Refusal(RefusalCode::Unavailable, 'Payments cannot be taken just now. Please try again later.', 'The checkout guard cannot read its counts, so it refuses.');
+                : new Refusal(RefusalCode::Unavailable, 'Payments cannot be accepted just now. Please try again later.', 'The checkout guard cannot read its counts, so it refuses.');
         }
         $declines = $this->conditions->sourceDeclines();
         foreach ($totals as $total) {
@@ -418,7 +418,7 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
      */
     private static function paused(string $why): Refusal
     {
-        return new Refusal(RefusalCode::CheckoutPaused, 'Payments cannot be taken here just now. Please try again later.', $why);
+        return new Refusal(RefusalCode::CheckoutPaused, 'Payments cannot be accepted here just now. Please try again later.', $why);
     }
 
     /**

@@ -65,7 +65,7 @@ final class OrderRefundRequest extends ApiRequest
                 $sum = array_sum(array_map(static fn (mixed $line): int => is_array($line) && is_int($line['amount'] ?? null) ? $line['amount'] : 0, $lines));
                 $ids = array_map(static fn (mixed $line): mixed => is_array($line) ? ($line['lineId'] ?? null) : null, $lines);
                 if ($sum !== $this->input('amount.amount') || count(array_unique($ids, SORT_REGULAR)) !== count($ids)) {
-                    $validator->errors()->add('lines', 'Each line is named once, and what goes back of them adds up to the amount.');
+                    $validator->errors()->add('lines', 'Each line is named once, and what is refunded of them adds up to the amount.');
                 }
             },
         ];

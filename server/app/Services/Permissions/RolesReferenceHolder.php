@@ -63,7 +63,7 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
             return null;
         }
 
-        return new Refusal(RefusalCode::RoleHolder, 'One of the two records holds a role, so a system admin merges them.', 'A merge moves role holdings, which is giving a role, and needs system.globalAdmin (PRM-7).');
+        return new Refusal(RefusalCode::RoleHolder, 'One of the two records has a role, so a system admin merges them.', 'A merge moves role holdings, which is giving a role, and needs system.globalAdmin (PRM-7).');
     }
 
     /**

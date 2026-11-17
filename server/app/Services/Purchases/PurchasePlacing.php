@@ -288,7 +288,7 @@ final readonly class PurchasePlacing
                 throw new PlacingFailed('Placing a purchase threw, and it is tried again.', null, $thrown);
             }
 
-            return new PurchaseNotGiven(null, 'What was bought could not be made.');
+            return new PurchaseNotGiven(null, 'What was bought could not be created.');
         }
     }
 

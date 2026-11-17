@@ -99,7 +99,7 @@ final class BackupCommandsTest extends BackupsTestCase
 
         $this->assertSame([1, 1, 1], [$liveCode, $missingCode, $unnamedCode]);
         $this->assertStringContainsString("The database {$live} is the live database, and a backup is never restored over it.", $livePrinted);
-        $this->assertStringContainsString('Make it, empty, first.', $missingPrinted);
+        $this->assertStringContainsString('Create it, empty, first.', $missingPrinted);
         $this->assertStringContainsString('give --into=<database>. Nothing was done.', $unnamedPrinted);
         $this->assertSame(2, DB::table('backup_runs')->where('for_person_id', $forPerson)->where('type', 'restore')->where('outcome', 'failed')->count());
     }

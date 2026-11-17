@@ -39,7 +39,7 @@ final class ImportMatchingTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame([0, 0, 1], [$run->madeCount, $run->changedCount, $run->unplacedCount]);
-        $this->assertEquals([new UnplacedEntry('people', 'p1', 'Its email address is on record here but is not known to be that person\'s: it is not their sign-in address, and no import brought it.')], $this->unplacedOf($run));
+        $this->assertEquals([new UnplacedEntry('people', 'p1', 'Its email address is on record here but is not known to be that person\'s: it is not their sign-in address, and it was not imported.')], $this->unplacedOf($run));
         $this->assertSame($people, $this->rows('people'), 'Nobody is made beside the child either.');
         $this->assertSame('Child Sample', $this->stored(Person::class)->whereKey($child->id)->sole()->name);
         $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'p1')->first());

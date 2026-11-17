@@ -49,12 +49,12 @@ final class SettleRefundByHandRequest extends ApiRequest
         return [
             'companyReference' => function (Validator $validator): void {
                 if ($validator->errors()->isEmpty() && ($this->givenBack() !== $this->has('companyReference') || ($this->has('companyReference') && ! PaymentFields::isCompanyRecordId((string) $this->input('companyReference'))))) {
-                    $validator->errors()->add('companyReference', 'A refund given back is given the company\'s id for it, and one not given back is given none.');
+                    $validator->errors()->add('companyReference', 'A refund that went through is given the company\'s id for it, and one that did not is given none.');
                 }
             },
             'givenBackOn' => function (Validator $validator) use ($days): void {
                 if ($validator->errors()->isEmpty() && ($this->givenBack() !== $this->has('givenBackOn') || (string) $this->input('givenBackOn') > $days->today())) {
-                    $validator->errors()->add('givenBackOn', 'A refund given back is given the day it went back, today or earlier, and one not given back is given none.');
+                    $validator->errors()->add('givenBackOn', 'A refund that went through is given the day it was refunded, today or earlier, and one that did not is given none.');
                 }
             },
         ];

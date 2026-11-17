@@ -350,12 +350,12 @@ final readonly class MembershipImport
     {
         $links = $this->links->toMemberships($pluginId, [$membership->id]);
         if (array_filter($links, static fn (ImportLink $link): bool => isset($inForce[$link->source_reference])) !== []) {
-            $tally->difference(ImportType::Memberships->value, $imported->outsideId, 'The source has switched it off, but another of its records that leads to the same membership is in force, so the import ends nothing.', $holder->id);
+            $tally->difference(ImportType::Memberships->value, $imported->outsideId, 'The source has disabled it, but another of its records that leads to the same membership is in force, so the import ends nothing.', $holder->id);
 
             return ImportOutcome::Unchanged;
         }
         if (! $membership->isInChargeElsewhere()) {
-            $tally->difference(ImportType::Memberships->value, $imported->outsideId, 'The source has switched it off, but this system bills it, so the import leaves it.', $holder->id);
+            $tally->difference(ImportType::Memberships->value, $imported->outsideId, 'The source has disabled it, but this system bills it, so the import leaves it.', $holder->id);
 
             return ImportOutcome::Unchanged;
         }
@@ -390,7 +390,7 @@ final readonly class MembershipImport
             return ImportOutcome::Unchanged;
         }
         // The day it ended on is a field of its holder's account that a line's readers may not see (SEC-10, API-5).
-        $tally->difference(ImportType::Memberships->value, $imported->outsideId, 'The source has switched it off, so it was ended.', $holder->id);
+        $tally->difference(ImportType::Memberships->value, $imported->outsideId, 'The source has disabled it, so it was ended.', $holder->id);
 
         return ImportOutcome::Changed;
     }

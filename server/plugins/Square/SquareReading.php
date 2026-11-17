@@ -243,7 +243,7 @@ final readonly class SquareReading
         $net = SquareTerms::moneyOf($payout->getAmountMoney());
         $at = SquareTerms::time($payout->getUpdatedAt()) ?? SquareTerms::time($payout->getCreatedAt());
         if (! SquareTerms::isId($id) || $net === null || $at === null) {
-            throw new PluginNonsense('Square\'s payout does not carry its id, its amount and when it was made.');
+            throw new PluginNonsense('Square\'s payout does not carry its id, its amount and when it was created.');
         }
         $id = (string) $id;
         $sums = ['charged' => 0, 'returned' => 0, 'fees' => 0, 'adjusted' => 0];
@@ -384,7 +384,7 @@ final readonly class SquareReading
         $amount = SquareTerms::moneyOf($payment->getTotalMoney()) ?? SquareTerms::moneyOf($payment->getAmountMoney());
         $at = SquareTerms::time($payment->getCreatedAt());
         if ($id === null || $amount === null || $at === null) {
-            throw new PluginNonsense('Square\'s payment does not carry its id, its amount and when it was made.');
+            throw new PluginNonsense('Square\'s payment does not carry its id, its amount and when it was created.');
         }
         $order = SquareTerms::filled($payment->getOrderId());
         $read = $order === null ? null : ($orders[$order] ?? null);

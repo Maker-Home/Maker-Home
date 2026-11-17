@@ -33,7 +33,7 @@ final readonly class AnnounceComingCharges implements SchedulableJob
     #[\Override]
     public static function description(): string
     {
-        return 'Tells each yearly renewal coming, and each saved card that runs out before its renewal, once.';
+        return 'Announces each upcoming yearly renewal, and each saved card that expires before its renewal, once.';
     }
 
     /**

@@ -61,7 +61,7 @@ final readonly class KeySummaries
     public const string NONE = 'none';
 
     /** The neutral text of a list of names, for an address nobody confirmed. */
-    private const string NAMES_NOT_SHOWN = 'shown on the integration keys page';
+    private const string NAMES_NOT_SHOWN = 'shown on the API keys page';
 
     /**
      * @param  AuditReader  $audit  Which keys were given a new secret.
@@ -86,7 +86,7 @@ final readonly class KeySummaries
      */
     public static function notification(): NotificationEntry
     {
-        $body = 'Hello {name}. On {day}, {madeCount} integration keys of {organization} were made, by short id: {made}. Their names: {madeNames}. {replacedCount} were given a new secret, by short id: {replaced}. Their names: {replacedNames}.';
+        $body = 'Hello {name}. On {day}, {madeCount} API keys of {organization} were created, by short id: {made}. Their names: {madeNames}. {replacedCount} were given a new secret, by short id: {replaced}. Their names: {replacedNames}.';
 
         return new NotificationEntry(
             key: self::NOTIFICATION_KEY,
@@ -97,7 +97,7 @@ final readonly class KeySummaries
             canBeTurnedOff: false,
             everywhere: false,
             timing: Timing::DailySummary,
-            defaults: [Wording::long('Integration keys made and replaced', $body), Wording::short($body)],
+            defaults: [Wording::long('API keys created and replaced', $body), Wording::short($body)],
             samples: ['name' => 'Sample Person', 'organization' => 'Organization name', 'day' => 'the day before', 'madeCount' => '1', 'made' => 'k3yShortId01', 'madeNames' => 'Sample door reader', 'replacedCount' => '0', 'replaced' => self::NONE, 'replacedNames' => self::NONE],
             typedParameters: ['name' => 'there', 'madeNames' => self::NAMES_NOT_SHOWN, 'replacedNames' => self::NAMES_NOT_SHOWN],
             handedAgainOnSchedule: true,

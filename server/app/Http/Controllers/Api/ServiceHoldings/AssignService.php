@@ -74,7 +74,7 @@ final readonly class AssignService
         if ($holder === null || $found === null) {
             $fields = array_filter(['personId' => $holder === null ? 'No such person.' : null, 'serviceTermId' => $found === null ? 'No such term.' : null]);
 
-            return new Refusal(RefusalCode::UnknownReference, 'That person or service is not on file.', 'personId or serviceTermId names no record; fields says which.', $fields);
+            return new Refusal(RefusalCode::UnknownReference, 'That person or service was not found.', 'personId or serviceTermId names no record; fields says which.', $fields);
         }
         $price = $this->holdings->price($holder, $found[0], true);
         if ($price instanceof Refusal) {

@@ -43,7 +43,7 @@ final readonly class MatchChatAccounts implements SchedulableJob
     #[\Override]
     public static function description(): string
     {
-        return 'Finds the chat accounts of people who have none by their sign-in address or the address an import brought, a bounded number each run.';
+        return 'Finds the chat accounts of people who have none by their sign-in address or an imported address, a bounded number each run.';
     }
 
     /**

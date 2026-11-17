@@ -70,10 +70,10 @@ final readonly class NoticeProof
         try {
             $message = Message::fromJsonString($body);
         } catch (\InvalidArgumentException|\RuntimeException) {
-            return 'The body is not a notice of Amazon\'s notice service.';
+            return 'The body is not a notification of Amazon\'s notification service.';
         }
 
-        return in_array($message['Type'], self::TYPES, true) ? $message : 'The notice is of a type Amazon\'s notice service does not post.';
+        return in_array($message['Type'], self::TYPES, true) ? $message : 'The notification is of a type Amazon\'s notification service does not post.';
     }
 
     /**
@@ -96,18 +96,18 @@ final readonly class NoticeProof
             return CallProof::refused($message);
         }
         if ($message['TopicArn'] !== $settings->topicArn) {
-            return CallProof::refused('The notice is from a topic other than the one in the settings.');
+            return CallProof::refused('The notification is from a topic other than the one in the settings.');
         }
         $signedAt = self::signedAt($message);
         if ($signedAt === null) {
-            return CallProof::refused('The notice does not say when it was signed.');
+            return CallProof::refused('The notification does not say when it was signed.');
         }
         $age = $call->receivedAt->getTimestamp() - $signedAt->getTimestamp();
         if ($age > self::MAXIMUM_AGE_SECONDS || $age < -self::MAXIMUM_AHEAD_SECONDS) {
-            return CallProof::refused('The notice was not signed recently.');
+            return CallProof::refused('The notification was not signed recently.');
         }
         if (! is_string($message['Signature']) || ! in_array($message['SignatureVersion'], ['1', '2'], true)) {
-            return CallProof::refused('The notice\'s signature is not of the form Amazon gives.');
+            return CallProof::refused('The notification\'s signature is not of the form Amazon gives.');
         }
         $address = (string) $settings->signingCertificateAddress;
         $named = $message['SigningCertURL'];
@@ -116,7 +116,7 @@ final readonly class NoticeProof
                 return $this->otherCertificate($context, $address, $named);
             }
 
-            return CallProof::refused('The notice is signed with a certificate other than the one in the settings.');
+            return CallProof::refused('The notification is signed with a certificate other than the one in the settings.');
         }
         $certificate = $this->certificates->fetch($address, $context->cache);
         if ($certificate instanceof Refusal) {
@@ -130,7 +130,7 @@ final readonly class NoticeProof
             return self::notNow($fresh);
         }
 
-        return $fresh !== $certificate && self::verifies($message, $fresh) ? $message : CallProof::refused('The notice\'s signature does not verify under the certificate in the settings.');
+        return $fresh !== $certificate && self::verifies($message, $fresh) ? $message : CallProof::refused('The notification\'s signature does not verify under the certificate in the settings.');
     }
 
     /**
@@ -168,7 +168,7 @@ final readonly class NoticeProof
             $this->log->error('A notice from the topic is signed with a certificate at another address of Amazon\'s: the signing certificate\'s address in the settings may be out of date', ['plugin' => $context->name, 'settingAddress' => $address, 'noticeAddress' => $named]);
         }
 
-        return new Refusal(RefusalCode::Unavailable, 'The notice is signed with a certificate at another of Amazon\'s addresses. Check the signing certificate\'s address in the settings.', 'The notice cannot be proven until the settings name the certificate it is signed with.');
+        return new Refusal(RefusalCode::Unavailable, 'The notification is signed with a certificate at another of Amazon\'s addresses. Check the signing certificate\'s address in the settings.', 'The notice cannot be proven until the settings name the certificate it is signed with.');
     }
 
     /**

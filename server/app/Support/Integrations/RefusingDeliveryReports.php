@@ -24,6 +24,6 @@ final readonly class RefusingDeliveryReports implements DeliveryReports
     #[\Override]
     public function record(DeliveryReport $report): Refusal
     {
-        return new Refusal(RefusalCode::Unavailable, 'Delivery reports cannot be taken yet.', 'Nothing takes delivery reports in this server yet.');
+        return new Refusal(RefusalCode::Unavailable, 'Delivery reports cannot be accepted yet.', 'Nothing takes delivery reports in this server yet.');
     }
 }

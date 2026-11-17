@@ -25,7 +25,7 @@ final readonly class AgainReturn
     public const int LIFE_SECONDS = WaitingSetUp::LIFE_SECONDS;
 
     /** What the factors page says once a way back ran out before the set-up was done. */
-    public const string LAPSED = 'Your second factor is set up. The way back to where you came from ran out meanwhile: go back there to carry on.';
+    public const string LAPSED = 'Your second factor is set up. The link back to where you came from expired meanwhile: go back there to carry on.';
 
     /** Where it is kept in the browser's session. */
     private const string SESSION_KEY = 'secondFactorPages.again';

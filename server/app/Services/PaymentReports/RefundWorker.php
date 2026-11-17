@@ -177,7 +177,7 @@ final readonly class RefundWorker
         if (($companyReference === null) !== ($givenBackOn === null)) {
             throw new \LogicException('A refund given back is settled with its company\'s reference and its day, and one not given back with neither.');
         }
-        $notStuck = new Refusal(RefusalCode::RefundNotStuck, 'This refund is still being settled, and is not settled by hand.', 'Only a refund sent or pending for longer than '.PaymentsSettings::STUCK_AFTER_SECONDS.' is settled by hand, and not while the worker holds it (PAY-16).');
+        $notStuck = new Refusal(RefusalCode::RefundNotStuck, 'This refund is still being settled, and is not settled manually.', 'Only a refund sent or pending for longer than '.PaymentsSettings::STUCK_AFTER_SECONDS.' is settled by hand, and not while the worker holds it (PAY-16).');
         if (! $this->locks->takeForTransaction(self::lockOf($order->public_id), self::LOCK_WAIT_SECONDS)) {
             return $notStuck;
         }

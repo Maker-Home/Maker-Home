@@ -127,7 +127,7 @@ final readonly class ImportedPayment
         }
         $amount = ImportFields::amount($fields, ImportFields::AMOUNT);
         if (! is_int($amount) || $amount <= 0) {
-            return new ImportRowProblem('Its amount is not an amount above nothing.');
+            return new ImportRowProblem('Its amount is not greater than zero.');
         }
         $receivedOn = ImportFields::day($fields, ImportFields::RECEIVED_ON);
         if (! is_string($receivedOn)) {
@@ -136,7 +136,7 @@ final readonly class ImportedPayment
         $methodText = ImportFields::text($fields, ImportFields::PAYMENT_METHOD);
         $method = $methodText === null ? null : LedgerPaymentMethod::tryFrom($methodText);
         if ($method === null) {
-            return new ImportRowProblem('It does not say how it was paid in a way known here. Look at whether the field map gives it.');
+            return new ImportRowProblem('It does not give a payment method known here. Look at whether the field map gives it.');
         }
         $code = ImportFields::text($fields, ImportFields::CURRENCY) ?? $currency;
         if (preg_match('/^[A-Z]{3}$/', $code) !== 1) {
@@ -150,7 +150,7 @@ final readonly class ImportedPayment
             }
             $part = ImportFields::amount($fields, ImportFields::paysAmountField($index));
             if ($part === false || (is_int($part) && $part <= 0)) {
-                return new ImportRowProblem('What it allocates to one of its invoices is not an amount above nothing.');
+                return new ImportRowProblem('What it allocates to one of its invoices is not an amount greater than zero.');
             }
             if (isset($allocations[$reference])) {
                 $before = $allocations[$reference][1];

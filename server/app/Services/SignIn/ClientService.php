@@ -42,7 +42,7 @@ final readonly class ClientService
     private const int SECRET_BYTES = 32;
 
     /** The name of the client personal tokens are issued through. */
-    private const string PERSONAL_ACCESS_NAME = 'Personal tokens';
+    private const string PERSONAL_ACCESS_NAME = 'Personal access tokens';
 
     /** The lock that keeps two first personal tokens from making two such clients. */
     private const string PERSONAL_ACCESS_LOCK = 'signIn.personalAccessClient';

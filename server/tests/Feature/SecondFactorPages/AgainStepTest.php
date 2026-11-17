@@ -55,7 +55,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
 
         $page = $this->browse('GET', $this->againAddress($client));
 
-        $page->assertStatus(200)->assertSee('Give your second factor to bring them back');
+        $page->assertStatus(200)->assertSee('Verify with your second factor to bring them back');
         $back = $this->browse('POST', '/signIn/secondFactor/again/code', ['code' => $this->nextCode($made['secret'])]);
 
         $this->assertSame($client->redirect_uris[0].'?'.http_build_query(['state' => self::STATE]), (string) $back->headers->get('Location'));
@@ -74,7 +74,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $state = 'Ab-Cd_Ef0123456789GhIjKlMnOpQrSt';
         $address = '/signIn/secondFactor/again?'.http_build_query(['client' => $frontend->public_id, 'returnAddress' => $returnAddress, 'state' => $state], '', '&', PHP_QUERY_RFC3986);
 
-        $this->browse('GET', $address)->assertStatus(200)->assertSee('Give your second factor to bring them back');
+        $this->browse('GET', $address)->assertStatus(200)->assertSee('Verify with your second factor to bring them back');
         $back = $this->browse('POST', '/signIn/secondFactor/again/code', ['code' => $this->nextCode($made['secret'])]);
 
         $this->assertSame($returnAddress.'?state='.$state, (string) $back->headers->get('Location'));
@@ -94,7 +94,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
 
         $this->assertSame('/signIn/secondFactor/again', $this->pathOf($wrong));
         $this->assertSame('/signIn/secondFactor/again', $this->pathOf($waits));
-        $this->follow($waits)->assertSee('Too many wrong answers');
+        $this->follow($waits)->assertSee('Too many failed attempts');
         $this->assertSame(1, DB::table('security_events')->where('subject', 'secondFactor:session:'.$session->public_id)->count(), 'Counted for the session in which the factor was proven before.');
     }
 

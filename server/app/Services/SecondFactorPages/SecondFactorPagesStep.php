@@ -315,7 +315,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     {
         return new Refusal(
             RefusalCode::NoCredential,
-            'That sign-in has run out. Sign in again.',
+            'That sign-in has expired. Sign in again.',
             'A sign-in in progress is finished within its time, by a person who may still sign in.',
         );
     }

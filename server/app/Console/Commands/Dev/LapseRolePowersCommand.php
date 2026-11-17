@@ -28,7 +28,7 @@ use Illuminate\Console\Command;
  */
 #[Signature('mh:dev:lapse-role-powers
     {address : The address the person signs in with}')]
-#[Description('Lapse a signed-in person\'s role powers now, as though the time since their second factor ran out. Refused in production')]
+#[Description('Lapse a signed-in person\'s role powers now, as though the time since their second factor expired. Refused in production')]
 final class LapseRolePowersCommand extends Command
 {
     /**

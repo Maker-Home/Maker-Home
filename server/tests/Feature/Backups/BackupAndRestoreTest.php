@@ -54,10 +54,10 @@ final class BackupAndRestoreTest extends BackupsTestCase
 
         $this->assertSame(BackupOutcome::Succeeded, $test->outcome, (string) $test->detail);
         $this->assertSame([BackupRunType::RestoreTest, $backup->name, $forPerson->value], [$test->type, $test->name, $test->forPersonId]);
-        $this->assertStringContainsString('Every table holds the rows it held when the backup was made.', (string) $test->detail);
+        $this->assertStringContainsString('Every table holds the rows it held when the backup was created.', (string) $test->detail);
         $this->assertStringContainsString('audit chain of', (string) $test->detail);
         $this->assertStringContainsString('The audit trail still holds the last entry of every copy of it the destination keeps (1).', (string) $test->detail);
-        $this->assertStringContainsString('It ends where the copy of the trail made with it ends.', (string) $test->detail);
+        $this->assertStringContainsString('It ends where the copy of the trail created with it ends.', (string) $test->detail);
         $this->assertStringContainsString('opens with backup key version 1, from the environment.', (string) $test->detail);
         $this->assertSame([], $this->scratchDatabases());
         $this->assertSame([], $this->temporaryBackupFiles());
@@ -87,7 +87,7 @@ final class BackupAndRestoreTest extends BackupsTestCase
         $test = $this->app->make(RestoreTester::class)->test();
 
         $this->assertSame(BackupOutcome::Failed, $test->outcome);
-        $this->assertStringContainsString('does not match the digest recorded when it was made', (string) $test->detail);
+        $this->assertStringContainsString('does not match the digest recorded when it was created', (string) $test->detail);
         $this->assertTrue($this->log->has('error', 'A restore test failed'));
         $this->assertSame([], $this->scratchDatabases());
         $this->assertSame([], $this->temporaryBackupFiles());
@@ -104,9 +104,9 @@ final class BackupAndRestoreTest extends BackupsTestCase
         $otherVersion = $this->app->make(RestoreTester::class)->test();
 
         $this->assertSame(BackupOutcome::Failed, $sameVersion->outcome);
-        $this->assertSame('The backup does not decrypt with the backup key of its version: the key is not the one it was made with, or the file was changed.', $sameVersion->detail);
+        $this->assertSame('The backup does not decrypt with the backup key of its version: the key is not the one it was created with, or the file was changed.', $sameVersion->detail);
         $this->assertSame(BackupOutcome::Failed, $otherVersion->outcome);
-        $this->assertSame('The backup was made with version 1 of the backup key, which neither MH_BACKUP_KEY (version 2) nor MH_BACKUP_KEY_PREVIOUS holds here.', $otherVersion->detail);
+        $this->assertSame('The backup was created with version 1 of the backup key, which neither MH_BACKUP_KEY (version 2) nor MH_BACKUP_KEY_PREVIOUS holds here.', $otherVersion->detail);
         $this->assertSame([], $this->scratchDatabases());
         $this->assertSame([], $this->temporaryBackupFiles());
     }
@@ -134,7 +134,7 @@ final class BackupAndRestoreTest extends BackupsTestCase
         $failed = $this->app->make(BackupMaker::class)->run();
 
         $this->assertSame(BackupOutcome::Failed, $failed->outcome);
-        $this->assertSame('pg_dump is not installed here, so no backup can be made or restored.', $failed->detail);
+        $this->assertSame('pg_dump is not installed here, so no backup can be created or restored.', $failed->detail);
         $recorded = DB::table('backup_runs')->where('batch', $failed->batch)->get(['type', 'contents', 'outcome', 'name'])->map(static fn (object $row): array => (array) $row)->all();
         $this->assertSame([['type' => 'backup', 'contents' => 'database', 'outcome' => 'failed', 'name' => null]], $recorded);
         $errors = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['level'] === 'error'));
@@ -151,7 +151,7 @@ final class BackupAndRestoreTest extends BackupsTestCase
         $failed = $this->app->make(BackupMaker::class)->run();
 
         $this->assertSame(BackupOutcome::Failed, $failed->outcome);
-        $this->assertSame('The backup destination NoSuchDestination is not installed or is off, so no backup can be made.', $failed->detail);
+        $this->assertSame('The backup destination NoSuchDestination is not installed or is off, so no backup can be created.', $failed->detail);
     }
 
     public function test_a_destination_that_refuses_the_backup_fails_it_and_leaves_nothing_behind(): void

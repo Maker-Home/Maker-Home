@@ -279,7 +279,7 @@ final readonly class HandLinks
     private function refusal(InstalledPlugin $source, int $pluginId): ?Refusal
     {
         if (! $this->links->canSettleByHand()) {
-            return new Refusal(RefusalCode::Unavailable, 'Records cannot be linked or settled by hand until the server\'s upgrade has finished.', 'A migration that the import\'s links need to end or to follow their person is pending.');
+            return new Refusal(RefusalCode::Unavailable, 'Records cannot be linked or settled manually until the server\'s upgrade has finished.', 'A migration that the import\'s links need to end or to follow their person is pending.');
         }
 
         return $this->runs->underWay($pluginId) ? ImportRuns::inProgress($source) : null;

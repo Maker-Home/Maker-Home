@@ -201,6 +201,6 @@ final readonly class PlanService
      */
     private static function priceRefusal(Money $price): ?Refusal
     {
-        return $price->amount < 0 ? StandardRefusals::malformed(['price' => 'A price is nothing or more.']) : null;
+        return $price->amount < 0 ? StandardRefusals::malformed(['price' => 'A price is zero or more.']) : null;
     }
 }

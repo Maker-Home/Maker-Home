@@ -53,8 +53,8 @@ abstract class BackupCommand extends Command
     public static function codeVersion(EncryptedBackupReader $reader): string
     {
         return $reader->codeVersion === null
-            ? 'The backup does not say which version of the code made it: run ./mh db status and apply what is pending before anything else starts.'
-            : "It was made by the code at commit {$reader->codeVersion}: check that version out, or run ./mh db status and apply what is pending, before anything else starts.";
+            ? 'The backup does not say which version of the code created it: run ./mh db status and apply what is pending before anything else starts.'
+            : "It was created by the code at commit {$reader->codeVersion}: check that version out, or run ./mh db status and apply what is pending, before anything else starts.";
     }
 
     /**

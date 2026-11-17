@@ -60,7 +60,7 @@ final class ImportWritersTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertContains(['memberships', 'r1:pair', 'This plan cannot cover that household. The plan covers 2 and the household holds 3.', null], $this->differencesOf($run));
+        $this->assertContains(['memberships', 'r1:pair', 'This plan cannot cover that household. The plan covers 2 and the household has 3.', null], $this->differencesOf($run));
         $this->assertSame(1, $run->refusedCount, 'Counted once, as refused.');
     }
 
@@ -89,7 +89,7 @@ final class ImportWritersTest extends ImportsTestCase
 
         $this->assertSame($this->households->of($signsIn)?->id, $this->households->of($this->linked($source, 'm1'))?->id, 'The run places them and does not wait.');
         $this->assertSame([
-            [ImportTally::HOUSEHOLD_TYPE, 'b1', 'It was made here to follow the source.', null],
+            [ImportTally::HOUSEHOLD_TYPE, 'b1', 'It was created here to follow the source.', null],
             [ImportTally::HOUSEHOLD_TYPE, 'b1', 'A person who signs in here, matched by email address in this run, is in it now: look at whether they belong in it.', $signsIn->id],
         ], $this->differencesOf($run));
         $later = $this->importFrom($source);

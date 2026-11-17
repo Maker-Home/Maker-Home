@@ -112,7 +112,7 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
         if (hash_file('sha256', $partial) !== $backup->sha256) {
             unlink($partial);
 
-            return $this->unavailable("The copy in {$folder} does not match the backup it was made from.");
+            return $this->unavailable("The copy in {$folder} does not match the backup it was created from.");
         }
         $stored = new StoredBackup(
             $backup->name,

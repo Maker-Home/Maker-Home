@@ -67,7 +67,7 @@ final readonly class RaiseInvoice
         $caller = Caller::of($request);
         $payer = $this->people->find($request->personId());
         if ($payer === null || ! $this->sight->shows($caller, $payer->publicId())) {
-            return new Refusal(RefusalCode::UnknownReference, 'That person is not on file.', 'personId names no person.', ['personId' => 'No such person.']);
+            return new Refusal(RefusalCode::UnknownReference, 'That person was not found.', 'personId names no person.', ['personId' => 'No such person.']);
         }
         $callerId = $caller->personId;
         $items = array_map(static fn (array $line): DueItem => new DueItem($line['type'], $payer->public_id, $line['words'], $line['amount']), $request->lines());
@@ -75,7 +75,7 @@ final readonly class RaiseInvoice
         $priced = $this->quotes->quote(new PriceRequest($items, $today, $payer->public_id));
         if ($priced instanceof Refusal) {
             return $priced->code === RefusalCode::CodeRefused
-                ? new Refusal(RefusalCode::PriceUnavailable, 'The price cannot be worked out now, so nothing is raised.', 'The price quote refused the lines.')
+                ? new Refusal(RefusalCode::PriceUnavailable, 'The price cannot be worked out now, so no invoice is created.', 'The price quote refused the lines.')
                 : $priced;
         }
         $invoice = $this->ledger->raise(new NewInvoice(
@@ -90,7 +90,7 @@ final readonly class RaiseInvoice
         if ($invoice instanceof Refusal) {
             // A payer merged away while the invoice was raised is answered as one not on file.
             return $invoice->code === RefusalCode::NotFound
-                ? new Refusal(RefusalCode::UnknownReference, 'That person is not on file.', 'personId names no person.', ['personId' => 'No such person.'])
+                ? new Refusal(RefusalCode::UnknownReference, 'That person was not found.', 'personId names no person.', ['personId' => 'No such person.'])
                 : $invoice;
         }
 

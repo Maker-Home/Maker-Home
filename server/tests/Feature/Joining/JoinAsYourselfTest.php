@@ -56,7 +56,7 @@ final class JoinAsYourselfTest extends JoiningTestCase
         $this->assertSame($plan->id, $membership->plan_id);
         $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($person)->standing);
         $this->join($this->fixture->plan(), [], $headers)->assertStatus(409)->assertJsonPath('error.code', 'alreadyMember')
-            ->assertJsonPath('error.message', 'You hold a membership already, so there is nothing to join.');
+            ->assertJsonPath('error.message', 'You already have a membership, so there is nothing to join.');
     }
 
     public function test_a_lapsed_or_ended_member_joins_again_once_with_today_as_the_billing_day_and_one_in_grace_does_not(): void
@@ -64,7 +64,7 @@ final class JoinAsYourselfTest extends JoiningTestCase
         $grace = $this->fixture->inGrace();
         [, $graceHeaders] = $this->signedIn(person: $this->stored(Person::class)->whereKey($grace->person_id)->sole());
         $this->join($this->fixture->plan(), [], $graceHeaders)->assertStatus(409)->assertJsonPath('error.code', 'alreadyMember')
-            ->assertJsonPath('error.message', 'You hold a membership already, so there is nothing to join.');
+            ->assertJsonPath('error.message', 'You already have a membership, so there is nothing to join.');
 
         $lapsed = $this->fixture->lapsed();
         $lapsedBefore = $this->stored(Membership::class)->whereKey($lapsed->id)->sole()->getAttributes();

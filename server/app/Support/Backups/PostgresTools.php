@@ -57,7 +57,7 @@ final readonly class PostgresTools
 
         return new Refusal(
             RefusalCode::Unavailable,
-            "{$tool} is not installed here, so no backup can be made or restored.",
+            "{$tool} is not installed here, so no backup can be created or restored.",
             "{$tool} was looked for in the folders of PATH and in PostgreSQL's own. Install PostgreSQL's client tools (the server's image has them: postgresql-client).",
         );
     }

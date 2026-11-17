@@ -58,10 +58,10 @@ use Illuminate\Database\ConnectionInterface;
  */
 #[Signature('mh:client:add-key
     {--client= : The id of the registered client the key is for}
-    {--for= : The id of the system admin the key is made for}
-    {--no-sign-in : Make a key that only states callers\' addresses and passes on no sign-in}
+    {--for= : The id of the system admin the key is created for}
+    {--no-sign-in : Create a key that only states callers\' addresses and passes on no sign-in}
     {--own-sign-in-pages : Let the key pass on what people type to sign in on the frontend\'s own pages, for this client alone, as it does unless --no-sign-in is given}')]
-#[Description('Make a frontend\'s key that signs people in for a client on file and print it once, offering to revoke the client\'s other frontend\'s keys')]
+#[Description('Create a frontend\'s key that signs people in for a client on file and print it once, offering to revoke the client\'s other frontend\'s keys')]
 final class AddKeyCommand extends Command
 {
     /**
@@ -82,14 +82,14 @@ final class AddKeyCommand extends Command
         if (! $marked && $this->option('own-sign-in-pages') === true) {
             return $this->refuse('--no-sign-in and --own-sign-in-pages ask for opposite keys: give one.');
         }
-        $forText = $this->given('for', 'Who is the key made for? The id of a system admin');
+        $forText = $this->given('for', 'Who is the key created for? The id of a system admin');
         $forId = $forText === null ? null : PublicId::fromText($forText);
         if ($forId === null || $forId instanceof Refusal) {
-            return $this->refuse('A key is made for a system admin: give --for=<person id>.');
+            return $this->refuse('A key is created for a system admin: give --for=<person id>.');
         }
         $person = $people->find($forId->value);
         if ($person === null) {
-            return $this->refuse('--for names nobody on file.');
+            return $this->refuse('No person was found with the id --for names.');
         }
         $clientText = $this->given('client', 'Which client is the key for? Its id');
         $client = $clientText === null ? null : $clients->find($clientText);

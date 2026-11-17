@@ -35,7 +35,7 @@ final readonly class TestRestore implements SchedulableJob
     #[\Override]
     public static function description(): string
     {
-        return 'Restores the newest good backup into a scratch database, checks it, and drops it.';
+        return 'Restores the newest successful backup into a scratch database, checks it, and drops it.';
     }
 
     /**

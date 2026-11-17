@@ -35,7 +35,7 @@ final class ChatTransportDependentsTest extends NotificationsTestCase
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::StillDependedOn, $refused->code);
-        $this->assertStringContainsString("1 people's chat accounts are tied to it", $refused->message);
+        $this->assertStringContainsString("1 people's chat accounts are linked to it", $refused->message);
         $this->assertInstanceOf(InstalledPlugin::class, $switched);
         $this->assertSame(PluginState::Off, $switched->state);
     }

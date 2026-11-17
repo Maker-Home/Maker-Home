@@ -296,7 +296,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
         if (array_filter($standings, static fn (Standing $standing): bool => in_array($standing, self::IN_FORCE, true)) !== []) {
             return new Refusal(
                 RefusalCode::AlreadyMember,
-                'You hold a membership already, so there is nothing to join.',
+                'You already have a membership, so there is nothing to join.',
                 'A membership that covers the person is pending, good or in grace.',
             );
         }
@@ -304,7 +304,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
         if ($household !== null) {
             $people = $this->households->people($household);
             if (count($people) > $plan->people_covered) {
-                return new Refusal(RefusalCode::StillDependedOn, 'This plan covers fewer people than your household holds. Choose a plan that covers '.count($people).' people.', 'The family plan covers '.$plan->people_covered.' and the household holds '.count($people).'.');
+                return new Refusal(RefusalCode::StillDependedOn, 'This plan covers fewer people than your household has. Choose a plan that covers '.count($people).' people.', 'The family plan covers '.$plan->people_covered.' and the household holds '.count($people).'.');
             }
         }
 

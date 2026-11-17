@@ -142,7 +142,7 @@ final class ClientAddKeyTest extends IntegrationKeysTestCase
         [$exit, $output] = $this->runCommand('mh:client:add-key', ['--client' => $this->client()->public_id, '--for' => $admin['personId']]);
 
         $this->assertSame(1, $exit, $output);
-        $this->assertStringContainsString('A key cannot be given a permission you do not hold.', $output);
+        $this->assertStringContainsString('An API key cannot be given a permission you do not have.', $output);
     }
 
     public function test_on_a_terminal_the_clients_other_frontends_keys_are_revoked_in_the_same_step_when_asked(): void
@@ -202,11 +202,11 @@ final class ClientAddKeyTest extends IntegrationKeysTestCase
 
         foreach ([
             'no --for' => [['--client' => $client->public_id, '--own-sign-in-pages' => true], 'give --for=<person id>'],
-            'nobody' => [['--client' => $client->public_id, '--for' => $this->ids->next()->value, '--own-sign-in-pages' => true], '--for names nobody on file.'],
+            'nobody' => [['--client' => $client->public_id, '--for' => $this->ids->next()->value, '--own-sign-in-pages' => true], 'No person was found with the id --for names.'],
             'no client' => [['--for' => $admin->public_id, '--own-sign-in-pages' => true], '--client names no client'],
             'a client not on file' => [['--client' => $this->ids->next()->value, '--for' => $admin->public_id, '--own-sign-in-pages' => true], '--client names no client'],
             'a client removed' => [['--client' => $removed->public_id, '--for' => $admin->public_id, '--own-sign-in-pages' => true], '--client names no client'],
-            'a person whose roles do not give the mark' => [['--client' => $client->public_id, '--for' => $unmarked['personId'], '--own-sign-in-pages' => true], 'A key cannot be given a permission you do not hold.'],
+            'a person whose roles do not give the mark' => [['--client' => $client->public_id, '--for' => $unmarked['personId'], '--own-sign-in-pages' => true], 'An API key cannot be given a permission you do not have.'],
             'a person suspended' => [['--client' => $client->public_id, '--for' => $suspended->public_id, '--own-sign-in-pages' => true], 'suspended'],
         ] as $what => [$options, $said]) {
             [$exit, $output] = $this->runCommand('mh:client:add-key', $options);

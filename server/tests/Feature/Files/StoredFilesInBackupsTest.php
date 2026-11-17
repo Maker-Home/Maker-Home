@@ -129,7 +129,7 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
         $this->assertStringNotContainsString(substr($picture, 20, 64), $atDestination, 'A file kept as it is is sealed with the backups\' key.');
         $this->assertStringNotContainsString('A signed paper', $atDestination);
         $this->assertSame(BackupOutcome::Succeeded, $test->outcome, (string) $test->detail);
-        $this->assertStringContainsString('The stored files made with it hold all 2 of the files it records whole.', (string) $test->detail);
+        $this->assertStringContainsString('The stored files created with it hold all 2 of the files it records whole.', (string) $test->detail);
         $this->assertSame((string) $kept->name, $this->app->make(BackupStatus::class)->now()->lastWholeStoredFiles?->name);
     }
 
@@ -210,7 +210,7 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
         $this->assertSame(BackupOutcome::Succeeded, $backup->outcome);
         $this->assertSame(BackupOutcome::Failed, $this->storedFilesOf($backup)->outcome);
         $this->assertSame(BackupOutcome::Failed, $test->outcome, 'A backup that holds none of a file\'s bytes is no tested restore.');
-        $this->assertStringContainsString("2 stored files the restored database records are not in the backup whole: {$kept[0]->public_id} (".self::PICTURES."), not given by its plugin when it was made, {$kept[1]->public_id} (".self::PAPERS.'), not as recorded when it was made.', (string) $test->detail);
+        $this->assertStringContainsString("2 stored files the restored database records are not in the backup whole: {$kept[0]->public_id} (".self::PICTURES."), not given by its plugin when it was created, {$kept[1]->public_id} (".self::PAPERS.'), not as recorded when it was created.', (string) $test->detail);
         $this->assertStringNotContainsString($kept[2]->public_id, (string) $test->detail);
     }
 
@@ -298,7 +298,7 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
         $run = $this->app->make(BackupRestorer::class)->restoreFiles($elsewhere, null, static function (EncryptedBackupReader $reader, StoredBackup $stored): void {});
 
         $this->assertSame(BackupOutcome::Failed, $run->outcome);
-        $this->assertSame("The database the server runs on was neither restored from the backup {$elsewhere} nor made it, so its records are not that backup's and nothing was put back. Move the server to the database the backup was restored into, then run this again.", $run->detail);
+        $this->assertSame("The database the server runs on was neither restored from the backup {$elsewhere} nor created it, so its records are not that backup's and nothing was put back. Move the server to the database the backup was restored into, then run this again.", $run->detail);
         $this->assertFileDoesNotExist($this->files.'/'.$file->location, 'Nothing was put back.');
     }
 
@@ -314,7 +314,7 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
 
         $this->assertSame(BackupOutcome::Succeeded, $backup->outcome, (string) $backup->detail);
         $this->assertSame(BackupOutcome::Failed, $test->outcome);
-        $this->assertSame("The restored database lacks 1 of the migrations this version of the code has, the first of them {$last}, so the backup was made by an earlier version and nothing in it was read. A backup is restored and tested with the version that made it.", $test->detail);
+        $this->assertSame("The restored database lacks 1 of the migrations this version of the code has, the first of them {$last}, so the backup was created by an earlier version and nothing in it was read. A backup is restored and tested with the version that created it.", $test->detail);
         $this->assertSame([], $this->scratchDatabases(), 'The scratch database is dropped.');
     }
 
@@ -334,7 +334,7 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
         });
 
         $this->assertSame(BackupOutcome::Failed, $run->outcome);
-        $this->assertSame("The database the server runs on lacks 1 of the migrations this version of the code has, the first of them {$last}, so this version does not read its records and nothing was put back. A backup made by an earlier version is restored, and its stored files put back, with that version.", $run->detail);
+        $this->assertSame("The database the server runs on lacks 1 of the migrations this version of the code has, the first of them {$last}, so this version does not read its records and nothing was put back. A backup created by an earlier version is restored, and its stored files put back, with that version.", $run->detail);
         $this->assertFalse($told, 'It stopped before the backup was opened.');
         $this->assertFileDoesNotExist($this->files.'/'.$file->location, 'Nothing was put back.');
     }
@@ -361,9 +361,9 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
         [$filesCode, $filesPrinted] = $this->runCommand('mh:backup:restore-files', ['name' => $backup->name, '--for' => $forPerson]);
 
         $this->assertSame(0, $restoreCode, $restorePrinted);
-        $this->assertStringContainsString("It was made by the code at commit {$commit}: check that version out, or run ./mh db status and apply what is pending, before anything else starts.", $restorePrinted);
+        $this->assertStringContainsString("It was created by the code at commit {$commit}: check that version out, or run ./mh db status and apply what is pending, before anything else starts.", $restorePrinted);
         $this->assertSame(0, $filesCode, $filesPrinted);
-        $this->assertStringContainsString("It was made by the code at commit {$commit}", $filesPrinted);
+        $this->assertStringContainsString("It was created by the code at commit {$commit}", $filesPrinted);
         $this->assertStringContainsString('2 stored files were put back, 0 were held whole already, 0 the database no longer records were left, and 0 were not in the backup whole. Every file the database records is held whole by its plugin.', $filesPrinted);
         $restored = $person->fresh();
         $this->assertInstanceOf(Person::class, $restored, 'The person is read from the restored database.');

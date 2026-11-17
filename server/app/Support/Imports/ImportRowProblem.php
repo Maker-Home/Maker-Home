@@ -29,7 +29,7 @@ final readonly class ImportRowProblem
      */
     public static function cardDetails(): self
     {
-        return new self('It holds more of a card than its last four digits, so nothing of it is brought. Look at the record at the source.', true);
+        return new self('It holds more of a card than its last four digits, so nothing of it is imported. Look at the record at the source.', true);
     }
 
     /**

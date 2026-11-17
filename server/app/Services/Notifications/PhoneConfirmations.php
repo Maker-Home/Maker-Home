@@ -276,7 +276,7 @@ final readonly class PhoneConfirmations
     {
         return $point !== null && $number !== null && $this->works($point, $number)
             ? new PhoneConfirmationState($number, true, null)
-            : self::ranOut('No code is waiting for this number: it ran out, was used, or the number changed. Ask for a new code.');
+            : self::ranOut('No code is waiting for this number: it expired, was used, or the number changed. Ask for a new code.');
     }
 
     /**

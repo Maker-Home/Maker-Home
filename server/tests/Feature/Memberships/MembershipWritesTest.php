@@ -162,7 +162,7 @@ final class MembershipWritesTest extends MembershipsTestCase
 
         $this->assertRefused(RefusalCode::StillDependedOn, $refused);
         $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertStringContainsString('covers 2 and the household holds 3', $refused->message);
+        $this->assertStringContainsString('covers 2 and the household has 3', $refused->message);
         $this->assertSame($before, $this->stored(Membership::class)->count());
     }
 

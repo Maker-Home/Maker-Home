@@ -207,7 +207,7 @@ final readonly class SecurityPage extends SignInPageController
             return $this->backTo($back, ['change' => 'You confirm it is you with your second factor.']);
         }
         $this->messages->sendSecurityReauthentication($session->signedInPerson(), $session, $change);
-        $form->session()->flash('status', 'A link has been sent to your sign-in address. Open it in this browser to go on.');
+        $form->session()->flash('status', 'A link has been sent to your sign-in address. Open it in this browser to continue.');
 
         return $this->onTo($back);
     }

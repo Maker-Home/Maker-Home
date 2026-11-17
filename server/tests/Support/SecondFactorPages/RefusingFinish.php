@@ -116,7 +116,7 @@ final readonly class RefusingFinish implements SecondFactorStep
     #[\Override]
     public function finishSignIn(SignInInProgress $signIn, SignInFactor $secondFactor, string $device, string $address): Refusal
     {
-        return new Refusal(RefusalCode::NoCredential, 'That sign-in has run out. Sign in again.', 'Refused by the test.');
+        return new Refusal(RefusalCode::NoCredential, 'That sign-in has expired. Sign in again.', 'Refused by the test.');
     }
 
     /**

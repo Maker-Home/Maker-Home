@@ -82,7 +82,7 @@ final readonly class BackupDestinations
             }
         }
 
-        return "No backup destination named {$named} is in use, so no backup would be made; put it in use first, then name it.";
+        return "No backup destination named {$named} is in use, so no backup would be created; put it in use first, then name it.";
     }
 
     /**
@@ -100,7 +100,7 @@ final readonly class BackupDestinations
             if (count($handed) !== 1) {
                 return new Refusal(
                     RefusalCode::Unavailable,
-                    $handed === [] ? 'No backup destination is in use, so no backup can be made.' : 'More than one backup destination is in use, and the setting '.BackupSettings::DESTINATION.' names none of them.',
+                    $handed === [] ? 'No backup destination is in use, so no backup can be created.' : 'More than one backup destination is in use, and the setting '.BackupSettings::DESTINATION.' names none of them.',
                     'A backup goes to the backup destination plugin the setting names; turn one on, or name one.',
                 );
             }
@@ -112,7 +112,7 @@ final readonly class BackupDestinations
                 }
             }
             if ($chosen === null) {
-                return new Refusal(RefusalCode::Unavailable, "The backup destination {$named} is not installed or is off, so no backup can be made.", 'The setting '.BackupSettings::DESTINATION.' names a plugin that is not handed out.');
+                return new Refusal(RefusalCode::Unavailable, "The backup destination {$named} is not installed or is off, so no backup can be created.", 'The setting '.BackupSettings::DESTINATION.' names a plugin that is not handed out.');
             }
         }
         $destination = $this->registry->backupDestination($chosen);

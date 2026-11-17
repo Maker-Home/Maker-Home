@@ -228,7 +228,7 @@ final readonly class SignInAddressService implements SignInAddresses
 
         return new Refusal(
             RefusalCode::RoleHolder,
-            'This person holds a role, so a system admin changes their sign-in address.',
+            'This person has a role, so a system admin changes their sign-in address.',
             'The person holds a role, and the change then needs system.globalAdmin as well (MEM-21).',
         );
     }

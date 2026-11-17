@@ -53,7 +53,7 @@ final class RestoreChecksTest extends BackupsTestCase
         $this->assertNotNull($copy?->auditLastSequence);
         $this->assertGreaterThan($copy->auditLastSequence, (int) DB::table(WriteGuard::AUDIT_ENTRIES)->max('sequence'), 'The live trail has moved on since the backup.');
         $this->assertSame(BackupOutcome::Succeeded, $test->outcome, (string) $test->detail);
-        $this->assertStringContainsString("Its audit chain of {$copy->auditLastSequence} entries verifies. It ends where the copy of the trail made with it ends.", (string) $test->detail);
+        $this->assertStringContainsString("Its audit chain of {$copy->auditLastSequence} entries verifies. It ends where the copy of the trail created with it ends.", (string) $test->detail);
     }
 
     public function test_a_copy_of_the_trail_whose_last_entry_the_trail_lacks_fails_the_test(): void
@@ -84,10 +84,10 @@ final class RestoreChecksTest extends BackupsTestCase
         $environment = $this->app->make(RestoreTester::class)->test();
 
         $this->assertSame(BackupOutcome::Succeeded, $proven->outcome, (string) $proven->detail);
-        $this->assertStringContainsString('opens with backup key version 1, given by hand.', (string) $proven->detail);
-        $this->assertStringContainsString(' in it opens with the master key given by hand.', (string) $proven->detail);
+        $this->assertStringContainsString('opens with backup key version 1, entered manually.', (string) $proven->detail);
+        $this->assertStringContainsString(' in it opens with the master key entered manually.', (string) $proven->detail);
         $this->assertSame(BackupOutcome::Failed, $wrongMaster->outcome);
-        $this->assertStringContainsString('does not open with the master key given by hand: The value does not decrypt', (string) $wrongMaster->detail);
+        $this->assertStringContainsString('does not open with the master key entered manually: The value does not decrypt', (string) $wrongMaster->detail);
         $this->assertSame(BackupOutcome::Succeeded, $environment->outcome, (string) $environment->detail);
         $this->assertStringContainsString(' in it opens with the master key from the environment.', (string) $environment->detail);
         $this->assertSame([], $this->scratchDatabases());
@@ -109,10 +109,10 @@ final class RestoreChecksTest extends BackupsTestCase
         [$wrongCode, $wrong] = $this->runCommand('mh:backup:restore-test', ['--for' => $forPerson, '--keys-from' => $wrongFile]);
 
         $this->assertSame(0, $fromFileCode, $fromFile);
-        $this->assertStringContainsString('given by hand.', $fromFile);
-        $this->assertStringContainsString('in it opens with the master key given by hand.', $fromFile);
+        $this->assertStringContainsString('entered manually.', $fromFile);
+        $this->assertStringContainsString('in it opens with the master key entered manually.', $fromFile);
         $this->assertSame(0, $askedCode, $asked);
-        $this->assertStringContainsString('opens with backup key version 1, given by hand.', $asked);
+        $this->assertStringContainsString('opens with backup key version 1, entered manually.', $asked);
         $this->assertStringContainsString('in it opens with the master key from the environment.', $asked);
         $this->assertSame(1, $wrongCode);
         $this->assertStringContainsString('Line 1 of the file of keys is not one of', $wrong);

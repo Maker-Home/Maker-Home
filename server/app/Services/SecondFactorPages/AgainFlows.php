@@ -274,7 +274,7 @@ final readonly class AgainFlows
      */
     private static function signInNeeded(): Refusal
     {
-        return new Refusal(RefusalCode::SignInNeeded, 'Sign in again in this browser to go on.', 'The browser is not signed in to a live sign-in session (R91).');
+        return new Refusal(RefusalCode::SignInNeeded, 'Sign in again in this browser to continue.', 'The browser is not signed in to a live sign-in session (R91).');
     }
 
     /**

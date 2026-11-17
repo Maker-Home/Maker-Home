@@ -67,9 +67,9 @@ final readonly class ServiceHoldingNotices
     {
         return [
             self::toHolder(self::TAKEN, 'Your {service} with {organization}',
-                'Hello {name}. You now hold {service} with {organization}, paid through {paidThrough}.'),
+                'Hello {name}. You now have {service} with {organization}, paid through {paidThrough}.'),
             self::toHolder(self::UNIT_ASSIGNED, 'Your unit for {service} with {organization}',
-                'Hello {name}. You now hold {service} with {organization}. Your unit is {unit}, at {location}, paid through {paidThrough}.'),
+                'Hello {name}. You now have {service} with {organization}. Your unit is {unit}, at {location}, paid through {paidThrough}.'),
             self::toHolder(self::EXPIRING, 'Your {service} with {organization} ends soon',
                 'Hello {name}. Your {service} with {organization} is paid through {paidThrough} and will not renew. Please clear out anything of yours before then.'),
             self::toHolder(self::EXPIRED, 'Your {service} with {organization} has expired',

@@ -122,7 +122,7 @@ final class SecondFactorServiceProvider extends ServiceProvider
      */
     private static function resetToAdmins(): NotificationEntry
     {
-        $body = 'Hello {name}. The second factor of {person} in {organization} was reset at {when}. They sign in and set up a new one. If nobody meant to reset it, look into it at once.';
+        $body = 'Hello {name}. The second factor of {person} in {organization} was reset at {when}. They sign in and set up a new one. If nobody meant to reset it, look into it immediately.';
 
         return new NotificationEntry(
             key: 'security.secondFactorResetToAdmins',

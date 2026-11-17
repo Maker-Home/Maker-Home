@@ -73,9 +73,9 @@ use Illuminate\Database\ConnectionInterface;
  */
 #[Signature('mh:client:add
     {--name= : The client\'s name, as people will see it}
-    {--return-address=* : An exact address it may send people back to; give it once for each}
+    {--return-address=* : An exact redirect URI it may send people back to; give it once for each}
     {--for= : The id of the system admin the client is registered for}
-    {--frontend-key : Also make the frontend\'s integration key for this client and print it once, and register its reauthentication\'s return address beside each one given}
+    {--frontend-key : Also create the frontend\'s API key for this client and print it once, and register its reauthentication\'s redirect URI beside each one given}
     {--own-sign-in-pages : With --frontend-key, let that key pass on what people type to sign in on the frontend\'s own pages, for this client alone}')]
 #[Description('Register a client and print its id and its secret once, and with --frontend-key the frontend\'s key as well')]
 final class AddCommand extends Command
@@ -134,7 +134,7 @@ final class AddCommand extends Command
         $permissions = $ownPages ? [Permission::SystemCallerAddressState, Permission::SystemSignInPass] : [Permission::SystemCallerAddressState];
         $allowed = $withKey ? $rules->typeForNamedMaker($person, $permissions, null) : null;
         if ($allowed instanceof Refusal) {
-            return $this->refuse('--for names nobody who may make a frontend\'s key: '.$allowed->message);
+            return $this->refuse('--for names nobody who may create a frontend\'s key: '.$allowed->message);
         }
 
         $name = $this->given('name', 'The client\'s name');
@@ -143,21 +143,21 @@ final class AddCommand extends Command
         }
         $addresses = $this->returnAddresses();
         if ($addresses === [] || count($addresses) > self::RETURN_ADDRESSES_MAX) {
-            return $this->refuse('A client has 1 to '.self::RETURN_ADDRESSES_MAX.' return addresses: give --return-address for each.');
+            return $this->refuse('A client has 1 to '.self::RETURN_ADDRESSES_MAX.' redirect URIs: give --return-address for each.');
         }
         foreach ($addresses as $address) {
-            $refused = strlen($address) > self::RETURN_ADDRESS_MAX ? 'A return address is at most '.self::RETURN_ADDRESS_MAX.' characters.' : ReturnAddress::refusal($address);
+            $refused = strlen($address) > self::RETURN_ADDRESS_MAX ? 'A redirect URI is at most '.self::RETURN_ADDRESS_MAX.' characters.' : ReturnAddress::refusal($address);
             if ($refused !== null) {
                 return $this->refuse("{$address}: {$refused}");
             }
         }
         if ($ownPages && ! FrontendOrigin::anyIn($addresses)) {
-            return $this->refuse('None of the return addresses is on a host a frontend can state as its own address, so a key that passes on sign-ins could never be used: give one on a plain host name.');
+            return $this->refuse('None of the redirect URIs is on a host a frontend can state as its own address, so a key that passes on sign-ins could never be used: give one on a plain host name.');
         }
         if ($withKey) {
             $addresses = FrontendReturnAddresses::withReauthentications($addresses);
             if (count($addresses) > self::RETURN_ADDRESSES_MAX) {
-                return $this->refuse('A client has 1 to '.self::RETURN_ADDRESSES_MAX.' return addresses, its reauthentications\' among them: give fewer --return-address.');
+                return $this->refuse('A client has 1 to '.self::RETURN_ADDRESSES_MAX.' redirect URIs, its reauthentications\' among them: give fewer --return-address.');
             }
         }
 
@@ -261,13 +261,13 @@ final class AddCommand extends Command
             }
         }
         if ($others !== []) {
-            $this->line('The working frontend\'s keys under other names: '.implode(', ', $others).'. Revoke on the admin screens any no frontend uses now.');
+            $this->line('The active frontend keys under other names: '.implode(', ', $others).'. Revoke on the admin screens any no frontend uses now.');
         }
         if ($named === []) {
             return false;
         }
         $this->warn("{$name} is the name of ".implode(', ', $named).'. Whoever holds a frontend\'s key states the addresses of callers, and the API believes them.');
-        if (! $this->input->isInteractive() || ! $this->confirm('Make another client and frontend\'s key of this name?', false)) {
+        if (! $this->input->isInteractive() || ! $this->confirm('Create another client and frontend\'s key of this name?', false)) {
             return null;
         }
         $sameName = $keys->liveFrontendKeysNamed($name);

@@ -174,7 +174,7 @@ final readonly class AdminAdditions
         }
 
         return $this->people->find($for->value) === null
-            ? new Refusal(RefusalCode::UnknownReference, 'Nobody on file has the id --for names.', 'The person named with --for is not on file.')
+            ? new Refusal(RefusalCode::UnknownReference, 'No person was found with the id --for names.', 'The person named with --for is not on file.')
             : null;
     }
 

@@ -65,7 +65,7 @@
                         <dt>Scopes</dt>
                         <dd>{{ $operation['scopes'] }}</dd>
                     </dl>
-                    @foreach (['parameters' => 'Parameters', 'requestFields' => 'Request fields', 'answerFields' => 'Answer fields'] as $part => $heading)
+                    @foreach (['parameters' => 'Parameters', 'requestFields' => 'Request fields', 'answerFields' => 'Response fields'] as $part => $heading)
                         @if ($operation[$part] !== [])
                             <h4>{{ $heading }}</h4>
                             <table>
@@ -78,7 +78,7 @@
                             </table>
                         @endif
                     @endforeach
-                    <h4>Answers</h4>
+                    <h4>Responses</h4>
                     <table>
                         <thead><tr><th>Status</th><th>Meaning</th><th>Refusal codes</th></tr></thead>
                         <tbody>

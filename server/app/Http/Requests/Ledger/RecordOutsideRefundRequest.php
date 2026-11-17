@@ -48,7 +48,7 @@ final class RecordOutsideRefundRequest extends ApiRequest
     {
         return ['givenBackOn' => function (Validator $validator) use ($days): void {
             if ($validator->errors()->isEmpty() && (string) $this->input('givenBackOn') > $days->today()) {
-                $validator->errors()->add('givenBackOn', 'Money went back today or earlier.');
+                $validator->errors()->add('givenBackOn', 'The refund date is today or earlier.');
             }
         }];
     }

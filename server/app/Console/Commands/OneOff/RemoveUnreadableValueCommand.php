@@ -113,7 +113,7 @@ final class RemoveUnreadableValueCommand extends OneOffCommand
 
             return self::FAILURE;
         }
-        if (! $this->confirmChanges($run, ['Store', 'Value', 'Of', 'Field', 'Why it does not read', 'Change'], [[$store, $valueId, $reading->record, $reading->field, (string) $reading->notRead, 'removed']])) {
+        if (! $this->confirmChanges($run, ['Store', 'Value', 'Of', 'Field', 'Reason it does not read', 'Change'], [[$store, $valueId, $reading->record, $reading->field, (string) $reading->notRead, 'removed']])) {
             return self::SUCCESS;
         }
         $removed = $this->connections->connection()->transaction(function () use ($store, $valueId, $reading): bool|string {
@@ -175,7 +175,7 @@ final class RemoveUnreadableValueCommand extends OneOffCommand
         }
         if ($reading->underAKeyNotHeld() && $keyLost !== $reading->masterVersion) {
             return "{$valueId} is under master key version {$reading->masterVersion}, which this process does not hold, so it may read once that key is back: put it in MH_ENCRYPTION_KEY_PREVIOUS, make every server process again (config/app.php step 2) and run mh oneoff reencrypt-secrets. "
-                ."Only where that key is lost for good, run this again with --key-lost={$reading->masterVersion}.";
+                ."Only where that key is permanently lost, run this again with --key-lost={$reading->masterVersion}.";
         }
         if ($keyLost !== null && ! $reading->underAKeyNotHeld()) {
             return "{$valueId} is not under a master key this process lacks, so --key-lost names nothing here; run this again without it.";

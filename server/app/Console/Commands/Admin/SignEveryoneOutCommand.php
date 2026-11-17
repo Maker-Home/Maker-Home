@@ -30,7 +30,7 @@ use Illuminate\Console\Command;
  */
 #[Signature('mh:admin:sign-everyone-out
     {--for= : The id of the person the change is made for}')]
-#[Description('Sign everyone out and end every personal token. Run on the server after a breach')]
+#[Description('Sign everyone out and end every personal access token. Run on the server after a breach')]
 final class SignEveryoneOutCommand extends Command
 {
     /**
@@ -52,11 +52,11 @@ final class SignEveryoneOutCommand extends Command
             return self::FAILURE;
         }
         if ($for instanceof Refusal || $people->find($for->value) === null) {
-            $this->error('Nobody on file has the id --for names. Nothing was done.');
+            $this->error('No person was found with the id --for names. Nothing was done.');
 
             return self::FAILURE;
         }
-        if ($this->input->isInteractive() && ! $this->confirm('Sign everyone out and end every personal token now?', false)) {
+        if ($this->input->isInteractive() && ! $this->confirm('Sign everyone out and end every personal access token now?', false)) {
             $this->line('Nothing was done.');
 
             return self::FAILURE;

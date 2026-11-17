@@ -110,7 +110,7 @@ final readonly class ReauthenticationPage extends SignInPageController
     {
         $sent = $this->giving->sendLink($form, $reauthenticationId);
         if ($sent->answer instanceof Reauthentication) {
-            $form->session()->flash('status', 'A link has been sent to your sign-in address. Open it to go on.');
+            $form->session()->flash('status', 'A link has been sent to your sign-in address. Open it to continue.');
         }
 
         return $this->answer($sent);

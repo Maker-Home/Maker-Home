@@ -247,7 +247,7 @@ final readonly class DiscountCodes
      */
     private static function unknownPerson(): Refusal
     {
-        return new Refusal(RefusalCode::UnknownReference, 'There is nobody on file with that id.', 'forPersonId names no person.', ['forPersonId' => 'Nobody on file has this id.']);
+        return new Refusal(RefusalCode::UnknownReference, 'No person was found with that id.', 'forPersonId names no person.', ['forPersonId' => 'No person was found with this id.']);
     }
 
     /**

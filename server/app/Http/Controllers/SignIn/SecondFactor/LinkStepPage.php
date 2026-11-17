@@ -59,7 +59,7 @@ final readonly class LinkStepPage extends StepPageController
             return $this->goOn($request, $begun);
         }
 
-        return $this->offeredPage($begun, 'Your second factor', 'Give your second factor before you choose a new password.', SecondFactorPagesAddresses::LINK_STEP);
+        return $this->offeredPage($begun, 'Your second factor', 'Verify with your second factor before you choose a new password.', SecondFactorPagesAddresses::LINK_STEP);
     }
 
     /**

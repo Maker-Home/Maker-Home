@@ -33,7 +33,7 @@ final readonly class AnnounceEndedRoles implements SchedulableJob
     #[\Override]
     public static function description(): string
     {
-        return 'Announces each role a person held that reached its end date, once.';
+        return 'Announces each role a person had that reached its end date, once.';
     }
 
     /**

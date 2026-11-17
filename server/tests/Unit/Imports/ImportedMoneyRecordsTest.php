@@ -52,7 +52,7 @@ final class ImportedMoneyRecordsTest extends TestCase
         $line = [ImportFields::lineField(0, ImportFields::LINE_WORDS) => 'Fee', ImportFields::lineField(0, ImportFields::LINE_AMOUNT) => 100];
         $cases = [
             'It does not name the person who pays it.' => [ImportFields::RAISED_ON => self::day(-3), ...$line],
-            'It carries neither the day it was raised nor the day it is due.' => [ImportFields::PERSON_REFERENCE => 'p', ...$line],
+            'It carries neither the day it was created nor the day it is due.' => [ImportFields::PERSON_REFERENCE => 'p', ...$line],
             'It has no line.' => [ImportFields::PERSON_REFERENCE => 'p', ImportFields::DUE_ON => self::day(-3)],
             'Line 1 does not carry both its words and its amount.' => [ImportFields::PERSON_REFERENCE => 'p', ImportFields::DUE_ON => self::day(-3), ImportFields::lineField(0, ImportFields::LINE_AMOUNT) => '1.50'],
             'The taxes on line 1 do not lie on the side of nothing its amount does.' => [ImportFields::PERSON_REFERENCE => 'p', ImportFields::DUE_ON => self::day(-3), ...$line, ImportFields::taxField(0, 0, ImportFields::TAX_NAME) => 'Tax', ImportFields::taxField(0, 0, ImportFields::TAX_RATE) => 1, ImportFields::taxField(0, 0, ImportFields::TAX_AMOUNT) => -5],
@@ -170,9 +170,9 @@ final class ImportedMoneyRecordsTest extends TestCase
     {
         $base = [ImportFields::PERSON_REFERENCE => 'p', ImportFields::AMOUNT => 2500, ImportFields::RECEIVED_ON => self::day(-3), ImportFields::PAYMENT_METHOD => 'cash'];
         foreach ([
-            'Its amount is not an amount above nothing.' => [ImportFields::AMOUNT => 0],
+            'Its amount is not greater than zero.' => [ImportFields::AMOUNT => 0],
             'It does not carry the day it was received.' => [ImportFields::RECEIVED_ON => null],
-            'It does not say how it was paid in a way known here. Look at whether the field map gives it.' => [ImportFields::PAYMENT_METHOD => 'Credit card'],
+            'It does not give a payment method known here. Look at whether the field map gives it.' => [ImportFields::PAYMENT_METHOD => 'Credit card'],
             'Its currency is not a currency\'s code.' => [ImportFields::CURRENCY => 'dollars'],
         ] as $why => $more) {
             $read = ImportedPayment::from(new ImportedRecord(ImportType::Payments, '43', [...$base, ...$more]), 'XTS');

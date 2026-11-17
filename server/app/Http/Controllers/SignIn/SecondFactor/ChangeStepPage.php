@@ -77,7 +77,7 @@ final readonly class ChangeStepPage extends StepPageController
             $request->session(),
             $session->signedInPerson(),
             'Confirm it is you',
-            'Give your second factor before you make a change to how you sign in. It counts for this one change:',
+            'Verify with your second factor before you change how you sign in. It counts for this one change:',
             SecondFactorPagesAddresses::CHANGE_STEP,
             ChangeReauthentication::describe($change),
         );

@@ -174,7 +174,7 @@ final class StandardRefusals
     {
         return new Refusal(
             RefusalCode::OverLimit,
-            'Too many tries. Please wait a moment and try again.',
+            'Too many attempts. Please wait a moment and try again.',
             'The caller is over the rate limit of this operation\'s class. Retry-After gives the seconds to wait.',
         );
     }

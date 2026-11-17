@@ -17,7 +17,7 @@ use Illuminate\Console\Attributes\Signature;
  */
 #[Signature('mh:backup:run
     {--for= : The id of the person the backup is made for}')]
-#[Description('Make a backup now and send it to the destination')]
+#[Description('Create a backup now and send it to the destination')]
 final class RunCommand extends BackupCommand
 {
     /**

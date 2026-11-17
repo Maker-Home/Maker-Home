@@ -103,7 +103,7 @@ final class PaymentReportsServiceProvider extends ServiceProvider
             }
             $refunds = $this->app->make(RefundSettling::class)->waitingAt($plugin);
 
-            return $refunds === 0 ? null : "It has {$refunds} refunds not yet settled; keep it until they are settled, and switch it off then.";
+            return $refunds === 0 ? null : "It has {$refunds} refunds not yet settled; keep it until they are settled, and disable it then.";
         });
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PaymentReportsReferenceHolder::class));

@@ -83,7 +83,7 @@ final readonly class ReauthenticationStepPage extends StepPageController
             $request->session(),
             $person,
             'Confirm it is you',
-            'Give your second factor to confirm you are about to do this:',
+            'Verify with your second factor to confirm you are about to do this:',
             SecondFactorPagesAddresses::REAUTHENTICATION_STEP.$reauthentication->public_id,
             $this->words->action($reauthentication),
             $this->words->records($reauthentication),

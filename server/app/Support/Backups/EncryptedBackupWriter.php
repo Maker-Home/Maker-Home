@@ -52,7 +52,7 @@ final class EncryptedBackupWriter
         try {
             $this->file = new \SplFileObject($path, 'xb');
         } catch (\RuntimeException $refused) {
-            throw new BackupFailure('The encrypted backup file could not be made in the temporary folder.', 0, $refused);
+            throw new BackupFailure('The encrypted backup file could not be created in the temporary folder.', 0, $refused);
         }
         $this->digest = hash_init('sha256');
         [$this->state, $streamHeader] = sodium_crypto_secretstream_xchacha20poly1305_init_push($key->streamKey());

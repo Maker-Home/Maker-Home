@@ -66,10 +66,10 @@ final readonly class SignInFlows
     public const string WRONG = 'That address and password do not go together. Check both, or ask for a sign-in link.';
 
     /** What a link that does not work is told, whether it was never given, has been used or has run out. */
-    public const string LINK_NOT_WORKING = 'This link does not work: it has been used, it has run out, or it was never one of ours. Ask for a new one.';
+    public const string LINK_NOT_WORKING = 'This link does not work: it has been used, it has expired, or it was never one of ours. Ask for a new one.';
 
     /** What a press of a link is told when another link was opened in the browser since its page was drawn. */
-    public const string ANOTHER_LINK_OPENED = 'Another emailed link was opened in this browser since this page was shown, so nothing was done. Look at whose link is open now before you go on.';
+    public const string ANOTHER_LINK_OPENED = 'Another emailed link was opened in this browser since this page was shown, so nothing was done. Look at whose link is open now before you continue.';
 
     /**
      * @param  SignInAccounts  $accounts  Who an address or a link names, as a person who may sign in.

@@ -95,8 +95,8 @@ final class BackupFailuresTest extends BackupsTestCase
             DB::purge('lockHolder');
         }
 
-        $this->assertSame([BackupOutcome::Failed, 'Another backup, restore or restore test is running now, so this backup was not made.'], [$backup->outcome, $backup->detail]);
-        $this->assertSame([BackupOutcome::Failed, 'Another backup, restore or restore test is running now, so this test was not made.'], [$test->outcome, $test->detail]);
+        $this->assertSame([BackupOutcome::Failed, 'Another backup, restore or restore test is running now, so this backup was not created.'], [$backup->outcome, $backup->detail]);
+        $this->assertSame([BackupOutcome::Failed, 'Another backup, restore or restore test is running now, so this test was not run.'], [$test->outcome, $test->detail]);
         $this->assertSame(1, DB::table('backup_runs')->where('batch', $backup->batch)->count());
         $this->assertSame($foldersBefore, $this->folderFiles());
         $this->assertSame(BackupOutcome::Succeeded, $this->app->make(BackupMaker::class)->run()->outcome, 'The lock is free again once its holder lets go.');
@@ -113,9 +113,9 @@ final class BackupFailuresTest extends BackupsTestCase
         $full = $this->app->make(RestoreTester::class)->test();
 
         $this->assertSame(BackupOutcome::Failed, $unknown->outcome);
-        $this->assertSame("No scratch copy of the database was made, because the database host's free disk is unknown: the fake disk was set to unknown.", $unknown->detail);
+        $this->assertSame("No scratch copy of the database was created, because the database host's free disk is unknown: the fake disk was set to unknown.", $unknown->detail);
         $this->assertSame(BackupOutcome::Failed, $full->outcome);
-        $this->assertStringStartsWith('No scratch copy of the database was made: the database host has 1 KB free, and a copy of the live database (', (string) $full->detail);
+        $this->assertStringStartsWith('No scratch copy of the database was created: the database host has 1 KB free, and a copy of the live database (', (string) $full->detail);
         $this->assertSame([], $this->scratchDatabases());
         $this->assertSame([], $this->temporaryBackupFiles());
     }

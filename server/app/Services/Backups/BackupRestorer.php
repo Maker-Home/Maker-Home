@@ -135,7 +135,7 @@ final readonly class BackupRestorer
                 $reader->close();
             }
             $madeAt = CarbonImmutable::instance($reader->madeAt)->format('Y-m-d H:i:s');
-            $this->markRestored($server, $into, $backup, $record, $startedAt, $forPerson, "The backup of the database made at {$madeAt} UTC was restored into this database.");
+            $this->markRestored($server, $into, $backup, $record, $startedAt, $forPerson, "The backup of the database created at {$madeAt} UTC was restored into this database.");
         } catch (BackupFailure $failure) {
             return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Failed, $failure->getMessage());
         } catch (\Throwable $unexpected) {
@@ -147,7 +147,7 @@ final readonly class BackupRestorer
             $this->work->end();
         }
 
-        return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Succeeded, "The backup of the database made at {$madeAt} UTC was restored into {$into}.");
+        return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Succeeded, "The backup of the database created at {$madeAt} UTC was restored into {$into}.");
     }
 
     /**
@@ -178,7 +178,7 @@ final readonly class BackupRestorer
         try {
             $lacking = $this->earlier->lacking($this->databases->connection());
             if ($lacking !== []) {
-                throw new BackupFailure('The database the server runs on lacks '.count($lacking).' of the migrations this version of the code has, the first of them '.$lacking[0].', so this version does not read its records and nothing was put back. A backup made by an earlier version is restored, and its stored files put back, with that version.');
+                throw new BackupFailure('The database the server runs on lacks '.count($lacking).' of the migrations this version of the code has, the first of them '.$lacking[0].', so this version does not read its records and nothing was put back. A backup created by an earlier version is restored, and its stored files put back, with that version.');
             }
             $destination = $this->destinations->current();
             $keys = $this->keys->keys();
@@ -193,12 +193,12 @@ final readonly class BackupRestorer
             [$named, $record] = $this->library->find($destination, $name, null);
             $made = $named->type === BackupType::StoredFiles ? [$named, $record] : $this->library->madeWith($destination, $named, $record, BackupType::StoredFiles);
             if ($made === null) {
-                throw new BackupFailure("No backup of the stored files was made with {$name}, so none can be put back from it.");
+                throw new BackupFailure("No backup of the stored files was created with {$name}, so none can be put back from it.");
             }
             [$backup, $keptRecord] = $made;
             $madeIn = $keptRecord->batch ?? BackupLibrary::batchOf($backup->name);
             if ($madeIn === null || ! $this->runs->knows($madeIn)) {
-                throw new BackupFailure("The database the server runs on was neither restored from the backup {$name} nor made it, so its records are not that backup's and nothing was put back. Move the server to the database the backup was restored into, then run this again.");
+                throw new BackupFailure("The database the server runs on was neither restored from the backup {$name} nor created it, so its records are not that backup's and nothing was put back. Move the server to the database the backup was restored into, then run this again.");
             }
             $noRoom = $this->room->shortfall($backup->sizeBytes, 'the stored files');
             if ($noRoom !== null) {
@@ -304,7 +304,7 @@ final readonly class BackupRestorer
             throw new BackupFailure("The database {$into} is the live database, and a backup is never restored over it. Restore into a new empty database, then move the server to it.");
         }
         if ($server->selectOne('SELECT 1 AS found FROM pg_database WHERE datname = ?', [$into]) === null) {
-            throw new BackupFailure("There is no database {$into} on the database server. Make it, empty, first.");
+            throw new BackupFailure("There is no database {$into} on the database server. Create it, empty, first.");
         }
         $connectionName = 'restoreInto_'.$into;
         $this->config->set("database.connections.{$connectionName}", [...$server->getConfig(), 'name' => $connectionName, 'database' => $into]);

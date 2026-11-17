@@ -32,7 +32,7 @@ final readonly class ReturnAddress implements DeclaresSchema, ValidationRule
     #[\Override]
     public function validate(string $attribute, mixed $value, \Closure $fail): void
     {
-        $refused = is_string($value) ? self::refusal($value) : 'A return address is text.';
+        $refused = is_string($value) ? self::refusal($value) : 'A redirect URI is text.';
         if ($refused !== null) {
             $fail($refused);
         }
@@ -47,16 +47,16 @@ final readonly class ReturnAddress implements DeclaresSchema, ValidationRule
     {
         $parts = parse_url($address);
         if ($parts === false || ($parts['scheme'] ?? null) !== 'https' || ($parts['host'] ?? '') === '') {
-            return 'A return address is an https address with a host.';
+            return 'A redirect URI is an https address with a host.';
         }
         if (str_contains($address, '#')) {
-            return 'A return address has no fragment.';
+            return 'A redirect URI has no fragment.';
         }
         if (isset($parts['user']) || isset($parts['pass'])) {
-            return 'A return address has no user part.';
+            return 'A redirect URI has no user part.';
         }
         if (self::isLoopbackIp($parts['host'])) {
-            return 'A return address is not a loopback IP address, which would be matched whatever its port.';
+            return 'A redirect URI is not a loopback IP address, which would be matched whatever its port.';
         }
 
         return null;

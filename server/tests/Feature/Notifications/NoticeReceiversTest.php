@@ -259,7 +259,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
 
         $this->assertSame(['board.signInKeyMade'], array_map(static fn (Message $message): ?string => $message->notification_key, $this->boardMessages($boardMember)));
         $texts = array_map(static fn (object $message): string => $message->text, $this->outbox->to($this->emailOf($boardMember)));
-        $this->assertStringContainsString("Sample Key Maker made the integration key Sample marked key, for the client Sample Frontend Client ({$marked->public_id}), which signs people in", $texts[0]);
+        $this->assertStringContainsString("Sample Key Maker created the API key Sample marked key, for the client Sample Frontend Client ({$marked->public_id}), which signs people in", $texts[0]);
     }
 
     public function test_the_board_is_told_who_changed_a_plugins_keys_and_of_no_other_change(): void

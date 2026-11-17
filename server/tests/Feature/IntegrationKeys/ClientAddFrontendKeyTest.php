@@ -117,7 +117,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
 
         $this->assertSame([1, 1, 0], [$alone, $notHeld, $plain], $aloneOutput.$notHeldOutput.$plainOutput);
         $this->assertStringContainsString('--own-sign-in-pages is about the frontend\'s key: give it with --frontend-key.', $aloneOutput);
-        $this->assertStringContainsString('--for names nobody who may make a frontend\'s key: A key cannot be given a permission you do not hold. Nothing was done.', $notHeldOutput);
+        $this->assertStringContainsString('--for names nobody who may create a frontend\'s key: An API key cannot be given a permission you do not have. Nothing was done.', $notHeldOutput);
         $this->assertSame([$before[0] + 1, $before[1] + 1], $this->counts(), 'Only the run without the mark made a client and a key.');
     }
 

@@ -696,7 +696,7 @@ final readonly class EventBook
             if ($sent !== []) {
                 $words = 'This is set on the course, and every class of it follows it. Change it on the course.';
 
-                return new Refusal(RefusalCode::SetOnTheCourse, 'What a class is and who can come are set on its course. Change them on the course.', 'A class is sent none of its course\'s facts: '.implode(', ', $sent).'.', array_fill_keys($sent, $words));
+                return new Refusal(RefusalCode::SetOnTheCourse, 'What a class is and who can attend are set on its course. Change them on the course.', 'A class is sent none of its course\'s facts: '.implode(', ', $sent).'.', array_fill_keys($sent, $words));
             }
         }
         $general = $courseKey === null;

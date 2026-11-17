@@ -25,6 +25,6 @@ final readonly class RefusingDonationOffers implements DonationOffers, SeamDefau
     #[\Override]
     public function offer(Money $amount, ?string $payerPersonId): Refusal
     {
-        return new Refusal(RefusalCode::Unavailable, 'Donations cannot be taken yet.', 'Nothing takes donations in this server yet.');
+        return new Refusal(RefusalCode::Unavailable, 'Donations cannot be accepted yet.', 'Nothing takes donations in this server yet.');
     }
 }

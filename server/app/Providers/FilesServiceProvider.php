@@ -85,7 +85,7 @@ final class FilesServiceProvider extends ServiceProvider
         $dependents->add(function (InstalledPlugin $plugin): ?string {
             $kept = $plugin->manifest->capability === Capability::StorageInterface ? $this->app->make(StoredFiles::class)->keptAt($plugin) : 0;
 
-            return $kept === 0 ? null : "It keeps {$kept} stored files, which are opened there; wind it down to history only, and switch it off once it keeps none.";
+            return $kept === 0 ? null : "It keeps {$kept} stored files, which are opened there; wind it down to history only, and disable it once it keeps none.";
         });
 
         // Added once every part has booted, so the settings' own store stays first in the list.

@@ -56,13 +56,13 @@ final readonly class StepFlows
     public const string PRESSED_AS = 'mh.pressedAs';
 
     /** What the person is told when their sign-in in progress has run out. */
-    private const string RAN_OUT = 'That sign-in has run out. Sign in again.';
+    private const string RAN_OUT = 'That sign-in has expired. Sign in again.';
 
     /** What a person is told who has a second factor and no way to give it at this address. */
-    public const string NO_WAY_HERE = 'Your second factor cannot be given here: your passkey works only at the address where you made it, and you have no recovery code left. Sign in there, or ask an admin to reset your second factor.';
+    public const string NO_WAY_HERE = 'Your second factor cannot be verified here: your passkey works only at the address where you created it, and you have no recovery code left. Sign in there, or ask an admin to reset your second factor.';
 
     /** What the person is told when the link the step was for no longer works. */
-    private const string LINK_GONE = 'That link has been used already or has run out. Ask for a new one.';
+    private const string LINK_GONE = 'That link has already been used or has expired. Ask for a new one.';
 
     /**
      * @param  SecondFactorChecks  $checks  The ways a person can prove, and a passkey's challenge.

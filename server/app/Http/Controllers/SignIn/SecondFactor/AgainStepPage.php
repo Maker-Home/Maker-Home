@@ -96,7 +96,7 @@ final readonly class AgainStepPage extends StepPageController
             $form->session(),
             $person,
             'Your second factor again',
-            'Your role\'s powers have paused. Give your second factor to bring them back, and you go straight back.',
+            'Your role\'s powers have paused. Verify with your second factor to bring them back, and you go straight back.',
             SecondFactorPagesAddresses::AGAIN,
         );
     }

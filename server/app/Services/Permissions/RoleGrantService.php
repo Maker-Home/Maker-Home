@@ -127,7 +127,7 @@ final readonly class RoleGrantService implements SystemAdmins
             if ($held !== null) {
                 return self::sameEnd($held->ends_at, $end) ? $held : new Refusal(
                     RefusalCode::RoleAlreadyHeld,
-                    'This person holds this role already, until another time. Change when it ends instead.',
+                    'This person already has this role, until another time. Change when it ends instead.',
                     'The person holds the role under the same limit with another end; changeGivenRole changes it.',
                 );
             }
@@ -464,7 +464,7 @@ final readonly class RoleGrantService implements SystemAdmins
             return $refused;
         }
         if ($this->heldUnder($person, $role, $limit, $grant->id) !== null) {
-            return new Refusal(RefusalCode::RoleAlreadyHeld, 'This person holds this role under that limit already.', 'Another holding of the role carries that limit.');
+            return new Refusal(RefusalCode::RoleAlreadyHeld, 'This person already has this role under that limit.', 'Another holding of the role carries that limit.');
         }
 
         return null;

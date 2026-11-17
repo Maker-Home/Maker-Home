@@ -87,7 +87,7 @@ final readonly class RecoveryCaseService implements RecoveryCases
         }
         $payer = Person::query()->where('public_id', $opening->payerPersonId)->first();
         if ($payer === null || $payer->merged_into_person_id !== null) {
-            return new Refusal(RefusalCode::NotFound, 'That person is not on file.', 'The payer named is not on file.');
+            return new Refusal(RefusalCode::NotFound, 'That person was not found.', 'The payer named is not on file.');
         }
         if (! $this->locks->takeForTransaction(PaymentMethods::personLock($payer->id), self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another write of this payer\'s money took too long.');
@@ -96,7 +96,7 @@ final readonly class RecoveryCaseService implements RecoveryCases
         if ($opening->failedChargeId !== null) {
             $charge = Charge::query()->where('public_id', $opening->failedChargeId)->first();
             if ($charge === null || $charge->person_id !== $payer->id) {
-                return new Refusal(RefusalCode::NotFound, 'That charge is not on file.', 'The charge named is not the payer\'s.');
+                return new Refusal(RefusalCode::NotFound, 'That charge was not found.', 'The charge named is not the payer\'s.');
             }
             if ($charge->state !== PaymentsChargeState::Failed) {
                 return new Refusal(RefusalCode::NotFailed, 'Only a charge that failed is followed up.', 'A charge that is ordered, under way, dropped or that succeeded opens no case.');
@@ -115,7 +115,7 @@ final readonly class RecoveryCaseService implements RecoveryCases
         $open = $this->reader->openCaseFor($opening->type, $opening->forId);
         if ($open !== null) {
             if ($this->reader->payerOf($open)->id !== $payer->id) {
-                return new Refusal(RefusalCode::NotFound, 'That person is not on file.', 'The thing\'s open case is another payer\'s.');
+                return new Refusal(RefusalCode::NotFound, 'That person was not found.', 'The thing\'s open case is another payer\'s.');
             }
             $this->addLines($open, $owing);
             $this->log->info('A failed payment was added to the case already open for its thing', ['recoveryCaseId' => $open->public_id, 'lines' => count($owing)]);
@@ -164,13 +164,13 @@ final readonly class RecoveryCaseService implements RecoveryCases
     {
         $lines = InvoiceLine::query()->whereIn('public_id', $opening->lineIds)->orderBy('id')->get();
         if ($lines->count() !== count(array_unique($opening->lineIds))) {
-            return new Refusal(RefusalCode::NotFound, 'That line is not on file.', 'A line named is not on file.');
+            return new Refusal(RefusalCode::NotFound, 'That line was not found.', 'A line named is not on file.');
         }
         $invoices = Invoice::query()->whereIn('id', $lines->pluck('invoice_id')->all())->get()->keyBy('id');
         foreach ($lines as $line) {
             $invoice = $invoices->get($line->invoice_id);
             if (! $invoice instanceof Invoice || ! in_array($payer->id, [$invoice->payer_person_id, $invoice->presentPayerKey()], true) || $line->type !== $opening->type || $line->for_record !== $opening->forId) {
-                return new Refusal(RefusalCode::NotFound, 'That line is not on file.', 'A line named is not the thing\'s, or not on an invoice the payer pays.');
+                return new Refusal(RefusalCode::NotFound, 'That line was not found.', 'A line named is not the thing\'s, or not on an invoice the payer pays.');
             }
             if ($invoice->brought_by_import) {
                 return new Refusal(RefusalCode::InChargeElsewhere, 'This was billed by another system, so it is not followed up here.', 'A line of an invoice an import brought opens no case (MIG-23).');

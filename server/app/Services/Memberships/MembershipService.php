@@ -901,7 +901,7 @@ final readonly class MembershipService implements Memberships
         $people = $this->households->people($household);
         $ids = array_map(static fn (Person $person): int => $person->id, $people);
         if (! $plan->isFamilyPlan() || count($people) > $plan->people_covered || ! in_array($holder->id, $ids, true)) {
-            $counts = 'The plan covers '.$plan->people_covered.' and the household holds '.count($people).'.';
+            $counts = 'The plan covers '.$plan->people_covered.' and the household has '.count($people).'.';
 
             return new Refusal(RefusalCode::StillDependedOn, 'This plan cannot cover that household. '.$counts, 'A household is covered only by a family plan that covers at least as many people as it holds, and only with the holder one of them. '.$counts);
         }

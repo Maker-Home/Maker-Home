@@ -51,7 +51,7 @@ final class AgeWords
     private static function guardian(AgeBand $band): string
     {
         if ($band->from === 0 && $band->until === null) {
-            return 'Everyone comes with a guardian';
+            return 'Everyone attends with a guardian';
         }
         $ages = self::ages($band);
 

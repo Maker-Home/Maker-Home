@@ -216,7 +216,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
 
         $this->assertInstanceOf(ImportRunRecord::class, $scheduled);
         $this->assertSame($household?->id, $this->households->of($this->person($source, 'p2'))?->id, 'Nothing is changed by a run nobody started.');
-        $this->assertSame([ImportTally::HOUSEHOLD_TYPE, '', 'The source names no household for anybody, though it brought households before, so a run on a schedule changes none. A run started by hand follows the source.', null], $this->differencesOf($scheduled)[0]);
+        $this->assertSame([ImportTally::HOUSEHOLD_TYPE, '', 'The source names no household for anybody, though it imported households before, so a run on a schedule changes none. A run started manually follows the source.', null], $this->differencesOf($scheduled)[0]);
         $this->importFrom($source);
         $this->assertNull($this->households->of($this->person($source, 'p2')), 'A run started by hand follows the source.');
     }

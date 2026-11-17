@@ -194,7 +194,7 @@ final class PluginFolders
             return 'This version of the server cannot do the type of work this plugin is for. Update the server to a version that can, or remove the plugin.';
         }
         if ($manifest->contractVersion !== $capability->contractVersion()) {
-            return "It was made for another version of this server: it is of version {$manifest->contractVersion} of its type, and this server takes version {$capability->contractVersion()}. Install the version of the plugin made for this server.";
+            return "It was built for another version of this server: it is of version {$manifest->contractVersion} of its type, and this server takes version {$capability->contractVersion()}. Install the version of the plugin built for this server.";
         }
         if (! class_exists($manifest->class)) {
             return 'Its code is not all there. Install the plugin again, or ask its developer for a version that works.';
@@ -204,7 +204,7 @@ final class PluginFolders
         }
         if ($manifest->webhookContractVersion !== null) {
             if ($manifest->webhookContractVersion !== WebhookReceiver::RECEIVER_VERSION) {
-                return "It was made for another version of this server: it takes calls from its outside system the way version {$manifest->webhookContractVersion} did, and this server takes them the way version ".WebhookReceiver::RECEIVER_VERSION.' does. Install the version of the plugin made for this server.';
+                return "It was built for another version of this server: it takes calls from its outside system the way version {$manifest->webhookContractVersion} did, and this server takes them the way version ".WebhookReceiver::RECEIVER_VERSION.' does. Install the version of the plugin built for this server.';
             }
             if (! is_subclass_of($manifest->class, WebhookReceiver::class)) {
                 return 'It says its outside system sends it calls, and its code cannot take them. Ask its developer for a version that works with this server.';

@@ -88,7 +88,7 @@ final class PaymentCompanyReferenceTest extends PaymentReportsTestCase
         $this->actors->actingAs(self::importActor(), fn (): bool => DB::transaction(fn (): bool => $this->app->make(ImportedPaymentDetails::class)->keep($other, $carried, null)));
         $cases = [
             'not at the company' => ['unknown'.bin2hex(random_bytes(6)), 'The payment company has no charge with that ID.'],
-            'not taken' => [$this->company->chargedElsewhere(1800, self::CURRENCY, $this->now(), taken: false), 'That charge was not taken.'],
+            'not taken' => [$this->company->chargedElsewhere(1800, self::CURRENCY, $this->now(), taken: false), 'That charge did not go through.'],
             'voided' => [$voided, 'That charge was voided, so nothing of it was kept.'],
             'made here' => [(string) $own['charge']->company_reference, null],
             'another amount' => [$this->company->chargedElsewhere(1700, self::CURRENCY, $this->now()), 'That charge is for $17.00, and this payment is $18.00.'],

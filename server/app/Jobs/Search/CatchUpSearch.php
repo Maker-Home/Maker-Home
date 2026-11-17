@@ -39,7 +39,7 @@ final readonly class CatchUpSearch implements SchedulableJob
     #[\Override]
     public static function description(): string
     {
-        return 'Brings the search engine\'s copy back in step with the records: writes what is missing or changed and removes what has no record.';
+        return 'Brings the search index back in step with the records: writes what is missing or changed and removes what has no record.';
     }
 
     /**

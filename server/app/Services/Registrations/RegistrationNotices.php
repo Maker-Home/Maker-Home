@@ -51,7 +51,7 @@ final readonly class RegistrationNotices
     private const array KEYS = [self::REGISTERED, self::NOT_PAID, self::CHANGED, self::CANCELED];
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is on its way back to the card it came from.'];
+    private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.'];
 
     /**
      * @param  Notifier  $notifier  Sends them.
@@ -83,7 +83,7 @@ final readonly class RegistrationNotices
             self::entry(self::REGISTERED, 'You are registered for {event}',
                 'Hello {name}. The registration of {person} for {event} with {organization} is confirmed. It starts {when}, at {where}.'),
             self::entry(self::NOT_PAID, 'Your registration for {event} was canceled',
-                'Hello {name}. The payment for the registration of {person} for {event} with {organization} did not go through, so the registration was canceled and its seat let go. Check your saved card, then register again if seats are left.'),
+                'Hello {name}. The payment for the registration of {person} for {event} with {organization} did not go through, so the registration was canceled and its seat released. Check your saved card, then register again if seats are left.'),
             self::entry(self::CHANGED, '{event} has moved',
                 'Hello {name}. {event} with {organization}, which {person} is registered for, has moved. The reason given: {reason}. It now starts {when}, at {where}. If that no longer suits, the registration can be canceled for a full refund until it starts.'),
             self::entry(self::CANCELED, '{event} was canceled',
@@ -169,8 +169,8 @@ final readonly class RegistrationNotices
         $refund = $this->registrations->refundOf($registration);
 
         return $refund === null
-            ? 'Nothing was paid for it, so nothing is given back.'
-            : 'What was paid for it, '.LedgerAmounts::words(new Money($refund->amount, $refund->currency)).', is on its way back to the card it came from.';
+            ? 'Nothing was paid for it, so there is nothing to refund.'
+            : 'What was paid for it, '.LedgerAmounts::words(new Money($refund->amount, $refund->currency)).', is being refunded to the card it was paid with.';
     }
 
     /**

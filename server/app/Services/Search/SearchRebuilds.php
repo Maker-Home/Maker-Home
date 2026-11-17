@@ -57,7 +57,7 @@ final readonly class SearchRebuilds
             return NoSearchEngine::refusal();
         }
         if ($this->locks->isHeld(SearchCopy::RUN_LOCK)) {
-            return new Refusal(RefusalCode::SearchRunInProgress, 'The search copy is being brought up to date now. Try again when that is done.', 'Another run holds the claim on the search copy.');
+            return new Refusal(RefusalCode::SearchRunInProgress, 'The search index is being updated now. Try again when that is done.', 'Another run holds the claim on the search copy.');
         }
         $this->jobs->dispatch((new RebuildSearch($group?->value))->onQueue($this->queue->name));
         $this->log->info('A rebuild of the search copy was ordered', ['group' => $group === null ? 'all' : $group->value]);

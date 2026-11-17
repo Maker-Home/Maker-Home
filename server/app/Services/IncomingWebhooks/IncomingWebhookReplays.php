@@ -81,12 +81,12 @@ final readonly class IncomingWebhookReplays
             return self::notKept($row);
         }
         if (! $this->locks->takeForTransaction(PluginAdministration::storingCallsLock($row->pluginRecordId), self::LOCK_WAIT_SECONDS)) {
-            return new Refusal(RefusalCode::Unavailable, 'The call could not be played again just now. Try again shortly.', 'The plugin\'s state was still being changed.');
+            return new Refusal(RefusalCode::Unavailable, 'The call could not be retried just now. Try again shortly.', 'The plugin\'s state was still being changed.');
         }
         if ($this->records->stateNow($row->pluginRecordId)?->isHanded() !== true) {
             return new Refusal(
                 RefusalCode::PluginSwitchedOff,
-                'The plugin this call is for is switched off, so nothing would work the call. Give the plugin a state it works in first.',
+                'The plugin this call is for is disabled, so nothing would work the call. Give the plugin a state it works in first.',
                 'A call played again waits for its plugin, and a plugin that is off works no call.',
             );
         }
@@ -163,9 +163,9 @@ final readonly class IncomingWebhookReplays
         return new Refusal(
             RefusalCode::CallNotKept,
             match (true) {
-                $row->keptUnreadable => 'What was kept of this call cannot be read with the keys the server holds now, so it cannot be played again.',
-                $row->bodyClearedAt !== null => 'What was kept of this call was cleared once it was done with, so it cannot be played again.',
-                default => 'Nothing of this call is kept, since it was refused, so it cannot be played again.',
+                $row->keptUnreadable => 'What was kept of this call cannot be read with the keys the server holds now, so it cannot be retried.',
+                $row->bodyClearedAt !== null => 'What was kept of this call was cleared once it was done with, so it cannot be retried.',
+                default => 'Nothing of this call is kept, since it was refused, so it cannot be retried.',
             },
             'A refused call nobody proved keeps nothing of its body, the purge clears what was kept of a call done with, and a value under a key no longer held cannot be read.',
         );
@@ -197,7 +197,7 @@ final readonly class IncomingWebhookReplays
 
         return match (true) {
             $actor?->personId !== null => "the admin {$actor->personId}",
-            $actor?->integrationKeyId !== null => "the integration key {$actor->integrationKeyId}",
+            $actor?->integrationKeyId !== null => "the API key {$actor->integrationKeyId}",
             default => 'an admin',
         };
     }

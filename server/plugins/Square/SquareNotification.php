@@ -55,7 +55,7 @@ final readonly class SquareNotification
         $eventId = SquareTerms::text($data, 'event_id');
         $createdAt = SquareTerms::time($data['created_at'] ?? null);
         if ($type === null || preg_match('/^[a-z_]+(\.[a-z_]+){1,3}$/', $type) !== 1 || $eventId === null || preg_match(self::EVENT_ID, $eventId) !== 1 || $createdAt === null) {
-            return 'The notification does not carry its type, its event id and when it was made, as Square gives them.';
+            return 'The notification does not carry its type, its event id and when it was created, as Square gives them.';
         }
         $inner = SquareTerms::part($data, 'data');
         $objectType = SquareTerms::text($inner, 'type') ?? '';

@@ -67,7 +67,7 @@ final readonly class LedgerNotices
     {
         return [
             self::entry(self::INVOICE_RAISED, 'An invoice from {organization}',
-                'Hello {name}. {organization} has raised invoice {reference} for {amount}, due on {dueOn}. You can pay it at {payAt}.'),
+                'Hello {name}. {organization} has created invoice {reference} for {amount}, due on {dueOn}. You can pay it at {payAt}.'),
             self::entry(self::PAYMENT_RECEIVED, 'Your payment to {organization}',
                 'Hello {name}. {organization} has received your payment of {amount}, receipt {reference}. Thank you.'),
             self::entry(self::REFUND_MADE, 'A refund from {organization}',

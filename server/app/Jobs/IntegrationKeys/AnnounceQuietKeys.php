@@ -34,7 +34,7 @@ final readonly class AnnounceQuietKeys implements SchedulableJob
     #[\Override]
     public static function description(): string
     {
-        return 'Announces each integration key that has gone quiet, and each quiet key heard from again, once.';
+        return 'Announces each API key that has gone quiet, and each quiet key heard from again, once.';
     }
 
     /**

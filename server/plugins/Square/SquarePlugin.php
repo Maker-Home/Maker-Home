@@ -1049,7 +1049,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
             if ($refund === null) {
                 $described = $answer instanceof SquareApiException ? SquareTerms::describe($answer) : 'status 200';
 
-                return new Refusal(RefusalCode::Unavailable, "Square could not show a refund the payment lists ({$described}), so whether it was given back already is not known.", 'A refund the payment lists could not be read before refunding.');
+                return new Refusal(RefusalCode::Unavailable, "Square could not show a refund the payment lists ({$described}), so whether it was already refunded is not known.", 'A refund the payment lists could not be read before refunding.');
             }
             if (SquareTerms::filled($refund->getReason()) !== $reason || SquareTerms::refundOutcome(SquareTerms::filled($refund->getStatus())) === PaymentOutcome::Failed) {
                 continue;
@@ -1310,7 +1310,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
      */
     private static function entryRefused(): Refusal
     {
-        return new Refusal(RefusalCode::Malformed, 'The card details ran out or were used already. Enter the card again.', 'Square refused the single-use token as expired or used.');
+        return new Refusal(RefusalCode::Malformed, 'The card details expired or were already used. Enter the card again.', 'Square refused the single-use token as expired or used.');
     }
 
     /**

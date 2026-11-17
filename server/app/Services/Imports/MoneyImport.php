@@ -105,7 +105,7 @@ final readonly class MoneyImport
     public const string REFUNDED_TOTAL = 'refunded total';
 
     /** The words of a record the source changed after it was brought. */
-    private const string CHANGED_SINCE = 'The source changed it after it was brought. A row of the ledger is never changed, so it is left as it was brought: correct it here by hand.';
+    private const string CHANGED_SINCE = 'The source changed it after it was imported. A row of the ledger is never changed, so it is left as it was imported: correct it here manually.';
 
     /**
      * @param  ConnectionInterface  $database  Each record's transaction, and a dry run's savepoints.
@@ -605,7 +605,7 @@ final readonly class MoneyImport
             $prefix = self::paymentKey($source, '');
             $other = $companies[$imported->companyReference] ?? self::sourceIdOf($this->details->otherWithCompanyReference($prefix, $imported->companyReference, $key), $prefix);
             if ($other !== null) {
-                $tally->refused($type, $reference, "The payment company's id for it is that of another payment brought from the source, {$other}: one payment may be held there under two ids. Decide which is the one, and record the other here by hand if it is a payment of its own.");
+                $tally->refused($type, $reference, "The payment company's id for it is that of another payment brought from the source, {$other}: one payment may be held there under two ids. Decide which is the one, and record the other here manually if it is a payment of its own.");
 
                 return;
             }
@@ -678,7 +678,7 @@ final readonly class MoneyImport
         }
         $broughtWith = $this->details->of($existing)?->source_allocations;
         if ($broughtWith !== null && $broughtWith !== $imported->allocations) {
-            $tally->refused($type, $reference, 'The source has allocated it otherwise since it was brought: to other invoices, or other amounts of them. A row of the ledger is never changed, so it is left as it was brought: correct it here by hand.');
+            $tally->refused($type, $reference, 'The source has allocated it otherwise since it was imported: to other invoices, or other amounts of them. A row of the ledger is never changed, so it is left as it was imported: correct it here manually.');
 
             return;
         }

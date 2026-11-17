@@ -127,7 +127,7 @@ final readonly class StoredFilesBackup
             if ($file->isWhole()) {
                 $whole++;
             } else {
-                $notWhole[] = $record->named().($file->status === FileArchiveWriter::WHOLE ? ', changed since it was made' : ($file->status === FileArchiveWriter::NOT_READ ? ', not given by its plugin when it was made' : ', not as recorded when it was made'));
+                $notWhole[] = $record->named().($file->status === FileArchiveWriter::WHOLE ? ', changed since it was created' : ($file->status === FileArchiveWriter::NOT_READ ? ', not given by its plugin when it was created' : ', not as recorded when it was created'));
             }
         }
         $problems = [];
