@@ -696,6 +696,14 @@ enum RefusalCode: string
     /** A payment the payment company took after that day is on record, so the subscription did not end then. Check the day at the payment company (PAY-56, INT-16). */
     case PaidAfterEnd = 'paidAfterEnd';
 
+    // The channels part.
+
+    /** The channel is automatic already, so it is not made automatic again: delete that one first to follow another set of people (SLK-4). */
+    case ChannelAlreadyAutomatic = 'channelAlreadyAutomatic';
+
+    /** A channel at the chat service already has that name, so none is made: choose that channel, or another name (SLK-4). */
+    case ChannelNameTaken = 'channelNameTaken';
+
     /**
      * The type of refusal this code is, so one code always leaves with one status.
      */
@@ -910,6 +918,9 @@ enum RefusalCode: string
             self::ImageNotKept => RefusalType::Rule,
             // The legacy subscriptions part.
             self::PaidAfterEnd => RefusalType::Rule,
+            // The channels part.
+            self::ChannelAlreadyAutomatic,
+            self::ChannelNameTaken => RefusalType::Conflict,
         };
     }
 }

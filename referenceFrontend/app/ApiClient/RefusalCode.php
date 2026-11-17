@@ -87,7 +87,6 @@ enum RefusalCode: string
     case LinkRefused = 'linkRefused';
     case VersionNotCurrent = 'versionNotCurrent';
     case GuardianNeeded = 'guardianNeeded';
-    case ScanNotTaken = 'scanNotTaken';
     case AgreementKeyTaken = 'agreementKeyTaken';
     case AgreementNeeded = 'agreementNeeded';
     case GuestsNotAllowed = 'guestsNotAllowed';
@@ -96,7 +95,6 @@ enum RefusalCode: string
     case UnitNumberTaken = 'unitNumberTaken';
     case UnitHeld = 'unitHeld';
     case ServiceNotNumbered = 'serviceNotNumbered';
-    case ServiceNotFull = 'serviceNotFull';
     case UnitNotHeld = 'unitNotHeld';
     case HoldingStillRuns = 'holdingStillRuns';
     case SavedViewNameTaken = 'savedViewNameTaken';
@@ -147,11 +145,8 @@ enum RefusalCode: string
     case RegistrationClosed = 'registrationClosed';
     case AlreadyRegistered = 'alreadyRegistered';
     case RegistrationNotHere = 'registrationNotHere';
-    case PassNotIssued = 'passNotIssued';
     case AgeLineExcludes = 'ageLineExcludes';
     case PaymentUnderWay = 'paymentUnderWay';
-    case ClassScheduled = 'classScheduled';
-    case AlreadyRequested = 'alreadyRequested';
     case SettingsNeeded = 'settingsNeeded';
     case NotRunnable = 'notRunnable';
     case AlreadySetUp = 'alreadySetUp';
@@ -173,8 +168,6 @@ enum RefusalCode: string
     case ChargeNotMatched = 'chargeNotMatched';
     case BadgeEnrollmentLimitReached = 'badgeEnrollmentLimitReached';
     case PublicKeyTaken = 'publicKeyTaken';
-    case CertificationHeld = 'certificationHeld';
-    case RenewalMethodNotAllowed = 'renewalMethodNotAllowed';
-    case NotGrantedByHand = 'notGrantedByHand';
-    case PaidAfterEnd = 'paidAfterEnd';
+    case ChannelAlreadyAutomatic = 'channelAlreadyAutomatic';
+    case ChannelNameTaken = 'channelNameTaken';
 }

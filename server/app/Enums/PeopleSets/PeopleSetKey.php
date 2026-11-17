@@ -35,6 +35,17 @@ enum PeopleSetKey: string
     }
 
     /**
+     * Whether the set only grows: a person in it now is in it from then on, so an automatic channel that
+     * follows it adds people and removes nobody (SLK-4, SLK-12). None of these does: each loses people.
+     */
+    public function onlyGrows(): bool
+    {
+        return match ($this) {
+            self::GoodStanding, self::GoodStandingOrGrace, self::OnPlan, self::RoleHolders => false,
+        };
+    }
+
+    /**
      * The set in words, for a person refused a record that is for it.
      */
     public function words(): string

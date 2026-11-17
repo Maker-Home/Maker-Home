@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Channels;
+
+use App\Support\PeopleSets\PeopleSetChoice;
+
+/**
+ * An automatic channel asked for (docs/design.md SLK-4, D288): the chat transport, the set of people it
+ * follows, and either a channel that exists there, by its id, or the name of one to make, private or not.
+ */
+final readonly class AutomaticChannelWriting
+{
+    /**
+     * @param  string  $pluginId  The chat transport's public id.
+     * @param  PeopleSetChoice  $peopleSet  The set of people it follows.
+     * @param  ?string  $place  The id at the transport of a channel that exists; null for one to make.
+     * @param  ?string  $name  The name of a channel to make; null for one that exists.
+     * @param  bool  $private  Whether a channel made is private.
+     *
+     * @throws \InvalidArgumentException When neither or both of a channel and a name are given.
+     */
+    public function __construct(
+        public string $pluginId,
+        public PeopleSetChoice $peopleSet,
+        public ?string $place,
+        public ?string $name,
+        public bool $private,
+    ) {
+        if (($place === null) === ($name === null)) {
+            throw new \InvalidArgumentException('An automatic channel names a channel that exists or a name to make one, one and not both.');
+        }
+    }
+}

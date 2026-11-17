@@ -214,7 +214,8 @@ final class PluginFolders
             }
         }
         foreach ($manifest->abilities as $ability) {
-            $interface = $ability instanceof PaymentAbility ? $ability->interface() : null;
+            // An ability that adds calls names the PHP interface of them, which the plugin implements.
+            $interface = $ability instanceof PaymentAbility || $ability instanceof MessageTransportAbility ? $ability->interface() : null;
             if ($interface !== null && ! is_subclass_of($manifest->class, $interface)) {
                 return "It says it can do something its code cannot ({$ability->value}). Ask its developer for a version that works with this server.";
             }

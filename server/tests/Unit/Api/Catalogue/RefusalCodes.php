@@ -206,5 +206,8 @@ final class RefusalCodes
         'imageNotKept' => 422,
         // The legacy subscriptions part.
         'paidAfterEnd' => 422,
+        // The channels part.
+        'channelAlreadyAutomatic' => 409,
+        'channelNameTaken' => 409,
     ];
 }

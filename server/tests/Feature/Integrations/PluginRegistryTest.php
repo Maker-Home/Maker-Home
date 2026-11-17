@@ -15,13 +15,13 @@ use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\MessageChannel;
 use App\Enums\Integrations\MessageTransportAbility;
 use App\Enums\Integrations\PluginState;
+use App\Services\Integrations\GuardedMessageTransportPlugin;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Integrations\ScriptedPlugin;
 use Tests\Support\MemoryLogger;
 
 /**
@@ -125,8 +125,7 @@ final class PluginRegistryTest extends IntegrationsTestCase
 
         $this->assertInstanceOf(Refusal::class, $off);
         $this->assertSame(RefusalCode::Unavailable, $off->code);
-        $this->assertInstanceOf(MessageTransportInterface::class, $inUse);
-        $this->assertNotInstanceOf(ScriptedPlugin::class, $inUse, 'The core is handed the guard, never the plugin itself.');
+        $this->assertInstanceOf(GuardedMessageTransportPlugin::class, $inUse, 'The core is handed the guard, never the plugin itself.');
         $this->assertInstanceOf(SentMessage::class, $inUse->send($this->message(MessageChannel::Email)));
         $refused = $inUse->send($this->message(MessageChannel::Text));
         $this->assertInstanceOf(Refusal::class, $refused, 'A channel the plugin does not declare is refused before it is asked.');

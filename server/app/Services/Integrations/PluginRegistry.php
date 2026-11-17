@@ -235,11 +235,11 @@ final readonly class PluginRegistry
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      * @param  PluginWork  $work  What it is wanted for; new work unless the caller says otherwise.
-     * @return MessageTransportInterface|Refusal A refusal with code `interfaceVersionMismatch` for one that does not
-     *                                           fit, `unavailable` for one whose state does not take the work or
-     *                                           that could not be made.
+     * @return GuardedMessageTransportPlugin|Refusal A refusal with code `interfaceVersionMismatch` for one that
+     *                                               does not fit, `unavailable` for one whose state does not
+     *                                               take the work or that could not be made.
      */
-    public function messageTransport(InstalledPlugin $plugin, PluginWork $work = PluginWork::New): MessageTransportInterface|Refusal
+    public function messageTransport(InstalledPlugin $plugin, PluginWork $work = PluginWork::New): GuardedMessageTransportPlugin|Refusal
     {
         $made = $this->make($plugin, Capability::MessageTransportInterface, $work);
 

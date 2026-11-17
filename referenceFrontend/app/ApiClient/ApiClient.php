@@ -986,14 +986,13 @@ final readonly class ApiClient
      * @param  bool|null  $suspended  Only people who are, or are not, suspended.
      * @param  bool|null  $hasSignIn  Only people who have, or have not, a sign-in.
      * @param  bool|null  $hasChatAccount  Only people who have, or have not, an account tied at a chat transport (SLK-2).
-     * @param  SavedMethodFilter|null  $savedMethod  Only people whose saved payment method is so now: none that can be charged, one that can be charged, or one kept by a payment company whose plugin is closing. It asks the permission to view payment methods for everyone.
      * @param  PersonSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPeople(?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?bool $hasChatAccount = null, ?SavedMethodFilter $savedMethod = null, ?PersonSort $sort = null, ?string $cursor = null, ?int $limit = null): PersonList|Refusal
+    public function listPeople(?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?bool $hasChatAccount = null, ?PersonSort $sort = null, ?string $cursor = null, ?int $limit = null): PersonList|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -1013,9 +1012,6 @@ final readonly class ApiClient
         }
         if ($hasChatAccount !== null) {
             $query['hasChatAccount'] = $hasChatAccount ? 'true' : 'false';
-        }
-        if ($savedMethod !== null) {
-            $query['savedMethod'] = $savedMethod->value;
         }
         if ($sort !== null) {
             $query['sort'] = $sort->value;
@@ -1214,12 +1210,11 @@ final readonly class ApiClient
      * @param  bool|null  $suspended  Only people who are, or are not, suspended.
      * @param  bool|null  $hasSignIn  Only people who have, or have not, a sign-in.
      * @param  bool|null  $hasChatAccount  Only people who have, or have not, an account tied at a chat transport (SLK-2).
-     * @param  SavedMethodFilter|null  $savedMethod  Only people whose saved payment method is so now: none that can be charged, one that can be charged, or one kept by a payment company whose plugin is closing. It asks the permission to view payment methods for everyone.
      * @param  PersonSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readPersonNeighbors(string $personId, ?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?bool $hasChatAccount = null, ?SavedMethodFilter $savedMethod = null, ?PersonSort $sort = null): ListNeighbors|Refusal
+    public function readPersonNeighbors(string $personId, ?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?bool $hasChatAccount = null, ?PersonSort $sort = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -1239,9 +1234,6 @@ final readonly class ApiClient
         }
         if ($hasChatAccount !== null) {
             $query['hasChatAccount'] = $hasChatAccount ? 'true' : 'false';
-        }
-        if ($savedMethod !== null) {
-            $query['savedMethod'] = $savedMethod->value;
         }
         if ($sort !== null) {
             $query['sort'] = $sort->value;
@@ -1339,59 +1331,6 @@ final readonly class ApiClient
         }
 
         return true;
-    }
-
-    /**
-     * List a person's identity checks.
-     *
-     * `GET /api/v1/people/{personId}/identityChecks`, permission members.identityCheck.view.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listIdentityChecks(string $personId, ?string $cursor = null, ?int $limit = null): IdentityCheckList|Refusal
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/identityChecks', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return IdentityCheckList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Record an identity check.
-     *
-     * `POST /api/v1/people/{personId}/identityChecks`, permission members.identityCheck.record.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  RecordIdentityCheckRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function recordIdentityCheck(string $personId, RecordIdentityCheckRequest $body, ?string $idempotencyKey = null): IdentityCheck|Refusal
-    {
-        $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/identityChecks', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return IdentityCheck::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -4515,7 +4454,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Ask the price of a thing, or of several.
+     * Ask the price of a thing.
      *
      * `POST /api/v1/priceQuotes`, public.
      *
@@ -4608,47 +4547,6 @@ final readonly class ApiClient
         }
 
         return TaxTable::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Read the scan of an agreement signed on paper, as the file, called by a page that shows a person's agreements when its Scan is opened.
-     *
-     * `GET /api/v1/agreementSignatures/{agreementSignatureId}/scan`, permission members.agreement.view.
-     *
-     * @param  string  $agreementSignatureId  The agreement signature's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readSignatureScan(string $agreementSignatureId): FileAnswer|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/agreementSignatures/{agreementSignatureId}/scan', ['{agreementSignatureId}' => rawurlencode((string) $agreementSignatureId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return FileAnswer::of($response);
-    }
-
-    /**
-     * Attach the scan of an agreement signed on paper, called by an admin's page of the person right after the paper signature is recorded.
-     *
-     * `PUT /api/v1/agreementSignatures/{agreementSignatureId}/scan`, permission members.agreement.recordPaper.
-     *
-     * @param  string  $agreementSignatureId  The agreement signature's id.
-     * @param  string  $file  The file's bytes, sent as they are.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function setSignatureScan(string $agreementSignatureId, string $file): SignatureScan|Refusal
-    {
-        $headers = [];
-        $headers['Content-Type'] = 'application/octet-stream';
-        $response = $this->transport->send('PUT', strtr('/api/v1/agreementSignatures/{agreementSignatureId}/scan', ['{agreementSignatureId}' => rawurlencode((string) $agreementSignatureId)]), [], $file, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return SignatureScan::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -4808,66 +4706,6 @@ final readonly class ApiClient
         }
 
         return PersonAgreementList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Record an agreement signed on paper against a person, called by an admin's page of the person when a paper form is entered, or by a key that brings forms already on file across.
-     *
-     * `POST /api/v1/people/{personId}/paperSignatures`, permission members.agreement.recordPaper.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  RecordPaperSignatureRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function recordPaperSignature(string $personId, RecordPaperSignatureRequest $body, ?string $idempotencyKey = null): AgreementSignature|Refusal
-    {
-        $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/paperSignatures', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return AgreementSignature::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * List the charges.
-     *
-     * `GET /api/v1/charges`, permission money.payment.list.
-     *
-     * @param  string|null  $state  Only charges that stand in one of these states now, by their values with a comma between, as `sending,pending`. Left out for every state.
-     * @param  bool|null  $stuck  Only charges stuck at their payment company, sent or pending past the setting's age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listCharges(?string $state = null, ?bool $stuck = null, ?string $cursor = null, ?int $limit = null): PaymentsChargeList|Refusal
-    {
-        $query = [];
-        if ($state !== null) {
-            $query['state'] = $state;
-        }
-        if ($stuck !== null) {
-            $query['stuck'] = $stuck ? 'true' : 'false';
-        }
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', '/api/v1/charges', $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return PaymentsChargeList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -5282,90 +5120,6 @@ final readonly class ApiClient
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
         $response = $this->transport->send('POST', strtr('/api/v1/purchases/{purchaseId}/completion', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Purchase::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Keep a discount code with a purchase.
-     *
-     * `PUT /api/v1/purchases/{purchaseId}/discountCode`, public.
-     *
-     * @param  string  $purchaseId  The purchase's id.
-     * @param  SetPurchaseDiscountCodeRequest  $body  What the operation takes.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function setPurchaseDiscountCode(string $purchaseId, SetPurchaseDiscountCodeRequest $body): Purchase|Refusal
-    {
-        $response = $this->transport->send('PUT', strtr('/api/v1/purchases/{purchaseId}/discountCode', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Purchase::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Take the discount code off a purchase.
-     *
-     * `DELETE /api/v1/purchases/{purchaseId}/discountCode`, public.
-     *
-     * @param  string  $purchaseId  The purchase's id.
-     * @param  string  $secret  The secret the purchase was made with, which is its credential: its id alone is none.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function clearPurchaseDiscountCode(string $purchaseId, string $secret): Purchase|Refusal
-    {
-        $query = [];
-        $query['secret'] = $secret;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/purchases/{purchaseId}/discountCode', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Purchase::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Add a donation to a purchase.
-     *
-     * `PUT /api/v1/purchases/{purchaseId}/donation`, public.
-     *
-     * @param  string  $purchaseId  The purchase's id.
-     * @param  SetPurchaseDonationRequest  $body  What the operation takes.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function setPurchaseDonation(string $purchaseId, SetPurchaseDonationRequest $body): Purchase|Refusal
-    {
-        $response = $this->transport->send('PUT', strtr('/api/v1/purchases/{purchaseId}/donation', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Purchase::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Take the donation off a purchase.
-     *
-     * `DELETE /api/v1/purchases/{purchaseId}/donation`, public.
-     *
-     * @param  string  $purchaseId  The purchase's id.
-     * @param  string  $secret  The secret the purchase was made with, which is its credential: its id alone is none.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function clearPurchaseDonation(string $purchaseId, string $secret): Purchase|Refusal
-    {
-        $query = [];
-        $query['secret'] = $secret;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/purchases/{purchaseId}/donation', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -6607,22 +6361,18 @@ final readonly class ApiClient
     }
 
     /**
-     * List the caller's own saved views, of every report or of one, the oldest first.
+     * List the caller's own saved views, of every report, the oldest first.
      *
      * `GET /api/v1/savedViews`, permission reports.savedView.own.
      *
-     * @param  string|null  $reportKey  Only the views of the report of this key. A key of no report answers an empty page.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listSavedViews(?string $reportKey = null, ?string $cursor = null, ?int $limit = null): SavedViewList|Refusal
+    public function listSavedViews(?string $cursor = null, ?int $limit = null): SavedViewList|Refusal
     {
         $query = [];
-        if ($reportKey !== null) {
-            $query['reportKey'] = $reportKey;
-        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }
@@ -7113,145 +6863,22 @@ final readonly class ApiClient
     }
 
     /**
-     * List a person's entries on the waitlists of extra services, newest first, ended ones included.
-     *
-     * `GET /api/v1/people/{personId}/serviceWaitlistEntries`, permission members.serviceWaitlist.view.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listPersonServiceWaitlistEntries(string $personId, ?string $cursor = null, ?int $limit = null): ServiceWaitlistEntryList|Refusal
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/serviceWaitlistEntries', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return ServiceWaitlistEntryList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Join the waitlist of an extra service for a person.
-     *
-     * `POST /api/v1/people/{personId}/serviceWaitlistEntries`, permission members.serviceWaitlist.join.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  JoinServiceWaitlistRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function joinServiceWaitlist(string $personId, JoinServiceWaitlistRequest $body, ?string $idempotencyKey = null): ServiceWaitlistEntry|Refusal
-    {
-        $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/serviceWaitlistEntries', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return ServiceWaitlistEntry::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Read an entry on the waitlist of an extra service.
-     *
-     * `GET /api/v1/serviceWaitlistEntries/{serviceWaitlistEntryId}`, permission members.serviceWaitlist.view.
-     *
-     * @param  string  $serviceWaitlistEntryId  The service waitlist entry's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readServiceWaitlistEntry(string $serviceWaitlistEntryId): ServiceWaitlistEntry|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/serviceWaitlistEntries/{serviceWaitlistEntryId}', ['{serviceWaitlistEntryId}' => rawurlencode((string) $serviceWaitlistEntryId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return ServiceWaitlistEntry::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Leave the waitlist of an extra service.
-     *
-     * `DELETE /api/v1/serviceWaitlistEntries/{serviceWaitlistEntryId}`, permission members.serviceWaitlist.leave.
-     *
-     * @param  string  $serviceWaitlistEntryId  The service waitlist entry's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function leaveServiceWaitlist(string $serviceWaitlistEntryId): ServiceWaitlistEntry|Refusal
-    {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/serviceWaitlistEntries/{serviceWaitlistEntryId}', ['{serviceWaitlistEntryId}' => rawurlencode((string) $serviceWaitlistEntryId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return ServiceWaitlistEntry::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * List the entries on the waitlist of an extra service, for admins.
-     *
-     * `GET /api/v1/services/{serviceId}/waitlistEntries`, permission members.serviceHolding.list.
-     *
-     * @param  string  $serviceId  The service's id.
-     * @param  ServiceWaitlistEntryState|null  $state  Only entries in this state.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listServiceWaitlistEntries(string $serviceId, ?ServiceWaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null): ServiceWaitlistEntryList|Refusal
-    {
-        $query = [];
-        if ($state !== null) {
-            $query['state'] = $state->value;
-        }
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', strtr('/api/v1/services/{serviceId}/waitlistEntries', ['{serviceId}' => rawurlencode((string) $serviceId)]), $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return ServiceWaitlistEntryList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * List what the billing runs of some days did.
      *
      * `GET /api/v1/billingRuns`, permission money.billing.view.
      *
      * @param  string  $from  The first day whose runs are listed, `Y-m-d` in the organization's time zone.
-     * @param  string  $until  The last day whose runs are listed, `Y-m-d`: on or after the first, and at most 92 days on from it.
+     * @param  string  $to  The last day whose runs are listed, `Y-m-d`: on or after the first, and at most 92 days on from it.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listBillingRuns(string $from, string $until, ?string $cursor = null, ?int $limit = null): BillingRunEntryList|Refusal
+    public function listBillingRuns(string $from, string $to, ?string $cursor = null, ?int $limit = null): BillingRunEntryList|Refusal
     {
         $query = [];
         $query['from'] = $from;
-        $query['until'] = $until;
+        $query['to'] = $to;
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }
@@ -7370,15 +6997,15 @@ final readonly class ApiClient
      * `GET /api/v1/upcomingRenewals`, permission money.billing.view.
      *
      * @param  string  $from  The first day whose renewals are listed, `Y-m-d` in the organization's time zone.
-     * @param  string  $until  The last day whose renewals are listed, `Y-m-d`: on or after the first, and at most 92 days on from it.
+     * @param  string  $to  The last day whose renewals are listed, `Y-m-d`: on or after the first, and at most 92 days on from it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listUpcomingRenewals(string $from, string $until): BillingUpcomingRenewalList|Refusal
+    public function listUpcomingRenewals(string $from, string $to): BillingUpcomingRenewalList|Refusal
     {
         $query = [];
         $query['from'] = $from;
-        $query['until'] = $until;
+        $query['to'] = $to;
         $response = $this->transport->send('GET', '/api/v1/upcomingRenewals', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -7517,73 +7144,17 @@ final readonly class ApiClient
     }
 
     /**
-     * List the cases of failed payments across people.
-     *
-     * `GET /api/v1/recoveryCases`, permission money.recovery.list.
-     *
-     * @param  string|null  $standing  Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.
-     * @param  string|null  $type  Only cases for things of one of these types, by their values with a comma between, as `membershipTerm,serviceTerm`. Left out for every type.
-     * @param  string|null  $from  Only cases whose first line was due on this day or later, in the organization's time zone.
-     * @param  string|null  $until  Only cases whose first line was due on this day or earlier, in the organization's time zone.
-     * @param  bool|null  $contacted  Only cases on which a personal contact with the payer was logged, or, with false, on which none was.
-     * @param  bool|null  $held  Only cases an admin's hold is in force on today, or, with false, on which none is.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listRecoveryCases(?string $standing = null, ?string $type = null, ?string $from = null, ?string $until = null, ?bool $contacted = null, ?bool $held = null, ?string $cursor = null, ?int $limit = null): RecoveryCaseDetailList|Refusal
-    {
-        $query = [];
-        if ($standing !== null) {
-            $query['standing'] = $standing;
-        }
-        if ($type !== null) {
-            $query['type'] = $type;
-        }
-        if ($from !== null) {
-            $query['from'] = $from;
-        }
-        if ($until !== null) {
-            $query['until'] = $until;
-        }
-        if ($contacted !== null) {
-            $query['contacted'] = $contacted ? 'true' : 'false';
-        }
-        if ($held !== null) {
-            $query['held'] = $held ? 'true' : 'false';
-        }
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', '/api/v1/recoveryCases', $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return RecoveryCaseDetailList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Read a case of a failed payment.
      *
      * `GET /api/v1/recoveryCases/{recoveryCaseId}`, permission money.recovery.view.
      *
      * @param  string  $recoveryCaseId  The recovery case's id.
-     * @param  string|null  $include  The includes to give beside the case, by name with a comma between and each once, as `messages,notes`. Left out, the case alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readRecoveryCase(string $recoveryCaseId, ?string $include = null): RecoveryCaseDetail|Refusal
+    public function readRecoveryCase(string $recoveryCaseId): RecoveryCaseDetail|Refusal
     {
-        $query = [];
-        if ($include !== null) {
-            $query['include'] = $include;
-        }
-        $response = $this->transport->send('GET', strtr('/api/v1/recoveryCases/{recoveryCaseId}', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), $query, null, []);
+        $response = $this->transport->send('GET', strtr('/api/v1/recoveryCases/{recoveryCaseId}', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -7604,148 +7175,6 @@ final readonly class ApiClient
     public function closeRecoveryCase(string $recoveryCaseId, CloseRecoveryCaseRequest $body): RecoveryCaseDetail|Refusal
     {
         $response = $this->transport->send('PUT', strtr('/api/v1/recoveryCases/{recoveryCaseId}/closure', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return RecoveryCaseDetail::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Hold an open case of a failed payment.
-     *
-     * `PUT /api/v1/recoveryCases/{recoveryCaseId}/hold`, permission money.recovery.work.
-     *
-     * @param  string  $recoveryCaseId  The recovery case's id.
-     * @param  HoldRecoveryCaseRequest  $body  What the operation takes.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function holdRecoveryCase(string $recoveryCaseId, HoldRecoveryCaseRequest $body): RecoveryCaseDetail|Refusal
-    {
-        $response = $this->transport->send('PUT', strtr('/api/v1/recoveryCases/{recoveryCaseId}/hold', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return RecoveryCaseDetail::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Release the hold of an open case of a failed payment.
-     *
-     * `DELETE /api/v1/recoveryCases/{recoveryCaseId}/hold`, permission money.recovery.work.
-     *
-     * @param  string  $recoveryCaseId  The recovery case's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function releaseRecoveryCase(string $recoveryCaseId): RecoveryCaseDetail|Refusal
-    {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/recoveryCases/{recoveryCaseId}/hold', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return RecoveryCaseDetail::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * List the messages sent about a case of a failed payment, the newest first.
-     *
-     * `GET /api/v1/recoveryCases/{recoveryCaseId}/messages`, permission money.recovery.list.
-     *
-     * @param  string  $recoveryCaseId  The recovery case's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listRecoveryCaseMessages(string $recoveryCaseId, ?string $cursor = null, ?int $limit = null): MessageRecordList|Refusal
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', strtr('/api/v1/recoveryCases/{recoveryCaseId}/messages', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return MessageRecordList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * List the notes admins wrote on a case of a failed payment, the newest first.
-     *
-     * `GET /api/v1/recoveryCases/{recoveryCaseId}/notes`, permission money.recovery.list.
-     *
-     * @param  string  $recoveryCaseId  The recovery case's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listRecoveryCaseNotes(string $recoveryCaseId, ?string $cursor = null, ?int $limit = null): RecoveryCaseNoteList|Refusal
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', strtr('/api/v1/recoveryCases/{recoveryCaseId}/notes', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return RecoveryCaseNoteList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Write a note on a case of a failed payment, or log a personal contact with the payer.
-     *
-     * `POST /api/v1/recoveryCases/{recoveryCaseId}/notes`, permission money.recovery.work.
-     *
-     * @param  string  $recoveryCaseId  The recovery case's id.
-     * @param  AddRecoveryCaseNoteRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function addRecoveryCaseNote(string $recoveryCaseId, AddRecoveryCaseNoteRequest $body, ?string $idempotencyKey = null): RecoveryCaseNote|Refusal
-    {
-        $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
-        $response = $this->transport->send('POST', strtr('/api/v1/recoveryCases/{recoveryCaseId}/notes', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return RecoveryCaseNote::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Send the payer a reminder about an open case of a failed payment.
-     *
-     * `POST /api/v1/recoveryCases/{recoveryCaseId}/reminders`, permission money.recovery.work.
-     *
-     * @param  string  $recoveryCaseId  The recovery case's id.
-     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function sendRecoveryCaseReminder(string $recoveryCaseId, string $idempotencyKey): RecoveryCaseDetail|Refusal
-    {
-        $headers = [];
-        $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', strtr('/api/v1/recoveryCases/{recoveryCaseId}/reminders', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -7870,41 +7299,6 @@ final readonly class ApiClient
     }
 
     /**
-     * List the orders to give money back.
-     *
-     * `GET /api/v1/refundOrders`, permission money.payment.list.
-     *
-     * @param  string|null  $state  Only orders that stand in one of these states now, by their values with a comma between, as `awaitingConfirmation,lapsed`. Left out for every state.
-     * @param  bool|null  $stuck  Only refunds stuck at their payment company, sent or pending past the setting's age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listRefundOrders(?string $state = null, ?bool $stuck = null, ?string $cursor = null, ?int $limit = null): PaymentReportsRefundOrderList|Refusal
-    {
-        $query = [];
-        if ($state !== null) {
-            $query['state'] = $state;
-        }
-        if ($stuck !== null) {
-            $query['stuck'] = $stuck ? 'true' : 'false';
-        }
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', '/api/v1/refundOrders', $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return PaymentReportsRefundOrderList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Read one order to give money back.
      *
      * `GET /api/v1/refundOrders/{refundOrderId}`, permission money.payment.view.
@@ -7969,33 +7363,25 @@ final readonly class ApiClient
     }
 
     /**
-     * List what this system would have charged while the import source bills, beside what the source charged.
+     * List the automatic channels.
      *
-     * `GET /api/v1/shadowCharges`, permission money.switch.view.
+     * `GET /api/v1/automaticChannels`, permission messages.channel.view.
      *
-     * @param  string|null  $from  The first day listed, `Y-m-d` in the organization's time zone. Left out for no first day.
-     * @param  string|null  $until  The last day listed, `Y-m-d`: not before the first. Left out for no last day.
-     * @param  string|null  $differences  Only the rows that show one of these differences, by their values with a comma between, as `amount,tax`. Left out for every row.
-     * @param  string|null  $personId  Only the rows of this payer.
+     * @param  PeopleSetKey|null  $set  Only the channels that follow this set of people.
+     * @param  string|null  $recordId  Only the channels whose set names this plan or role, by its id: a course's page lists the channels of its set this way.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listShadowCharges(?string $from = null, ?string $until = null, ?string $differences = null, ?string $personId = null, ?string $cursor = null, ?int $limit = null): ShadowChargeList|Refusal
+    public function listAutomaticChannels(?PeopleSetKey $set = null, ?string $recordId = null, ?string $cursor = null, ?int $limit = null): AutomaticChannelList|Refusal
     {
         $query = [];
-        if ($from !== null) {
-            $query['from'] = $from;
+        if ($set !== null) {
+            $query['set'] = $set->value;
         }
-        if ($until !== null) {
-            $query['until'] = $until;
-        }
-        if ($differences !== null) {
-            $query['differences'] = $differences;
-        }
-        if ($personId !== null) {
-            $query['personId'] = $personId;
+        if ($recordId !== null) {
+            $query['recordId'] = $recordId;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -8003,12 +7389,104 @@ final readonly class ApiClient
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
-        $response = $this->transport->send('GET', '/api/v1/shadowCharges', $query, null, []);
+        $response = $this->transport->send('GET', '/api/v1/automaticChannels', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return ShadowChargeList::fromArray(Decode::asObject($response->object()));
+        return AutomaticChannelList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Make a channel automatic.
+     *
+     * `POST /api/v1/automaticChannels`, permission messages.channel.manage.
+     *
+     * @param  CreateAutomaticChannelRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createAutomaticChannel(CreateAutomaticChannelRequest $body, ?string $idempotencyKey = null): AutomaticChannel|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/automaticChannels', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AutomaticChannel::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read an automatic channel.
+     *
+     * `GET /api/v1/automaticChannels/{automaticChannelId}`, permission messages.channel.view.
+     *
+     * @param  string  $automaticChannelId  The automatic channel's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readAutomaticChannel(string $automaticChannelId): AutomaticChannel|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/automaticChannels/{automaticChannelId}', ['{automaticChannelId}' => rawurlencode((string) $automaticChannelId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AutomaticChannel::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Delete an automatic channel.
+     *
+     * `DELETE /api/v1/automaticChannels/{automaticChannelId}`, permission messages.channel.manage.
+     *
+     * @param  string  $automaticChannelId  The automatic channel's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function deleteAutomaticChannel(string $automaticChannelId): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/automaticChannels/{automaticChannelId}', ['{automaticChannelId}' => rawurlencode((string) $automaticChannelId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * List the channels the chat plugins can add and remove people in.
+     *
+     * `GET /api/v1/chatChannels`, permission messages.channel.manage.
+     *
+     * @param  string|null  $pluginId  Only the channels of this chat plugin, by its id. Left out for every chat plugin in use that adds and removes people in channels.
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listChatChannels(?string $pluginId = null, ?string $cursor = null, ?int $limit = null): ChatChannelList|Refusal
+    {
+        $query = [];
+        if ($pluginId !== null) {
+            $query['pluginId'] = $pluginId;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/chatChannels', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ChatChannelList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -9167,26 +8645,6 @@ final readonly class ApiClient
     }
 
     /**
-     * Set what a registration for an event lets its holder into, called by the event's Access edit page when an admin saves it.
-     *
-     * `PUT /api/v1/events/{eventId}/access`, permission events.event.manage.
-     *
-     * @param  string  $eventId  The event's id.
-     * @param  SetEventAccessRequest  $body  What the operation takes.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function setEventAccess(string $eventId, SetEventAccessRequest $body): ManagedEvent|Refusal
-    {
-        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/access', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return ManagedEvent::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Cancel an event, with a reason.
      *
      * `POST /api/v1/events/{eventId}/cancellation`, permission events.event.manage.
@@ -9401,70 +8859,6 @@ final readonly class ApiClient
     }
 
     /**
-     * Read the public calendar feed.
-     *
-     * `GET /api/v1/calendarFeed`, public.
-     *
-     * @param  string|null  $categoryId  Only events that name this category; left out for every event. A category that does not exist gives a feed with no event.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readCalendarFeed(?string $categoryId = null): string|Refusal
-    {
-        $query = [];
-        if ($categoryId !== null) {
-            $query['categoryId'] = $categoryId;
-        }
-        $response = $this->transport->send('GET', '/api/v1/calendarFeed', $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return $response->body();
-    }
-
-    /**
-     * Read a person's private calendar feed.
-     *
-     * `GET /api/v1/people/{personId}/calendarFeed`, public.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  string  $secret  The secret of the feed's address, which is its credential: the person's id alone is none.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readPersonCalendarFeed(string $personId, string $secret): string|Refusal
-    {
-        $query = [];
-        $query['secret'] = $secret;
-        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/calendarFeed', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return $response->body();
-    }
-
-    /**
-     * Make the secret address of one's own calendar feed, behind a recent reauthentication.
-     *
-     * `POST /api/v1/people/{personId}/calendarFeedAddresses`, permission events.calendarFeed.manage.
-     *
-     * @param  string  $personId  The person's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function makeCalendarFeedAddress(string $personId): CalendarFeedAddress|Refusal
-    {
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/calendarFeedAddresses', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return CalendarFeedAddress::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Read a registration for an event.
      *
      * `GET /api/v1/eventRegistrations/{eventRegistrationId}`, permission events.registration.view.
@@ -9525,30 +8919,6 @@ final readonly class ApiClient
         }
 
         return RegistrationCancellation::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Send a new class pass for a registration.
-     *
-     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/passes`, permission events.registration.reissuePass.
-     *
-     * @param  string  $eventRegistrationId  The event registration's id.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function reissueRegistrationPass(string $eventRegistrationId, ?string $idempotencyKey = null): Registration|Refusal
-    {
-        $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
-        $response = $this->transport->send('POST', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/passes', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Registration::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -9883,154 +9253,6 @@ final readonly class ApiClient
     }
 
     /**
-     * List every class request, newest first.
-     *
-     * `GET /api/v1/classRequests`, permission events.classRequest.view.
-     *
-     * @param  string|null  $courseId  Only the requests for this course, by its id, a suggestion put under it among them.
-     * @param  ClassRequestStatus|null  $status  Only the requests of this status.
-     * @param  bool|null  $suggestion  `true` for only suggestions, `false` for only asks for a course. Left out for both.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listClassRequests(?string $courseId = null, ?ClassRequestStatus $status = null, ?bool $suggestion = null, ?string $cursor = null, ?int $limit = null): ClassRequestList|Refusal
-    {
-        $query = [];
-        if ($courseId !== null) {
-            $query['courseId'] = $courseId;
-        }
-        if ($status !== null) {
-            $query['status'] = $status->value;
-        }
-        if ($suggestion !== null) {
-            $query['suggestion'] = $suggestion ? 'true' : 'false';
-        }
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', '/api/v1/classRequests', $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return ClassRequestList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Change a class request.
-     *
-     * `PATCH /api/v1/classRequests/{classRequestId}`, permission events.classRequest.manage.
-     *
-     * @param  string  $classRequestId  The class request's id.
-     * @param  ChangeClassRequestRequest  $body  What the operation takes.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function changeClassRequest(string $classRequestId, ChangeClassRequestRequest $body): ClassRequest|Refusal
-    {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/classRequests/{classRequestId}', ['{classRequestId}' => rawurlencode((string) $classRequestId)]), [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return ClassRequest::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Withdraw a class request.
-     *
-     * `DELETE /api/v1/classRequests/{classRequestId}`, permission events.classRequest.manage.
-     *
-     * @param  string  $classRequestId  The class request's id.
-     * @param  string|null  $reason  Why an admin closes another person's request, which that person is told. Needed from an admin, and refused from the person who asked.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function withdrawClassRequest(string $classRequestId, ?string $reason = null): ClassRequest|Refusal
-    {
-        $query = [];
-        if ($reason !== null) {
-            $query['reason'] = $reason;
-        }
-        $response = $this->transport->send('DELETE', strtr('/api/v1/classRequests/{classRequestId}', ['{classRequestId}' => rawurlencode((string) $classRequestId)]), $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return ClassRequest::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * List a person's class requests, newest first.
-     *
-     * `GET /api/v1/people/{personId}/classRequests`, permission events.classRequest.view.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  string|null  $courseId  Only the requests for this course, by its id, a suggestion put under it among them.
-     * @param  ClassRequestStatus|null  $status  Only the requests of this status.
-     * @param  bool|null  $suggestion  `true` for only suggestions, `false` for only asks for a course. Left out for both.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listPersonClassRequests(string $personId, ?string $courseId = null, ?ClassRequestStatus $status = null, ?bool $suggestion = null, ?string $cursor = null, ?int $limit = null): ClassRequestList|Refusal
-    {
-        $query = [];
-        if ($courseId !== null) {
-            $query['courseId'] = $courseId;
-        }
-        if ($status !== null) {
-            $query['status'] = $status->value;
-        }
-        if ($suggestion !== null) {
-            $query['suggestion'] = $suggestion ? 'true' : 'false';
-        }
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/classRequests', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return ClassRequestList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Ask for a class.
-     *
-     * `POST /api/v1/people/{personId}/classRequests`, permission events.classRequest.request.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  RequestClassRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function requestClass(string $personId, RequestClassRequest $body, ?string $idempotencyKey = null): ClassRequest|Refusal
-    {
-        $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/classRequests', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return ClassRequest::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Search every group at once.
      *
      * `GET /api/v1/searchGroups`, permission system.search.own.
@@ -10155,270 +9377,6 @@ final readonly class ApiClient
         }
 
         return PersonActivity::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * List who holds certifications.
-     *
-     * `GET /api/v1/certificationHoldings`, permission certifications.holding.view.
-     *
-     * @param  string|null  $certificationId  Only the holdings of this certification, by its id.
-     * @param  CertificationState|null  $state  Only the holdings that stand so today, in the organization's time zone.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listCertificationHoldings(?string $certificationId = null, ?CertificationState $state = null, ?string $cursor = null, ?int $limit = null): CertificationHoldingList|Refusal
-    {
-        $query = [];
-        if ($certificationId !== null) {
-            $query['certificationId'] = $certificationId;
-        }
-        if ($state !== null) {
-            $query['state'] = $state->value;
-        }
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', '/api/v1/certificationHoldings', $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return CertificationHoldingList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Read a person's holding of a certification.
-     *
-     * `GET /api/v1/certificationHoldings/{certificationHoldingId}`, permission certifications.holding.view.
-     *
-     * @param  string  $certificationHoldingId  The certification holding's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readCertificationHolding(string $certificationHoldingId): CertificationHolding|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/certificationHoldings/{certificationHoldingId}', ['{certificationHoldingId}' => rawurlencode((string) $certificationHoldingId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return CertificationHolding::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * List the grants of a holding.
-     *
-     * `GET /api/v1/certificationHoldings/{certificationHoldingId}/grants`, permission certifications.holding.view.
-     *
-     * @param  string  $certificationHoldingId  The certification holding's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listCertificationGrants(string $certificationHoldingId, ?string $cursor = null, ?int $limit = null): CertificationGrantList|Refusal
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', strtr('/api/v1/certificationHoldings/{certificationHoldingId}/grants', ['{certificationHoldingId}' => rawurlencode((string) $certificationHoldingId)]), $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return CertificationGrantList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Revoke a person's certification.
-     *
-     * `PUT /api/v1/certificationHoldings/{certificationHoldingId}/revocation`, permission certifications.holding.revoke.
-     *
-     * @param  string  $certificationHoldingId  The certification holding's id.
-     * @param  RevokeCertificationHoldingRequest  $body  What the operation takes.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function revokeCertificationHolding(string $certificationHoldingId, RevokeCertificationHoldingRequest $body): CertificationHolding|Refusal
-    {
-        $response = $this->transport->send('PUT', strtr('/api/v1/certificationHoldings/{certificationHoldingId}/revocation', ['{certificationHoldingId}' => rawurlencode((string) $certificationHoldingId)]), [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return CertificationHolding::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * List the certifications.
-     *
-     * `GET /api/v1/certifications`, permission certifications.certification.view.
-     *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listCertifications(?string $cursor = null, ?int $limit = null): CertificationList|Refusal
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', '/api/v1/certifications', $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return CertificationList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Define a certification.
-     *
-     * `POST /api/v1/certifications`, permission certifications.certification.manage.
-     *
-     * @param  CreateCertificationRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function createCertification(CreateCertificationRequest $body, ?string $idempotencyKey = null): Certification|Refusal
-    {
-        $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
-        $response = $this->transport->send('POST', '/api/v1/certifications', [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Certification::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Read a certification.
-     *
-     * `GET /api/v1/certifications/{certificationId}`, permission certifications.certification.view.
-     *
-     * @param  string  $certificationId  The certification's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readCertification(string $certificationId): Certification|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/certifications/{certificationId}', ['{certificationId}' => rawurlencode((string) $certificationId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Certification::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Change a certification.
-     *
-     * `PATCH /api/v1/certifications/{certificationId}`, permission certifications.certification.manage.
-     *
-     * @param  string  $certificationId  The certification's id.
-     * @param  ChangeCertificationRequest  $body  What the operation takes.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function changeCertification(string $certificationId, ChangeCertificationRequest $body): Certification|Refusal
-    {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/certifications/{certificationId}', ['{certificationId}' => rawurlencode((string) $certificationId)]), [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Certification::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Delete a certification.
-     *
-     * `DELETE /api/v1/certifications/{certificationId}`, permission certifications.certification.manage.
-     *
-     * @param  string  $certificationId  The certification's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function deleteCertification(string $certificationId): Certification|Refusal
-    {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/certifications/{certificationId}', ['{certificationId}' => rawurlencode((string) $certificationId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Certification::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * List a person's certifications.
-     *
-     * `GET /api/v1/people/{personId}/certificationHoldings`, permission certifications.holding.view.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listPersonCertificationHoldings(string $personId, ?string $cursor = null, ?int $limit = null): CertificationHoldingList|Refusal
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/certificationHoldings', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return CertificationHoldingList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Grant a person a certification by hand.
-     *
-     * `POST /api/v1/people/{personId}/certificationHoldings`, permission certifications.holding.grant.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  GrantCertificationRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function grantCertification(string $personId, GrantCertificationRequest $body, ?string $idempotencyKey = null): CertificationHolding|Refusal
-    {
-        $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/certificationHoldings', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return CertificationHolding::fromArray(Decode::asObject($response->object()));
     }
 
     /**
