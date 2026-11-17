@@ -197,6 +197,7 @@ enum PermissionKey: string
     case MembersIdentityCheckRecord = 'members.identityCheck.record';
     case MembersIdentityCheckView = 'members.identityCheck.view';
     case MembersIdentityDocumentOpen = 'members.identityDocument.open';
+    case MembersIdentityDocumentSet = 'members.identityDocument.set';
     case CertificationsCertificationView = 'certifications.certification.view';
     case CertificationsCertificationManage = 'certifications.certification.manage';
     case CertificationsHoldingView = 'certifications.holding.view';

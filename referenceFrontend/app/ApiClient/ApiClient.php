@@ -1355,7 +1355,7 @@ final readonly class ApiClient
     /**
      * Keep the image of an identity document.
      *
-     * `PUT /api/v1/identityChecks/{identityCheckId}/image`, permission members.identityCheck.view.
+     * `PUT /api/v1/identityChecks/{identityCheckId}/image`, permission members.identityDocument.set.
      *
      * @param  string  $identityCheckId  The identity check's id.
      * @param  string  $file  The file's bytes, sent as they are.

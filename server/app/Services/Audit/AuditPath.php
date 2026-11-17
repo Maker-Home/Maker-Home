@@ -452,6 +452,46 @@ final readonly class AuditPath
     }
 
     /**
+     * Record that a file attached to a record was set or replaced, on the record itself (AUD-1): an entry
+     * of the type `change` and the action `updated`, by whoever is acting, naming the record, the field the
+     * file stands for with the stored file's id before and after, and, as ordinary facts beside it, what
+     * else the caller names, such as the person it was for. It is for a record kept as it was written,
+     * whose row does not change when a file of it does. It is written at commit like any other entry, so a
+     * change that rolls back records nothing.
+     *
+     * @param  Model  $model  The record, which implements {@see AuditedRecord}.
+     * @param  string  $field  The field the file stands for, camelCase.
+     * @param  ?string  $before  The id of the stored file it had; null for none.
+     * @param  string  $after  The id of the stored file it has now.
+     * @param  array<string, string>  $facts  Other facts of the change, by camelCase name.
+     *
+     * @throws AuditPathViolation Outside a transaction, with nobody acting, or for a model that is not a record.
+     */
+    public function recordFileSet(Model $model, string $field, ?string $before, string $after, array $facts = []): void
+    {
+        $record = $this->recordOf($model);
+        $connection = $this->connectionOf($model);
+        $actor = $this->requireContext($connection);
+        $publicId = $model->getAttribute('public_id');
+        if (! is_string($publicId) || $publicId === '') {
+            throw new AuditPathViolation($model::class.' was changed without its public id, so its entry could not name the record.');
+        }
+        $connection->holdAuditEntry(new PendingEntry(
+            AuditEntryType::Change,
+            AuditAction::Updated,
+            $actor,
+            $this->now(),
+            $record->auditRecordType(),
+            $publicId,
+            $this->tableOf($model),
+            [
+                new PendingChange($field, AuditClass::Ordinary, $before !== null, $before, true, $after),
+                ...array_map(static fn (string $name, string $value): PendingChange => new PendingChange($name, AuditClass::Ordinary, false, null, true, $value), array_keys($facts), array_values($facts)),
+            ],
+        ));
+    }
+
+    /**
      * Record that personal data left the system (AUD-2, REP-7, INT-8): an entry of the type
      * `sensitiveRead` and the action `exported`, by whoever is acting, naming the record it was sent
      * through or about (a webhook subscription, an integration key) and, as ordinary facts beside it,

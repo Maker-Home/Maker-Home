@@ -37,7 +37,10 @@ use Psr\Log\LoggerInterface;
  * through the stored files under the purpose {@see PURPOSE}, encrypted, each file under a key of its own
  * that is kept under a derived key of the purpose's own ({@see KEY_PURPOSE}), so the images' keys can be
  * replaced apart from every other file's. An image is taken only while the setting `identityDocumentKeep`
- * is `image`; under `record` none is taken. A new image of a check takes the place of the one it had.
+ * is `image`; under `record` none is taken. Keeping one asks the permission `members.identityDocument.set`
+ * of the check, which a person holds for their own. A new image of a check takes the place of the one it
+ * had, and each image kept is recorded on the check in the audit trail, by who kept it, with the file
+ * before and after and the person it is for, so a replaced image is never silent.
  *
  * Opening one asks, in the same call, the permission `members.identityDocument.open` of the check, which
  * a person holds for their own, and a reauthentication; each opening is then recorded as a sensitive
@@ -63,9 +66,9 @@ final readonly class IdentityDocumentImages
      * @param  StoredFiles  $files  Keeps, gives and removes the image.
      * @param  ConnectionInterface  $database  The transaction an image is kept in.
      * @param  SettingsReader  $settings  Whether images are kept.
-     * @param  PermissionAnswer  $permissions  Who may add and open an image.
+     * @param  PermissionAnswer  $permissions  Who may keep and open an image.
      * @param  ReauthenticationVerifier  $reauthentications  Whether an opening has its reauthentication.
-     * @param  AuditPath  $audit  Records each opening.
+     * @param  AuditPath  $audit  Records each image kept and each opening.
      * @param  HookAnnouncer  $hooks  Announces each opening.
      * @param  LoggerInterface  $log  Says that an image was kept or opened, by the check's id.
      */
@@ -132,27 +135,18 @@ final readonly class IdentityDocumentImages
     }
 
     /**
-     * Whether a caller may add an image to a check: the person whose document it is, or whoever may record
-     * a check of that person.
+     * Whether a caller may keep an image on a check: the permission `members.identityDocument.set` of
+     * the check, which a person holds for their own.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  IdentityCheck  $check  The check.
-     * @return true|Refusal A refusal with code `permissionMissing` naming the permission to record a check;
-     *                      `secondFactorNeeded` where only the caller's roles would give it and their powers
-     *                      are not live.
+     * @return true|Refusal A refusal with code `notFound` where the caller may not, exactly as for a check
+     *                      that does not exist; `secondFactorNeeded` where only the caller's roles would
+     *                      give it and their powers are not live.
      */
     public function mayAdd(Caller $caller, IdentityCheck $check): true|Refusal
     {
-        $callerId = $caller->signedInPersonId();
-        if ($callerId !== null && Person::query()->whereKey($check->person_id)->value('public_id') === $callerId->value) {
-            return true;
-        }
-        $answer = $this->permissions->forRecord($caller, Permission::MembersIdentityCheckRecord, $check);
-        if ($answer === true || $answer->code !== RefusalCode::NotFound) {
-            return $answer;
-        }
-
-        return StandardRefusals::permissionMissing(Permission::MembersIdentityCheckRecord);
+        return $this->permissions->forRecord($caller, Permission::MembersIdentityDocumentSet, $check);
     }
 
     /**
@@ -186,6 +180,9 @@ final readonly class IdentityDocumentImages
             foreach ($earlier as $file) {
                 $this->files->remove(self::PURPOSE, $locked, $file->public_id);
             }
+            $before = $earlier === [] ? null : $earlier[count($earlier) - 1]->public_id;
+            $personId = Person::query()->whereKey($locked->person_id)->value('public_id');
+            $this->audit->recordFileSet($locked, 'image', $before, $kept->public_id, is_string($personId) ? ['personId' => $personId] : []);
             $this->log->info('Identity document image kept', ['identityCheckId' => $locked->public_id]);
 
             return $kept;

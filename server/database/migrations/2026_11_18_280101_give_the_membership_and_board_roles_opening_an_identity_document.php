@@ -2,11 +2,11 @@
 
 /*
  * The starting Membership and Board roles of a system already installed are given opening the image kept
- * of an identity document, members.identityDocument.open, as a fresh install now gives them
- * (docs/design.md SEC-35, PRM-3): the permission stands apart from the levels, so no level gives it. Each
- * role is found by the key it was made with (roles.starting_key), whatever an admin has since called it.
- * The change goes through the roles' own service, audited as the system's doing. A role that carries it
- * already is left as it is. A fresh install has no role yet when this runs, and changes nothing.
+ * of an identity document, members.identityDocument.open, and keeping one, members.identityDocument.set,
+ * as a fresh install now gives them (docs/design.md SEC-35, PRM-3): each stands apart from the levels, so
+ * no level gives it. Each role is found by the key it was made with (roles.starting_key), whatever an
+ * admin has since called it. The change goes through the roles' own service, audited as the system's
+ * doing. A role is given only what it does not carry already, and one that carries both is left as it is. A fresh install has no role yet when this runs, and changes nothing.
  */
 
 declare(strict_types=1);
@@ -31,8 +31,11 @@ return new class extends Migration
     /** The starting names of the roles, by which their keys are found. */
     private const array ROLES = [StartingRoles::MEMBERSHIP, StartingRoles::BOARD];
 
+    /** What each is given. */
+    private const array GIVEN = [Permission::MembersIdentityDocumentOpen, Permission::MembersIdentityDocumentSet];
+
     /**
-     * Give each starting role the permission, where it does not carry it yet.
+     * Give each starting role each permission it does not carry yet.
      *
      * @throws LogicException When the roles' service refuses the change.
      */
@@ -45,12 +48,13 @@ return new class extends Migration
             $keys = array_values(array_filter(array_map(static fn (string $name): ?string => StartingRoles::keyOf($name), self::ROLES)));
             foreach ($holdings->inUse()->whereIn('starting_key', $keys)->orderBy('id')->get() as $role) {
                 $carried = $holdings->apartOf([$role])[$role->id] ?? [];
-                if (in_array(Permission::MembersIdentityDocumentOpen, $carried, true)) {
+                $missing = array_values(array_filter(self::GIVEN, static fn (Permission $permission): bool => ! in_array($permission, $carried, true)));
+                if ($missing === []) {
                     continue;
                 }
-                $changed = $roles->change($role, null, null, [...$carried, Permission::MembersIdentityDocumentOpen], null);
+                $changed = $roles->change($role, null, null, [...$carried, ...$missing], null);
                 if ($changed instanceof Refusal) {
-                    throw new LogicException("A starting role was not given opening an identity document: {$changed->devMessage}");
+                    throw new LogicException("A starting role was not given opening and keeping an identity document: {$changed->devMessage}");
                 }
             }
         });

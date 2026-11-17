@@ -15,8 +15,8 @@ use App\Support\Refusal;
 
 /**
  * Keep the image of an identity document (docs/design.md MEM-18, SEC-35, SEC-17): the person photographs
- * their own document in the portal, or whoever records the check adds a photograph or a scan right after
- * recording it. Only while the setting keeps images; a new image takes the place of the one the check
+ * their own document in the portal, or an admin whose role keeps identity documents adds a photograph or a
+ * scan right after the check is recorded. Only while the setting keeps images; a new image takes the place of the one the check
  * had. Its type is read from its bytes, whatever it is said to be, and it is kept encrypted. It answers
  * the check as its list gives it, and never the image.
  */
@@ -36,8 +36,8 @@ final readonly class SetIdentityCheckImage
      *
      * @param  SetIdentityCheckImageRequest  $request  The image.
      * @param  IdentityCheckRecord  $identityCheckId  The check the path names.
-     * @return IdentityCheck|Refusal A refusal with code `permissionMissing` for a caller who is not the
-     *                               person and may not record their checks; `imageNotKept` while only
+     * @return IdentityCheck|Refusal A refusal with code `notFound` for a caller who may not keep the
+     *                               check's image, as for a check that does not exist; `imageNotKept` while only
      *                               the record of a check is kept; `fileRefused` for an image of a type
      *                               not taken, too large or empty; `requestTooLarge` for a body past what
      *                               one request may carry; `unavailable` when no file can be kept now, or

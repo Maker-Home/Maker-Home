@@ -52,7 +52,7 @@ final class IdentityChecks
             'answerStatus' => 201,
         ],
         'setIdentityCheckImage' => [
-            'permission' => 'members.identityCheck.view',
+            'permission' => 'members.identityDocument.set',
             'rateLimitClass' => 'signedInMember',
             'reauthentication' => 'none',
             'scopes' => ['everything'],

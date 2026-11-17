@@ -44,11 +44,10 @@ Route::post('/people/{personId}/identityChecks', [RecordIdentityCheck::class, '_
     KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);
-// Whoever sees the check reaches the operation; its own code then lets the person add their own, and a
-// caller who may record a check of the person add one (SEC-35). A check whose person's name the caller
-// may not see is answered not found, as an id that names nothing.
+// For a person only, the person their own (SEC-35). A caller who may not keep the check's image is
+// answered not found, as an id that names nothing.
 Route::put('/identityChecks/{identityCheckId}/image', [SetIdentityCheckImage::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersIdentityCheckView),
+    CheckPermission::using(Permission::MembersIdentityDocumentSet),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
