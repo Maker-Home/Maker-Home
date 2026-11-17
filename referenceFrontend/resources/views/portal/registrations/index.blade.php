@@ -6,7 +6,8 @@
     or, while the payment goes through, that sentence and no cancel; then the past and
     canceled ones ($earlier), a page at a time, each leading to its event. A part the server refused says
     so in its words ($comingRefused, $earlierRefused); a refusal of a cancel is drawn above the list.
-    $cancelKey is the idempotency key each cancel box carries.
+    $cancelKey is the idempotency key each cancel box carries. Then the card "Your calendar"
+    (portal.registrations.calendarFeed), with $madeAddress where an address was just made.
 --}}
 @use('App\Http\Controllers\Public\Events\Guests')
 @use('App\Http\Controllers\Portal\Registrations\CancelRegistration')
@@ -85,4 +86,6 @@
             <x-admin.pager :cursor="$nextCursor" label="More of your registrations" footer />
         @endif
     </x-card>
+
+    @include('portal.registrations.calendarFeed')
 </x-layouts.portal>
