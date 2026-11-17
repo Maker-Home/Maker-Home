@@ -149,12 +149,12 @@ final readonly class AgedReceivablesReport implements ReportDefinition
     }
 
     /**
-     * It is light.
+     * It is heavy: it reads every charging line ever raised, so it is run by the worker.
      */
     #[\Override]
     public function isHeavy(): bool
     {
-        return false;
+        return true;
     }
 
     /**

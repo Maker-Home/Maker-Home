@@ -6,6 +6,8 @@ namespace App\Services\Ledger;
 
 use App\Enums\Ledger\LedgerMovementSource;
 use App\Models\Ledger\Credit;
+use App\Models\Ledger\CreditPayout;
+use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\InvoiceLineTax;
@@ -32,7 +34,9 @@ use Illuminate\Database\Eloquent\Builder;
  * Money counts on the day it moves (D310). A payment counts on the day it was received: what it paid of
  * a line under the line's type and taxes, what it paid of no line as Credit. A refund counts on the day it
  * was given back: what it gave back of a line's price and of each tax as the refund's own rows split it,
- * and what it took back of credit, or what neither could take, as Credit. Everything else moves money
+ * and what it took back of credit, or what neither could take, as Credit. Credit paid out to its payer
+ * is a refund of the credit (PAY-41): it counts as refunded of Credit, for its order's amount, on the day
+ * the payout was confirmed. Everything else moves money
  * between accounts on the day its row was made: credit spent on a line, from Credit to the line; a line
  * that gives back spent on another line, from the one to the other; what such a line left as credit, and
  * what a void gave back as credit, from the line to Credit. Credit given by hand, or brought by an import
@@ -124,7 +128,7 @@ final readonly class LedgerPeriods
             foreach ($allocations as $allocation) {
                 $line($allocation->invoice_line_id, 1, "in:{$allocation->id}", $payment->received_on, LedgerMovementSource::Payment, $payment->payer_person_id, $payment->id, null);
             }
-            $credit($payment->received_on, $payment->currency, $payment->amount - array_sum(array_map(static fn (PaymentAllocation $allocation): int => $allocation->amount, $allocations->all())), 0, LedgerMovementSource::Payment, $payment->payer_person_id, $payment->id, null, null, 'Paid of no line');
+            $credit($payment->received_on, $payment->currency, $payment->amount - array_sum(array_map(static fn (PaymentAllocation $allocation): int => $allocation->amount, $allocations->all())), 0, LedgerMovementSource::Payment, $payment->payer_person_id, $payment->id, null, null, 'Overpayment');
         }
         foreach ($spent as $allocation) {
             $from = $spentCredits->get((int) $allocation->credit_id);
@@ -154,7 +158,7 @@ final readonly class LedgerPeriods
                 $credit($day, $row->currency, $row->amount, 0, LedgerMovementSource::LineLeftCredit, $row->payer_person_id, null, null, $row->id, $row->reason);
             }
         }
-        $movements = [...$movements, ...$this->refundMovements($refunds)];
+        $movements = [...$movements, ...$this->refundMovements($refunds), ...$this->payoutMovements($after, $until)];
         usort($movements, static fn (LedgerMovement $one, LedgerMovement $other): int => $one->day <=> $other->day);
 
         return $movements;
@@ -289,7 +293,30 @@ final readonly class LedgerPeriods
             }
             $ofCredit = (int) ($fromCredit[$refund->id] ?? 0) + $refund->unapplied_amount;
             if ($ofCredit > 0) {
-                $movements[] = new LedgerMovement($day, $payment->currency, null, null, null, 0, $ofCredit, LedgerMovementSource::Refund, $payment->payer_person_id, $payment->id, $refund->id, null, null, null, null, false, 'Given back of credit');
+                $movements[] = new LedgerMovement($day, $payment->currency, null, null, null, 0, $ofCredit, LedgerMovementSource::Refund, $payment->payer_person_id, $payment->id, $refund->id, null, null, null, null, false, 'Credit refunded');
+            }
+        }
+
+        return $movements;
+    }
+
+    /**
+     * What payouts of credit confirmed between two moments paid out, as movements (PAY-41): each a refund
+     * of Credit, for its order's amount, on the day it was confirmed.
+     *
+     * @param  string  $after  The moment after which a payout counts, as a database compares it.
+     * @param  string  $until  The last moment at which a payout counts, as a database compares it.
+     * @return list<LedgerMovement>
+     */
+    private function payoutMovements(string $after, string $until): array
+    {
+        $payouts = CreditPayout::query()->where('created_at', '>', $after)->where('created_at', '<=', $until)->orderBy('id')->get();
+        $orders = CreditPayoutOrder::query()->whereIn('id', $payouts->pluck('credit_payout_order_id')->all())->get()->keyBy('id');
+        $movements = [];
+        foreach ($payouts as $payout) {
+            $order = $orders->get($payout->credit_payout_order_id);
+            if ($order instanceof CreditPayoutOrder) {
+                $movements[] = new LedgerMovement($this->days->dayOf($payout->created_at), $order->currency, null, null, null, 0, $order->amount, LedgerMovementSource::CreditPayout, $order->payer_person_id, null, null, null, null, null, null, false, 'Credit paid out', $payout->id);
             }
         }
 
@@ -318,7 +345,9 @@ final readonly class LedgerPeriods
      * back, `out:a<allocation>` and `out:c<credit>` for what a line that gives back spent or left as
      * credit. Every row that ever moved money of each line is walked, the oldest first, so each tax's
      * share of an amount is its share of all that has moved of the line with it, less its share of all
-     * that moved before it. Each split is of the amount's size; its sign is the caller's.
+     * that moved before it. Each split is of the amount's size, its parts carrying its direction: where
+     * a tax's share rounds up on the amount, the price's part may run the other way, and keeps its sign,
+     * so the parts always add up to the amount. Its sign as a whole is the caller's.
      *
      * @param  list<int>  $lineKeys  The lines' row keys.
      * @param  array<int, InvoiceLine>  $lines  The lines, by row key.
@@ -366,7 +395,8 @@ final readonly class LedgerPeriods
                     $byTax[$tax->id] = $part;
                     $price -= $part;
                 }
-                $splits[$key] = [abs($price), array_map(static fn (int $part): int => abs($part), $byTax)];
+                $direction = $moved < $before ? -1 : 1;
+                $splits[$key] = [$direction * $price, array_map(static fn (int $part): int => $direction * $part, $byTax)];
             }
         }
 

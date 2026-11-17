@@ -10,6 +10,8 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\Integrations\PluginRecord;
+use App\Models\Ledger\CreditPayout;
+use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\Refund;
@@ -28,7 +30,7 @@ use App\Support\Reports\ReportRowValues;
 
 /**
  * The accounting file (docs/design.md PAY-15, PAY-69, REP-1, D310): one row for each amount of a payment,
- * a refund or a move of credit over a period, the very amounts income by type adds up
+ * a refund, a payout of credit or a move of credit over a period, the very amounts income by type adds up
  * ({@see LedgerPeriods::movements()}), so its rows of an account and a month add up to that row of
  * income by type. Each names its day, its payer, how it was paid and through which payment company, the
  * system's reference and the payment company's, its invoice, its account and its words. It names no
@@ -66,7 +68,7 @@ final readonly class AccountingExportReport implements ReportDefinition
     #[\Override]
     public function description(): string
     {
-        return 'Every amount of every payment, refund and move of credit in a period, one row each, with its account, for the accounting package\'s import.';
+        return 'Every amount of every payment, refund, payout of credit and move of credit in a period, one row each, with its account, for the accounting package\'s import.';
     }
 
     /**
@@ -78,10 +80,10 @@ final readonly class AccountingExportReport implements ReportDefinition
     public function numbers(): array
     {
         return [
-            new ReportNumber('Day', 'The day the amount counts on: a payment\'s on the day it was received, a refund\'s on the day it went back, a move of credit on the day it was made.'),
+            new ReportNumber('Day', 'The day the amount counts on: a payment\'s on the day it was received, a refund\'s on the day it went back, a payout of credit\'s on the day it was confirmed, a move of credit on the day it was made.'),
             new ReportNumber('Account', MoneyReportWords::ACCOUNT),
-            new ReportNumber('Amount', 'What it added to the account: received above nothing, given back or moved out below it. '.MoneyReportWords::RECEIVED.' '.MoneyReportWords::GIVEN_BACK.' The rows of an account in a month add up to its net in income by type.'),
-            new ReportNumber('Reference', 'The system\'s own reference for the payment or the refund.'),
+            new ReportNumber('Amount', 'What it added to the account: received above nothing, refunded or moved out below it. '.MoneyReportWords::RECEIVED.' '.MoneyReportWords::REFUNDED.' The rows of an account in a month add up to its net in income by type.'),
+            new ReportNumber('Reference', 'The system\'s own reference for the payment, the refund or the payout of credit.'),
             new ReportNumber('Company reference', 'The payment company\'s own id for the charge or the refund, where it gave one.'),
         ];
     }
@@ -111,7 +113,7 @@ final readonly class AccountingExportReport implements ReportDefinition
             new ReportColumn('method', 'Method', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('company', 'Payment company', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('reference', 'Reference', ReportColumnType::Text, VisibilityClass::Money),
-            new ReportColumn('companyReference', 'Company reference', ReportColumnType::Text, VisibilityClass::Money),
+            new ReportColumn('companyReference', 'Company reference', ReportColumnType::Text, VisibilityClass::Admin),
             new ReportColumn('invoice', 'Invoice', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('account', 'Account', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('words', 'Description', ReportColumnType::Text, VisibilityClass::Money),
@@ -183,7 +185,7 @@ final readonly class AccountingExportReport implements ReportDefinition
     }
 
     /**
-     * What every row adds up to, each currency apart: the period's payments less its refunds.
+     * What every row adds up to, each currency apart: the period's payments less its refunds and payouts of credit.
      *
      * @param  ReportQuery  $query  The period.
      * @return array<string, list<Money>>
@@ -218,6 +220,8 @@ final readonly class AccountingExportReport implements ReportDefinition
         $charges = Charge::query()->whereIn('public_id', $payments->pluck('reference')->all())->pluck('company_reference', 'public_id')->all();
         $orders = RefundOrder::query()->whereIn('public_id', $refunds->pluck('reference')->all())->pluck('company_reference', 'public_id')->all();
         $disputes = Dispute::query()->whereIn('id', $refunds->pluck('dispute_id')->filter()->all())->pluck('company_reference', 'id')->all();
+        $payouts = CreditPayout::query()->whereIn('id', array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->payoutKey, $movements)))->pluck('credit_payout_order_id', 'id')->all();
+        $payoutOrders = CreditPayoutOrder::query()->whereIn('id', array_values($payouts))->get()->keyBy('id');
         $rows = [];
         foreach ($movements as $movement) {
             $person = $people->get($movement->payerKey);
@@ -228,12 +232,14 @@ final readonly class AccountingExportReport implements ReportDefinition
             $refund = $movement->refundKey === null ? null : $refunds->get($movement->refundKey);
             $payment = $payment instanceof Payment ? $payment : null;
             $refund = $refund instanceof Refund ? $refund : null;
+            $payout = $movement->payoutKey === null ? null : $payoutOrders->get($payouts[$movement->payoutKey] ?? 0);
+            $payout = $payout instanceof CreditPayoutOrder ? $payout : null;
             $rows[] = new ReportRowValues($person->publicId(), [
                 'day' => $movement->day,
                 'payer' => $person->name,
-                'method' => $payment === null ? null : MoneyReportWords::method($payment->method),
+                'method' => $payment !== null ? MoneyReportWords::method($payment->method) : ($payout === null ? null : MoneyReportWords::method($payout->method)),
                 'company' => $payment?->plugin === null ? null : ($plugins[$payment->plugin] ?? null),
-                'reference' => $refund !== null ? $refund->reference : $payment?->reference,
+                'reference' => $refund !== null ? $refund->reference : ($payment !== null ? $payment->reference : $payout?->public_id),
                 'companyReference' => self::companyReference($payment, $refund, $charges, $orders, $disputes),
                 'invoice' => $movement->invoiceKey === null ? null : ($invoices[$movement->invoiceKey] ?? null),
                 'account' => MoneyReportWords::account($movement),

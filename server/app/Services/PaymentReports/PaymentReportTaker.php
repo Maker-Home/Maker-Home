@@ -16,6 +16,7 @@ use App\Models\Ledger\Payment;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Services\Ledger\Ledger;
+use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\ChargeWorker;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Integrations\InstalledPlugin;
@@ -62,6 +63,7 @@ final readonly class PaymentReportTaker implements PaymentReports
      * @param  Dispatcher  $jobs  Pushes the workers' jobs.
      * @param  PaymentsQueue  $queue  The queue they go on.
      * @param  LoggerInterface  $log  The log.
+     * @param  MembershipDays  $days  The organization's days, which a refund made at the company counts on.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -72,6 +74,7 @@ final readonly class PaymentReportTaker implements PaymentReports
         private Dispatcher $jobs,
         private PaymentsQueue $queue,
         private LoggerInterface $log,
+        private MembershipDays $days,
     ) {}
 
     /**
@@ -240,8 +243,8 @@ final readonly class PaymentReportTaker implements PaymentReports
     /**
      * Record a refund made at the payment company on the ledger, by the system: over what is left of the
      * lines its payment paid, then the credit the payment left, as a void leaves it, and what neither can
-     * take kept on the refund as not applied ({@see Ledger::refundAsMade()}). The money is gone, so it is
-     * always recorded.
+     * take kept on the refund as not applied ({@see Ledger::refundAsMade()}), on the day the report says it
+     * happened, in the organization's time zone (D310). The money is gone, so it is always recorded.
      *
      * @param  InstalledPlugin  $plugin  Its plugin.
      * @param  PaymentReport  $report  The report, of a refund that succeeded.
@@ -255,7 +258,7 @@ final readonly class PaymentReportTaker implements PaymentReports
 
             return;
         }
-        $recorded = $this->ledger->refundAsMade($payment, 'company:'.$plugin->id->value.':'.$report->companyReference, 'Refunded at the payment company.', $report->amount->amount);
+        $recorded = $this->ledger->refundAsMade($payment, 'company:'.$plugin->id->value.':'.$report->companyReference, 'Refunded at the payment company.', $report->amount->amount, givenBackOn: $this->days->dayOf($report->at));
         if ($recorded instanceof Refusal) {
             $this->log->error('A refund made at a payment company could not be recorded, and waits for an admin', [...$context, 'code' => $recorded->code->value]);
 

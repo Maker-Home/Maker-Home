@@ -6,6 +6,7 @@ namespace Tests\Feature\MoneyReports;
 
 use App\Contracts\Capabilities\PaymentReport;
 use App\Enums\Integrations\PaymentDisputeState;
+use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Models\Ledger\Invoice;
@@ -17,6 +18,7 @@ use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\Money\AccountingExportReport;
 use App\Services\Reports\Money\RefundsAndDisputesReport;
+use App\Support\Billing\Term;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportQuery;
@@ -66,6 +68,29 @@ final class RefundsAndDisputesReportTest extends PaymentReportsTestCase
         foreach ($lostRows as $row) {
             $this->assertSame($lostReference, $row->cells['companyReference'], 'A lost dispute\'s refund carries the dispute\'s id at the company.');
         }
+    }
+
+    public function test_a_refund_made_at_the_company_and_a_dispute_lost_count_on_the_day_the_company_says_they_happened(): void
+    {
+        $days = $this->app->make(MembershipDays::class);
+        $yesterday = Term::addDays($days->today(), -1);
+        // The last moment of yesterday by the organization's clock, reported once today has begun.
+        $late = $days->momentOf($yesterday);
+
+        $atCompany = $this->paid([1800]);
+        $this->report($atCompany['plugin'], new PaymentReport(PaymentReportType::Refund, 'fake-re-'.bin2hex(random_bytes(6)), $late, null, $atCompany['charge']->company_reference, PaymentOutcome::Succeeded, amount: new Money(700, self::CURRENCY)));
+        $refund = $this->stored(Refund::class)->where('payment_id', $atCompany['payment']->id)->sole();
+        $this->assertSame($yesterday, (string) $refund->given_back_on);
+
+        $lost = $this->paid([1800]);
+        $this->report($lost['plugin'], new PaymentReport(PaymentReportType::Dispute, 'fake-dp-'.bin2hex(random_bytes(6)), $late, chargeCompanyReference: $lost['charge']->company_reference, amount: new Money(1800, self::CURRENCY), disputeStatus: PaymentDisputeState::Lost));
+        $lostRefund = $this->stored(Refund::class)->where('payment_id', $lost['payment']->id)->sole();
+        $this->assertSame($yesterday, (string) $lostRefund->given_back_on);
+
+        $query = new ReportQuery($yesterday, $yesterday, $days->momentOf($yesterday));
+        $rows = $this->app->make(RefundsAndDisputesReport::class)->rows($query, 100000);
+        $this->assertSame([[$yesterday, 700]], array_map(static fn (array $row): array => [$row[0], $row[6]], $this->ofPayment($rows, $atCompany['payment']->reference)));
+        $this->assertSame([[$yesterday, 1800]], array_map(static fn (array $row): array => [$row[0], $row[6]], $this->ofPayment($rows, $lost['payment']->reference)));
     }
 
     /**

@@ -6,9 +6,14 @@ namespace Tests\Feature\MoneyReports;
 
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerInvoiceType;
+use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Http\Resources\Ledger\LedgerPayment;
+use App\Models\Ledger\CreditPayout;
+use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Ledger\Refund;
@@ -19,6 +24,8 @@ use App\Services\Reports\Money\AgedReceivablesReport;
 use App\Services\Reports\Money\IncomeByTypeReport;
 use App\Services\Reports\Money\SalesTaxReport;
 use App\Services\Reports\ReportDefinitions;
+use App\Support\Api\Visibility;
+use App\Support\Billing\Term;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTax;
 use App\Support\Ledger\NewInvoice;
@@ -26,8 +33,10 @@ use App\Support\Ledger\NewRefund;
 use App\Support\Ledger\PricedLine;
 use App\Support\Ledger\RefundPart;
 use App\Support\Memberships\Money;
+use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
+use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Tests\Feature\Ledger\LedgerTestCase;
 
@@ -39,12 +48,21 @@ use Tests\Feature\Ledger\LedgerTestCase;
  * tax from what the refund gave back; the accounting file's rows add up to income by type for the same
  * period; and what is owed by age is read at a past day's end from the rows on file by then.
  *
- * Each test moves the clock to a day far from today, a different one each time, so the days its period
- * covers hold only what it wrote: the run's database keeps what every other test left.
+ * Each test moves the clock to a day far from today, in a month of its own, so the days its period
+ * covers hold only what it wrote: the run's database keeps what every other test left. A test that
+ * writes on other days reads them through its own payer's rows of the accounting file.
  */
 final class MoneyReportsTest extends LedgerTestCase
 {
     private const string TAX = 'State tax';
+
+    private const string SECOND_TAX = 'County tax';
+
+    /** A zone behind UTC that changes its clocks, so a local day's bounds are not UTC's. */
+    private const string ZONE = 'America/Los_Angeles';
+
+    /** @var list<string> The months the tests of the run started in, `Y-m`. */
+    private static array $months = [];
 
     public function test_the_catalogue_holds_the_five_money_reports_with_their_permissions(): void
     {
@@ -53,16 +71,195 @@ final class MoneyReportsTest extends LedgerTestCase
         foreach (['incomeByType', 'salesTax', 'agedReceivables', 'refundsAndDisputes', 'accountingExport'] as $key) {
             $definition = $definitions->find($key);
             $this->assertInstanceOf(ReportDefinition::class, $definition, $key);
-            $found[$key] = [$definition->permission(), $definition->holdsPersonalData()];
+            $found[$key] = [$definition->permission(), $definition->holdsPersonalData(), $definition->isHeavy()];
         }
 
         $this->assertSame([
-            'incomeByType' => [Permission::MoneyPaymentList, false],
-            'salesTax' => [Permission::MoneyTaxTableView, false],
-            'agedReceivables' => [Permission::MoneyInvoiceList, true],
-            'refundsAndDisputes' => [Permission::MoneyPaymentList, true],
-            'accountingExport' => [Permission::MoneyAccountingExport, true],
-        ], $found);
+            'incomeByType' => [Permission::MoneyPaymentList, false, false],
+            'salesTax' => [Permission::MoneyTaxTableView, false, false],
+            'agedReceivables' => [Permission::MoneyInvoiceList, true, true],
+            'refundsAndDisputes' => [Permission::MoneyPaymentList, true, false],
+            'accountingExport' => [Permission::MoneyAccountingExport, true, false],
+        ], $found, 'What is owed by age reads every charging line ever raised, so it is heavy.');
+    }
+
+    public function test_the_accounting_file_shows_the_payment_companys_reference_under_the_class_the_payments_own_read_gives_it(): void
+    {
+        $declared = ((new \ReflectionProperty(LedgerPayment::class, 'companyReference'))->getAttributes(Visibility::class)[0] ?? null)?->newInstance()->class;
+        $this->assertSame(VisibilityClass::Admin, $declared);
+        $columns = array_values(array_filter($this->app->make(AccountingExportReport::class)->columns(), static fn (ReportColumn $column): bool => $column->key === 'companyReference'));
+        $this->assertCount(1, $columns);
+        $this->assertSame($declared, $columns[0]->visibility);
+    }
+
+    public function test_credit_paid_out_is_refunded_of_credit_on_the_day_the_payout_was_confirmed(): void
+    {
+        $first = $this->startAfresh();
+        $payer = $this->people->person();
+        $admin = $this->people->person();
+        $this->ledgerRows->pay($this->raise($payer, [[InvoiceLineType::Fee, 5000, []]]), 6000);
+
+        // Two months later the 1000 left as credit is ordered paid out by check, and confirmed the next day.
+        $this->travelTo(CarbonImmutable::now()->addMonthsNoOverflow(2)->setDay(20));
+        $ordered = $this->days()->today();
+        $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(1000), LedgerOutsideMethod::Check, null, $admin);
+        $this->assertInstanceOf(CreditPayoutOrder::class, $order);
+        $this->travel(1)->days();
+        $confirmed = $this->days()->today();
+        $this->assertInstanceOf(CreditPayout::class, $this->ledger()->confirmPayout($order, $admin));
+
+        $month = substr($first, 0, 7);
+        $later = substr($confirmed, 0, 7);
+        $this->assertSame([], $this->table(IncomeByTypeReport::class, $ordered, $ordered), 'An order moves no money.');
+        $this->assertSame([[$later, 'Credit', 0, 1000, -1000]], $this->table(IncomeByTypeReport::class, $confirmed, $confirmed));
+        // Over the whole time: 6000 received, 5000 of the fee and 1000 of credit, and the 1000 paid out, so
+        // the net is the 5000 still in the bank and Credit nets to nothing.
+        $this->assertSame([
+            [$month, 'Fee', 5000, 0, 5000],
+            [$month, 'Credit', 1000, 0, 1000],
+            [$later, 'Credit', 0, 1000, -1000],
+        ], $this->table(IncomeByTypeReport::class, $first, $confirmed));
+        $this->assertSame([5000], self::amounts($this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($first, $confirmed))['net']));
+
+        $rows = array_map(static fn (ReportRowValues $row): array => [$row->personId?->value, $row->cells['day'], $row->cells['method'], $row->cells['reference'], $row->cells['account'], $row->cells['words'], $row->cells['amount'] instanceof Money ? $row->cells['amount']->amount : null], $this->app->make(AccountingExportReport::class)->rows($this->periodQuery($confirmed, $confirmed), 1000));
+        $this->assertSame([[$payer->public_id, $confirmed, 'Check', $order->public_id, 'Credit', 'Credit paid out', -1000]], $rows, 'The file has the payout too, so it still adds up to income by type.');
+    }
+
+    public function test_one_cent_whose_two_taxes_both_round_up_on_it_keeps_the_price_below_nothing(): void
+    {
+        $first = $this->startAfresh();
+        $invoice = $this->raise($this->people->person(), [[InvoiceLineType::Fee, 10000, [[self::TAX, 70000, 700], [self::SECOND_TAX, 10000, 100]]]]);
+        $this->ledgerRows->pay($invoice, 53);
+        $this->travel(1)->days();
+        $second = $this->days()->today();
+        $this->ledgerRows->pay($invoice, 1);
+        $this->travel(1)->days();
+        $third = $this->days()->today();
+        $this->ledgerRows->pay($invoice, 10746);
+
+        $month = substr($first, 0, 7);
+        // 53 of 10800: 53 x 700 / 10800 = 3.44, so 3; 53 x 100 / 10800 = 0.49, so 0; the price 50.
+        $this->assertSame([[$month, 'Fee', 50, 0, 50], [$month, self::TAX, 3, 0, 3]], $this->table(IncomeByTypeReport::class, $first, $first));
+        // 54 of 10800: 3.5 rounds up to 4 and 0.5 up to 1, so the one cent gives each tax a cent and takes
+        // one from the price: 1 - 1 - 1 = -1.
+        $this->assertSame([
+            [$month, 'Fee', -1, 0, -1],
+            [$month, self::SECOND_TAX, 1, 0, 1],
+            [$month, self::TAX, 1, 0, 1],
+        ], $this->table(IncomeByTypeReport::class, $second, $second));
+        // The rest, 10746: each tax to its whole, 700 - 4 = 696 and 100 - 1 = 99, the price 10000 - 49 = 9951.
+        $this->assertSame([
+            [$month, 'Fee', 9951, 0, 9951],
+            [$month, self::SECOND_TAX, 99, 0, 99],
+            [$month, self::TAX, 696, 0, 696],
+        ], $this->table(IncomeByTypeReport::class, $third, $third));
+        $this->assertSame([10800], self::amounts($this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($first, $third))['net']));
+    }
+
+    public function test_a_void_of_a_taxed_line_after_payment_moves_its_price_and_tax_to_credit_on_the_voids_day(): void
+    {
+        $first = $this->startAfresh();
+        $invoice = $this->raise($this->people->person(), [[InvoiceLineType::Fee, 10000, [[self::TAX, 60000, 600]]]]);
+        [$fee] = $this->linesOf($invoice);
+        $this->ledgerRows->pay($invoice);
+        $this->travel(1)->days();
+        $second = $this->days()->today();
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $fee, LedgerAdjustmentType::Void, 5300, 'Half taken back.', null));
+
+        $month = substr($first, 0, 7);
+        $this->assertSame([[$month, 'Fee', 10000, 0, 10000], [$month, self::TAX, 600, 0, 600]], $this->table(IncomeByTypeReport::class, $first, $first));
+        // Half the 10600 paid goes back as credit: the tax's share of 5300 is 5300 x 600 / 10600 = 300, the
+        // price's 5000. Both leave the line and come to Credit, and nothing is refunded.
+        $this->assertSame([
+            [$month, 'Fee', -5000, 0, -5000],
+            [$month, self::TAX, -300, 0, -300],
+            [$month, 'Credit', 5300, 0, 5300],
+        ], $this->table(IncomeByTypeReport::class, $second, $second));
+        $this->assertSame([
+            ['No class', true, -5000, 0, null, null, null, null],
+            [null, null, null, null, self::TAX, '6%', -300, 0],
+        ], $this->table(SalesTaxReport::class, $second, $second));
+    }
+
+    public function test_credit_spent_at_a_months_last_moment_and_the_next_months_first_counts_on_each_ones_own_day(): void
+    {
+        $this->settings->set(SystemSettings::ORGANIZATION_TIME_ZONE, self::ZONE);
+        $first = $this->startAfresh();
+        $payer = $this->people->person();
+        $this->ledgerRows->pay($this->raise($payer, [[InvoiceLineType::Fee, 1000, []]]), 2000);
+        $start = CarbonImmutable::createFromFormat('!Y-m-d', $first, self::ZONE);
+        $this->assertInstanceOf(CarbonImmutable::class, $start);
+        $last = $start->endOfMonth()->format('Y-m-d');
+        $next = Term::addDays($last, 1);
+
+        $this->spendAt($payer, "{$last} 23:59:59", 300);
+        $this->spendAt($payer, "{$next} 00:00:00", 200);
+
+        $this->assertSame([[$last, 'Credit', -300], [$last, 'Donation', 300]], $this->fileOf($payer, $last, $last));
+        $this->assertSame([[$next, 'Credit', -200], [$next, 'Donation', 200]], $this->fileOf($payer, $next, $next));
+        // Over both months: 2000 paid, 1000 of the fee and 1000 of credit; 300 of the credit spent in the
+        // first month on its last second, and 200 in the next on its first.
+        $this->assertSame([
+            [$first, 'Fee', 1000], [$first, 'Credit', 1000],
+            [$last, 'Credit', -300], [$last, 'Donation', 300],
+            [$next, 'Credit', -200], [$next, 'Donation', 200],
+        ], $this->fileOf($payer, $first, $next));
+        $this->assertNotSame(substr($last, 0, 7), substr($next, 0, 7));
+    }
+
+    public function test_credit_spent_either_side_of_midnight_on_a_day_the_clocks_change_counts_on_each_ones_own_day(): void
+    {
+        $this->settings->set(SystemSettings::ORGANIZATION_TIME_ZONE, self::ZONE);
+        $zone = new \DateTimeZone(self::ZONE);
+        // The last change of a year long past, when the clocks go back and the day is an hour long, in a
+        // month of the test's own.
+        do {
+            $year = (int) CarbonImmutable::now()->subDays(random_int(3650, 9000))->format('Y');
+            $change = null;
+            foreach ($zone->getTransitions((new \DateTimeImmutable("{$year}-01-01", $zone))->getTimestamp(), (new \DateTimeImmutable("{$year}-12-31", $zone))->getTimestamp()) as $transition) {
+                $day = (new \DateTimeImmutable('@'.$transition['ts']))->setTimezone($zone)->format('Y-m-d');
+                if ($day > "{$year}-01-01") {
+                    $change = $day;
+                }
+            }
+            $this->assertIsString($change, 'The zone changes its clocks in the year.');
+        } while (! $this->claim(substr($change, 0, 7)));
+        $payer = $this->people->person();
+        $this->travelTo(CarbonImmutable::parse("{$change} 00:00:00", self::ZONE));
+        $this->ledgerRows->pay($this->raise($payer, [[InvoiceLineType::Fee, 1000, []]]), 2000);
+        $after = Term::addDays($change, 1);
+
+        // Its last second and the next day's first are each on their own day.
+        $this->spendAt($payer, "{$change} 23:59:59", 300);
+        $this->spendAt($payer, "{$after} 00:00:00", 200);
+
+        $this->assertSame([[$change, 'Fee', 1000], [$change, 'Credit', 1000], [$change, 'Credit', -300], [$change, 'Donation', 300]], $this->fileOf($payer, $change, $change));
+        $this->assertSame([[$after, 'Credit', -200], [$after, 'Donation', 200]], $this->fileOf($payer, $after, $after));
+    }
+
+    public function test_a_past_month_run_again_is_the_same_after_a_later_row_and_changed_by_a_refund_dated_in_it(): void
+    {
+        $first = $this->startAfresh();
+        $payer = $this->people->person();
+        $payment = $this->ledgerRows->pay($this->raise($payer, [[InvoiceLineType::Fee, 3000, []]]), 4000);
+        $start = CarbonImmutable::createFromFormat('!Y-m-d', $first);
+        $this->assertInstanceOf(CarbonImmutable::class, $start);
+        $from = $start->startOfMonth()->format('Y-m-d');
+        $to = $start->endOfMonth()->format('Y-m-d');
+        $this->travelTo(CarbonImmutable::now()->addMonthsNoOverflow(1)->setDay(20));
+
+        // 4000 paid: 3000 of the fee and 1000 left as credit.
+        $before = $this->fileOf($payer, $from, $to);
+        $this->assertSame([[$first, 'Fee', 3000], [$first, 'Credit', 1000]], $before);
+
+        $this->ledgerRows->pay($this->raise($payer, [[InvoiceLineType::Fee, 500, []]]));
+        $this->assertSame($before, $this->fileOf($payer, $from, $to), 'A payment received later changes nothing of a past month.');
+
+        $this->assertInstanceOf(Refund::class, $this->ledger()->recordOutsideRefund($payment, $this->ledgerRows->money(400), $first, 'Cash handed back.', null, null));
+        // A refund given back in the month and recorded later takes 400 of the credit, on its own day.
+        $this->assertSame([[$first, 'Fee', 3000], [$first, 'Credit', 1000], [$first, 'Credit', -400]], $this->fileOf($payer, $from, $to));
+        $words = array_values(array_map(static fn (ReportRowValues $row): mixed => $row->cells['words'], array_filter($this->app->make(AccountingExportReport::class)->rows($this->periodQuery($from, $to), 100000), static fn (ReportRowValues $row): bool => $row->personId?->value === $payer->public_id)));
+        $this->assertSame(['Sample line 1', 'Overpayment', 'Credit refunded'], $words);
     }
 
     public function test_income_by_type_counts_a_payment_on_its_day_and_moves_credit_when_it_is_spent(): void
@@ -101,7 +298,7 @@ final class MoneyReportsTest extends LedgerTestCase
         ], $this->table(IncomeByTypeReport::class, $first, $second));
 
         $totals = $this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($first, $second));
-        $this->assertSame(['received' => [15000], 'givenBack' => [5300], 'net' => [9700]], array_map(self::amounts(...), $totals), 'The payments, the refunds, and one less the other.');
+        $this->assertSame(['received' => [15000], 'refunded' => [5300], 'net' => [9700]], array_map(self::amounts(...), $totals), 'The payments, the refunds, and one less the other.');
     }
 
     public function test_a_line_paid_in_parts_gives_each_tax_its_share_to_the_minor_unit(): void
@@ -142,7 +339,7 @@ final class MoneyReportsTest extends LedgerTestCase
             [null, null, null, null, self::TAX, '7%', 700, 234],
         ], $this->table(SalesTaxReport::class, $day, $day));
         $totals = array_map(self::amounts(...), $this->app->make(SalesTaxReport::class)->moneyTotals($this->periodQuery($day, $day)));
-        $this->assertSame(['sales' => [25000], 'salesGivenBack' => [3336], 'taxCollected' => [1300], 'taxGivenBack' => [234]], $totals);
+        $this->assertSame(['sales' => [25000], 'salesRefunded' => [3336], 'taxCollected' => [1300], 'taxRefunded' => [234]], $totals);
         $income = array_map(self::amounts(...), $this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($day, $day)));
         $this->assertSame([26300 - 3570], $income['net'], 'Sales and tax less what went back are income by type\'s net: no credit was left.');
     }
@@ -240,15 +437,68 @@ final class MoneyReportsTest extends LedgerTestCase
     }
 
     /**
-     * Move the clock to the tenth of a month years ago, a different one each time, at noon.
+     * Raise a donation at a moment in the organization's time zone and pay it with the payer's credit.
+     *
+     * @param  Person  $payer  Whose credit.
+     * @param  string  $moment  The moment, `Y-m-d H:i:s` in the organization's time zone.
+     * @param  int  $amount  The donation, in minor units.
+     */
+    private function spendAt(Person $payer, string $moment, int $amount): void
+    {
+        $this->travelTo(CarbonImmutable::parse($moment, self::ZONE));
+        $this->assertSame(substr($moment, 0, 10), $this->days()->today());
+        $this->assertSame($amount, $this->ledger()->spendCredit($this->raise($payer, [[InvoiceLineType::Donation, $amount, []]])));
+    }
+
+    /**
+     * One payer's rows of the accounting file over a period: each one's day, account and amount.
+     *
+     * @param  Person  $payer  The payer.
+     * @param  string  $from  The first day.
+     * @param  string  $to  The last day.
+     * @return list<array{0: mixed, 1: mixed, 2: ?int}>
+     */
+    private function fileOf(Person $payer, string $from, string $to): array
+    {
+        $rows = array_filter($this->app->make(AccountingExportReport::class)->rows($this->periodQuery($from, $to), 100000), static fn (ReportRowValues $row): bool => $row->personId?->value === $payer->public_id);
+
+        return array_values(array_map(static fn (ReportRowValues $row): array => [$row->cells['day'], $row->cells['account'], $row->cells['amount'] instanceof Money ? $row->cells['amount']->amount : null], $rows));
+    }
+
+    /**
+     * Move the clock to the tenth of a month years ago, at noon, in a month no other test of the run
+     * started in, so the days a test reads hold only what it wrote.
      *
      * @return string The day it is then, `Y-m-d`.
      */
     private function startAfresh(): string
     {
-        $this->travelTo(CarbonImmutable::now()->subDays(random_int(3650, 9000))->setDay(10)->setTime(12, 0));
+        do {
+            $moment = CarbonImmutable::now()->subDays(random_int(3650, 9000))->setDay(10)->setTime(12, 0);
+        } while (! $this->claim($moment->format('Y-m')));
+        $this->travelTo($moment);
 
         return $this->days()->today();
+    }
+
+    /**
+     * Claim a month for a test, where no other test of the run claimed one within two months of it, since
+     * a test may write in the two months after its own.
+     *
+     * @param  string  $month  The month, `Y-m`.
+     * @return bool Whether it was claimed.
+     */
+    private function claim(string $month): bool
+    {
+        $index = static fn (string $one): int => 12 * (int) substr($one, 0, 4) + (int) substr($one, 5, 2);
+        foreach (self::$months as $used) {
+            if (abs($index($used) - $index($month)) <= 2) {
+                return false;
+            }
+        }
+        self::$months[] = $month;
+
+        return true;
     }
 
     /**

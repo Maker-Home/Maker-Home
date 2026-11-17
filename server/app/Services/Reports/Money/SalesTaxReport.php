@@ -21,8 +21,8 @@ use App\Support\Reports\ReportRowValues;
 /**
  * Sales tax over a period (docs/design.md PAY-69, REP-4, REP-1, D310), in the shape the return asks for:
  * a row for each tax class the lines keep, taxable and untaxed apart, with the sales received and the
- * sales given back; then a row for each tax by name and rate, with the tax collected and the tax given
- * back. The figures are those of the ledger read over the period ({@see LedgerPeriods::movements()}),
+ * sales refunded; then a row for each tax by name and rate, with the tax collected and the tax
+ * refunded. The figures are those of the ledger read over the period ({@see LedgerPeriods::movements()}),
  * the accounts of the lines' prices and of the taxes, so they are income by type's to the minor unit.
  * A line's class and rate are the ones it was priced with (R339, R344), never the table as it stands. It
  * needs the permission that reads the tax table, and its rows name nobody.
@@ -58,7 +58,7 @@ final readonly class SalesTaxReport implements ReportDefinition
     #[\Override]
     public function description(): string
     {
-        return 'The sales of a period by tax class, taxable and untaxed apart, and the tax collected under each tax and rate, each with what refunds gave back of it.';
+        return 'The sales of a period by tax class, taxable and untaxed apart, and the tax collected under each tax and rate, each with what was refunded of it.';
     }
 
     /**
@@ -73,10 +73,10 @@ final readonly class SalesTaxReport implements ReportDefinition
             new ReportNumber('Tax class', 'The class a line was priced in, as the line keeps it, named as the tax table names it; "No class" for a line priced in none.'),
             new ReportNumber('Taxable', 'Whether the lines carry a tax. Gross sales are every class row; exempt sales are the untaxed ones.'),
             new ReportNumber('Sales', 'The price received for the lines of the class, without their tax, counted on the day the money was received. '.MoneyReportWords::RECEIVED),
-            new ReportNumber('Sales given back', 'What refunds gave back of the price of those lines, counted on the day it went back.'),
+            new ReportNumber('Sales refunded', 'What refunds gave back of the price of those lines, counted on the day it went back.'),
             new ReportNumber('Tax', 'A tax by its name and the rate the line carries, as it was priced: a new rate makes a row of its own.'),
             new ReportNumber('Tax collected', 'What was received of the tax, split from what was paid of a line as a refund splits it, counted as sales are.'),
-            new ReportNumber('Tax given back', 'What refunds gave back of the tax, as each refund split it, counted on the day it went back: the return\'s deduction.'),
+            new ReportNumber('Tax refunded', 'What refunds gave back of the tax, as each refund split it, counted on the day it went back: the return\'s deduction.'),
         ];
     }
 
@@ -103,11 +103,11 @@ final readonly class SalesTaxReport implements ReportDefinition
             new ReportColumn('taxClass', 'Tax class', ReportColumnType::Text),
             new ReportColumn('taxable', 'Taxable', ReportColumnType::Boolean),
             new ReportColumn('sales', 'Sales', ReportColumnType::Money, totaled: true),
-            new ReportColumn('salesGivenBack', 'Sales given back', ReportColumnType::Money, totaled: true),
+            new ReportColumn('salesRefunded', 'Sales refunded', ReportColumnType::Money, totaled: true),
             new ReportColumn('tax', 'Tax', ReportColumnType::Text),
             new ReportColumn('rate', 'Rate', ReportColumnType::Text),
             new ReportColumn('taxCollected', 'Tax collected', ReportColumnType::Money, totaled: true),
-            new ReportColumn('taxGivenBack', 'Tax given back', ReportColumnType::Money, totaled: true),
+            new ReportColumn('taxRefunded', 'Tax refunded', ReportColumnType::Money, totaled: true),
         ];
     }
 
@@ -175,7 +175,7 @@ final readonly class SalesTaxReport implements ReportDefinition
     }
 
     /**
-     * The sales, the sales given back, the tax collected and the tax given back over the period, each
+     * The sales, the sales refunded, the tax collected and the tax refunded over the period, each
      * currency apart.
      *
      * @param  ReportQuery  $query  The period.
@@ -184,7 +184,7 @@ final readonly class SalesTaxReport implements ReportDefinition
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
     {
-        $sums = ['sales' => [], 'salesGivenBack' => [], 'taxCollected' => [], 'taxGivenBack' => []];
+        $sums = ['sales' => [], 'salesRefunded' => [], 'taxCollected' => [], 'taxRefunded' => []];
         foreach ($this->groups($query) as $group) {
             foreach (array_keys($sums) as $column) {
                 if ($group[$column] !== null) {
@@ -216,11 +216,11 @@ final readonly class SalesTaxReport implements ReportDefinition
                 'taxClass' => $group['tax'] !== null ? null : ($group['class'] === null ? 'No class' : (string) ($names[$group['class']] ?? $group['class'])),
                 'taxable' => $group['taxable'],
                 'sales' => $money($group['sales']),
-                'salesGivenBack' => $money($group['salesGivenBack']),
+                'salesRefunded' => $money($group['salesRefunded']),
                 'tax' => $group['tax'],
                 'rate' => $group['rate'] === null ? null : MoneyReportWords::rate($group['rate']),
                 'taxCollected' => $money($group['taxCollected']),
-                'taxGivenBack' => $money($group['taxGivenBack']),
+                'taxRefunded' => $money($group['taxRefunded']),
             ]);
             if (count($rows) > $limit) {
                 break;
@@ -235,7 +235,7 @@ final readonly class SalesTaxReport implements ReportDefinition
      * their taxes by currency, name and rate, in the order the rows are shown. Credit is no sale.
      *
      * @param  ReportQuery  $query  The period.
-     * @return list<array{currency: string, class: ?string, taxable: ?bool, tax: ?string, rate: ?int, sales: ?int, salesGivenBack: ?int, taxCollected: ?int, taxGivenBack: ?int}>
+     * @return list<array{currency: string, class: ?string, taxable: ?bool, tax: ?string, rate: ?int, sales: ?int, salesRefunded: ?int, taxCollected: ?int, taxRefunded: ?int}>
      */
     private function groups(ReportQuery $query): array
     {
@@ -246,16 +246,16 @@ final readonly class SalesTaxReport implements ReportDefinition
             }
             if ($movement->isTax()) {
                 $key = implode("\0", ['1', $movement->currency, (string) $movement->taxName, sprintf('%010d', (int) $movement->rateMillionths)]);
-                $groups[$key] ??= ['currency' => $movement->currency, 'class' => null, 'taxable' => null, 'tax' => $movement->taxName, 'rate' => $movement->rateMillionths, 'sales' => null, 'salesGivenBack' => null, 'taxCollected' => 0, 'taxGivenBack' => 0];
+                $groups[$key] ??= ['currency' => $movement->currency, 'class' => null, 'taxable' => null, 'tax' => $movement->taxName, 'rate' => $movement->rateMillionths, 'sales' => null, 'salesRefunded' => null, 'taxCollected' => 0, 'taxRefunded' => 0];
                 $groups[$key]['taxCollected'] += $movement->received;
-                $groups[$key]['taxGivenBack'] += $movement->givenBack;
+                $groups[$key]['taxRefunded'] += $movement->givenBack;
 
                 continue;
             }
             $key = implode("\0", ['0', $movement->currency, $movement->taxClassKey === null ? '1' : '0', (string) $movement->taxClassKey, $movement->lineTaxed ? '0' : '1']);
-            $groups[$key] ??= ['currency' => $movement->currency, 'class' => $movement->taxClassKey, 'taxable' => $movement->lineTaxed, 'tax' => null, 'rate' => null, 'sales' => 0, 'salesGivenBack' => 0, 'taxCollected' => null, 'taxGivenBack' => null];
+            $groups[$key] ??= ['currency' => $movement->currency, 'class' => $movement->taxClassKey, 'taxable' => $movement->lineTaxed, 'tax' => null, 'rate' => null, 'sales' => 0, 'salesRefunded' => 0, 'taxCollected' => null, 'taxRefunded' => null];
             $groups[$key]['sales'] += $movement->received;
-            $groups[$key]['salesGivenBack'] += $movement->givenBack;
+            $groups[$key]['salesRefunded'] += $movement->givenBack;
         }
         ksort($groups, SORT_STRING);
 

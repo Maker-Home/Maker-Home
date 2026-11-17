@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports\Money;
 
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Services\Ledger\LedgerPeriods;
 use App\Support\Ledger\LedgerMovement;
@@ -23,11 +24,11 @@ final class MoneyReportWords
     /** The words of the definition of what was received. */
     public const string RECEIVED = 'What a payment paid, counted on the day it was received: what it paid of a line under the line\'s type and its taxes, split between the price and each tax as a refund splits it, and what it paid of no line as Credit. Credit spent on a line later moves from Credit to the line\'s type and taxes on the day it was spent, a line that gives back moves to the line it pays on the day it pays it, and a void that gives credit back moves it from the line to Credit on the day of the void. A move is received under the one account and taken from what was received under the other, so it adds nothing to the whole. Credit given by hand is no money received and counts nothing until it is spent.';
 
-    /** The words of the definition of what was given back. */
-    public const string GIVEN_BACK = 'What a refund gave back, counted on the day it went back: of a line\'s price under the line\'s type, of each tax under the tax, as the refund split it, and what it took back of credit, or what neither could take, as Credit.';
+    /** The words of the definition of what was refunded. */
+    public const string REFUNDED = 'What a refund gave back, counted on the day it went back: of a line\'s price under the line\'s type, of each tax under the tax, as the refund split it, and what it took back of credit, or what neither could take, as Credit. Credit paid out to a payer is refunded of Credit, for the payout\'s amount, on the day the payout was confirmed.';
 
     /** The words of the definition of a net amount. */
-    public const string NET = 'What was received less what was given back. The net of every account of a month adds up to its payments less its refunds.';
+    public const string NET = 'What was received less what was refunded. The net of every account of a month adds up to its payments less its refunds and its payouts of credit.';
 
     /**
      * An account's name: the type of line, the tax's name, or Credit.
@@ -80,17 +81,17 @@ final class MoneyReportWords
     }
 
     /**
-     * A way of paying in words.
+     * A way of paying, or of paying credit out, in words.
      *
-     * @param  LedgerPaymentMethod  $method  The way.
+     * @param  LedgerPaymentMethod|LedgerOutsideMethod  $method  The way.
      */
-    public static function method(LedgerPaymentMethod $method): string
+    public static function method(LedgerPaymentMethod|LedgerOutsideMethod $method): string
     {
         return match ($method) {
             LedgerPaymentMethod::Plugin => 'Online',
-            LedgerPaymentMethod::Cash => 'Cash',
-            LedgerPaymentMethod::Check => 'Check',
-            LedgerPaymentMethod::Transfer => 'Transfer',
+            LedgerPaymentMethod::Cash, LedgerOutsideMethod::Cash => 'Cash',
+            LedgerPaymentMethod::Check, LedgerOutsideMethod::Check => 'Check',
+            LedgerPaymentMethod::Transfer, LedgerOutsideMethod::Transfer => 'Transfer',
         };
     }
 

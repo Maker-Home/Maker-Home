@@ -17,6 +17,7 @@ use App\Models\PaymentReports\DisputeNote;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Ledger\Ledger;
+use App\Services\Memberships\MembershipDays;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -47,12 +48,14 @@ final readonly class Disputes
      * @param  CursorPager  $pager  Pages the list.
      * @param  Ledger  $ledger  Records a dispute lost as a refund.
      * @param  LoggerInterface  $log  The log.
+     * @param  MembershipDays  $days  The organization's days, which a dispute lost counts on.
      */
     public function __construct(
         private HookAnnouncer $hooks,
         private CursorPager $pager,
         private Ledger $ledger,
         private LoggerInterface $log,
+        private MembershipDays $days,
     ) {}
 
     /**
@@ -108,7 +111,8 @@ final readonly class Disputes
     /**
      * Put a dispute lost on the ledger as a refund of its payment that names it, under the reference
      * `dispute:` and its id, so a second report writes none. It is of the amount the dispute names, where
-     * that is in the payment's currency, and of the whole payment otherwise.
+     * that is in the payment's currency, and of the whole payment otherwise. It counts on the day the
+     * company says the dispute was lost, its newest report, in the organization's time zone (D310).
      *
      * @param  Dispute  $dispute  The dispute, lost.
      * @param  ?Money  $amount  The amount its report names.
@@ -122,7 +126,9 @@ final readonly class Disputes
             return;
         }
         $taken = $amount !== null && $amount->amount > 0 && $amount->currency === $payment->currency ? $amount->amount : $payment->amount;
-        $recorded = $this->ledger->refundAsMade($payment, 'dispute:'.$dispute->public_id, 'Taken back by the payment company: a dispute lost.', $taken, disputeKey: $dispute->id);
+        $events = $this->eventsOf($dispute);
+        $lostOn = $this->days->dayOf($events[count($events) - 1]->happened_at);
+        $recorded = $this->ledger->refundAsMade($payment, 'dispute:'.$dispute->public_id, 'Taken back by the payment company: a dispute lost.', $taken, disputeKey: $dispute->id, givenBackOn: $lostOn);
         if ($recorded instanceof Refusal) {
             $this->log->error('A dispute lost could not be recorded on the ledger, and waits for an admin', ['disputeId' => $dispute->public_id, 'code' => $recorded->code->value]);
         }

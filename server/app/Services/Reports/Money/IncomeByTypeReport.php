@@ -19,9 +19,9 @@ use App\Support\Reports\ReportRowValues;
 
 /**
  * Income by type and month (docs/design.md REP-4, REP-1, D310): for each month of a period and each
- * account, a type of line, a tax by name or Credit, what was received, what was given back and the net,
+ * account, a type of line, a tax by name or Credit, what was received, what was refunded and the net,
  * as the ledger read over the period gives them ({@see LedgerPeriods::movements()}). Money counts on the
- * day it arrives. A month's nets add up to its payments less its refunds. It needs the permission that
+ * day it arrives. A month's nets add up to its payments less its refunds and payouts of credit. It needs the permission that
  * lists the payments, compares periods, and its rows name nobody.
  */
 final readonly class IncomeByTypeReport implements ReportDefinition
@@ -55,7 +55,7 @@ final readonly class IncomeByTypeReport implements ReportDefinition
     #[\Override]
     public function description(): string
     {
-        return 'For each month of a period, what was received and given back of each type of line, of each tax and of credit, counted on the day the money moved.';
+        return 'For each month of a period, what was received and refunded of each type of line, of each tax and of credit, counted on the day the money moved.';
     }
 
     /**
@@ -70,7 +70,7 @@ final readonly class IncomeByTypeReport implements ReportDefinition
             new ReportNumber('Month', 'The month of the days the money moved on, in the organization\'s time zone, kept to the days of the period.'),
             new ReportNumber('Account', MoneyReportWords::ACCOUNT),
             new ReportNumber('Received', MoneyReportWords::RECEIVED),
-            new ReportNumber('Given back', MoneyReportWords::GIVEN_BACK),
+            new ReportNumber('Refunded', MoneyReportWords::REFUNDED),
             new ReportNumber('Net', MoneyReportWords::NET),
         ];
     }
@@ -98,7 +98,7 @@ final readonly class IncomeByTypeReport implements ReportDefinition
             new ReportColumn('month', 'Month', ReportColumnType::Text),
             new ReportColumn('account', 'Account', ReportColumnType::Text),
             new ReportColumn('received', 'Received', ReportColumnType::Money, totaled: true),
-            new ReportColumn('givenBack', 'Given back', ReportColumnType::Money, totaled: true),
+            new ReportColumn('refunded', 'Refunded', ReportColumnType::Money, totaled: true),
             new ReportColumn('net', 'Net', ReportColumnType::Money, totaled: true),
         ];
     }
@@ -167,7 +167,7 @@ final readonly class IncomeByTypeReport implements ReportDefinition
     }
 
     /**
-     * What was received, given back and the net over the whole period, each currency apart.
+     * What was received, refunded and the net over the whole period, each currency apart.
      *
      * @param  ReportQuery  $query  The period.
      * @return array<string, list<Money>>
@@ -175,10 +175,10 @@ final readonly class IncomeByTypeReport implements ReportDefinition
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
     {
-        $sums = ['received' => [], 'givenBack' => [], 'net' => []];
+        $sums = ['received' => [], 'refunded' => [], 'net' => []];
         foreach ($this->periods->movements($query->from, $query->to) as $movement) {
             $sums['received'][$movement->currency] = ($sums['received'][$movement->currency] ?? 0) + $movement->received;
-            $sums['givenBack'][$movement->currency] = ($sums['givenBack'][$movement->currency] ?? 0) + $movement->givenBack;
+            $sums['refunded'][$movement->currency] = ($sums['refunded'][$movement->currency] ?? 0) + $movement->givenBack;
             $sums['net'][$movement->currency] = ($sums['net'][$movement->currency] ?? 0) + $movement->net();
         }
 
@@ -200,9 +200,9 @@ final readonly class IncomeByTypeReport implements ReportDefinition
         foreach ($this->periods->movements($query->from, $query->to) as $movement) {
             $month = substr($movement->day, 0, 7);
             $key = implode("\0", [$month, $movement->currency, ...MoneyReportWords::accountOrder($movement)]);
-            $groups[$key] ??= ['month' => $month, 'currency' => $movement->currency, 'account' => MoneyReportWords::account($movement), 'received' => 0, 'givenBack' => 0];
+            $groups[$key] ??= ['month' => $month, 'currency' => $movement->currency, 'account' => MoneyReportWords::account($movement), 'received' => 0, 'refunded' => 0];
             $groups[$key]['received'] += $movement->received;
-            $groups[$key]['givenBack'] += $movement->givenBack;
+            $groups[$key]['refunded'] += $movement->givenBack;
         }
         ksort($groups, SORT_STRING);
         $rows = [];
@@ -211,8 +211,8 @@ final readonly class IncomeByTypeReport implements ReportDefinition
                 'month' => $group['month'],
                 'account' => $group['account'],
                 'received' => new Money($group['received'], $group['currency']),
-                'givenBack' => new Money($group['givenBack'], $group['currency']),
-                'net' => new Money($group['received'] - $group['givenBack'], $group['currency']),
+                'refunded' => new Money($group['refunded'], $group['currency']),
+                'net' => new Money($group['received'] - $group['refunded'], $group['currency']),
             ]);
             if (count($rows) > $limit) {
                 break;

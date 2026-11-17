@@ -35,6 +35,7 @@ final readonly class LedgerMovement
      * @param  ?string  $taxClassKey  The key of the tax class the line keeps, for a line's price; null otherwise or for none.
      * @param  bool  $lineTaxed  Whether the line carries a tax, for a line's price.
      * @param  string  $words  What it is, for a person: the line's words, or what the credit is.
+     * @param  ?int  $payoutKey  The row key of the payout of credit, for a payout.
      */
     public function __construct(
         public string $day,
@@ -54,6 +55,7 @@ final readonly class LedgerMovement
         public ?string $taxClassKey,
         public bool $lineTaxed,
         public string $words,
+        public ?int $payoutKey = null,
     ) {}
 
     /**
