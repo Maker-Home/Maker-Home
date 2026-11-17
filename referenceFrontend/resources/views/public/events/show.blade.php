@@ -9,14 +9,14 @@
     <x-layouts.portal :title="$event->title">
         @include('public.events.panel')
         @if ($calendar !== null)
-            <x-calendar :feed="$calendar" title="Coming up" views />
+            <x-calendar :feed="$calendar" title="Upcoming" views />
         @endif
     </x-layouts.portal>
 @else
     <x-layouts.public :title="$event->title" :site-name="$organizationName" :sign-in-return-to="$here">
         @include('public.events.panel')
         @if ($calendar !== null)
-            <x-calendar :feed="$calendar" title="Coming up" views>
+            <x-calendar :feed="$calendar" title="Upcoming" views>
                 @include('events.membersCard', ['signInHref' => route('signIn.start')])
             </x-calendar>
         @endif

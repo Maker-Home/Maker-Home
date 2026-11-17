@@ -14,8 +14,8 @@
         <section class="card mb-3" aria-labelledby="keyStepTitle" data-testid="keyMayNotSignIn">
             <div class="card-header"><h2 class="card-title" id="keyStepTitle">For the site's admin</h2></div>
             <div class="card-body">
-                <p>This site's key with the member system does not hold the permission to pass sign-ins on (<code>system.signIn.pass</code>), and a key's permissions cannot be changed.</p>
-                <p class="mb-0">A system admin makes the site a new key that holds it, on the member system's server, with <code>mh client add-key --client=&lt;this site's client id&gt; --for=&lt;their own id&gt; --own-sign-in-pages</code>, which offers to revoke the old one, and puts the new key in this site's settings (<code>MH_FRONTEND_KEY</code>) in its place.</p>
+                <p>This site's key with the member system does not have the permission to pass sign-ins on (<code>system.signIn.pass</code>), and a key's permissions cannot be changed.</p>
+                <p class="mb-0">A system admin creates a new key for the site that has it, on the member system's server, with <code>mh client add-key --client=&lt;this site's client id&gt; --for=&lt;their own id&gt; --own-sign-in-pages</code>, which offers to revoke the old one, and puts the new key in this site's settings (<code>MH_FRONTEND_KEY</code>) in its place.</p>
             </div>
         </section>
     @else

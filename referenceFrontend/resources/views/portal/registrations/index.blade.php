@@ -22,13 +22,13 @@
         <div data-testid="cancelRefused"><x-refusal :refusal="$faults->refusalFor(CancelRegistration::FORM)" /></div>
     @endif
 
-    <x-card title="Coming up" id="comingTitle" testid="comingRegistrations" class="mb-3" flush>
+    <x-card title="Upcoming" id="comingTitle" testid="comingRegistrations" class="mb-3" flush>
         @if ($comingRefused !== null)
             <div class="card-body"><x-refusal :refusal="$comingRefused" /></div>
         @elseif ($coming === [])
             <div class="card-body">
                 <x-empty icon="calendar-event" testid="nothingComing">
-                    You are not registered for anything coming up.
+                    You are not registered for anything upcoming.
                     <x-slot:action><a class="btn btn-outline-primary" href="{{ route('portal.home') }}">Classes and events</a></x-slot:action>
                 </x-empty>
             </div>

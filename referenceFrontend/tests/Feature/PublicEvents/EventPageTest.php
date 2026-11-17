@@ -46,7 +46,7 @@ final class EventPageTest extends PortalTestCase
             'badge bg-primary-lt">Sample category</span>',
             '<h1 class="mh-modal__heading" id="eventPanelTitle">Sample class</h1>',
             '<p>Three hours at the bench.</p>', '<p>Bring closed shoes.</p>',
-            'When', 'Where', 'Room one', 'Seats', '8 of 8 left', 'Materials', '$15.00',
+            'When', 'Location', 'Room one', 'Seats', '8 of 8 left', 'Materials', '$15.00',
             'href="#eventRegisterMember" data-testid="eventPanelJump">I am a member: sign in</a>',
             'data-testid="eventRegisterNonmember"', NonmemberSide::TITLE, NonmemberSide::LINE, '$35.00',
             'action="http://localhost/events/'.$this->eventId.'/purchases"', 'Your name', 'Email address', NonmemberSide::CONTINUE_PAID, NonmemberSide::AFTER_PAID,
@@ -152,7 +152,7 @@ final class EventPageTest extends PortalTestCase
 
         $facts = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
 
-        $this->assertMatchesRegularExpression('#Where</dt>\s*<dd class="mh-fact__value">\s*<span class="mh-fact__line">Online</span>#', $facts);
+        $this->assertMatchesRegularExpression('#Location</dt>\s*<dd class="mh-fact__value">\s*<span class="mh-fact__line">Online</span>#', $facts);
         $this->assertStringNotContainsString('Seats', $facts);
     }
 
@@ -244,7 +244,7 @@ final class EventPageTest extends PortalTestCase
             'I am a member', 'Email address', 'Password', 'Sign in', 'Send me a sign-in link',
         ]);
         $this->assertStringContainsString('name="returnTo" value="'.$this->path().'"', $panel, 'The sign-in comes back to this event.');
-        foreach (['Where', 'Seats', NonmemberSide::TITLE, 'mh-register__rule', '$', '>Join', 'href="/join'] as $absent) {
+        foreach (['Location', 'Seats', NonmemberSide::TITLE, 'mh-register__rule', '$', '>Join', 'href="/join'] as $absent) {
             $this->assertStringNotContainsString($absent, $panel);
         }
         $this->assertNothingToRegisterWith($panel);
@@ -327,7 +327,7 @@ final class EventPageTest extends PortalTestCase
 
         $html = self::assertPublicEventPage($this->get($this->path()));
 
-        $this->assertSeeInOrder($html, ['data-testid="eventPanel"', 'Sample class', 'Coming up', 'Another sample class']);
+        $this->assertSeeInOrder($html, ['data-testid="eventPanel"', 'Sample class', 'Upcoming', 'Another sample class']);
         $this->assertMatchesRegularExpression('#<a class="mh-event"[^>]*href="http://localhost/events/'.$other.'" data-mh-modal>#', $html, 'A line of the calendar is one link to its event, marked to open in the modal.');
         $this->assertStringContainsString('href="http://localhost/?', $html, 'The calendar\'s links lead to the home, whose calendar it is.');
         $this->assertStringNotContainsString('href="http://localhost/events?', $html);
@@ -341,7 +341,7 @@ final class EventPageTest extends PortalTestCase
         $modal = (string) $this->get($this->path(), ['MH-Modal' => '1'])->assertOk()->getContent();
 
         $this->assertStringContainsString('data-testid="eventPanel"', $modal);
-        $this->assertStringNotContainsString('Coming up', $modal);
+        $this->assertStringNotContainsString('Upcoming', $modal);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events'));
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventCategories'));
     }

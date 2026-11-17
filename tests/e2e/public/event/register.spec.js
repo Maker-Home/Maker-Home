@@ -43,7 +43,7 @@ function pathOf(event) {
  * Cancel the registration from the panel, answering the box that asks first, and see the panel say so.
  *
  * @param {import('@playwright/test').Page} page The page.
- * @param {string} givenBack What the box says is given back.
+ * @param {string} givenBack What the box says is refunded.
  */
 async function cancelFromPanel(page, givenBack) {
     const side = page.getByTestId('eventRegisterMember');
@@ -76,7 +76,7 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await expect(page.getByTestId('comingRegistration')).toContainText('Free sample class');
 
             await openPage(page, pathOf(events.freeClass));
-            await cancelFromPanel(page, 'Your seat is let go for someone else. There is nothing to give back.');
+            await cancelFromPanel(page, 'Your seat is released for someone else. There is nothing to refund.');
             await openPage(page, '/portal/registrations');
             await expect(page.getByTestId('nothingComing')).toBeVisible();
         });
@@ -115,8 +115,8 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
                 await expect(page.getByTestId('eventPaying')).toHaveCount(0, { timeout: 1000 });
             }).toPass({ timeout: 9000 });
 
-            await cancelFromPanel(page, 'Your seat is let go, and everything you paid is given back to your card.');
-            await expect(page.getByTestId('eventDone')).toContainText('$160.00 is given back to your card.');
+            await cancelFromPanel(page, 'Your seat is released, and everything you paid is refunded to your card.');
+            await expect(page.getByTestId('eventDone')).toContainText('$160.00 is refunded to your card.');
         });
 
         test('a full class says so in the server\'s words and offers no button', async ({ page, request }) => {
@@ -140,6 +140,6 @@ test.describe('with script off', () => {
         await expect(page).toHaveURL(new RegExp(`${pathOf(events.freeClass)}$`));
         await expect(page.getByTestId('eventYoursMark')).toBeVisible();
 
-        await cancelFromPanel(page, 'Your seat is let go for someone else. There is nothing to give back.');
+        await cancelFromPanel(page, 'Your seat is released for someone else. There is nothing to refund.');
     });
 });

@@ -50,7 +50,7 @@ final readonly class RegisterForEvent
     public const string NOT_CHARGED = 'cardNotCharged';
 
     /** What the panel says where nobody is ticked. */
-    public const string NOBODY = 'Choose who is coming.';
+    public const string NOBODY = 'Choose who is attending.';
 
     /**
      * @param  ApiClient  $api  The API.

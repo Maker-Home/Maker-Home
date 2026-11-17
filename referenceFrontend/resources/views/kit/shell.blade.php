@@ -37,7 +37,7 @@
                 </x-menu.group>
                 <x-menu.group label="Connections">
                     <x-menu.entry :href="$here" label="Plugins" />
-                    <x-menu.entry :href="$here" label="Integration keys" />
+                    <x-menu.entry :href="$here" label="API keys" />
                     <x-menu.entry :href="$here" label="Clients" />
                 </x-menu.group>
                 <x-menu.group label="System">

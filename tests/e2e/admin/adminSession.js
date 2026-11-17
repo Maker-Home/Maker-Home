@@ -106,7 +106,7 @@ export async function fillSecondFactor(scope, admin) {
 /**
  * Give the second factor where the frontend asks it: in the dialog that confirms it is you, where one is
  * open over the page, and pressing Confirm; otherwise on the step page after the password at sign-in,
- * pressing Go on.
+ * pressing Continue.
  *
  * @param {import('@playwright/test').Page} page The page, on the step page or with the dialog open.
  * @param {{ authenticatorSecret: string, recoveryCodes: string[] }} admin Who gives it.
@@ -115,7 +115,7 @@ export async function giveSecondFactor(page, admin) {
     const dialog = page.getByTestId('confirmDialog');
     const inDialog = (await dialog.count()) > 0;
     const region = await fillSecondFactor(inDialog ? dialog : page, admin);
-    await region.getByRole('button', { name: inDialog ? 'Confirm' : 'Go on' }).click();
+    await region.getByRole('button', { name: inDialog ? 'Confirm' : 'Continue' }).click();
 }
 
 /**

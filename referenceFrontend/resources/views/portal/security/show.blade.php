@@ -21,7 +21,7 @@
         <x-slot:actions>
             <x-confirm-action id="endAll" testid="endAll" label="Sign out everywhere" title="Sign out everywhere?"
                               confirm="Sign out everywhere" keep-label="Stay signed in" :action="route('portal.security.endAll')" method="delete" sign-out>
-                <p class="mb-0">You are signed out on every browser and device, this one included. Your personal tokens keep working. Revoke each one on this page to stop it.</p>
+                <p class="mb-0">You are signed out on every browser and device, this one included. Your personal access tokens keep working. Revoke each one on this page to stop it.</p>
             </x-confirm-action>
         </x-slot:actions>
     </x-page-header>
@@ -58,16 +58,16 @@
     </section>
 
     <section class="card" aria-labelledby="tokensTitle" data-testid="personalTokens">
-        <div class="card-header"><h2 class="card-title" id="tokensTitle">Personal tokens, for your own scripts</h2></div>
+        <div class="card-header"><h2 class="card-title" id="tokensTitle">Personal access tokens, for your own scripts</h2></div>
         @if ($faults->refusalFor($tokensForm) !== null)
             <div class="card-body pb-0"><x-refusal :refusal="$faults->refusalFor($tokensForm)" /></div>
         @endif
         @if ($tokens->items === [])
             <div class="card-body pb-0">
-                <x-empty icon="code" testid="noTokens">You have made no personal tokens.</x-empty>
+                <x-empty icon="code" testid="noTokens">You have created no personal access tokens.</x-empty>
             </div>
         @else
-            <x-table label="Your personal tokens" :headings="['Name', 'Made', 'Last used', 'Ends', 'Revoke']" actions>
+            <x-table label="Your personal access tokens" :headings="['Name', 'Created', 'Last used', 'Expires', 'Revoke']" actions>
                 @foreach ($tokens->items as $personalToken)
                     <tr>
                         <td><span class="fw-bold">{{ $personalToken->name }}</span></td>
@@ -84,28 +84,28 @@
                     </tr>
                 @endforeach
             </x-table>
-            <x-admin.pager :cursor="$tokens->nextCursor" name="tokensCursor" label="More personal tokens" footer />
+            <x-admin.pager :cursor="$tokens->nextCursor" name="tokensCursor" label="More personal access tokens" footer />
         @endif
         <div class="card-body border-top">
-            <h3 class="h4" id="makeTokenTitle">Make a personal token</h3>
+            <h3 class="h4" id="makeTokenTitle">Create a personal access token</h3>
             @if ($faults->refusalFor($makeForm) !== null)
                 <x-refusal :refusal="$faults->refusalFor($makeForm)" />
             @endif
             <form method="post" action="{{ route('portal.security.makeToken') }}" novalidate data-testid="makeTokenForm" aria-labelledby="makeTokenTitle">
                 @csrf
                 <div class="mb-3">
-                    <label class="form-label" for="tokenName">What it is for</label>
+                    <label class="form-label" for="tokenName">Name</label>
                     <input type="text" @class(['form-control', 'is-invalid' => $nameFault !== null]) id="tokenName" name="name"
                            value="{{ $faults->form === $makeForm ? old('name', '') : '' }}" maxlength="80" autocomplete="off"
                            @if ($nameFault !== null) aria-invalid="true" @endif
                            aria-describedby="tokenNameHint{{ $nameFault !== null ? ' tokenNameError' : '' }}">
-                    <div class="form-hint" id="tokenNameHint">A personal token lets your own scripts act as you. It can read and change your own records. It cannot use your admin roles and cannot pay for anything.</div>
+                    <div class="form-hint" id="tokenNameHint">A personal access token lets your own scripts act as you. It can read and change your own records. It cannot use your admin roles and cannot pay for anything.</div>
                     @if ($nameFault !== null)
                         <div class="invalid-feedback" id="tokenNameError">{{ $nameFault }}</div>
                     @endif
                 </div>
                 <p class="form-hint">You may be asked to confirm it is you. The token is shown once, on the next page.</p>
-                <button type="submit" class="btn btn-primary">Make the token</button>
+                <button type="submit" class="btn btn-primary">Create the token</button>
             </form>
         </div>
     </section>

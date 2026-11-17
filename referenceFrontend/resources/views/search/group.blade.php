@@ -23,7 +23,7 @@
         <div class="card-header"><h2 class="card-title" id="searchGroupTitle">{{ $heading }}</h2></div>
         @if ($lines === [])
             <div class="card-body">
-                <x-empty icon="search" testid="nothingFound">Nothing found for these words. Check the spelling, or try fewer words.</x-empty>
+                <x-empty icon="search" testid="nothingFound">No results for these words. Check the spelling, or try fewer words.</x-empty>
             </div>
         @else
             <div class="list-group list-group-flush">

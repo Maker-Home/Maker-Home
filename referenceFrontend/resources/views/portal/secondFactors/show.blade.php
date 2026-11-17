@@ -93,14 +93,14 @@
                 @else
                     @if ($codesLeft === 0)
                         <p>You have no recovery codes left. Each one works once, in place of your second factor, when you do not have it with you.</p>
-                        <p class="fw-bold" data-testid="noRecoveryCodes">Make new ones now and keep them somewhere safe.</p>
+                        <p class="fw-bold" data-testid="noRecoveryCodes">Generate new ones now and keep them somewhere safe.</p>
                     @else
                         <p>{{ $codesLeft === 1 ? 'You have one recovery code left.' : 'You have '.$codesLeft.' recovery codes left.' }} Each one works once, in place of your second factor, when you do not have it with you.</p>
                     @endif
                     <form method="post" action="{{ route('portal.secondFactors.makeCodes') }}">
                         @csrf
-                        <p class="form-hint">New codes replace the ones you have, which stop working. If you never saw your codes, make new ones. You may be asked to confirm it is you. The next page shows the codes once.</p>
-                        <button type="submit" class="btn btn-outline-primary">Make new recovery codes</button>
+                        <p class="form-hint">New codes replace the ones you have, which stop working. If you never saw your codes, generate new ones. You may be asked to confirm it is you. The next page shows the codes once.</p>
+                        <button type="submit" class="btn btn-outline-primary">Generate new recovery codes</button>
                     </form>
                 @endif
             </x-card>

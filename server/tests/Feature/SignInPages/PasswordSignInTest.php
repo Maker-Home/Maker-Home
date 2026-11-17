@@ -420,7 +420,7 @@ final class PasswordSignInTest extends SignInPagesTestCase
             $answers[] = $this->signInWithPassword('someone-'.$try.'@example.org', 'a wrong password tried');
         }
 
-        $answers[2]->assertStatus(429)->assertSee('Too many tries from here.');
+        $answers[2]->assertStatus(429)->assertSee('Too many attempts from here.');
         $this->assertGreaterThan(0, (int) $answers[2]->headers->get('Retry-After'));
         $this->assertStringStartsWith('text/html', (string) $answers[2]->headers->get('Content-Type'));
     }

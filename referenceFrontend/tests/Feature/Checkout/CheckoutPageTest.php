@@ -151,7 +151,7 @@ final class CheckoutPageTest extends CheckoutTestCase
         $html = (string) $page->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#<p class="[^"]*d-none" data-mh-checkout-loading>The payment fields are loading.</p>#', $html, 'The loading sentence shows only while script runs.');
         $this->assertMatchesRegularExpression('#<div class="alert alert-warning d-none" role="alert" data-mh-checkout-stuck[^>]*>\s*<p>The payment fields did not load. Nothing was charged. Try again, or go back.</p>\s*<a class="btn btn-primary" href="'.preg_quote($this->path(), '#').'"[^>]*>Try again</a>\s*<a class="btn mh-btn--soft" href="/portal/payments"[^>]*>Back to Payments</a>#', $html);
-        $this->assertMatchesRegularExpression('#<noscript>\s*<div[^>]*data-testid="checkoutNoScript">\s*<p>The payment fields need scripts switched on in this browser. Nothing was charged. Switch them on and try again, or go back.</p>\s*<a class="btn btn-primary" href="'.preg_quote($this->path(), '#').'">Try again</a>\s*<a class="btn mh-btn--soft" href="/portal/payments">Back to Payments</a>#', $html);
+        $this->assertMatchesRegularExpression('#<noscript>\s*<div[^>]*data-testid="checkoutNoScript">\s*<p>The payment fields need JavaScript enabled in this browser. Nothing was charged. Enable JavaScript and try again, or go back.</p>\s*<a class="btn btn-primary" href="'.preg_quote($this->path(), '#').'">Try again</a>\s*<a class="btn mh-btn--soft" href="/portal/payments">Back to Payments</a>#', $html);
         $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary w-100 d-none" data-mh-checkout-pay#', $html, 'The button shows once the fields are drawn.');
         $this->assertStringNotContainsString('They are loading', $html);
     }
@@ -208,7 +208,7 @@ final class CheckoutPageTest extends CheckoutTestCase
             'for now' => ['tryAgainLater', 'The card was declined for now'],
             'for good' => ['neverWorks', 'will not work for this payment'],
             'the bank asks' => ['payerMustAct', 'Call the number on the back of the card'],
-            'the company' => ['companyFault', 'could not take the payment just now'],
+            'the company' => ['companyFault', 'could not process the payment just now'],
         ];
     }
 

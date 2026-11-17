@@ -81,7 +81,7 @@
                         </div>
                         <noscript>
                             <div class="alert alert-warning" role="alert" data-testid="checkoutNoScript">
-                                <p>The payment fields need scripts switched on in this browser. Nothing was charged. Switch them on and try again, or go back.</p>
+                                <p>The payment fields need JavaScript enabled in this browser. Nothing was charged. Enable JavaScript and try again, or go back.</p>
                                 <a class="btn btn-primary" href="{{ $page }}">Try again</a>
                                 <a class="btn mh-btn--soft" href="{{ $kept->backTo }}">{{ $kept->backLabel }}</a>
                             </div>
@@ -123,7 +123,7 @@
                     <button type="submit" class="btn btn-primary w-100" data-testid="checkoutRetry">Try again</button>
                 </form>
             @elseif ($state === CheckoutsState::Expired)
-                <div class="alert alert-danger" role="alert" data-testid="checkoutExpired">{{ $fromSaveLink ? 'This ran out before it was finished, and nothing was saved. Open the link from your message again.' : 'This payment ran out before it was finished, and nothing was taken. Go back and start it again.' }}</div>
+                <div class="alert alert-danger" role="alert" data-testid="checkoutExpired">{{ $fromSaveLink ? 'This expired before it was finished, and nothing was saved. Open the link from your message again.' : 'This payment expired before it was finished, and nothing was charged. Go back and start it again.' }}</div>
                 <a class="btn btn-primary w-100" href="{{ $kept->backTo }}" data-testid="checkoutBack">{{ $kept->backLabel }}</a>
             @else
                 <div class="alert alert-danger" role="alert" data-testid="checkoutDropped">{{ CheckoutWords::NOT_TAKEN }}</div>

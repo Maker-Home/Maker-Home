@@ -98,7 +98,7 @@ final class PasswordFormTest extends SignInSecurityTestCase
 
         $page = $this->get('/portal/security/password');
 
-        $page->assertSee('data-testid="passkeyElsewhere"', false)->assertSee('Your passkey was made on another site and only works there.');
+        $page->assertSee('data-testid="passkeyElsewhere"', false)->assertSee('Your passkey was created on another site and only works there.');
     }
 
     public function test_the_reauthentication_is_given_and_then_the_password_changed(): void

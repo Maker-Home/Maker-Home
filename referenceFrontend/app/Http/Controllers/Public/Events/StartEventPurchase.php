@@ -59,7 +59,7 @@ final readonly class StartEventPurchase
     public const string MORE_FIELD = 'addChild';
 
     /** What the side says where children are coming and none is named. */
-    public const string NO_CHILD = 'Give the name and date of birth of each child coming.';
+    public const string NO_CHILD = 'Give the name and date of birth of each child attending.';
 
     /**
      * @param  ApiClient  $api  The API, with no person's token for a visitor.

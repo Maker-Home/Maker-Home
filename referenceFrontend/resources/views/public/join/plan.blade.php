@@ -32,7 +32,7 @@
     @if ($readRefusal !== null)
         <x-refusal :refusal="$readRefusal" />
     @elseif (! $plan->publicCanBuy)
-        <p data-testid="planNotSold">This plan is not sold online. An admin gives it at the desk.</p>
+        <p data-testid="planNotSold">This plan is not sold online. An admin assigns it at the desk.</p>
     @elseif ($plan->needsApproval)
         <p data-testid="planNeedsApproval">An admin approves each membership on this plan, so it cannot be joined online yet. Ask an admin how to apply.</p>
     @else
@@ -75,7 +75,7 @@
                         <fieldset class="mb-3">
                             <legend class="form-label">Postal address</legend>
                             @for ($line = 0; $line < JoinInput::ADDRESS_LINES; $line++)
-                                @include('portal.shared.field', ['field' => 'postalAddress.lines.'.$line, 'name' => 'postalAddress[lines]['.$line.']', 'label' => 'Line '.($line + 1), 'autocomplete' => 'address-line'.($line + 1)])
+                                @include('portal.shared.field', ['field' => 'postalAddress.lines.'.$line, 'name' => 'postalAddress[lines]['.$line.']', 'label' => 'Address line '.($line + 1), 'autocomplete' => 'address-line'.($line + 1)])
                             @endfor
                             @include('portal.shared.field', ['field' => 'postalAddress.city', 'name' => 'postalAddress[city]', 'label' => 'City', 'autocomplete' => 'address-level2'])
                             @include('portal.shared.field', ['field' => 'postalAddress.region', 'name' => 'postalAddress[region]', 'label' => 'State or region', 'autocomplete' => 'address-level1'])

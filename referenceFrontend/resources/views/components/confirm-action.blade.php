@@ -17,7 +17,7 @@
     signed in". `signOut` marks the form as one that signs this browser out (data-mh-sign-out), so
     public/assets/signOut.js forgets what the browser kept as it is sent.
 --}}
-@props(['id', 'label', 'title', 'action', 'confirm', 'method' => 'post', 'tone' => 'danger', 'small' => false, 'keep' => null, 'testid' => null, 'fields' => null, 'level' => 2, 'open' => false, 'keepLabel' => 'Keep it', 'signOut' => false])
+@props(['id', 'label', 'title', 'action', 'confirm', 'method' => 'post', 'tone' => 'danger', 'small' => false, 'keep' => null, 'testid' => null, 'fields' => null, 'level' => 2, 'open' => false, 'keepLabel' => 'Cancel', 'signOut' => false])
 @php
     $verb = strtoupper($method);
     $keepHref = $keep ?? request()->getPathInfo();

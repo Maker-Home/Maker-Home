@@ -122,7 +122,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
         $page = $this->get('/confirm/linkOpened');
 
         self::assertPortalPage($page);
-        $page->assertSee('<p class="fw-bold" data-testid="reauthentication-action">Make a personal token named Door script.</p>', false)->assertSee('Door script');
+        $page->assertSee('<p class="fw-bold" data-testid="reauthentication-action">Create a personal access token named Door script.</p>', false)->assertSee('Door script');
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::FORM_PATH, '#').'">#', $html);
         $page->assertSee('name="'.Reauthentications::STATE_FIELD.'" value="'.$state.'"', false)->assertSee('name="way" value="emailedLink"', false);
@@ -268,7 +268,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
      */
     private function formWaits(string $method = 'POST', string $path = self::FORM_PATH): string
     {
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => $this->reauthenticationId, 'action' => 'Make a personal token named Door script.', 'records' => [], 'ways' => ['emailedLink'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => A::MOMENT]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => $this->reauthenticationId, 'action' => 'Create a personal access token named Door script.', 'records' => [], 'ways' => ['emailedLink'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => A::MOMENT]);
         $request = Request::create($path, $method, $method === 'GET' ? [] : ['name' => 'Door script']);
         $request->setLaravelSession($this->app->make('session.store'));
         app(Reauthentications::class)->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'makePersonalToken', ['personId' => $this->personId], $request);
@@ -301,7 +301,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
      */
     private function openedAnswer(): array
     {
-        return ['reauthenticationId' => $this->reauthenticationId, 'action' => 'Make a personal token named Door script.', 'records' => ['Door script']];
+        return ['reauthenticationId' => $this->reauthenticationId, 'action' => 'Create a personal access token named Door script.', 'records' => ['Door script']];
     }
 
     /**

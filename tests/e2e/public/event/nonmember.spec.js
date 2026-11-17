@@ -68,14 +68,14 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await holdASeat(side);
 
             await expect(side.getByRole('heading', { name: 'Your seat is held', level: 2 })).toBeVisible();
-            await expect(side).toContainText(/Until \d{1,2}:\d{2} [ap]m\. After that it is let go for someone else\./);
+            await expect(side).toContainText(/Until \d{1,2}:\d{2} [ap]m\. After that it is released for someone else\./);
             await expect(side.getByTestId('eventPurchaseAddressShown')).toContainText('We will send your confirmation to');
             await expect(side.getByTestId('eventPurchasePayButton')).toHaveText('Pay $35.00');
             await checkAccessibility(page);
             await checkNoSidewaysScroll(page);
 
             await side.getByTestId('eventPurchaseLetGoButton').click();
-            await expect(side.getByTestId('eventNonmemberDone')).toHaveText('Your seat was let go.');
+            await expect(side.getByTestId('eventNonmemberDone')).toHaveText('Your seat was released.');
             await expect(side.getByTestId('eventPurchaseButton')).toBeVisible();
         });
 
@@ -123,7 +123,7 @@ test('over the calendar every step stays in the panel\'s window', async ({ page,
     await expect(modal.getByRole('heading', { name: 'Your seat is held', level: 2 })).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}$`));
     await modal.getByTestId('eventPurchaseLetGoButton').click();
-    await expect(modal.getByTestId('eventNonmemberDone')).toHaveText('Your seat was let go.');
+    await expect(modal.getByTestId('eventNonmemberDone')).toHaveText('Your seat was released.');
 });
 
 test.describe('with script off', () => {

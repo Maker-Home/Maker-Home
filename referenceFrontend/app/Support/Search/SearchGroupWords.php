@@ -34,7 +34,7 @@ final class SearchGroupWords
             SearchGroup::Plans => 'Plans',
             SearchGroup::Rooms => 'Rooms',
             SearchGroup::Roles => 'Roles',
-            SearchGroup::IntegrationKeys => 'Integration keys',
+            SearchGroup::IntegrationKeys => 'API keys',
             SearchGroup::Clients => 'Apps',
             SearchGroup::Plugins => 'Plugins',
         };

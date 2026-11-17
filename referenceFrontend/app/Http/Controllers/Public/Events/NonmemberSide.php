@@ -87,16 +87,16 @@ final readonly class NonmemberSide
     public const string AFTER_FREE = 'Your confirmation comes by email.';
 
     /** What the side says where the hold of an earlier press ran out. */
-    public const string RAN_OUT = 'Your hold ran out, so your seat was let go. You can start again.';
+    public const string RAN_OUT = 'Your hold expired, so your seat was released. You can start again.';
 
     /** What the side says once the seats are let go by a press. */
-    public const string LET_GO = 'Your seat was let go.';
+    public const string LET_GO = 'Your seat was released.';
 
     /** What an agreement's row says where a parent or guardian signs it for the buyer, who is under 18. */
-    public const string GUARDIAN_SIGNS_WORDS = 'A parent or guardian signs the waiver for you. Bring one when you come.';
+    public const string GUARDIAN_SIGNS_WORDS = 'A parent or guardian signs the waiver for you. Bring one when you attend.';
 
     /** What the held step says of the agreements asked. */
-    public const string TO_SIGN_WORDS = 'This class asks each person coming to sign the liability waiver. Sign it now, on its own page, or later.';
+    public const string TO_SIGN_WORDS = 'This class requires each attendee to sign the liability waiver. Sign it now, on its own page, or later.';
 
     /** What the held step says of signing later. */
     public const string SIGN_LATER_WORDS = 'You can also go on now and sign later, once you have confirmed your email address and signed in. It needs signing before the class.';
@@ -108,13 +108,13 @@ final readonly class NonmemberSide
     public const string DONE_WORDS = 'It has a link to manage your registration, and a button that confirms your email address so you can sign in later.';
 
     /** What the side says where it was paid and could not be given, where the server gives no words. */
-    public const string UNFULFILLED_WORDS = 'Your payment was taken, but your registration could not be made. An admin will be in touch about your money.';
+    public const string UNFULFILLED_WORDS = 'You were charged, but your registration could not be created. An admin will be in touch about your money.';
 
     /** The button that finishes where there is nothing to pay. */
     public const string FINISH = 'Finish registering';
 
     /** The button that lets the seats go. */
-    public const string LET_GO_BUTTON = 'Let my seat go';
+    public const string LET_GO_BUTTON = 'Cancel registration';
 
     /** The field of the tick that says the email address shown is right. */
     public const string ADDRESS_RIGHT = 'addressRight';

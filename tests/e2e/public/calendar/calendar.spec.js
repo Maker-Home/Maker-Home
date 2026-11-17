@@ -84,7 +84,7 @@ test('on a wide screen the month stands beside the list and marks the days, and 
     const month = page.getByTestId('calendar').getByRole('group');
     if ((page.viewportSize()?.width ?? 0) >= WIDE) {
         await expect(month).toBeVisible();
-        const list = await page.getByTestId('calendar').getByRole('heading', { name: 'Coming up' }).boundingBox();
+        const list = await page.getByTestId('calendar').getByRole('heading', { name: 'Upcoming' }).boundingBox();
         const beside = await month.boundingBox();
         expect(beside.x, 'the month is to the right of the list').toBeGreaterThan(list.x + list.width);
         await expect(month.locator('a[href^="#calendar-day-"]').first()).toBeVisible();

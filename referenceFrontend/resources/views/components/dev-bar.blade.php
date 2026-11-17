@@ -44,7 +44,7 @@
                         @endif
                         <span class="mh-devbar__operation">{{ $call->operation === '' ? 'Operation not known' : $call->operation }}</span>
                         <code class="mh-devbar__path">{{ $call->method }} {{ $call->path }}@if ($call->queryNames !== [])?{{ implode('&', $call->queryNames) }}@endif</code>
-                        <span class="mh-devbar__fact">Answer {{ $call->status }}@if ($call->refusalCode !== null), refused: <code>{{ $call->refusalCode }}</code>@endif</span>
+                        <span class="mh-devbar__fact">Response {{ $call->status }}@if ($call->refusalCode !== null), refused: <code>{{ $call->refusalCode }}</code>@endif</span>
                         <span class="mh-devbar__fact">{{ $call->milliseconds }} ms</span>
                         <span class="mh-devbar__fact">Request id @if ($call->requestId !== null)<code>{{ $call->requestId }}</code>@else none given @endif</span>
                         @if ($call->keptId !== null)

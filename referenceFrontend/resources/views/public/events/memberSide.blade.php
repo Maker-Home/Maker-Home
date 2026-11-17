@@ -48,7 +48,7 @@
             <div role="group" aria-labelledby="eventYoursTitle">
                 @if ($side->who !== [])
                     <fieldset class="mb-3" data-testid="eventWho">
-                        <legend class="form-label">Who is coming</legend>
+                        <legend class="form-label">Attendees</legend>
                         <input type="hidden" name="whoAsked" value="1">
                         @foreach ($side->who as $coming)
                             <label class="form-check">

@@ -10,16 +10,16 @@
 @use('App\Http\Controllers\Portal\Notifications\ShowNotifications')
 @use('App\Support\Portal\NoticeWords')
 <x-layouts.portal :title="ShowNotifications::TITLE">
-    <x-page-header :title="ShowNotifications::TITLE">How we tell you about things: for each type of notice, the ways it reaches you.</x-page-header>
+    <x-page-header :title="ShowNotifications::TITLE">How we tell you about things: for each type of notification, the ways it reaches you.</x-page-header>
     @include('admin.shared.done')
 
-    <x-card title="Notices" id="noticesTitle" testid="notices" flush>
+    <x-card title="Notifications" id="noticesTitle" testid="notices" flush>
         @if ($preferencesRefused !== null)
             <div class="card-body"><x-refusal :refusal="$preferencesRefused" /></div>
         @elseif ($preferences === [])
-            <div class="card-body"><x-empty icon="inbox" testid="noNotices">There are no notices to choose for.</x-empty></div>
+            <div class="card-body"><x-empty icon="inbox" testid="noNotices">There are no notifications to choose for.</x-empty></div>
         @else
-            <x-table :headings="['Notice', 'Sent by', 'Note', 'Change']" label="Notices and how each reaches you" actions>
+            <x-table :headings="['Notification', 'Sent by', 'Note', 'Edit']" label="Notifications and how each reaches you" actions>
                 @foreach ($preferences as $preference)
                     @php
                         $name = NoticeWords::name($preference->notificationKey);
@@ -33,18 +33,18 @@
                             @elseif (! $preference->canBeTurnedOff)
                                 This is about your own business, so it always reaches you one way.
                             @else
-                                You may switch it off.
+                                You may turn it off.
                             @endif
                         </td>
                         <td>
-                            <a class="btn btn-outline-primary btn-sm" href="{{ route('portal.notifications.edit', ['notificationKey' => $preference->notificationKey]) }}" data-mh-modal>Change<span class="visually-hidden">: {{ $name }}</span></a>
+                            <a class="btn btn-outline-primary btn-sm" href="{{ route('portal.notifications.edit', ['notificationKey' => $preference->notificationKey]) }}" data-mh-modal>Edit<span class="visually-hidden">: {{ $name }}</span></a>
                         </td>
                     </tr>
                 @endforeach
             </x-table>
             @if ($nextCursor !== null)
                 <div class="card-footer">
-                    <a href="{{ route('portal.notifications', [ShowNotifications::CURSOR_FIELD => $nextCursor]) }}" data-testid="moreNotices">Show more notices</a>
+                    <a href="{{ route('portal.notifications', [ShowNotifications::CURSOR_FIELD => $nextCursor]) }}" data-testid="moreNotices">Show more notifications</a>
                 </div>
             @endif
         @endif
@@ -67,11 +67,11 @@
                 @endif
                 <x-confirm-action id="withdrawTexts" testid="withdrawTexts" label="Withdraw your consent" title="Stop all texts to you?"
                                   confirm="Withdraw my consent" :action="route('portal.notifications.texts.withdraw')" method="delete">
-                    <p class="mb-0">No text is sent to you from then on. Notices that must reach you go by your other ways.</p>
+                    <p class="mb-0">No text is sent to you from then on. Notifications that must reach you go by your other ways.</p>
                 </x-confirm-action>
             </div>
         @else
-            <p data-testid="textConsentNone">You have not agreed to texts. A few notices about your own business can go by text once you agree.</p>
+            <p data-testid="textConsentNone">You have not agreed to texts. A few notifications about your own business can go by text once you agree.</p>
             <a class="btn btn-primary" href="{{ route('portal.notifications.texts') }}" data-mh-modal data-testid="agreeToTexts">Agree to texts</a>
         @endif
     </x-card>

@@ -8,7 +8,7 @@
     </div>
     <div class="card" data-testid="confirmLinkNotWorking">
         <div class="card-body">
-            <p class="mb-0">The link was used already or has run out. Nothing was done. Start again from the page you were on, and ask for a new link if you need one.</p>
+            <p class="mb-0">The link was used already or has expired. Nothing was done. Start again from the page you were on, and ask for a new link if you need one.</p>
         </div>
     </div>
 </x-layouts.public>

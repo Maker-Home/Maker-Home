@@ -15,7 +15,7 @@
             <input id="new-password" name="password" type="password" autocomplete="new-password" required minlength="{{ $minPasswordLength }}">
         </p>
         <p>
-            <label for="new-password-again">The same password again</label>
+            <label for="new-password-again">Confirm password</label>
             <input id="new-password-again" name="passwordAgain" type="password" autocomplete="new-password" required>
         </p>
         <p><button type="submit">Save the password and sign in</button></p>

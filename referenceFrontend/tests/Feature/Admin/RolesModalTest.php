@@ -157,7 +157,7 @@ final class RolesModalTest extends AdminScreenTestCase
         $person = $this->get('/admin/roles/people/'.$personId)->assertOk();
         $person->assertSee('href="http://localhost/admin/roles/people/'.$personId.'/give" data-mh-modal data-testid="giveRole">Give a role</a>', false);
         $person->assertDontSee('data-testid="giveRoleForm"', false)->assertDontSee('data-bs-toggle', false);
-        $person->assertSee('<summary class="btn btn-outline-danger">End it</summary>', false)->assertSee('name="_method" value="DELETE"', false)->assertSee('>Keep it</a>', false);
+        $person->assertSee('<summary class="btn btn-outline-danger">End it</summary>', false)->assertSee('name="_method" value="DELETE"', false)->assertSee('>Cancel</a>', false);
         $page = $this->get('/admin/roles/people/'.$personId.'/give', self::FROM_MODAL)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 
         $body = self::bodyOf($page);

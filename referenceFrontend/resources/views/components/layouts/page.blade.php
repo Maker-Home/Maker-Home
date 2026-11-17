@@ -107,7 +107,7 @@
     @endforeach
 </head>
 <body class="{{ trim($bodyClass.' '.$pageArea->bodyClass()) }}">
-    <a class="visually-hidden-focusable mh-skip-link" href="#main">Skip to the page</a>
+    <a class="visually-hidden-focusable mh-skip-link" href="#main">Skip to main content</a>
     @if ($navigation !== null)
         <div class="page">
             {{ $navigation }}

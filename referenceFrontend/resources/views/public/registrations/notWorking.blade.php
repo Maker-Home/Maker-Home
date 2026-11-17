@@ -10,7 +10,7 @@
         @if ($faults->pageRefusal() !== null)
             <x-refusal :refusal="$faults->pageRefusal()" />
         @endif
-        <p>The link may have run out, since the event has ended, or it may have been used already. Sign in to see your registrations.</p>
+        <p>The link may have expired, since the event has ended, or it may have been used already. Sign in to see your registrations.</p>
         <a class="btn btn-primary" href="{{ route('signIn.start', ['returnTo' => '/portal/registrations']) }}">Sign in</a>
     </x-card>
 </x-layouts.public>

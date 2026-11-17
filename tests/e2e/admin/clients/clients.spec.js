@@ -77,7 +77,7 @@ test('this site\'s own client says on its page and in its remove box that removi
     await expect(page.getByTestId('ownClient')).toBeVisible();
     await page.getByTestId('removeClient').locator('summary').click();
     await expect(modal.getByTestId('ownClientWarning')).toBeVisible();
-    await modal.getByRole('link', { name: 'Keep it' }).click();
+    await modal.getByRole('link', { name: 'Cancel' }).click();
     await expect(modal).toBeHidden();
     await page.getByTestId('changeClient').click();
     await expect(modal.getByTestId('ownClientAddresses')).toBeVisible();

@@ -11,7 +11,7 @@
     </div>
     <div class="card" data-testid="alreadySent">
         <div class="card-body">
-            <p>What you asked was sent when Confirm was first pressed, and nothing was sent again. If it made a key, a token or a secret that you did not see, it cannot be shown again: replace it, and the new one is shown.</p>
+            <p>What you asked was sent when Confirm was first pressed, and nothing was sent again. If it created a key, a token or a secret that you did not see, it cannot be shown again: replace it, and the new one is shown.</p>
             <a class="btn btn-secondary" href="{{ route($face->homeRoute()) }}">{{ $face->homeLabel() }}</a>
         </div>
     </div>

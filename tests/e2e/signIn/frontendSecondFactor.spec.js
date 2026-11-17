@@ -35,7 +35,7 @@ async function expectTheStep(page) {
 }
 
 /**
- * Type a recovery code at the step and press Go on.
+ * Type a recovery code at the step and press Continue.
  *
  * @param {import('@playwright/test').Page} page The page, on the step.
  * @param {string} code The code.
@@ -43,11 +43,11 @@ async function expectTheStep(page) {
 async function giveRecoveryCode(page, code) {
     const region = page.getByRole('region', { name: WITH_RECOVERY_CODE });
     await region.getByLabel('Recovery code', { exact: true }).fill(code);
-    await region.getByRole('button', { name: 'Go on' }).click();
+    await region.getByRole('button', { name: 'Continue' }).click();
 }
 
 /**
- * Type a code of an app at the step and press Go on.
+ * Type a code of an app at the step and press Continue.
  *
  * @param {import('@playwright/test').Page} page The page, on the step.
  * @param {string} code The code.
@@ -55,7 +55,7 @@ async function giveRecoveryCode(page, code) {
 async function giveCode(page, code) {
     const region = page.getByRole('region', { name: WITH_CODE });
     await region.getByLabel('The code your app shows now').fill(code);
-    await region.getByRole('button', { name: 'Go on' }).click();
+    await region.getByRole('button', { name: 'Continue' }).click();
 }
 
 test('a password alone does not sign in a person with an app, and a code from it does', async ({ page, request }) => {
@@ -174,6 +174,6 @@ test('a passkey made on the frontend signs in there, and the server\'s own pages
     await expect(page.getByRole('button', { name: 'Use your passkey or security key' })).toHaveCount(0);
     const recovery = page.getByRole('region', { name: WITH_RECOVERY_CODE });
     await recovery.getByLabel('Recovery code', { exact: true }).fill(recoveryCodes[0].trim());
-    await recovery.getByRole('button', { name: 'Go on' }).click();
+    await recovery.getByRole('button', { name: 'Continue' }).click();
     await expect(page).toHaveURL(serverAddress('/signIn/security'));
 });

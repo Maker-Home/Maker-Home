@@ -12,7 +12,7 @@
     <div class="card">
         <div class="card-body">
             @if ($refusal === null)
-                <p data-testid="linkNotWorking">This link has been used already, has run out, or was opened in another browser. Ask for a new one, and open it in the browser you asked from.</p>
+                <p data-testid="linkNotWorking">This link has been used already, has expired, or was opened in another browser. Ask for a new one, and open it in the browser you asked from.</p>
             @else
                 <p>Open the link from your email again in a few minutes, or ask for a new one.</p>
             @endif

@@ -327,7 +327,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.']);
 
         $page = $this->get(self::PAGE)->assertOk();
-        $page->assertSee('With your password')->assertSee('Password in use')->assertSee('name="passwordInUse"', false)
+        $page->assertSee('With your password')->assertSee('Current password')->assertSee('name="passwordInUse"', false)
             ->assertDontSee('With a code from your authenticator app');
 
         $this->from(self::PAGE)->post(self::ACTION, ['passwordInUse' => 'TheOldOne'] + $this->answer($this->stateDrawnIn((string) $page->getContent()), 'TheOldOne', 'password'))->assertSessionHas('admin.done');

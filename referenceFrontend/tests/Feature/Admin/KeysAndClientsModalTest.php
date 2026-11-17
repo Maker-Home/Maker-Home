@@ -262,7 +262,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
         $clients = (string) $this->get('/admin/clients')->getContent();
 
         $this->assertStringContainsString('class="table table-vcenter mh-table card-table"', $keys);
-        $this->assertMatchesRegularExpression('#<td data-label="Status"><span class="badge bg-success-lt" data-testid="keyState">Working</span>\s*</td>#', $keys);
+        $this->assertMatchesRegularExpression('#<td data-label="Status"><span class="badge bg-success-lt" data-testid="keyState">Active</span>\s*</td>#', $keys);
         $this->assertStringNotContainsString('pubdoor', $keys, 'The Key ID is on the key\'s own page only.');
         $this->assertStringNotContainsString('table-responsive', $keys, 'The table no longer scrolls sideways.');
         $this->assertStringContainsString('class="table table-vcenter mh-table card-table"', $clients);

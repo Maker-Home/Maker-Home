@@ -10,7 +10,7 @@
     <div class="card" data-testid="confirmAgain">
         <div class="card-body">
             @if ($refusal === null)
-                <p>Nothing you asked before signing in again still waits. It may have run out. Start again from the page you were on.</p>
+                <p>Nothing you asked before signing in again still waits. It may have expired. Start again from the page you were on.</p>
             @else
                 <x-refusal :refusal="$refusal" />
             @endif

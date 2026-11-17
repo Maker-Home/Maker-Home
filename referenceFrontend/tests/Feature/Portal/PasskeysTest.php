@@ -44,7 +44,7 @@ final class PasskeysTest extends PortalTestCase
         $page->assertSee('data-testid="passkeys"', false)->assertSee('Phone')->assertSee('Old laptop');
         $html = (string) $page->getContent();
         $this->assertSame(1, substr_count($html, 'data-testid="passkeysNotHere"'), 'Only the passkey of another address is said not to work here.');
-        $page->assertSee('This one only works at https://server.mh.test, where you made it. It does not work on this site.');
+        $page->assertSee('This one only works at https://server.mh.test, where you created it. It does not work on this site.');
         $page->assertSee('action="http://localhost/portal/security/passkeys/'.A::id('phonePasskey').'"', false);
         $page->assertSee('action="http://localhost/portal/security/passkeys/'.A::id('serverPasskey').'"', false);
         $page->assertSee('<label class="form-label" for="passkeyName">Name</label>', false)->assertSee('Add a passkey or security key');

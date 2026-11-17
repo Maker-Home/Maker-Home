@@ -134,7 +134,7 @@ final class PayLinkTest extends CheckoutTestCase
      */
     public static function stopped(): array
     {
-        return ['paused' => ['paused', 'Payments cannot be taken here just now.'], 'asking a check' => ['challenged', 'this page cannot show that check yet']];
+        return ['paused' => ['paused', 'Payments cannot be accepted here just now.'], 'asking a check' => ['challenged', 'this page cannot show that check yet']];
     }
 
     #[DataProvider('stopped')]
@@ -199,12 +199,12 @@ final class PayLinkTest extends CheckoutTestCase
         $this->holdToken();
         $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
         $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', '/api/v1/checkouts', 503, A::refusal('checkoutPaused', 'Payments cannot be taken just now.'));
+        $this->api->answer('POST', '/api/v1/checkouts', 503, A::refusal('checkoutPaused', 'Payments cannot be accepted just now.'));
 
         $this->post('/pay/'.$this->caseId.'/checkouts')->assertRedirect('/pay/'.$this->caseId);
         $this->api->answer('GET', '/api/v1/checkoutState', 200, self::guard('paused'));
 
-        $this->get('/pay/'.$this->caseId)->assertSee('Payments cannot be taken just now.');
+        $this->get('/pay/'.$this->caseId)->assertSee('Payments cannot be accepted just now.');
     }
 
     public function test_once_its_checkout_is_paid_the_links_session_is_ended_and_its_token_forgotten(): void

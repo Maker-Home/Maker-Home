@@ -105,7 +105,7 @@ final class EmailedLinkTest extends SignInPagesTestCase
 
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/emailedLink')));
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', $link)));
-        $this->follow($this->browse('GET', $link))->assertStatus(200)->assertSee('This link has been used already, has run out, or was not one we sent.');
+        $this->follow($this->browse('GET', $link))->assertStatus(200)->assertSee('This link has been used already, has expired, or was not one we sent.');
         $this->assertSame([], $this->openSessionsOf($person));
     }
 

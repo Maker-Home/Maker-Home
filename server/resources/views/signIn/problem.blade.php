@@ -6,7 +6,7 @@
 
 @section('title', match (true) {
     $status === 429 => 'Please wait',
-    $status === 419 => 'This form has gone stale',
+    $status === 419 => 'This form has expired',
     $status === 404 => 'Page not found',
     $status >= 500 => 'Something went wrong',
     default => 'That did not work',
@@ -14,7 +14,7 @@
 
 @section('content')
     @if ($status === 429)
-        <p data-testid="problem">Too many tries from here. Please wait{{ $retryAfter !== null ? ' '.$retryAfter.' seconds' : ' a little' }} and try again.</p>
+        <p data-testid="problem">Too many attempts from here. Please wait{{ $retryAfter !== null ? ' '.$retryAfter.' seconds' : ' a little' }} and try again.</p>
     @elseif ($status === 419)
         <p data-testid="problem">The form was open too long, or did not come from this page. Go back, reload the page and try again.</p>
     @elseif ($status === 404)

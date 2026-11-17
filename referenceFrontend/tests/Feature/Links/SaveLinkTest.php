@@ -174,7 +174,7 @@ final class SaveLinkTest extends CheckoutTestCase
         return [
             'waiting' => ['pending', null, 'Your card is being saved. This page checks again by itself in a moment.'],
             'declined' => ['failed', 'neverWorks', 'Nothing was saved, and nothing was charged.'],
-            'ran out' => ['expired', null, 'This ran out before it was finished, and nothing was saved. Open the link from your message again.'],
+            'ran out' => ['expired', null, 'This expired before it was finished, and nothing was saved. Open the link from your message again.'],
         ];
     }
 

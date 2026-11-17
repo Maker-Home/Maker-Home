@@ -280,7 +280,7 @@ final class SignInStepTest extends SecondFactorPagesTestCase
         $page = $this->browse('GET', '/signIn/secondFactor');
 
         $page->assertSee('ask an admin of the organization to reset your second factor');
-        $this->assertSame('A passkey or security key needs scripts switched on in this browser. A code from an authenticator app or a recovery code works without them.', trim($this->textOf($page, 'passkey-needs-script')));
+        $this->assertSame('A passkey or security key needs JavaScript enabled in this browser. A code from an authenticator app or a recovery code works without them.', trim($this->textOf($page, 'passkey-needs-script')));
         $this->assertSame(1, preg_match('#<script src="/assets/signIn/passkey\.js\?v=([0-9]+)" defer></script>#', (string) $page->getContent(), $version), 'The script\'s address carries its file\'s modification time.');
         $this->assertSame((string) filemtime(public_path('assets/signIn/passkey.js')), $version[1] ?? null);
         $stopped = $this->browse('POST', '/signIn/secondFactor/startAgain');

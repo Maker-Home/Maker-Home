@@ -19,7 +19,7 @@
             <input id="passkey-name" name="name" type="text" required maxlength="100" value="{{ old('name') }}">
         </p>
         <p role="alert" data-passkey-problem hidden></p>
-        <noscript><p data-testid="passkey-needs-script">A passkey or security key needs scripts switched on in this browser. An authenticator app can be set up without them.</p></noscript>
+        <noscript><p data-testid="passkey-needs-script">A passkey or security key needs JavaScript enabled in this browser. An authenticator app can be set up without them.</p></noscript>
         <p><button type="submit">Register it</button></p>
     </form>
     <p><a href="/signIn/security/secondFactor">Not now</a></p>

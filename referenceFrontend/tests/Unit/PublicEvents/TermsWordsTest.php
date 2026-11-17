@@ -18,7 +18,7 @@ final class TermsWordsTest extends TestCase
     /**
      * The terms.
      *
-     * @param  int  $hours  Hours before the start until which everything is given back.
+     * @param  int  $hours  Hours before the start until which everything is refunded.
      * @param  int  $percent  The share after that.
      * @param  ?\DateTimeImmutable  $until  When the full refund ends.
      */
@@ -33,8 +33,8 @@ final class TermsWordsTest extends TestCase
 
         $this->assertSame('Cancel up to two days before for a full refund.', TermsWords::closingLine(self::terms(48), $starts));
         $this->assertSame('Cancel up to a day before for a full refund.', TermsWords::closingLine(self::terms(24), $starts));
-        $this->assertSame('Cancel up to 36 hours before for a full refund. After that, half is given back.', TermsWords::closingLine(self::terms(36, 50), $starts));
-        $this->assertSame('Cancel up to an hour before for a full refund. After that, 25% is given back.', TermsWords::closingLine(self::terms(1, 25), $starts));
+        $this->assertSame('Cancel up to 36 hours before for a full refund. After that, half is refunded.', TermsWords::closingLine(self::terms(36, 50), $starts));
+        $this->assertSame('Cancel up to an hour before for a full refund. After that, 25% is refunded.', TermsWords::closingLine(self::terms(1, 25), $starts));
         $this->assertSame('Cancel up to 14 days before for a full refund.', TermsWords::closingLine(self::terms(336), $starts));
     }
 
@@ -51,9 +51,9 @@ final class TermsWordsTest extends TestCase
     {
         $now = new \DateTimeImmutable;
 
-        $this->assertSame('Your seat is let go, and everything you paid is given back to your card.', TermsWords::givenBack(self::terms(24, 0, $now->modify('+1 hour')), $now, true));
-        $this->assertSame('Your seat is let go. It is too close to the start for anything to be given back.', TermsWords::givenBack(self::terms(24, 0, $now->modify('-1 hour')), $now, true));
-        $this->assertSame('Your seat is let go, and half of what you paid is given back to your card.', TermsWords::givenBack(self::terms(24, 50, $now->modify('-1 hour')), $now, true));
-        $this->assertSame('Your seat is let go for someone else. There is nothing to give back.', TermsWords::givenBack(self::terms(24, 0, $now->modify('-1 hour')), $now, false));
+        $this->assertSame('Your seat is released, and everything you paid is refunded to your card.', TermsWords::givenBack(self::terms(24, 0, $now->modify('+1 hour')), $now, true));
+        $this->assertSame('Your seat is released. It is too close to the start for anything to be refunded.', TermsWords::givenBack(self::terms(24, 0, $now->modify('-1 hour')), $now, true));
+        $this->assertSame('Your seat is released, and half of what you paid is refunded to your card.', TermsWords::givenBack(self::terms(24, 50, $now->modify('-1 hour')), $now, true));
+        $this->assertSame('Your seat is released for someone else. There is nothing to refund.', TermsWords::givenBack(self::terms(24, 0, $now->modify('-1 hour')), $now, false));
     }
 }

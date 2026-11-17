@@ -31,7 +31,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $page->assertSee('<legend class="form-label">Registration</legend>', false)->assertSeeInOrder(['Required: people register here', 'Not needed: just show up', 'It is free.', 'On another site: sign-up is elsewhere', 'Say where in the event&#039;s text.'], false);
         $page->assertDontSee('How a person comes')->assertDontSee('Registers here')->assertDontSee('Just comes')->assertDontSee('Signs up elsewhere');
         $page->assertSee('name="waiverAsked" value="1" checked', false)->assertSee('name="place[type]" value="" checked', false)->assertSee('name="private" value="0" checked', false);
-        $page->assertSee('data-mh-shown-when="registration:here"', false)->assertSee('<legend class="form-label">Who can come</legend>', false)->assertSee('name="note"', false);
+        $page->assertSee('data-mh-shown-when="registration:here"', false)->assertSee('<legend class="form-label">Who can attend</legend>', false)->assertSee('name="note"', false);
         $page->assertSee('value="none" selected', false)->assertDontSee('name="audience"', false);
         $page->assertSee('<script src="/assets/formFits.js?v=', false);
         $page->assertDontSee('name="instructor', false)->assertDontSee('refund')->assertDontSee('type="file"', false);
@@ -211,7 +211,7 @@ final class EventFormsTest extends EventsScreenTestCase
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
         $page->assertSee('name="drawn[prices][member]" value="20.00"', false)->assertSee('name="private" value="0" checked', false);
-        $page->assertSee('data-testid="classCourseFacts"', false)->assertSee('href="http://localhost/admin/courses/'.self::COURSE.'">Change it on the course</a>', false);
+        $page->assertSee('data-testid="classCourseFacts"', false)->assertSee('href="http://localhost/admin/courses/'.self::COURSE.'">Edit it on the course</a>', false);
         foreach (['name="title"', 'name="description"', 'name="categoryIds[]"', 'name="whoCanCome[audience]"', 'name="waiverAsked"'] as $absent) {
             $this->assertStringNotContainsString($absent, $html, 'A class\'s form offers none of its course\'s facts: '.$absent);
         }

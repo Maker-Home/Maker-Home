@@ -108,7 +108,7 @@ final class PublicHomeTest extends TestCase
         $this->assertSame('class', $this->api->callsTo('GET', '/api/v1/events')[0]['query']['type'], 'The chip is passed to the server.');
 
         $response->assertOk();
-        $response->assertSee('Nothing matches.');
+        $response->assertSee('No results.');
         $response->assertSee('Show everything');
         $response->assertDontSee('Nothing is on the calendar yet.');
     }

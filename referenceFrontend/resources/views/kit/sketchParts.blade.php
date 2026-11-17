@@ -50,7 +50,7 @@
             <h3 class="mh-kit-sample__title">Four facts, the seats amber</h3>
             <x-facts testid="sampleFacts">
                 <x-facts.fact label="When" :value="['A sample day', '10:00 am to 1:00 pm']" />
-                <x-facts.fact label="Where" value="Room one" />
+                <x-facts.fact label="Location" value="Room one" />
                 <x-facts.fact label="Seats" value="3 of 8 left" attention />
                 <x-facts.fact label="You leave with" value="A sample certification" />
             </x-facts>
@@ -65,7 +65,7 @@
         <x-slot:facts>
             <x-facts testid="samplePanelTwoFacts">
                 <x-facts.fact label="When" :value="['A sample day', '10:00 am to 1:00 pm']" />
-                <x-facts.fact label="Where" value="Room one" />
+                <x-facts.fact label="Location" value="Room one" />
                 <x-facts.fact label="Seats" value="3 of 8 left" attention />
                 <x-facts.fact label="You leave with" value="A sample certification" />
             </x-facts>
@@ -73,7 +73,7 @@
         <x-slot:sides>
             <x-register id="samplePanelRegister" label="Register for the sample class" testid="samplePanelRegister" :signed-in="false" :jump="false">
                 <x-slot:nonmember>
-                    <x-register.side id="samplePanelGuestTitle" title="Not a member? Register here" line="No account is made." price="$40.00" level="5">
+                    <x-register.side id="samplePanelGuestTitle" title="Not a member? Register here" line="No account is created." price="$40.00" level="5">
                         <p class="mb-0">You cannot register on this site yet.</p>
                     </x-register.side>
                 </x-slot:nonmember>
@@ -95,7 +95,7 @@
                 <x-slot:facts>
                     <x-facts testid="samplePanelOneFacts">
                         <x-facts.fact label="When" value="A sample day" />
-                        <x-facts.fact label="Where" value="Room two" />
+                        <x-facts.fact label="Location" value="Room two" />
                     </x-facts>
                 </x-slot:facts>
                 <x-slot:sides>

@@ -12,7 +12,7 @@
     <x-slot:facts>
         <x-facts>
             <x-facts.fact label="When" :value="[$day->format('D j F'), '10:00 am to 1:00 pm']" />
-            <x-facts.fact label="Where" value="Room one" />
+            <x-facts.fact label="Location" value="Room one" />
             <x-facts.fact label="Seats" value="3 of 8 left" attention />
             <x-facts.fact label="You leave with" value="A sample certification" />
         </x-facts>
@@ -20,7 +20,7 @@
     <x-slot:sides>
         <x-register id="sketchRegister" label="Register for the sample class" testid="sketchRegister" :signed-in="false" :jump="false">
             <x-slot:nonmember>
-                <x-register.side id="sketchGuestTitle" title="Not a member? Register here" line="No account is made." :price="$nonmemberPrice" level="2">
+                <x-register.side id="sketchGuestTitle" title="Not a member? Register here" line="No account is created." :price="$nonmemberPrice" level="2">
                     <div role="group" aria-labelledby="sketchGuestTitle">
                         <div class="mb-3">
                             <label class="form-label" for="sketchGuestName">Your name</label>

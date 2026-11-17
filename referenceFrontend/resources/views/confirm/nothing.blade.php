@@ -10,7 +10,7 @@
     </div>
     <div class="card" data-testid="nothingWaits">
         <div class="card-body">
-            <p>Nothing here waits for you to confirm it is you. It may have run out or been cancelled. Start again from the page you were on.</p>
+            <p>Nothing here waits for you to confirm it is you. It may have expired or been canceled. Start again from the page you were on.</p>
             <a class="btn btn-secondary" href="{{ route($face->homeRoute()) }}">{{ $face->homeLabel() }}</a>
         </div>
     </div>

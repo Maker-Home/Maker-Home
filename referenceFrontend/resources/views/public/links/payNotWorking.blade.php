@@ -8,7 +8,7 @@
         @if ($faults->pageRefusal() !== null)
             <x-refusal :refusal="$faults->pageRefusal()" />
         @endif
-        <p>The link may have run out, or what it was for may be paid already. Sign in to see what you owe and pay it on your Payments page.</p>
+        <p>The link may have expired, or what it was for may be paid already. Sign in to see what you owe and pay it on your Payments page.</p>
         <a class="btn btn-primary" href="{{ route('signIn.start', ['returnTo' => '/portal/payments']) }}">Sign in</a>
     </x-card>
 </x-layouts.public>

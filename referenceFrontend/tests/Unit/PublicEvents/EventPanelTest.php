@@ -57,7 +57,7 @@ final class EventPanelTest extends TestCase
 
         $this->assertFalse($panel->sides);
         $this->assertSame(EventPanel::ELSEWHERE, $panel->line);
-        $this->assertSame(['When', 'Where'], array_column($panel->facts, 'label'));
+        $this->assertSame(['When', 'Location'], array_column($panel->facts, 'label'));
         $this->assertSame('The front hall', $panel->facts[1]['value']);
     }
 
@@ -87,7 +87,7 @@ final class EventPanelTest extends TestCase
         $this->assertSame(['label' => 'Seats', 'value' => '8 of 8 left', 'attention' => false], self::panel()->facts[2]);
         $this->assertSame(['label' => 'Seats', 'value' => '2 of 8 left', 'attention' => true], self::panel(['seats' => ['limit' => 8, 'left' => 2, 'standing' => 'few', 'waitlistOpen' => false]])->facts[2]);
         $this->assertSame(['label' => 'Seats', 'value' => 'Full', 'attention' => true], self::panel(['seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => false]])->facts[2]);
-        $this->assertSame(['When', 'Where'], array_column(self::panel(['seats' => ['limit' => null, 'left' => null, 'standing' => 'noLimit', 'waitlistOpen' => false]])->facts, 'label'));
+        $this->assertSame(['When', 'Location'], array_column(self::panel(['seats' => ['limit' => null, 'left' => null, 'standing' => 'noLimit', 'waitlistOpen' => false]])->facts, 'label'));
     }
 
     public function test_a_materials_fee_is_a_fact_only_where_one_is_stated_and_is_not_nothing(): void

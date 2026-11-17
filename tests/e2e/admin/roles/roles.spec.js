@@ -156,7 +156,7 @@ test('the report shows the cards of keys and webhooks, and a key whose maker los
     const key = await runFixture(request, 'securityScreens', 'integrationKey');
 
     await openAdminPage(page, `/admin/keys/${key.publicId}`);
-    await expect(page.getByTestId('keyState')).toHaveText('Working');
+    await expect(page.getByTestId('keyState')).toHaveText('Active');
     const keyName = (await page.getByRole('heading', { level: 1 }).textContent()).trim();
     const makerHref = await page.getByTestId('keyMaker').getByRole('link').getAttribute('href');
     const makerId = makerHref.split('/').pop();
@@ -168,13 +168,13 @@ test('the report shows the cards of keys and webhooks, and a key whose maker los
     await expect(page.getByTestId('done')).toHaveText('The role was ended.');
 
     await openAdminPage(page, `/admin/keys/${key.publicId}`);
-    await expect(page.getByTestId('keyState')).toHaveText('Holds nothing now');
+    await expect(page.getByTestId('keyState')).toHaveText('Has no permissions now');
     await expect(page.getByTestId('keyOutlivesMaker')).toBeVisible();
     await expect(page.getByTestId('keyPermissionsHeld')).toHaveText('Nothing');
     await openAdminPage(page, '/admin/roles/holdings');
     await expect(page.getByTestId('keysReadingPersonalData')).toBeVisible();
     await expect(page.getByTestId('subscriptionsCarryingPersonalData')).toBeVisible();
-    await expect(page.getByTestId('keysOutlivingMaker').getByRole('row').filter({ hasText: keyName })).toContainText('Holds nothing now');
+    await expect(page.getByTestId('keysOutlivingMaker').getByRole('row').filter({ hasText: keyName })).toContainText('Has no permissions now');
 });
 
 test('an admin ticks who has a shell, saves through a reauthentication, and the setting holds it', async ({ page, request }) => {

@@ -101,7 +101,7 @@ test('an authenticator app is removed through the dialog', async ({ page, reques
     await signInWithPassword(page, made.address, PASSWORD, SECOND_FACTORS);
     const step = page.getByRole('region', { name: 'With a code from your authenticator app' });
     await step.getByLabel('The code your app shows now').fill(authenticatorCode(made.secret, 1));
-    await step.getByRole('button', { name: 'Go on' }).click();
+    await step.getByRole('button', { name: 'Continue' }).click();
     await expect(page).toHaveURL(frontendAddress(SECOND_FACTORS));
     await openPage(page, SECOND_FACTORS);
     const factors = page.getByTestId('secondFactors');
@@ -124,7 +124,7 @@ test('new recovery codes are made through the dialog and shown once, and the old
     await signIn(page, admin, SECOND_FACTORS);
     await openPage(page, SECOND_FACTORS);
 
-    await page.getByRole('button', { name: 'Make new recovery codes' }).click();
+    await page.getByRole('button', { name: 'Generate new recovery codes' }).click();
     await answerReauthentication(page, admin);
     const codes = await shownRecoveryCodes(page);
     expect(codes, 'the codes are new').not.toContain(admin.recoveryCodes[0]);
@@ -138,9 +138,9 @@ test('new recovery codes are made through the dialog and shown once, and the old
     const step = page.getByRole('region', { name: 'With a recovery code' });
     await mayBeRefusedInPlace(page, step, 422);
     await step.getByLabel('Recovery code', { exact: true }).fill(admin.recoveryCodes[admin.recoveryCodes.length - 1]);
-    await step.getByRole('button', { name: 'Go on' }).click();
+    await step.getByRole('button', { name: 'Continue' }).click();
     await expect(page).toHaveURL(startsWith(frontendAddress('/signIn/secondFactor')));
     await step.getByLabel('Recovery code', { exact: true }).fill(codes[0]);
-    await step.getByRole('button', { name: 'Go on' }).click();
+    await step.getByRole('button', { name: 'Continue' }).click();
     await expect(page).toHaveURL(frontendAddress('/portal'));
 });

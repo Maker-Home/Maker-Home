@@ -162,7 +162,7 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open'));
         $this->api->answer('GET', '/api/v1/checkoutState', 200, ['state' => 'paused', 'challenge' => null, 'pausedAt' => A::MOMENT, 'pauseCause' => 'byHand']);
 
-        $this->get($this->purchasePath())->assertOk()->assertSee('Payments cannot be taken here just now.')->assertDontSee('data-testid="joinPayForm"', false);
+        $this->get($this->purchasePath())->assertOk()->assertSee('Payments cannot be accepted here just now.')->assertDontSee('data-testid="joinPayForm"', false);
     }
 
     public function test_the_press_starts_the_purchases_checkout_with_a_plugin_that_saves_the_card_and_hands_over_to_the_checkout_page(): void
@@ -275,7 +275,7 @@ final class JoinPurchaseTest extends JoinTestCase
      */
     public static function ended(): array
     {
-        return ['run out' => ['expired', 'The time to finish ran out'], 'stopped' => ['canceled', 'This joining was stopped']];
+        return ['run out' => ['expired', 'The time to finish has expired'], 'stopped' => ['canceled', 'This joining was stopped']];
     }
 
     #[DataProvider('ended')]
@@ -293,7 +293,7 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->keepPurchase();
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('unfulfilled'));
 
-        $this->get($this->purchasePath())->assertOk()->assertSeeInOrder(['Your membership could not be started', 'We took your payment', 'The plan was withdrawn while the payment went through.', 'Do not pay again.']);
+        $this->get($this->purchasePath())->assertOk()->assertSeeInOrder(['Your membership could not be started', 'You were charged', 'The plan was withdrawn while the payment went through.', 'Do not pay again.']);
     }
 
     public function test_a_joining_this_browser_did_not_start_is_not_reached_and_nothing_is_called(): void

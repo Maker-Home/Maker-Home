@@ -13,5 +13,5 @@
 <nav class="mh-tabs" aria-label="Sign-in and security" data-testid="securityTabs">
     <a href="{{ route('portal.security.signIn') }}" @if ($signInShown) aria-current="page" @endif>How you sign in</a>
     <a href="{{ route('portal.security') }}" @if ($sessionsShown) aria-current="page" @endif>Where you are signed in</a>
-    <a href="{{ route('portal.security') }}#tokensTitle">Personal tokens</a>
+    <a href="{{ route('portal.security') }}#tokensTitle">Personal access tokens</a>
 </nav>

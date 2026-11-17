@@ -13,7 +13,7 @@
 @php
     $state = $dialog->state;
     $secondFactor = $dialog->type === \App\Support\Admin\ReauthenticationType::SecondFactor;
-    $title = $secondFactor ? 'Give your second factor' : 'Confirm it is you';
+    $title = $secondFactor ? 'Verify with your second factor' : 'Confirm it is you';
     $ways = \App\ApiClient\AuthenticationWay::class;
     $codeWays = [
         'authenticatorCode' => ['region' => 'With a code from your authenticator app', 'label' => 'The code your app shows now', 'mode' => 'numeric', 'complete' => 'one-time-code'],
@@ -37,7 +37,7 @@
                     </ul>
                 @endif
             @else
-                <p data-testid="reauthentication-action">Your role's powers have lapsed after a while without use. Give your second factor to bring them back, and what you asked is done.</p>
+                <p data-testid="reauthentication-action">Your admin session has expired after a while without use. Verify with your second factor to restore your admin access, and what you asked is done.</p>
             @endif
 
             @if ($dialog->error !== null)
@@ -66,7 +66,7 @@
                                 <input type="hidden" name="{{ \App\Services\Admin\Reauthentications::WAY_FIELD }}" value="{{ $way }}">
                                 @if ($dialog->passwordInUse)
                                     <div class="mb-2">
-                                        <label class="form-label" for="confirmInUse-{{ $way }}">Password in use</label>
+                                        <label class="form-label" for="confirmInUse-{{ $way }}">Current password</label>
                                         <input class="form-control" type="password" id="confirmInUse-{{ $way }}" name="{{ \App\Services\Admin\Reauthentications::PASSWORD_IN_USE_FIELD }}" autocomplete="current-password" required>
                                     </div>
                                 @endif
@@ -96,13 +96,13 @@
                             <input type="hidden" name="{{ \App\Services\Admin\Reauthentications::ANSWER_FIELD }}" value="">
                             @if ($dialog->passwordInUse)
                                 <div class="mb-2">
-                                    <label class="form-label" for="confirmInUse-passkey">Password in use</label>
+                                    <label class="form-label" for="confirmInUse-passkey">Current password</label>
                                     <input class="form-control" type="password" id="confirmInUse-passkey" name="{{ \App\Services\Admin\Reauthentications::PASSWORD_IN_USE_FIELD }}" autocomplete="current-password" required>
                                 </div>
                             @endif
                             <p class="text-danger" data-mh-passkey-problem hidden></p>
-                            <noscript><p>This browser runs no script here, so a passkey cannot be used. Use another way.</p></noscript>
-                            <p class="text-secondary">A passkey cannot be used on a development machine reached by a number address.</p>
+                            <noscript><p>JavaScript is disabled in this browser, so a passkey cannot be used. Use another way.</p></noscript>
+                            <p class="text-secondary">A passkey cannot be used on a development machine reached by an IP address.</p>
                             <button type="submit" class="btn btn-primary">Use your passkey</button>
                         </form>
                     </section>

@@ -191,7 +191,7 @@ final class CalendarPagesTest extends PortalTestCase
 
             $response = $this->get($page.'?show=free');
 
-            $response->assertOk()->assertSee('Nothing matches.')->assertSee('Show everything')->assertDontSee('Nothing is on the calendar yet.');
+            $response->assertOk()->assertSee('No results.')->assertSee('Show everything')->assertDontSee('Nothing is on the calendar yet.');
             $this->assertSame('true', $this->lastListed()['free']);
         }
     }
@@ -203,7 +203,7 @@ final class CalendarPagesTest extends PortalTestCase
         $response = $this->get('/');
 
         $response->assertOk()->assertSee('The calendar cannot be shown now. The member system is busy. Try again in a minute.');
-        $response->assertDontSee('Nothing is on the calendar yet.')->assertDontSee('Nothing matches.');
+        $response->assertDontSee('Nothing is on the calendar yet.')->assertDontSee('No results.');
         $this->signInAsMember();
         $this->get('/portal')->assertOk()->assertSee('The calendar cannot be shown now. The member system is busy.')->assertSee('data-testid="standing"', false);
     }

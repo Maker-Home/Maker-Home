@@ -104,7 +104,7 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
 
         self::assertAdminPage($refused, 403);
         $refused->assertSee(self::LAPSED)->assertSee('data-testid="secondFactorAgain"', false)->assertSee('Sign-in and security')
-            ->assertSee('data-testid="confirmDialog"', false)->assertSee('Give your second factor')
+            ->assertSee('data-testid="confirmDialog"', false)->assertSee('Verify with your second factor')
             ->assertSee('action="/confirm"', false)->assertSee('With a code from your authenticator app')->assertDontSee('Email me a link');
         $this->assertSame(1, preg_match('/name="'.Reauthentications::STATE_FIELD.'" value="([A-Za-z0-9_-]+)"/', (string) $refused->getContent(), $found));
 

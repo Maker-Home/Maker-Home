@@ -29,7 +29,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     private const string NOT_WORKING = 'Search is not working right now. Every list still has its own filter.';
 
     /** The sentence for words that match nothing. */
-    private const string NOTHING = 'Nothing found for these words. Check the spelling, or try fewer words.';
+    private const string NOTHING = 'No results for these words. Check the spelling, or try fewer words.';
 
     /**
      * A line as the API answers it.

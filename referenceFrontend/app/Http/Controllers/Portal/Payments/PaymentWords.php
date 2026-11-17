@@ -42,7 +42,7 @@ final class PaymentWords
     {
         return match ($state) {
             LedgerInvoiceState::Open => 'Not paid',
-            LedgerInvoiceState::PartPaid => 'Partly paid',
+            LedgerInvoiceState::PartPaid => 'Partially paid',
             LedgerInvoiceState::Paid => 'Paid',
             LedgerInvoiceState::Void => 'Canceled',
             default => 'See the admins',

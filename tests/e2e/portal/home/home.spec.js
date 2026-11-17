@@ -22,7 +22,7 @@ test('a member sees their membership, the calendar, and no admin card', async ({
     const membership = page.getByTestId('standing');
     await expect(membership.getByTestId('standingWords')).toHaveText('Your membership is in good standing.');
     await expect(membership).toContainText('Plan: ');
-    await expect(page.getByTestId('calendar').getByRole('heading', { name: 'Coming up' })).toBeVisible();
+    await expect(page.getByTestId('calendar').getByRole('heading', { name: 'Upcoming' })).toBeVisible();
     await expect(page.getByTestId('adminCard')).toHaveCount(0);
     await expect(page.locator('a[href*="/admin"]')).toHaveCount(0);
 });
@@ -32,14 +32,14 @@ test('on a phone the membership stands above the calendar, and on a wide screen 
     await openPortalPage(page, '/portal');
 
     const phoneMembership = await page.getByTestId('standing').boundingBox();
-    const phoneCalendar = await page.getByTestId('calendar').getByRole('heading', { name: 'Coming up' }).boundingBox();
+    const phoneCalendar = await page.getByTestId('calendar').getByRole('heading', { name: 'Upcoming' }).boundingBox();
     expect(phoneMembership.y + phoneMembership.height).toBeLessThanOrEqual(phoneCalendar.y);
 
     await page.setViewportSize(WIDE);
     await page.reload();
     await checkNoSidewaysScroll(page);
     const wideMembership = await page.getByTestId('standing').boundingBox();
-    const wideCalendar = await page.getByTestId('calendar').getByRole('heading', { name: 'Coming up' }).boundingBox();
+    const wideCalendar = await page.getByTestId('calendar').getByRole('heading', { name: 'Upcoming' }).boundingBox();
     expect(wideCalendar.x + wideCalendar.width).toBeLessThanOrEqual(wideMembership.x);
     expect(wideMembership.y).toBeLessThan(wideCalendar.y + wideCalendar.height);
 });
@@ -52,7 +52,7 @@ test('the calendar\'s chips filter by the address and a filter with nothing offe
     await page.getByTestId('calendar').getByRole('link', { name: empty.name, exact: true }).click();
 
     await expect(page).toHaveURL(new RegExp(`/portal\\?category=${empty.id}$`));
-    await expect(page.getByTestId('calendarEmpty')).toContainText('Nothing matches.');
+    await expect(page.getByTestId('calendarEmpty')).toContainText('No results.');
     await page.getByRole('link', { name: 'Show everything' }).click();
     await expect(page).toHaveURL(`${stage.frontendUrl}/portal`);
 });

@@ -26,13 +26,13 @@
                 <input type="hidden" name="_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="answer" value="">
                 <p role="alert" data-passkey-problem hidden></p>
-                <noscript><p data-testid="passkey-needs-script">A passkey or security key needs scripts switched on in this browser. A code from an authenticator app or a recovery code works without them.</p></noscript>
+                <noscript><p data-testid="passkey-needs-script">A passkey or security key needs JavaScript enabled in this browser. A code from an authenticator app or a recovery code works without them.</p></noscript>
                 <p><button type="submit">Use your passkey or security key</button></p>
             </form>
         </section>
     @endif
     @if ($elsewhere)
-        <p data-testid="passkeyElsewhere">Your passkey or security key was made on the sign-in pages at another address, and works only there. Use a recovery code here, or sign in where you made it.</p>
+        <p data-testid="passkeyElsewhere">Your passkey or security key was created on the sign-in pages at another address, and works only there. Use a recovery code here, or sign in where you created it.</p>
     @endif
     @if (in_array('authenticatorCode', $ways, true))
         <section aria-labelledby="with-code">
@@ -43,7 +43,7 @@
                     <label for="second-factor-code">The code your app shows now</label>
                     <input id="second-factor-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" required maxlength="64">
                 </p>
-                <p><button type="submit">Go on</button></p>
+                <p><button type="submit">Continue</button></p>
             </form>
         </section>
     @endif
@@ -57,7 +57,7 @@
                     <label for="recovery-code">Recovery code</label>
                     <input id="recovery-code" name="code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="64">
                 </p>
-                <p><button type="submit">Go on</button></p>
+                <p><button type="submit">Continue</button></p>
             </form>
         </section>
     @endif

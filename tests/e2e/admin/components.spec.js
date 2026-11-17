@@ -100,6 +100,6 @@ test('a calendar with nothing on says so, and one filtered to nothing offers eve
 
     await expect(page.getByTestId('emptyCalendar').getByText('Nothing is on the calendar yet.')).toBeVisible();
     const filtered = page.getByTestId('filteredCalendar');
-    await expect(filtered.getByText('Nothing matches.')).toBeVisible();
+    await expect(filtered.getByText('No results.')).toBeVisible();
     await expect(filtered.getByRole('link', { name: 'Show everything' })).toBeVisible();
 });

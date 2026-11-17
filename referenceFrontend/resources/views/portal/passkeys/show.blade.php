@@ -29,7 +29,7 @@
                             <td>
                                 <span class="fw-bold">{{ $passkey->name }}</span>
                                 @unless ($passkey->worksHere)
-                                    <span class="d-block text-secondary" data-testid="passkeysNotHere">This one only works at {{ $passkey->origin }}, where you made it. It does not work on this site. Remove it if you no longer sign in there.</span>
+                                    <span class="d-block text-secondary" data-testid="passkeysNotHere">This one only works at {{ $passkey->origin }}, where you created it. It does not work on this site. Remove it if you no longer sign in there.</span>
                                 @endunless
                             </td>
                             <td>{{ $moments->show($passkey->createdAt) }}</td>

@@ -66,7 +66,7 @@ test('at 360 pixels the calendar shows its title alone and its chips scroll in t
     await openPage(page, '/components/sketches/visitorHome');
 
     const calendar = page.getByTestId('sketchCalendar');
-    await expect(calendar.getByRole('heading', { name: 'Coming up' })).toBeVisible();
+    await expect(calendar.getByRole('heading', { name: 'Upcoming' })).toBeVisible();
     await expect(calendar.getByRole('link', { name: 'Month', exact: true })).toBeHidden();
     await expect(calendar.getByRole('table')).toBeHidden();
     const chips = calendar.getByRole('navigation', { name: /^Show in/ });

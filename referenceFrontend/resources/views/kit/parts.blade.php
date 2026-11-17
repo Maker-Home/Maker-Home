@@ -275,7 +275,7 @@
     <div class="mh-grid">
         <x-empty testid="sampleEmpty">Nobody is over a limit now.</x-empty>
         <x-empty icon="calendar-event" testid="sampleEmptyWithAction">
-            Nothing matches.
+            No results.
             <x-slot:action><a class="btn btn-outline-secondary" href="{{ $here }}">Show everything</a></x-slot:action>
         </x-empty>
     </div>
@@ -289,7 +289,7 @@
 <section class="mh-kit-part" aria-labelledby="stackingTitle" data-testid="stackingTable">
     <h2 class="mh-kit-part__title" id="stackingTitle">A table that stacks on a phone</h2>
     <div class="card">
-        <x-table label="Sample people" :headings="['Name', 'Plan', 'Standing', 'Paid through', 'Note', 'What can be done']" actions>
+        <x-table label="Sample people" :headings="['Name', 'Plan', 'Standing', 'Paid through', 'Note', 'Actions']" actions>
             <tr>
                 <td>Sample Person</td>
                 <td>First plan</td>

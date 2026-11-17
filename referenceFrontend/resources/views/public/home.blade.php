@@ -9,7 +9,7 @@
     <x-slot:lead>
         <x-hero :eyebrow="\App\Support\Calendar\CalendarHeadline::EYEBROW" :title="$headline->headline" testid="welcome">{{ $headline->line }}</x-hero>
     </x-slot:lead>
-    <x-calendar :feed="$calendar" title="Coming up" views>
+    <x-calendar :feed="$calendar" title="Upcoming" views>
         @include('events.membersCard', ['signInHref' => route('signIn.start')])
     </x-calendar>
 </x-layouts.public>

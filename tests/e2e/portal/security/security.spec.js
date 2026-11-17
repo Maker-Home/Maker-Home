@@ -16,12 +16,12 @@ test('this browser is listed, a token is made through a reauthentication, shown 
     await expect(page.getByTestId('signInSessions')).toContainText('This browser');
     await expect(page.getByTestId('signInSessions')).not.toContainText('Mozilla/5.0');
     await page.getByLabel('What it is for').fill(name);
-    await page.getByRole('button', { name: 'Make the token' }).click();
+    await page.getByRole('button', { name: 'Create the token' }).click();
     await answerReauthenticationWithPassword(page);
 
     const token = await page.getByLabel('The token').inputValue();
     expect(token.length).toBeGreaterThan(20);
-    await page.getByRole('link', { name: 'Back to your personal tokens' }).click();
+    await page.getByRole('link', { name: 'Back to your personal access tokens' }).click();
     expect(await page.content()).not.toContain(token);
     await page.getByTestId('personalTokens').getByRole('button', { name: `Revoke ${name}` }).click();
     await expect(page.getByTestId('done')).toHaveText('The token was revoked. It no longer works.');
@@ -41,7 +41,7 @@ test('the pages of sign-in and security share a strip of tabs that leads each to
     await page.getByRole('link', { name: 'Your second factors' }).click();
     await expect(page.getByTestId('secondFactors')).toBeVisible();
     await expect(page.getByTestId('securityTabs').getByRole('link', { name: 'How you sign in' })).toHaveAttribute('aria-current', 'page');
-    await page.getByTestId('securityTabs').getByRole('link', { name: 'Personal tokens' }).click();
+    await page.getByTestId('securityTabs').getByRole('link', { name: 'Personal access tokens' }).click();
     await expect(page.getByTestId('personalTokens')).toBeVisible();
 });
 

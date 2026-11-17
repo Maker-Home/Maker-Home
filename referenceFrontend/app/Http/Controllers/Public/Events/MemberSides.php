@@ -278,7 +278,7 @@ final readonly class MemberSides
     {
         $parts = [];
         foreach ($panel->facts as $fact) {
-            if (in_array($fact['label'], ['When', 'Where'], true)) {
+            if (in_array($fact['label'], ['When', 'Location'], true)) {
                 array_push($parts, ...(is_array($fact['value']) ? $fact['value'] : [$fact['value']]));
             }
         }

@@ -40,7 +40,7 @@
     </div>
     @include('admin.shared.done')
 
-    <x-calendar :feed="$calendar" id="calendar" title="Coming up" testid="calendar" views>
+    <x-calendar :feed="$calendar" id="calendar" title="Upcoming" testid="calendar" views>
         <x-slot:first>
             @if ($recordRefused !== null)
                 <x-refusal :refusal="$recordRefused" />
@@ -105,7 +105,7 @@
                         @endif
                         @if ($secondFactorMissing)
                             <li class="list-group-item" data-testid="setUpSecondFactor">
-                                <p class="mb-2">You hold a role, and a role works only once you sign in with a second factor.</p>
+                                <p class="mb-2">You have a role, and a role works only once you sign in with a second factor.</p>
                                 <a class="btn btn-sm btn-outline-primary" href="{{ route('portal.secondFactors') }}">Set up a second factor</a>
                             </li>
                         @endif

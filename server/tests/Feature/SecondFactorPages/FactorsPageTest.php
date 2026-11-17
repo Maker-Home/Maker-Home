@@ -101,7 +101,7 @@ final class FactorsPageTest extends SecondFactorPagesTestCase
 
         $begun = $this->browse('POST', '/signIn/security/secondFactor/passkey', ['currentPassword' => self::PASSWORD]);
         $page = $this->follow($begun);
-        $page->assertStatus(200)->assertSee('/assets/signIn/passkey.js?v=')->assertSee('A passkey or security key needs scripts switched on in this browser.');
+        $page->assertStatus(200)->assertSee('/assets/signIn/passkey.js?v=')->assertSee('A passkey or security key needs JavaScript enabled in this browser.');
         $registered = $this->browse('POST', '/signIn/security/secondFactor/passkey/register', ['setUp' => $this->setUpIdOn($page), 'name' => 'Laptop', 'answer' => $device->register($this->passkeyOptionsOn($page))]);
 
         $this->assertSame('/signIn/security/secondFactor/recoveryCodes', $this->pathOf($registered));

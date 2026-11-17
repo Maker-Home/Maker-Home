@@ -118,7 +118,7 @@ final class PanelInModalTest extends PortalTestCase
         $this->assertBackToThePanel($this->press($modal, '/events/'.$this->eventId.'/registrations/'.$registrationId.'/cancellation'), $modal);
 
         $this->scriptEvent(null);
-        $this->assertStringContainsString(Cancellations::DONE.' $20.00 is given back to your card.', $this->panel($modal));
+        $this->assertStringContainsString(Cancellations::DONE.' $20.00 is refunded to your card.', $this->panel($modal));
     }
 
     #[DataProvider('ways')]

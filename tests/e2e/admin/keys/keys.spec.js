@@ -80,7 +80,7 @@ test('a key shows how it stands, what it holds now and its unusual uses', async 
 
     await openAdminPage(page, `/admin/keys/${key.publicId}`);
 
-    await expect(page.getByTestId('keyState')).toHaveText('Working');
+    await expect(page.getByTestId('keyState')).toHaveText('Active');
     await expect(page.getByTestId('keyPermissionsHeld')).toContainText('Read the roles');
     await expect(page.getByTestId('keyUnusualUses')).toContainText('No unusual activity recently.');
     await expect(page.getByTestId('keyMaker').getByRole('link')).toBeVisible();
@@ -102,11 +102,11 @@ test('this site\'s own key says on its page and in both boxes that replacing or 
     await expect(page.getByTestId('ownKey')).toBeVisible();
     await page.getByTestId('revokeKey').locator('summary').click();
     await expect(modal.getByTestId('ownKeyRevokeWarning')).toBeVisible();
-    await modal.getByRole('link', { name: 'Keep it' }).click();
+    await modal.getByRole('link', { name: 'Cancel' }).click();
     await expect(modal).toBeHidden();
     await page.getByTestId('replaceKey').locator('summary').click();
     await expect(modal.getByTestId('ownKeyReplaceWarning')).toBeVisible();
-    await modal.getByRole('link', { name: 'Keep it' }).click();
+    await modal.getByRole('link', { name: 'Cancel' }).click();
     await expect(modal).toBeHidden();
     await openAdminPage(page, '/admin/sessions');
     await expect(page.getByTestId('signInSessions')).toContainText('This browser');

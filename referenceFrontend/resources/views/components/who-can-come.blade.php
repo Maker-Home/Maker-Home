@@ -34,7 +34,7 @@
     $fault = static fn (string $at): ?string => $faults->fieldFor($form, $field.'.'.$at);
 @endphp
 <fieldset {{ $attributes->class(['mb-3']) }} data-testid="{{ $testid }}">
-    <legend class="form-label">Who can come</legend>
+    <legend class="form-label">Who can attend</legend>
     @if ($readOnly)
         <dl class="row mb-0">
             <dt class="col-6">Members and nonmembers</dt>
@@ -45,7 +45,7 @@
             @endforeach
         </dl>
         @if ($course !== null)
-            <p class="form-hint mb-0" data-testid="{{ $testid }}-course">It is set on the course, for every class of it. <a href="{{ $course }}">Change it on the course</a>.</p>
+            <p class="form-hint mb-0" data-testid="{{ $testid }}-course">It is set on the course, for every class of it. <a href="{{ $course }}">Edit it on the course</a>.</p>
         @endif
     @else
         @if ($group !== null)
@@ -65,7 +65,7 @@
             @endif
         @endforeach
         @if ($group === null)
-            <p class="form-hint mt-0" data-testid="{{ $testid }}-later">Every age band can come on their own until it is made. You choose each band's line on its form after that.</p>
+            <p class="form-hint mt-0" data-testid="{{ $testid }}-later">Every age group can attend on its own until it is created. You choose each age group's line on its form after that.</p>
         @endif
     @endif
 </fieldset>

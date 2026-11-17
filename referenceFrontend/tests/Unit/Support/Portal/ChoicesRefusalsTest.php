@@ -16,7 +16,7 @@ final class ChoicesRefusalsTest extends TestCase
         $photo = ChoicesRefusals::noPhoto();
 
         $this->assertSame(RefusalCode::NotFound->value, $notice->error->code);
-        $this->assertSame('There is no such notice among yours.', $notice->error->message);
+        $this->assertSame('There is no such notification among yours.', $notice->error->message);
         $this->assertSame(RefusalCode::Malformed->value, $photo->error->code);
         $this->assertSame('Choose a picture to use as your photo.', $photo->error->message);
         $this->assertNotSame($photo->error->message, $photo->error->devMessage, 'The log has its own words.');

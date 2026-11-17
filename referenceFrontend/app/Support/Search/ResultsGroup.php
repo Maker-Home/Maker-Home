@@ -69,10 +69,13 @@ final readonly class ResultsGroup
     }
 
     /**
-     * The words of the line that leads to the rest of the group, as "See all people".
+     * The words of the line that leads to the rest of the group, as "See all people". A heading that begins with an
+     * abbreviation keeps its capitals, as "See all API keys".
      */
     public function seeAll(): string
     {
-        return 'See all '.mb_strtolower(SearchGroupWords::heading($this->group), 'UTF-8');
+        $heading = SearchGroupWords::heading($this->group);
+
+        return 'See all '.(preg_match('/^\p{Lu}{2}/u', $heading) === 1 ? $heading : mb_strtolower($heading, 'UTF-8'));
     }
 }

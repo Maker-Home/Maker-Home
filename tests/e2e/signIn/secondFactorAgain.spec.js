@@ -52,7 +52,7 @@ test('an authenticator app is removed through the step before a change, which na
     await form.getByLabel('Password').fill(PASSWORD);
     await form.getByRole('button', { name: 'Sign in' }).click();
     await page.getByLabel('The code your app shows now').fill(authenticatorCode(made.secret, 1));
-    await page.getByRole('region', { name: 'With a code from your authenticator app' }).getByRole('button', { name: 'Go on' }).click();
+    await page.getByRole('region', { name: 'With a code from your authenticator app' }).getByRole('button', { name: 'Continue' }).click();
     await expect(page).toHaveURL(serverAddress('/signIn/security'));
 
     await openSignInPage(page, '/signIn/security/secondFactor');
@@ -61,7 +61,7 @@ test('an authenticator app is removed through the step before a change, which na
     await checkSignInPage(page, null);
     await expect(page.getByTestId('reauthentication-action')).toHaveText('Remove the authenticator app you chose');
     await page.getByLabel('Recovery code', { exact: true }).fill(made.recoveryCodes[0]);
-    await page.getByRole('region', { name: 'With a recovery code' }).getByRole('button', { name: 'Go on' }).click();
+    await page.getByRole('region', { name: 'With a recovery code' }).getByRole('button', { name: 'Continue' }).click();
     await expect(page).toHaveURL(serverAddress('/signIn/security/secondFactor'));
     await expect(page.getByTestId('authenticator')).toHaveCount(1);
     await page.getByRole('button', { name: 'Remove Sample phone' }).click();

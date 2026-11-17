@@ -61,7 +61,7 @@ final class SecondFactorStepTest extends TestCase
 
         $page = $this->get('/signIn/secondFactor?step=link');
 
-        $page->assertOk()->assertSee('With a code from your authenticator app')->assertSee('Before this link goes on');
+        $page->assertOk()->assertSee('With a code from your authenticator app')->assertSee('Before this link continues');
         $page->assertDontSee('With a recovery code')->assertDontSee('data-mh-passkey', false)->assertDontSee('passkey.js');
         $page->assertSee('name="step" value="link"', false);
         $this->assertSame(['step' => 'link'], $this->api->callsTo('POST', self::BEGIN)[0]['body']);
@@ -74,7 +74,7 @@ final class SecondFactorStepTest extends TestCase
         $page = $this->get('/signIn/secondFactor?step=signIn');
 
         $page->assertOk()->assertSeeInOrder(['With a recovery code', 'data-testid="passkeyElsewhere"', 'name="answer"'], false);
-        $page->assertSee('made on the sign-in pages at another address');
+        $page->assertSee('created on the sign-in pages at another address');
         $page->assertDontSee('data-mh-passkey', false);
     }
 
@@ -209,12 +209,12 @@ final class SecondFactorStepTest extends TestCase
 
     public function test_too_many_wrong_answers_say_to_wait_in_the_servers_words(): void
     {
-        $this->api->answer('POST', self::ANSWER, 429, A::refusal('overLimit', 'Too many wrong answers. Wait a few minutes, then try again.'));
+        $this->api->answer('POST', self::ANSWER, 429, A::refusal('overLimit', 'Too many failed attempts. Wait a few minutes, then try again.'));
         $this->api->answer('POST', self::BEGIN, 200, self::step(['authenticatorCode'], false));
 
         $page = $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => '111111']);
 
-        $page->assertStatus(429)->assertSee('Too many wrong answers. Wait a few minutes, then try again.')->assertDontSee('111111');
+        $page->assertStatus(429)->assertSee('Too many failed attempts. Wait a few minutes, then try again.')->assertDontSee('111111');
     }
 
     public function test_an_answer_to_a_sign_in_that_ran_out_leads_to_start_again(): void

@@ -114,7 +114,7 @@ final class NotificationsTest extends PortalTestCase
 
         $form = $this->get('/portal/notifications/events.weeklySummary/edit');
 
-        $form->assertOk()->assertSeeText('Clear every box to switch it off.')->assertDontSeeText('Tick another way first');
+        $form->assertOk()->assertSeeText('Clear every box to turn it off.')->assertDontSeeText('Tick another way first');
         $this->assertSame([], $this->api->callsTo('GET', $this->person().'/textConsent'), 'The consent is read only where text is a channel.');
     }
 
@@ -123,7 +123,7 @@ final class NotificationsTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptNotices();
 
-        $this->get('/portal/notifications/events.nothingLikeThis/edit')->assertNotFound()->assertSeeText('There is no such notice among yours.');
+        $this->get('/portal/notifications/events.nothingLikeThis/edit')->assertNotFound()->assertSeeText('There is no such notification among yours.');
     }
 
     public function test_a_change_sends_the_channels_ticked_in_their_order_and_says_what_was_saved(): void

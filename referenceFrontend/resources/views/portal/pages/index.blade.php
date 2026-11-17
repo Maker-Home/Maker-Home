@@ -13,7 +13,7 @@
         @elseif ($pages === [])
             <div class="card-body"><x-empty icon="inbox" testid="noPages">There are no pages for you yet.</x-empty></div>
         @else
-            <x-table :headings="['Page', 'Last changed']" label="Pages for you">
+            <x-table :headings="['Page', 'Last updated']" label="Pages for you">
                 @foreach ($pages as $heading)
                     <tr data-testid="pageLine">
                         <td><a href="{{ route('portal.pages.show', ['pageId' => $heading->id]) }}">{{ $heading->title }}</a></td>

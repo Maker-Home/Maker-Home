@@ -29,7 +29,7 @@
         <div>
             <h2 class="alert-title h4">{{ $refusal->message }}</h2>
             @if ($refusal->permission !== null)
-                <p class="mb-0" data-testid="refusalPermission">The permission missing is <code>{{ $refusal->permission }}</code>. A system admin can give you a role that holds it.</p>
+                <p class="mb-0" data-testid="refusalPermission">The permission missing is <code>{{ $refusal->permission }}</code>. A system admin can give you a role that has it.</p>
             @endif
             @if ($refusal->fields !== [])
                 <ul class="mb-0">
@@ -52,9 +52,9 @@
             @if ($lapsed)
                 <div class="btn-list mt-3" data-testid="secondFactorWay">
                     @if ($wayOn !== null)
-                        <a class="btn btn-primary" href="{{ $wayOn }}" data-testid="secondFactorAgain">Give your second factor</a>
+                        <a class="btn btn-primary" href="{{ $wayOn }}" data-testid="secondFactorAgain">Verify</a>
                     @else
-                        <p class="w-100 mb-2">Sign out and sign in again to bring your role's powers back.</p>
+                        <p class="w-100 mb-2">Sign out and sign in again to restore your admin access.</p>
                         <form method="post" action="{{ route('signOut') }}" data-mh-sign-out>
                             @csrf
                             <button type="submit" class="btn btn-primary">Sign out</button>

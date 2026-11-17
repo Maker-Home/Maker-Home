@@ -70,8 +70,8 @@ final class NonmemberRegisterTest extends PortalTestCase
 
         $side = $this->side();
 
-        $this->assertInOrder($side, ['name="name"', 'name="email"', 'Who is coming', 'value="me" checked', 'Just me', 'Me and my children', 'Only my children',
-            'name="dateOfBirth"', 'Children coming', 'name="childRows" value="1"', 'name="children[0][name]"', 'name="children[0][dateOfBirth]"',
+        $this->assertInOrder($side, ['name="name"', 'name="email"', 'Attendees', 'value="me" checked', 'Just me', 'Me and my children', 'Only my children',
+            'name="dateOfBirth"', 'Children attending', 'name="childRows" value="1"', 'name="children[0][name]"', 'name="children[0][dateOfBirth]"',
             'Emergency contact', 'name="emergencyContact[name]"', 'name="emergencyContact[phone]"', 'name="emergencyContact[relationship]"',
             NonmemberSide::CONTINUE_PAID, 'name="addChild"', 'Add another child']);
         $this->assertStringContainsString('data-mh-shown-when="who:meAndChildren children" data-testid="eventChildren"', $side);
@@ -117,7 +117,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $side = self::part($html, 'eventRegisterNonmember');
 
         $until = CarbonImmutable::now('UTC')->addMinutes(10)->format('g:i a');
-        $this->assertInOrder($side, ['<h2 class="mh-register__title" id="eventNonmemberTitle">'.NonmemberSide::HELD_TITLE.'</h2>', 'Until '.$until.'. After that it is let go for someone else.', 'Free',
+        $this->assertInOrder($side, ['<h2 class="mh-register__title" id="eventNonmemberTitle">'.NonmemberSide::HELD_TITLE.'</h2>', 'Until '.$until.'. After that it is released for someone else.', 'Free',
             NonmemberSide::TO_SIGN_WORDS, 'Liability waiver, for you',
             'href="/events/'.$this->eventId.'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiver/versions/3/attendees/0" data-mh-modal="">Sign it now</a>',
             e(NonmemberSide::SIGN_LATER_WORDS), NonmemberSide::FINISH, NonmemberSide::LET_GO_BUTTON]);

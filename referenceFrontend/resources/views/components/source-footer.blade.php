@@ -10,7 +10,7 @@
             MakerHome is free software under the GNU Affero General Public License.
             <a href="{{ app(\App\Support\FrontendWiring::class)->sourceUrl() }}" class="link-secondary" data-testid="sourceLink">
                 <x-icon name="code" />
-                Get the source of this copy
+                Source code
             </a>
         </p>
     </div>

@@ -35,7 +35,7 @@ final class AdminSetUpTest extends SecondFactorPagesTestCase
         $led = $this->browse('POST', '/signIn/newPassword', ['password' => self::PASSWORD, 'passwordAgain' => self::PASSWORD]);
 
         $this->assertSame('/signIn/security/secondFactor', $this->pathOf($led), 'A person who holds a role is led on to set up a second factor.');
-        $this->follow($led)->assertStatus(200)->assertSee('Its powers start once you set up a second factor.');
+        $this->follow($led)->assertStatus(200)->assertSee('Your admin access starts once you set up a second factor.');
         $session = $this->onlySessionOf($address);
         $headers = $this->tokenFor($session);
         $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
@@ -46,7 +46,7 @@ final class AdminSetUpTest extends SecondFactorPagesTestCase
 
         $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(200);
         $this->assertTrue($this->app->make(SecondFactorPagesFixture::class)->rolePowersLive($address));
-        $this->browse('GET', '/signIn/security/secondFactor')->assertDontSee('Its powers start once you set up a second factor.');
+        $this->browse('GET', '/signIn/security/secondFactor')->assertDontSee('Your admin access starts once you set up a second factor.');
     }
 
     public function test_a_role_holder_who_signs_in_from_the_authorization_address_sets_up_a_factor_and_done_returns_to_the_client(): void

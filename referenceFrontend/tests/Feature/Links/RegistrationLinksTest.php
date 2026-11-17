@@ -129,9 +129,9 @@ final class RegistrationLinksTest extends PortalTestCase
         $page = $this->get('/registrations/'.$this->registrationId);
 
         $page->assertOk()->assertHeader('Cache-Control', 'no-store, private');
-        $page->assertSeeInOrder([ShowManagedRegistration::TITLE, 'Sample class', 'You are registered.', 'Who is coming', 'Sample Visitor', 'When and where', '2:00 pm to 4:00 pm · Room one',
+        $page->assertSeeInOrder([ShowManagedRegistration::TITLE, 'Sample class', 'You are registered.', 'Attendees', 'Sample Visitor', 'When and where', '2:00 pm to 4:00 pm · Room one',
             'Price', '$35.00', 'Cancel my registration</summary>', 'Cancel your registration?', 'action="http://localhost/registrations/'.$this->registrationId.'/cancellation"', 'name="idempotencyKey"',
-            'Your seat is let go, and everything you paid is given back to your card.', 'Keep my registration'], false);
+            'Your seat is released, and everything you paid is refunded to your card.', 'Keep my registration'], false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId));
 
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation', 200, ['registration' => $this->registration('canceled'), 'givenBack' => C::money(3500), 'refundOrderId' => null]);
@@ -140,7 +140,7 @@ final class RegistrationLinksTest extends PortalTestCase
         $call = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation')[0];
         $this->assertSame(str_repeat('d', 32), $call['headers']['Idempotency-Key'] ?? null);
         $after = $this->get('/registrations/'.$this->registrationId)->assertOk();
-        $after->assertSeeInOrder(['Your registration is canceled. $35.00 is given back to your card.', 'This registration is canceled.'], false);
+        $after->assertSeeInOrder(['Your registration is canceled. $35.00 is refunded to your card.', 'This registration is canceled.'], false);
         $after->assertDontSee('Cancel my registration</summary>', false);
     }
 
@@ -150,7 +150,7 @@ final class RegistrationLinksTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [...$this->registration('confirmed'), 'guestCount' => 2]);
         $this->scriptEvent();
 
-        $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSeeInOrder(['Who is coming', 'Sample Visitor', 'You and 2 people you are bringing']);
+        $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSeeInOrder(['Attendees', 'Sample Visitor', 'You and 2 people you are bringing']);
     }
 
     public function test_before_the_address_is_confirmed_the_registrations_page_names_nobody_and_still_cancels(): void
@@ -162,7 +162,7 @@ final class RegistrationLinksTest extends PortalTestCase
         $page = $this->get('/registrations/'.$this->registrationId)->assertOk();
 
         $page->assertSeeInOrder(['A seat at Sample class', ShowManagedRegistration::NAME_LATER, 'Cancel my registration']);
-        $page->assertDontSee('Who is coming');
+        $page->assertDontSee('Attendees');
     }
 
     public function test_a_refused_cancel_comes_back_in_the_servers_words_with_the_box_open(): void

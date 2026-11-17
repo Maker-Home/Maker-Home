@@ -25,7 +25,7 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
 
         $response->assertSee('Working. The search engine answers.')->assertDontSee('data-testid="rebuilding"', false);
         $response->assertSeeInOrder(['>Type</th>', '>Records</th>', '>In the search index</th>'], false);
-        $response->assertSeeInOrder(['>People</td>', '>1,204</td>', '>1,203</td>', '>Integration keys</td>', '>3</td>'], false);
+        $response->assertSeeInOrder(['>People</td>', '>1,204</td>', '>1,203</td>', '>API keys</td>', '>3</td>'], false);
         $response->assertSee('data-testid="rebuildAll"', false)->assertSee('name="group" value="people"', false)->assertSee('name="group" value="integrationKeys"', false);
         $response->assertSee('Rebuild the search index of people?');
         self::assertNothingInline($response);

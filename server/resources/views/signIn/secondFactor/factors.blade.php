@@ -11,12 +11,12 @@
 
 @section('content')
     @if ($forRole)
-        <p data-testid="role-needs-second-factor"><strong>You hold a role. Its powers start once you set up a second factor.</strong></p>
+        <p data-testid="role-needs-second-factor"><strong>You have a role. Your admin access starts once you set up a second factor.</strong></p>
     @endif
     @if (! $setUp)
-        <p>A second factor is a code from an authenticator app on your phone, or a passkey or security key. Once you set one up, you give it each time you sign in.</p>
+        <p>A second factor is a code from an authenticator app on your phone, or a passkey or security key. Once you set one up, you verify with it each time you sign in.</p>
     @else
-        <p>You give your second factor each time you sign in, and before a change here.</p>
+        <p>You verify with your second factor each time you sign in, and before a change here.</p>
     @endif
     @if ($authenticators !== [])
         <section aria-labelledby="your-apps">
@@ -66,7 +66,7 @@
             <input type="hidden" name="_token" value="{{ csrf_token() }}">
             @if (! $setUp && ! $linkProven)
                 <p>
-                    <label for="authenticator-password">Your password now</label>
+                    <label for="authenticator-password">Current password</label>
                     <input id="authenticator-password" name="currentPassword" type="password" autocomplete="current-password" required>
                 </p>
             @endif
@@ -79,7 +79,7 @@
             <input type="hidden" name="_token" value="{{ csrf_token() }}">
             @if (! $setUp && ! $linkProven)
                 <p>
-                    <label for="passkey-password">Your password now</label>
+                    <label for="passkey-password">Current password</label>
                     <input id="passkey-password" name="currentPassword" type="password" autocomplete="current-password" required>
                 </p>
             @endif
@@ -92,7 +92,7 @@
             <p data-testid="unused-recovery-codes">You have {{ $unusedRecoveryCodes }} unused {{ $unusedRecoveryCodes === 1 ? 'code' : 'codes' }}. New codes replace them all.</p>
             <form method="post" action="/signIn/security/secondFactor/recoveryCodes">
                 <input type="hidden" name="_token" value="{{ csrf_token() }}">
-                <p><button type="submit">Make new recovery codes</button></p>
+                <p><button type="submit">Generate new recovery codes</button></p>
             </form>
         </section>
     @endif

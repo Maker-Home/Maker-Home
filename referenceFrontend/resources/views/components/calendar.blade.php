@@ -29,7 +29,7 @@
     page's own address with no query; each is read from the request and the clock where not given. `id`
     makes the calendar's ids and labels its own, for a page that draws two.
 --}}
-@props(['feed' => null, 'events' => [], 'categories' => [], 'unavailable' => null, 'more' => null, 'title' => 'Coming up', 'id' => 'calendar', 'views' => false, 'today' => null, 'query' => null, 'page' => null, 'first' => null, 'testid' => 'calendar', 'signedIn' => false])
+@props(['feed' => null, 'events' => [], 'categories' => [], 'unavailable' => null, 'more' => null, 'title' => 'Upcoming', 'id' => 'calendar', 'views' => false, 'today' => null, 'query' => null, 'page' => null, 'first' => null, 'testid' => 'calendar', 'signedIn' => false])
 @inject('clock', 'Psr\Clock\ClockInterface')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
 @php
@@ -95,7 +95,7 @@
             @if ($events === [])
                 @if ($query->isFiltered())
                     <x-empty icon="calendar-event" testid="calendarEmpty">
-                        Nothing matches.
+                        No results.
                         <x-slot:action><a class="btn btn-outline-secondary" href="{{ $query->everything()->link($page) }}">Show everything</a></x-slot:action>
                     </x-empty>
                 @else

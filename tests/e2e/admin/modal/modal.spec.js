@@ -71,7 +71,7 @@ test('Back, Cancel and Escape close the modal while nothing is typed, and the pa
     await expect(page).toHaveURL(/\/components$/);
 });
 
-test('an "are you sure" box is shown as a modal, Keep it closes it, and its button sends its form', async ({ page }) => {
+test('an "are you sure" box is shown as a modal, Cancel closes it, and its button sends its form', async ({ page }) => {
     await openPage(page, '/components');
     const modal = page.getByTestId('modalDialog');
     const box = page.getByTestId('sampleConfirm');
@@ -79,8 +79,8 @@ test('an "are you sure" box is shown as a modal, Keep it closes it, and its butt
     await box.locator('summary').click();
     await expect(modal).toBeVisible();
     await expect(modal.getByRole('heading', { name: 'Remove the sample?' })).toBeVisible();
-    await expect(modal.getByRole('link', { name: 'Keep it' })).toBeFocused();
-    await modal.getByRole('link', { name: 'Keep it' }).click();
+    await expect(modal.getByRole('link', { name: 'Cancel' })).toBeFocused();
+    await modal.getByRole('link', { name: 'Cancel' }).click();
     await expect(modal).toBeHidden();
     await expect(box.getByRole('button', { name: 'Remove it' })).toHaveCount(1);
 
@@ -164,7 +164,7 @@ test.describe('with script off', () => {
         const box = page.getByTestId('sampleConfirm');
         await box.locator('summary').click();
         await expect(box.getByRole('button', { name: 'Remove it' })).toBeVisible();
-        await expect(box.getByRole('link', { name: 'Keep it' })).toHaveAttribute('href', '/components');
+        await expect(box.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/components');
     });
 
     test('the person\'s page leads to assigning a membership on a page of its own', async ({ page, request }) => {

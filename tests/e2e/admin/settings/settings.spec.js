@@ -137,7 +137,7 @@ test('a setting shows its default beside its value and in the confirm, and its h
     const confirm = page.getByRole('dialog', { name: `Reset ${NAME} to its default?` });
     await expect(confirm.getByTestId('unsetValues')).toContainText(changed);
     await expect(confirm.getByTestId('unsetValues')).toContainText(declared);
-    await confirm.getByRole('link', { name: 'Keep it' }).click();
+    await confirm.getByRole('link', { name: 'Cancel' }).click();
     await expect(confirm).toBeHidden();
     await page.getByTestId('settingHistory').click();
 

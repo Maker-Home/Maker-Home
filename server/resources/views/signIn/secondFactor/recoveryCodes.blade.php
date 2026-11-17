@@ -17,7 +17,7 @@
             @endforeach
         </ul>
     @else
-        <p>Recovery codes are shown once, when they are made. To have new ones, make a new set.</p>
+        <p>Recovery codes are shown once, when they are generated. To get new ones, generate a new set.</p>
     @endif
     <p><a href="{{ $done }}">Done</a></p>
 @endsection

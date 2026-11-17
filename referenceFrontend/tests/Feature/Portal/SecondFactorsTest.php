@@ -48,7 +48,7 @@ final class SecondFactorsTest extends PortalTestCase
         $page->assertSeeInOrder(['data-testid="passkeysCount"', 'Laptop', 'Fob', 'Manage passkeys and security keys'], false);
         $page->assertSee('action="'.route('portal.secondFactors.remove', ['authenticatorId' => A::id('phoneApp')]).'"', false);
         $page->assertSee('href="http://localhost/portal/security/passkeys"', false)->assertSee('Add a passkey or security key');
-        $page->assertSeeInOrder(['<h1 class="page-title">Second factors</h1>', '>Add an authenticator app</button>', 'data-testid="secondFactors"'], false)->assertSee('Make new recovery codes');
+        $page->assertSeeInOrder(['<h1 class="page-title">Second factors</h1>', '>Add an authenticator app</button>', 'data-testid="secondFactors"'], false)->assertSee('Generate new recovery codes');
         $page->assertDontSee('href="'.route('portal.secondFactors.done').'"', false)->assertDontSee('data-testid="codesNeedAFactor"', false);
         $page->assertDontSee('data-testid="setUpDue"', false)->assertDontSee('data-testid="noRecoveryCodes"', false);
     }
@@ -63,7 +63,7 @@ final class SecondFactorsTest extends PortalTestCase
 
         self::assertPortalPage($page);
         $page->assertSee('data-testid="setUpDue"', false)->assertSee('You have no authenticator app set up.')->assertSee('You have no passkey or security key.');
-        $page->assertSee('data-testid="codesNeedAFactor"', false)->assertSee('Recovery codes come with a second factor. Set one up first.')->assertDontSee('Make new recovery codes');
+        $page->assertSee('data-testid="codesNeedAFactor"', false)->assertSee('Recovery codes come with a second factor. Set one up first.')->assertDontSee('Generate new recovery codes');
         $page->assertDontSee('data-testid="noRecoveryCodes"', false)->assertDontSee('recovery codes left')->assertDontSee('You have 0 recovery codes left.');
 
         $this->get('/portal/security/secondFactors')->assertSee('data-testid="noRecoveryCodes"', false)->assertSee('You have no recovery codes left.')
@@ -128,7 +128,7 @@ final class SecondFactorsTest extends PortalTestCase
         $answer = $this->post('/portal/security/secondFactors/authenticators', ['setUpId' => self::SET_UP_ID, 'name' => 'Phone', 'code' => self::CODE]);
 
         self::assertPortalPage($answer, 201);
-        $answer->assertSee('Phone now gives your second factor.')->assertSee('are not shown again')->assertDontSee('data-testid="recoveryCodes"', false)->assertDontSee('These are your new recovery codes');
+        $answer->assertSee('Phone is now set up as a second factor.')->assertSee('are not shown again')->assertDontSee('data-testid="recoveryCodes"', false)->assertDontSee('These are your new recovery codes');
     }
 
     public function test_a_wrong_code_comes_back_to_the_form_with_no_secret_and_the_code_kept_nowhere_with_debug_on(): void

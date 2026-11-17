@@ -18,7 +18,7 @@
 <x-layouts.portal :title="$name" width="reading">
     <x-modal-page :title="$name" id="notice" testid="noticeForm" save="Save the choice" method="put"
                   :back="$back" :action="$action" :refusal="$faults->refusalFor(ChangeNotification::FORM)"
-                  line="Choose the ways this notice reaches you. It is tried in the order shown.">
+                  line="Choose the ways this notification reaches you. It is tried in the order shown.">
         <fieldset class="mb-0">
             <legend class="form-label">Send it by</legend>
             @foreach ($preference->channels as $channel)
@@ -38,7 +38,7 @@
                     <label class="form-check-label" for="{{ $boxId }}">{{ NoticeWords::channel($channel) }}</label>
                     @if ($isLocked)
                         <input type="hidden" name="{{ ChangeNotification::CHANNELS_FIELD }}[]" value="{{ $value }}">
-                        <div class="form-hint" id="{{ $boxId }}-hint" data-testid="noticeLocked">This notice is about your own business, so it always reaches you one way. Tick another way first to stop this one.</div>
+                        <div class="form-hint" id="{{ $boxId }}-hint" data-testid="noticeLocked">This notification is about your own business, so it always reaches you one way. Tick another way first to stop this one.</div>
                     @elseif (! $offered)
                         <div class="form-hint" id="{{ $boxId }}-hint" data-testid="noticeTextNeedsConsent">Agree to texts on the Notifications page first.</div>
                     @endif
@@ -46,9 +46,9 @@
             @endforeach
         </fieldset>
         @if ($preference->everywhere)
-            <p class="form-hint mt-2 mb-0">This notice goes by every way you have, whatever you choose here.</p>
+            <p class="form-hint mt-2 mb-0">This notification goes by every way you have, whatever you choose here.</p>
         @elseif ($preference->canBeTurnedOff)
-            <p class="form-hint mt-2 mb-0">Clear every box to switch it off.</p>
+            <p class="form-hint mt-2 mb-0">Clear every box to turn it off.</p>
         @endif
     </x-modal-page>
 </x-layouts.portal>

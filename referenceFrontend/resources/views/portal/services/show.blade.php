@@ -36,7 +36,7 @@
                             @if (ServiceWords::mayEnd($holding))
                                 <x-confirm-action :id="'end'.$holding->id" testid="endMyService" label="End it" :title="'End '.$holding->serviceName.'?'" confirm="End it" small method="put"
                                                   :action="route('portal.services.end', ['serviceHoldingId' => $holding->id])">
-                                    <p class="mb-0">You will not be charged for it again. It stays yours until {{ MembershipWords::day($holding->paidThrough, 'its first payment is made') }}, and nothing is paid back.</p>
+                                    <p class="mb-0">You will not be charged for it again. It stays yours until {{ MembershipWords::day($holding->paidThrough, 'its first payment is made') }}, and nothing is refunded.</p>
                                 </x-confirm-action>
                             @endif
                         </td>

@@ -23,7 +23,7 @@ import { authenticatorCode } from './authenticatorCodes.js';
 import { frontendAddress, serverVisits, startsWith } from './frontendSignInPages.js';
 
 /** What the dialog says making a personal token is, in the server's words. */
-const MAKE_A_TOKEN = 'Make a personal token';
+const MAKE_A_TOKEN = 'Create a personal access token';
 
 /**
  * Ask for a personal token on the admin screens' sessions page, which asks a reauthentication each time.
@@ -33,7 +33,7 @@ const MAKE_A_TOKEN = 'Make a personal token';
  */
 async function askForAToken(page, name) {
     await page.getByLabel('What it is for').fill(name);
-    await page.getByRole('button', { name: 'Make the token' }).click();
+    await page.getByRole('button', { name: 'Create the token' }).click();
 }
 
 /**

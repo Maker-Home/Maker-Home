@@ -182,9 +182,9 @@ final class KitTest extends TestCase
 
     public function test_an_empty_state_says_its_sentence_and_offers_one_thing_to_do(): void
     {
-        $view = $this->blade('<x-empty icon="calendar-event" testid="calendarEmpty">Nothing matches.<x-slot:action><a href="/events">Show everything</a></x-slot:action></x-empty>');
+        $view = $this->blade('<x-empty icon="calendar-event" testid="calendarEmpty">No results.<x-slot:action><a href="/events">Show everything</a></x-slot:action></x-empty>');
 
-        $view->assertSeeInOrder(['data-testid="calendarEmpty"', 'icon-tabler-calendar-event', '<p class="mh-empty__text">Nothing matches.</p>', 'mh-empty__action', 'Show everything'], false);
+        $view->assertSeeInOrder(['data-testid="calendarEmpty"', 'icon-tabler-calendar-event', '<p class="mh-empty__text">No results.</p>', 'mh-empty__action', 'Show everything'], false);
         $this->assertStringNotContainsString('mh-empty__action', (string) $this->blade('<x-empty>Nothing.</x-empty>'));
     }
 
@@ -254,7 +254,7 @@ final class KitTest extends TestCase
         $view = $this->blade('<x-calendar :today="$today" :query="$query" page="/events" />', ['today' => self::today(), 'query' => new CalendarQuery]);
 
         $html = (string) $view;
-        $view->assertSeeInOrder(['Coming up', 'Everything', 'Classes', 'Free', 'Nothing is on the calendar yet.', self::today()->format('F Y')]);
+        $view->assertSeeInOrder(['Upcoming', 'Everything', 'Classes', 'Free', 'Nothing is on the calendar yet.', self::today()->format('F Y')]);
         $this->assertStringContainsString('<a class="mh-chip" href="/events"  aria-current="true" >Everything</a>', $html);
         $this->assertStringContainsString('href="/events?show=classes"', $html);
         $this->assertStringContainsString('href="/events?show=noSignUp"', $html);
@@ -272,7 +272,7 @@ final class KitTest extends TestCase
         $view = $this->blade('<x-calendar :categories="$categories" :today="$today" :query="$query" page="/events" />', ['categories' => [['id' => $category, 'name' => 'Sample category']], 'today' => self::today(), 'query' => $query]);
 
         $html = (string) $view;
-        $view->assertSeeInOrder(['Everything', 'Classes', 'Sample category', 'No sign-up needed', 'Free', 'Nothing matches.', 'Show everything']);
+        $view->assertSeeInOrder(['Everything', 'Classes', 'Sample category', 'No sign-up needed', 'Free', 'No results.', 'Show everything']);
         $this->assertStringContainsString('<a class="btn btn-outline-secondary" href="/events">Show everything</a>', $html);
         $this->assertStringNotContainsString('Mine', $html);
         $this->assertStringNotContainsString('Ones I can take', $html);
@@ -289,7 +289,7 @@ final class KitTest extends TestCase
         $html = (string) $this->blade('<x-calendar :events="$events" :today="$today" :query="$query" page="/events" />', ['events' => [self::event(1, 'A priced class')], 'today' => self::today(), 'query' => $query]);
 
         $this->assertStringContainsString('A priced class', $html, 'The server filtered; the calendar draws what it answered.');
-        $this->assertStringNotContainsString('Nothing matches.', $html);
+        $this->assertStringNotContainsString('No results.', $html);
     }
 
     public function test_a_calendar_the_server_could_not_give_says_it_cannot_be_shown_and_never_that_nothing_is_on(): void
@@ -302,7 +302,7 @@ final class KitTest extends TestCase
         $this->assertStringContainsString('The calendar cannot be shown now. Try again in a minute.', $silent);
         foreach ([$html, $silent] as $page) {
             $this->assertStringNotContainsString('Nothing is on the calendar yet.', $page);
-            $this->assertStringNotContainsString('Nothing matches.', $page);
+            $this->assertStringNotContainsString('No results.', $page);
         }
     }
 
@@ -434,7 +434,7 @@ final class KitTest extends TestCase
                 $response->assertSee('data-testid="'.$testId.'"', false);
             }
             $response->assertSee('Nothing is on the calendar yet.');
-            $response->assertSee('Nothing matches.');
+            $response->assertSee('No results.');
         }
     }
 

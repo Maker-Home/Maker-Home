@@ -20,7 +20,7 @@ final class ChoicesRefusals
      */
     public static function noSuchNotice(): Refusal
     {
-        return self::made(RefusalCode::NotFound, 'There is no such notice among yours.', 'The person\'s list of notification preferences holds no notification of the key named.');
+        return self::made(RefusalCode::NotFound, 'There is no such notification among yours.', 'The person\'s list of notification preferences holds no notification of the key named.');
     }
 
     /**

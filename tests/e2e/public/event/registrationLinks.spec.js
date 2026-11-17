@@ -1,7 +1,7 @@
 // The two pages a registration's confirmation leads to (docs/design.md EVT-4, EVT-7, SEC-32), on a
 // registration that a nonmember made, which the nonmemberRegisterScreens fixture makes with the two links
 // its confirmation carries. The link that manages it lands on an address with no secret, shows that one
-// registration and cancels it behind a box that says first what is given back. The button that confirms
+// registration and cancels it behind a box that says first what is refunded. The button that confirms
 // the address opens a page that names nobody, and its press says the address is confirmed and how to sign
 // in. Each page passes the accessibility check and fits 360 pixels, and works with script off.
 

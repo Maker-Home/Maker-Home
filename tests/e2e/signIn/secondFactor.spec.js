@@ -39,7 +39,7 @@ test('a password alone does not sign in a person with an app, and a code from it
 
     await givePassword(page, made.address);
     await page.getByLabel('The code your app shows now').fill(authenticatorCode(made.secret, 1));
-    await page.getByRole('region', { name: 'With a code from your authenticator app' }).getByRole('button', { name: 'Go on' }).click();
+    await page.getByRole('region', { name: 'With a code from your authenticator app' }).getByRole('button', { name: 'Continue' }).click();
 
     await expect(page).toHaveURL(serverAddress('/signIn/security'));
     await expect(page.getByTestId('signed-in-as')).toBeVisible();
@@ -50,7 +50,7 @@ test('a recovery code signs in once', async ({ page, request }) => {
     const useRecoveryCode = async () => {
         await givePassword(page, made.address);
         await page.getByLabel('Recovery code', { exact: true }).fill(made.recoveryCodes[0]);
-        await page.getByRole('region', { name: 'With a recovery code' }).getByRole('button', { name: 'Go on' }).click();
+        await page.getByRole('region', { name: 'With a recovery code' }).getByRole('button', { name: 'Continue' }).click();
     };
 
     await useRecoveryCode();
@@ -71,7 +71,7 @@ test('an authenticator app is set up from its secret and counts once its first c
     await page.getByRole('link', { name: /Set up or remove an authenticator app/ }).click();
     await expect(page).toHaveURL(serverAddress('/signIn/security/secondFactor'));
     await checkSignInPage(page, null);
-    await page.getByLabel('Your password now').first().fill(PASSWORD);
+    await page.getByLabel('Current password').first().fill(PASSWORD);
     await page.getByRole('button', { name: 'Set up an authenticator app' }).click();
     await expect(page).toHaveURL(serverAddress('/signIn/security/secondFactor/authenticator'));
     await checkSignInPage(page, null);
@@ -100,7 +100,7 @@ test('a passkey registered on the virtual authenticator signs in as the second f
     await openSignInPage(page, '/signIn/security/secondFactor');
     // The stage's frontend holds a working marked key, so these pages say where their passkeys work.
     await expect(page.getByTestId('passkey-here-only')).toBeVisible();
-    await page.getByLabel('Your password now').nth(1).fill(PASSWORD);
+    await page.getByLabel('Current password').nth(1).fill(PASSWORD);
     await page.getByRole('button', { name: 'Register a passkey or security key' }).click();
     await expect(page).toHaveURL(serverAddress('/signIn/security/secondFactor/passkey'));
     await checkSignInPage(page, null);
@@ -125,13 +125,13 @@ test('a system admin\'s set-up link leads through a password and a second factor
 
     await page.goto(serverAddress(made.link));
     await page.getByLabel('New password').fill(PASSWORD);
-    await page.getByLabel('The same password again').fill(PASSWORD);
+    await page.getByLabel('Confirm password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Save the password and sign in' }).click();
 
     await expect(page).toHaveURL(serverAddress('/signIn/security/secondFactor'));
     await expect(page.getByTestId('role-needs-second-factor')).toBeVisible();
     expect(await runFixture(request, 'secondFactorPages', 'rolePowersLive', { address: made.address })).toBe(false);
-    await page.getByLabel('Your password now').first().fill(PASSWORD);
+    await page.getByLabel('Current password').first().fill(PASSWORD);
     await page.getByRole('button', { name: 'Set up an authenticator app' }).click();
     const secret = await page.getByTestId('secret').innerText();
     await page.getByLabel('What to call it, such as the phone it is on').fill('Phone');

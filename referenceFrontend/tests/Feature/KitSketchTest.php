@@ -219,7 +219,7 @@ final class KitSketchTest extends TestCase
         $this->assertMatchesRegularExpression('#<main id="main" class="mh-main mh-main--lead" tabindex="-1">\s*<section class="mh-hero"#', $html);
         $this->assertStringContainsString('<p class="mh-eyebrow">Classes and events</p>', $html);
         $this->assertStringContainsString('<a class="btn btn-primary" href="'.route('signIn.start').'" data-testid="signInLink">Sign in</a>', $html);
-        $this->assertSeeInOrderIn($html, ['Coming up', '>List</a>', '>Month</a>', '>Week</a>', 'Everything', 'Sample open evening', 'No sign-up needed', 'Class · 4 Wednesdays', 'Another sample class', '$220', 'members $160', 'Sample class', '3 seats left', 'A full sample class', 'Full', 'Join the waitlist', 'A sample evening', 'One more sample class', 'Needs a sample certification', 'mh-calendar__month', 'Members pay less', 'See membership', 'Hear about new classes', 'Tell me']);
+        $this->assertSeeInOrderIn($html, ['Upcoming', '>List</a>', '>Month</a>', '>Week</a>', 'Everything', 'Sample open evening', 'No sign-up needed', 'Class · 4 Wednesdays', 'Another sample class', '$220', 'members $160', 'Sample class', '3 seats left', 'A full sample class', 'Full', 'Join the waitlist', 'A sample evening', 'One more sample class', 'Needs a sample certification', 'mh-calendar__month', 'Members pay less', 'See membership', 'Hear about new classes', 'Tell me']);
         $this->assertStringContainsString('class="btn btn-sm mh-btn--soft"', $html);
         $this->assertStringContainsString('href="/components/sketches/visitorPanel"', $html);
         $this->assertStringContainsString('href="/components/sketches/memberPanel"', $html);
@@ -233,7 +233,7 @@ final class KitSketchTest extends TestCase
 
         $this->assertStringContainsString('data-mh-modal-body="" data-mh-modal-title="Sample class" data-mh-modal-title-id="sketchPanelTitle"', $panel);
         $this->assertStringContainsString('<a class="mh-modal__close" href="/components/sketches/visitorHome" data-mh-modal-close="" aria-label="Close"', $panel);
-        $this->assertSeeInOrderIn($panel, ['Sample category', '<h1 class="mh-modal__heading" id="sketchPanelTitle">Sample class</h1>', 'When', 'Where', 'Room one', 'Seats', 'mh-fact__value--attention', '3 of 8 left', 'You leave with', 'href="#sketchRegisterMember" data-testid="sketchPanelJump"', 'data-testid="sketchRegisterNonmember"', 'Not a member? Register here', 'No account is made.', '$40', 'Your name', 'Email address', 'Continue to payment', 'data-testid="sketchRegisterRule"', 'id="sketchRegisterMember"', 'I am a member', 'mh-register__price--good', 'Free', 'for members', 'Password', 'mh-btn--soft', 'Send me a sign-in link', 'Forgot your password?', 'data-testid="sketchPanelFoot"', 'Cancel up to two days before for a full refund.']);
+        $this->assertSeeInOrderIn($panel, ['Sample category', '<h1 class="mh-modal__heading" id="sketchPanelTitle">Sample class</h1>', 'When', 'Location', 'Room one', 'Seats', 'mh-fact__value--attention', '3 of 8 left', 'You leave with', 'href="#sketchRegisterMember" data-testid="sketchPanelJump"', 'data-testid="sketchRegisterNonmember"', 'Not a member? Register here', 'No account is created.', '$40', 'Your name', 'Email address', 'Continue to payment', 'data-testid="sketchRegisterRule"', 'id="sketchRegisterMember"', 'I am a member', 'mh-register__price--good', 'Free', 'for members', 'Password', 'mh-btn--soft', 'Send me a sign-in link', 'Forgot your password?', 'data-testid="sketchPanelFoot"', 'Cancel up to two days before for a full refund.']);
         $this->assertSame(1, substr_count($panel, 'I am a member: sign in'), 'The panel draws the one jump, and the registration panel inside it none.');
         $this->assertMatchesRegularExpression('#<input type="hidden" name="returnTo" value="/components/sketches/visitorPanel">#', $panel);
         $this->assertStringContainsString('<button type="button" class="btn btn-primary w-100">Continue to payment</button>', $panel, 'The nonmember\'s sample button sends nothing.');
@@ -246,7 +246,7 @@ final class KitSketchTest extends TestCase
 
         $this->assertStringContainsString('data-testid="accountMenu"', $html);
         $this->assertStringNotContainsString('data-testid="signInLink"', $html);
-        $this->assertSeeInOrderIn($panel, ['Class · 4 Wednesdays', 'Another sample class', 'When', 'From ', 'Where', 'Room two', 'mh-register--one', 'Register', 'As Sample Person', '$160', 'member price', 'mh-choices--stacked', 'Card ending 4242', 'Another card', 'liability waiver', 'Register and pay $160', 'Cancel up to two days before for a full refund.']);
+        $this->assertSeeInOrderIn($panel, ['Class · 4 Wednesdays', 'Another sample class', 'When', 'From ', 'Location', 'Room two', 'mh-register--one', 'Register', 'As Sample Person', '$160', 'member price', 'mh-choices--stacked', 'Card ending 4242', 'Another card', 'liability waiver', 'Register and pay $160', 'Cancel up to two days before for a full refund.']);
         $this->assertSame(2, substr_count($panel, '<div class="mh-fact">'));
         foreach (['type="password"', 'mh-register__rule', 'mh-modal__jump', 'mh-modal__foot', 'Not a member? Register here'] as $absent) {
             $this->assertStringNotContainsString($absent, $panel);

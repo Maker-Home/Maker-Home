@@ -316,7 +316,7 @@ final class ProfileTest extends PortalTestCase
     {
         $this->signInReadEveryTime(self::agreementsNotGiven());
 
-        $this->get('/portal/profile')->assertOk()->assertSeeInOrder(['Agreements', 'The member system gave an answer this page cannot read. Try again in a minute.']);
+        $this->get('/portal/profile')->assertOk()->assertSeeInOrder(['Agreements', 'The member system gave a response this page cannot read. Try again in a minute.']);
     }
 
     public function test_the_profile_reads_the_record_with_its_agreements_and_never_calls_the_list(): void

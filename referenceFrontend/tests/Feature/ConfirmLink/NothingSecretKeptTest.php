@@ -71,7 +71,7 @@ final class NothingSecretKeptTest extends PortalTestCase
         $page = $this->get('/confirm/linkOpened');
 
         $landing->assertStatus(303);
-        $page->assertStatus(502)->assertSee('The member system gave an answer this page cannot read.');
+        $page->assertStatus(502)->assertSee('The member system gave a response this page cannot read.');
         $reported = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => ($entry['context']['exception'] ?? null) instanceof \Throwable));
         $this->assertNotSame([], $reported, 'The failure was reported.');
         $this->assertNowhere($landing, $page);

@@ -5,16 +5,16 @@
 --}}
 @extends('signIn.layout')
 
-@section('title', 'Your password again')
+@section('title', 'Confirm your password')
 
 @section('content')
-    <p>Your role's powers have paused. On this developer's machine the sample admin gives the password to bring them back.</p>
+    <p>Your admin session has expired. On this development machine the sample admin enters the password to restore admin access.</p>
     <form method="post" action="{{ $base }}/password">
         <input type="hidden" name="_token" value="{{ csrf_token() }}">
         <p>
             <label for="again-password">Password</label>
             <input id="again-password" name="password" type="password" autocomplete="current-password" required maxlength="1000">
         </p>
-        <p><button type="submit">Go on</button></p>
+        <p><button type="submit">Continue</button></p>
     </form>
 @endsection

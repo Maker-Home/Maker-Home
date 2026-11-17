@@ -61,7 +61,7 @@ final class PagesLayerTest extends SignInPagesTestCase
         $this->cookie = null;
         $refused = $this->browse('GET', '/signIn');
 
-        $refused->assertStatus(429)->assertSee('Too many tries from here.');
+        $refused->assertStatus(429)->assertSee('Too many attempts from here.');
         $this->assertNull($this->cookie, 'No browser session was given.');
         $this->assertSame($sessions, DB::table('sessions')->count(), 'No session row was written.');
         $this->browserAddress = '2001:db8:21::9';
@@ -78,7 +78,7 @@ final class PagesLayerTest extends SignInPagesTestCase
         $this->app->forgetInstance('view');
 
         $this->cookie = null;
-        $this->browse('GET', '/signIn')->assertStatus(429)->assertSee('Too many tries from here.');
+        $this->browse('GET', '/signIn')->assertStatus(429)->assertSee('Too many attempts from here.');
     }
 
     public function test_links_asked_for_a_new_sign_in_address_are_counted_by_that_address_from_every_source(): void

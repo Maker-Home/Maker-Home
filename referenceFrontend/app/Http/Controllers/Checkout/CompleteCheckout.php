@@ -129,7 +129,7 @@ final readonly class CompleteCheckout
     {
         return new Refusal(new RefusalError(
             RefusalCode::Malformed->value,
-            'The payment fields sent nothing, so nothing was charged. Fill them in and press the button again. The fields need script switched on.',
+            'The payment fields sent nothing, so nothing was charged. Fill them in and press the button again. The fields need JavaScript enabled.',
             'The form carried no entry that is a JSON object.',
             [],
             null,

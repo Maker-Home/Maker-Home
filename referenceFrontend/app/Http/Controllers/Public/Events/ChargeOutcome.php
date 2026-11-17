@@ -32,7 +32,7 @@ final readonly class ChargeOutcome
     public const string DECLINED = 'Your card was declined, so you are not registered. Paying with another card is not offered here yet.';
 
     /** What the person is told where their bank asks something of them first. */
-    public const string ASK_THE_BANK = 'Your card was not charged, so you are not registered. Your bank may want you to confirm the payment, or the card may have run out. Check with your bank, then try again.';
+    public const string ASK_THE_BANK = 'Your card was not charged, so you are not registered. Your bank may want you to confirm the payment, or the card may have expired. Check with your bank, then try again.';
 
     /** What the panel says while the charge is still being settled. */
     public const string WAITING = 'Your payment is taking longer than usual. You do not need to pay again. This page checks again by itself.';

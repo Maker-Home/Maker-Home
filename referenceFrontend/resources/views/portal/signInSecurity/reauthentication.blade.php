@@ -41,11 +41,11 @@
         <h3 class="h4" id="{{ $form }}-withRecoveryCode">With a recovery code</h3>
         @include('portal.signInSecurity.secretField', ['field' => ReauthenticationAnswer::FIELDS['recoveryCode'], 'label' => 'Recovery code', 'type' => 'text'])
         @if ($reauthentication->elsewhere)
-            <p class="form-hint" data-testid="passkeyElsewhere">Your passkey was made on another site and only works there. Use a recovery code here, then add a passkey on this site.</p>
+            <p class="form-hint" data-testid="passkeyElsewhere">Your passkey was created on another site and only works there. Use a recovery code here, then add a passkey on this site.</p>
         @endif
     </section>
 @elseif ($reauthentication->elsewhere)
-    <p data-testid="passkeyElsewhere">Your passkey was made on another site and only works there.</p>
+    <p data-testid="passkeyElsewhere">Your passkey was created on another site and only works there.</p>
 @endif
 @if ($ways === [])
     <p data-testid="noWayHere">There is no way to confirm it is you on this site. Sign out, sign in again and come back to this page.</p>

@@ -60,7 +60,7 @@ final class DevBarTest extends TestCase
         $this->assertStringContainsString('3 calls to the member system,', $bar);
         $this->assertStringContainsString('<span class="mh-devbar__operation">readOrganization</span>', $bar);
         $this->assertStringContainsString('GET /api/v1/organization', $bar);
-        $this->assertStringContainsString('Answer 200', $bar);
+        $this->assertStringContainsString('Response 200', $bar);
         $events = $this->api->callsTo('GET', '/api/v1/events')[0];
         $this->assertNotSame([], $events['query'], 'The calendar\'s call carries a query.');
         $this->assertStringContainsString('GET /api/v1/events?'.implode('&amp;', array_keys($events['query'])), $bar, 'A query is shown by its names.');
@@ -89,7 +89,7 @@ final class DevBarTest extends TestCase
 
         $this->assertSame($secrets['password'], $this->api->calls[0]['body']['password'] ?? null, 'The call carried each secret through the recorder.');
         $this->assertStringContainsString('POST /api/v1/signIn/password?code', $bar);
-        $this->assertStringContainsString('Answer 401, refused: <code>noCredential</code>', $bar);
+        $this->assertStringContainsString('Response 401, refused: <code>noCredential</code>', $bar);
         $this->assertStringContainsString('mh-devbar--failed', $bar, 'The strip is marked where a call was refused.');
         $this->assertStringContainsString('1 refused or failed', $bar);
         foreach ($secrets as $secret) {

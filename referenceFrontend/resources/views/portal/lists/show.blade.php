@@ -31,7 +31,7 @@
             @if ($subscriptions->unsubscribedFromEveryList)
                 <div class="card-body pb-0"><p class="text-secondary" data-testid="listsLeftAll">You left every list. Join one again to get it.</p></div>
             @endif
-            <x-table :headings="['List', 'What it is for', 'You get it', 'Join or leave']" label="Mailing lists" actions>
+            <x-table :headings="['List', 'Description', 'You get it', 'Join or leave']" label="Mailing lists" actions>
                 @foreach ($subscriptions->lists as $list)
                     <tr data-testid="mailingList">
                         <td>{{ $list->name }}</td>

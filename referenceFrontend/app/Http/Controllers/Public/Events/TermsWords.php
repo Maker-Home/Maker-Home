@@ -38,7 +38,7 @@ final class TermsWords
         }
         $line = 'Cancel up to '.self::span($terms->cancelHoursBefore).' before for a full refund.';
         if ($terms->refundPercentAfter > 0) {
-            $line .= ' After that, '.self::share($terms->refundPercentAfter).' is given back.';
+            $line .= ' After that, '.self::share($terms->refundPercentAfter).' is refunded.';
         }
 
         return $line;
@@ -54,16 +54,16 @@ final class TermsWords
     public static function givenBack(CalendarTerms $terms, \DateTimeImmutable $now, bool $paid): string
     {
         if (! $paid) {
-            return 'Your seat is let go for someone else. There is nothing to give back.';
+            return 'Your seat is released for someone else. There is nothing to refund.';
         }
         if ($terms->fullRefundUntil === null || $now < $terms->fullRefundUntil || $terms->refundPercentAfter >= 100) {
-            return 'Your seat is let go, and everything you paid is given back to your card.';
+            return 'Your seat is released, and everything you paid is refunded to your card.';
         }
         if ($terms->refundPercentAfter <= 0) {
-            return 'Your seat is let go. It is too close to the start for anything to be given back.';
+            return 'Your seat is released. It is too close to the start for anything to be refunded.';
         }
 
-        return 'Your seat is let go, and '.self::share($terms->refundPercentAfter).' of what you paid is given back to your card.';
+        return 'Your seat is released, and '.self::share($terms->refundPercentAfter).' of what you paid is refunded to your card.';
     }
 
     /**

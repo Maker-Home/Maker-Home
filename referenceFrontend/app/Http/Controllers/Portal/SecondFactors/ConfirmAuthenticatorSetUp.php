@@ -79,7 +79,7 @@ final readonly class ConfirmAuthenticatorSetUp
         return new Response($this->views->make('portal.secondFactors.codes', [
             'title' => 'The app was set up',
             'lead' => $confirmed->recoveryCodes === []
-                ? $confirmed->authenticator->name.' now gives your second factor. Its recovery codes were shown when it was first confirmed, and are not shown again: if you did not keep them, make new ones from your second factors.'
+                ? $confirmed->authenticator->name.' is now set up as a second factor. Its recovery codes were shown when it was first confirmed, and are not shown again: if you did not keep them, generate new ones from your second factors.'
                 : $confirmed->authenticator->name.' is now set up as a second factor. These are your new recovery codes. Any codes you had before no longer work.',
             'codes' => $confirmed->recoveryCodes,
         ])->render(), 201);

@@ -25,7 +25,7 @@
         <p class="mb-0" data-testid="searchTooShort">Type at least two letters to search.</p>
     @endif
     @if ($words->askable() && $refusal === null && $found === [] && $goTo === [])
-        <x-empty icon="search" testid="nothingFound">Nothing found for these words. Check the spelling, or try fewer words.</x-empty>
+        <x-empty icon="search" testid="nothingFound">No results for these words. Check the spelling, or try fewer words.</x-empty>
     @endif
     @foreach ($found as $shown)
         <x-card :title="\App\Support\Search\SearchGroupWords::heading($shown->group)" :id="'searchGroup-'.$shown->group->value" flush testid="searchGroup" data-mh-search-group>

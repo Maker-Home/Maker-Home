@@ -34,7 +34,7 @@
                 @if ($registration->person === null)
                     <dd data-testid="manageNameLater">{{ ShowManagedRegistration::NAME_LATER }}</dd>
                 @else
-                    <dt>Who is coming</dt>
+                    <dt>Attendees</dt>
                     <dd data-testid="manageWho">{{ $registration->person->name }}</dd>
                 @endif
                 @if (Guests::words($registration->guestCount) !== null)

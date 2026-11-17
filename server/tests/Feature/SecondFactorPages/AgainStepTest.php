@@ -217,7 +217,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
 
         $page = $this->browse('GET', $this->againAddress($client));
 
-        $page->assertStatus(200)->assertSee('the sample admin gives the password');
+        $page->assertStatus(200)->assertSee('the sample admin enters the password');
         $this->assertSame('/signIn/secondFactor/again', $this->pathOf($this->browse('POST', '/signIn/secondFactor/again/password', ['password' => 'not the password'])));
         $back = $this->browse('POST', '/signIn/secondFactor/again/password', ['password' => SampleAdmin::PASSWORD]);
         $this->assertSame($client->redirect_uris[0].'?'.http_build_query(['state' => self::STATE]), (string) $back->headers->get('Location'));

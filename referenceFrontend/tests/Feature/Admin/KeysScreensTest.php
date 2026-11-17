@@ -39,7 +39,7 @@ final class KeysScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'API keys');
-        $page->assertSeeInOrder(['Frontend', 'Working', 'Door reader', 'Gone quiet', 'Old script', 'Revoked']);
+        $page->assertSeeInOrder(['Frontend', 'Active', 'Door reader', 'Gone quiet', 'Old script', 'Revoked']);
         $this->assertSame(['quiet' => 'true', 'revoked' => 'false'], array_intersect_key($this->api->callsTo('GET', '/api/v1/integrationKeys')[0]['query'], ['quiet' => 1, 'revoked' => 1]));
         $page->assertSee('rel="next"', false);
     }
@@ -54,7 +54,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/keys?readsPersonalData=yes&outlivesMaker=no');
 
         self::assertAdminPage($page);
-        $page->assertSee('data-testid="keyState">Ended</span>', false)->assertDontSee('data-testid="keyState">Gone quiet', false)->assertDontSee('data-testid="keyState">Working', false);
+        $page->assertSee('data-testid="keyState">Expired</span>', false)->assertDontSee('data-testid="keyState">Gone quiet', false)->assertDontSee('data-testid="keyState">Working', false);
         $this->assertSame(['readsPersonalData' => 'true', 'outlivesMaker' => 'false'], array_intersect_key($this->api->callsTo('GET', '/api/v1/integrationKeys')[0]['query'], ['readsPersonalData' => 1, 'outlivesMaker' => 1]));
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('#href="http://localhost/admin/keys\?outlivesMaker=no"\s+aria-current="true"\s*>Can see personal data</a>#', $html, 'A chosen filter is marked, and pressing it drops it.');
@@ -72,7 +72,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/keys/'.A::id('door'));
 
         self::assertAdminPage($page);
-        $page->assertSee('data-testid="keyState">Holds less than it was given</span>', false)->assertDontSee('data-testid="keyState">Working', false)->assertSee('data-testid="keyOutlivesMaker"', false)->assertSee('data-testid="keyReadsPersonalData"', false);
+        $page->assertSee('data-testid="keyState">Has fewer permissions than it was given</span>', false)->assertDontSee('data-testid="keyState">Working', false)->assertSee('data-testid="keyOutlivesMaker"', false)->assertSee('data-testid="keyReadsPersonalData"', false);
         $held = (string) preg_replace('/\s+/', ' ', (string) $page->getContent());
         $this->assertMatchesRegularExpression('#data-testid="keyPermissionsHeld"> <ul[^>]*> <li>See the roles\.</li> </ul>#', $held, 'It can use now only what its maker still gives, each by its meaning.');
     }
@@ -89,7 +89,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/keys');
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Holds none', 'Holds nothing now', 'Holds some', 'Holds less than it was given', 'Holds all', 'Working']);
+        $page->assertSeeInOrder(['Holds none', 'Has no permissions now', 'Holds some', 'Has fewer permissions than it was given', 'Holds all', 'Active']);
         $page->assertDontSee('Works')->assertDontSee('data-testid="keyState">Gone quiet', false);
     }
 
@@ -101,7 +101,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/keys/'.A::id('past'));
 
         self::assertAdminPage($page);
-        $page->assertSee('data-testid="keyState">Ended</span>', false)->assertSee('data-testid="keyEndedHint"', false)->assertSee('Create a new key instead.');
+        $page->assertSee('data-testid="keyState">Expired</span>', false)->assertSee('data-testid="keyEndedHint"', false)->assertSee('Create a new key instead.');
         $page->assertDontSee('Replace the key')->assertDontSee('id="replaceKey"', false)->assertDontSee('data-testid="changeKey"', false);
         $page->assertSee('Revoke the key');
         $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('past'), 200, ['state' => 'ended', 'expiresAt' => A::MOMENT, 'permissionsHeld' => []] + A::integrationKey('past', 'Past its end'));
@@ -160,7 +160,7 @@ final class KeysScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page, 403);
         self::assertMenuLacks($page, 'API keys');
-        $page->assertSeeInOrder(['You may not see the keys.', 'The permission missing is <code>system.integrationKey.view</code>. A system admin can give you a role that holds it.'], false);
+        $page->assertSeeInOrder(['You may not see the keys.', 'The permission missing is <code>system.integrationKey.view</code>. A system admin can give you a role that has it.'], false);
         $page->assertDontSee('A developer\'s message the page never shows.');
     }
 

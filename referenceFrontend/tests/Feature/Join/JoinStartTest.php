@@ -263,22 +263,22 @@ final class JoinStartTest extends JoinTestCase
     public function test_a_member_already_is_told_so_with_the_way_to_their_home(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 409, A::refusal('alreadyMember', 'You hold a membership already, so there is nothing to join.'));
+        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 409, A::refusal('alreadyMember', 'You have a membership already, so there is nothing to join.'));
         $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
         $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16)]);
 
-        $this->get('/join/plans/'.$this->planId)->assertSeeInOrder(['You hold a membership already', 'Go to your home page'], false);
+        $this->get('/join/plans/'.$this->planId)->assertSeeInOrder(['You have a membership already', 'Go to your home page'], false);
     }
 
     public function test_a_household_too_large_and_too_many_tries_are_shown_in_the_servers_words(): void
     {
-        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 429, A::refusal('overLimit', 'Too many tries. Wait a minute and try again.'));
+        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 429, A::refusal('overLimit', 'Too many attempts. Wait a minute and try again.'));
         $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
         $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'name' => 'A', 'email' => 'a@example.org', 'dateOfBirth' => self::day('-34 years')]);
 
-        $this->get('/join/plans/'.$this->planId)->assertSee('Too many tries. Wait a minute and try again.');
+        $this->get('/join/plans/'.$this->planId)->assertSee('Too many attempts. Wait a minute and try again.');
         $this->assertNull($this->app->make(Session::class)->get(PurchaseSessions::SESSION), 'Nothing is kept of a refused start.');
     }
 }

@@ -5,7 +5,7 @@
     </div>
     <div class="card" data-testid="errorPage">
         <div class="card-body">
-            <p class="mb-0">The page could not be made just now. Try again in a minute.</p>
+            <p class="mb-0">The page could not be loaded just now. Try again in a minute.</p>
         </div>
     </div>
 </x-layouts.public>

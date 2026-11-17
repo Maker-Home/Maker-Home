@@ -45,7 +45,7 @@ final class HomeCardsTest extends PortalTestCase
 
         $response = $this->get('/portal');
 
-        $response->assertOk()->assertSee('data-testid="calendar"', false)->assertSee('Coming up')->assertSee('Nothing is on the calendar yet.');
+        $response->assertOk()->assertSee('data-testid="calendar"', false)->assertSee('Upcoming')->assertSee('Nothing is on the calendar yet.');
         $response->assertSee('href="http://localhost/portal?view=month"', false);
         $response->assertSee('href="http://localhost/portal?show=mine"', false);
         $calendar = array_filter($this->api->callsTo('GET', '/api/v1/events'), static fn (array $call): bool => ! isset($call['query']['mine']));
@@ -56,7 +56,7 @@ final class HomeCardsTest extends PortalTestCase
     {
         $this->signInAsMember();
 
-        $this->get('/portal?show=classes')->assertOk()->assertSee('Nothing matches.')->assertSee('Show everything');
+        $this->get('/portal?show=classes')->assertOk()->assertSee('No results.')->assertSee('Show everything');
     }
 
     public function test_on_a_phone_the_membership_and_what_is_left_come_before_the_calendar_and_the_rest_after(): void
@@ -149,7 +149,7 @@ final class HomeCardsTest extends PortalTestCase
         $response = $this->get('/portal');
 
         self::assertPortalPage($response);
-        $response->assertSeeInOrder(['data-testid="setUpSecondFactor"', 'You hold a role, and a role works only once you sign in with a second factor.', 'href="http://localhost/portal/security/secondFactors"', 'Set up a second factor'], false);
+        $response->assertSeeInOrder(['data-testid="setUpSecondFactor"', 'You have a role, and a role works only once you sign in with a second factor.', 'href="http://localhost/portal/security/secondFactors"', 'Set up a second factor'], false);
     }
 
     public function test_a_second_factor_is_not_asked_again_of_a_person_who_has_one(): void
@@ -217,7 +217,7 @@ final class HomeCardsTest extends PortalTestCase
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
-        $this->assertStringContainsString('You hold a role, and a role works only once you sign in with a second factor.', $html);
+        $this->assertStringContainsString('You have a role, and a role works only once you sign in with a second factor.', $html);
         $this->assertStringContainsString('data-testid="areaSwitch"', $html);
         $this->assertStringContainsString('data-testid="areaSwitchInMenu"', $html);
     }
@@ -228,7 +228,7 @@ final class HomeCardsTest extends PortalTestCase
 
         $response = $this->get('/portal');
 
-        $response->assertOk()->assertSeeInOrder(['data-testid="toFinish"', 'The member system gave an answer this page cannot read. Try again in a minute.'], false);
+        $response->assertOk()->assertSeeInOrder(['data-testid="toFinish"', 'The member system gave a response this page cannot read. Try again in a minute.'], false);
         $response->assertSee('Your membership');
         $this->assertSame([], $this->api->callsTo('GET', $this->path('agreements')));
     }

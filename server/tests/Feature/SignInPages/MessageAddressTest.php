@@ -43,7 +43,7 @@ final class MessageAddressTest extends SignInPagesTestCase
         $this->cookie = null;
         $this->assertSame('/signIn/confirmMessageAddress', $this->pathOf($this->browse('GET', $this->linkSentTo(SignInPagesNotices::MESSAGE_ADDRESS_LINK, $typed))));
         $this->browse('GET', '/signIn/confirmMessageAddress')->assertStatus(200)->assertSee($typed)
-            ->assertSee('as the address for notices about a member')->assertSee('those notices will come to this address')->assertDontSee($person->name);
+            ->assertSee('as the address for notifications about a member')->assertSee('those notifications will be sent to this address')->assertDontSee($person->name);
         $this->assertSame('/signIn/messageAddressConfirmed', $this->pathOf($this->browse('POST', '/signIn/confirmMessageAddress')));
         $this->assertSame('/signIn/messageAddressConfirmed', $this->pathOf($this->browse('POST', '/signIn/confirmMessageAddress')), 'A second press says it is done.');
 

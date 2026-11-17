@@ -256,7 +256,7 @@ final readonly class EventPanel
         }
         $where = self::where($event);
         if ($where !== null) {
-            $facts[] = ['label' => 'Where', 'value' => $where, 'attention' => false];
+            $facts[] = ['label' => 'Location', 'value' => $where, 'attention' => false];
         }
         $seats = $event->seats;
         if ($event->registration === EventRegistration::None) {

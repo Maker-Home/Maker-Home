@@ -56,7 +56,7 @@ test('a visitor sees the organization\'s name, the calendar, the members\' card 
     const name = await page.getByTestId('organizationName').innerText();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
     const calendar = page.getByTestId('calendar');
-    await expect(calendar.getByRole('heading', { name: 'Coming up' })).toBeVisible();
+    await expect(calendar.getByRole('heading', { name: 'Upcoming' })).toBeVisible();
     await expect(page.getByTestId('membersCard')).toContainText('Members take classes at the member price.');
     await expect(page.getByTestId('signInLink')).toBeVisible();
     await expectTheMenu(page);
@@ -70,7 +70,7 @@ test('a filter that matches nothing says so and offers everything again', async 
     await openPage(page, '/');
 
     await page.getByTestId('calendar').getByRole('link', { name: empty.name, exact: true }).click();
-    await expect(page.getByTestId('calendarEmpty')).toHaveText(/Nothing matches\./);
+    await expect(page.getByTestId('calendarEmpty')).toHaveText(/No results\./);
     await page.getByRole('link', { name: 'Show everything' }).click();
     await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
 });

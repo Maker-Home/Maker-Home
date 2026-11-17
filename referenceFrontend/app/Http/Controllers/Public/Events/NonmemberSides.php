@@ -173,7 +173,7 @@ final readonly class NonmemberSides
             paid: $total->amount > 0,
             purchaseId: $purchase->id,
             seats: $purchase->quantity,
-            heldUntil: 'Until '.$until.'. After that it is let go for someone else.',
+            heldUntil: 'Until '.$until.'. After that it is released for someone else.',
             agreements: array_map(fn (PurchaseAgreement $agreement): array => [
                 'label' => $agreement->name.', '.self::forWhom($agreement->attendee, $children),
                 'href' => $this->urls->route('events.purchaseAgreement', [

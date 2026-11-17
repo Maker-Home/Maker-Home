@@ -24,9 +24,9 @@
     <div class="row row-cards" data-testid="secondFactorStep">
         <div class="col-12">
             @if ($step === 'link')
-                <p>Before this link goes on, give your second factor, in one of the ways you set up.</p>
+                <p>Before this link continues, verify with your second factor, in one of the ways you set up.</p>
             @else
-                <p>Your password was right. Now give your second factor, in one of the ways you set up.</p>
+                <p>Your password was right. Now verify with your second factor, in one of the ways you set up.</p>
             @endif
             @if ($refused !== null)
                 <div class="alert alert-danger" role="alert" data-testid="secondFactorError" data-code="{{ $refused->code }}">
@@ -49,7 +49,7 @@
                             <div class="card-header"><h2 class="card-title" id="withPasskey">With your passkey or security key</h2></div>
                             <div class="card-body">
                                 @if ($passkeysNotHere)
-                                    <p class="mb-0" data-testid="passkeysNotHere">A browser does not use a passkey or security key on a page reached by a number address. Open this site by its name, or use another way.</p>
+                                    <p class="mb-0" data-testid="passkeysNotHere">A browser does not use a passkey or security key on a page reached by an IP address. Open this site by its name, or use another way.</p>
                                 @else
                                     <form method="post" action="{{ route('signIn.secondFactor.answer') }}" data-mh-passkey="get" data-mh-passkey-options="{{ $passkeyOptions }}">
                                         @csrf
@@ -57,7 +57,7 @@
                                         <input type="hidden" name="way" value="{{ $way->value }}">
                                         <input type="hidden" name="answer" value="">
                                         <p class="text-danger" role="alert" data-mh-passkey-problem hidden></p>
-                                        <noscript><p>A passkey or security key needs scripts switched on in this browser. A code from an authenticator app or a recovery code works without them.</p></noscript>
+                                        <noscript><p>A passkey or security key needs JavaScript enabled in this browser. A code from an authenticator app or a recovery code works without them.</p></noscript>
                                         <button type="submit" class="btn btn-primary">Use your passkey</button>
                                     </form>
                                 @endif
@@ -76,7 +76,7 @@
                                         <label class="form-label" for="secondFactorCode">The code your app shows now</label>
                                         <input class="form-control" id="secondFactorCode" name="answer" type="text" inputmode="numeric" autocomplete="one-time-code" required maxlength="64">
                                     </div>
-                                    <button type="submit" class="btn btn-primary">Go on</button>
+                                    <button type="submit" class="btn btn-primary">Continue</button>
                                 </form>
                             </div>
                         </section>
@@ -86,7 +86,7 @@
                             <div class="card-header"><h2 class="card-title" id="withRecoveryCode">With a recovery code</h2></div>
                             <div class="card-body">
                                 @if ($elsewhere)
-                                    <p data-testid="passkeyElsewhere">Your passkey or security key was made on the sign-in pages at another address, and works only there. Use a recovery code here, or sign in where you made it.</p>
+                                    <p data-testid="passkeyElsewhere">Your passkey or security key was created on the sign-in pages at another address, and works only there. Use a recovery code here, or sign in where you created it.</p>
                                 @endif
                                 <p>Use one of the recovery codes you were given when you set up your second factor. Each works once.</p>
                                 <form method="post" action="{{ route('signIn.secondFactor.answer') }}">
@@ -97,7 +97,7 @@
                                         <label class="form-label" for="recoveryCode">Recovery code</label>
                                         <input class="form-control" id="recoveryCode" name="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="64">
                                     </div>
-                                    <button type="submit" class="btn btn-primary">Go on</button>
+                                    <button type="submit" class="btn btn-primary">Continue</button>
                                 </form>
                             </div>
                         </section>
@@ -107,7 +107,7 @@
         @endforeach
         @if ($elsewhere && ! in_array('recoveryCode', $wayValues, true))
             <div class="col-12">
-                <p data-testid="passkeyElsewhere">Your passkey or security key was made on the sign-in pages at another address, and works only there. Sign in where you made it, or use a recovery code if you have one.</p>
+                <p data-testid="passkeyElsewhere">Your passkey or security key was created on the sign-in pages at another address, and works only there. Sign in where you created it, or use a recovery code if you have one.</p>
             </div>
         @endif
         <div class="col-12">

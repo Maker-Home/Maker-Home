@@ -9,7 +9,7 @@
         @if ($faults->pageRefusal() !== null)
             <x-refusal :refusal="$faults->pageRefusal()" />
         @endif
-        <p>The link may have run out, or the sign-up it was for may be confirmed already. A member can sign in and choose their lists on the Mailing lists page.</p>
+        <p>The link may have expired, or the sign-up it was for may be confirmed already. A member can sign in and choose their lists on the Mailing lists page.</p>
         <a class="btn btn-primary" href="{{ route('signIn.start', ['returnTo' => '/portal/lists']) }}">Sign in</a>
     </x-card>
 </x-layouts.public>

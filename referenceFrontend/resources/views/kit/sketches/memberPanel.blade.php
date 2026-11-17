@@ -11,7 +11,7 @@
     <x-slot:facts>
         <x-facts>
             <x-facts.fact label="When" :value="['From '.$day->format('D j F'), '6:30 pm to 9:00 pm']" />
-            <x-facts.fact label="Where" value="Room two" />
+            <x-facts.fact label="Location" value="Room two" />
         </x-facts>
     </x-slot:facts>
     <x-slot:sides>

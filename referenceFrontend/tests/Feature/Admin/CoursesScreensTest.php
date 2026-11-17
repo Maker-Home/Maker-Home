@@ -270,7 +270,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
 
         $start = (int) strpos($html, 'data-testid="courseWhoCanCome"');
         $section = substr($html, $start, (int) strpos($html, 'name="waiverAsked"', $start) - $start);
-        $this->assertStringContainsString('<legend class="form-label">Who can come</legend>', $html);
+        $this->assertStringContainsString('<legend class="form-label">Who can attend</legend>', $html);
         $this->assertSame(5, substr_count($html, '<fieldset class="mh-choices'), 'One row for who it is for, one for each band, and the waiver.');
         foreach (['Members and nonmembers', 'Under 13', '13 to 17', '18 and over'] as $row) {
             $this->assertStringContainsString('<legend class="form-label">'.$row.'</legend>', $section);

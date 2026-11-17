@@ -86,7 +86,7 @@ final class MemberRegisterTest extends PortalTestCase
         $side = $this->side();
 
         $this->assertStringContainsString('Register and pay $36.00', $side);
-        $this->assertStringContainsString('Cancel up to a day before for a full refund. After that, half is given back.', $side);
+        $this->assertStringContainsString('Cancel up to a day before for a full refund. After that, half is refunded.', $side);
         $this->assertSame(['classSeat', 'materialsFee'], array_map(static fn (array $call): mixed => $call['body']['type'] ?? null, $this->api->callsTo('POST', '/api/v1/priceQuotes')));
     }
 
@@ -271,7 +271,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertInOrder($side, ['<h2 class="mh-register__title" id="eventYoursTitle">Your registration</h2>', 'data-testid="eventRegisteredWhen"', 'Room one',
             '<summary class="btn btn-outline-danger">Cancel my registration</summary>', 'Cancel your registration?',
             'action="http://localhost/events/'.$this->eventId.'/registrations/'.$this->registrationId.'/cancellation"', 'name="idempotencyKey"',
-            'Your seat is let go, and everything you paid is given back to your card.', 'Keep my registration', 'Cancel my registration</button>']);
+            'Your seat is released, and everything you paid is refunded to your card.', 'Keep my registration', 'Cancel my registration</button>']);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/paymentMethods'));
     }
 
@@ -282,7 +282,7 @@ final class MemberRegisterTest extends PortalTestCase
             'yours' => self::yours(false, registered: 'confirmed'),
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 25, 'fullRefundUntil' => CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]]);
 
-        $this->assertStringContainsString('Your seat is let go, and 25% of what you paid is given back to your card.', $this->side());
+        $this->assertStringContainsString('Your seat is released, and 25% of what you paid is refunded to your card.', $this->side());
     }
 
     public function test_after_the_full_refund_ends_with_nothing_given_back_the_cancel_stays_and_the_box_says_nothing_is_given_back(): void
@@ -294,7 +294,7 @@ final class MemberRegisterTest extends PortalTestCase
 
         $side = $this->side();
 
-        $this->assertInOrder($side, ['Cancel my registration</summary>', 'It is too close to the start for anything to be given back.', 'Cancel my registration</button>']);
+        $this->assertInOrder($side, ['Cancel my registration</summary>', 'It is too close to the start for anything to be refunded.', 'Cancel my registration</button>']);
         $this->assertStringNotContainsString('eventTooLate', $side);
     }
 
@@ -438,7 +438,7 @@ final class MemberRegisterTest extends PortalTestCase
 
         $side = $this->side();
 
-        $this->assertInOrder($side, ['Who is coming', 'name="who[]" value="'.$this->personId.'" checked', 'Me, Sample Member', 'value="'.$child['id'].'"', 'Sample Child', 'value="'.$other['id'].'"', 'Other Child']);
+        $this->assertInOrder($side, ['Attendees', 'name="who[]" value="'.$this->personId.'" checked', 'Me, Sample Member', 'value="'.$child['id'].'"', 'Sample Child', 'value="'.$other['id'].'"', 'Other Child']);
         $this->api->answer('POST', '/api/v1/people/'.$child['id'].'/eventRegistrations', 201, self::made('confirmed'));
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('23', 16), 'whoAsked' => '1', 'who' => [$child['id'], $other['id'], A::id('stranger')]])->assertStatus(303);
         $this->assertSame(['eventId' => $this->eventId, 'childIds' => [$other['id']]], $this->api->callsTo('POST', '/api/v1/people/'.$child['id'].'/eventRegistrations')[0]['body'], 'Nobody but the person and their children is sent.');
@@ -470,7 +470,7 @@ final class MemberRegisterTest extends PortalTestCase
 
         $this->assertSame(str_repeat('67', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation')[0]['headers']['Idempotency-Key']);
         $this->scriptEvent();
-        $this->assertStringContainsString(Cancellations::DONE.' $160.00 is given back to your card.', $this->side());
+        $this->assertStringContainsString(Cancellations::DONE.' $160.00 is refunded to your card.', $this->side());
     }
 
     public function test_a_visitor_cannot_send_either_form(): void

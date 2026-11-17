@@ -152,12 +152,12 @@
         @elseif ($payments === [])
             <div class="card-body"><x-empty icon="inbox" testid="paymentsNoPayments">You have made no payments yet.</x-empty></div>
         @else
-            <x-table label="Your payments" :headings="['Receipt', 'Received', 'Amount', 'How', 'What it paid']">
+            <x-table label="Your payments" :headings="['Receipt', 'Received', 'Amount', 'Payment method', 'What it paid']">
                 @foreach ($payments as $payment)
                     <tr data-testid="receipt">
                         <td>{{ $payment->reference }}</td>
                         <td>{{ MembershipWords::day($payment->receivedOn) }}</td>
-                        <td>{{ $money($payment->amount) }}@if ($payment->refunded->amount > 0)<span class="d-block text-secondary">{{ $money($payment->refunded) }} given back</span>@endif</td>
+                        <td>{{ $money($payment->amount) }}@if ($payment->refunded->amount > 0)<span class="d-block text-secondary">{{ $money($payment->refunded) }} refunded</span>@endif</td>
                         <td>{{ PaymentWords::paidBy($payment->method) }}</td>
                         <td>{{ implode(', ', array_map(static fn (\App\ApiClient\LedgerPaidLine $line): string => $line->words.' ('.$money($line->amount).')', $payment->paidLines)) }}@if ($payment->leftAsCredit->amount > 0)<span class="d-block text-secondary">{{ $money($payment->leftAsCredit) }} kept as credit</span>@endif</td>
                     </tr>

@@ -33,9 +33,9 @@ final class RegistrationsTest extends PortalTestCase
 
         $this->assertInOrder($html, [
             '<h1 class="page-title">My registrations</h1>',
-            'Coming up', 'Coming class', 'Room one', 'Registered', 'Cancel my registration',
+            'Upcoming', 'Coming class', 'Room one', 'Registered', 'Cancel my registration',
             'action="http://localhost/portal/registrations/'.A::id('coming').'/cancellation"', 'name="idempotencyKey" value="',
-            'Your seat is let go, and everything you paid is given back to your card.',
+            'Your seat is released, and everything you paid is refunded to your card.',
             'Paid class', MemberSide::PAYING_WORDS,
             'Past and canceled', 'An old class', 'Registered', 'A dropped class', 'Canceled', 'cursor=nextPage',
         ]);
@@ -79,7 +79,7 @@ final class RegistrationsTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
 
         $this->get('/portal/registrations')->assertOk()
-            ->assertSee('You are not registered for anything coming up.')
+            ->assertSee('You are not registered for anything upcoming.')
             ->assertSee('Nothing yet.');
     }
 

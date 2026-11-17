@@ -10,7 +10,7 @@
 @endphp
 <section class="mh-kit-part" aria-labelledby="modalTitle" data-testid="modal">
     <h2 class="mh-kit-part__title" id="modalTitle">Adding and editing in a modal</h2>
-    <p class="mh-kit-part__line">A form's own page, shown over the page it was opened from. With script off the button opens the page itself.</p>
+    <p class="mh-kit-part__line">A form's own page, shown over the page it was opened from. With JavaScript disabled the button opens the page itself.</p>
     @if ($sampleDone !== null)
         <div class="alert alert-success" role="status" data-testid="done">{{ $sampleDone }}</div>
     @endif
@@ -46,7 +46,7 @@
             <h3 class="mh-kit-sample__title">Are you sure, opened in place</h3>
             <x-confirm-action id="sampleConfirmOpen" testid="sampleConfirmOpen" level="4" label="End the role" title="End the role?" confirm="End it" :action="route('kit.modal.save')" open>
                 <x-slot:fields><input type="hidden" name="name" value="The sample"></x-slot:fields>
-                <p class="mb-0">Sample Person loses what the role gives at once.</p>
+                <p class="mb-0">Sample Person loses what the role gives immediately.</p>
             </x-confirm-action>
         </div>
     </div>

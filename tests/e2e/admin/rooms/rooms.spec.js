@@ -53,7 +53,7 @@ async function makeRenameAndRetire(page, what) {
     await renamed.locator('summary', { hasText: 'Delete' }).click();
     await expect(modal).toBeVisible();
     await expect(modal.getByRole('heading', { name: `Delete ${what.newName}?` })).toBeVisible();
-    await expect(modal.getByRole('link', { name: 'Keep it' })).toBeFocused();
+    await expect(modal.getByRole('link', { name: 'Cancel' })).toBeFocused();
     await checkAccessibility(page);
     await modal.getByRole('button', { name: what.retire }).click();
     await expect(page).toHaveURL(new RegExp(`${what.path}$`));

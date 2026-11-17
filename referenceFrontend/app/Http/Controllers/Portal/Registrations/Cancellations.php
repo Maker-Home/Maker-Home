@@ -66,6 +66,6 @@ final readonly class Cancellations
 
         return $back === null || $back->amount === 0
             ? self::DONE
-            : self::DONE.' '.MoneyAmount::shown($back->amount, $back->currency).' is given back to your card.';
+            : self::DONE.' '.MoneyAmount::shown($back->amount, $back->currency).' is refunded to your card.';
     }
 }

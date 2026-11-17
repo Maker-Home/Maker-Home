@@ -205,12 +205,12 @@ final class ModalTest extends AdminTestCase
         $this->assertStringContainsString('<input type="hidden" name="reason" value="moved">', $box);
         $this->assertStringContainsString('They lose what the role gives at once.', $box);
         $this->assertStringContainsString('<button type="submit" class="btn btn-danger">End the role</button>', $box);
-        $this->assertStringContainsString('<a class="btn btn-link" href="/admin/people" data-mh-modal-close>Keep it</a>', $box, 'Keep it leads to the page itself, never to its query.');
+        $this->assertStringContainsString('<a class="btn btn-link" href="/admin/people" data-mh-modal-close>Cancel</a>', $box, 'Keep it leads to the page itself, never to its query.');
         $this->assertStringNotContainsString(' open', strstr($box, '<summary', true) ?: '');
         $this->assertMatchesRegularExpression('#data-mh-confirm-action\s+open\s*>#', $open);
         $this->assertStringContainsString('<summary class="btn btn-outline-primary">Retire</summary>', $open);
         $this->assertStringContainsString('<button type="submit" class="btn btn-primary">Retire it</button>', $open);
-        $this->assertStringContainsString('href="/admin/roles" data-mh-modal-close>Keep it</a>', $open);
+        $this->assertStringContainsString('href="/admin/roles" data-mh-modal-close>Cancel</a>', $open);
     }
 
     public function test_no_page_that_takes_a_sign_in_secret_is_drawn_as_a_modals_page(): void

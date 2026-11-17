@@ -34,8 +34,8 @@ final class SecurityTest extends PortalTestCase
         $response->assertSee('<title>Where you are signed in · ', false)->assertSee('<h1 class="page-title">Where you are signed in</h1>', false);
         $response->assertSeeInOrder(['data-testid="signInSessions"', 'This browser', 'Phone, Sample browser', 'Sign out here', 'Firefox on Linux', '>Sign out<'], false);
         $response->assertDontSee(self::FIREFOX)->assertSee('<span class="visually-hidden"> on Firefox on Linux</span>', false);
-        $response->assertSeeInOrder(['data-testid="signInSessions"', 'data-testid="personalTokens"', 'Personal tokens, for your own scripts', 'Calendar script', 'data-testid="makeTokenForm"'], false);
-        $response->assertSee('A personal token lets your own scripts act as you.')->assertSee('You may be asked to confirm it is you. The token is shown once, on the next page.');
+        $response->assertSeeInOrder(['data-testid="signInSessions"', 'data-testid="personalTokens"', 'Personal access tokens, for your own scripts', 'Calendar script', 'data-testid="makeTokenForm"'], false);
+        $response->assertSee('A personal access token lets your own scripts act as you.')->assertSee('You may be asked to confirm it is you. The token is shown once, on the next page.');
         $response->assertSee('data-label="Last used"', false)->assertSee('data-actions', false);
         $response->assertDontSee('returnTo=%2Fportal%2Fsecurity', false)->assertDontSee('Change how you sign in');
         $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/security/sessions/'.$this->sessionId.'"\s+data-mh-sign-out(="")?\s*>#', $html);
@@ -79,7 +79,7 @@ final class SecurityTest extends PortalTestCase
         $tab = static fn (string $href, string $label, bool $shown): string => '#<a href="'.preg_quote($href, '#').'"\s*'.($shown ? 'aria-current="page"\s*' : '').'>'.$label.'</a>#';
         $this->assertMatchesRegularExpression($tab('http://localhost/portal/security/signIn', 'How you sign in', false), $sessions);
         $this->assertMatchesRegularExpression($tab('http://localhost/portal/security', 'Where you are signed in', true), $sessions);
-        $this->assertMatchesRegularExpression($tab('http://localhost/portal/security#tokensTitle', 'Personal tokens', false), $sessions);
+        $this->assertMatchesRegularExpression($tab('http://localhost/portal/security#tokensTitle', 'Personal access tokens', false), $sessions);
         $this->assertMatchesRegularExpression($tab('http://localhost/portal/security/signIn', 'How you sign in', true), $signIn);
         $this->assertMatchesRegularExpression($tab('http://localhost/portal/security', 'Where you are signed in', false), $signIn);
         $this->assertSame(1, substr_count($sessions, 'aria-current'), 'The page marks one tab.');

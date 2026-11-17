@@ -51,7 +51,7 @@
             @include('public.events.purchaseField', ['field' => 'name', 'name' => 'name', 'label' => 'Your name', 'autocomplete' => 'name'])
             @include('public.events.purchaseField', ['field' => 'email', 'name' => 'email', 'label' => 'Email address', 'type' => 'email', 'autocomplete' => 'email', 'hint' => 'Your confirmation goes here.'])
             @if ($side->takesChildren)
-                <x-choices :name="StartEventPurchase::WHO_FIELD" id="eventWhoComing" label="Who is coming" :value="$who" data-testid="eventWhoComing"
+                <x-choices :name="StartEventPurchase::WHO_FIELD" id="eventWhoComing" label="Attendees" :value="$who" data-testid="eventWhoComing"
                            :choices="[StartEventPurchase::ME => 'Just me', StartEventPurchase::ME_AND_CHILDREN => 'Me and my children', StartEventPurchase::CHILDREN => 'Only my children']" />
             @endif
             @if ($side->asksDateOfBirth)
@@ -63,7 +63,7 @@
             @endif
             @if ($side->takesChildren)
                 <fieldset class="mb-3" data-mh-shown-when="{{ StartEventPurchase::WHO_FIELD }}:{{ $withChildren }}" data-testid="eventChildren">
-                    <legend class="form-label">Children coming</legend>
+                    <legend class="form-label">Children attending</legend>
                     <input type="hidden" name="{{ StartEventPurchase::ROWS_FIELD }}" value="{{ $side->childRows }}">
                     @for ($row = 0; $row < $side->childRows; $row++)
                         <div data-testid="eventChild">

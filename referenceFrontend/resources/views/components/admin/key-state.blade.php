@@ -12,15 +12,15 @@
 @if ($state === \App\ApiClient\IntegrationKeyState::Revoked)
     <span class="badge bg-danger-lt" data-testid="keyState">Revoked{{ $since && $key->revokedAt !== null ? ' '.$moments->show($key->revokedAt) : '' }}</span>
 @elseif ($state === \App\ApiClient\IntegrationKeyState::Ended)
-    <span class="badge bg-secondary-lt" data-testid="keyState">Ended</span>
+    <span class="badge bg-secondary-lt" data-testid="keyState">Expired</span>
 @elseif ($state === null)
     <span class="badge bg-secondary-lt" data-testid="keyState">{{ is_string($key->state) ? $key->state : '' }}</span>
 @elseif ($key->permissionsHeld === [])
-    <span class="badge bg-danger-lt" data-testid="keyState">Holds nothing now</span>
+    <span class="badge bg-danger-lt" data-testid="keyState">Has no permissions now</span>
 @elseif (array_diff($key->permissions, $key->permissionsHeld) !== [])
-    <span class="badge bg-warning-lt" data-testid="keyState">Holds less than it was given</span>
+    <span class="badge bg-warning-lt" data-testid="keyState">Has fewer permissions than it was given</span>
 @elseif ($key->quiet)
     <span class="badge bg-warning-lt" data-testid="keyState">Gone quiet</span>
 @else
-    <span class="badge bg-success-lt" data-testid="keyState">Working</span>
+    <span class="badge bg-success-lt" data-testid="keyState">Active</span>
 @endif

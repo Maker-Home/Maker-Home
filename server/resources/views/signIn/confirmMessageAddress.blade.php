@@ -4,13 +4,13 @@
 --}}
 @extends('signIn.layout')
 
-@section('title', 'Confirm an address for notices')
+@section('title', 'Confirm an address for notifications')
 
 @section('content')
-    <p>Someone gave <strong>{{ $address }}</strong> as the address for notices about a member's record.</p>
-    <p>If you press the button, those notices will come to this address. If you do not know why you were asked, close this page: nothing is sent here until it is confirmed.</p>
+    <p>Someone gave <strong>{{ $address }}</strong> as the address for notifications about a member's record.</p>
+    <p>If you press the button, those notifications will be sent to this address. If you do not know why you were asked, close this page: nothing is sent here until it is confirmed.</p>
     <form method="post" action="/signIn/confirmMessageAddress">
         <input type="hidden" name="_token" value="{{ csrf_token() }}">
-        <p><button type="submit">Send notices to this address</button></p>
+        <p><button type="submit">Send notifications to this address</button></p>
     </form>
 @endsection

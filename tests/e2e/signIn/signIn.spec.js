@@ -90,7 +90,7 @@ test('a set-up link lets a person choose a first password, which then signs them
     await expect(page.getByRole('heading', { name: 'Set your password' })).toBeVisible();
     await checkSignInPage(page, null);
     await page.getByLabel('New password').fill(PASSWORD);
-    await page.getByLabel('The same password again').fill(PASSWORD);
+    await page.getByLabel('Confirm password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Save the password and sign in' }).click();
     await expect(page).toHaveURL(serverAddress('/signIn/security'));
 

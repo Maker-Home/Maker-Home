@@ -24,7 +24,7 @@
     $checksAddress = $showsAddress;
     $title = match ($state) {
         PurchaseState::Completed => 'You are a member',
-        PurchaseState::Expired => 'The time to finish ran out',
+        PurchaseState::Expired => 'The time to finish has expired',
         PurchaseState::Canceled => 'This joining was stopped',
         PurchaseState::Unfulfilled => 'Your membership could not be started',
         default => 'Joining',
@@ -62,7 +62,7 @@
         </x-card>
     @elseif ($state === PurchaseState::Unfulfilled)
         <x-card title="Your payment is safe" id="joinUnfulfilledTitle" testid="joinUnfulfilled">
-            <p>We took your payment, but your membership could not be started. {{ $purchase->unfulfilledReason }}</p>
+            <p>You were charged, but your membership could not be started. {{ $purchase->unfulfilledReason }}</p>
             <p class="mb-0">The money is kept for you, and we have sent you a message about it. An admin will be in touch. Do not pay again.</p>
         </x-card>
         <form method="post" action="{{ route('join.done', ['purchaseId' => $purchase->id], false) }}" class="mt-3" data-testid="joinDoneForm">

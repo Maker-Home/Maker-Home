@@ -20,7 +20,7 @@
             <input type="hidden" name="_token" value="{{ csrf_token() }}">
             @unless ($passwordProven)
                 <p>
-                    <label for="current-password">Your password now</label>
+                    <label for="current-password">Current password</label>
                     <input id="current-password" name="currentPassword" type="password" autocomplete="current-password">
                 </p>
             @endunless
@@ -29,7 +29,7 @@
                 <input id="security-new-password" name="password" type="password" autocomplete="new-password" required minlength="{{ $minPasswordLength }}">
             </p>
             <p>
-                <label for="security-new-password-again">The same password again</label>
+                <label for="security-new-password-again">Confirm password</label>
                 <input id="security-new-password-again" name="passwordAgain" type="password" autocomplete="new-password" required>
             </p>
             <p><button type="submit">Change the password</button></p>
@@ -52,7 +52,7 @@
             <input type="hidden" name="_token" value="{{ csrf_token() }}">
             @unless ($addressProven)
                 <p>
-                    <label for="address-password">Your password now</label>
+                    <label for="address-password">Current password</label>
                     <input id="address-password" name="currentPassword" type="password" autocomplete="current-password">
                 </p>
             @endunless
