@@ -32,6 +32,10 @@ use Psr\Log\LoggerInterface;
  * action, what the plugin was asked to do, is a name of code and is kept in a field of its own; the
  * summary holds the words alone (D204). Faults are purged by age, a setting; the recent ones are those
  * of the last day.
+ *
+ * The registry, which is kept for the life of a process, holds this class, so Laravel's Context is asked
+ * for at each fault and never kept: a worker is given a new Context for each job it takes, and a fault
+ * names the request of the job it happened in.
  */
 final readonly class PluginFaults
 {
@@ -50,7 +54,7 @@ final readonly class PluginFaults
      * @param  PublicIdGenerator  $ids  Each fault's id.
      * @param  ClockInterface  $clock  The time now.
      * @param  CursorPager  $pager  Pages the list.
-     * @param  Repository  $context  Laravel's Context, which holds the request id.
+     * @param  \Closure(): Repository  $context  Laravel's Context as it stands now, which holds the request id.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -59,7 +63,7 @@ final readonly class PluginFaults
         private PublicIdGenerator $ids,
         private ClockInterface $clock,
         private CursorPager $pager,
-        private Repository $context,
+        private \Closure $context,
         private LoggerInterface $log,
     ) {}
 
@@ -80,7 +84,7 @@ final readonly class PluginFaults
 
             return;
         }
-        $requestId = $this->context->get(LogContextKey::RequestId->value);
+        $requestId = ($this->context)()->get(LogContextKey::RequestId->value);
         $faultId = $this->ids->next()->value;
         $this->log->error('Plugin fault', [...$logged, self::LOGGED_FAULT_ID => $faultId]);
         $row = [

@@ -9,6 +9,7 @@ use App\ApiClient\Plugin;
 use App\Http\Controllers\Admin\Plugins\ChangePluginSettings;
 use App\Services\Admin\Reauthentications;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
+use Tests\Support\PageCells;
 use Tests\Support\PluginAnswers;
 
 /**
@@ -37,7 +38,8 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         self::assertAnAdminPage($response);
         self::assertMenuOffers($response, 'Plugins', true);
         $response->assertSeeInOrder(['Sample mail', 'Messages', 'On', 'Second sample', 'Winding down', '3']);
-        $response->assertDontSee('1.2')->assertDontSee('Built for version')->assertDontSee('inUse</', false);
+        PageCells::assertNoneHolds($response, '1.2');
+        $response->assertDontSee('Built for version')->assertDontSee('inUse</', false);
         $response->assertSee('href="http://localhost/admin/plugins/'.self::PLUGIN_ID.'"', false);
         $response->assertSee('href="http://localhost/admin/plugins?capability=messageTransportInterface&amp;state=inUse&amp;cursor=nextPageCursor"', false);
         $this->assertSame(['capability' => 'messageTransportInterface', 'state' => 'inUse'], $this->onlyCallTo('GET', '/api/v1/plugins')['query']);

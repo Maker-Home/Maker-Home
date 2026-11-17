@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin\Money;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
+use Tests\Support\PageCells;
 
 /**
  * The admin's invoices (docs/design.md PAY-5, PAY-12, PAY-19, ADM-1, D268, W-15), with the client faked:
@@ -38,7 +39,10 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $from = urlencode('/admin/invoices?personId='.A::id('payer').'&type=byHand&state=partPaid&overdue=yes&raisedFrom=2030-01-01&raisedBefore=2030-02-01');
         $page->assertSee('href="http://localhost/admin/invoices/'.A::id('invoice').'?from='.$from.'"', false);
         $page->assertSee('Showing the invoices of Sample Payer.');
-        $page->assertDontSee('1500')->assertDontSee('USD');
+        $this->assertSame(['$15.00'], PageCells::of($page, 'invoiceTotal'));
+        $this->assertSame(['$5.00'], PageCells::of($page, 'invoiceOwed'));
+        PageCells::assertNoneHolds($page, '1500');
+        PageCells::assertNoneHolds($page, 'USD');
     }
 
     public function test_a_value_the_list_does_not_take_is_dropped_and_an_empty_list_says_so(): void

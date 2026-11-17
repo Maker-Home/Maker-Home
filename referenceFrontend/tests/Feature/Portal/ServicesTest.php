@@ -153,7 +153,8 @@ final class ServicesTest extends CheckoutTestCase
         $this->api->answer('GET', '/api/v1/charges/'.$chargeId, 200, S::charge('sending', 'signedIn'));
 
         $this->get('/portal/services/charges/'.$chargeId)->assertOk()->assertSee('data-mh-check-again', false)->assertSee('/assets/checkAgain.js', false)
-            ->assertSee('href="'.url('/portal/services/charges/'.$chargeId).'"', false);
+            ->assertSee('href="'.url('/portal/services/charges/'.$chargeId).'"', false)
+            ->assertSee('Your payment is being processed. This page updates by itself in a moment. Do not take it again.')->assertDontSee('payment company');
         $this->assertCount(CheckoutWait::READS, $this->api->callsTo('GET', '/api/v1/charges/'.$chargeId));
     }
 

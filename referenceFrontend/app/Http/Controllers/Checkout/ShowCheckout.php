@@ -21,6 +21,7 @@ use App\Services\Checkout\KeptCheckout;
 use App\Services\Checkout\PurchaseCheckouts;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
+use App\Services\SignIn\SignedInSession;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\Session\Session;
@@ -54,7 +55,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *   says what was bought and what comes next ({@see PurchaseCheckouts}). Dropped,
  *   or refused because of where the purchase stands, the page offers the same way back.
  *
- * A checkout this browser's session did not start is not found, whatever id the address names.
+ * A person signed in sees the page in the member's layout, as on their other pages, and anyone else in
+ * the public one. A checkout this browser's session did not start is not found, whatever id the address names.
  */
 final readonly class ShowCheckout
 {
@@ -82,6 +84,7 @@ final readonly class ShowCheckout
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
      * @param  RandomSource  $random  Where a page's nonce comes from.
+     * @param  SignedInSession  $signedIn  Whether a person is signed in here, which picks the page's layout.
      */
     public function __construct(
         private ApiClient $api,
@@ -95,6 +98,7 @@ final readonly class ShowCheckout
         private Session $session,
         private Factory $views,
         private RandomSource $random,
+        private SignedInSession $signedIn,
     ) {}
 
     /**
@@ -132,6 +136,7 @@ final readonly class ShowCheckout
 
         return new Response($this->views->make('checkout.show', [
             'kept' => $kept,
+            'signedIn' => $this->signedIn->isSignedIn(),
             'fromSaveLink' => $kept->linkType === SinglePurposeLinkType::SaveMethod->value,
             'checkout' => $read instanceof CheckoutsCheckout ? $read : null,
             'readRefusal' => $read instanceof Refusal ? $this->refusals->forPerson($read, 'readCheckout') : null,

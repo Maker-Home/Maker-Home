@@ -13,7 +13,7 @@ use App\Support\Admin\Words;
  * A course's facts as its screens say them (docs/design.md EVT-1, EVT-5, AGE-4). A default the course
  * does not give reads "No default", which is never the same as zero: a price of zero reads "Free", and a
  * materials fee of zero "None". An age band is said from the ages readCourse answers for it, and its line
- * as a plain answer to whether a person of that band may come; a line a newer server sends that this
+ * as a plain answer to whether a person of that band may attend; a line a newer server sends that this
  * frontend does not know reads as its own words.
  */
 final class CourseWords
@@ -107,7 +107,7 @@ final class CourseWords
     }
 
     /**
-     * A band's line as a page shows it: whether a person of the band may come to a class of the course.
+     * A band's line as a page shows it: whether a person of the band may attend a class of the course.
      *
      * @param  AgeLine|string  $line  The line the API answered.
      */

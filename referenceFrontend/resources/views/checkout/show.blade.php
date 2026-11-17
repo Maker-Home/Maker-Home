@@ -1,6 +1,6 @@
 {{--
     The checkout page (App\Http\Controllers\Checkout\ShowCheckout): what is paid, then the checkout as it
-    stands. Open with fields: the payment company's fields, mounted into the element marked
+    stands, in the member's layout for a person signed in ($signedIn) and in the public layout otherwise. Open with fields: the payment company's fields, mounted into the element marked
     data-mh-checkout-fields by the plugin's own script, served from this site with its integrity value,
     and a form that public/assets/checkout.js sends with what the fields gave. Where the controller made a
     nonce, each outside script carries it as nonce and under the attribute the presentation names
@@ -25,7 +25,7 @@
     $savesOnly = $checkout !== null && $checkout->amount->amount === 0 && $checkout->savesMethod;
     $page = route('checkout.show', ['checkoutId' => $kept->id], false);
 @endphp
-<x-layouts.public :title="\App\Http\Controllers\Checkout\ShowCheckout::TITLE" width="reading">
+<x-dynamic-component :component="$signedIn ? 'layouts.portal' : 'layouts.public'" :title="\App\Http\Controllers\Checkout\ShowCheckout::TITLE" width="reading">
     @if ($fields)
         <x-slot:scripts>
             @foreach ($presentation->scripts as $outside)
@@ -107,7 +107,7 @@
                 @endif
             @elseif ($state === CheckoutsState::Pending)
                 <div data-testid="checkoutWaiting" data-mh-check-again="{{ $checkAgainSeconds }}" data-mh-check-again-for="{{ $kept->id }}" role="status">
-                    <p>{{ $savesOnly ? 'Your card is being saved. This page checks again by itself in a moment.' : 'The payment company has not said yet whether this went through. This page checks again by itself in a moment. Do not pay again.' }}</p>
+                    <p>{{ $savesOnly ? 'Your card is being saved. This page checks again by itself in a moment.' : 'Your payment is being processed. This page updates by itself in a moment. Do not pay again.' }}</p>
                     <a class="btn mh-btn--soft w-100" href="{{ $page }}" data-testid="checkoutCheckAgain">Check again</a>
                 </div>
             @elseif ($state === CheckoutsState::Succeeded)
@@ -116,7 +116,7 @@
                 </div>
                 <a class="btn btn-primary w-100" href="{{ $kept->backTo }}" data-testid="checkoutBack">{{ $kept->backLabel }}</a>
             @elseif ($state === CheckoutsState::Failed)
-                <div class="alert alert-danger" role="alert" data-testid="checkoutFailed">{{ CheckoutWords::failed($checkout->failureReason) }}@if ($savesOnly) Nothing was saved, and nothing was charged.@endif</div>
+                <div class="alert alert-danger" role="alert" data-testid="checkoutFailed">{{ CheckoutWords::failed($checkout->failureReason) }}@if ($savesOnly) Nothing was saved.@endif</div>
                 <form method="post" action="{{ route('checkout.retries', ['checkoutId' => $kept->id], false) }}" data-testid="checkoutRetryForm">
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
@@ -131,4 +131,4 @@
             @endif
         @endif
     </x-card>
-</x-layouts.public>
+</x-dynamic-component>

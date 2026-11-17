@@ -33,6 +33,20 @@ final class PluginsWaitingCommandTest extends IntegrationsTestCase
         $this->assertStringNotContainsString($off->name(), $output, 'A plugin that is off waits for nothing.');
     }
 
+    public function test_a_plugin_whose_files_changed_and_whose_version_did_not_is_named_without_two_equal_versions(): void
+    {
+        $changed = $this->enable($this->placePlugin());
+        $manifest = $this->folders->root.'/'.$changed->name().'/manifest.json';
+        file_put_contents($manifest, (string) file_get_contents($manifest)."\n");
+        $this->placePlugin();
+
+        [$exit, $output] = $this->runCommand('mh:plugins:waiting');
+
+        $this->assertSame(1, $exit, $output);
+        $this->assertStringContainsString($changed->name().' (inUse): Its files changed since it was approved, and an admin has not approved the update yet.', $output);
+        $this->assertStringNotContainsString('1.0.0 before', $output);
+    }
+
     public function test_it_succeeds_once_an_admin_has_accepted_the_update(): void
     {
         $plugin = $this->enable($this->placePlugin());

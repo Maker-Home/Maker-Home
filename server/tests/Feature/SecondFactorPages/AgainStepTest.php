@@ -55,7 +55,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
 
         $page = $this->browse('GET', $this->againAddress($client));
 
-        $page->assertStatus(200)->assertSee('Verify with your second factor to bring them back');
+        $page->assertStatus(200)->assertSee('Verify with your second factor to restore your admin access');
         $back = $this->browse('POST', '/signIn/secondFactor/again/code', ['code' => $this->nextCode($made['secret'])]);
 
         $this->assertSame($client->redirect_uris[0].'?'.http_build_query(['state' => self::STATE]), (string) $back->headers->get('Location'));
@@ -74,7 +74,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $state = 'Ab-Cd_Ef0123456789GhIjKlMnOpQrSt';
         $address = '/signIn/secondFactor/again?'.http_build_query(['client' => $frontend->public_id, 'returnAddress' => $returnAddress, 'state' => $state], '', '&', PHP_QUERY_RFC3986);
 
-        $this->browse('GET', $address)->assertStatus(200)->assertSee('Verify with your second factor to bring them back');
+        $this->browse('GET', $address)->assertStatus(200)->assertSee('Verify with your second factor to restore your admin access');
         $back = $this->browse('POST', '/signIn/secondFactor/again/code', ['code' => $this->nextCode($made['secret'])]);
 
         $this->assertSame($returnAddress.'?state='.$state, (string) $back->headers->get('Location'));
@@ -142,6 +142,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $led = $this->browse('GET', $this->againAddress($client));
 
         $this->assertSame('/signIn/security/secondFactor', $this->pathOf($led));
+        $this->follow($led)->assertSee('Your admin access starts once you set up a second factor. Set one up here, and you go straight back.');
         $page = $this->follow($this->browse('POST', '/signIn/security/secondFactor/authenticator', ['currentPassword' => self::PASSWORD]));
         $this->assertSame(1, preg_match('#<code data-testid="secret">([A-Z2-7 ]+)</code>#', (string) $page->getContent(), $shown));
         $secret = str_replace(' ', '', ($shown[1] ?? ''));

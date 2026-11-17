@@ -17,16 +17,20 @@ use App\Enums\Catalogue\SearchGroup;
 use App\Enums\EnvironmentName;
 use App\Enums\SettingType;
 use App\Jobs\Integrations\PurgePluginFaults;
+use App\Services\Audit\WorkingStore;
 use App\Services\Integrations\CheckedOwnServiceHttp;
 use App\Services\Integrations\LaravelMailers;
 use App\Services\Integrations\PluginClaims;
 use App\Services\Integrations\PluginDependents;
+use App\Services\Integrations\PluginFaults;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginPathResolver;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Integrations\PluginResumption;
 use App\Services\Integrations\PluginSearchSource;
 use App\Services\Integrations\PluginSecrets;
+use App\Services\Integrations\RollbackProofWrites;
+use App\Support\Api\CursorPager;
 use App\Support\Api\PathRecords;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Integrations\IncomingWebhookAddresses;
@@ -35,6 +39,7 @@ use App\Support\Integrations\RefusingDeliveryReports;
 use App\Support\Integrations\RefusingPaymentReports;
 use App\Support\Integrations\RefusingSubscriptionReports;
 use App\Support\Notifications\RecordNames;
+use App\Support\PublicIdGenerator;
 use App\Support\Search\SearchSources;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\ReencryptableStores;
@@ -45,7 +50,9 @@ use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Log\Context\Repository as ContextRepository;
 use Illuminate\Support\ServiceProvider;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -108,6 +115,16 @@ final class IntegrationsServiceProvider extends ServiceProvider
             return new PluginFolders([$app->basePath('plugins'), ...$development], $app->make(LoggerInterface::class), $development);
         });
         $this->app->singleton(PluginRegistry::class);
+        // The registry keeps this for the life of a process, and a worker gets a new Context for each job.
+        $this->app->bind(PluginFaults::class, static fn (Application $app): PluginFaults => new PluginFaults(
+            $app->make(WorkingStore::class),
+            $app->make(RollbackProofWrites::class),
+            $app->make(PublicIdGenerator::class),
+            $app->make(ClockInterface::class),
+            $app->make(CursorPager::class),
+            static fn (): ContextRepository => $app->make(ContextRepository::class),
+            $app->make(LoggerInterface::class),
+        ));
         $this->app->singleton(PluginClaims::class, static function (Application $app): PluginClaims {
             if (config('cache.default') !== 'database') {
                 $store = $app->make(CacheRepository::class)->getStore();

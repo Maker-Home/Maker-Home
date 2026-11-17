@@ -114,7 +114,8 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->post($this->agreementPath().'/signature', ['idempotencyKey' => str_repeat('ef', 16), 'nameAsSigned' => 'Sample Visitor'])->assertStatus(303)->assertRedirect($this->agreementPath());
 
         $this->assertSame([], $this->api->callsTo('POST', $this->purchaseApi().'/agreementSignatures'), 'Nothing is signed without the box ticked.');
-        $this->get($this->agreementPath())->assertSeeInOrder([AgreementTick::NOT_TICKED, 'aria-invalid="true"', 'Tick this box to sign.', 'value="Sample Visitor"'], false);
+        $page = $this->get($this->agreementPath())->assertSeeInOrder([AgreementTick::NOT_TICKED, 'aria-invalid="true"', 'Tick this box to sign.', 'value="Sample Visitor"'], false);
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'Tick this box to sign.'), 'The box\'s own line is shown once.');
     }
 
     public function test_the_open_purchase_shows_what_is_paid_and_asks_the_agreements_signed_before_any_button(): void

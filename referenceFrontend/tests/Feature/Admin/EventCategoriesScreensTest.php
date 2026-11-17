@@ -268,12 +268,12 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     public function test_a_refused_retire_is_shown_at_the_top_of_the_list_in_the_apis_words(): void
     {
         $this->signInKeepingCategories();
-        $this->api->answer('DELETE', self::CATEGORIES.'/'.A::id('first'), 404, A::refusal('notFound', 'That category is not on file.'));
+        $this->api->answer('DELETE', self::CATEGORIES.'/'.A::id('first'), 404, A::refusal('notFound', 'That category was not found.'));
         $this->api->answer('GET', self::CATEGORIES, 200, A::list([self::heading('second', 'Sample category two')]));
 
         $this->from('/admin/eventCategories')->delete('/admin/eventCategories/'.A::id('first'))->assertRedirect('http://localhost/admin/eventCategories');
         $page = $this->get('/admin/eventCategories');
 
-        $page->assertSee('data-testid="refusal"', false)->assertSee('That category is not on file.')->assertDontSee('A developer\'s message the page never shows.');
+        $page->assertSee('data-testid="refusal"', false)->assertSee('That category was not found.')->assertDontSee('A developer\'s message the page never shows.');
     }
 }

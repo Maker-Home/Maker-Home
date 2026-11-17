@@ -128,13 +128,27 @@ final readonly class PluginRegistry
                 continue;
             }
             $changed = ! $held && $found->unfit === null && $record->state->isHanded() && $record->manifest_hash !== $found->manifestHash;
-            $unfit = $changed
-                ? "It was updated (version {$record->manifest_version} before, {$found->manifest->version} now), and an admin has not approved the update yet. Change its state to approve it: choosing the state it has now is enough."
-                : $heldReason ?? $found->unfit;
+            $unfit = $changed ? self::waitingForApproval($record->manifest_version, $found->manifest->version) : $heldReason ?? $found->unfit;
             $installed[] = new InstalledPlugin($found->manifest, $record->publicId(), $record->state, $record->id, $unfit, $found->manifestHash, $changed, $held, $devModeValue, $readsOnly, $credentials);
         }
 
         return $installed;
+    }
+
+    /**
+     * Why a plugin whose folder changed since an admin gave it its state is handed nothing until one
+     * approves the change, as its page and `mh plugins waiting` say it.
+     *
+     * @param  ?string  $approved  The version an admin approved; null where none was kept.
+     * @param  string  $now  The version its folder holds now.
+     */
+    private static function waitingForApproval(?string $approved, string $now): string
+    {
+        $what = $approved === null || $approved === $now
+            ? 'Its files changed since it was approved'
+            : "It was updated (version {$approved} before, {$now} now)";
+
+        return $what.', and an admin has not approved the update yet. Change its state to approve it: choosing the state it has now is enough.';
     }
 
     /**

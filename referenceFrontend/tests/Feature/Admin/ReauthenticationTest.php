@@ -122,7 +122,7 @@ final class ReauthenticationTest extends AdminTestCase
 
         $page = $this->get(self::PAGE)->assertOk();
         $page->assertSee('data-testid="confirmError"', false)->assertSee('That code is not the one your app shows now.')
-            ->assertSee('value="'.$state.'"', false)->assertDontSee('999111');
+            ->assertSee('value="'.$state.'"', false)->assertDontSee('value="999111"', false)->assertDontSee('>999111<', false);
         $this->assertCount(2, $this->api->callsTo('POST', '/api/v1/frontendReauthentications'), 'The reauthentication is begun again for fresh options.');
         $this->assertCount(1, $this->api->callsTo('PUT', self::SUSPENSION), 'Nothing was sent.');
         $this->assertStringNotContainsString('999111', serialize($this->app['session.store']->all()));

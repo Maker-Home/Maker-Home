@@ -69,6 +69,26 @@ final class CheckoutPageTest extends CheckoutTestCase
         $this->assertSame([['secret' => self::SECRET]], array_map(static fn (array $call): array => $call['query'], $this->api->callsTo('GET', $this->api())));
     }
 
+    public function test_a_member_signed_in_sees_the_checkout_in_the_members_layout_and_a_visitor_in_the_public_one(): void
+    {
+        $this->keepCheckout(self::fields());
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('open'));
+        $this->api->answer('GET', '/api/v1/paymentPlugins/'.$this->pluginId.'/checkoutScript', 200, self::script());
+
+        $visitor = $this->get($this->path());
+
+        $visitor->assertOk()->assertSee('data-testid="publicNavigation"', false)->assertDontSee('data-testid="portalNavigation"', false);
+
+        $this->signInAsMember();
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('open'));
+        $this->api->answer('GET', '/api/v1/paymentPlugins/'.$this->pluginId.'/checkoutScript', 200, self::script());
+
+        $member = $this->get($this->path());
+
+        $member->assertOk()->assertSee('data-testid="portalNavigation"', false)->assertDontSee('data-testid="publicNavigation"', false);
+        $member->assertSee('data-mh-checkout-fields', false)->assertSee('/assets/checkout.js', false);
+    }
+
     public function test_a_checkout_whose_plugin_names_a_nonce_attribute_gets_a_new_nonce_in_its_policy_and_on_each_outside_script(): void
     {
         $log = new MemoryLogger;
@@ -174,7 +194,8 @@ final class CheckoutPageTest extends CheckoutTestCase
 
         $page = $this->get($this->path());
 
-        $page->assertOk()->assertSee('data-mh-check-again="3"', false)->assertSee('/assets/checkAgain.js', false)->assertSee('Do not pay again.');
+        $page->assertOk()->assertSee('data-mh-check-again="3"', false)->assertSee('/assets/checkAgain.js', false)
+            ->assertSee('Your payment is being processed. This page updates by itself in a moment. Do not pay again.')->assertDontSee('payment company');
         $this->assertCount(CheckoutWait::READS, $this->api->callsTo('GET', $this->api()));
         $this->assertCount(CheckoutWait::READS - 1, $this->pause->asked);
     }
@@ -222,6 +243,17 @@ final class CheckoutPageTest extends CheckoutTestCase
 
         $page->assertOk()->assertSee($words)->assertSee('action="/checkout/'.$this->checkoutId.'/retries"', false)->assertSee('Try again');
         $page->assertDontSee($reason);
+    }
+
+    public function test_a_declined_checkout_that_only_saves_a_card_says_nothing_was_charged_once_and_nothing_was_saved(): void
+    {
+        $this->keepCheckout(self::fields());
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('failed', 'payerMustAct', null, true, 0));
+
+        $html = (string) $this->get($this->path())->assertOk()->getContent();
+
+        $this->assertStringContainsString('Call the number on the back of the card, or use another card. Nothing was saved.', $html);
+        $this->assertSame(1, substr_count(strtolower($html), 'nothing was charged'), 'The sentence says nothing was charged once.');
     }
 
     public function test_a_dropped_checkout_says_nothing_was_charged_and_offers_the_way_back(): void

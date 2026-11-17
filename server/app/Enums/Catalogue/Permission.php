@@ -154,7 +154,7 @@ enum Permission: string
     case ReportsPersonalDataExport = 'reports.personalData.export';
 
     /**
-     * The global admin permission. Give, change or end a person's role, and create, change or retire a role and
+     * The global admin permission. Give, change or end a person's role, and create, change or delete a role and
      * what it may do.
      *
      * @see docs/design.md PRM-7, D141

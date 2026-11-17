@@ -51,6 +51,17 @@ final readonly class ShownRefusal
     }
 
     /**
+     * The same refusal without the messages of these fields, for a form that shows each of them under its
+     * own field, so that no message is shown twice.
+     *
+     * @param  list<string>  $fieldNames  The fields the form shows the message of itself.
+     */
+    public function withoutFields(array $fieldNames): self
+    {
+        return new self($this->code, $this->message, array_diff_key($this->fields, array_flip($fieldNames)), $this->permission);
+    }
+
+    /**
      * Whether the refusal names a field.
      *
      * @param  string  $fieldName  The field, as the operation names it.

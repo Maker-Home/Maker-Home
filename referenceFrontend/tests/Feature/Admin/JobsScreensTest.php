@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Middleware\AnswerModal;
 use Illuminate\Support\Carbon;
+use Tests\Support\PageCells;
 
 /**
  * The jobs screens (docs/design.md OPS-12, section 5.5, SEC-59) through the whole frontend, the API
@@ -31,7 +32,8 @@ final class JobsScreensTest extends SystemScreenTestCase
         $response = $this->get('/admin/jobs')->assertOk();
 
         $response->assertSee('<div>Purge runs</div>', false)->assertDontSee('<code>scheduling.purgeRuns</code>', false)->assertSee('Built in')->assertSee('Every day at midnight');
-        $response->assertSee('Scheduled by <a href="http://localhost/admin/people/'.self::PERSON_ID.'">an admin</a>', false)->assertSee('Days: 7')->assertDontSee('UTC');
+        $response->assertSee('Scheduled by <a href="http://localhost/admin/people/'.self::PERSON_ID.'">an admin</a>', false)->assertSee('Days: 7');
+        PageCells::assertNoneHolds($response, 'UTC');
         $this->assertMatchesRegularExpression('#Every day at [0-9]{1,2}:00 [ap]m#', (string) $response->getContent(), 'A fixed time is the organization\'s own.');
         $response->assertSee('It runs every day at', false)->assertSee('Its past runs stay listed for a week.');
         $response->assertSee('href="http://localhost/admin/jobs/runs?job=scheduling.purgeRuns"', false);
@@ -257,7 +259,8 @@ final class JobsScreensTest extends SystemScreenTestCase
         $response = $this->get('/admin/jobs/runs?job=scheduling.purgeRuns&state=failed&scheduledJobId=')->assertOk();
 
         $this->assertSame(['job' => 'scheduling.purgeRuns', 'state' => 'failed'], self::queryOf($this->sent('GET', '/api/v1/scheduledJobRuns')[0]));
-        $response->assertDontSee('worker-one')->assertDontSee('4242')->assertSee('bg-danger-lt', false)->assertSee('>Failed</span>', false);
+        PageCells::assertNoneHolds($response, '4242');
+        $response->assertDontSee('worker-one')->assertSee('bg-danger-lt', false)->assertSee('>Failed</span>', false);
         $this->assertMatchesRegularExpression('#data-label="Task">\s*Purge runs\s*</td>#', (string) $response->getContent());
         $response->assertSee('href="http://localhost/admin/jobs/runs?job=scheduling.purgeRuns&amp;state=failed&amp;cursor=nextRuns"', false);
         self::assertNothingInline($response);

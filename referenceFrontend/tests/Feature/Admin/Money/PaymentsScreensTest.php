@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
+use Tests\Support\PageCells;
 
 /**
  * The admin's payments (docs/design.md PAY-5, PAY-10, PAY-11, PAY-16, PAY-24, W-15, W-123), with the
@@ -37,7 +38,9 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Payment', 'Payer', 'Received', 'Method', 'Amount', 'Refunded', 'Credit']);
         $page->assertSeeInOrder(['P-FIRST', 'Sample Payer', '15 Jan 2030', 'Card or online', '$50.00', '$12.50']);
         $page->assertSeeInOrder(['P-SECON', 'Waiting for a decision', 'Cash', '$50.00']);
-        $page->assertDontSee('5000')->assertDontSee('USD');
+        $this->assertSame(['$50.00', '$50.00'], PageCells::of($page, 'paymentAmount'));
+        PageCells::assertNoneHolds($page, '5000');
+        PageCells::assertNoneHolds($page, 'USD');
         $page->assertSee('href="http://localhost/admin/payments/'.A::id('first').'"', false);
         $page->assertSee('href="http://localhost/admin/payments?cursor=nextPayments"', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/disputes'), 'The list asks only for the payments.');
@@ -80,7 +83,11 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $page->assertSee('data-testid="refunded">$10.00</dd>', false)->assertSee('data-testid="left">$40.00</dd>', false)->assertSee('data-testid="credit">$0.00</dd>', false);
         $page->assertSeeInOrder(['What it paid', 'I-INVOIC', 'Sample dues', '$50.00', 'Refunds', '$10.00', 'A sample reason.']);
         $page->assertSee('data-testid="refund">Refund</a>', false)->assertSee('data-testid="recordOutsideRefund"', false);
-        $page->assertDontSee('data-testid="disputed"', false)->assertDontSee('5000');
+        $page->assertDontSee('data-testid="disputed"', false);
+        $this->assertSame(['$50.00'], PageCells::of($page, 'amount'));
+        $this->assertSame(['$50.00'], PageCells::of($page, 'paidAmount'));
+        $this->assertSame(['$10.00'], PageCells::of($page, 'refundAmount'));
+        PageCells::assertNoneHolds($page, '5000');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/payments/'.A::id('payment')));
         $this->assertSame(['open' => 'true', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/disputes')[0]['query'], 'The page reads the open disputes once, to find this payment\'s.');
     }

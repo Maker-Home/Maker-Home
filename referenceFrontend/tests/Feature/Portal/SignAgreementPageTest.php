@@ -116,6 +116,7 @@ final class SignAgreementPageTest extends PortalTestCase
         $html = (string) $this->get(self::PAGE.'?event='.$event)->assertOk()->getContent();
 
         $this->assertInOrder($html, ['data-testid="agreementSignForm"', AgreementTick::NOT_TICKED, 'is-invalid', 'aria-invalid="true"', 'Tick this box to sign.', 'value="Typed Name"', '>Sign</button>']);
+        $this->assertSame(1, substr_count($html, 'Tick this box to sign.'), 'The box\'s own line is shown once.');
     }
 
     public function test_a_person_who_has_signed_is_told_so_with_the_day_and_offered_no_form(): void

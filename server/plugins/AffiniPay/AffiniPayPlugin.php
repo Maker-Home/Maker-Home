@@ -1122,7 +1122,8 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
     /**
      * The plugin's own id for a checkout: a digest of its reference and what it is for, keyed with the
      * secret key, so the same checkout begun again has the same id, one begun otherwise another, and
-     * nobody without the key can name one.
+     * nobody without the key can name one. The digest's hex is written with each digit as a letter (0 as
+     * g to 9 as p), so the id holds no digit, and no run of them in it is ever read as a card's number.
      *
      * @param  string  $reference  The system's own id for its charge.
      * @param  Money  $amount  What it charges.
@@ -1131,7 +1132,7 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
      */
     private static function checkoutId(string $reference, Money $amount, bool $saveMethod, #[\SensitiveParameter] string $secretKey): string
     {
-        return 'co_'.substr(hash_hmac('sha256', "checkout\n{$reference}\n{$amount->amount} {$amount->currency}".($saveMethod ? ' save' : ''), $secretKey), 0, 32);
+        return 'co_'.strtr(substr(hash_hmac('sha256', "checkout\n{$reference}\n{$amount->amount} {$amount->currency}".($saveMethod ? ' save' : ''), $secretKey), 0, 32), '0123456789', 'ghijklmnop');
     }
 
     /**

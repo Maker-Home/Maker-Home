@@ -101,6 +101,22 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
     }
 
     /**
+     * A checkout's id is never read as a card's number, however the digest of its reference falls: over
+     * many references, each is begun, and its id holds no digit.
+     */
+    public function test_a_checkout_s_id_is_never_read_as_a_card_number_over_many_references(): void
+    {
+        $plugin = $this->plugin();
+
+        foreach (range(1, 30000) as $count) {
+            $start = $plugin->beginCheckout($this->checkout('many-checkouts-'.$count, 2500, $count % 2 === 0));
+
+            $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
+            $this->assertMatchesRegularExpression('/^co_[a-p]{32}$/', (string) $start->companyReference);
+        }
+    }
+
+    /**
      * Without the public key no checkout is begun.
      */
     public function test_without_the_public_key_no_checkout_is_begun(): void

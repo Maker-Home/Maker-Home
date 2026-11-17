@@ -16,7 +16,7 @@
     which the component page passes one by one. Where the server could not be read (`unavailable` is not
     null), the calendar says it cannot be shown now, with the server's words where it gave some, and never
     that nothing is on. With nothing on, it says "Nothing is on the calendar yet."; with a filter on and
-    nothing matching, "Nothing matches." and "Show everything".
+    nothing matching, "No results." and "Show everything".
 
     The month marks each day on which a line has a meeting. The line under the list, `more`, leads on
     to the month after the last one listed.

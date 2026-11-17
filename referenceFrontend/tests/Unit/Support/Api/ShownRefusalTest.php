@@ -35,4 +35,15 @@ final class ShownRefusalTest extends TestCase
         $this->assertNull($shown->knownCode());
         $this->assertSame([], $shown->fields);
     }
+
+    public function test_without_fields_leaves_out_only_the_fields_named_and_keeps_the_rest(): void
+    {
+        $shown = new ShownRefusal('malformed', 'Check the form.', ['agreed' => 'Tick this box.', 'other' => 'Not right.'], 'some.permission');
+
+        $kept = $shown->withoutFields(['agreed', 'nameAsSigned']);
+
+        $this->assertSame(['other' => 'Not right.'], $kept->fields);
+        $this->assertSame(['malformed', 'Check the form.', 'some.permission'], [$kept->code, $kept->message, $kept->permission]);
+        $this->assertSame(['agreed' => 'Tick this box.', 'other' => 'Not right.'], $shown->fields, 'The refusal itself is unchanged.');
+    }
 }

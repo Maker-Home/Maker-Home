@@ -28,7 +28,7 @@
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     @if ($refusal !== null)
-                        <x-refusal :refusal="$refusal" />
+                        <x-refusal :refusal="$refusal->withoutFields([\App\Support\Portal\AgreementTick::FIELD, 'nameAsSigned'])" />
                     @endif
                     @include('portal.shared.agreeBox')
                     @include('portal.shared.field', ['field' => 'nameAsSigned', 'name' => 'nameAsSigned', 'label' => 'Full name', 'autocomplete' => 'name', 'hint' => 'Typing your full name and pressing Sign is your signature.'])

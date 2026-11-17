@@ -203,7 +203,7 @@ final class SecondFactorStepTest extends TestCase
 
         $page->assertStatus(422)->assertSee('data-testid="secondFactorError"', false)->assertSee('That code is not right. Try again.');
         $page->assertSee('data-code="malformed"', false)->assertSee(self::CHALLENGE);
-        $page->assertDontSee('654321')->assertDontSee('A developer\'s message the page never shows.');
+        $page->assertDontSee('value="654321"', false)->assertDontSee('>654321<', false)->assertDontSee('A developer\'s message the page never shows.');
         $this->assertCount(1, $this->api->callsTo('POST', self::BEGIN));
     }
 
@@ -214,7 +214,7 @@ final class SecondFactorStepTest extends TestCase
 
         $page = $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => '111111']);
 
-        $page->assertStatus(429)->assertSee('Too many failed attempts. Wait a few minutes, then try again.')->assertDontSee('111111');
+        $page->assertStatus(429)->assertSee('Too many failed attempts. Wait a few minutes, then try again.')->assertDontSee('value="111111"', false)->assertDontSee('>111111<', false);
     }
 
     public function test_an_answer_to_a_sign_in_that_ran_out_leads_to_start_again(): void

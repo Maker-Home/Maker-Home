@@ -79,7 +79,7 @@ final readonly class AgainStepPage extends StepPageController
         }
         $begun = $this->flows->begin($form);
         if ($begun->state === SecondFactorAgainState::SetUpDue) {
-            $form->session()->flash('status', 'Your role\'s powers start once you set up a second factor. Set one up here, and you go straight back.');
+            $form->session()->flash('status', 'Your admin access starts once you set up a second factor. Set one up here, and you go straight back.');
         }
         if ($begun->state !== SecondFactorAgainState::Ask) {
             return $this->onTo($begun->next ?? SignInPagesAddresses::LINK_NOT_WORKING);
@@ -95,8 +95,8 @@ final readonly class AgainStepPage extends StepPageController
         return $this->stepPage(
             $form->session(),
             $person,
-            'Your second factor again',
-            'Your role\'s powers have paused. Verify with your second factor to bring them back, and you go straight back.',
+            'Verify with your second factor',
+            'Your admin session has expired. Verify with your second factor to restore your admin access, and you go straight back.',
             SecondFactorPagesAddresses::AGAIN,
         );
     }
