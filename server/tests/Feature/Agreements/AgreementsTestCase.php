@@ -10,6 +10,8 @@ use App\Enums\Agreements\AgreementSigningPlace;
 use App\Http\Requests\Agreements\ChangeAgreementRequest;
 use App\Http\Requests\Agreements\CreateAgreementRequest;
 use App\Http\Requests\Agreements\PublishAgreementVersionRequest;
+use App\Http\Requests\Agreements\RecordPaperSignatureRequest;
+use App\Http\Requests\Agreements\SetSignatureScanRequest;
 use App\Http\Requests\Agreements\SignAgreementRequest;
 use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignature;
@@ -37,7 +39,7 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 abstract class AgreementsTestCase extends MembershipsTestCase
 {
     /** The form requests an operation of the tag binds, forgotten after each call. */
-    private const array FORM_REQUESTS = [CreateAgreementRequest::class, ChangeAgreementRequest::class, PublishAgreementVersionRequest::class, SignAgreementRequest::class];
+    private const array FORM_REQUESTS = [CreateAgreementRequest::class, ChangeAgreementRequest::class, PublishAgreementVersionRequest::class, SignAgreementRequest::class, RecordPaperSignatureRequest::class, SetSignatureScanRequest::class];
 
     /** A time zone behind UTC that keeps no summer time. */
     private const string ZONE_BEHIND_UTC = 'Pacific/Honolulu';

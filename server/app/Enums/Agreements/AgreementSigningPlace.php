@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Enums\Agreements;
 
 /**
- * Where a signature was given (docs/design.md AGR-2, AGR-5). The check-in tablet and paper are the
- * events part's, and are added with it.
+ * Where a signature was given (docs/design.md AGR-2, AGR-5, AGR-7). The check-in tablet is the events
+ * part's, and is added with it.
  */
 enum AgreementSigningPlace: string
 {
@@ -21,4 +21,7 @@ enum AgreementSigningPlace: string
 
     /** While registering for an event without signing in, signed before the person was on record (AGR-2). */
     case Registering = 'registering';
+
+    /** On paper, recorded afterwards by an admin against the person, with its scan (AGR-7). */
+    case Paper = 'paper';
 }

@@ -39,6 +39,7 @@ final class MembersPermissions
         'members.agreement.view' => ['level' => 'view', 'relationships' => ['own', 'guardian'], 'personOnly' => false, 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'members.agreement.sign' => ['level' => 'none', 'relationships' => ['own', 'guardian', 'scopeSubject'], 'personOnly' => true, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'members.agreement.manage' => ['level' => 'manage', 'relationships' => [], 'personOnly' => false, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
+        'members.agreement.recordPaper' => ['level' => 'edit', 'relationships' => [], 'personOnly' => false, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'members.membership.change' => ['level' => 'edit', 'relationships' => ['own', 'payer'], 'personOnly' => false, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'members.household.manage' => ['level' => 'edit', 'relationships' => ['payer'], 'personOnly' => false, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'members.joining.own' => ['level' => 'none', 'relationships' => ['own', 'scopeSubject'], 'personOnly' => false, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],

@@ -25,6 +25,12 @@ final class AgreementFields
     /** The longest a signature counts, in days: a hundred years. */
     public const string LIFETIME_MAX = 'max:36525';
 
+    /** A day, as a paper signed on it gives it. */
+    public const string DAY_FORMAT = 'date_format:Y-m-d';
+
+    /** A person's public id, as the body names a guardian. */
+    public const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+
     /** A name as signed is one line: no line feed and no carriage return anywhere in it. */
     public const string ONE_LINE = 'regex:/^[^\r\n]+$/';
 

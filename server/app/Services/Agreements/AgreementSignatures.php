@@ -8,6 +8,7 @@ use App\Contracts\Agreements\Agreements;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonAges;
+use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Agreements\Agreement;
@@ -105,7 +106,8 @@ final readonly class AgreementSignatures implements Agreements
 
     /**
      * Record a signature, inside the caller's transaction: now, or at the moment it was signed where it
-     * carries one, held to the version current at that moment.
+     * carries one, held to the version current at that moment. One signed on paper is held to no version:
+     * an admin records it against the version on the paper, whichever that is (AGR-7).
      *
      * @param  SignatureToRecord  $signature  What is signed, for whom and by whom.
      * @return AgreementSignature|Refusal A refusal: `versionNotCurrent` naming `versionNumber`;
@@ -124,7 +126,12 @@ final readonly class AgreementSignatures implements Agreements
         $this->standing->hold($signature->person, ...($signature->guardian === null ? [] : [$signature->guardian]));
         $agreement = $this->book->agreementOf($signature->version);
         $this->book->lockToSign($agreement);
-        $current = $signature->signedAt === null ? $this->book->currentVersions([$agreement])[$agreement->id] : $this->currentAt($signature->version, $signature->signedAt);
+        $current = match (true) {
+            // The paper is the evidence of what was signed, so one on paper is held to no version (AGR-7).
+            $signature->place === AgreementSigningPlace::Paper => $signature->version,
+            $signature->signedAt === null => $this->book->currentVersions([$agreement])[$agreement->id],
+            default => $this->currentAt($signature->version, $signature->signedAt),
+        };
         if ($current->id !== $signature->version->id) {
             return new Refusal(
                 RefusalCode::VersionNotCurrent,

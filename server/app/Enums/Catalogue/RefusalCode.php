@@ -278,6 +278,12 @@ enum RefusalCode: string
     /** A person under 18 signs with a guardian on record (AGR-8). */
     case GuardianNeeded = 'guardianNeeded';
 
+    /**
+     * The signature takes no scan: it has its scan already, which is never replaced, or it was not
+     * signed on paper (AGR-7).
+     */
+    case ScanNotTaken = 'scanNotTaken';
+
     /** An agreement has that key already: choose another (AGR-1). */
     case AgreementKeyTaken = 'agreementKeyTaken';
 
@@ -745,7 +751,8 @@ enum RefusalCode: string
             self::LinkRefused => RefusalType::NoCredential,
             // The agreements part.
             self::VersionNotCurrent,
-            self::AgreementKeyTaken => RefusalType::Conflict,
+            self::AgreementKeyTaken,
+            self::ScanNotTaken => RefusalType::Conflict,
             self::GuardianNeeded,
             self::AgreementNeeded,
             self::GuestsNotAllowed => RefusalType::Rule,

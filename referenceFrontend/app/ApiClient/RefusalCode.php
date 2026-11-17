@@ -87,6 +87,7 @@ enum RefusalCode: string
     case LinkRefused = 'linkRefused';
     case VersionNotCurrent = 'versionNotCurrent';
     case GuardianNeeded = 'guardianNeeded';
+    case ScanNotTaken = 'scanNotTaken';
     case AgreementKeyTaken = 'agreementKeyTaken';
     case AgreementNeeded = 'agreementNeeded';
     case GuestsNotAllowed = 'guestsNotAllowed';

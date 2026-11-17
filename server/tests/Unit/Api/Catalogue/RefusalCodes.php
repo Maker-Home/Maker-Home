@@ -88,6 +88,7 @@ final class RefusalCodes
         'linkRefused' => 401,
         'versionNotCurrent' => 409,
         'guardianNeeded' => 422,
+        'scanNotTaken' => 409,
         'agreementKeyTaken' => 409,
         'agreementNeeded' => 422,
         'guestsNotAllowed' => 422,

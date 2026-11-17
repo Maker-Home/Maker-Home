@@ -1,10 +1,11 @@
 <?php
 
 /*
- * The operations of the agreements tag (docs/design.md AGR-1, AGR-2, AGR-3, AGR-5, AGR-8): the
+ * The operations of the agreements tag (docs/design.md AGR-1, AGR-2, AGR-3, AGR-5, AGR-7, AGR-8): the
  * agreements and their versions, which anyone may read, made, changed and given a new version by an admin
- * who manages them; where a person stands in each; and a signature, by the person, on a screen handed over
- * to them, or by a guardian for a child. Loaded under /api/v1 in the api group.
+ * who manages them; where a person stands in each; a signature, by the person, on a screen handed over
+ * to them, or by a guardian for a child; and a signature on paper, recorded by an admin with its scan.
+ * Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -20,6 +21,9 @@ use App\Http\Controllers\Api\Agreements\ListAgreements;
 use App\Http\Controllers\Api\Agreements\ListPersonAgreements;
 use App\Http\Controllers\Api\Agreements\PublishAgreementVersion;
 use App\Http\Controllers\Api\Agreements\ReadAgreementVersion;
+use App\Http\Controllers\Api\Agreements\ReadSignatureScan;
+use App\Http\Controllers\Api\Agreements\RecordPaperSignature;
+use App\Http\Controllers\Api\Agreements\SetSignatureScan;
 use App\Http\Controllers\Api\Agreements\SignAgreement;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -78,4 +82,29 @@ Route::post('/people/{personId}/agreementSignatures', [SignAgreement::class, '__
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::VersionNotCurrent, RefusalCode::GuardianNeeded),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+]);
+Route::post('/people/{personId}/paperSignatures', [RecordPaperSignature::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersAgreementRecordPaper),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::GuardianNeeded),
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+]);
+// A scan is set once and never replaced, so a second is refused rather than kept in its place.
+Route::put('/agreementSignatures/{agreementSignatureId}/scan', [SetSignatureScan::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersAgreementRecordPaper),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::ScanNotTaken, RefusalCode::Unavailable),
+]);
+// A signature whose person's name the caller may not see is answered not found, as an id that names nothing.
+Route::get('/agreementSignatures/{agreementSignatureId}/scan', [ReadSignatureScan::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MembersAgreementView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    DeclareRefusals::using(RefusalCode::Unavailable),
 ]);

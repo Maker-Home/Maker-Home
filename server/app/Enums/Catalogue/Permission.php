@@ -392,6 +392,13 @@ enum Permission: string
      */
     case MembersAgreementManage = 'members.agreement.manage';
 
+    /**
+     * Record an agreement a person signed on paper against them, with its scan.
+     *
+     * @see docs/design.md AGR-2, AGR-7
+     */
+    case MembersAgreementRecordPaper = 'members.agreement.recordPaper';
+
     // The membership changes part.
 
     /**
@@ -1403,7 +1410,8 @@ enum Permission: string
             // The agreements part.
             self::MembersAgreementView,
             self::MembersAgreementSign,
-            self::MembersAgreementManage => Area::Members,
+            self::MembersAgreementManage,
+            self::MembersAgreementRecordPaper => Area::Members,
             // The membership changes part.
             self::MembersMembershipChange,
             self::MembersHouseholdManage => Area::Members,
@@ -1628,6 +1636,7 @@ enum Permission: string
             self::MembersAgreementView => Level::View,
             self::MembersAgreementSign => Level::None,
             self::MembersAgreementManage => Level::Manage,
+            self::MembersAgreementRecordPaper => Level::Edit,
             // The membership changes part.
             self::MembersMembershipChange,
             self::MembersHouseholdManage => Level::Edit,
@@ -2112,7 +2121,8 @@ enum Permission: string
             // The agreements part: a signature is a person's own act, so no key signs.
             self::MembersAgreementSign => true,
             self::MembersAgreementView,
-            self::MembersAgreementManage => false,
+            self::MembersAgreementManage,
+            self::MembersAgreementRecordPaper => false,
             // The membership changes part.
             self::MembersMembershipChange,
             self::MembersHouseholdManage => false,

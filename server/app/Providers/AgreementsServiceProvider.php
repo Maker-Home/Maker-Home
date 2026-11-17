@@ -14,10 +14,12 @@ use App\Models\Agreements\AgreementSignature;
 use App\Services\Agreements\AgreementBook;
 use App\Services\Agreements\AgreementPathResolver;
 use App\Services\Agreements\AgreementReferenceHolder;
+use App\Services\Agreements\AgreementSignaturePathResolver;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Agreements\AgreementStandingCondition;
 use App\Services\Agreements\AgreementVersionPathResolver;
 use App\Services\Agreements\PersonAgreementsInclude;
+use App\Services\Agreements\SignatureScans;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Settings\SettingsStore;
@@ -26,6 +28,7 @@ use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Audit\PersonRecordReferences;
 use App\Support\Contract\PathParameterSchemas;
+use App\Support\Files\FilePurposes;
 use App\Support\Memberships\StandingConditions;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\SettingDeclarations;
@@ -33,15 +36,16 @@ use App\Support\Settings\SettingChecks;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The agreements part (docs/design.md AGR-1, AGR-2, AGR-3, AGR-5, AGR-8, MEM-6, MEM-12): agreements and
- * their numbered versions, signatures, whether a person is current, and the condition that holds a
- * membership at pending until the agreements it was held to are signed.
+ * The agreements part (docs/design.md AGR-1, AGR-2, AGR-3, AGR-5, AGR-7, AGR-8, MEM-6, MEM-12): agreements
+ * and their numbered versions, signatures, the scan of one signed on paper, whether a person is current,
+ * and the condition that holds a membership at pending until the agreements it was held to are signed.
  *
  * It binds what other parts call by {@see Agreements}, and the registry of standing conditions, which the
  * memberships part's standing reads and to which this part adds its own condition. It declares its
- * setting with its check, which reads today and the day stored when a value is checked, resolves and declares the path parameters `agreementKey` and
- * `agreementVersionNumber`, registers its holder of references to people for a merge, and names the
- * signature as a record of a person's fields in the trail.
+ * setting with its check, which reads today and the day stored when a value is checked, resolves and
+ * declares the path parameters `agreementKey` and `agreementVersionNumber`, resolves
+ * `agreementSignatureId`, declares the file purpose of a scan, registers its holder of references to
+ * people for a merge, and names the signature as a record of a person's fields in the trail.
  */
 final class AgreementsServiceProvider extends ServiceProvider
 {
@@ -85,10 +89,12 @@ final class AgreementsServiceProvider extends ServiceProvider
         $paths = $this->app->make(PathRecords::class);
         $paths->register('agreementKey', fn (): PathRecordResolver => $this->app->make(AgreementPathResolver::class));
         $paths->register('agreementVersionNumber', fn (): PathRecordResolver => $this->app->make(AgreementVersionPathResolver::class));
+        $paths->register('agreementSignatureId', fn (): PathRecordResolver => $this->app->make(AgreementSignaturePathResolver::class));
         $schemas = $this->app->make(PathParameterSchemas::class);
         $schemas->declare('agreementKey', 'The agreement\'s key.', pattern: AgreementPathResolver::KEY_PATTERN, maxLength: AgreementPathResolver::KEY_MAX_LENGTH);
         $schemas->declare('agreementVersionNumber', 'The number of a version of the agreement, from 1.', pattern: AgreementVersionPathResolver::NUMBER_PATTERN);
 
+        $this->app->make(FilePurposes::class)->declare(SignatureScans::purpose());
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(AgreementReferenceHolder::class));
         $this->app->make(PersonFieldRecords::class)->add(AgreementSignature::class);
         $this->app->make(PersonRecordReferences::class)->add(AgreementSignature::class);

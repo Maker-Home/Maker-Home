@@ -4603,6 +4603,47 @@ final readonly class ApiClient
     }
 
     /**
+     * Read the scan of an agreement signed on paper, as the file, called by a page that shows a person's agreements when its Scan is opened.
+     *
+     * `GET /api/v1/agreementSignatures/{agreementSignatureId}/scan`, permission members.agreement.view.
+     *
+     * @param  string  $agreementSignatureId  The agreement signature's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readSignatureScan(string $agreementSignatureId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/agreementSignatures/{agreementSignatureId}/scan', ['{agreementSignatureId}' => rawurlencode((string) $agreementSignatureId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
+     * Attach the scan of an agreement signed on paper, called by an admin's page of the person right after the paper signature is recorded.
+     *
+     * `PUT /api/v1/agreementSignatures/{agreementSignatureId}/scan`, permission members.agreement.recordPaper.
+     *
+     * @param  string  $agreementSignatureId  The agreement signature's id.
+     * @param  string  $file  The file's bytes, sent as they are.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setSignatureScan(string $agreementSignatureId, string $file): SignatureScan|Refusal
+    {
+        $headers = [];
+        $headers['Content-Type'] = 'application/octet-stream';
+        $response = $this->transport->send('PUT', strtr('/api/v1/agreementSignatures/{agreementSignatureId}/scan', ['{agreementSignatureId}' => rawurlencode((string) $agreementSignatureId)]), [], $file, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SignatureScan::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the agreements.
      *
      * `GET /api/v1/agreements`, public.
@@ -4759,6 +4800,31 @@ final readonly class ApiClient
         }
 
         return PersonAgreementList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Record an agreement signed on paper against a person, called by an admin's page of the person when a paper form is entered, or by a key that brings forms already on file across.
+     *
+     * `POST /api/v1/people/{personId}/paperSignatures`, permission members.agreement.recordPaper.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  RecordPaperSignatureRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function recordPaperSignature(string $personId, RecordPaperSignatureRequest $body, ?string $idempotencyKey = null): AgreementSignature|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/paperSignatures', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AgreementSignature::fromArray(Decode::asObject($response->object()));
     }
 
     /**
