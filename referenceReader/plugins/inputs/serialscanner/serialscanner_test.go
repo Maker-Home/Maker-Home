@@ -39,3 +39,33 @@ func TestTheScannersPortIsNeededAndNoOtherWord(t *testing.T) {
 		}
 	}
 }
+
+func TestABadgeAtItsFullLengthIsOneCodeWholeAndUnchanged(t *testing.T) {
+	const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+	var b strings.Builder
+	b.WriteString("mb.v1.")
+	for i := range 162 {
+		if i == 100 {
+			b.WriteByte('.')
+			continue
+		}
+		b.WriteByte(alphabet[(i*7)%len(alphabet)])
+	}
+	badge := b.String()
+	events := make(chan plugins.Event, 4)
+	_ = Read(context.Background(), strings.NewReader(badge+"\r\n"+badge+"\n"), events)
+	close(events)
+	if len(badge) != 168 {
+		t.Fatalf("the badge is %d characters", len(badge))
+	}
+	got := 0
+	for event := range events {
+		if event.Credential != badge {
+			t.Fatalf("got %q, want %q", event.Credential, badge)
+		}
+		got++
+	}
+	if got != 2 {
+		t.Fatalf("%d codes were read, not 2", got)
+	}
+}

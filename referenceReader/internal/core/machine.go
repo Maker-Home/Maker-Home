@@ -88,6 +88,16 @@ func callerRefused(err error) bool {
 // no credential, and is never sent.
 const LongestCredential = 512
 
+// BadgePrefix is how a member's phone badge begins (docs/design.md 10.3), and BadgeLife how long the
+// same badge, scanned again, is ignored. A badge's code is good for 15 seconds from when the phone made
+// it, and the server refuses one sent twice, so the reader never sends the same badge twice within
+// its life, whatever the first was answered. BadgeLife is the server's rule with a margin, not a
+// choice for a reader, so it is not a setting.
+const (
+	BadgePrefix = "mb.v1."
+	BadgeLife   = 20 * time.Second
+)
+
 // fewestSeconds is the shortest time between two heartbeats, however often the server asks to hear
 // from the reader.
 const fewestSeconds = 10 * time.Second
@@ -117,7 +127,8 @@ type Options struct {
 	Misses int
 	// RefusedFor is how long a refusal is shown.
 	RefusedFor time.Duration
-	// RepeatGuard is how long the same credential, scanned again, is ignored.
+	// RepeatGuard is how long the same credential, scanned again, is ignored. A badge is ignored for
+	// BadgeLife instead.
 	RepeatGuard time.Duration
 	// KeyCheck is how often a reader that is not set up looks for its key.
 	KeyCheck time.Duration
@@ -167,6 +178,10 @@ type Machine struct {
 
 	lastCredential string
 	lastScanAt     time.Time
+	// lastBadge is the last badge scanned, kept only for BadgeLife from lastBadgeAt, and never logged
+	// or shown.
+	lastBadge   string
+	lastBadgeAt time.Time
 
 	nextHeartbeat time.Time
 	nextKeyCheck  time.Time
@@ -282,6 +297,7 @@ func (m *Machine) Next() time.Time {
 
 // Tick does what has come due: the latch going off, a look for the key, a heartbeat.
 func (m *Machine) Tick(now time.Time) {
+	m.forgetBadge(now)
 	if m.latchOn && !now.Before(m.latchOffAt) {
 		m.endSession(now, "timeRanOut")
 	}
@@ -364,17 +380,40 @@ func (m *Machine) Handle(now time.Time, event plugins.Event) {
 		m.publish(now)
 		return
 	}
-	if event.Credential == m.lastCredential && now.Sub(m.lastScanAt) < m.o.RepeatGuard {
+	if m.repeated(now, event.Credential) {
 		m.o.Log.Info("scan ignored", "why", "repeated")
 		return
 	}
-	m.lastCredential, m.lastScanAt = event.Credential, now
 	if m.setUpScan(now, event.Credential) {
 		m.publish(now)
 		return
 	}
 	m.scan(now, event.Credential)
 	m.publish(now)
+}
+
+// repeated says whether a scan is the same text as one scanned just before, and is to be ignored: a
+// badge within BadgeLife of the same badge, whatever came between, and any other credential within
+// RepeatGuard of the last scan. A scan that is not ignored is remembered.
+func (m *Machine) repeated(now time.Time, credential string) bool {
+	m.forgetBadge(now)
+	if strings.HasPrefix(credential, BadgePrefix) {
+		if credential == m.lastBadge {
+			return true
+		}
+		m.lastBadge, m.lastBadgeAt = credential, now
+	} else if credential == m.lastCredential && now.Sub(m.lastScanAt) < m.o.RepeatGuard {
+		return true
+	}
+	m.lastCredential, m.lastScanAt = credential, now
+	return false
+}
+
+// forgetBadge forgets the last badge once BadgeLife has passed since it was scanned.
+func (m *Machine) forgetBadge(now time.Time) {
+	if m.lastBadge != "" && now.Sub(m.lastBadgeAt) >= BadgeLife {
+		m.lastBadge, m.lastBadgeAt = "", time.Time{}
+	}
 }
 
 func (m *Machine) scan(now time.Time, credential string) {

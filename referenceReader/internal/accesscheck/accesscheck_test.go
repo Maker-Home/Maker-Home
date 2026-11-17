@@ -1,6 +1,7 @@
 package accesscheck
 
 import (
+	"bytes"
 	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
@@ -53,6 +54,34 @@ func TestTheAccessCheckSendsTheCredentialUnchangedWithTheKey(t *testing.T) {
 	want := core.Answer{Allowed: true, Line1: "Sam R.", Line2: "Laser 1 ready", SessionID: "c9", Seconds: 14400}
 	if answer != want {
 		t.Fatalf("answer %+v", answer)
+	}
+}
+
+func TestABadgeAtItsFullLengthIsSentByteForByte(t *testing.T) {
+	const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+	badge := "mb.v1."
+	for i := 0; len(badge) < 168; i++ {
+		if i == 100 {
+			badge += "."
+			continue
+		}
+		badge += string(alphabet[(i*13)%len(alphabet)])
+	}
+	var sent []byte
+	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
+		sent, _ = io.ReadAll(r.Body)
+		_, _ = w.Write([]byte(`{"allowed":true,"reason":"","line1":"Sam R.","line2":"New phone enrolled","sessionId":"","seconds":0}`))
+	})
+	answer, err := client.Start(context.Background(), badge)
+	if err != nil || !answer.Allowed || answer.Line2 != "New phone enrolled" {
+		t.Fatalf("answer %+v, err %v", answer, err)
+	}
+	var body map[string]string
+	if err := json.Unmarshal(sent, &body); err != nil || body["credential"] != badge || len(badge) != 168 {
+		t.Fatalf("sent %s", sent)
+	}
+	if !bytes.Contains(sent, []byte(`"credential":"`+badge+`"`)) {
+		t.Fatalf("the badge was not sent as it was scanned: %s", sent)
 	}
 }
 

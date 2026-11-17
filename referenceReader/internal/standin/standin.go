@@ -180,6 +180,9 @@ type Server struct {
 	waiting    *waitingCode
 	wrong      map[string]*wrongCodes
 	keysTaken  int
+
+	// badges are the badges sent before, each refused if it is sent again.
+	badges map[string]bool
 }
 
 // New makes a Server, playing the scene its options describe, and naming the demonstration they name
@@ -448,7 +451,10 @@ func (s *Server) check(w http.ResponseWriter, r *http.Request, version string) {
 		return
 	}
 	s.mu.Lock()
-	given := answer(s.script.Answer(credential, s.o.Now()))
+	given, isBadge := s.badge(credential)
+	if !isBadge {
+		given = answer(s.script.Answer(credential, s.o.Now()))
+	}
 	s.mu.Unlock()
 	if given.Reason == "outOfService" && play.OutOfService != "" {
 		given.Line2 = OutOfServiceLine(play.OutOfService)

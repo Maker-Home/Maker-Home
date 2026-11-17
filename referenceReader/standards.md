@@ -64,7 +64,9 @@ How the reference reader is written, for the people who write it and the people 
 - An output that cannot be opened, such as a panel that does not answer, is tried again every half minute. The reader runs without it meanwhile.
 - A slow output never holds the loop. A screen that takes many seconds to draw is given the newest state when it is free, and states it missed are not drawn.
 - An output that fails, or cannot be opened, is logged and left out. It never stops a scan from being answered. An input or the latch that cannot be made stops the reader from starting.
-- The same credential scanned again within a short time is ignored. A rotating badge scanned twice would otherwise be allowed and then refused as already used.
+- The same credential scanned again within the settings' `repeatGuard` is ignored.
+- A member's phone badge begins `mb.v1.`. The same badge scanned again within 20 seconds, its whole life, is ignored, whatever was scanned between and however the first was answered, so a badge is never sent twice. The reader keeps only the last badge, in memory, for those 20 seconds, and never logs or shows it. A different badge is sent at once. The prefix and the 20 seconds are constants in `internal/core`, not settings: they are the server's rule.
+- A check is sent once. One that gets no answer within `callTimeout` is a server out of reach, and is never sent again. A scan read while a check is unanswered waits for it, and is then sent. No scan is kept to send later.
 - The reader says the server is out of reach only after more than one heartbeat in a row has failed. A scan that cannot reach the server says so at once.
 - A reader with no key, or whose key the server refuses, is not set up. It says how to set it up by the code the server shows, shows its own network address, and looks for its key again by itself. Until a set-up code is scanned, a reader with no output that can show a code of its own asks the server nothing.
 - A heartbeat that fails is tried again after `keyCheck` seconds, so a reader whose server or clock comes back recovers within seconds.
@@ -214,6 +216,7 @@ On a stop the latch goes off, the outputs are told the reader has stopped, and t
 - Each answer the access check can give has a test of what the loop then does.
 - The whole reader is tested against the stand-in server's own handler, over TLS, for a door and for a device.
 - Each plugin has a test that its settings are read and that a block that would not work is refused.
+- A badge of 168 characters of letters, digits, dots, dashes and underscores has a test through each scanner input and to the server, byte for byte. The badge's repeat guard has tests in the loop, in a demonstration and against the stand-in.
 - That the latch is off after a failure of each kind has a test of its own.
 - Each refusal of the caller, each fault, an update, a cut download, a bad signature, a put back, and setting up with the reader's own code have tests against the stand-in. The swap is tested against a temporary folder.
 - Setting up by a scanned code has tests in the loop and against the stand-in: from not set up to ready, a code not good, a code used, a code scanned at a reader that is set up and in a demonstration, and a reader revoked and set up again.

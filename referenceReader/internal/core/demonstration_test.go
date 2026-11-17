@@ -282,3 +282,24 @@ func TestARefusalForAMissingClassAtADeviceCarriesTheWaitingScreensLink(t *testin
 		t.Fatalf("a refusal at a door carried the link: %+v", shown)
 	}
 }
+
+func TestABadgeInADemonstrationIsAMembersScanAndTheSameBadgeIsIgnoredForItsLife(t *testing.T) {
+	b := inDemonstration(t, "frontDoor")
+	b.scan("mb.v1.one")
+	if b.last().State != plugins.Allowed {
+		t.Fatalf("a badge in a demonstration showed %+v", b.last())
+	}
+	b.after(5 * time.Second)
+	shown := len(b.shown)
+	b.scan("mb.v1.one")
+	if len(b.shown) != shown {
+		t.Fatalf("the same badge again within its life showed %+v", b.last())
+	}
+	b.scan("mb.v1.two")
+	if b.last().State != plugins.Allowed {
+		t.Fatalf("the phone's next badge showed %+v", b.last())
+	}
+	if len(b.checker.started) != 0 {
+		t.Fatalf("a demonstration sent %q", b.checker.started)
+	}
+}

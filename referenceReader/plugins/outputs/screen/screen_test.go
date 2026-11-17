@@ -220,6 +220,9 @@ func TestLongWordsAreFittedOrWrappedAndNeverOverlapOrRunOffInAnyLayout(t *testin
 				statuses = append(statuses, plugins.Status{State: state, Line1: line1, Line2: line2, Session: state == plugins.Allowed, Until: time.Now()})
 			}
 		}
+		for _, line2 := range append([]string{"New phone enrolled"}, long...) {
+			statuses = append(statuses, plugins.Status{State: plugins.Allowed, Line1: line1, Line2: line2})
+		}
 		for _, line2 := range long {
 			statuses = append(statuses, plugins.Status{State: plugins.NotSetUp, Line1: line1, Line2: line2, Code: "WWWW-WWWW", Link: "https://example.org/" + strings.Repeat("a", 150), Address: line2},
 				plugins.Status{State: plugins.NotSetUp, Line1: line1, Line2: line2, Address: line2})

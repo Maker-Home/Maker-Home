@@ -218,16 +218,67 @@ func TestASessionEndsWhenItsTimeRunsOutOrDoneIsPressed(t *testing.T) {
 func TestTheSameCredentialScannedAgainAtOnceIsIgnored(t *testing.T) {
 	b := newBench(t)
 	b.start()
-	b.scan("mb.v1.one")
+	b.scan("card-one")
 	b.after(time.Second)
-	b.scan("mb.v1.one")
+	b.scan("card-one")
 	if len(b.checker.started) != 1 {
 		t.Fatalf("the server was asked %d times", len(b.checker.started))
 	}
 	b.after(2 * time.Second)
-	b.scan("mb.v1.one")
+	b.scan("card-one")
 	if len(b.checker.started) != 2 {
 		t.Fatalf("the server was asked %d times", len(b.checker.started))
+	}
+}
+
+func TestTheSameBadgeIsNeverSentTwiceInItsLifeWhateverItWasAnswered(t *testing.T) {
+	for what, answer := range map[string]struct {
+		answer Answer
+		err    error
+	}{
+		"allowed":   {Answer{Allowed: true, Line1: "Sam R.", Seconds: 3}, nil},
+		"refused":   {Answer{Reason: "membershipLapsed"}, nil},
+		"no answer": {Answer{}, context.DeadlineExceeded},
+	} {
+		b := newBench(t)
+		b.checker.answer, b.checker.startErr = answer.answer, answer.err
+		b.start()
+		b.scan("mb.v1.one")
+		for _, wait := range []time.Duration{2 * time.Second, 3 * time.Second, 5 * time.Second, 9 * time.Second} {
+			b.after(wait)
+			b.scan("card-one")
+			b.scan("mb.v1.one")
+		}
+		if got := strings.Count(strings.Join(b.checker.started, " "), "mb.v1.one"); got != 1 {
+			t.Fatalf("%s: the badge was sent %d times in its life: %q", what, got, b.checker.started)
+		}
+		b.scan("mb.v1.two")
+		if b.checker.started[len(b.checker.started)-1] != "mb.v1.two" {
+			t.Fatalf("%s: a new badge was not sent at once: %q", what, b.checker.started)
+		}
+		b.after(BadgeLife)
+		sent := len(b.checker.started)
+		b.scan("mb.v1.two")
+		if len(b.checker.started) != sent+1 {
+			t.Fatalf("%s: a badge scanned after its life was not sent", what)
+		}
+	}
+}
+
+func TestABadgeIsForgottenWhenItsLifeHasPassed(t *testing.T) {
+	b := newBench(t)
+	b.start()
+	b.scan("mb.v1.one")
+	if b.machine.lastBadge != "mb.v1.one" {
+		t.Fatal("the badge was not kept for its life")
+	}
+	b.after(BadgeLife - time.Second)
+	if b.machine.lastBadge == "" {
+		t.Fatal("the badge was forgotten before its life had passed")
+	}
+	b.after(time.Second)
+	if b.machine.lastBadge != "" || !b.machine.lastBadgeAt.IsZero() {
+		t.Fatal("the badge was kept after its life")
 	}
 }
 
@@ -457,7 +508,7 @@ func TestOnAndOffAScanTheServerEndsTheSessionWithSwitchesOffAndTellsItNothing(t 
 	b.scan("mb.v1.one")
 	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", Line2: "Session ended", SessionID: "s1", Seconds: 0}
 	b.after(10 * time.Second)
-	b.scan("mb.v1.one")
+	b.scan("mb.v1.two")
 	if b.latch.on || len(b.checker.ended) != 0 || b.state() != plugins.Ready {
 		t.Fatalf("latch on %v, ended %q, state %v", b.latch.on, b.checker.ended, b.state())
 	}
@@ -640,5 +691,28 @@ func TestTheWaitingScreenIsAskedForAtOnceWhenASessionEnds(t *testing.T) {
 	b.after(0)
 	if b.checker.stateCalls != calls+1 {
 		t.Fatal("the server was not asked for the waiting screen")
+	}
+}
+
+func TestABadgesRefusalsHaveTheReadersOwnWordsAndANewPhoneIsShownAsSent(t *testing.T) {
+	for reason, want := range map[string][2]string{
+		"badgeExpired":      {"Code too old", "Show the badge again"},
+		"badgeReplayed":     {"Code already used", "Wait for a new code"},
+		"enrollmentRevoked": {"Phone not enrolled", "Open the badge in the portal again"},
+	} {
+		b := newBench(t)
+		b.checker.answer = Answer{Reason: reason}
+		b.start()
+		b.scan("mb.v1.one")
+		if line1, line2 := b.lines(); line1 != want[0] || line2 != want[1] || b.latch.on {
+			t.Fatalf("%s showed %q, %q", reason, line1, line2)
+		}
+	}
+	b := newBench(t)
+	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", Line2: "New phone enrolled", Seconds: 3}
+	b.start()
+	b.scan("mb.v1.one")
+	if line1, line2 := b.lines(); line1 != "Sam R." || line2 != "New phone enrolled" || !b.latch.on {
+		t.Fatalf("a new phone's first badge showed %q, %q", line1, line2)
 	}
 }
