@@ -18,11 +18,24 @@ use App\Support\Memberships\Money;
  * references give them, turned into the system's own terms (docs/design.md section 8.2, PAY-21).
  *
  * A capture that is `COMPLETED` has succeeded, and so has one later refunded in whole or in part, since
- * the money was taken; `PENDING` is pending; `DECLINED` failed and may work later; `FAILED` is PayPal
- * failing on its side. A call PayPal turned down names an issue, and each issue that refuses a payment
- * maps to one reason: the payer must act where PayPal asks for the payer to be sent back to it, the
- * method never works where PayPal refused the payment for good, and try again later where only a limit
- * stood in the way; any other issue is PayPal's fault. A refund is read the same way.
+ * the money was taken; `PENDING` is pending; `FAILED` is PayPal failing on its side. A capture that is
+ * `DECLINED` was turned down by the card's bank, and the reason is read from the processor response PayPal
+ * gives with it ({@see declineReason()}). A call PayPal turned down names an issue, and each issue that
+ * refuses a payment maps to one reason: the payer must act where PayPal asks for the payer to be sent
+ * back to it, the method never works where PayPal refused the payment for good, and try again later where
+ * only a limit stood in the way; any other issue is PayPal's fault. A refund is read the same way.
+ *
+ * The bank's codes are mapped from PayPal's own reference of an order's processor response, its
+ * `response_code` and `payment_advice_code` (the Orders v2 reference, and the processor response code and
+ * payment advice code models of PayPal's server library), to the reasons PAY-21 acts on: try again later
+ * and PayPal's fault are retried, and the payer must act and never works ask the member for another method
+ * at once. A code that only says the bank may say yes later (funds short, a limit reached, the bank out of
+ * reach for now, "retry") is try again later; one of PayPal's or the network's own systems failing is
+ * PayPal's fault; one the cardholder can put right (an expired card, a card the bank replaced, a security
+ * code, address or bank check that failed, a call to the bank) is the payer must act; and every other
+ * code, one PayPal does not document and a decline that names none among them, never works, the side
+ * that does not charge the same card again unasked. An advice code that says to stop charging the card,
+ * or to get its new details, asks for another method whatever the response code says.
  *
  * A method PayPal's vault keeps is a payer's PayPal account, shown under PayPal's name, or a card, shown
  * by its brand, its last four digits and its expiry where PayPal gives them; its token is the vault's id.
@@ -46,6 +59,39 @@ final class PayPalTranslation
 
     /** The issues on which a refund may be made later. */
     private const array REFUND_LATER = ['REFUND_FAILED_INSUFFICIENT_FUNDS', 'PENDING_CAPTURE'];
+
+    /**
+     * The bank's response codes on which the same charge may be taken later, as PayPal's reference names
+     * them: INSUFFICIENT_FUNDS, TX_ATTEMPTS_EXCEED_LIMIT, ISSUER_NOT_AVAILABLE_RETRIABLE,
+     * DECLINED_PLEASE_RETRY, AMOUNT_EXCEEDED, EXCEEDS_FREQUENCY_LIMIT, EXCEEDS_NETWORK_FREQUENCY_LIMIT and
+     * DECLINE_THRESHOLD_BREACH.
+     */
+    public const array DECLINE_TRY_AGAIN_LATER = ['5120', '5710', '5920', '9100', 'PPAX', 'PPEL', 'PPNL', 'PPDT'];
+
+    /**
+     * The codes of PayPal's or the network's own systems failing: SYSTEM_MALFUNCTION, PROCESSOR_SYSTEM_ERROR,
+     * FATAL_COMMUNICATION_ERROR, RETRIABLE_COMMUNICATION_ERROR, SYSTEM_UNAVAILABLE, INTERNAL_SYSTEM_ERROR and
+     * NETWORK_ERROR.
+     */
+    public const array DECLINE_COMPANY_FAULT = ['0960', '8000', '8100', '8110', '8220', 'PPER', 'PPNT'];
+
+    /**
+     * The codes the cardholder can put right: REFERRAL, CVV2_FAILURE_POSSIBLE_RETRY_WITH_CVV,
+     * INVALID_EXPIRATION, INVALID_CARD_VERIFICATION_VALUE, CVV2_FAILURE, AVS_FAILURE, EXPIRED_CARD,
+     * DECLINED_SCA_REQUIRED, CARD_NOT_ACTIVATED, DECLINED_DUE_TO_UPDATED_ACCOUNT, ERROR_3DS,
+     * AUTHENTICATION_FAILED, HOLD_CALL_CENTER, CONTINGENCIES_NOT_RESOLVED, CVV_FAILURE, BILLING_ADDRESS,
+     * SECURE_ERROR_3DS, EXPIRED_FUNDING_INSTRUMENT and EXPIRY_DATE.
+     */
+    public const array DECLINE_PAYER_MUST_ACT = ['0100', '00N7', '1380', '1382', '5110', '5170', '5400', '5650', '5930', '5950', '7700', '7710', '9530', 'PCNR', 'PCVV', 'PPAD', 'PPD3', 'PPEF', 'PPEX'];
+
+    /**
+     * The advice codes on which the card is not to be charged again: the account closed as fraudulent, and
+     * every recurring payment stopped by the cardholder.
+     */
+    private const array ADVICE_NEVER_WORKS = ['03', '21'];
+
+    /** The advice code on which the card's new details are to be got first. */
+    private const string ADVICE_NEW_DETAILS = '01';
 
     /** The brand a saved account is shown under. */
     public const string BRAND = 'PayPal';
@@ -121,12 +167,14 @@ final class PayPalTranslation
         [$outcome, $reason] = match ($status) {
             'COMPLETED', 'PARTIALLY_REFUNDED', 'REFUNDED' => [PaymentOutcome::Succeeded, null],
             'PENDING' => [PaymentOutcome::Pending, null],
-            'DECLINED' => [PaymentOutcome::Failed, PaymentFailureReason::TryAgainLater],
+            'DECLINED' => [PaymentOutcome::Failed, self::declineReason($capture)],
             'FAILED' => [PaymentOutcome::Failed, PaymentFailureReason::CompanyFault],
             default => throw new PluginNonsense('PayPal\'s capture has a status its documentation does not give.'),
         };
         $details = $capture['status_details'] ?? null;
         $why = is_array($details) && is_string($details['reason'] ?? null) && preg_match('/^[A-Z_]{1,60}$/', $details['reason']) === 1 ? ' '.$details['reason'] : '';
+        $code = self::processorCode($capture, 'response_code', '/^[A-Z0-9]{4}\z/');
+        $why .= $status === 'DECLINED' && $code !== null ? ' '.$code : '';
 
         return new PaymentCharge(
             $reference,
@@ -138,6 +186,47 @@ final class PayPalTranslation
             true,
             $status.$why,
         );
+    }
+
+    /**
+     * Why a capture the card's bank turned down failed, by the processor response PayPal gives with it: its
+     * advice code where that says to stop or to get the card's new details, else its response code, and
+     * never works for a code PayPal does not document or a decline that names none.
+     *
+     * @param  array<array-key, mixed>  $capture  The capture.
+     */
+    public static function declineReason(array $capture): PaymentFailureReason
+    {
+        $advice = self::processorCode($capture, 'payment_advice_code', '/^[0-9]{2}\z/');
+        if (in_array($advice, self::ADVICE_NEVER_WORKS, true)) {
+            return PaymentFailureReason::NeverWorks;
+        }
+        if ($advice === self::ADVICE_NEW_DETAILS) {
+            return PaymentFailureReason::PayerMustAct;
+        }
+        $code = self::processorCode($capture, 'response_code', '/^[A-Z0-9]{4}\z/');
+
+        return match (true) {
+            in_array($code, self::DECLINE_TRY_AGAIN_LATER, true) => PaymentFailureReason::TryAgainLater,
+            in_array($code, self::DECLINE_COMPANY_FAULT, true) => PaymentFailureReason::CompanyFault,
+            in_array($code, self::DECLINE_PAYER_MUST_ACT, true) => PaymentFailureReason::PayerMustAct,
+            default => PaymentFailureReason::NeverWorks,
+        };
+    }
+
+    /**
+     * One code of a capture's processor response, where it is of its documented form; null otherwise.
+     *
+     * @param  array<array-key, mixed>  $capture  The capture.
+     * @param  string  $name  The code's field.
+     * @param  string  $form  What the code looks like.
+     */
+    private static function processorCode(array $capture, string $name, string $form): ?string
+    {
+        $response = $capture['processor_response'] ?? null;
+        $code = is_array($response) ? ($response[$name] ?? null) : null;
+
+        return is_string($code) && preg_match($form, $code) === 1 ? $code : null;
     }
 
     /**

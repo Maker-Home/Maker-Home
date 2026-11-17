@@ -1,81 +1,241 @@
-// The PayPal plugin's own checkout script (docs/design.md section 8.2, PAY-1, PAY-2): the frontend
+// The PayPal plugin's own checkout script (docs/design.md section 8.2, PAY-1, PAY-2, D228): the frontend
 // serves it from its own origin, after PayPal's JavaScript SDK, which the checkout's presentation names
-// with its card fields component and which sets window.paypal. It sets window.mhCheckoutPlugin. mount()
-// draws PayPal's card fields into the element it is given, for the order or the setup token the plugin
-// made at PayPal for this checkout, as the settings carry it; submit() has PayPal attach the card typed
-// there to it, with the check of the card's bank where PayPal asks one, and answers, as a promise, the
-// object the frontend passes to completeCheckout unread: { checkout: <PayPal's id, as the settings carry
-// it>, orderId: <the order PayPal's fields answered with> } for a checkout that charges, or { checkout,
-// setupToken } for one that only saves, so the entry completes only the checkout it was typed for. No
-// card number passes through this script: the fields are PayPal's own frames.
+// with its buttons and card fields components and which sets window.paypal. It sets
+// window.mhCheckoutPlugin.
+//
+// mount() draws, into the element it is given, PayPal's button for the order or the setup token the plugin
+// made at PayPal for it, and, where PayPal says the card fields can be used here, the four card fields for
+// the order or the setup token made for them, as the settings carry their ids. It draws what it can, and
+// fails only when it can draw neither. The page's own button sends the card fields. When the payer
+// approves in PayPal's window, the script asks the page's form to submit, as the page's button does.
+// submit() answers, as a promise, the object the frontend passes to completeCheckout unread:
+// { checkout: <the checkout's id, as the settings carry it>, orderId: <the order PayPal approved> } for a
+// checkout that charges, or { checkout, setupToken } for one that only saves, so the entry completes only
+// the checkout it was entered for. Closing PayPal's window, or the check of the card's bank, leaves the
+// page as it was and says nothing was charged. No card number passes through this script: the fields
+// and the window are PayPal's own. It writes no inline script and no inline style: a line is shown or
+// hidden by the hidden attribute, and spaced by the page's own classes.
 (function () {
     'use strict';
 
-    var fields = null;
-    var checkout = null;
+    /** What the page says, by the moment it is said at. */
+    var WORDS = {
+        windowOpen: 'Finish in the PayPal window. This page waits for you.',
+        windowClosed: 'The PayPal window was closed, so nothing was charged. You can try again.',
+        bankClosed: 'The check with your bank was closed, so nothing was charged. You can try again.',
+        cardRefused: 'The card could not be used. Check the card details, or use another card.',
+        notStarted: 'PayPal could not start, so nothing was charged. Load this page again to try again.',
+        noCard: 'A card cannot be used here. Use the PayPal button above.',
+        notReady: 'The payment fields are not ready yet. Wait a moment and try again.',
+    };
+
+    /** The four card fields, by the name PayPal gives each. */
+    var CARD_FIELDS = ['NameField', 'NumberField', 'ExpiryField', 'CVVField'];
+
     var type = null;
+    var checkout = null;
+    var fields = null;
     var approved = null;
+    var waiting = null;
+    var status = null;
+
+    /**
+     * Show a sentence in the line under the button, or hide the line.
+     *
+     * @param {string} sentence What to say; empty to say nothing.
+     */
+    function say(sentence) {
+        if (status !== null) {
+            status.textContent = sentence;
+            status.hidden = sentence === '';
+        }
+    }
+
+    /**
+     * The entry for an id PayPal approved.
+     *
+     * @param {*} id The id PayPal gave.
+     * @return {Object}
+     */
+    function entryOf(id) {
+        return type === 'order'
+            ? { checkout: checkout, orderId: String(id || '') }
+            : { checkout: checkout, setupToken: String(id || '') };
+    }
+
+    /**
+     * The id PayPal's approval names, for the checkout's type.
+     *
+     * @param {Object} data What PayPal's onApprove gave.
+     * @return {*}
+     */
+    function approvedId(data) {
+        return data ? (type === 'order' ? data.orderID : data.vaultSetupToken) : null;
+    }
+
+    /**
+     * Settle the card fields' submit that waits, once.
+     *
+     * @param {boolean} done Whether PayPal approved.
+     * @param {*} value The entry, or the refusal.
+     */
+    function settle(done, value) {
+        var pending = waiting;
+        waiting = null;
+        if (pending !== null) {
+            if (done) {
+                pending.resolve(value);
+            } else {
+                pending.reject(value);
+            }
+        }
+    }
+
+    /**
+     * The options that tell one of PayPal's components which order or setup token it is for.
+     *
+     * @param {string} id PayPal's id for it.
+     * @return {Object}
+     */
+    function madeFor(id) {
+        var options = {};
+        options[type === 'order' ? 'createOrder' : 'createVaultSetupToken'] = function () {
+            return id;
+        };
+
+        return options;
+    }
+
+    /**
+     * Draw PayPal's button into a holder.
+     *
+     * @param {HTMLElement} holder Where.
+     * @param {string} id PayPal's id for its order or setup token.
+     * @param {HTMLFormElement|null} form The page's form.
+     * @return {Promise<boolean>} Whether it was drawn.
+     */
+    function drawButton(holder, id, form) {
+        if (typeof window.paypal.Buttons !== 'function') {
+            return Promise.resolve(false);
+        }
+        var options = madeFor(id);
+        options.onClick = function () {
+            say(WORDS.windowOpen);
+        };
+        options.onApprove = function (data) {
+            approved = entryOf(approvedId(data));
+            say('');
+            if (form !== null && typeof form.requestSubmit === 'function') {
+                form.requestSubmit();
+            }
+        };
+        options.onCancel = function () {
+            say(WORDS.windowClosed);
+        };
+        options.onError = function () {
+            say(WORDS.notStarted);
+        };
+        var buttons = window.paypal.Buttons(options);
+        if (typeof buttons.isEligible === 'function' && !buttons.isEligible()) {
+            return Promise.resolve(false);
+        }
+
+        return Promise.resolve(buttons.render(holder)).then(function () {
+            return true;
+        });
+    }
+
+    /**
+     * Draw PayPal's four card fields into a holder, where PayPal says they can be used here.
+     *
+     * @param {HTMLElement} holder Where.
+     * @param {string} id PayPal's id for their order or setup token.
+     * @return {Promise<boolean>} Whether they were drawn.
+     */
+    function drawCardFields(holder, id) {
+        if (typeof window.paypal.CardFields !== 'function') {
+            return Promise.resolve(false);
+        }
+        var options = madeFor(id);
+        options.onApprove = function (data) {
+            settle(true, entryOf(approvedId(data)));
+        };
+        options.onError = function () {
+            settle(false, new Error(WORDS.cardRefused));
+        };
+        options.onCancel = function () {
+            settle(false, new Error(WORDS.bankClosed));
+        };
+        var made = window.paypal.CardFields(options);
+        if (!made.isEligible()) {
+            return Promise.resolve(false);
+        }
+        var drawn = CARD_FIELDS.map(function (name) {
+            var field = document.createElement('div');
+            field.className = 'mb-2';
+            holder.appendChild(field);
+
+            return made[name]().render(field);
+        });
+
+        return Promise.all(drawn).then(function () {
+            fields = made;
+
+            return true;
+        });
+    }
 
     window.mhCheckoutPlugin = {
         mount: function (element, settings) {
-            if (!window.paypal || typeof window.paypal.CardFields !== 'function' || !settings || !settings.checkout
-                || (settings.type !== 'order' && settings.type !== 'setup')) {
-                return Promise.reject(new Error('PayPal\'s card fields are not loaded.'));
+            if (!window.paypal || !settings || !settings.checkout || (settings.type !== 'order' && settings.type !== 'setup')
+                || (!settings.paypal && !settings.card)) {
+                return Promise.reject(new Error(WORDS.notStarted));
             }
             element.textContent = '';
-            checkout = String(settings.checkout);
             type = String(settings.type);
-            var resolve = null;
-            var reject = null;
-            approved = new Promise(function (yes, no) {
-                resolve = yes;
-                reject = no;
-            });
-            var options = {
-                onApprove: function (data) {
-                    resolve(data || {});
-                },
-                onError: function () {
-                    reject(new Error('The card could not be read. Check it and try again.'));
-                },
-            };
-            if (type === 'order') {
-                options.createOrder = function () {
-                    return checkout;
-                };
-            } else {
-                options.createVaultSetupToken = function () {
-                    return checkout;
-                };
-            }
-            fields = window.paypal.CardFields(options);
-            if (!fields.isEligible()) {
-                fields = null;
+            checkout = String(settings.checkout);
+            fields = null;
+            approved = null;
+            var form = typeof element.closest === 'function' ? element.closest('form') : null;
+            var button = document.createElement('div');
+            button.className = 'mb-2';
+            status = document.createElement('p');
+            status.className = 'text-secondary';
+            status.setAttribute('role', 'status');
+            status.hidden = true;
+            var card = document.createElement('div');
+            element.appendChild(button);
+            element.appendChild(status);
+            element.appendChild(card);
 
-                return Promise.reject(new Error('PayPal cannot take a card here. Choose another way to pay.'));
-            }
-            ['NameField', 'NumberField', 'ExpiryField', 'CVVField'].forEach(function (name) {
-                var holder = document.createElement('div');
-                element.appendChild(holder);
-                fields[name]().render(holder);
+            return Promise.all([
+                settings.paypal ? drawButton(button, String(settings.paypal), form) : Promise.resolve(false),
+                settings.card ? drawCardFields(card, String(settings.card)) : Promise.resolve(false),
+            ]).then(function (drawn) {
+                if (!drawn[0] && !drawn[1]) {
+                    throw new Error(WORDS.notStarted);
+                }
             });
-
-            return Promise.resolve();
         },
         submit: function () {
-            if (fields === null) {
-                return Promise.reject(new Error('PayPal\'s card fields are not mounted.'));
+            if (approved !== null) {
+                return Promise.resolve(approved);
             }
-
-            return fields.submit().then(function () {
-                return approved;
-            }).then(function (data) {
-                if (type === 'order') {
-                    return { checkout: checkout, orderId: String(data.orderID || '') };
-                }
-
-                return { checkout: checkout, setupToken: String(data.vaultSetupToken || '') };
+            if (checkout === null) {
+                return Promise.reject(new Error(WORDS.notReady));
+            }
+            if (fields === null) {
+                return Promise.reject(new Error(WORDS.noCard));
+            }
+            say('');
+            var answered = new Promise(function (resolve, reject) {
+                waiting = { resolve: resolve, reject: reject };
             });
+            Promise.resolve(fields.submit()).catch(function () {
+                settle(false, new Error(WORDS.cardRefused));
+            });
+
+            return answered;
         },
     };
 }());

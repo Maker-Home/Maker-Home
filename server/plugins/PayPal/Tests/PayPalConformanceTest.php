@@ -22,6 +22,7 @@ use App\Enums\Integrations\WebhookReceiverAbility;
 use App\Support\Integrations\KeptCallCardCheck;
 use App\Support\Integrations\PluginManifest;
 use App\Support\Memberships\Money;
+use Plugins\PayPal\CheckoutFields;
 use Plugins\PayPal\PayPalPayments;
 use Plugins\PayPal\PayPalSettings;
 use Plugins\PayPal\PayPalValues;
@@ -29,9 +30,10 @@ use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 
 /**
  * The PayPal plugin passes the payment plugin contract's conformance suite (docs/design.md INT-5,
- * section 8.2, PAY-16) against PayPal's sandbox as recorded: the payer approves each checkout on PayPal's
- * pages and comes back with PayPal's query, and the recorded company chooses how each capture and its
- * refunds end and counts what it took and gave back. It holds nothing without taking and ends no
+ * section 8.2, PAY-16) against PayPal's sandbox as recorded: the payer types a card into PayPal's card
+ * fields on the checkout page, which approves the card's order or setup token, and the plugin's script
+ * hands back the checkout's id and the one PayPal approved; the recorded company chooses how each capture
+ * and its refunds end, a decline by the bank's response code, and counts what it took and gave back. It holds nothing without taking and ends no
  * subscription, so it counts no capture of a hold and names no subscription to end. The recorded company
  * can act on a capture or a refund and lose its answer on the way back, so the suite proves that a call
  * whose answer was lost is never answered as nothing done. Its manifest is the one the suite is told of.
@@ -60,9 +62,12 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
         $this->assertSame(PayPalPayments::class, $manifest->class);
         $this->assertSame(PayPalHarness::KEPT_HEADERS, $manifest->webhookHeaders, 'A stored call keeps the header that tells a signed notification from a legacy one.');
         $this->assertSame([...$this->abilities(), WebhookReceiverAbility::AsksBack], $manifest->abilities);
-        $this->assertSame(PaymentPresentationType::Redirect, $manifest->presents);
-        $this->assertSame(PayPalPayments::PAYER_HOSTS, $manifest->redirectHosts, 'The guard holds a checkout to the hosts the plugin itself sends the payer to.');
-        $this->assertNull($manifest->checkoutScript, 'A plugin that sends the payer away ships no script of its own.');
+        $this->assertSame(PaymentPresentationType::Fields, $manifest->presents);
+        $this->assertSame([], $manifest->redirectHosts, 'The plugin sends the payer to no page of PayPal\'s.');
+        $this->assertSame('checkout.js', $manifest->checkoutScript);
+        $hosts = $manifest->checkoutHosts;
+        $this->assertSame(array_fill(0, 5, CheckoutFields::HOSTS), [$hosts->scriptHosts, $hosts->frameHosts, $hosts->connectHosts, $hosts->imageHosts, $hosts->styleHosts], 'The hosts PayPal\'s guide lists, and nothing wider.');
+        $this->assertSame([], $hosts->fontHosts, 'PayPal\'s guide names no host for fonts.');
         $this->assertSame(['Illuminate\\Http\\Client\\Factory', 'Psr\\Clock\\ClockInterface', 'Psr\\Log\\LoggerInterface'], $manifest->services, 'A plugin answers its reports and is given no seam to hand them to.');
         $this->assertSame(PayPalSettings::SANDBOX_SETTING, $manifest->settings[0]->key ?? null, 'The plugin\'s dev mode is one setting.');
     }
@@ -136,18 +141,18 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
     }
 
     /**
-     * It sends the payer away.
+     * It shows PayPal's button and card fields on the checkout page.
      */
     #[\Override]
     protected function presents(): PaymentPresentationType
     {
-        return PaymentPresentationType::Redirect;
+        return PaymentPresentationType::Fields;
     }
 
     /**
-     * The payer approves the checkout on PayPal's pages, PayPal is told how its capture ends, and the
-     * payer comes back with the query PayPal adds to the return address: the order's id as `token`, or
-     * the setup token's as `approval_token_id`.
+     * The payer types a card into the card fields, which approves the card's order or setup token, PayPal
+     * is told how its capture ends, a decline by a response code of the bank's of the reason's class, and
+     * the plugin's script hands back the checkout's id and the one PayPal approved.
      *
      * @param  PaymentCheckoutStart  $start  How the checkout began.
      * @param  PaymentOutcome  $outcome  How its charge is to end.
@@ -157,19 +162,19 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
     #[\Override]
     protected function entryFor(PaymentCheckoutStart $start, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): array
     {
-        $id = (string) $start->companyReference;
+        $id = (string) $start->presentation->settings['card'];
         $this->harness->paypal->approve($id);
         match ($reason) {
-            PaymentFailureReason::TryAgainLater => $this->harness->paypal->endWith($id, 'DECLINED'),
+            PaymentFailureReason::TryAgainLater => $this->harness->paypal->endWith($id, 'DECLINED', null, '5120'),
             PaymentFailureReason::CompanyFault => $this->harness->paypal->endWith($id, 'FAILED'),
-            PaymentFailureReason::PayerMustAct => $this->harness->paypal->endWith($id, 'DECLINED', 'INSTRUMENT_DECLINED'),
-            PaymentFailureReason::NeverWorks => $this->harness->paypal->endWith($id, 'DECLINED', 'TRANSACTION_REFUSED'),
+            PaymentFailureReason::PayerMustAct => $this->harness->paypal->endWith($id, 'DECLINED', null, '5400'),
+            PaymentFailureReason::NeverWorks => $this->harness->paypal->endWith($id, 'DECLINED', null, '9520'),
             null => $this->harness->paypal->endWith($id, $outcome === PaymentOutcome::Pending ? 'PENDING' : 'COMPLETED'),
         };
 
         return $this->harness->paypal->isSetup($id)
-            ? ['approval_token_id' => $id, 'approval_session_id' => 'AS-'.$id]
-            : ['token' => $id, 'PayerID' => 'LPLWNMTBWMFAY'];
+            ? ['checkout' => (string) $start->companyReference, 'setupToken' => $id]
+            : ['checkout' => (string) $start->companyReference, 'orderId' => $id];
     }
 
     /**
@@ -281,10 +286,10 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
     protected function chargesLater(PaymentOutcome $outcome, ?PaymentFailureReason $reason): array
     {
         match ($reason) {
-            PaymentFailureReason::TryAgainLater => $this->harness->paypal->nextMethodChargesEndWith('DECLINED'),
+            PaymentFailureReason::TryAgainLater => $this->harness->paypal->nextMethodChargesEndWith('DECLINED', null, '5120'),
             PaymentFailureReason::CompanyFault => $this->harness->paypal->nextMethodChargesEndWith('FAILED'),
-            PaymentFailureReason::PayerMustAct => $this->harness->paypal->nextMethodChargesEndWith('DECLINED', 'INSTRUMENT_DECLINED'),
-            PaymentFailureReason::NeverWorks => $this->harness->paypal->nextMethodChargesEndWith('DECLINED', 'TRANSACTION_REFUSED'),
+            PaymentFailureReason::PayerMustAct => $this->harness->paypal->nextMethodChargesEndWith('DECLINED', null, '5400'),
+            PaymentFailureReason::NeverWorks => $this->harness->paypal->nextMethodChargesEndWith('DECLINED', null, '9520'),
             null => $this->harness->paypal->nextMethodChargesEndWith($outcome === PaymentOutcome::Pending ? 'PENDING' : 'COMPLETED'),
         };
 

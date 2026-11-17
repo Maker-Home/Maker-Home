@@ -14,7 +14,6 @@ use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\Capabilities\PaymentInterface;
-use App\Contracts\Capabilities\PaymentPresentation;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PluginContext;
@@ -79,31 +78,34 @@ use Psr\Log\LoggerInterface;
  * a payer's PayPal account or card kept in PayPal's vault and charged later with the payer away, its
  * signed notifications, and the legacy notifications of the subscriptions PayPal runs itself.
  *
- * A checkout given the addresses a payer comes back to sends the payer away (presentation `redirect`);
- * one given none shows PayPal's card fields ({@see CardFields}), which attach the card the payer types
- * to the order or the setup token made for the checkout, and hand back PayPal's id for it, which must be
- * the checkout's. Its manifest says it presents `redirect`, and the core names one presentation for each
- * plugin, so the core asks only for the first today. One that charges is an Orders v2 order,
- * `intent` CAPTURE, its one purchase unit keeping the system's reference in `custom_id`; one that only
- * saves the account is a Vault v3 setup token. Either way PayPal is given the checkout's return and cancel
- * addresses with the checkout's `state` added to their query, so the payer comes back to the frontend's
- * two fixed pages with the value that names the checkout (R247), and PayPal adds its own id for an
- * order to it as `token` (its guide to saving an account names none for a setup token). Every order or
- * token begun under a reference stays on that reference's list in the plugin's store, in the order they
- * were begun, each with the amount and the saving the checkout was begun with and a digest of its state
- * and its ways back; a new one is added and never put in an older one's place. The list is written while
+ * A checkout shows PayPal's button and its card fields on the checkout page ({@see CheckoutFields}). The
+ * instruction to save a method belongs to the payment source, so a checkout that charges is two Orders v2
+ * orders, `intent` CAPTURE, each with one purchase unit keeping the system's reference in `custom_id`: one
+ * with PayPal as its payment source, which the button approves, and one with a card, which the card fields
+ * attach the card the payer types to. One that only saves is two Vault v3 setup tokens likewise. The
+ * button's order or setup token is given the checkout's return and cancel addresses with the checkout's
+ * `state` added to their query, since PayPal's script may send the whole page away: the payer then comes
+ * back to the frontend's two fixed pages with the value that names the checkout (R247), and PayPal adds
+ * its own id for an order to it as `token` (its guide to saving an account names none for a setup token).
+ * PayPal makes a setup token or an order that saves for the button only with those addresses, so a
+ * checkout given none that saves draws the card fields alone. Both ids are kept under the checkout's
+ * reference before anything is captured, the button's being the checkout's id where there is one; the one
+ * the payer does not use is left to run out at PayPal. Every checkout begun under a reference stays on
+ * that reference's list in the plugin's store, in the order they were begun, each with the amount and the
+ * saving the checkout was begun with and a digest of its state and its ways back; a new one is added and
+ * never put in an older one's place. The list is written while
  * the checkout begins, inside the operation's transaction; nothing else is ever written there, since the
  * other calls are made outside any transaction. A completion is held to the one begun last: it completes
  * only that, for what it was begun with, named by the id the beginning answered both in the completion
- * and in the payer's query, so the query a payer brings back from another checkout completes nothing. A
- * checkout begun again under the same reference, with the same state and the same ways back, goes on
- * with the last order while PayPal still has it, so a payer who turned back and tries again pays one
- * order. It is given a new one once PayPal has let the last run out, or when it is begun again with
+ * and in the script's entry or the payer's query, so an entry or a query a payer brings back from another
+ * checkout completes nothing. A checkout begun again under the same reference, with the same state and the
+ * same ways back, goes on with the last orders while PayPal still has them, so a payer who turned back and
+ * tries again pays one order. It is given new ones once PayPal has let one of the last run out, or when it is begun again with
  * another state or way back, since the last order's return carries its own state, which no longer names
  * the checkout (R247). Before anything is begun again every order on the list is read, and a new
  * beginning is refused while one of them is approved, completed or holds a capture, so a payment the
- * payer already gave is never taken a second time (R162). Completing the last order first reads every
- * other order on the list, and where one holds a capture, captured by a completion that was on its way
+ * payer already gave is never taken a second time (R162). Completing the order the payer approved first
+ * reads every other order on the list, its twin among them, and where one holds a capture, captured by a completion that was on its way
  * when the new one was begun, it captures nothing and answers that capture. A read of the charge and a
  * refund look at every order on the list.
  *
@@ -134,8 +136,8 @@ use Psr\Log\LoggerInterface;
  * ({@see SignedNoticeProof}) and named by PayPal's own id for it; a legacy one is stored unproven and
  * proven by asking PayPal back ({@see LegacyConfirmation}). What each reports is answered in what
  * processing it gives ({@see ProcessedCall}), and the core takes it from there and decides what it means.
- * No card number, expiry or security code is ever asked for or passed on: the payer types those only on
- * PayPal's pages. No body of a call, no credential, no token and nothing of the payer is ever logged.
+ * No card number, expiry or security code is ever asked for or passed on: the payer types those only in
+ * PayPal's own frames and window. No body of a call, no credential, no token and nothing of the payer is ever logged.
  */
 final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface, WebhookReceiver
 {
@@ -147,14 +149,6 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
 
     /** The longest description PayPal shows for a purchase. */
     private const int DESCRIPTION_MAX_LENGTH = 127;
-
-    /**
-     * The hosts of PayPal's pages a payer is sent to, live and sandbox: the manifest's `redirectHosts`,
-     * which the guard holds a checkout's address to as well. An order's approval page is on the `www`
-     * hosts, and so is a setup token's in the sandbox's answers, though PayPal's guide to saving an account
-     * shows it on `sandbox.paypal.com`; that host and its live twin are taken alike.
-     */
-    public const array PAYER_HOSTS = ['www.paypal.com', 'www.sandbox.paypal.com', 'paypal.com', 'sandbox.paypal.com'];
 
     /** The order statuses in which the payer has not yet approved the payment. */
     private const array NOT_APPROVED = ['CREATED', 'PAYER_ACTION_REQUIRED', 'SAVED'];
@@ -202,12 +196,13 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     }
 
     /**
-     * Begin a checkout on PayPal's pages, or on its card fields where no way back is given: an order for a
-     * checkout that charges, a setup token for one that only saves the payer's account or card. A checkout
-     * begun before under the reference goes on with the last one while PayPal still has it and it is shown
-     * the same way, and none is begun again while one on the list may hold the payment.
+     * Begin a checkout on PayPal's button and card fields: two orders for a checkout that charges, two
+     * setup tokens for one that only saves the payer's account or card, one for each payment source the
+     * page draws, both kept before the page is drawn. A checkout begun before under the reference goes on
+     * with the last while PayPal still has both and its ways back are the same, and none is begun again
+     * while one on the list may hold the payment.
      *
-     * @param  PaymentCheckoutRequest  $request  What it is for, with its way back where the payer is sent away.
+     * @param  PaymentCheckoutRequest  $request  What it is for, with its way back where the client gives one.
      * @return PaymentCheckoutStart|Refusal A refusal with code `malformed` for one begun before under the
      *                                      reference otherwise, one whose
      *                                      order begun before is approved, completed or holds a capture,
@@ -218,7 +213,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When an answer is cut off past the size limit, or does not say whether
      *                       PayPal made the checkout.
-     * @throws PluginNonsense When PayPal's answer does not send the payer to one of its own pages.
+     * @throws PluginNonsense When PayPal's answer names no id.
      */
     #[\Override]
     public function beginCheckout(PaymentCheckoutRequest $request): PaymentCheckoutStart|Refusal
@@ -252,16 +247,18 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
             // Run out, or begun again with another state or way back, whose return the old one cannot carry.
             $requestId .= ':again:'.$last['id'];
         }
-        $answer = $type === 'order' ? $this->createOrder($settings, $request, $requestId) : $this->createSetup($settings, $request, $requestId);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $paypal = null;
+        if ($request->givesReturn() || ($type === 'order' && ! $request->saveMethod)) {
+            $paypal = $this->made($type === 'order' ? $this->createOrder($settings, $request, $requestId, 'paypal') : $this->createSetup($settings, $request, $requestId, 'paypal'));
+            if ($paypal instanceof Refusal) {
+                return $paypal;
+            }
         }
-        $id = PayPalValues::id($answer->body['id'] ?? null);
-        $address = $request->givesReturn() ? self::sendTo($answer->body) : '';
-        if ($id === null || $address === null) {
-            throw new PluginNonsense('PayPal\'s answer to a new checkout names no id, or no page of PayPal\'s to send the payer to.');
+        $card = $this->made($type === 'order' ? $this->createOrder($settings, $request, $requestId.':card', 'card') : $this->createSetup($settings, $request, $requestId.':card', 'card'));
+        if ($card instanceof Refusal) {
+            return $card;
         }
-        $kept = ['type' => $type, 'id' => $id, 'address' => $address, 'amount' => $request->amount->amount, 'currency' => $request->amount->currency, 'saveMethod' => $request->saveMethod, 'wayBack' => self::wayBack($request)];
+        $kept = ['type' => $type, 'id' => $paypal ?? $card, 'paypal' => $paypal, 'card' => $card, 'amount' => $request->amount->amount, 'currency' => $request->amount->currency, 'saveMethod' => $request->saveMethod, 'wayBack' => self::wayBack($request)];
         $begun[] = $kept;
         $this->context->store->put(self::key($request->reference), ['begun' => $begun]);
 
@@ -269,14 +266,16 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     }
 
     /**
-     * Complete a checkout the payer came back from: capture the order begun last once, or keep the
-     * account the payer approved. Every order begun under the reference is read first, and one that
-     * already holds a capture answers its capture.
+     * Complete a checkout: capture once the order of the checkout begun last that PayPal approved, or keep
+     * the account or the card of the setup token PayPal approved. What PayPal approved is named by what the
+     * plugin's script handed back, or by the query a payer comes back with when PayPal's script sent the
+     * whole page away. Every other order begun under the reference, the approved one's twin first, is read
+     * first, and one that already holds a capture answers its capture.
      *
-     * @param  PaymentCheckoutCompletion  $completion  The checkout as begun, and the query the payer came back with.
+     * @param  PaymentCheckoutCompletion  $completion  The checkout as begun, and the script's entry or the query the payer came back with.
      * @return PaymentCheckoutOutcome|Refusal A refusal with code `malformed` for a checkout not begun here,
-     *                                        begun otherwise, or a return from another checkout or naming
-     *                                        none; `unavailable` when PayPal was not asked, turned the
+     *                                        begun otherwise, or an entry or a return of another checkout or
+     *                                        naming none; `unavailable` when PayPal was not asked, turned the
      *                                        call away, or holds the order for the payer to approve still.
      *                                        A payment PayPal turned down is a failed charge.
      *
@@ -301,11 +300,15 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
         if (! self::beganAs($kept, $completion->amount, $completion->saveMethod)) {
             return self::malformed('The checkout was begun for another amount or saving.');
         }
-        if ($completion->companyReference !== $kept['id'] || ! self::returnedFrom($kept, $completion->entry)) {
-            return self::malformed('The payer came back from another checkout than the one begun last under this reference, or the return names none.');
+        $approved = $completion->companyReference === $kept['id'] ? self::approvedIn($kept, $completion->entry) : null;
+        if ($approved === null) {
+            return self::malformed('The entry or the return is of another checkout than the one begun last under this reference, or names none.');
         }
+        $twins = array_values(array_diff(self::idsOf($kept), [$approved]));
 
-        return $kept['type'] === 'order' ? $this->completeOrder($settings, $kept['id'], self::orderIds($begun), $completion) : $this->completeSetup($settings, $kept['id'], $completion);
+        return $kept['type'] === 'order'
+            ? $this->completeOrder($settings, $approved, [...$twins, ...self::orderIds($begun)], $completion)
+            : $this->completeSetup($settings, $approved, $twins, $completion);
     }
 
     /**
@@ -776,25 +779,23 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     }
 
     /**
-     * How a checkout kept is shown: PayPal's page it sends the payer to, or its card fields.
+     * How a checkout kept is shown: PayPal's button and its card fields.
      *
-     * @param  array{type: string, id: string, address: string, amount: int, currency: string, saveMethod: bool, wayBack: string}  $kept  The checkout.
+     * @param  array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string}  $kept  The checkout.
      * @param  PayPalSettings  $settings  The settings, which name the app's client id.
      *
      * @throws PluginNonsense When the presentation is not of its shape.
      */
     private function started(array $kept, PayPalSettings $settings): PaymentCheckoutStart
     {
-        $presentation = $kept['wayBack'] === CardFields::WAY_BACK
-            ? CardFields::presentation($kept['type'], $kept['id'], (string) $settings->clientId, $kept['currency'])
-            : PaymentPresentation::redirect($kept['address']);
+        $presentation = CheckoutFields::presentation($kept['type'], $kept['id'], $kept['paypal'], $kept['card'], (string) $settings->clientId, $kept['currency']);
 
         return new PaymentCheckoutStart($presentation, $kept['id']);
     }
 
     /**
      * Capture an order, once: an order that already holds a capture answers it, and so does any other
-     * order begun under the reference, which is read first.
+     * order begun under the reference, its twin of the same checkout first, which is read first.
      *
      * @param  PayPalSettings  $settings  The settings.
      * @param  string  $orderId  PayPal's id for the order.
@@ -873,10 +874,14 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     }
 
     /**
-     * Keep the account a payer approved for a setup token, once.
+     * Keep the account or the card a payer approved for a setup token, once: its twin of the same checkout
+     * is read first, and where the twin was kept in the vault already, by a completion before, the method
+     * made of the twin is answered, since PayPal answers a setup token made into a method again with the
+     * same method, so one checkout saves one method.
      *
      * @param  PayPalSettings  $settings  The settings.
-     * @param  string  $setupId  PayPal's id for the setup token.
+     * @param  string  $setupId  PayPal's id for the setup token approved.
+     * @param  list<string>  $twins  PayPal's ids for the other setup token of the checkout.
      * @param  PaymentCheckoutCompletion  $completion  The checkout.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
@@ -884,8 +889,25 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
      *                       PayPal kept the account.
      * @throws PluginNonsense When PayPal's answer is not of its documented shape.
      */
-    private function completeSetup(PayPalSettings $settings, string $setupId, PaymentCheckoutCompletion $completion): PaymentCheckoutOutcome|Refusal
+    private function completeSetup(PayPalSettings $settings, string $setupId, array $twins, PaymentCheckoutCompletion $completion): PaymentCheckoutOutcome|Refusal
     {
+        foreach ($twins as $twinId) {
+            $twin = $this->api->getSetupToken($settings, $twinId);
+            if ($twin instanceof Refusal) {
+                return $twin;
+            }
+            if ($twin->notFound()) {
+                continue;
+            }
+            if (! $twin->succeeded()) {
+                return $twin->unavailable('reading a setup token begun beside it');
+            }
+            if (in_array($twin->body['status'] ?? null, ['VAULTED', 'TOKENIZED'], true)) {
+                $setupId = $twinId;
+
+                break;
+            }
+        }
         $setup = $this->api->getSetupToken($settings, $setupId);
         if ($setup instanceof Refusal) {
             return $setup;
@@ -950,12 +972,13 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     }
 
     /**
-     * Create the order of a checkout that charges: one the payer approves on PayPal's pages, or one the
-     * card fields attach a card to, which the vault keeps on success where the method is saved.
+     * Create an order of a checkout that charges: the one the payer approves with PayPal's button, or the
+     * one the card fields attach a card to, which the vault keeps on success where the method is saved.
      *
      * @param  PayPalSettings  $settings  The settings.
      * @param  PaymentCheckoutRequest  $request  The checkout.
      * @param  string  $requestId  The idempotency key of the creation.
+     * @param  string  $source  Its payment source: `paypal` or `card`.
      * @return PayPalAnswer|Refusal The answer, which created it; a refusal with code `unavailable` when
      *                              PayPal was not asked, or turned the call away.
      *
@@ -963,10 +986,10 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
      * @throws PluginFailure When an answer is cut off past the size limit, or does not say whether
      *                       PayPal made the order.
      */
-    private function createOrder(PayPalSettings $settings, PaymentCheckoutRequest $request, string $requestId): PayPalAnswer|Refusal
+    private function createOrder(PayPalSettings $settings, PaymentCheckoutRequest $request, string $requestId, string $source): PayPalAnswer|Refusal
     {
-        $source = new PaymentSource;
-        if ($request->givesReturn()) {
+        $paymentSource = new PaymentSource;
+        if ($source === 'paypal') {
             $paypal = new PaypalWallet;
             $paypal->setExperienceContext(self::experience($request));
             if ($request->saveMethod) {
@@ -977,7 +1000,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
                 $attributes->setVault($vault);
                 $paypal->setAttributes($attributes);
             }
-            $source->setPaypal($paypal);
+            $paymentSource->setPaypal($paypal);
         } else {
             // The card fields attach the card; the bank's check is asked for where the rules of the card's region ask it.
             $verification = new CardVerification;
@@ -991,23 +1014,25 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
             }
             $card = new CardRequest;
             $card->setAttributes($attributes);
-            $source->setCard($card);
+            $paymentSource->setCard($card);
         }
         $amount = PayPalValues::amount($request->amount) ?? throw new \LogicException('The checkout\'s amount is held to what PayPal takes before it is begun.');
         $order = new OrderRequest(CheckoutPaymentIntent::CAPTURE, [self::purchaseUnit($request->reference, $request->description, $amount)]);
-        $order->setPaymentSource($source);
+        $order->setPaymentSource($paymentSource);
         $answer = $this->api->createOrder($settings, $order, $requestId);
 
         return $answer instanceof Refusal || $answer->succeeded() ? $answer : $answer->notDone('creating an order');
     }
 
     /**
-     * Create the setup token of a checkout that only saves the payer's account, or the card typed into the
-     * card fields.
+     * Create a setup token of a checkout that only saves: the one the payer approves with PayPal's
+     * button, which PayPal makes only with the checkout's ways back, or the one the card fields attach a
+     * card to.
      *
      * @param  PayPalSettings  $settings  The settings.
      * @param  PaymentCheckoutRequest  $request  The checkout.
      * @param  string  $requestId  The idempotency key of the creation.
+     * @param  string  $source  Its payment source: `paypal` or `card`.
      * @return PayPalAnswer|Refusal The answer, which created it; a refusal with code `unavailable` when
      *                              PayPal was not asked, or turned the call away.
      *
@@ -1015,10 +1040,10 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
      * @throws PluginFailure When an answer is cut off past the size limit, or does not say whether
      *                       PayPal made the setup token.
      */
-    private function createSetup(PayPalSettings $settings, PaymentCheckoutRequest $request, string $requestId): PayPalAnswer|Refusal
+    private function createSetup(PayPalSettings $settings, PaymentCheckoutRequest $request, string $requestId, string $source): PayPalAnswer|Refusal
     {
-        $source = new SetupTokenRequestPaymentSource;
-        if ($request->givesReturn()) {
+        $paymentSource = new SetupTokenRequestPaymentSource;
+        if ($source === 'paypal') {
             $paypal = new VaultPaypalWalletRequest;
             $paypal->setDescription(mb_substr($request->description, 0, self::DESCRIPTION_MAX_LENGTH));
             $paypal->setUsageType(UsageType::MERCHANT);
@@ -1030,23 +1055,23 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
             $context->setUserAction(VaultUserAction::SETUP_NOW);
             $context->setShippingPreference(ExperienceContextShippingPreference::NO_SHIPPING);
             $paypal->setExperienceContext($context);
-            $source->setPaypal($paypal);
+            $paymentSource->setPaypal($paypal);
         } else {
             $card = new SetupTokenRequestCard;
             $card->setVerificationMethod(VaultCardVerificationMethod::SCA_WHEN_REQUIRED);
-            $source->setCard($card);
+            $paymentSource->setCard($card);
         }
-        $answer = $this->api->createSetupToken($settings, new SetupTokenRequest($source), $requestId);
+        $answer = $this->api->createSetupToken($settings, new SetupTokenRequest($paymentSource), $requestId);
 
         return $answer instanceof Refusal || $answer->succeeded() ? $answer : $answer->notDone('creating a setup token');
     }
 
     /**
-     * Read every checkout begun before under a reference: whether PayPal still has the last, so the payer
-     * can go on with it, or a refusal where one may hold the payment already.
+     * Read every order or setup token begun before under a reference: whether PayPal still has both of the
+     * last checkout, so the payer can go on with it, or a refusal where one may hold the payment already.
      *
      * @param  PayPalSettings  $settings  The settings.
-     * @param  non-empty-list<array{type: string, id: string, address: string, amount: int, currency: string, saveMethod: bool, wayBack: string}>  $begun  The checkouts, in the order begun.
+     * @param  non-empty-list<array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string}>  $begun  The checkouts, in the order begun.
      * @return bool|Refusal Whether the last is still open; a refusal with code `malformed` where one is
      *                      approved, completed or holds a capture, and `unavailable` where one could not be read.
      *
@@ -1057,39 +1082,45 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     {
         $open = false;
         foreach ($begun as $kept) {
-            $answer = $kept['type'] === 'order' ? $this->api->getOrder($settings, $kept['id']) : $this->api->getSetupToken($settings, $kept['id']);
-            if ($answer instanceof Refusal) {
-                return $answer;
-            }
-            if ($answer->notFound()) {
-                $open = false;
+            // A checkout kept before it had the card fields' twin is drawn now with both, so it is begun again.
+            $open = $kept['card'] !== null;
+            foreach (self::idsOf($kept) as $id) {
+                $answer = $kept['type'] === 'order' ? $this->api->getOrder($settings, $id) : $this->api->getSetupToken($settings, $id);
+                if ($answer instanceof Refusal) {
+                    return $answer;
+                }
+                if ($answer->notFound()) {
+                    $open = false;
 
-                continue;
+                    continue;
+                }
+                if (! $answer->succeeded()) {
+                    return $answer->unavailable('reading a checkout');
+                }
+                $status = $answer->body['status'] ?? null;
+                if (in_array($status, ['APPROVED', 'COMPLETED', 'VAULTED', 'TOKENIZED'], true) || PayPalTranslation::captureOf($answer->body) !== null) {
+                    return self::malformed('A checkout begun under this reference was approved or holds the payment, so no other is begun.');
+                }
+                $open = $open && $status !== 'VOIDED';
             }
-            if (! $answer->succeeded()) {
-                return $answer->unavailable('reading a checkout');
-            }
-            $status = $answer->body['status'] ?? null;
-            if (in_array($status, ['APPROVED', 'COMPLETED', 'VAULTED'], true) || PayPalTranslation::captureOf($answer->body) !== null) {
-                return self::malformed('A checkout begun under this reference was approved or holds the payment, so no other is begun.');
-            }
-            $open = $status !== 'VOIDED';
         }
 
         return $open;
     }
 
     /**
-     * How PayPal's pages are shown for an order, and where they send the payer back, with the checkout's
-     * state added.
+     * How PayPal's window is shown for the button's order, and where PayPal's script sends the whole page
+     * back to, with the checkout's state added, where the checkout gives a way back.
      *
-     * @param  PaymentCheckoutRequest  $request  The checkout, which gives its way back.
+     * @param  PaymentCheckoutRequest  $request  The checkout.
      */
     private static function experience(PaymentCheckoutRequest $request): PaypalWalletExperienceContext
     {
         $context = new PaypalWalletExperienceContext;
-        $context->setReturnUrl(self::withState((string) $request->returnAddress, (string) $request->state));
-        $context->setCancelUrl(self::withState((string) $request->cancelAddress, (string) $request->state));
+        if ($request->givesReturn()) {
+            $context->setReturnUrl(self::withState((string) $request->returnAddress, (string) $request->state));
+            $context->setCancelUrl(self::withState((string) $request->cancelAddress, (string) $request->state));
+        }
         $context->setUserAction(PaypalExperienceUserAction::PAY_NOW);
         $context->setShippingPreference(PaypalWalletContextShippingPreference::NO_SHIPPING);
 
@@ -1157,31 +1188,26 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     }
 
     /**
-     * The page of PayPal's a new checkout sends the payer to: its `payer-action` link, else its `approve`
-     * link, when it is an HTTPS address on one of {@see PAYER_HOSTS}.
+     * PayPal's id for an order or a setup token it made for a checkout.
      *
-     * @param  array<array-key, mixed>  $answer  PayPal's answer.
+     * @param  PayPalAnswer|Refusal  $answer  PayPal's answer to making it, which made it, or the refusal.
+     *
+     * @throws PluginNonsense When the answer names no id.
      */
-    private static function sendTo(array $answer): ?string
+    private function made(PayPalAnswer|Refusal $answer): string|Refusal
     {
-        $found = [];
-        $links = $answer['links'] ?? null;
-        foreach (is_array($links) ? $links : [] as $link) {
-            if (is_array($link) && is_string($link['rel'] ?? null) && is_string($link['href'] ?? null)) {
-                $found[$link['rel']] = $link['href'];
-            }
+        if ($answer instanceof Refusal) {
+            return $answer;
         }
-        $address = $found['payer-action'] ?? $found['approve'] ?? null;
-        $host = $address === null ? null : parse_url($address, PHP_URL_HOST);
 
-        return is_string($address) && str_starts_with($address, 'https://') && in_array($host, self::PAYER_HOSTS, true) ? $address : null;
+        return PayPalValues::id($answer->body['id'] ?? null) ?? throw new PluginNonsense('PayPal\'s answer to a new checkout names no id.');
     }
 
     /**
      * The checkouts begun under a reference, in the order they were begun; none when nothing is.
      *
      * @param  string  $reference  The system's own id for the checkout's charge.
-     * @return list<array{type: string, id: string, address: string, amount: int, currency: string, saveMethod: bool, wayBack: string}>
+     * @return list<array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string}>
      */
     private function begun(string $reference): array
     {
@@ -1193,11 +1219,15 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
                 $kept['type'] = $kept['kind'];
             }
             if (! is_array($kept) || ! in_array($kept['type'] ?? null, ['order', 'setup'], true) || ! is_string($kept['id'] ?? null)
-                || ! is_string($kept['address'] ?? null) || ! is_int($kept['amount'] ?? null) || ! is_string($kept['currency'] ?? null) || ! is_bool($kept['saveMethod'] ?? null)
+                || ! is_int($kept['amount'] ?? null) || ! is_string($kept['currency'] ?? null) || ! is_bool($kept['saveMethod'] ?? null)
                 || ! is_string($kept['wayBack'] ?? null)) {
                 continue;
             }
-            $begun[] = ['type' => $kept['type'], 'id' => $kept['id'], 'address' => $kept['address'], 'amount' => $kept['amount'], 'currency' => $kept['currency'], 'saveMethod' => $kept['saveMethod'], 'wayBack' => $kept['wayBack']];
+            // A checkout kept before it had two was one id: PayPal's page's where it had a way back, the card fields' otherwise.
+            $twins = array_key_exists('card', $kept)
+                ? ['paypal' => is_string($kept['paypal'] ?? null) ? $kept['paypal'] : null, 'card' => is_string($kept['card']) ? $kept['card'] : null]
+                : ($kept['wayBack'] === CheckoutFields::WAY_BACK ? ['paypal' => null, 'card' => $kept['id']] : ['paypal' => $kept['id'], 'card' => null]);
+            $begun[] = ['type' => $kept['type'], 'id' => $kept['id'], ...$twins, 'amount' => $kept['amount'], 'currency' => $kept['currency'], 'saveMethod' => $kept['saveMethod'], 'wayBack' => $kept['wayBack']];
         }
 
         return $begun;
@@ -1206,12 +1236,30 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     /**
      * PayPal's ids for the orders among checkouts begun.
      *
-     * @param  list<array{type: string, id: string, address: string, amount: int, currency: string, saveMethod: bool, wayBack: string}>  $begun  The checkouts.
+     * @param  list<array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string}>  $begun  The checkouts.
      * @return list<string>
      */
     private static function orderIds(array $begun): array
     {
-        return array_values(array_map(static fn (array $kept): string => $kept['id'], array_filter($begun, static fn (array $kept): bool => $kept['type'] === 'order')));
+        $ids = [];
+        foreach ($begun as $kept) {
+            if ($kept['type'] === 'order') {
+                $ids = [...$ids, ...self::idsOf($kept)];
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * PayPal's ids for a checkout begun: the button's, then the card fields'.
+     *
+     * @param  array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string}  $kept  The checkout.
+     * @return list<string>
+     */
+    private static function idsOf(array $kept): array
+    {
+        return array_values(array_filter([$kept['paypal'], $kept['card']], static fn (?string $id): bool => $id !== null));
     }
 
     /**
@@ -1223,38 +1271,43 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     private static function wayBack(PaymentCheckoutRequest $request): string
     {
         if (! $request->givesReturn()) {
-            return CardFields::WAY_BACK;
+            return CheckoutFields::WAY_BACK;
         }
 
         return hash('sha256', (string) json_encode([$request->returnAddress, $request->cancelAddress, $request->state]));
     }
 
     /**
-     * Whether the query a payer came back with is the return of a checkout kept. An order's return names
-     * the order as `token`, which it must. PayPal's guide to saving an account names no setup token on the
-     * return, so a setup token's return is bound by the checkout's state alone, and one that names a setup
-     * token as `approval_token_id` must name this one. The card fields' entry names the checkout's id
-     * twice ({@see CardFields::enteredFor()}).
+     * PayPal's id for what the payer approved, where the entry is of a checkout kept; null for any other.
+     * The plugin's script names the checkout's id and the id PayPal approved
+     * ({@see CheckoutFields::approvedIn()}). A payer PayPal's script sent the whole page away comes back
+     * with a query, only from the button's order or setup token, which alone was given the ways back: an
+     * order's return names the order as `token`, which it must. PayPal's guide to saving an account names
+     * no setup token on the return, so a setup token's return is bound by the checkout's state alone, and
+     * one that names a setup token as `approval_token_id` must name this one.
      *
-     * @param  array{type: string, id: string, address: string, amount: int, currency: string, saveMethod: bool, wayBack: string}  $kept  The checkout.
-     * @param  array<array-key, mixed>  $entry  The query.
+     * @param  array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string}  $kept  The checkout.
+     * @param  array<array-key, mixed>  $entry  The script's entry, or the query.
      */
-    private static function returnedFrom(array $kept, array $entry): bool
+    private static function approvedIn(array $kept, array $entry): ?string
     {
-        if ($kept['wayBack'] === CardFields::WAY_BACK) {
-            return CardFields::enteredFor($kept['type'], $kept['id'], $entry);
+        if (array_key_exists('checkout', $entry)) {
+            return CheckoutFields::approvedIn($kept['type'], $kept['id'], self::idsOf($kept), $entry);
+        }
+        if ($kept['wayBack'] === CheckoutFields::WAY_BACK || $kept['paypal'] === null) {
+            return null;
         }
         if ($kept['type'] === 'order') {
-            return ($entry['token'] ?? null) === $kept['id'];
+            return ($entry['token'] ?? null) === $kept['paypal'] ? $kept['paypal'] : null;
         }
 
-        return ! array_key_exists('approval_token_id', $entry) || $entry['approval_token_id'] === $kept['id'];
+        return ! array_key_exists('approval_token_id', $entry) || $entry['approval_token_id'] === $kept['paypal'] ? $kept['paypal'] : null;
     }
 
     /**
      * Whether a checkout kept was begun for an amount and a saving.
      *
-     * @param  array{type: string, id: string, address: string, amount: int, currency: string, saveMethod: bool, wayBack: string}  $kept  The checkout.
+     * @param  array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string}  $kept  The checkout.
      * @param  Money  $amount  The amount.
      * @param  bool  $saveMethod  Whether it saves the method.
      */

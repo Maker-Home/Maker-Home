@@ -7,6 +7,7 @@ namespace Plugins\PayPal\Tests;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
+use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\Capabilities\PaymentRefund;
@@ -14,6 +15,7 @@ use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationType;
 use App\Support\Integrations\MemoryPluginCache;
@@ -26,11 +28,14 @@ use PaypalServerSdkLib\Models\CardAttributes;
 use PaypalServerSdkLib\Models\CardRequest;
 use PaypalServerSdkLib\Models\CardStoredCredential;
 use PaypalServerSdkLib\Models\CheckoutPaymentIntent;
+use PaypalServerSdkLib\Models\ConfirmOrderRequest;
 use PaypalServerSdkLib\Models\OrderCaptureRequest;
 use PaypalServerSdkLib\Models\OrderCaptureRequestPaymentSource;
 use PaypalServerSdkLib\Models\OrderRequest;
 use PaypalServerSdkLib\Models\PaymentInitiator;
 use PaypalServerSdkLib\Models\PaymentSource;
+use PaypalServerSdkLib\Models\PaymentTokenRequest;
+use PaypalServerSdkLib\Models\PaymentTokenRequestPaymentSource;
 use PaypalServerSdkLib\Models\PurchaseUnitRequest;
 use PaypalServerSdkLib\Models\SetupTokenRequest;
 use PaypalServerSdkLib\Models\SetupTokenRequestCard;
@@ -39,6 +44,8 @@ use PaypalServerSdkLib\Models\StoredPaymentSourcePaymentType;
 use PaypalServerSdkLib\Models\StoredPaymentSourceUsageType;
 use PaypalServerSdkLib\Models\StoreInVaultInstruction;
 use PaypalServerSdkLib\Models\VaultInstructionBase;
+use PaypalServerSdkLib\Models\VaultTokenRequest;
+use PaypalServerSdkLib\Models\VaultTokenRequestType;
 use PHPUnit\Framework\Attributes\Group;
 use Plugins\PayPal\LegacyConfirmation;
 use Plugins\PayPal\PayPalAnswer;
@@ -65,10 +72,18 @@ use Tests\TestCase;
  *
  * What was to confirm of this plugin (docs/design.md section 8.2, R365), each proven by a case here or
  * still to confirm, with why:
- * - Proven: a setup token's approval page is `www.sandbox.paypal.com/agreements/approve`, named by the
- *   setup token's own id, a host the plugin sends a payer to; and a setup token takes the vault's user
- *   action, PayPal refusing an order's `PAY_NOW` there as an invalid value. To confirm: what PayPal adds
- *   to the return address once the payer approves, which needs a browser and a payer.
+ * - Proven: a checkout begins two orders PayPal takes before the button is pressed, the button's
+ *   `PAYER_ACTION_REQUIRED` and the card fields' `CREATED`, and a checkout that only saves two setup
+ *   tokens; a setup token takes the vault's user action, PayPal refusing an order's `PAY_NOW` there as an
+ *   invalid value; and PayPal makes a setup token for a PayPal account, or an order that saves one, only
+ *   with a return and a cancel address, while an order that saves nothing needs neither. To confirm: what
+ *   PayPal adds to the return address when its script sends the whole page away, which needs a browser.
+ * - Proven: a card order is completed from the entry the plugin's script hands back, once a card is
+ *   attached to it as the card fields attach one (here by the Orders v2 call the fields make, with one of
+ *   PayPal's published sandbox cards typed in the test alone): captured once, saved, its twin never
+ *   captured. A card PayPal's testing guide declines, by a name on the card, is a capture `DECLINED` with
+ *   the bank's code in its processor response, in an order answered `COMPLETED`, and maps to the reason
+ *   of its code.
  * - Proven: the forint and the New Taiwan dollar are taken in whole units.
  * - Proven: an order and a payment token PayPal does not have are answered 404 with `RESOURCE_NOT_FOUND`.
  * - Proven: a refund sent again under the same request id answers the first refund, and an order and a
@@ -91,9 +106,10 @@ use Tests\TestCase;
  *   asks it does not say.
  * - To confirm: that a saved PayPal account is charged with the payer away, since saving one needs the
  *   payer to approve the setup token in a browser.
- * - To confirm: that the card fields load from `www.paypal.com` under the client id in both
- *   environments, that `onApprove` gives `orderID` and `vaultSetupToken` as the guides show, and that the
- *   SDK runs under a page whose policy lets in only the hosts under `paypal.com` and `paypalobjects.com`,
+ * - To confirm: that the button and the card fields load from `www.paypal.com` under the client id in
+ *   both environments, that the button takes an order or a setup token made before it is pressed, that
+ *   `onApprove` gives `orderID` and `vaultSetupToken` as the guides show, and that the SDK runs under a
+ *   page whose policy lets in only the hosts under `paypal.com` and `paypalobjects.com` and its nonce,
  *   with no inline script or style: it needs a browser and a payer.
  * - To confirm: that a refund's `custom_id` holds 127 characters at most, so a longer reference is sent as
  *   its digest; no case sends a longer one.
@@ -111,8 +127,19 @@ use Tests\TestCase;
 #[Group('sandbox')]
 final class PayPalSandboxTest extends TestCase
 {
-    /** A Visa card number PayPal publishes for its sandbox, and no real card's. */
-    private const string SANDBOX_CARD = '4012000033330026';
+    /**
+     * A Visa card number PayPal publishes for its sandbox, and no real card's, for payments that go
+     * through. The sandbox turns a card away as `PAYER_CANNOT_PAY` once its testing guide's declines were
+     * made on it, so they are made on another.
+     */
+    private const string SANDBOX_CARD = '4012888888881881';
+
+    /** Another Visa card number PayPal publishes for its sandbox, for the declines of its testing guide. */
+    private const string DECLINED_CARD = '4005519200000004';
+
+    private const string RETURN = 'https://frontend.example.org/checkout/return';
+
+    private const string CANCEL = 'https://frontend.example.org/checkout/cancel';
 
     /**
      * Its own test passes and says the account is a sandbox one.
@@ -126,38 +153,138 @@ final class PayPalSandboxTest extends TestCase
     }
 
     /**
-     * An order for a payment on PayPal's pages is made and read back, and waits for the payer.
+     * A checkout begins an order for the button and one for the card fields, each waiting before it is used.
      */
-    public function test_an_order_for_a_payment_on_paypal_s_pages_is_made_and_read_back_and_waits_for_the_payer(): void
+    public function test_a_checkout_begins_an_order_for_the_button_and_one_for_the_card_fields_each_waiting_before_it_is_used(): void
     {
-        $reference = 'sandbox-'.bin2hex(random_bytes(8));
+        $reference = self::reference();
         $plugin = $this->plugin();
-        $request = new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money(100, 'USD'), false, 'A sandbox checkout', 'https://frontend.example.org/checkout/return', 'https://frontend.example.org/checkout/cancel', 'state-'.bin2hex(random_bytes(12)));
+        $request = $this->checkout($reference, 100, true);
 
         $start = $plugin->beginCheckout($request);
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
-        $read = $this->api()->getOrder($this->settings(), (string) $start->companyReference);
-        $early = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'capture-'.$reference, $request->amount, false, $request->description, ['token' => (string) $start->companyReference], $start->companyReference));
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $start, $start instanceof Refusal ? $start->message : '');
+        $paypal = $this->api()->getOrder($this->settings(), (string) $start->presentation->settings['paypal']);
+        $card = $this->api()->getOrder($this->settings(), (string) $start->presentation->settings['card']);
+        $early = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'capture-'.$reference, $request->amount, true, $request->description, ['checkout' => (string) $start->companyReference, 'orderId' => (string) $start->presentation->settings['card']], $start->companyReference));
 
-        $this->assertSame(PaymentPresentationType::Redirect, $start->presentation->type);
-        $this->assertStringStartsWith('https://www.sandbox.paypal.com/', (string) $start->presentation->address);
-        $this->assertInstanceOf(PayPalAnswer::class, $read);
-        $this->assertSame(['PAYER_ACTION_REQUIRED', PayPalValues::customId($reference)], [$read->body['status'] ?? null, $read->body['purchase_units'][0]['custom_id'] ?? null], (string) json_encode($read->body));
-        $this->assertInstanceOf(Refusal::class, $early, 'A completion before the payer approved takes nothing and leaves the order open.');
+        $this->assertSame([PaymentPresentationType::Fields, 'data-csp-nonce'], [$start->presentation->type, $start->presentation->nonceAttribute]);
+        $this->assertInstanceOf(PayPalAnswer::class, $paypal);
+        $this->assertInstanceOf(PayPalAnswer::class, $card);
+        $this->assertSame(['PAYER_ACTION_REQUIRED', PayPalValues::customId($reference)], [$paypal->body['status'] ?? null, $paypal->body['purchase_units'][0]['custom_id'] ?? null], 'The button\'s order: '.json_encode($paypal->body['status'] ?? null));
+        $this->assertSame(['CREATED', PayPalValues::customId($reference)], [$card->body['status'] ?? null, $card->body['purchase_units'][0]['custom_id'] ?? null], 'The card fields\' order: '.json_encode($card->body['status'] ?? null));
+        $this->assertInstanceOf(Refusal::class, $early, 'A completion before a card is attached takes nothing and leaves the order open.');
         $this->assertSame(RefusalCode::Unavailable, $early->code);
     }
 
     /**
-     * A checkout that only saves sends the payer to a host the plugin takes.
+     * A checkout that only saves begins a setup token for the button and one for the card fields.
      */
-    public function test_a_checkout_that_only_saves_sends_the_payer_to_a_host_the_plugin_takes(): void
+    public function test_a_checkout_that_only_saves_begins_a_setup_token_for_the_button_and_one_for_the_card_fields(): void
     {
-        $reference = 'sandbox-'.bin2hex(random_bytes(8));
+        $reference = self::reference();
 
-        $start = $this->plugin()->beginCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money(0, 'USD'), true, 'A sandbox account to save', 'https://frontend.example.org/checkout/return', 'https://frontend.example.org/checkout/cancel', 'state-'.bin2hex(random_bytes(12))));
+        $start = $this->plugin()->beginCheckout($this->checkout($reference, 0, true));
 
         $this->assertInstanceOf(PaymentCheckoutStart::class, $start, $start instanceof Refusal ? $start->message : '');
-        $this->assertContains(parse_url((string) $start->presentation->address, PHP_URL_HOST), PayPalPayments::PAYER_HOSTS);
+        $paypal = $this->api()->getSetupToken($this->settings(), (string) $start->presentation->settings['paypal']);
+        $card = $this->api()->getSetupToken($this->settings(), (string) $start->presentation->settings['card']);
+        $this->assertInstanceOf(PayPalAnswer::class, $paypal);
+        $this->assertInstanceOf(PayPalAnswer::class, $card);
+        $this->assertSame('PAYER_ACTION_REQUIRED', $paypal->body['status'] ?? null, (string) json_encode([$paypal->status, $paypal->body['status'] ?? null]));
+        $this->assertTrue($card->succeeded(), (string) json_encode([$card->status, $card->body['status'] ?? null]));
+    }
+
+    /**
+     * A card attached to its order as the card fields attach one is completed from the script's entry once.
+     */
+    public function test_a_card_attached_to_its_order_as_the_card_fields_attach_one_is_completed_from_the_script_s_entry_once(): void
+    {
+        $reference = self::reference();
+        $api = $this->api();
+        $plugin = $this->plugin($api);
+        $request = $this->checkout($reference, 100, true);
+        $start = $plugin->beginCheckout($request);
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $start, $start instanceof Refusal ? $start->message : '');
+        $card = (string) $start->presentation->settings['card'];
+        $this->assertSame(200, $this->attachCard($api, $card, 'Sample Cardholder', self::SANDBOX_CARD));
+        $completion = new PaymentCheckoutCompletion($reference, 'capture-'.$reference, $request->amount, true, $request->description, ['checkout' => (string) $start->companyReference, 'orderId' => $card], $start->companyReference);
+
+        $first = $plugin->completeCheckout($completion);
+        $again = $plugin->completeCheckout($completion);
+        $twin = $api->getOrder($this->settings(), (string) $start->presentation->settings['paypal']);
+
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $first, $first instanceof Refusal ? $first->message.' '.$first->devMessage : '');
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $again);
+        $this->assertSame([PaymentOutcome::Succeeded, 100], [$first->charge?->outcome, $first->charge?->amount->amount]);
+        $this->assertSame($first->charge?->companyReference, $again->charge?->companyReference, 'A second completion makes no second capture.');
+        $this->assertInstanceOf(PayPalAnswer::class, $twin);
+        $this->assertSame('PAYER_ACTION_REQUIRED', $twin->body['status'] ?? null, 'The button\'s order is left to run out.');
+        $this->assertNotNull($first->savedMethod, 'The card is kept in the vault: '.json_encode($first->charge?->detail));
+        $this->assertSame(['VISA', substr(self::SANDBOX_CARD, -4)], [$first->savedMethod->brand, $first->savedMethod->lastFour]);
+        $this->assertSame($first->savedMethod->token, $again->savedMethod?->token);
+        $this->assertTrue($plugin->removeMethod($first->savedMethod->token));
+    }
+
+    /**
+     * A card PayPal's testing guide declines maps to the reason of the bank's code.
+     */
+    public function test_a_card_paypal_s_testing_guide_declines_maps_to_the_reason_of_the_bank_s_code(): void
+    {
+        $cases = [
+            'CCREJECT-REFUSED' => ['0500', PaymentFailureReason::NeverWorks],
+            'CCREJECT-IF' => ['5120', PaymentFailureReason::TryAgainLater],
+            'CCREJECT-EC' => ['5400', PaymentFailureReason::PayerMustAct],
+        ];
+        $api = $this->api();
+        $plugin = $this->plugin($api);
+        foreach ($cases as $name => [$code, $reason]) {
+            $reference = self::reference();
+            $request = $this->checkout($reference, 100, false);
+            $start = $plugin->beginCheckout($request);
+            $this->assertInstanceOf(PaymentCheckoutStart::class, $start, $start instanceof Refusal ? $start->message : '');
+            $card = (string) $start->presentation->settings['card'];
+            $this->assertSame(200, $this->attachCard($api, $card, $name, self::DECLINED_CARD), $name);
+
+            $outcome = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'capture-'.$reference, $request->amount, false, $request->description, ['checkout' => (string) $start->companyReference, 'orderId' => $card], $start->companyReference));
+
+            $this->assertInstanceOf(PaymentCheckoutOutcome::class, $outcome, $name.($outcome instanceof Refusal ? ': '.$outcome->devMessage : ''));
+            $this->assertSame([PaymentOutcome::Failed, $reason, 'DECLINED '.$code], [$outcome->charge?->outcome, $outcome->charge?->failureReason, $outcome->charge?->detail], $name);
+        }
+    }
+
+    /**
+     * A setup token kept in the vault reads as vaulted and made into a method again answers the same method.
+     */
+    public function test_a_setup_token_kept_in_the_vault_reads_as_vaulted_and_made_into_a_method_again_answers_the_same_method(): void
+    {
+        $settings = $this->settings();
+        $api = $this->api();
+        $plugin = $this->plugin($api);
+        $reference = self::reference();
+        $card = new SetupTokenRequestCard;
+        $card->setName('Sample Cardholder');
+        $card->setNumber(self::SANDBOX_CARD);
+        $card->setExpiry($this->app->make(ClockInterface::class)->now()->modify('+3 years')->format('Y-m'));
+        $card->setSecurityCode('123');
+        $source = new SetupTokenRequestPaymentSource;
+        $source->setCard($card);
+        $setup = $api->createSetupToken($settings, new SetupTokenRequest($source), 'setup-'.$reference);
+        $this->assertInstanceOf(PayPalAnswer::class, $setup);
+        $setupId = (string) ($setup->body['id'] ?? '');
+        $tokenSource = new PaymentTokenRequestPaymentSource;
+        $tokenSource->setToken(new VaultTokenRequest($setupId, VaultTokenRequestType::SETUP_TOKEN));
+
+        $made = $api->createPaymentToken($settings, new PaymentTokenRequest($tokenSource), 'token-'.$reference);
+        $read = $api->getSetupToken($settings, $setupId);
+        $twice = $api->createPaymentToken($settings, new PaymentTokenRequest($tokenSource), 'token-again-'.$reference);
+
+        $this->assertSame('APPROVED', $setup->body['status'] ?? null, 'A setup token with a card in it: '.json_encode([$setup->status, $setup->body['status'] ?? null]));
+        $this->assertInstanceOf(PayPalAnswer::class, $made);
+        $this->assertTrue($made->succeeded(), (string) json_encode([$made->status, $made->issue()]));
+        $this->assertInstanceOf(PayPalAnswer::class, $read);
+        $this->assertInstanceOf(PayPalAnswer::class, $twice);
+        $this->assertSame(['VAULTED', 200, $made->body['id'] ?? null], [$read->body['status'] ?? null, $twice->status, $twice->body['id'] ?? null], 'Kept once: '.json_encode([$read->body['status'] ?? null, $twice->status, $twice->issue()]));
+        $this->assertTrue($plugin->removeMethod((string) ($made->body['id'] ?? '')));
     }
 
     /**
@@ -166,26 +293,27 @@ final class PayPalSandboxTest extends TestCase
     public function test_a_checkout_in_forint_or_new_taiwan_dollars_is_taken_in_whole_units(): void
     {
         foreach (['HUF' => 500000, 'TWD' => 10000] as $currency => $amount) {
-            $reference = 'sandbox-'.bin2hex(random_bytes(8));
+            $reference = self::reference();
 
-            $start = $this->plugin()->beginCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money($amount, $currency), false, 'A sandbox checkout', 'https://frontend.example.org/checkout/return', 'https://frontend.example.org/checkout/cancel', 'state-'.bin2hex(random_bytes(12))));
+            $start = $this->plugin()->beginCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money($amount, $currency), false, 'A sandbox checkout', self::RETURN, self::CANCEL, 'state-'.substr(self::reference(), 8)));
 
             $this->assertInstanceOf(PaymentCheckoutStart::class, $start, $currency.($start instanceof Refusal ? ': '.$start->message : ''));
         }
     }
 
     /**
-     * A checkout on the card fields begins an order and a setup token PayPal takes, and takes nothing.
+     * A checkout given no way back begins what PayPal takes for it, and takes nothing.
      */
-    public function test_a_checkout_on_the_card_fields_begins_an_order_and_a_setup_token_paypal_takes(): void
+    public function test_a_checkout_given_no_way_back_begins_what_paypal_takes_for_it(): void
     {
         foreach ([100 => false, 0 => true] as $amount => $save) {
-            $reference = 'sandbox-'.bin2hex(random_bytes(8));
+            $reference = self::reference();
 
             $start = $this->plugin()->beginCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money($amount, 'USD'), $save, 'A sandbox checkout on the card fields'));
 
             $this->assertInstanceOf(PaymentCheckoutStart::class, $start, ($save ? 'A setup token: ' : 'An order: ').($start instanceof Refusal ? $start->message : ''));
             $this->assertSame(PaymentPresentationType::Fields, $start->presentation->type);
+            $this->assertSame($save, $start->presentation->settings['paypal'] === null, 'Without a way back the button is drawn only where nothing is saved.');
         }
     }
 
@@ -198,7 +326,7 @@ final class PayPalSandboxTest extends TestCase
         $settings = $this->settings();
         $api = $this->api();
         $plugin = $this->plugin($api);
-        $reference = 'sandbox-'.bin2hex(random_bytes(8));
+        $reference = self::reference();
 
         $made = $api->createOrder($settings, $this->cardOrder($reference), 'key-'.$reference);
         $this->assertInstanceOf(PayPalAnswer::class, $made);
@@ -240,7 +368,11 @@ final class PayPalSandboxTest extends TestCase
         $this->assertTrue($plugin->removeMethod($vaulted->token), 'A method deleted before is removed already.');
         $gone = $api->getPaymentToken($settings, $vaulted->token);
         $this->assertInstanceOf(PayPalAnswer::class, $gone);
-        $this->assertTrue($gone->notFound(), 'A deleted method is gone: '.json_encode([$gone->status, $gone->body]));
+        // The sandbox has answered a read of a deleted method both 404 and 204 with no body; either holds no method.
+        $this->assertTrue($gone->notFound() || ($gone->status === 204 && $gone->body === []), 'A deleted method is gone: '.json_encode([$gone->status, $gone->body]));
+        $after = $plugin->chargeSavedMethod(new PaymentChargeRequest('after-'.$reference, 'key-after-'.$reference, $vaulted->token, new Money(150, 'USD'), 'A sandbox charge of a deleted method'));
+        $this->assertInstanceOf(PaymentCharge::class, $after);
+        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$after->outcome, $after->failureReason], 'A deleted method is charged nothing and fails for good.');
     }
 
     /**
@@ -250,7 +382,7 @@ final class PayPalSandboxTest extends TestCase
     {
         $settings = $this->settings();
         $api = $this->api();
-        $reference = 'sandbox-'.bin2hex(random_bytes(8));
+        $reference = self::reference();
         $order = new OrderRequest(CheckoutPaymentIntent::CAPTURE, [new PurchaseUnitRequest(new AmountWithBreakdown('USD', '1.00'))]);
         $source = new SetupTokenRequestPaymentSource;
         $source->setCard(new SetupTokenRequestCard);
@@ -273,7 +405,7 @@ final class PayPalSandboxTest extends TestCase
     {
         $settings = $this->settings();
         $api = $this->api();
-        $reference = 'sandbox-'.bin2hex(random_bytes(8));
+        $reference = self::reference();
         $unit = new PurchaseUnitRequest(new AmountWithBreakdown('USD', '1.00'));
         $unit->setCustomId($reference);
 
@@ -335,6 +467,50 @@ final class PayPalSandboxTest extends TestCase
         $order->setPaymentSource($source);
 
         return $order;
+    }
+
+    /**
+     * A new reference of the run's own, in letters alone after its prefix, so no run of it is ever read as
+     * a card's number.
+     */
+    private static function reference(): string
+    {
+        return 'sandbox-'.strtr(bin2hex(random_bytes(8)), '0123456789', 'ghijklmnop');
+    }
+
+    /**
+     * A checkout given a way back, as the reference frontend begins one.
+     *
+     * @param  string  $reference  Its reference.
+     * @param  int  $amount  What it charges, in cents.
+     * @param  bool  $saveMethod  Whether it saves the method.
+     */
+    private function checkout(string $reference, int $amount, bool $saveMethod): PaymentCheckoutRequest
+    {
+        return new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money($amount, 'USD'), $saveMethod, 'A sandbox checkout', self::RETURN, self::CANCEL, 'state-'.substr(self::reference(), 8));
+    }
+
+    /**
+     * Attach one of PayPal's sandbox cards to an order, by the Orders v2 call PayPal's card fields make
+     * when the payer submits them, and answer its status. The card is typed here, in the test alone: the
+     * plugin never takes one. A name of PayPal's testing guide on the card has the bank decline it.
+     *
+     * @param  PayPalApi  $api  PayPal's API, whose library's client is used.
+     * @param  string  $orderId  The order.
+     * @param  string  $name  The name on the card.
+     * @param  string  $number  One of PayPal's sandbox cards.
+     */
+    private function attachCard(PayPalApi $api, string $orderId, string $name, string $number): int
+    {
+        $card = new CardRequest;
+        $card->setName($name);
+        $card->setNumber($number);
+        $card->setExpiry($this->app->make(ClockInterface::class)->now()->modify('+3 years')->format('Y-m'));
+        $card->setSecurityCode('123');
+        $source = new PaymentSource;
+        $source->setCard($card);
+
+        return $api->client($this->settings())->getOrdersController()->confirmOrder(['id' => $orderId, 'body' => new ConfirmOrderRequest($source)])->getStatusCode() ?? 0;
     }
 
     /**

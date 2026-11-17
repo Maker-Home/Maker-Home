@@ -120,13 +120,13 @@ final class RecordedPayPal
     /** @var array<string, true> The saved methods deleted, by token. */
     private array $deletedMethods = [];
 
-    /** @var array<string, array{status: string, issue?: string}> How the charges of each saved method end, by its token. */
+    /** @var array<string, array{status: string, issue?: string, code?: string, advice?: string}> How the charges of each saved method end, by its token. */
     private array $methodEndings = [];
 
-    /** @var ?array{status: string, issue?: string} How the charges of the next method saved are to end. */
+    /** @var ?array{status: string, issue?: string, code?: string, advice?: string} How the charges of the next method saved are to end. */
     private ?array $nextMethodEnding = null;
 
-    /** @var array<string, array{status: string, issue?: string}> How each order's capture is to end, by its id. */
+    /** @var array<string, array{status: string, issue?: string, code?: string, advice?: string}> How each order's capture is to end, by its id. */
     private array $endings = [];
 
     /** @var array<string, PromiseInterface> What each request id was answered, by call and id. */
@@ -138,7 +138,7 @@ final class RecordedPayPal
     /** @var array<string, int> How many times money was given back, or began to be, by the refund's reference. */
     private array $givenBack = [];
 
-    /** @var array{status: string, issue?: string} How the refunds of the next capture are to end. */
+    /** @var array{status: string, issue?: string, code?: string, advice?: string} How the refunds of the next capture are to end. */
     private array $nextRefunds = ['status' => 'COMPLETED'];
 
     /** @var list<string> The legacy notifications it sent, byte for byte. */
@@ -329,15 +329,18 @@ final class RecordedPayPal
     }
 
     /**
-     * Say how an order's capture ends: a capture status, or an issue PayPal turns it down with.
+     * Say how an order's capture ends: a capture status, with the bank's response code where it is
+     * given, or an issue PayPal turns it down with.
      *
      * @param  string  $orderId  The order.
      * @param  string  $status  COMPLETED, PENDING, DECLINED or FAILED; ignored when an issue is given.
      * @param  ?string  $issue  The issue of a 422 answer.
+     * @param  ?string  $code  The bank's response code PayPal gives with the capture, such as 5120.
+     * @param  ?string  $advice  The card network's payment advice code PayPal gives with it, such as 21.
      */
-    public function endWith(string $orderId, string $status, ?string $issue = null): void
+    public function endWith(string $orderId, string $status, ?string $issue = null, ?string $code = null, ?string $advice = null): void
     {
-        $this->endings[$orderId] = $issue === null ? ['status' => $status] : ['status' => $status, 'issue' => $issue];
+        $this->endings[$orderId] = self::ending($status, $issue, $code, $advice);
     }
 
     /**
@@ -346,10 +349,25 @@ final class RecordedPayPal
      *
      * @param  string  $status  COMPLETED, PENDING, DECLINED or FAILED; ignored when an issue is given.
      * @param  ?string  $issue  The issue of a 422 answer.
+     * @param  ?string  $code  The bank's response code PayPal gives with the capture.
      */
-    public function nextMethodChargesEndWith(string $status, ?string $issue = null): void
+    public function nextMethodChargesEndWith(string $status, ?string $issue = null, ?string $code = null): void
     {
-        $this->nextMethodEnding = $issue === null ? ['status' => $status] : ['status' => $status, 'issue' => $issue];
+        $this->nextMethodEnding = self::ending($status, $issue, $code, null);
+    }
+
+    /**
+     * How a capture ends, as a test says it.
+     *
+     * @param  string  $status  The capture's status.
+     * @param  ?string  $issue  The issue of a 422 answer.
+     * @param  ?string  $code  The bank's response code.
+     * @param  ?string  $advice  The payment advice code.
+     * @return array{status: string, issue?: string, code?: string, advice?: string}
+     */
+    private static function ending(string $status, ?string $issue, ?string $code, ?string $advice): array
+    {
+        return array_filter(['status' => $status, 'issue' => $issue, 'code' => $code, 'advice' => $advice], static fn (?string $value): bool => $value !== null);
     }
 
     /**
@@ -649,9 +667,12 @@ final class RecordedPayPal
         };
         $context = $data['payment_source']['paypal']['experience_context'] ?? null;
         if (($data['intent'] ?? null) !== 'CAPTURE' || ! is_array($unit) || ! is_array($unit['amount'] ?? null)
-            || ($source === 'paypal' && (! is_array($context) || ! isset($context['return_url'], $context['cancel_url'])))
             || ($source === 'card' && isset($data['payment_source']['card']['number']))) {
             return self::issue(400, 'INVALID_REQUEST', 'MISSING_REQUIRED_PARAMETER');
+        }
+        if ($source === 'paypal' && isset($data['payment_source']['paypal']['attributes']['vault']) && ! isset($context['return_url'], $context['cancel_url'])) {
+            // The sandbox makes an order that saves a PayPal account only with both ways back.
+            return self::issue(422, 'UNPROCESSABLE_ENTITY', 'RETURN_URL_REQUIRED');
         }
         if (strlen(is_string($unit['custom_id'] ?? null) ? $unit['custom_id'] : '') > self::CUSTOM_ID_MAX_LENGTH) {
             return self::issue(400, 'INVALID_REQUEST', 'INVALID_STRING_MAX_LENGTH');
@@ -761,7 +782,7 @@ final class RecordedPayPal
      * PayPal captures an order, ending as a test said.
      *
      * @param  string  $id  The order.
-     * @param  array{status: string, issue?: string}  $ending  How the capture ends.
+     * @param  array{status: string, issue?: string, code?: string, advice?: string}  $ending  How the capture ends.
      */
     private function takeCapture(string $id, array $ending): void
     {
@@ -775,6 +796,7 @@ final class RecordedPayPal
             'id' => $this->id(),
             'status' => $ending['status'],
             'status_details' => $ending['status'] === 'PENDING' ? ['reason' => 'ECHECK'] : null,
+            'processor_response' => isset($ending['code']) ? array_filter(['response_code' => $ending['code'], 'payment_advice_code' => $ending['advice'] ?? null]) : null,
             'amount' => $order['unit']['amount'],
             'final_capture' => true,
             'custom_id' => $order['unit']['custom_id'],
@@ -864,7 +886,8 @@ final class RecordedPayPal
     private function createdSetup(array $data): PromiseInterface
     {
         $card = isset($data['payment_source']['card']);
-        if (! $card && ! is_array($data['payment_source']['paypal']['experience_context'] ?? null)) {
+        if (! $card && ! isset($data['payment_source']['paypal']['experience_context']['return_url'], $data['payment_source']['paypal']['experience_context']['cancel_url'])) {
+            // The sandbox makes a setup token for a PayPal account only with both ways back.
             return self::issue(400, 'INVALID_REQUEST', 'MISSING_REQUIRED_PARAMETER');
         }
         $action = $data['payment_source']['paypal']['experience_context']['user_action'] ?? null;
@@ -906,10 +929,16 @@ final class RecordedPayPal
         if (! is_string($setup) || ! isset($this->setups[$setup]) || ($data['payment_source']['token']['type'] ?? null) !== 'SETUP_TOKEN') {
             return self::notFound();
         }
+        $before = array_search($setup, array_column($this->vault, 'from'), true);
+        if ($this->setups[$setup]['status'] === 'VAULTED' && $before !== false) {
+            // The sandbox answers a setup token made into a method again with the same method.
+            return self::json($this->paymentToken((string) array_keys($this->vault)[$before]), 200);
+        }
         if ($this->setups[$setup]['status'] !== 'APPROVED') {
             return self::issue(422, 'UNPROCESSABLE_ENTITY', 'SETUP_TOKEN_NOT_APPROVED');
         }
         $token = $this->keep(isset($this->setups[$setup]['customer']) ? 'card' : 'paypal', $setup);
+        $this->setups[$setup]['status'] = 'VAULTED';
 
         return self::json($this->paymentToken($token), 201);
     }

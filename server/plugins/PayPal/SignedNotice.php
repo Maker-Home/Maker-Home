@@ -17,7 +17,10 @@ use App\Enums\Integrations\PaymentReportType;
  * (R205); its event's type; the record it is about; and what it reports, in the system's terms.
  *
  * A capture's events (`PAYMENT.CAPTURE.COMPLETED`, `PENDING`, `DECLINED`, `DENIED`) report the charge,
- * found by the capture's id and by the system's reference PayPal kept in `custom_id`. A refund's
+ * found by the capture's id and by the system's reference PayPal kept in `custom_id`; a declined one's
+ * reason is read from the bank's codes in the capture's processor response by the one mapping a declined
+ * capture's answer is read by ({@see PayPalTranslation::declineReason()}), so the two never disagree, and
+ * one that names no code asks for another method. A refund's
  * (`PAYMENT.CAPTURE.REFUNDED`, `REVERSED`, whose resource is the refund) report the refund, with its
  * capture found from the refund's `up` link; both are about the capture, so a charge's notifications
  * are worked in order. A dispute's (`CUSTOMER.DISPUTE.CREATED`, `UPDATED`, `RESOLVED`) report the dispute
@@ -135,7 +138,12 @@ final readonly class SignedNotice
                 PayPalValues::reference($resource['custom_id'] ?? null),
                 null,
                 $outcome,
-                $outcome === PaymentOutcome::Failed ? ($type === 'PAYMENT.CAPTURE.DENIED' ? PaymentFailureReason::PayerMustAct : PaymentFailureReason::TryAgainLater) : null,
+                match (true) {
+                    $outcome !== PaymentOutcome::Failed => null,
+                    $type === 'PAYMENT.CAPTURE.DENIED' => PaymentFailureReason::PayerMustAct,
+                    // The resource is the capture, so its bank's codes are read as a capture's answer reads them.
+                    default => PayPalTranslation::declineReason($resource),
+                },
                 PayPalValues::money($resource['amount'] ?? null),
             )];
         }

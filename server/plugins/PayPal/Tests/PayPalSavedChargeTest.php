@@ -147,6 +147,23 @@ final class PayPalSavedChargeTest extends TestCase
     }
 
     /**
+     * A method read back with no content, as the sandbox answers a deleted one, fails for good and makes no order.
+     */
+    public function test_a_method_read_back_with_no_content_as_the_sandbox_answers_a_deleted_one_fails_for_good_and_makes_no_order(): void
+    {
+        $token = $this->savedCard('charged-empty-save-0001');
+        $plugin = $this->harness->plugin();
+        $before = count($this->made());
+        $this->harness->paypal->answerNext('GET', '#^/v3/vault/payment-tokens/#', 204, '', 'text/plain');
+
+        $charge = $plugin->chargeSavedMethod($this->charge('charged-empty-0001', $token));
+
+        $this->assertInstanceOf(PaymentCharge::class, $charge);
+        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$charge->outcome, $charge->failureReason]);
+        $this->assertCount($before, $this->made());
+    }
+
+    /**
      * A capture PayPal may have made throws is read by its reference and a repeat takes once.
      */
     public function test_a_capture_paypal_may_have_made_throws_is_read_by_its_reference_and_a_repeat_takes_once(): void

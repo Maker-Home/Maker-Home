@@ -16,6 +16,7 @@ use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
+use Plugins\PayPal\PayPalTranslation;
 use Plugins\PayPal\SignedNoticeProof;
 
 /**
@@ -323,6 +324,40 @@ final class PayPalSignedNoticeTest extends TestCase
         $this->assertSame([PaymentReportType::Charge, PaymentOutcome::Failed, PaymentFailureReason::PayerMustAct], [$charge->type, $charge->outcome, $charge->failureReason]);
         $this->assertInstanceOf(PaymentReport::class, $disputed);
         $this->assertSame([PaymentReportType::Dispute, 'PP-D-27803', '2GG279541U471931P', 1800, PaymentDisputeState::Opened], [$disputed->type, $disputed->companyReference, $disputed->chargeCompanyReference, $disputed->amount?->amount, $disputed->disputeStatus]);
+    }
+
+    /**
+     * A declined capture's notification reads the bank's codes as a declined capture's answer does.
+     */
+    public function test_a_declined_capture_s_notification_reads_the_bank_s_codes_as_a_declined_capture_s_answer_does(): void
+    {
+        $cases = [
+            'funds short' => [['response_code' => '5120'], PaymentFailureReason::TryAgainLater],
+            'PayPal\'s systems' => [['response_code' => '8000'], PaymentFailureReason::CompanyFault],
+            'an expired card' => [['response_code' => '5400'], PaymentFailureReason::PayerMustAct],
+            'a stolen card' => [['response_code' => '9520'], PaymentFailureReason::NeverWorks],
+            'funds short, with an advice to stop' => [['response_code' => '5120', 'payment_advice_code' => '21'], PaymentFailureReason::NeverWorks],
+            'a code PayPal does not document' => [['response_code' => 'ZZZZ'], PaymentFailureReason::NeverWorks],
+            'no code' => [null, PaymentFailureReason::NeverWorks],
+        ];
+        $plugin = $this->harness->plugin();
+        $index = 0;
+        foreach ($cases as $case => [$codes, $reason]) {
+            $event = PayPalHarness::captureEvent(sprintf('WH-1AB23456CD789012E-3FG45678HI9012%02d', $index++), 'PAYMENT.CAPTURE.DECLINED', '2GG279541U471931P', 'DECLINED', 'chk,Qm7aXz2Lp9Rt4Vb1Nc8D');
+            if ($codes !== null) {
+                $event['resource']['processor_response'] = [...$codes, 'avs_code' => 'G', 'cvv_code' => 'P'];
+            }
+            $call = PayPalHarness::signed($event, $this->now, $this->now);
+            $kept = $plugin->keep($call);
+
+            $report = $plugin->process($this->stored($call))->reports[0] ?? null;
+
+            $this->assertInstanceOf(PaymentReport::class, $report, $case);
+            $this->assertSame([PaymentReportType::Charge, PaymentOutcome::Failed, $reason], [$report->type, $report->outcome, $report->failureReason], $case);
+            $this->assertSame($reason, PayPalTranslation::declineReason($event['resource']), $case.': the answer to a capture reads it alike.');
+            $this->assertStringNotContainsString('cvv_code', $kept, $case.': the security code\'s check is not kept.');
+            $this->assertStringNotContainsString('avs_code', $kept, $case.': the address check is not kept.');
+        }
     }
 
     /**

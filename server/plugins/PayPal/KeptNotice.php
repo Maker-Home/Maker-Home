@@ -13,7 +13,8 @@ use App\Support\IncomingWebhooks\KeptFields;
  *
  * A signed notification keeps only what its processing reads ({@see SignedNotice}): its id, its event's
  * type and when it was made, and of its resource its id, where it stands, its times, the system's
- * reference, its amount, the link to the capture a refund gives back from, and of a dispute its id, the
+ * reference, its amount, the bank's response and advice codes of a capture's processor response (and
+ * none of its address or security code checks), the link to the capture a refund gives back from, and of a dispute its id, the
  * charge it disputes, its amount and its outcome. A notification of PayPal's carries the payer's name and
  * address, and none of that is kept.
  *
@@ -35,6 +36,7 @@ final readonly class KeptNotice
             'amount' => ['currency_code', 'value'],
             'dispute_amount' => ['currency_code', 'value'],
             'dispute_outcome' => ['outcome_code'],
+            'processor_response' => ['response_code', 'payment_advice_code'],
             'links[]' => ['rel', 'href'],
             'disputed_transactions[]' => ['seller_transaction_id'],
         ],

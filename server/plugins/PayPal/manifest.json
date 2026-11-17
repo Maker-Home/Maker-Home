@@ -1,7 +1,7 @@
 {
   "name": "PayPal",
   "version": "1.0.0",
-  "description": "Takes payments on PayPal's own pages, the payer sent away and brought back to the frontend's two fixed pages, or in PayPal's own card fields on the checkout page; gives payments back in whole or in part; keeps a payer's PayPal account or card in PayPal's vault, and charges it later with the payer away, each such charge marked as one the merchant started. It hears PayPal's signed notifications, each proven by PayPal's signature with the certificate fetched only from the environment's own host, and the legacy notifications of the subscriptions PayPal runs itself, each stored unproven and proven by sending it back to PayPal.",
+  "description": "Takes payments on the checkout page with PayPal's own button, which opens PayPal's window for a PayPal account, and PayPal's own card fields, which take a card with no PayPal account; gives payments back in whole or in part; keeps a payer's PayPal account or card in PayPal's vault, and charges it later with the payer away, each such charge marked as one the merchant started. It hears PayPal's signed notifications, each proven by PayPal's signature with the certificate fetched only from the environment's own host, and the legacy notifications of the subscriptions PayPal runs itself, each stored unproven and proven by sending it back to PayPal.",
   "capability": "paymentInterface",
   "contractVersion": "1",
   "class": "Plugins\\PayPal\\PayPalPayments",
@@ -19,6 +19,11 @@
   "webhook": {"contractVersion": "3", "headers": ["paypal-transmission-sig"], "resendDays": 3},
   "services": ["Illuminate\\Http\\Client\\Factory", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
   "listensTo": [],
-  "presents": "redirect",
-  "redirectHosts": ["www.paypal.com", "www.sandbox.paypal.com", "paypal.com", "sandbox.paypal.com"]
+  "presents": "fields",
+  "checkoutScript": "checkout.js",
+  "scriptHosts": ["*.paypal.com", "*.paypalobjects.com"],
+  "frameHosts": ["*.paypal.com", "*.paypalobjects.com"],
+  "connectHosts": ["*.paypal.com", "*.paypalobjects.com"],
+  "imageHosts": ["*.paypal.com", "*.paypalobjects.com"],
+  "styleHosts": ["*.paypal.com", "*.paypalobjects.com"]
 }

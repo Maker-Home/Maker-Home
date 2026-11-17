@@ -28,9 +28,10 @@ use Plugins\PayPal\PayPalPayments;
 use Plugins\PayPal\PayPalSettings;
 
 /**
- * One-time payments on PayPal's own pages (docs/design.md section 8.2, R247, PAY-16): the payer is sent
- * away with the checkout's state on both ways back, comes back and pays once however often the checkout
- * is completed, can turn back and try again on the same order, and completes only the checkout begun,
+ * One-time payments approved with PayPal's button and completed from the query of a payer PayPal's
+ * script sent the whole page away (docs/design.md section 8.2, R247, PAY-16): the button's order carries
+ * the checkout's state on both ways back, and the payer comes back and pays once however often the
+ * checkout is completed, can turn back and try again on the same order, and completes only the checkout begun,
  * as it was begun, from that checkout's own return. A payment PayPal turns down is a failed charge; one
  * PayPal turned away without acting is refused as not done; and one PayPal may have acted on, failing on
  * its side or out of reach, is never answered as not done, and a repeat takes once.
@@ -71,8 +72,11 @@ final class PayPalCheckoutTest extends TestCase
         $first = $plugin->completeCheckout($this->completion($request, $start, $back));
         $again = $this->harness->plugin()->completeCheckout($this->completion($request, $start, $back));
 
-        $this->assertSame('https://www.sandbox.paypal.com/checkoutnow?token='.$orderId, $start->presentation->address);
-        $handed = array_column($this->harness->paypal->handed(), 'options', 'method');
+        $this->assertSame($orderId, $start->presentation->settings['paypal']);
+        $handed = [];
+        foreach ($this->harness->paypal->handed() as $call) {
+            $handed[$call['method']] ??= $call['options'];
+        }
         $this->assertInstanceOf(OrderRequest::class, $handed['createOrder']['body'] ?? null, 'The order is handed to the library as its own request model.');
         $this->assertSame($request->idempotencyKey, $handed['createOrder']['paypalRequestId'] ?? null);
         $this->assertInstanceOf(OrderCaptureRequest::class, $handed['captureOrder']['body'] ?? null);
@@ -134,8 +138,8 @@ final class PayPalCheckoutTest extends TestCase
         $paid = $this->harness->plugin()->completeCheckout($this->completion($request, $retry, ['state' => self::STATE]));
 
         $this->assertSame($first->companyReference, $retry->companyReference, 'Turning back leaves the order open, and the retry goes on with it.');
-        $this->assertSame($first->presentation->address, $retry->presentation->address);
-        $this->assertCount(1, $this->harness->paypal->orders());
+        $this->assertSame($first->presentation->settings, $retry->presentation->settings);
+        $this->assertCount(2, $this->harness->paypal->orders(), 'The button\'s order and the card fields\' twin, made once.');
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $paid);
         $this->assertSame(PaymentOutcome::Succeeded, $paid->charge?->outcome);
         $this->assertSame(1, $this->harness->paypal->timesTaken($request->reference));
@@ -156,7 +160,7 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertInstanceOf(PaymentCheckoutStart::class, $again);
         $this->assertNotSame($first->companyReference, $again->companyReference);
         $created = $this->harness->paypal->requestsTo('POST', PayPalSettings::API['sandbox'].'/v2/checkout/orders');
-        $this->assertSame([$request->idempotencyKey.':again:'.$first->companyReference], $created[1]->header('PayPal-Request-Id'), 'A new order is not answered by the old one\'s key.');
+        $this->assertSame([$request->idempotencyKey.':again:'.$first->companyReference], $created[2]->header('PayPal-Request-Id'), 'A new order is not answered by the old one\'s key.');
     }
 
     /**
@@ -203,9 +207,9 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertNotSame($first->companyReference, $second->companyReference, 'The old order\'s return carries the old state, which no longer names the checkout.');
         $this->assertSame($second->companyReference, $repeated->companyReference, 'A begin repeated with the new state goes on with the new order.');
         $created = array_values(array_filter($this->harness->paypal->requestsTo('POST', PayPalSettings::API['sandbox'].'/v2/checkout/orders'), static fn (Request $made): bool => $made->url() === PayPalSettings::API['sandbox'].'/v2/checkout/orders'));
-        $this->assertCount(2, $created);
-        $this->assertSame([$request->idempotencyKey.':again:'.$first->companyReference], $created[1]->header('PayPal-Request-Id'));
-        $this->assertSame(self::RETURN.'?state='.$state, $created[1]->data()['payment_source']['paypal']['experience_context']['return_url']);
+        $this->assertCount(4, $created, 'Two orders for each checkout begun.');
+        $this->assertSame([$request->idempotencyKey.':again:'.$first->companyReference], $created[2]->header('PayPal-Request-Id'));
+        $this->assertSame(self::RETURN.'?state='.$state, $created[2]->data()['payment_source']['paypal']['experience_context']['return_url']);
         $this->assertInstanceOf(Refusal::class, $old, 'The order begun first completes nothing now.');
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $paid);
         $this->assertSame(1, $this->harness->paypal->timesTaken($request->reference));
@@ -232,7 +236,7 @@ final class PayPalCheckoutTest extends TestCase
             $this->assertInstanceOf(Refusal::class, $refused, "{$case}: a payment the first order may hold is never taken again by a second.");
             $this->assertSame(RefusalCode::Malformed, $refused->code, $case);
         }
-        $this->assertCount(1, $this->harness->paypal->orders(), 'No second order is made.');
+        $this->assertCount(2, $this->harness->paypal->orders(), 'No order is made past the first checkout\'s two.');
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $paid);
         $this->assertInstanceOf(PaymentCharge::class, $read, 'The reference that took money is read as the charge it took.');
         $this->assertSame([PaymentOutcome::Succeeded, $paid->charge?->companyReference], [$read->outcome, $read->companyReference]);
@@ -316,7 +320,7 @@ final class PayPalCheckoutTest extends TestCase
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::Malformed, $refused->code);
-        $this->assertCount(PayPalPayments::MOST_BEGUN, $this->harness->paypal->orders(), 'No order is put in an older one\'s place, and none is made past the most.');
+        $this->assertCount(2 * PayPalPayments::MOST_BEGUN, $this->harness->paypal->orders(), 'No order is put in an older one\'s place, and none is made past the most.');
     }
 
     /**
@@ -571,7 +575,7 @@ final class PayPalCheckoutTest extends TestCase
             $this->assertSame(RefusalCode::Unavailable, $answer->code, $case);
         }
         $this->assertNull($removed, 'A removal answered by a page that is not PayPal\'s is never answered as done.');
-        $this->assertCount(1, $this->harness->paypal->orders(), 'No second order was begun under the reference.');
+        $this->assertCount(2, $this->harness->paypal->orders(), 'No second checkout was begun under the reference.');
         $this->assertSame(0, $this->harness->paypal->timesTaken($request->reference));
     }
 
@@ -677,7 +681,7 @@ final class PayPalCheckoutTest extends TestCase
 
         $saved = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, true, $request->description, ['state' => self::STATE, 'approval_token_id' => (string) $start->companyReference, 'approval_session_id' => 'AS-'.$start->companyReference], $start->companyReference));
 
-        $this->assertSame('https://www.sandbox.paypal.com/agreements/approve?approval_session_id='.$start->companyReference, (string) $start->presentation->address, 'The page the sandbox names for a setup token\'s approval.');
+        $this->assertSame([$start->companyReference, true], [$start->presentation->settings['paypal'], $this->harness->paypal->isSetup((string) $start->companyReference)], 'The button saves the account on a setup token.');
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
         $this->assertNull($saved->charge);
         $this->assertSame([PaymentMethodType::PaymentAccount, 'PayPal', null], [$saved->savedMethod?->type, $saved->savedMethod?->brand, $saved->savedMethod?->lastFour]);
