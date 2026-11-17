@@ -72,6 +72,7 @@ enum PermissionKey: string
     case MembersAgreementRecordPaper = 'members.agreement.recordPaper';
     case MembersMembershipChange = 'members.membership.change';
     case MembersHouseholdManage = 'members.household.manage';
+    case MembersMembershipInvitationRespond = 'members.membershipInvitation.respond';
     case MembersJoiningOwn = 'members.joining.own';
     case MembersJoiningApprove = 'members.joining.approve';
     case MembersHandOverStart = 'members.handOver.start';

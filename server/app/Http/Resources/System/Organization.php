@@ -9,11 +9,11 @@ use App\Support\Contract\Example;
 
 /**
  * What the organization calls itself, how it counts time and money, which of those nobody has set, the
- * headline of its public home and the line under it, and where a problem with the system's security is
- * reported (docs/design.md OPS-9, SEC-31): all of it settings, which a frontend
+ * headline of its public home and the line under it, where a problem with the system's security is
+ * reported, and its age groups (docs/design.md OPS-9, SEC-31, AGE-2): all of it settings, which a frontend
  * needs before anyone signs in, and publishes at its own `/.well-known/security.txt`.
  */
-#[Example(['name' => 'Organization name', 'timeZone' => 'Etc/UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'notSet' => ['name', 'timeZone']])]
+#[Example(['name' => 'Organization name', 'timeZone' => 'Etc/UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'notSet' => ['name', 'timeZone'], 'ageBands' => [0, 16, 18]])]
 final readonly class Organization
 {
     /**
@@ -24,6 +24,7 @@ final readonly class Organization
      * @param  string  $headline  The headline of the organization's public home, in its own words: one line of at most 120 characters. Empty while none is set, when a frontend shows the organization's name in its place.
      * @param  string  $introduction  The line under the headline, in the organization's own words: one line of at most 240 characters. Empty while none is set, when a frontend shows a sentence of its own in its place.
      * @param  list<OrganizationDetail>  $notSet  The details nobody has set. Each holds its starting value. Empty when all are set, and in the order of the details.
+     * @param  list<int>  $ageBands  The age groups, each by the age it starts at, youngest first, starting at 0 (AGE-2): a group runs to the year before the next one starts, and the last has no end. A form that asks for an age group offers these.
      */
     public function __construct(
         public string $name,
@@ -33,5 +34,6 @@ final readonly class Organization
         public string $headline,
         public string $introduction,
         public array $notSet,
+        public array $ageBands,
     ) {}
 }

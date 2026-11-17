@@ -8,6 +8,7 @@ use App\Contracts\ActorContext;
 use App\Contracts\SettingsReader;
 use App\Enums\System\OrganizationDetail;
 use App\Services\Settings\SettingsStore;
+use App\Support\People\PeopleSettings;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
@@ -37,6 +38,7 @@ final class ReadOrganizationTest extends SystemTestCase
             SystemSettings::SECURITY_CONTACT => 'security@example.org',
             SystemSettings::ORGANIZATION_HEADLINE => 'A sample headline',
             SystemSettings::ORGANIZATION_INTRODUCTION => 'A sample line under it.',
+            PeopleSettings::AGE_BANDS => [0, 13, 21],
         ]));
 
         $response = $this->callOperation('GET', '/api/v1/organization');
@@ -47,7 +49,7 @@ final class ReadOrganizationTest extends SystemTestCase
         unset($answer['notSet']);
         $this->assertSame([
             'name' => 'A Sample Workshop', 'timeZone' => 'America/Chicago', 'currency' => 'CAD', 'securityContact' => 'mailto:security@example.org',
-            'headline' => 'A sample headline', 'introduction' => 'A sample line under it.',
+            'headline' => 'A sample headline', 'introduction' => 'A sample line under it.', 'ageBands' => [0, 13, 21],
         ], $answer);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }

@@ -415,6 +415,14 @@ enum Permission: string
      */
     case MembersHouseholdManage = 'members.household.manage';
 
+    /**
+     * Read an invitation to take a place on a plan, and accept or decline it, from the link sent to the address
+     * invited.
+     *
+     * @see docs/design.md MEM-2, D271
+     */
+    case MembersMembershipInvitationRespond = 'members.membershipInvitation.respond';
+
     // The joining part.
 
     /**
@@ -1502,7 +1510,8 @@ enum Permission: string
             self::MembersAgreementRecordPaper => Area::Members,
             // The membership changes part.
             self::MembersMembershipChange,
-            self::MembersHouseholdManage => Area::Members,
+            self::MembersHouseholdManage,
+            self::MembersMembershipInvitationRespond => Area::Members,
             // The joining part.
             self::MembersJoiningOwn,
             self::MembersJoiningApprove => Area::Members,
@@ -1740,6 +1749,7 @@ enum Permission: string
             // The membership changes part.
             self::MembersMembershipChange,
             self::MembersHouseholdManage => Level::Edit,
+            self::MembersMembershipInvitationRespond => Level::None,
             // The joining part.
             self::MembersJoiningOwn => Level::None,
             self::MembersJoiningApprove => Level::Manage,
@@ -1933,7 +1943,9 @@ enum Permission: string
             self::MembersAgreementSign => [Relationship::Own, Relationship::Guardian, Relationship::ScopeSubject],
             // The membership changes part.
             self::MembersMembershipChange => [Relationship::Own, Relationship::Payer],
-            self::MembersHouseholdManage => [Relationship::Payer],
+            // A membership is its payer's record, so the payer reaches it as their own as well (R207).
+            self::MembersHouseholdManage => [Relationship::Own, Relationship::Payer],
+            self::MembersMembershipInvitationRespond => [Relationship::ScopeSubject],
             // The joining part.
             self::MembersJoiningOwn => [Relationship::Own, Relationship::ScopeSubject],
             // The hand-overs part.
@@ -2291,6 +2303,8 @@ enum Permission: string
             // The membership changes part.
             self::MembersMembershipChange,
             self::MembersHouseholdManage => false,
+            // An answer to an invitation is the person's own, so no key gives it.
+            self::MembersMembershipInvitationRespond => true,
             // The joining part.
             self::MembersJoiningOwn,
             self::MembersJoiningApprove => false,

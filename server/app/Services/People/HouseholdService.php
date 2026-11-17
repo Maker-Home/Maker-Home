@@ -13,8 +13,10 @@ use App\Models\People\Person;
 use App\Support\Audit\RecordGone;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Psr\Clock\ClockInterface;
 
 /**
  * Households (docs/design.md MEM-2, MEM-17): the one place one is made or its people change. The payer
@@ -37,11 +39,13 @@ final readonly class HouseholdService implements Households
      * @param  ConnectionInterface  $database  The transaction every change runs in.
      * @param  StandingPeople  $standing  Checks the person still stands, under a lock.
      * @param  PersonAges  $ages  Today, in the organization's days.
+     * @param  ClockInterface  $clock  When a link was asked for.
      */
     public function __construct(
         private ConnectionInterface $database,
         private StandingPeople $standing,
         private PersonAges $ages,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -90,6 +94,80 @@ final readonly class HouseholdService implements Households
 
             return true;
         });
+    }
+
+    /**
+     * Give a person a place on a plan's household, as its payer added them.
+     *
+     * @param  Household  $household  The household.
+     * @param  Person  $person  The person.
+     * @param  int  $ageBand  The age the band they were added as starts at.
+     * @param  Person  $by  Who added them.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    #[\Override]
+    public function addToPlan(Household $household, Person $person, int $ageBand, Person $by): true|Refusal
+    {
+        return $this->database->transaction(function () use ($household, $person, $ageBand, $by): true|Refusal {
+            $this->standing->hold($person);
+            if ($this->membership($person) !== null) {
+                return $this->inAnother();
+            }
+            $this->place($household, $person, null, $ageBand, $by);
+
+            return true;
+        });
+    }
+
+    /**
+     * Note the first time a link to set up a person's sign-in was asked for.
+     *
+     * @param  Household  $household  The household.
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function noteLinkAsked(Household $household, Person $person): void
+    {
+        $this->database->transaction(function () use ($household, $person): void {
+            $place = HouseholdMember::query()->where('household_id', $household->id)->where('person_id', $person->id)->whereNull('last_day')->lockForUpdate()->first();
+            if ($place === null || $place->link_asked_at !== null) {
+                return;
+            }
+            $place->link_asked_at = CarbonImmutable::instance($this->clock->now())->utc();
+            $place->save();
+        });
+    }
+
+    /**
+     * The places held now in each of some households.
+     *
+     * @param  list<int>  $householdKeys  The households' row keys.
+     * @return array<int, list<HouseholdMember>>
+     */
+    #[\Override]
+    public function placesNow(array $householdKeys): array
+    {
+        $places = array_fill_keys($householdKeys, []);
+        if ($householdKeys === []) {
+            return $places;
+        }
+        foreach (HouseholdMember::query()->whereIn('household_id', $householdKeys)->whereNull('last_day')->orderBy('first_day')->orderBy('id')->get() as $place) {
+            $places[$place->household_id][] = $place;
+        }
+
+        return $places;
+    }
+
+    /**
+     * The place a person holds now.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function placeOf(Person $person): ?HouseholdMember
+    {
+        return $this->membership($person);
     }
 
     /**
@@ -331,8 +409,10 @@ final readonly class HouseholdService implements Households
      * @param  Household  $household  The household.
      * @param  Person  $person  The person.
      * @param  ?string  $firstDay  The first day, `Y-m-d`; null for today.
+     * @param  ?int  $ageBand  The age the band starts at that a payer added them as; null for a place given otherwise.
+     * @param  ?Person  $by  Who added them to a plan; null for a place given otherwise.
      */
-    private function place(Household $household, Person $person, ?string $firstDay = null): void
+    private function place(Household $household, Person $person, ?string $firstDay = null, ?int $ageBand = null, ?Person $by = null): void
     {
         $today = $this->today();
         $day = $firstDay === null ? $today : min($firstDay, $today);
@@ -340,7 +420,7 @@ final readonly class HouseholdService implements Households
         if (is_string($lastLeft) && $lastLeft > $day) {
             $day = $lastLeft;
         }
-        (new HouseholdMember(['household_id' => $household->id, 'person_id' => $person->id, 'first_day' => $day, 'last_day' => null]))->save();
+        (new HouseholdMember(['household_id' => $household->id, 'person_id' => $person->id, 'first_day' => $day, 'last_day' => null, 'added_as_age_band' => $ageBand, 'added_by_person_id' => $by?->id]))->save();
     }
 
     /**

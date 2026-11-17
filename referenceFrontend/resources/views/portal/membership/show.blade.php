@@ -5,7 +5,8 @@
     canceling means; a change of plan that waits says so, with no button, since only an admin schedules one;
     one canceled says when it ends and offers "Keep membership"; one an admin gave says it does not renew;
     one that lapsed or ended offers "Join again";
-    with none, "Become a member". The sentence that says what was done, or the API's refusal, is at the top.
+    with none, "Become a member". The sentence that says what was done, or the API's refusal, is at the top. For
+    the payer of a plan that covers more than one person, the people on the plan follow (portal.membership.people).
 --}}
 @use('App\Http\Controllers\Portal\Membership\ReactivateMembership')
 @use('App\Http\Controllers\Portal\Membership\ShowMembership')
@@ -64,4 +65,7 @@
             @endif
         @endif
     </x-card>
+    @if ($planPeople !== null)
+        @include('portal.membership.people', ['membership' => $membership, 'planPeople' => $planPeople])
+    @endif
 </x-layouts.portal>

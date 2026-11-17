@@ -13,8 +13,10 @@ use App\ApiClient\RenewalHoldReason;
 use App\ApiClient\Standing;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Portal\PlanPeopleSection;
 use App\Support\Portal\MembershipChoices;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -31,7 +33,8 @@ use Illuminate\Http\Response;
  * one that renews for its payer ({@see CancelMembership}), and to keep one canceled that has not ended
  * ({@see ReactivateMembership}), as the member is offered on their own page (MEM-9), and to change its plan
  * ({@see ShowChangeMembershipPlan}), or cancel a change scheduled for the end of the paid term
- * ({@see CancelPlanChange}) (MEM-7, PAY-41).
+ * ({@see CancelPlanChange}) (MEM-7, PAY-41). Where the API gives the plan's people, to an admin who may add them, it
+ * draws them with the payer's own presses: Add a person, Send again and Remove (MEM-2, {@see PlanPeopleSection}).
  */
 final readonly class ShowMembership
 {
@@ -40,20 +43,23 @@ final readonly class ShowMembership
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  Factory  $views  Blade.
+     * @param  PlanPeopleSection  $planPeople  The people on the plan, for an admin who may add them.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $pages,
         private CurrentPerson $access,
         private Factory $views,
+        private PlanPeopleSection $planPeople,
     ) {}
 
     /**
      * The page.
      *
+     * @param  Request  $request  The request, for the keys of a form refused.
      * @param  string  $membershipId  The membership's id, from the path.
      */
-    public function __invoke(string $membershipId): Response
+    public function __invoke(Request $request, string $membershipId): Response
     {
         $membership = $this->api->readMembership($membershipId);
         if ($membership instanceof Refusal) {
@@ -69,6 +75,7 @@ final readonly class ShowMembership
             'mayKeep' => MembershipChoices::isCanceled($membership) && $membership->inChargeElsewhere !== true && $this->access->holds(PermissionKey::MembersMembershipChange),
             'mayChangePlan' => MembershipChoices::mayChangePlan($membership) && $this->access->holds(PermissionKey::MembersMembershipChange),
             'mayCancelPlanChange' => $membership->pendingPlanChange?->state === PlanChangeState::Scheduled && $this->access->holds(PermissionKey::MembersMembershipChange),
+            'planPeople' => $this->planPeople->values($request, $membership, false),
         ])->render());
     }
 

@@ -90,6 +90,21 @@ interface SignInAddresses
     public function giveFirst(Person $person, string $address): SignInAddressOutcome;
 
     /**
+     * Give or replace the sign-in address of a person whose address nobody has confirmed, inside the caller's
+     * transaction: what the payer of a plan does for a child they added, who has not set up their sign-in
+     * (MEM-2, D271). It is recorded and announced as any change of the address is, and counts as unconfirmed
+     * until the link sent to it is pressed. An address another person signs in with is answered
+     * {@see SignInAddressOutcome::Taken}, and nothing changes.
+     *
+     * @param  Person  $person  The person, who stands and has no confirmed sign-in address.
+     * @param  string  $address  The address the payer typed.
+     *
+     * @throws RecordGone When the person was merged into another.
+     * @throws \LogicException When the person's sign-in address is confirmed.
+     */
+    public function giveUnconfirmed(Person $person, string $address): SignInAddressOutcome;
+
+    /**
      * Mark a person's sign-in address confirmed, inside the caller's transaction, where it is still the
      * address given, ignoring case: what pressing a set-up link sent to it proves (MEM-4). Nothing is
      * announced, as nothing about the address changed.

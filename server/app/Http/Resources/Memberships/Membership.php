@@ -5,14 +5,19 @@ declare(strict_types=1);
 namespace App\Http\Resources\Memberships;
 
 use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Memberships\Standing;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Models\Memberships\Membership as MembershipRecord;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Format;
+use App\Support\Contract\ReadAlone;
+use App\Support\Contract\ShownForRecord;
+use App\Support\Contract\ShownWith;
 use App\Support\Memberships\MembershipView;
 use App\Support\PublicId;
 
@@ -25,7 +30,7 @@ use App\Support\PublicId;
  * admin class (SEC-10), and so are why an admin ended it early and why its renewal is held (PAY-6). Its
  * plan is the plan it is on today, as the changes of plan in effect make it (MEM-7).
  */
-final readonly class Membership implements PersonRecordAnswer
+final readonly class Membership implements PersonRecordAnswer, ShownForRecord
 {
     /**
      * @param  PublicId  $id  The membership's id.
@@ -43,8 +48,11 @@ final readonly class Membership implements PersonRecordAnswer
      * @param  ?\DateTimeInterface  $lastBroughtAt  When the import source last brought this membership: the end of its last finished run, of the whole source or one that brought its holder or its household's payer up to date. Null while this system bills it, or when no run that is kept has brought it.
      * @param  list<RenewalHoldReason>  $renewalHoldReasons  Why the billing schedule does not renew it by itself now, each reason that holds it; empty where nothing does. A hold for a term refunded or voided lasts until an admin resumes it (resumeRenewal) or the membership ends.
      * @param  ?MembershipPlanChange  $pendingPlanChange  The change of plan waiting to take effect: pending while its charge is under way, or scheduled for the next billing day, when it can still be removed. Null for none.
+     * @param  ?list<MembershipPerson>  $people  Each other person on its plan now, beside its payer, by name: who they are, the age group they were added in and where they stand with their own sign-in. Given by the read alone, to a caller who may add people to the plan and take them off (MEM-2).
+     * @param  ?list<MembershipInvitation>  $invitations  The invitations to take a place on its plan that are pending, declined or run out, the latest sent to each address, oldest first. A pending one holds a place. Given by the read alone, to a caller who may add people to the plan (MEM-2).
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
+     * @param  ?MembershipRecord  $record  The membership itself, which the permission of those two is asked of; not a field of the answer.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PublicId $id,
@@ -63,8 +71,13 @@ final readonly class Membership implements PersonRecordAnswer
         /** @var list<RenewalHoldReason> Why the billing schedule does not renew it by itself now, each reason that holds it; empty where nothing does. A hold for a term refunded or voided lasts until an admin resumes it (resumeRenewal) or the membership ends. */
         #[Visibility(VisibilityClass::Admin)] public array $renewalHoldReasons,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?MembershipPlanChange $pendingPlanChange,
+        /** @var list<MembershipPerson> Each other person on its plan now, beside its payer, by name: who they are, the age group they were added in and where they stand with their own sign-in. Given by the read alone, to a caller who may add people to the plan and take them off (MEM-2). */
+        #[Visibility(VisibilityClass::Account)] #[ReadAlone] #[ShownWith(Permission::MembersHouseholdManage)] public ?array $people,
+        /** @var list<MembershipInvitation> The invitations to take a place on its plan that are pending, declined or run out, the latest sent to each address, oldest first. A pending one holds a place. Given by the read alone, to a caller who may add people to the plan (MEM-2). */
+        #[Visibility(VisibilityClass::Account)] #[ReadAlone] #[ShownWith(Permission::MembersHouseholdManage)] public ?array $invitations,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public \DateTimeInterface $createdAt,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public \DateTimeInterface $updatedAt,
+        private ?MembershipRecord $record = null,
     ) {}
 
     /**
@@ -96,9 +109,21 @@ final readonly class Membership implements PersonRecordAnswer
             $view->lastBroughtAt,
             $view->renewalHoldReasons,
             $view->pendingPlanChange === null ? null : MembershipPlanChange::of($view->pendingPlanChange),
+            array_map(MembershipPerson::of(...), $view->people),
+            array_map(MembershipInvitation::of(...), $view->invitations),
             $membership->created_at,
             $membership->updated_at,
+            $membership,
         );
+    }
+
+    /**
+     * The membership, which the permission of the fields shown with one is asked of.
+     */
+    #[\Override]
+    public function shownFor(): ?MembershipRecord
+    {
+        return $this->record;
     }
 
     /**

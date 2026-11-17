@@ -98,6 +98,8 @@ final class SinglePurposeLinkSettings
             SinglePurposeLinkType::ConfirmRegistrationAddress,
             // A waitlist's link stops once its place has ended, which its owner answers; this is the most.
             SinglePurposeLinkType::WaitlistEntry => 31_536_000,
+            // An invitation's link stops once it is answered, canceled or run out, which its owner answers; this is the most.
+            SinglePurposeLinkType::MembershipInvitation => 2_592_000,
         };
     }
 }

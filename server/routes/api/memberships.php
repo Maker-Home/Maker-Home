@@ -3,7 +3,7 @@
 /*
  * The operations of the memberships tag (docs/design.md MEM-3, MEM-6, MEM-9, MEM-11, PRM-15, D175): plans,
  * memberships with their standing derived when read, an admin's assignment without charge and its end, a
- * membership canceled and kept, a change of its plan previewed, made and removed (MEM-7), and joining online. Loaded under /api/v1 in the api group.
+ * membership canceled and kept, a change of its plan previewed, made and removed (MEM-7), a plan's other people added, invited and taken off (MEM-2), and joining online. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -13,8 +13,10 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Memberships\AddMembershipPerson;
 use App\Http\Controllers\Api\Memberships\AssignMembership;
 use App\Http\Controllers\Api\Memberships\CancelMembership;
+use App\Http\Controllers\Api\Memberships\CancelMembershipInvitation;
 use App\Http\Controllers\Api\Memberships\ChangeMembershipPlan;
 use App\Http\Controllers\Api\Memberships\ChangePlan;
 use App\Http\Controllers\Api\Memberships\CreatePlan;
@@ -25,9 +27,13 @@ use App\Http\Controllers\Api\Memberships\ListPlans;
 use App\Http\Controllers\Api\Memberships\PreviewMembershipPlanChange;
 use App\Http\Controllers\Api\Memberships\ReactivateMembership;
 use App\Http\Controllers\Api\Memberships\ReadMembership;
+use App\Http\Controllers\Api\Memberships\ReadMembershipInvitation;
 use App\Http\Controllers\Api\Memberships\ReadMembershipNeighbors;
 use App\Http\Controllers\Api\Memberships\ReadPlan;
+use App\Http\Controllers\Api\Memberships\RemoveMembershipPerson;
 use App\Http\Controllers\Api\Memberships\RemoveMembershipPlanChange;
+use App\Http\Controllers\Api\Memberships\SendMembershipPersonSetUpLink;
+use App\Http\Controllers\Api\Memberships\SetMembershipInvitationResponse;
 use App\Http\Controllers\Api\Memberships\StartMembershipPurchase;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -172,6 +178,55 @@ Route::delete('/memberships/{membershipId}/planChanges/{planChangeId}', [RemoveM
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::PaymentUnderWay),
+]);
+// A plan's other people (MEM-2, D271): its payer, or an admin acting for them, who alone is asked a recent
+// reauthentication, adds a child, invites an adult, asks for a set-up link again and takes a person off.
+// Another adult on the account reaches none of it, and is answered not found (PRM-15). An address typed is
+// counted against its own limit by the operation, under the count every mail to a typed address shares (SEC-14).
+Route::post('/memberships/{membershipId}/people', [AddMembershipPerson::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersHouseholdManage),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::RecentForOthers),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::AgeBandUnknown, RefusalCode::HouseholdFull, RefusalCode::HouseholdConflict, RefusalCode::GuardianNotAdult, RefusalCode::OverLimit),
+    KeepIdempotency::class,
+]);
+Route::delete('/memberships/{membershipId}/people/{personId}', [RemoveMembershipPerson::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersHouseholdManage),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::RecentForOthers),
+    CheckScope::using(TokenScope::Everything),
+    // notFound is for a person who is not on the plan, answered as one not on file.
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::NotFound, RefusalCode::StillDependedOn),
+]);
+Route::post('/memberships/{membershipId}/people/{personId}/setUpLinks', [SendMembershipPersonSetUpLink::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersHouseholdManage),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::RecentForOthers),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::NotFound, RefusalCode::OverLimit),
+    KeepIdempotency::class,
+]);
+Route::delete('/membershipInvitations/{membershipInvitationId}', [CancelMembershipInvitation::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MembersHouseholdManage),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere),
+]);
+// An invitation's link reaches that one invitation: read, and accepted or declined once (SEC-32).
+Route::get('/membershipInvitations/{membershipInvitationId}', [ReadMembershipInvitation::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MembersMembershipInvitationRespond),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::MembershipInvitationLink),
+]);
+Route::put('/membershipInvitations/{membershipInvitationId}/response', [SetMembershipInvitationResponse::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MembersMembershipInvitationRespond),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::MembershipInvitationLink),
+    DeclareRefusals::using(RefusalCode::LinkRefused, RefusalCode::AgeBandMismatch, RefusalCode::DateOfBirthConflict, RefusalCode::HouseholdConflict, RefusalCode::AlreadyMember, RefusalCode::HouseholdFull, RefusalCode::MembershipEnded, RefusalCode::InChargeElsewhere),
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/memberships', [ListPersonMemberships::class, '__invoke'])->middleware([

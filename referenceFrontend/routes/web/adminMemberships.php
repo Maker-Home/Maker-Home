@@ -3,7 +3,8 @@
 /*
  * The admin screens' plans and memberships (docs/design.md MEM-3, MEM-6, MEM-11): plans listed, made and
  * changed; a membership read, ended early, canceled and kept for its payer, its plan changed for its payer with its
- * review and a scheduled change removed (MEM-7), and its renewal resumed, and one assigned to a person, at an address under the
+ * review and a scheduled change removed (MEM-7), the people on its plan added, sent their link again and taken off with the
+ * member's own presses (MEM-2), and its renewal resumed, and one assigned to a person, at an address under the
  * person's. Memberships have no list of their own: the list of people is filtered by standing and by plan
  * (ADM-1, D238).
  */
@@ -26,6 +27,10 @@ use App\Http\Controllers\Admin\Memberships\ShowCreatePlan;
 use App\Http\Controllers\Admin\Memberships\ShowMembership;
 use App\Http\Controllers\Admin\Memberships\ShowPlan;
 use App\Http\Controllers\Admin\Memberships\ShowReviewMembershipPlanChange;
+use App\Http\Controllers\Portal\Membership\AddMembershipPerson;
+use App\Http\Controllers\Portal\Membership\CancelMembershipInvitation;
+use App\Http\Controllers\Portal\Membership\RemoveMembershipPerson;
+use App\Http\Controllers\Portal\Membership\SendMembershipPersonSetUpLink;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
@@ -44,6 +49,10 @@ Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(
     Route::get('/memberships/{membershipId}/plan/{planId}', ShowReviewMembershipPlanChange::class)->name('memberships.review');
     Route::post('/memberships/{membershipId}/planChanges', ChangeMembershipPlan::class)->name('memberships.changePlan');
     Route::post('/memberships/{membershipId}/planChanges/{planChangeId}/remove', CancelPlanChange::class)->name('memberships.cancelPlanChange');
+    Route::post('/memberships/{membershipId}/people', AddMembershipPerson::class)->name('memberships.people.add');
+    Route::post('/memberships/{membershipId}/people/{personId}/setUpLinks', SendMembershipPersonSetUpLink::class)->name('memberships.people.sendAgain');
+    Route::post('/memberships/{membershipId}/people/{personId}/remove', RemoveMembershipPerson::class)->name('memberships.people.remove');
+    Route::post('/memberships/{membershipId}/invitations/{membershipInvitationId}/remove', CancelMembershipInvitation::class)->name('memberships.invitations.cancel');
     Route::get('/people/{personId}/memberships/new', ShowAssignMembership::class)->name('people.memberships.create');
     Route::post('/people/{personId}/memberships', AssignMembership::class)->name('people.memberships.store');
 });

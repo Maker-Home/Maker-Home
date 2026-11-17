@@ -164,6 +164,26 @@ final readonly class SignInAddressService implements SignInAddresses
     }
 
     /**
+     * Give or replace the sign-in address of a person whose address nobody confirmed.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $address  The address typed.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    #[\Override]
+    public function giveUnconfirmed(Person $person, string $address): SignInAddressOutcome
+    {
+        return $this->database->transaction(function () use ($person, $address): SignInAddressOutcome {
+            if ($this->of($person)?->confirmed_at !== null) {
+                throw new \LogicException('Only a person whose sign-in address nobody confirmed is given one so.');
+            }
+
+            return $this->change($person, $address, null, confirms: false);
+        });
+    }
+
+    /**
      * Mark a person's sign-in address confirmed, where it is still the address given.
      *
      * @param  Person  $person  The person.

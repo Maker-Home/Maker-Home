@@ -175,11 +175,15 @@ final class PermissionFunctionTest extends PermissionsTestCase
 
             return $household;
         });
-        ['household' => $fuller, 'adult' => $adult, 'payer' => $fullerPayer] = $this->asSomeone(fn (): array => $this->fixture->household());
+        ['household' => $fuller, 'payer' => $fullerPayer] = $this->asSomeone(fn (): array => $this->fixture->household());
 
         $this->assertTrue($this->answers->forRecord($this->callerOf($payer), Permission::MembersHouseholdManage, $household), 'The first person of a family plan is added by its payer.');
         $this->assertTrue($this->answers->forRecord($this->callerOf($fullerPayer), Permission::MembersHouseholdManage, $fuller));
-        $this->assertNotTrue($this->answers->forRecord($this->callerOf($adult), Permission::MembersHouseholdManage, $fuller));
+        // A membership is its payer's record, so `own` gives the permission (MEM-2); another adult of the household
+        // reaches the household itself as their own account, and never the membership whose people the operations change.
+        $family = $this->asSomeone(fn (): array => $this->app->make(MembershipFixture::class)->family());
+        $this->assertTrue($this->answers->forRecord($this->callerOf($family['payer']), Permission::MembersHouseholdManage, $family['membership']));
+        $this->assertNotTrue($this->answers->forRecord($this->callerOf($family['adult']), Permission::MembersHouseholdManage, $family['membership']));
     }
 
     public function test_a_household_s_membership_is_changed_by_its_present_payer_and_only_read_by_its_other_adults(): void

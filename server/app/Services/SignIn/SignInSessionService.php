@@ -221,6 +221,23 @@ final readonly class SignInSessionService implements SignInSessions
     }
 
     /**
+     * Which of some people have signed in at least once: a browser's session at the sign-in pages, the one
+     * type a person starts by proving themselves, and never a link's, a hand-over's or a personal token's.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return list<int>
+     */
+    #[\Override]
+    public function everSignedIn(array $personKeys): array
+    {
+        if ($personKeys === []) {
+            return [];
+        }
+
+        return array_values(array_map(intval(...), SignInSession::query()->where('type', SignInSessionType::Browser->value)->whereIn('person_id', $personKeys)->distinct()->pluck('person_id')->all()));
+    }
+
+    /**
      * Whether a session is live now: within every limit of its type's rule, its person still reachable,
      * and, last, what its type says it was issued for still standing, which for a link's session is
      * whether its link still works.

@@ -656,6 +656,12 @@ enum RefusalCode: string
     /** This membership does not renew: it was canceled, or an admin assigned it. Keep it first, or ask an admin (MEM-9, MEM-11). */
     case NotRenewing = 'notRenewing';
 
+    /**
+     * The date of birth puts the person outside the age group they were added or invited as, on the day they
+     * were. The payer adds or invites them again in the right age group (MEM-2, D271).
+     */
+    case AgeBandMismatch = 'ageBandMismatch';
+
     // The refund of a payment the old system took.
 
     /** The payment company's charge of that id does not match this payment, or another payment carries it; `fields.companyReference` names the fact (PAY-10, D217). */
@@ -903,6 +909,7 @@ enum RefusalCode: string
             // The membership changes part.
             self::MembershipEnded,
             self::NotRenewing => RefusalType::Conflict,
+            self::AgeBandMismatch => RefusalType::Rule,
             // The refund of a payment the old system took.
             self::ChargeNotMatched => RefusalType::Rule,
             // The badges part.

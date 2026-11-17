@@ -163,8 +163,8 @@ final readonly class PeopleReferenceHolder implements PersonReferenceHolder
     }
 
     /**
-     * Move the merged person's places in households, those they have left included, and their part as
-     * a payer. Where both hold a place in the household now, the kept person's place stays with the
+     * Move the merged person's places in households, those they have left included, their part as a
+     * payer, and the places they added to a plan. Where both hold a place in the household now, the kept person's place stays with the
      * earlier of the two first days, and the merged person's is removed.
      *
      * @param  Person  $from  The person merged.
@@ -189,6 +189,10 @@ final readonly class PeopleReferenceHolder implements PersonReferenceHolder
         foreach (Household::query()->where('payer_person_id', $from->id)->orderBy('id')->lockForUpdate()->get() as $household) {
             $household->payer_person_id = $to->id;
             $household->save();
+        }
+        foreach (HouseholdMember::query()->where('added_by_person_id', $from->id)->orderBy('id')->get() as $place) {
+            $place->added_by_person_id = $to->id;
+            $place->save();
         }
     }
 

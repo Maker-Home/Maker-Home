@@ -19,7 +19,9 @@ use Illuminate\Database\Eloquent\Model;
  * One place of a person in a household, with its first day and its last (docs/design.md MEM-2,
  * MEM-17), so who was in a household on any day is on file. The place a person holds now is the one
  * with no last day, and a person holds at most one such place, which the database holds. Made and
- * closed only through {@see HouseholdService}; a closed place is kept.
+ * closed only through {@see HouseholdService}; a closed place is kept. A place the payer of a plan gave
+ * keeps the age band they added the person as, which is never the person's age (AGE-1), who added them, and
+ * when a link to set up the person's own sign-in was first asked for (MEM-2, D271).
  *
  * @property int $id
  * @property string $public_id
@@ -27,11 +29,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $person_id
  * @property string $first_day The first day in the household, `Y-m-d`.
  * @property ?string $last_day The last day in it, `Y-m-d`; null while the person is in it.
+ * @property ?int $added_as_age_band The age the band starts at that the payer added them as; null for a place given otherwise.
+ * @property ?int $added_by_person_id Who added them to the plan: its payer, or an admin acting for them; null for a place given otherwise.
+ * @property ?CarbonImmutable $link_asked_at When a link to set up their sign-in was first asked for; null while none was.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('household_members')]
-#[Fillable(['household_id', 'person_id', 'first_day', 'last_day'])]
+#[Fillable(['household_id', 'person_id', 'first_day', 'last_day', 'added_as_age_band', 'added_by_person_id', 'link_asked_at'])]
 final class HouseholdMember extends Model implements AuditedRecord
 {
     use Audited;
@@ -52,6 +57,9 @@ final class HouseholdMember extends Model implements AuditedRecord
             'person_id' => AuditClass::Ordinary,
             'first_day' => AuditClass::Ordinary,
             'last_day' => AuditClass::Ordinary,
+            'added_as_age_band' => AuditClass::Ordinary,
+            'added_by_person_id' => AuditClass::Ordinary,
+            'link_asked_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -68,6 +76,7 @@ final class HouseholdMember extends Model implements AuditedRecord
         return [
             'household_id' => AuditReference::toShared(Household::class),
             'person_id' => AuditReference::toRecord(Person::class),
+            'added_by_person_id' => AuditReference::toRecord(Person::class),
         ];
     }
 
@@ -82,6 +91,9 @@ final class HouseholdMember extends Model implements AuditedRecord
         return [
             'household_id' => 'integer',
             'person_id' => 'integer',
+            'added_as_age_band' => 'integer',
+            'added_by_person_id' => 'integer',
+            'link_asked_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

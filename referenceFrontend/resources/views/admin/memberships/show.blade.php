@@ -11,7 +11,8 @@
     (standing as the API derives it, the plan, paid through, the end) stands beside the details: who holds
     it, or for one that covers a household the household and who pays (R207); its dates; why an admin
     assigned it and why one ended it early, where one did, and who assigned it, each only where the API
-    shows it to the caller (SEC-10).
+    shows it to the caller (SEC-10). Where the API gives the plan's people, they follow, with the payer's own
+    presses (portal.membership.people, MEM-2).
 --}}
 @use('App\ApiClient\RenewalHoldReason')
 @use('App\Http\Controllers\Admin\Memberships\CancelMembership')
@@ -134,4 +135,7 @@
             </dl>
         </x-card>
     </x-split>
+    @if ($planPeople !== null)
+        @include('portal.membership.people', ['membership' => $membership, 'planPeople' => $planPeople])
+    @endif
 </x-layouts.admin>

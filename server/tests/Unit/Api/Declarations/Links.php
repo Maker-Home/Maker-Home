@@ -21,7 +21,7 @@ final class Links
             'permission' => 'members.linkToken.end',
             'rateLimitClass' => 'signedInMember',
             'reauthentication' => 'none',
-            'scopes' => ['confirmRegistrationAddressLink', 'confirmSubscriptionLink', 'manageRegistrationLink', 'payLink', 'saveMethodLink', 'stopDonationLink', 'subscriptionsLink', 'waitlistEntryLink'],
+            'scopes' => ['confirmRegistrationAddressLink', 'confirmSubscriptionLink', 'manageRegistrationLink', 'membershipInvitationLink', 'payLink', 'saveMethodLink', 'stopDonationLink', 'subscriptionsLink', 'waitlistEntryLink'],
             'ownRecords' => true,
             'namesPerson' => false,
             'idempotencyKey' => false,

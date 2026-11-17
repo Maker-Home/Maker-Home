@@ -169,6 +169,7 @@ enum RefusalCode: string
     case PaymentDisputed = 'paymentDisputed';
     case MembershipEnded = 'membershipEnded';
     case NotRenewing = 'notRenewing';
+    case AgeBandMismatch = 'ageBandMismatch';
     case ChargeNotMatched = 'chargeNotMatched';
     case BadgeEnrollmentLimitReached = 'badgeEnrollmentLimitReached';
     case PublicKeyTaken = 'publicKeyTaken';

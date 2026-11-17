@@ -1,0 +1,151 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Links;
+
+use App\Services\Links\LinkTokens;
+use Illuminate\Contracts\Session\Session;
+use Tests\Feature\Portal\PortalTestCase;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * The pages an invitation to take a place on a plan opens (docs/design.md MEM-2, D271, SEC-32), with the client
+ * faked: the landing exchanges the secret and goes on to an address with none; the page says who invited the
+ * person to which plan, asks a date of birth and offers Accept and Decline; each press answers with the link's
+ * token and the page then says what became of it; a refusal is shown in its own words, the date typed kept; and a
+ * link that no longer works leads to the page that says so.
+ */
+final class MembershipInvitationLinkTest extends PortalTestCase
+{
+    private const string LINK_SECRET = 'anInvitationLinkSecretOfAtLeastOneHundredTwentyEightBits';
+
+    private const string LINK_TOKEN = 'theInvitationLinksOwnTokenGivenOnce';
+
+    private string $invitationId;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->invitationId = A::id('invitation');
+    }
+
+    public function test_the_landing_exchanges_the_secret_and_goes_on_to_an_address_without_it(): void
+    {
+        $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged());
+
+        $this->get('/membershipInvitation?link='.self::LINK_SECRET)->assertStatus(303)->assertRedirect('/membershipInvitation/'.$this->invitationId)->assertHeader('Referrer-Policy', 'no-referrer');
+
+        $session = (string) json_encode($this->app->make(Session::class)->all());
+        $this->assertStringContainsString(self::LINK_TOKEN, $session);
+        $this->assertStringNotContainsString(self::LINK_SECRET, $session, 'The secret is kept nowhere.');
+        $this->assertSame([], $this->api->callsTo('PUT', $this->response()), 'Opening the link answers nothing.');
+    }
+
+    public function test_a_link_of_another_type_leads_to_the_page_that_says_it_no_longer_works(): void
+    {
+        $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged('saveMethod'));
+
+        $this->get('/membershipInvitation?link='.self::LINK_SECRET)->assertRedirect('/membershipInvitation/notWorking');
+        $this->get('/membershipInvitation')->assertRedirect('/membershipInvitation/notWorking');
+    }
+
+    public function test_the_page_says_who_invited_them_to_which_plan_and_offers_accept_and_decline(): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation());
+
+        $page = $this->get('/membershipInvitation/'.$this->invitationId)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+
+        $page->assertSeeText('Sample Payer invited you to their Family membership with Sample organization. The adults on this plan can see each other\'s payments, classes and visits.')
+            ->assertSeeText('Date of birth')->assertSee('value="accepted"', false)->assertSee('>Accept</button>', false)->assertSee('>Decline</button>', false);
+    }
+
+    public function test_accepting_sends_the_date_of_birth_with_the_link_s_token_and_the_page_then_says_where_they_are(): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation());
+        $this->api->answer('PUT', $this->response(), 200, ['state' => 'accepted', 'payer' => null] + $this->invitation());
+
+        $this->post('/membershipInvitation/'.$this->invitationId.'/response', ['response' => 'accepted', 'dateOfBirth' => '1990-04-02'])->assertRedirect('/membershipInvitation/'.$this->invitationId);
+
+        $sent = $this->api->callsTo('PUT', $this->response());
+        $this->assertSame(['response' => 'accepted', 'dateOfBirth' => '1990-04-02'], $sent[0]['body']);
+        $this->assertNull(session(LinkTokens::SESSION.'.membershipInvitation '.$this->invitationId), 'The link\'s token is forgotten once it is answered.');
+        $this->get('/membershipInvitation/'.$this->invitationId)->assertOk()->assertSeeText('You are now on Sample Payer\'s Family membership.');
+    }
+
+    public function test_declining_sends_no_date_and_says_the_payer_was_told(): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation());
+        $this->api->answer('PUT', $this->response(), 200, ['state' => 'declined', 'payer' => null] + $this->invitation());
+
+        $this->post('/membershipInvitation/'.$this->invitationId.'/response', ['response' => 'declined', 'dateOfBirth' => '1990-04-02']);
+
+        $this->assertSame(['response' => 'declined'], $this->api->callsTo('PUT', $this->response())[0]['body']);
+        $this->get('/membershipInvitation/'.$this->invitationId)->assertOk()->assertSeeText('You declined the invitation. Sample Payer has been told.');
+    }
+
+    public function test_a_person_who_pays_for_their_own_membership_is_told_so_and_the_date_is_kept(): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation());
+        $this->api->answer('PUT', $this->response(), 409, A::refusal('alreadyMember', 'You pay for a membership of your own, so you cannot take this place yet. Ask an admin to end your membership first.'));
+
+        $this->post('/membershipInvitation/'.$this->invitationId.'/response', ['response' => 'accepted', 'dateOfBirth' => '1990-04-02'])->assertRedirect('/membershipInvitation/'.$this->invitationId);
+
+        $this->get('/membershipInvitation/'.$this->invitationId)->assertOk()
+            ->assertSeeText('You pay for a membership of your own, so you cannot take this place yet.')->assertSee('value="1990-04-02"', false);
+    }
+
+    public function test_one_answered_already_leads_to_the_page_that_says_it_no_longer_works(): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 401, A::refusal('noCredential', 'Sign in first.'));
+
+        $this->get('/membershipInvitation/'.$this->invitationId)->assertRedirect('/membershipInvitation/notWorking');
+        $this->get('/membershipInvitation/notWorking')->assertOk()->assertSeeText('This invitation was answered or canceled, or it has run out.');
+        $this->get('/membershipInvitation/'.$this->invitationId)->assertOk()->assertSeeText('This page needs the link from your message. Open that link again.');
+    }
+
+    /**
+     * The invitation's answer at the API.
+     */
+    private function response(): string
+    {
+        return '/api/v1/membershipInvitations/'.$this->invitationId.'/response';
+    }
+
+    /**
+     * The invitation as its link reads it.
+     *
+     * @return array<string, mixed>
+     */
+    private function invitation(): array
+    {
+        return ['id' => $this->invitationId, 'membershipId' => A::id('membership'), 'firstName' => 'Sam', 'lastName' => 'Example', 'email' => 'sam@example.org',
+            'ageBand' => 18, 'payer' => A::personSummary('payer', 'Sample Payer'), 'plan' => ['id' => A::id('plan'), 'name' => 'Family'],
+            'state' => 'pending', 'expiresAt' => A::MOMENT, 'createdAt' => A::MOMENT];
+    }
+
+    /**
+     * What the exchange answers.
+     *
+     * @param  string  $type  The link's type.
+     * @return array<string, mixed>
+     */
+    private function exchanged(string $type = 'membershipInvitation'): array
+    {
+        return ['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => $type, 'recordId' => $this->invitationId];
+    }
+
+    /**
+     * Keep the link's token in this browser's session, as the landing does.
+     */
+    private function holdToken(): void
+    {
+        $this->withSession([LinkTokens::SESSION => ['membershipInvitation '.$this->invitationId => ['token' => self::LINK_TOKEN, 'type' => 'membershipInvitation', 'recordId' => $this->invitationId, 'expiresAt' => time() + 900]]]);
+    }
+}

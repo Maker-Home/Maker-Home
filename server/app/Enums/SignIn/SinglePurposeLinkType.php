@@ -38,6 +38,9 @@ enum SinglePurposeLinkType: string
     /** Reads one place on an event's waitlist, leaves it, and takes a seat offered to it (EVT-31). */
     case WaitlistEntry = 'waitlistEntry';
 
+    /** Reads one invitation to take a place on a plan, and accepts or declines it (MEM-2, D271). */
+    case MembershipInvitation = 'membershipInvitation';
+
     /**
      * The scope of the token a link of this type is exchanged for.
      */
@@ -52,6 +55,7 @@ enum SinglePurposeLinkType: string
             self::ConfirmRegistrationAddress => TokenScope::ConfirmRegistrationAddressLink,
             self::SaveMethod => TokenScope::SaveMethodLink,
             self::WaitlistEntry => TokenScope::WaitlistEntryLink,
+            self::MembershipInvitation => TokenScope::MembershipInvitationLink,
         };
     }
 
@@ -69,6 +73,7 @@ enum SinglePurposeLinkType: string
             self::ConfirmRegistrationAddress => SinglePurposeLinkSubject::EventRegistration,
             self::SaveMethod => SinglePurposeLinkSubject::MethodRequest,
             self::WaitlistEntry => SinglePurposeLinkSubject::EventWaitlistEntry,
+            self::MembershipInvitation => SinglePurposeLinkSubject::MembershipInvitation,
         };
     }
 }

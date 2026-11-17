@@ -29,6 +29,19 @@ interface Guardianships
     public function add(Person $guardian, Person $person): true|Refusal;
 
     /**
+     * Tie the payer of a plan to a child they add to it (MEM-2, AGE-8, D271): the child's date of birth is not
+     * asked of the payer, and is recorded by an admin at orientation, so the child is tied while none is on
+     * record, as one under 18 by a recorded one is. Tying them again changes nothing.
+     *
+     * @param  Person  $guardian  The payer.
+     * @param  Person  $child  The child.
+     * @return true|Refusal A refusal: `sameRecord` when the two are one, `guardianNotAdult` when the payer is not
+     *                      18 or more by a recorded date of birth, `notUnder18` when a date of birth on record
+     *                      makes the child 18 or more.
+     */
+    public function addPlanChild(Person $guardian, Person $child): true|Refusal;
+
+    /**
      * Untie a guardian from a child.
      *
      * @param  Person  $guardian  The guardian.

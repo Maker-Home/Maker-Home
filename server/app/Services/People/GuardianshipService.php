@@ -46,16 +46,45 @@ final readonly class GuardianshipService implements Guardianships
     #[\Override]
     public function add(Person $guardian, Person $person): true|Refusal
     {
+        return $this->tieChecked($guardian, $person, false);
+    }
+
+    /**
+     * Tie the payer of a plan to a child they add to it, while the child has no date of birth on record or is
+     * under 18 by the one they have.
+     *
+     * @param  Person  $guardian  The payer.
+     * @param  Person  $child  The child.
+     *
+     * @throws RecordGone When either was merged into another person.
+     */
+    #[\Override]
+    public function addPlanChild(Person $guardian, Person $child): true|Refusal
+    {
+        return $this->tieChecked($guardian, $child, true);
+    }
+
+    /**
+     * Tie a guardian to a child once the two are checked.
+     *
+     * @param  Person  $guardian  The adult.
+     * @param  Person  $person  The child.
+     * @param  bool  $withoutDateOfBirth  Whether a child with no date of birth on record is tied.
+     *
+     * @throws RecordGone When either was merged into another person.
+     */
+    private function tieChecked(Person $guardian, Person $person, bool $withoutDateOfBirth): true|Refusal
+    {
         if ($guardian->id === $person->id) {
             return new Refusal(RefusalCode::SameRecord, 'A person is not their own guardian.', 'The guardian and the person are one record.');
         }
 
-        return $this->database->transaction(function () use ($guardian, $person): true|Refusal {
+        return $this->database->transaction(function () use ($guardian, $person, $withoutDateOfBirth): true|Refusal {
             $this->standing->hold($person, $guardian);
             if (! $this->ages->isKnownAdult($guardian)) {
                 return new Refusal(RefusalCode::GuardianNotAdult, 'A guardian must be 18 or older, by a recorded date of birth.', 'The guardian has no recorded date of birth that makes them 18 or older.');
             }
-            if (! $this->ages->isKnownUnder18($person)) {
+            if (! $this->ages->isKnownUnder18($person) && ! ($withoutDateOfBirth && $this->ages->age($person) === null)) {
                 return new Refusal(RefusalCode::NotUnder18, 'A guardian is recorded only for a person under 18, by a recorded date of birth.', 'The person has no recorded date of birth that makes them under 18.');
             }
             if ($this->tie($guardian, $person) === null) {

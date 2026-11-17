@@ -29,6 +29,8 @@ final readonly class Membership
      * @param  \DateTimeImmutable|null  $lastBroughtAt  When the import source last brought this membership: the end of its last finished run, of the whole source or one that brought its holder or its household's payer up to date. Null while this system bills it, or when no run that is kept has brought it.
      * @param  list<RenewalHoldReason|string>|null  $renewalHoldReasons  Why the billing schedule does not renew it by itself now, each reason that holds it; empty where nothing does. A hold for a term refunded or voided lasts until an admin resumes it (resumeRenewal) or the membership ends.
      * @param  MembershipPlanChange|null  $pendingPlanChange  The change of plan waiting to take effect: pending while its charge is under way, or scheduled for the next billing day, when it can still be removed. Null for none.
+     * @param  list<MembershipPerson>|null  $people  Each other person on its plan now, beside its payer, by name: who they are, the age group they were added in and where they stand with their own sign-in. Given by the read alone, to a caller who may add people to the plan and take them off (MEM-2).
+     * @param  list<MembershipInvitation>|null  $invitations  The invitations to take a place on its plan that are pending, declined or run out, the latest sent to each address, oldest first. A pending one holds a place. Given by the read alone, to a caller who may add people to the plan (MEM-2).
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
      */
@@ -48,6 +50,8 @@ final readonly class Membership
         public ?\DateTimeImmutable $lastBroughtAt,
         public ?array $renewalHoldReasons,
         public ?MembershipPlanChange $pendingPlanChange,
+        public ?array $people,
+        public ?array $invitations,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
     ) {}
@@ -77,6 +81,8 @@ final readonly class Membership
             lastBroughtAt: (Decode::field($data, 'lastBroughtAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastBroughtAt')),
             renewalHoldReasons: ($data['renewalHoldReasons'] ?? null) === null ? null : array_map(static fn (mixed $item): RenewalHoldReason|string => Decode::caseOrValue(RenewalHoldReason::class, Decode::asString($item)), Decode::asList($data['renewalHoldReasons'] ?? null)),
             pendingPlanChange: (Decode::field($data, 'pendingPlanChange')) === null ? null : MembershipPlanChange::fromArray(Decode::asObject(Decode::field($data, 'pendingPlanChange'))),
+            people: ($data['people'] ?? null) === null ? null : array_map(static fn (mixed $item): MembershipPerson => MembershipPerson::fromArray(Decode::asObject($item)), Decode::asList($data['people'] ?? null)),
+            invitations: ($data['invitations'] ?? null) === null ? null : array_map(static fn (mixed $item): MembershipInvitation => MembershipInvitation::fromArray(Decode::asObject($item)), Decode::asList($data['invitations'] ?? null)),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
         );
@@ -105,6 +111,8 @@ final readonly class Membership
         $fields['lastBroughtAt'] = $this->lastBroughtAt === null ? null : Decode::moment($this->lastBroughtAt);
         $fields['renewalHoldReasons'] = $this->renewalHoldReasons === null ? null : array_map(static fn (RenewalHoldReason|string $item): string => ($item instanceof RenewalHoldReason ? $item->value : $item), $this->renewalHoldReasons);
         $fields['pendingPlanChange'] = $this->pendingPlanChange === null ? null : $this->pendingPlanChange->toArray();
+        $fields['people'] = $this->people === null ? null : array_map(static fn (MembershipPerson $item): array => $item->toArray(), $this->people);
+        $fields['invitations'] = $this->invitations === null ? null : array_map(static fn (MembershipInvitation $item): array => $item->toArray(), $this->invitations);
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
 

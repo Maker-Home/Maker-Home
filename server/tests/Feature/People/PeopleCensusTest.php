@@ -23,6 +23,9 @@ use Tests\TestCase;
  */
 final class PeopleCensusTest extends TestCase
 {
+    /** The columns that hold an age group as a person gave it, never as their age, each with why. */
+    private const array GIVEN_NOT_DERIVED = ['household_members.added_as_age_band' => 'the age group the payer added the person in, which a date of birth is held to and which is never read as their age (MEM-2, AGE-1)'];
+
     /** The part's record tables. */
     private const array TABLES = ['people', 'contact_points', 'households', 'household_members', 'guardianships', 'suspensions', 'sign_in_address_checks', 'sign_in_address_changes'];
 
@@ -48,6 +51,9 @@ final class PeopleCensusTest extends TestCase
     {
         foreach (self::TABLES as $table) {
             foreach (Schema::getColumnListing($table) as $column) {
+                if (isset(self::GIVEN_NOT_DERIVED[$table.'.'.$column])) {
+                    continue;
+                }
                 $this->assertDoesNotMatchRegularExpression('/(^age|_age$|band|minor|adult|is_suspended|standing)/', $column, "{$table}.{$column}");
             }
         }

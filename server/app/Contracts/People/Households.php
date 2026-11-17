@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\People;
 
 use App\Models\People\Household;
+use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
@@ -38,6 +39,43 @@ interface Households
      * @return true|Refusal A refusal with code `householdConflict` when the person is in another one.
      */
     public function add(Household $household, Person $person, ?string $firstDay = null): true|Refusal;
+
+    /**
+     * Give a person a place on a plan's household from today, as its payer added them (MEM-2, D271): the
+     * place keeps the age band they were added as, which is never their age (AGE-1), and who added them.
+     *
+     * @param  Household  $household  The household.
+     * @param  Person  $person  The person.
+     * @param  int  $ageBand  The age the band they were added as starts at.
+     * @param  Person  $by  Who added them: the payer, or an admin acting for them.
+     * @return true|Refusal A refusal with code `householdConflict` when the person is in a household already, this one included.
+     */
+    public function addToPlan(Household $household, Person $person, int $ageBand, Person $by): true|Refusal;
+
+    /**
+     * Note that a link to set up a person's own sign-in was asked for, the first time it is (D273); a
+     * place that has it noted already is left as it is.
+     *
+     * @param  Household  $household  The household.
+     * @param  Person  $person  The person, who has a place in it now.
+     */
+    public function noteLinkAsked(Household $household, Person $person): void;
+
+    /**
+     * The places held now in each of some households, by the households' row keys: each a place's person
+     * key, the age band they were added as and when a link to set up their sign-in was first asked for.
+     *
+     * @param  list<int>  $householdKeys  The households' row keys.
+     * @return array<int, list<HouseholdMember>>
+     */
+    public function placesNow(array $householdKeys): array;
+
+    /**
+     * The place a person holds now, in whatever household; null where they hold none.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function placeOf(Person $person): ?HouseholdMember;
 
     /**
      * Take a person out of a household.

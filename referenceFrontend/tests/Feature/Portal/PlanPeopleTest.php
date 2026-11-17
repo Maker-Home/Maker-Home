@@ -1,0 +1,138 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Portal;
+
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * The people on a plan on the member's Manage membership (docs/design.md MEM-2, D271, D273), with the client
+ * faked: the payer is shown each person and each invitation with an age group and a status, the count of places
+ * taken of what the plan covers, and Add a person with the organization's age groups; a member the API gives no
+ * people is shown none of it; each press sends its operation once and says what was done, or shows the API's
+ * refusal above the form.
+ */
+final class PlanPeopleTest extends PortalTestCase
+{
+    /**
+     * The membership's people at the API.
+     */
+    private static function people(): string
+    {
+        return '/api/v1/memberships/'.A::id('membershipgood').'/people';
+    }
+
+    /**
+     * A family membership as its payer reads it: a child who has not signed in, and an adult invited.
+     *
+     * @return array<string, mixed>
+     */
+    private static function family(): array
+    {
+        return [
+            'people' => [['person' => A::personSummary('child', 'Robin Example'), 'ageBand' => 0, 'state' => 'linkSent']],
+            'invitations' => [[
+                'id' => A::id('invitation'), 'membershipId' => A::id('membershipgood'), 'firstName' => 'Sam', 'lastName' => 'Example', 'email' => 'sam@example.org',
+                'ageBand' => 18, 'payer' => A::personSummary('signedIn', 'Sample Member'), 'plan' => ['id' => A::id('plan'), 'name' => 'Family'],
+                'state' => 'pending', 'expiresAt' => A::MOMENT, 'createdAt' => A::MOMENT,
+            ]],
+        ] + self::membershipAnswer('good', 'Family');
+    }
+
+    /**
+     * The plan as readPlan answers it.
+     *
+     * @return array<string, mixed>
+     */
+    private static function plan(): array
+    {
+        return ['id' => A::id('plan'), 'name' => 'Family', 'price' => ['amount' => 6000, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 4,
+            'gracePeriodSeconds' => 604800, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+    }
+
+    public function test_the_payer_sees_each_person_and_invitation_the_count_and_add_a_person_with_the_age_groups(): void
+    {
+        $this->signInAsMember([], [self::family()]);
+        $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
+
+        $page = $this->get('/portal/membership')->assertOk();
+
+        $page->assertSeeText('People on this plan (3 of 4)')->assertSeeText('Robin Example')->assertSeeText('Under 16')->assertSeeText('Link sent')
+            ->assertSeeText('Comes in with you until they set up their own sign-in.')
+            ->assertSeeText('Sam Example')->assertSeeText('18 and over')->assertSeeText('Invited')
+            ->assertSeeText('Add a person')->assertSee('>16 to 17</option>', false)
+            ->assertSee('action="http://localhost/portal/memberships/'.A::id('membershipgood').'/people/'.A::id('child').'/remove"', false)
+            ->assertSee('action="http://localhost/portal/memberships/'.A::id('membershipgood').'/invitations/'.A::id('invitation').'/remove"', false);
+        $this->assertSame(2, substr_count((string) $page->getContent(), '>Send again</button>'));
+    }
+
+    public function test_a_member_the_api_gives_no_people_is_shown_none_and_the_plan_is_not_read(): void
+    {
+        $this->signInAsMember([], [self::membershipAnswer('good')]);
+
+        $this->get('/portal/membership')->assertOk()->assertDontSee('data-testid="planPeople"', false)->assertDontSeeText('Add a person');
+
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plans/'.A::id('plan')));
+    }
+
+    public function test_adding_a_child_sends_it_once_with_its_key_and_says_they_are_on_the_plan(): void
+    {
+        $this->signInAsMember([], [self::family()]);
+        $this->api->answer('POST', self::people(), 200, self::family());
+        $key = str_repeat('ab', 16);
+
+        $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['firstName' => 'Robin', 'lastName' => 'Example', 'email' => '', 'ageBand' => '0', 'idempotencyKey' => $key])
+            ->assertStatus(303)->assertRedirect('http://localhost/portal/membership')->assertSessionHas('admin.done', 'Robin Example is on the plan.');
+
+        $calls = $this->api->callsTo('POST', self::people());
+        $this->assertCount(1, $calls);
+        $this->assertSame(['firstName' => 'Robin', 'lastName' => 'Example', 'ageBand' => 0], $calls[0]['body']);
+        $this->assertSame($key, $calls[0]['headers']['Idempotency-Key'] ?? null);
+    }
+
+    public function test_inviting_an_adult_says_they_join_when_they_accept_and_sending_again_says_so(): void
+    {
+        $this->signInAsMember([], [self::family()]);
+        $this->api->answer('POST', self::people(), 200, self::family());
+        $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['firstName' => 'Sam', 'lastName' => 'Example', 'email' => 'sam@example.org', 'ageBand' => '18'])
+            ->assertSessionHas('admin.done', 'Sam Example is invited. They join the plan when they accept.');
+        $this->api->answer('POST', self::people(), 200, self::family());
+        $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['firstName' => 'Sam', 'lastName' => 'Example', 'email' => 'sam@example.org', 'ageBand' => '18', 'again' => '1'])
+            ->assertSessionHas('admin.done', 'The invitation to Sam Example is sent again.');
+        $body = $this->api->callsTo('POST', self::people())[0]['body'];
+        $this->assertIsArray($body);
+        $this->assertSame('sam@example.org', $body['email'] ?? null);
+    }
+
+    public function test_a_plan_that_is_full_is_shown_above_the_form_with_what_was_typed(): void
+    {
+        $this->signInAsMember([], [self::family()]);
+        $this->api->answer('POST', self::people(), 409, A::refusal('householdFull', 'This plan has no place for another person. Take someone off, or change to a plan that covers more people.'));
+
+        $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['firstName' => 'Lee', 'lastName' => 'Example', 'email' => '', 'ageBand' => '16'])->assertRedirect('http://localhost/portal/membership');
+        $this->signInAsMember([], [self::family()]);
+        $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
+
+        $page = $this->get('/portal/membership')->assertOk();
+        $page->assertSeeText('This plan has no place for another person.')->assertSee('value="Lee"', false)->assertSee('value="16" selected', false);
+    }
+
+    public function test_send_again_remove_and_removing_an_invitation_each_send_their_operation(): void
+    {
+        $this->signInAsMember([], [self::family()]);
+        $person = self::people().'/'.A::id('child');
+        $this->api->answer('POST', $person.'/setUpLinks', 200, self::family());
+        $this->api->answer('DELETE', $person, 200, self::family());
+        $this->api->answer('DELETE', '/api/v1/membershipInvitations/'.A::id('invitation'), 204, null);
+        $base = '/portal/memberships/'.A::id('membershipgood');
+
+        $this->post($base.'/people/'.A::id('child').'/setUpLinks', ['email' => 'robin@example.org'])->assertSessionHas('admin.done', 'The link to set up their sign-in is sent.');
+        $this->post($base.'/people/'.A::id('child').'/remove')->assertSessionHas('admin.done', 'They are no longer on the plan. Today is their last day on it, and they have been told.');
+        $this->post($base.'/invitations/'.A::id('invitation').'/remove')->assertSessionHas('admin.done', 'The invitation is canceled, and its link no longer works.');
+
+        $this->assertSame(['email' => 'robin@example.org'], $this->api->callsTo('POST', $person.'/setUpLinks')[0]['body']);
+        $this->assertCount(1, $this->api->callsTo('DELETE', $person));
+        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/membershipInvitations/'.A::id('invitation')));
+    }
+}

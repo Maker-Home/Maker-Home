@@ -18,6 +18,8 @@ use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
+use App\Enums\SignIn\SinglePurposeLinkSubject;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Jobs\Memberships\AnnounceStandingChanges;
 use App\Jobs\Memberships\ApplyScheduledPlanChanges;
 use App\Models\Memberships\Membership;
@@ -25,6 +27,8 @@ use App\Models\Payments\Charge;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Memberships\MembershipInvitationLinks;
+use App\Services\Memberships\MembershipInvitationPathResolver;
 use App\Services\Memberships\MembershipMetrics;
 use App\Services\Memberships\MembershipNotices;
 use App\Services\Memberships\MembershipPathResolver;
@@ -37,6 +41,7 @@ use App\Services\Memberships\PlanChangeNotices;
 use App\Services\Memberships\PlanChangePaidLines;
 use App\Services\Memberships\PlanChangePathResolver;
 use App\Services\Memberships\PlanPathResolver;
+use App\Services\Memberships\PlanPeopleNotices;
 use App\Services\Memberships\PlanSearchSource;
 use App\Services\Memberships\PlanService;
 use App\Services\Memberships\StandingService;
@@ -46,13 +51,19 @@ use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Audit\PersonRecordReferences;
+use App\Support\Memberships\PlanPeopleSettings;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Scheduling\SchedulableJobs;
+use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\Search\SearchSources;
+use App\Support\SettingDeclarations;
+use App\Support\Settings\SettingChecks;
+use App\Support\SignIn\LinkSubject;
+use App\Support\SignIn\LinkSubjects;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
@@ -60,6 +71,10 @@ use Illuminate\Support\ServiceProvider;
  * The memberships part (docs/design.md MEM-3, MEM-6, MEM-11, MIG-14, MIG-25): plans, memberships
  * and their paid spans, standing derived for any moment, and the announcement of what the
  * dates make true, daily as the organization's day turns.
+ *
+ * It also keeps a plan's other people: the invitations, their link and their path parameter
+ * `membershipInvitationId`, the setting of how long one waits, and the notices of an invitation, its answer
+ * and a person taken off a plan.
  *
  * It binds the writer and the standing by the contracts later parts call, and the plan a term is billed at
  * ({@see TermPlans}) to the plan on the day the term begins, as the changes of plan make it. It resolves the
@@ -103,6 +118,15 @@ final class MembershipsServiceProvider extends ServiceProvider
         $paths->register('planId', fn (): PathRecordResolver => $this->app->make(PlanPathResolver::class));
         $paths->register('membershipId', fn (): PathRecordResolver => $this->app->make(MembershipPathResolver::class));
         $paths->register('planChangeId', fn (): PathRecordResolver => $this->app->make(PlanChangePathResolver::class));
+        $paths->register('membershipInvitationId', fn (): PathRecordResolver => $this->app->make(MembershipInvitationPathResolver::class));
+
+        $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::MembershipInvitation, fn (string $id): ?LinkSubject => $this->app->make(MembershipInvitationLinks::class)->subject($id));
+        $this->app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::MembershipInvitation, fn (string $id): bool => $this->app->make(MembershipInvitationLinks::class)->stands($id));
+        $settings = $this->app->make(SettingDeclarations::class);
+        foreach (PlanPeopleSettings::declarations() as $declaration) {
+            $settings->declare($declaration);
+        }
+        $this->app->make(SettingChecks::class)->add(PlanPeopleSettings::INVITATION_SECONDS, SettingChecks::atLeast(3_600));
 
         $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::PlanChangeCharge, fn (): PaidLineHandler => $this->app->make(PlanChangePaidLines::class));
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::MembershipChange, function (Charge $charge): void {
@@ -115,7 +139,7 @@ final class MembershipsServiceProvider extends ServiceProvider
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::Leaving, 'Leaving', [QueueKey::Leaving->startingRole()], fn (): QueueReader => $this->app->make(Leaving::class)));
 
         $catalogue = $this->app->make(NotificationCatalogue::class);
-        foreach ([...MembershipNotices::entries(), ...PlanChangeNotices::entries()] as $entry) {
+        foreach ([...MembershipNotices::entries(), ...PlanChangeNotices::entries(), ...PlanPeopleNotices::entries()] as $entry) {
             $catalogue->declare($entry);
         }
 

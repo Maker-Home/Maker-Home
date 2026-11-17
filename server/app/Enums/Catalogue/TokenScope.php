@@ -52,6 +52,12 @@ enum TokenScope: string
     case SaveMethodLink = 'saveMethodLink';
 
     /**
+     * A link that reads one invitation to take a place on a plan, and accepts or declines it, sent to the
+     * address invited (MEM-2, D271).
+     */
+    case MembershipInvitationLink = 'membershipInvitationLink';
+
+    /**
      * A hand-over: the person fills in their own forms on an admin's screen, and reaches nothing
      * else (SEC-33).
      */
@@ -73,6 +79,7 @@ enum TokenScope: string
             self::ConfirmRegistrationAddressLink,
             self::SaveMethodLink,
             self::WaitlistEntryLink,
+            self::MembershipInvitationLink,
             self::HandOver => false,
         };
     }
@@ -94,6 +101,7 @@ enum TokenScope: string
             self::ConfirmRegistrationAddressLink,
             self::SaveMethodLink,
             self::WaitlistEntryLink,
+            self::MembershipInvitationLink,
             self::HandOver => false,
         };
     }
@@ -117,6 +125,7 @@ enum TokenScope: string
             self::ConfirmRegistrationAddressLink,
             self::SaveMethodLink,
             self::WaitlistEntryLink,
+            self::MembershipInvitationLink,
             self::HandOver => true,
         };
     }
@@ -146,6 +155,7 @@ enum TokenScope: string
             self::ConfirmRegistrationAddressLink,
             self::SaveMethodLink,
             self::WaitlistEntryLink,
+            self::MembershipInvitationLink,
             self::HandOver => false,
         };
     }

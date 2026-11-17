@@ -98,6 +98,7 @@ final readonly class MembershipService implements Memberships
      * @param  Dispatcher  $jobs  Pushes the notices of a cancellation and its taking back.
      * @param  MembershipPlans  $plans  The plan each membership is on, and the change of plan waiting.
      * @param  ScheduledPlanChanges  $scheduled  Removes a change of plan scheduled, when a membership is canceled or ended.
+     * @param  PlanPeopleReader  $planPeople  The other people on each plan, and its invitations.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -115,6 +116,7 @@ final readonly class MembershipService implements Memberships
         private Dispatcher $jobs,
         private MembershipPlans $plans,
         private ScheduledPlanChanges $scheduled,
+        private PlanPeopleReader $planPeople,
     ) {}
 
     /**
@@ -333,6 +335,59 @@ final readonly class MembershipService implements Memberships
     }
 
     /**
+     * A membership's stored row, locked until the transaction ends, for a change of the people on its plan
+     * (MEM-2, D271), inside the caller's transaction: the payer and the caller are held first, as a merge
+     * takes people before their records. Refused while the import source bills it, and, where an end
+     * refuses, once it has ended.
+     *
+     * @param  Membership  $membership  The membership the path named.
+     * @param  ?Person  $by  Who changes the people on it, or the person who takes a place on it; null for a link that names nobody.
+     * @param  bool  $endedRefuses  Whether a membership that has ended is refused; taking a person off is not.
+     * @return array{0: Membership, 1: Person}|Refusal The stored membership and its payer now, or a refusal with
+     *                                                 code `inChargeElsewhere` or `membershipEnded`.
+     *
+     * @throws \LogicException When no transaction is open.
+     * @throws RecordGone When the payer or the caller was merged into another person.
+     */
+    public function heldForPeople(Membership $membership, ?Person $by, bool $endedRefuses): array|Refusal
+    {
+        $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
+        $payer = $household === null ? Person::query()->whereKey($membership->payer_person_id)->firstOrFail() : $this->households->payer($household);
+        $this->people->hold($payer, ...($by === null ? [] : [$by]));
+        $stored = Membership::query()->whereKey($membership->id)->lockForUpdate()->firstOrFail();
+        $refusal = $this->guard($stored, $this->writerOf(MembershipWriter::Payment));
+        if ($refusal !== null) {
+            return $refusal;
+        }
+        if ($endedRefuses && $this->standings->factsOf([$stored])[$stored->id]->standingOn($this->days->today(), false) === Standing::Ended) {
+            return new Refusal(
+                RefusalCode::MembershipEnded,
+                'This membership has ended, so nobody is added to it now. To come back, join again.',
+                'A membership whose last day has passed takes nobody new (MEM-2, MEM-9).',
+            );
+        }
+
+        return [$stored, $payer];
+    }
+
+    /**
+     * Let a membership cover the household made for its plan's first other person, inside the caller's
+     * transaction, where it covers none yet (MEM-2): it then belongs to the household, and is answered as
+     * its payer's (R207).
+     *
+     * @param  Membership  $stored  The membership as stored, under its lock.
+     * @param  Household  $household  The household, of its payer alone.
+     */
+    public function coverHousehold(Membership $stored, Household $household): void
+    {
+        if ($stored->household_id !== null) {
+            return;
+        }
+        $stored->household_id = $household->id;
+        $stored->save();
+    }
+
+    /**
      * Why a membership is not canceled, or its cancellation not taken back: the biller guard first, then an
      * end that has come, then, for a cancellation, an assignment, which never renews; null where nothing stops it.
      *
@@ -536,6 +591,14 @@ final readonly class MembershipService implements Memberships
             $waitingViews[$view->change->membership_id] = $view;
         }
 
+        $payers = [];
+        foreach ($memberships as $membership) {
+            /** @var Person $payer */
+            $payer = $people[$answeredAs[$membership->id]];
+            $payers[$membership->id] = $payer;
+        }
+        $onPlans = $this->planPeople->read($memberships, $payers, $plans);
+
         $views = [];
         foreach ($memberships as $membership) {
             $household = $membership->household_id === null ? null : $membership->household;
@@ -556,6 +619,8 @@ final readonly class MembershipService implements Memberships
                 $brought[$membership->id] ?? null,
                 $this->renews($membership, $standings[$membership->id]) ? $this->holds->heldFor($membership, $today) : [],
                 $waitingViews[$membership->id] ?? null,
+                $onPlans[$membership->id]['people'],
+                $onPlans[$membership->id]['invitations'],
             );
         }
 

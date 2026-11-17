@@ -85,6 +85,7 @@ final class SinglePurposeLinkRegistriesTest extends TestCase
             'confirmRegistrationAddress' => 31_536_000,
             'saveMethod' => 2_592_000,
             'waitlistEntry' => 31_536_000,
+            'membershipInvitation' => 2_592_000,
         ], array_combine(
             array_map(static fn (SinglePurposeLinkType $type): string => $type->value, SinglePurposeLinkType::cases()),
             array_map(static fn (SinglePurposeLinkType $type): int|string|bool|array => $declared[SinglePurposeLinkSettings::lifetime($type)], SinglePurposeLinkType::cases()),

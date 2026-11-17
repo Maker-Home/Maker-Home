@@ -18,8 +18,9 @@ use App\Support\PublicId;
  * it holds a record that is not given. A field of any other resource is always there but where it says
  * {@see MayBeLeftOut}, or {@see ReadAlone}, which a row of a list leaves out. A field marked
  * {@see IncludeDependent} is never always there, since only a read that sent `include` carries it, nor
- * is one marked {@see ShownWith}, which only a caller who holds its permission is given. A field that is always there and cannot be written, because the caller may not
- * see it or the record it holds is not given, makes the record that holds it not given, unless it is a
+ * is one marked {@see ShownWith}, which only a caller who holds its permission is given. A field that is
+ * always there and cannot be written, because the caller may not see it or the record it holds is not
+ * given, makes the record that holds it not given, unless it is a
  * nullable field of a resource that is not a person's, which is then answered null. A whole answer that
  * is not given is answered as not found, and the write behind it is rolled back.
  *

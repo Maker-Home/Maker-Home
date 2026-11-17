@@ -30,4 +30,7 @@ enum SinglePurposeLinkSubject: string
 
     /** A place on an event's waitlist. */
     case EventWaitlistEntry = 'eventWaitlistEntry';
+
+    /** An invitation to take a place on a plan. */
+    case MembershipInvitation = 'membershipInvitation';
 }

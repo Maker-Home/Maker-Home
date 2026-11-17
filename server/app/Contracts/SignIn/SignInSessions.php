@@ -65,6 +65,15 @@ interface SignInSessions
     public function findByRowKey(int $rowKey): ?SignInSession;
 
     /**
+     * Which of some people have signed in at least once at the sign-in pages: their row keys, each once. A
+     * link's session, a hand-over and a personal token are no sign-in of their own (MEM-2, D273).
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return list<int>
+     */
+    public function everSignedIn(array $personKeys): array;
+
+    /**
      * Whether a session is live now: not ended, not idle past the setting, not past its greatest age or
      * a personal token's end, its person neither suspended nor merged into another, and made after the
      * latest suspension of its person began.

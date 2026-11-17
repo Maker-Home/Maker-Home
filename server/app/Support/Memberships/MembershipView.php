@@ -14,7 +14,7 @@ use App\Support\PublicId;
 /**
  * A membership with everything an answer about it names (docs/design.md MEM-6): its holder, its plan,
  * the public ids of its household and of whoever assigned it, its facts, its standing at the moment it
- * was read, when the import source last brought it, why its renewal is held, and the change of plan waiting.
+ * was read, when the import source last brought it, why its renewal is held, and the change of plan waiting, and the other people on its plan with its invitations.
  */
 final readonly class MembershipView
 {
@@ -29,6 +29,8 @@ final readonly class MembershipView
      * @param  ?\DateTimeImmutable  $lastBroughtAt  When the import source last brought it; null when never, or billed here.
      * @param  list<RenewalHoldReason>  $renewalHoldReasons  Why the billing schedule does not renew it by itself now; empty where nothing holds it.
      * @param  ?PlanChangeView  $pendingPlanChange  The change of plan pending its charge or scheduled for the next billing day; null for none.
+     * @param  list<PlanPersonView>  $people  Each other person on its plan now, beside its payer.
+     * @param  list<InvitationView>  $invitations  Its invitations pending, declined or run out, the latest of each address.
      */
     public function __construct(
         public Membership $membership,
@@ -41,5 +43,7 @@ final readonly class MembershipView
         public ?\DateTimeImmutable $lastBroughtAt = null,
         public array $renewalHoldReasons = [],
         public ?PlanChangeView $pendingPlanChange = null,
+        public array $people = [],
+        public array $invitations = [],
     ) {}
 }
