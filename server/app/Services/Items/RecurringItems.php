@@ -305,6 +305,67 @@ final readonly class RecurringItems
     }
 
     /**
+     * What a purchase of an item with a card entered bills for its price (POR-20, PAY-18): the days of its
+     * first part of a term and their cost, as a take works them out, and the day its terms are counted
+     * from. A donation's, and that of a buyer with no membership, counts from today, its own day, and is
+     * whole; any other's falls into step with the buyer's billing day, prorated (PAY-33). A price paid once
+     * pays for no days. Written nowhere.
+     *
+     * @param  ?Person  $holder  The buyer on record; null for one not on record, who has no membership.
+     * @param  ItemPrice  $price  The price.
+     * @param  ?int  $amount  The amount the giver chose, where the price has none; null otherwise.
+     * @return array{0: ?LineTerm, 1: Money, 2: string} The days, null for a price paid once; their cost;
+     *                                                  and the day counted from, `Y-m-d`.
+     */
+    public function purchasePart(?Person $holder, ItemPrice $price, ?int $amount): array
+    {
+        $item = Item::query()->whereKey($price->item_id)->firstOrFail();
+        $billingDay = $holder === null ? new BillingDay($this->days->today()) : $this->billingDayOf($holder, $item);
+        [$days, $cost] = $this->firstPart($billingDay, $item, $price, $amount);
+
+        return [$days, $cost, $billingDay->countedFrom];
+    }
+
+    /**
+     * The recurring item a purchase of an item at a recurring price makes as it is placed, inside the
+     * transaction that records its payment (POR-20, PAY-18): held and paid for by the buyer, billed here,
+     * counted from the day the purchase worked out. Its first span is recorded when the purchase's line for
+     * it is paid in full, as a take's is. It holds no unit: an item with numbered units is not bought so.
+     *
+     * @param  Person  $holder  The buyer, on record by now.
+     * @param  ItemPrice  $price  The recurring price bought.
+     * @param  ?int  $amount  The amount the giver chose, where the price has none; null otherwise.
+     * @param  LineTerm  $days  The days its first line pays for.
+     * @param  string  $countedFrom  The day its terms are counted from, `Y-m-d`.
+     *
+     * @throws \LogicException For a price paid once, or of an item with numbered units.
+     */
+    public function startForPurchase(Person $holder, ItemPrice $price, ?int $amount, LineTerm $days, string $countedFrom): RecurringItem
+    {
+        $item = Item::query()->whereKey($price->item_id)->firstOrFail();
+        if ($price->term->recurs() === null || $item->numbered) {
+            throw new \LogicException('A purchase makes a recurring item only for a recurring price of an item with no numbered units.');
+        }
+        $holding = new RecurringItem([
+            'item_id' => $item->id,
+            'item_price_id' => $price->id,
+            'item_unit_id' => null,
+            'amount' => $amount,
+            'holder_person_id' => $holder->id,
+            'payer_person_id' => $holder->id,
+            'billed_by' => MembershipBiller::Here,
+            'counted_from' => $countedFrom,
+            'started_on' => $days->startsOn,
+            'assigned_by_person_id' => null,
+            'assigned_without_charge' => false,
+            'assignment_reason' => null,
+        ]);
+        $holding->save();
+
+        return $holding;
+    }
+
+    /**
      * Bring a holding the import found (MIG-28): billed by the store it was paid at, paid through a day,
      * announced to nobody (MIG-22). It is billed here only once it is switched ({@see switchToHere()}).
      *

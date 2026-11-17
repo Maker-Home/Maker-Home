@@ -127,7 +127,7 @@ final class WaitingSeamsTest extends TestCase
 
     public function test_a_type_of_link_owned_and_whose_records_no_part_finds_is_named(): void
     {
-        $subjects = $this->linkSubjects(except: SinglePurposeLinkSubject::Donation);
+        $subjects = $this->linkSubjects(except: SinglePurposeLinkSubject::RecurringItem);
 
         $this->assertSame(['No part finds the records of the type of link stopDonation, so no link of it is sent.'], $this->whole(linkSubjects: $subjects)->waiting());
     }

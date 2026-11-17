@@ -1956,8 +1956,9 @@ enum Permission: string
             // The directory part.
             self::MembersDirectoryOwn => [Relationship::Own],
             // The services part.
-            self::MembersRecurringItemView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
-            self::MembersRecurringItemTake => [Relationship::Own, Relationship::Payer],
+            // A monthly donation's stop link reads and ends its one recurring item (PAY-18, SEC-32).
+            self::MembersRecurringItemView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult, Relationship::ScopeSubject],
+            self::MembersRecurringItemTake => [Relationship::Own, Relationship::Payer, Relationship::ScopeSubject],
             self::MembersItemWaitlistJoin,
             self::MembersItemWaitlistLeave => [Relationship::Own, Relationship::Payer],
             self::MembersItemWaitlistView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],

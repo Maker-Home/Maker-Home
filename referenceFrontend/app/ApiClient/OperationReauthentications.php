@@ -245,6 +245,7 @@ final class OperationReauthentications
         'readPaymentPluginCheckoutScript' => Reauthentication::None,
         'replacePaymentMethod' => Reauthentication::Recent,
         'savePaymentMethod' => Reauthentication::None,
+        'startItemPurchase' => Reauthentication::None,
         'readPurchase' => Reauthentication::None,
         'signPurchaseAgreement' => Reauthentication::None,
         'cancelPurchase' => Reauthentication::None,

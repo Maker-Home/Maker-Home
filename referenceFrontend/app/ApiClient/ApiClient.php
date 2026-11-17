@@ -5406,6 +5406,31 @@ final readonly class ApiClient
     }
 
     /**
+     * Start to buy an item with a card entered.
+     *
+     * `POST /api/v1/items/{itemId}/purchases`, public.
+     *
+     * @param  string  $itemId  The item's id.
+     * @param  StartItemPurchaseRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function startItemPurchase(string $itemId, StartItemPurchaseRequest $body, ?string $idempotencyKey = null): PurchaseStarted|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/items/{itemId}/purchases', ['{itemId}' => rawurlencode((string) $itemId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PurchaseStarted::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read a purchase.
      *
      * `GET /api/v1/purchases/{purchaseId}`, public.

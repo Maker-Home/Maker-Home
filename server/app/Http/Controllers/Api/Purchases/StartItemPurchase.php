@@ -1,0 +1,150 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Purchases;
+
+use App\Contracts\People\PersonRecords;
+use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Contracts\RateLimits\TargetLimit;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Purchases\PurchaseSubjectType;
+use App\Enums\Purchases\PurchaseType;
+use App\Http\Requests\Purchases\StartItemPurchaseRequest;
+use App\Http\Resources\Purchases\PurchaseStarted;
+use App\Models\Items\Item;
+use App\Models\Purchases\Purchase;
+use App\Services\Items\ItemPurchases;
+use App\Services\Purchases\PurchaseCallers;
+use App\Services\Purchases\Purchases;
+use App\Services\SignInPages\AddressFingerprints;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
+use App\Support\Purchases\PurchaseReplacement;
+use App\Support\RateLimits\RateLimitTarget;
+use App\Support\Refusal;
+
+/**
+ * Start to buy an item with a card entered (docs/design.md POR-20, PAY-18, PAY-24): the Store and the donate
+ * page call it for an item that anyone may take, for a visitor, or for a person signed in who has no saved
+ * method or would rather enter a card. It answers a purchase of one price of the item and its secret, given
+ * this once; the page then pays it with `startPurchaseCheckout`, where the card is entered at the payment
+ * plugin's checkout page and no card data reaches this server. Nothing of a person is made until the
+ * payment succeeds. A recurring price saves the card entered, as joining saves it, and makes a recurring
+ * item when paid; a price paid once makes one paid line and holds nothing. A donation's receipt follows its
+ * payment, and a monthly one's carries the link that stops it.
+ *
+ * A caller nobody signed in types a name and an email; a caller signed in types neither and buys as
+ * themselves. An item that is not offered, that not everyone may take, or that hands out numbered units is
+ * answered as an item that does not exist, so nothing of an item for members is told to a visitor. A term
+ * the item is not offered at is refused `unknownReference`. The answer and its time are the same whatever
+ * is on file: no address typed is looked up. The email typed is counted under the one count every message
+ * to a typed address shares.
+ *
+ * Opening a purchase cancels no other by itself, so a stranger who types an address stops no purchase of
+ * its owner (SEC-13). A caller not signed in who goes back sends `replacementFor`, the id and the secret of
+ * the purchase of the same item they started before, and that one is canceled first; a buyer signed in has
+ * their own open purchases of the item canceled. Either stays open where the new one is refused, and one
+ * whose charge is not settled refuses `paymentUnderWay`. A wrong secret is answered as a purchase that does
+ * not exist, and counted against the caller's address as a refused credential.
+ */
+final readonly class StartItemPurchase
+{
+    /**
+     * @param  ItemPurchases  $purchases  Opens it.
+     * @param  PersonRecords  $people  The person signed in.
+     * @param  TargetLimit  $targets  Counts the email typed.
+     * @param  AddressFingerprints  $fingerprints  The one form a typed address is counted by.
+     * @param  PurchaseCallers  $callers  The earlier purchase's secret, and the caller's address.
+     * @param  Purchases  $records  The earlier purchase named.
+     * @param  RefusedCredentialLimit  $refused  Counts an earlier purchase named that does not exist.
+     */
+    public function __construct(
+        private ItemPurchases $purchases,
+        private PersonRecords $people,
+        private TargetLimit $targets,
+        private AddressFingerprints $fingerprints,
+        private PurchaseCallers $callers,
+        private Purchases $records,
+        private RefusedCredentialLimit $refused,
+    ) {}
+
+    /**
+     * Start it.
+     *
+     * @param  StartItemPurchaseRequest  $request  The term, the amount, and who buys.
+     * @param  Item  $itemId  The item the path names.
+     * @return PurchaseStarted|Refusal A refusal with code `notFound` for an item not bought so, or for an
+     *                                 earlier purchase named with a secret not its own; `unknownReference`
+     *                                 naming `term` for a term the item is not offered at; `malformed` for
+     *                                 what a caller signed in types, what a caller nobody signed in leaves
+     *                                 out, an amount left out or given against the price, or an earlier
+     *                                 purchase of another item; `paymentUnderWay` while an earlier
+     *                                 purchase's charge is not settled; `overLimit` past the count of the
+     *                                 email typed, the refused credentials or the open purchases; and
+     *                                 `priceUnavailable` and `currencyRefused` as the price quote answers.
+     */
+    public function __invoke(StartItemPurchaseRequest $request, Item $itemId): PurchaseStarted|Refusal
+    {
+        if (! ItemPurchases::sold($itemId)) {
+            return StandardRefusals::notFound();
+        }
+        $signedIn = Caller::of($request)->signedInPersonId();
+        $buyer = $signedIn === null ? null : $this->people->find($signedIn->value);
+        $email = null;
+        $name = null;
+        $earlier = null;
+        if ($buyer !== null) {
+            $sent = $request->typedFields();
+            if ($sent !== []) {
+                return StandardRefusals::malformed(array_fill_keys($sent, 'This is on record already, so it is not sent when signed in.'), 'A signed-in caller buys as themselves and types neither who they are nor an earlier purchase.');
+            }
+        } else {
+            $missing = $request->missingFields();
+            if ($missing !== []) {
+                return StandardRefusals::malformed($missing, 'A caller nobody signed in sends name and email.');
+            }
+            $name = $request->name();
+            $email = $request->email();
+            $replacing = $request->replacementFor();
+            $earlier = $replacing === null ? null : $this->earlier($request, $replacing, $itemId);
+            if ($earlier instanceof Refusal) {
+                return $earlier;
+            }
+            $over = $email === null ? null : $this->targets->limitTarget(RateLimitClass::PublicWriting, RateLimitTarget::typedAddress($email, $this->fingerprints));
+            if ($over !== null) {
+                return $over->refusal;
+            }
+        }
+        $started = $this->purchases->start($itemId, $request->term(), $request->amount(), $buyer, $name, $email, $this->callers->addressOf($request), $earlier);
+
+        return $started instanceof Refusal ? $started : PurchaseStarted::of($started);
+    }
+
+    /**
+     * The earlier purchase the caller named, once its secret is proven and it is shown to be of this item.
+     *
+     * @param  StartItemPurchaseRequest  $request  The call.
+     * @param  PurchaseReplacement  $replacing  What was sent.
+     * @param  Item  $item  The item bought now.
+     * @return Purchase|Refusal A refusal with code `notFound` for a purchase that does not exist or a secret
+     *                          not its own, each counted; `overLimit` past the caller's refused
+     *                          credentials; `malformed` for a purchase of anything but this item.
+     */
+    private function earlier(StartItemPurchaseRequest $request, PurchaseReplacement $replacing, Item $item): Purchase|Refusal
+    {
+        $purchase = $this->records->find($replacing->purchaseId);
+        if ($purchase === null) {
+            return $this->refused->refusedCredential($this->callers->addressOf($request)) === null ? StandardRefusals::notFound() : StandardRefusals::overLimit();
+        }
+        $proven = $this->callers->proven($request, $purchase, $replacing->secret);
+        if ($proven instanceof Refusal) {
+            return $proven;
+        }
+        if ($purchase->type !== PurchaseType::Item || $purchase->subject_type !== PurchaseSubjectType::Item || $purchase->subject_reference !== $item->public_id) {
+            return StandardRefusals::malformed(['replacementFor.purchaseId' => 'That purchase is not of this item, so it is not replaced.'], 'The purchase replaced is not a purchase of the item the path names.');
+        }
+
+        return $purchase;
+    }
+}

@@ -24,7 +24,7 @@ final readonly class Purchase
      * @param  PurchaseType  $type  What it buys.
      * @param  PurchaseState  $state  Where it stands, worked out when asked.
      * @param  \DateTimeInterface  $expiresAt  When it stops being payable; for a seat, when the seat is let go.
-     * @param  ?PurchaseSubject  $subject  What it buys from; null for a donation's own purchase, which buys from nothing.
+     * @param  PurchaseSubject  $subject  What it buys from.
      * @param  int  $quantity  Seats, or 1.
      * @param  PricingQuote  $price  Its lines with their discounts and taxes by name, and the total, as last priced.
      * @param  bool  $discountCodeApplied  Whether a discount code is kept with it; the code itself is never given.
@@ -43,7 +43,7 @@ final readonly class Purchase
         public PurchaseType $type,
         public PurchaseState $state,
         public \DateTimeInterface $expiresAt,
-        public ?PurchaseSubject $subject,
+        public PurchaseSubject $subject,
         public int $quantity,
         public PricingQuote $price,
         public bool $discountCodeApplied,

@@ -128,31 +128,33 @@ final readonly class PurchasePrices
     }
 
     /**
-     * Add a donation of an amount to a purchase, in place of any it had, and price it again, in a
+     * Add a donation toward an item to a purchase, in place of any it had, and price it again, in a
      * transaction of its own: one more line, which gives once (PAY-18).
      *
      * @param  Purchase  $purchase  The purchase, its secret proven.
-     * @param  Money  $amount  The amount given.
+     * @param  string  $itemPriceId  The donation item's price paid once, as it arrived.
+     * @param  ?Money  $amount  The amount given, where the price has none; null where it has its own.
      * @return PurchaseView|Refusal A refusal with code `purchaseExpired`, `paymentUnderWay`; `unavailable`
-     *                              where donations are not taken; `malformed` for an amount not above
-     *                              nothing, or for a donation's own purchase; `currencyRefused` for an
-     *                              amount in another currency; `codeRefused` where the code kept with the
-     *                              purchase can no longer be used; `priceUnavailable` as the price quote
-     *                              answers.
+     *                              where donations are not taken; `unknownReference` for a price that is
+     *                              not a donation's paid once that anyone may give; `malformed` for an
+     *                              amount left out, given against the price or not above nothing, or for a
+     *                              purchase of an item; `currencyRefused` for an amount in another
+     *                              currency; `codeRefused` where the code kept with the purchase can no
+     *                              longer be used; `priceUnavailable` as the price quote answers.
      */
-    public function setDonation(Purchase $purchase, Money $amount): PurchaseView|Refusal
+    public function setDonation(Purchase $purchase, string $itemPriceId, ?Money $amount): PurchaseView|Refusal
     {
-        return $this->database->transaction(function () use ($purchase, $amount): PurchaseView|Refusal {
+        return $this->database->transaction(function () use ($purchase, $itemPriceId, $amount): PurchaseView|Refusal {
             $locked = $this->purchases->locked($purchase);
             $refused = $this->purchases->refusalToPayFirst($locked);
             if ($refused !== null) {
                 return $refused;
             }
-            if ($locked->type === PurchaseType::Donation) {
-                return StandardRefusals::malformed(['amount' => 'This is a donation already.'], 'A donation\'s own purchase takes no added donation: change the amount by starting it again.');
+            if ($locked->type === PurchaseType::Item) {
+                return StandardRefusals::malformed(['itemPriceId' => 'A purchase of an item takes no added donation.'], 'A purchase of an item, a donation among them, takes no added donation: give again by starting another.');
             }
             $facts = $this->purchases->facts($locked);
-            $donation = $this->donations->offer($amount, $facts->buyer?->public_id);
+            $donation = $this->donations->offer($itemPriceId, $amount, $facts->buyer?->public_id);
             if ($donation instanceof Refusal) {
                 return $donation;
             }

@@ -13,11 +13,13 @@ final readonly class SetPurchaseDonationRequest
      * The fields, as the contract names them.
      *
      * @param  string  $secret  The secret the purchase was made with, which is its credential: its id alone is none.
-     * @param  SetPurchaseDonationRequestAmount  $amount  The amount given once, above nothing, in the currency the organization charges in.
+     * @param  string  $itemPriceId  The price paid once of the donation item the gift goes toward, as the item lists it: an item that anyone may give, offered at that price.
+     * @param  SetPurchaseDonationRequestAmount|Omitted  $amount  The amount given once, above nothing, in the currency the organization charges in: given where the price has no amount of its own, and only there, or the call is refused with malformed.
      */
     public function __construct(
         public string $secret,
-        public SetPurchaseDonationRequestAmount $amount,
+        public string $itemPriceId,
+        public SetPurchaseDonationRequestAmount|Omitted $amount = Omitted::Field,
     ) {}
 
     /**
@@ -31,7 +33,8 @@ final readonly class SetPurchaseDonationRequest
     {
         return new self(
             secret: Decode::asString(Decode::field($data, 'secret')),
-            amount: SetPurchaseDonationRequestAmount::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
+            itemPriceId: Decode::asString(Decode::field($data, 'itemPriceId')),
+            amount: array_key_exists('amount', $data) ? (SetPurchaseDonationRequestAmount::fromArray(Decode::asObject($data['amount']))) : Omitted::Field,
         );
     }
 
@@ -44,7 +47,10 @@ final readonly class SetPurchaseDonationRequest
     {
         $fields = [];
         $fields['secret'] = $this->secret;
-        $fields['amount'] = $this->amount->toArray();
+        $fields['itemPriceId'] = $this->itemPriceId;
+        if ($this->amount !== Omitted::Field) {
+            $fields['amount'] = $this->amount->toArray();
+        }
 
         return $fields;
     }

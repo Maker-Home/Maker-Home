@@ -11,7 +11,7 @@ use App\Support\Ledger\DueItem;
 
 /**
  * A purchase to open ({@see Purchases::open()}), as the part that sells its type makes it: the type, what it
- * buys from, how many seats, the buyer on record or the name and email typed, the things to bill (whose
+ * buys from (the event, the plan or the item), the buyer on record or the name and email typed, the things to bill (whose
  * `forId` is what they are priced for, the event or the plan, until completing the purchase makes the
  * records they bill), whether the card entered is saved, when it stops being payable, the type's own typed
  * details, who starts it and the caller's address.
@@ -23,7 +23,7 @@ final readonly class NewPurchase
 
     /**
      * @param  PurchaseType  $type  What it buys.
-     * @param  ?PurchaseSubject  $subject  What it buys from; null for a donation's own purchase, which buys from nothing, and only for one.
+     * @param  PurchaseSubject  $subject  What it buys from.
      * @param  int  $quantity  Seats, or 1.
      * @param  ?Person  $buyer  The buyer on record: the person signed in, or the person a hand-over's token is issued for.
      * @param  ?string  $name  The name a buyer not on record typed.
@@ -36,12 +36,11 @@ final readonly class NewPurchase
      * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
      *
      * @throws \InvalidArgumentException When it names a buyer and typed details of one too, or neither; the
-     *                                   quantity is not between 1 and the most seats; or it names a subject
-     *                                   for a donation, or none for any other type.
+     *                                   quantity is not between 1 and the most seats.
      */
     public function __construct(
         public PurchaseType $type,
-        public ?PurchaseSubject $subject,
+        public PurchaseSubject $subject,
         public int $quantity,
         public ?Person $buyer,
         public ?string $name,
@@ -58,9 +57,6 @@ final readonly class NewPurchase
         }
         if ($quantity < 1 || $quantity > self::MOST_SEATS) {
             throw new \InvalidArgumentException('A purchase holds 1 to '.self::MOST_SEATS.' seats.');
-        }
-        if (($subject === null) !== ($type === PurchaseType::Donation)) {
-            throw new \InvalidArgumentException('A donation\'s own purchase buys from nothing, and every other type names what it buys from.');
         }
         if (trim($callerAddress) === '') {
             throw new \InvalidArgumentException('A purchase is counted by the address it came from.');

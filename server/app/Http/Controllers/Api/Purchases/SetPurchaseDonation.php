@@ -12,8 +12,10 @@ use App\Services\Purchases\PurchasePrices;
 use App\Support\Refusal;
 
 /**
- * Add a donation to a purchase (docs/design.md PAY-18): the purchase's own page calls it when the buyer types
- * an amount under Add a donation and presses Add, where a membership or a seat is bought. The donation is one
+ * Add a donation to a purchase (docs/design.md PAY-18, POR-20): the purchase's own page calls it when the
+ * buyer types an amount under Add a donation, chooses what it goes toward, and presses Add, where a
+ * membership or a seat is bought. It goes toward a donation item that anyone may give, named by its price
+ * paid once, at that price's amount or, where the price has none, at the amount typed. The donation is one
  * more line, of the type `donation`, after the purchase's own, and gives once. No discount code takes anything
  * off it, and it is taxed as the tax table classes its type. Every line is priced again, and the answer shows
  * the new total. A donation set again replaces the one added. It is recorded when the purchase is paid.
@@ -34,12 +36,13 @@ final readonly class SetPurchaseDonation
     /**
      * Add it.
      *
-     * @param  SetPurchaseDonationRequest  $request  The secret and the amount.
+     * @param  SetPurchaseDonationRequest  $request  The secret, the price and the amount.
      * @param  Purchase  $purchaseId  The purchase the path named.
      * @return PurchaseAnswer|Refusal A refusal with code `notFound` for a wrong secret; `purchaseExpired` for
      *                                one no longer open; `paymentUnderWay` while a charge for it is not
-     *                                settled; `unavailable` where donations are not taken; `malformed` for a
-     *                                donation's own purchase; `currencyRefused` for an amount in another
+     *                                settled; `unavailable` where donations are not taken; `unknownReference`
+     *                                for a price that does not fit; `malformed` for an amount left out or
+     *                                given against the price, or for a purchase of an item; `currencyRefused` for an amount in another
      *                                currency; `codeRefused` where the code kept with it can no longer be
      *                                used; `priceUnavailable` where the price cannot be worked out.
      */
@@ -49,7 +52,7 @@ final readonly class SetPurchaseDonation
         if ($proven instanceof Refusal) {
             return $proven;
         }
-        $set = $this->prices->setDonation($purchaseId, $request->amount());
+        $set = $this->prices->setDonation($purchaseId, $request->itemPriceId(), $request->amount());
 
         return $set instanceof Refusal ? $set : PurchaseAnswer::of($set);
     }

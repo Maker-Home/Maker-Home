@@ -63,7 +63,7 @@ final class Purchases
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['codeRefused', 'currencyRefused', 'paymentUnderWay', 'priceUnavailable', 'purchaseExpired', 'unavailable'],
+            'refusals' => ['codeRefused', 'currencyRefused', 'paymentUnderWay', 'priceUnavailable', 'purchaseExpired', 'unavailable', 'unknownReference'],
         ],
         'clearPurchaseDonation' => [
             'permission' => 'public',
@@ -106,6 +106,17 @@ final class Purchases
             'refusals' => ['accountExists', 'agreementNeeded', 'alreadyMember', 'alreadyRegistered', 'challengeNeeded', 'checkoutPaused', 'eventCanceled', 'eventEnded', 'methodAlreadySaved', 'nothingOwed', 'overLimit', 'paymentUnderWay', 'pluginNotOffered', 'purchaseExpired', 'registrationClosed', 'registrationNotHere', 'returnAddressRefused', 'stillDependedOn', 'unavailable'],
             'answerStatus' => 201,
             'idempotencyKeyRequired' => true,
+        ],
+        'startItemPurchase' => [
+            'permission' => 'public',
+            'rateLimitClass' => 'publicWriting',
+            'reauthentication' => 'none',
+            'scopes' => [],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => true,
+            'refusals' => ['currencyRefused', 'notFound', 'overLimit', 'paymentUnderWay', 'priceUnavailable', 'unknownReference'],
+            'answerStatus' => 201,
         ],
     ];
 }

@@ -132,7 +132,7 @@ final class SeamDefaultsTest extends TestCase
         $cases = self::recoveryDefault();
         $this->assertRefused(RefusalCode::Unavailable, $cases->open(new RecoveryOpening(InvoiceLineType::Fee, 'sampleFee', 'samplePayer', ['sampleLine'], RecoveryCause::NoSavedMethod)));
         $this->assertNull($cases->openCaseOf(InvoiceLineType::Fee, 'sampleFee'));
-        $this->assertRefused(RefusalCode::Unavailable, (new RefusingDonationOffers)->offer(new Money(500, 'USD'), null));
+        $this->assertRefused(RefusalCode::Unavailable, (new RefusingDonationOffers)->offer('samplePriceOfADonationXy', new Money(500, 'USD'), null));
         $this->assertSame([], (new NoGraceExtensions)->graceEndsOn([new Membership], now()->toDateTimeImmutable()));
     }
 

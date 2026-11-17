@@ -1,9 +1,9 @@
 <?php
 
 /*
- * The operations of the items tag (docs/design.md SVC-1 to SVC-3, SVC-12): extra items with the
- * terms each is offered on and how many units are free, which anyone may read, and their numbered units.
- * Loaded under /api/v1 in the api group.
+ * The operations of the items tag (docs/design.md SVC-1 to SVC-3, SVC-12, POR-20, PAY-18): extra items with
+ * the terms each is offered on and how many units are free, which anyone may read, their numbered units, and
+ * a purchase of one that anyone may take, paid with a card entered. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -21,11 +21,13 @@ use App\Http\Controllers\Api\Items\ListItems;
 use App\Http\Controllers\Api\Items\ListItemUnits;
 use App\Http\Controllers\Api\Items\ReadItem;
 use App\Http\Controllers\Api\Items\RetireItemUnit;
+use App\Http\Controllers\Api\Purchases\StartItemPurchase;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
@@ -53,6 +55,19 @@ Route::patch('/items/{itemId}', [ChangeItem::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+]);
+// Buying an item anyone may take, with a card entered (POR-20, PAY-18). Public: a visitor with no record
+// calls it, and a person signed in buys as themselves. An item not bought so is answered as one that does
+// not exist; the email typed is counted by the operation, under the count every mail to a typed address
+// shares (SEC-14).
+Route::post('/items/{itemId}/purchases', [StartItemPurchase::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicWriting),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::UnknownReference, RefusalCode::PaymentUnderWay, RefusalCode::OverLimit, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
 ]);
 Route::get('/items/{itemId}/units', [ListItemUnits::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersItemUnitView),

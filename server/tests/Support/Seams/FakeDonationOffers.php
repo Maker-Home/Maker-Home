@@ -12,11 +12,14 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 
 /**
- * Donations added to a purchase for a test: a donation line for any amount above nothing in the one
- * currency the test gives, and a refusal for any other, as the contract says.
+ * Donations added to a purchase for a test: a donation line toward the one price the test gives, for any
+ * amount above nothing in the one currency it gives, and a refusal for any other, as the contract says.
  */
 final readonly class FakeDonationOffers implements DonationOffers
 {
+    /** The one price it takes, which has no amount of its own. */
+    public const string PRICE_ID = 'samplePriceOfADonationXy';
+
     /**
      * @param  string  $currency  The currency it takes.
      */
@@ -25,12 +28,19 @@ final readonly class FakeDonationOffers implements DonationOffers
     /**
      * A donation line.
      *
-     * @param  Money  $amount  The amount given.
+     * @param  string  $itemPriceId  The price it goes toward.
+     * @param  ?Money  $amount  The amount given.
      * @param  ?string  $payerPersonId  Who gives it.
      */
     #[\Override]
-    public function offer(Money $amount, ?string $payerPersonId): DueItem|Refusal
+    public function offer(string $itemPriceId, ?Money $amount, ?string $payerPersonId): DueItem|Refusal
     {
+        if ($itemPriceId !== self::PRICE_ID) {
+            return new Refusal(RefusalCode::UnknownReference, 'That is not something a donation can go toward here.', 'The fake takes only its own price.', ['itemPriceId' => 'Not a donation given once.']);
+        }
+        if ($amount === null) {
+            return new Refusal(RefusalCode::Malformed, 'Give the amount you choose.', 'The fake\'s price has no amount of its own.', ['amount' => 'Needed for this donation.']);
+        }
         if ($amount->amount <= 0) {
             return new Refusal(RefusalCode::Malformed, 'A donation is an amount above nothing.', 'The amount of a donation is above nothing.');
         }

@@ -217,9 +217,9 @@ final readonly class Purchases
             'secret_fingerprint' => self::fingerprint($secret),
             'buyer_person_id' => $new->buyer?->id,
             'started_by_person_id' => $new->startedBy?->id,
-            'subject_type' => $new->subject?->type,
-            'subject_reference' => $new->subject?->id,
-            'subject_name' => $new->subject?->name,
+            'subject_type' => $new->subject->type,
+            'subject_reference' => $new->subject->id,
+            'subject_name' => $new->subject->name,
             'quantity' => $new->quantity,
             'email_digest' => $emailDigest,
             'address_digest' => $addressDigest,
@@ -553,14 +553,14 @@ final readonly class Purchases
 
     /**
      * Whether a line of a purchase is the donation its buyer added (PAY-18): a donation line of a purchase
-     * of any type but a donation's own, whose donation is its own line.
+     * of any type but an item's, whose donation, where its item is one, is its own line.
      *
      * @param  Purchase  $purchase  The purchase.
      * @param  PricedLine  $line  One of its lines.
      */
     public static function isAddedDonation(Purchase $purchase, PricedLine $line): bool
     {
-        return $purchase->type !== PurchaseType::Donation && $line->item->type === InvoiceLineType::Donation;
+        return $purchase->type !== PurchaseType::Item && $line->item->type === InvoiceLineType::Donation;
     }
 
     /**

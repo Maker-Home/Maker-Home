@@ -14,4 +14,7 @@ enum PurchaseSubjectType: string
 
     /** A plan, whose membership it buys. */
     case Plan = 'plan';
+
+    /** An item of the Store, at one of its prices. */
+    case Item = 'item';
 }

@@ -97,14 +97,17 @@ final class SeamFakesTest extends TestCase
         }
     }
 
-    public function test_the_fake_donations_refuse_an_amount_that_is_not_above_nothing_or_in_another_currency(): void
+    public function test_the_fake_donations_refuse_another_price_an_amount_left_out_not_above_nothing_or_in_another_currency(): void
     {
         $offers = new FakeDonationOffers;
+        $price = FakeDonationOffers::PRICE_ID;
 
-        $this->assertInstanceOf(DueItem::class, $offers->offer(new Money(500, 'USD'), null));
-        $this->assertRefused(RefusalCode::Malformed, $offers->offer(new Money(0, 'USD'), null));
-        $this->assertRefused(RefusalCode::Malformed, $offers->offer(new Money(-500, 'USD'), null));
-        $this->assertRefused(RefusalCode::CurrencyRefused, $offers->offer(new Money(500, 'EUR'), null));
+        $this->assertInstanceOf(DueItem::class, $offers->offer($price, new Money(500, 'USD'), null));
+        $this->assertRefused(RefusalCode::UnknownReference, $offers->offer('anotherPriceOfADonation', new Money(500, 'USD'), null));
+        $this->assertRefused(RefusalCode::Malformed, $offers->offer($price, null, null));
+        $this->assertRefused(RefusalCode::Malformed, $offers->offer($price, new Money(0, 'USD'), null));
+        $this->assertRefused(RefusalCode::Malformed, $offers->offer($price, new Money(-500, 'USD'), null));
+        $this->assertRefused(RefusalCode::CurrencyRefused, $offers->offer($price, new Money(500, 'EUR'), null));
     }
 
     /**

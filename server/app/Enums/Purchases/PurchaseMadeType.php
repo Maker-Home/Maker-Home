@@ -18,6 +18,6 @@ enum PurchaseMadeType: string
     /** A membership. */
     case Membership = 'membership';
 
-    /** A donation. */
-    case Donation = 'donation';
+    /** A recurring item, made for a recurring price of an item. */
+    case RecurringItem = 'recurringItem';
 }

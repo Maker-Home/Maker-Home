@@ -45,15 +45,15 @@ final class SinglePurposeLinkRegistriesTest extends TestCase
     {
         $subjects = new LinkSubjects;
         $person = new Person;
-        $subjects->add(SinglePurposeLinkSubject::Donation, static fn (string $id): ?LinkSubject => $id === 'found' ? new LinkSubject($person, $person) : null);
+        $subjects->add(SinglePurposeLinkSubject::RecurringItem, static fn (string $id): ?LinkSubject => $id === 'found' ? new LinkSubject($person, $person) : null);
 
-        $this->assertTrue($subjects->isAdded(SinglePurposeLinkSubject::Donation));
+        $this->assertTrue($subjects->isAdded(SinglePurposeLinkSubject::RecurringItem));
         $this->assertFalse($subjects->isAdded(SinglePurposeLinkSubject::RecoveryCase));
-        $this->assertSame($person, $subjects->find(SinglePurposeLinkSubject::Donation, 'found')?->record);
-        $this->assertNull($subjects->find(SinglePurposeLinkSubject::Donation, 'missing'));
+        $this->assertSame($person, $subjects->find(SinglePurposeLinkSubject::RecurringItem, 'found')?->record);
+        $this->assertNull($subjects->find(SinglePurposeLinkSubject::RecurringItem, 'missing'));
         $this->assertNull($subjects->find(SinglePurposeLinkSubject::RecoveryCase, 'found'));
         $this->expectException(\LogicException::class);
-        $subjects->add(SinglePurposeLinkSubject::Donation, static fn (string $id): ?LinkSubject => null);
+        $subjects->add(SinglePurposeLinkSubject::RecurringItem, static fn (string $id): ?LinkSubject => null);
     }
 
     public function test_a_link_goes_to_a_person_or_an_address_and_never_to_both_or_neither(): void

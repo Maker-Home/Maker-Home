@@ -77,11 +77,11 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
         $this->callOperation('PUT', "/api/v1/purchases/{$id}/discountCode", ['secret' => $wrong, 'code' => $code->code])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('PUT', '/api/v1/purchases/'.$this->unknownId()->value.'/discountCode', ['secret' => $wrong, 'code' => $code->code])->assertStatus(404);
         $this->callOperation('DELETE', "/api/v1/purchases/{$id}/discountCode?secret={$wrong}")->assertStatus(404);
-        $this->callOperation('PUT', "/api/v1/purchases/{$id}/donation", ['secret' => $wrong, 'amount' => ['amount' => 500, 'currency' => self::CURRENCY]])->assertStatus(404);
+        $this->callOperation('PUT', "/api/v1/purchases/{$id}/donation", ['secret' => $wrong, 'itemPriceId' => FakeDonationOffers::PRICE_ID, 'amount' => ['amount' => 500, 'currency' => self::CURRENCY]])->assertStatus(404);
         $this->callOperation('DELETE', "/api/v1/purchases/{$id}/donation?secret={$wrong}")->assertStatus(404);
         $this->callOperation('PUT', "/api/v1/purchases/{$id}/discountCode", ['secret' => $started->secret, 'code' => $code->code, 'extra' => true])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('PUT', "/api/v1/purchases/{$id}/discountCode", ['secret' => $started->secret, 'code' => ''])->assertStatus(400);
-        $this->callOperation('PUT', "/api/v1/purchases/{$id}/donation", ['secret' => $started->secret, 'amount' => ['amount' => 0, 'currency' => self::CURRENCY]])->assertStatus(400);
+        $this->callOperation('PUT', "/api/v1/purchases/{$id}/donation", ['secret' => $started->secret, 'itemPriceId' => FakeDonationOffers::PRICE_ID, 'amount' => ['amount' => 0, 'currency' => self::CURRENCY]])->assertStatus(400);
 
         $this->assertNull($this->stand($started)->discount_code_id, 'A refused call changed nothing.');
         $this->assertSame(900, $this->stand($started)->total_amount);
@@ -301,7 +301,7 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
      */
     private function setDonation(StartedPurchase $started, int $amount, string $currency = self::CURRENCY): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/purchases/'.$started->view->purchase->public_id.'/donation', ['secret' => $started->secret, 'amount' => ['amount' => $amount, 'currency' => $currency]]);
+        return $this->callOperation('PUT', '/api/v1/purchases/'.$started->view->purchase->public_id.'/donation', ['secret' => $started->secret, 'itemPriceId' => FakeDonationOffers::PRICE_ID, 'amount' => ['amount' => $amount, 'currency' => $currency]]);
     }
 
     /**

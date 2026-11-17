@@ -8,15 +8,15 @@ use App\Enums\Purchases\PurchaseSubjectType;
 use App\Models\Purchases\Purchase;
 
 /**
- * What a purchase buys from, as the API gives it (docs/design.md PAY-2): an event or a plan, by its id,
- * with its name as it was when the purchase was made.
+ * What a purchase buys from, as the API gives it (docs/design.md PAY-2, POR-20): an event, a plan or an
+ * item, by its id, with its name as it was when the purchase was made.
  */
 final readonly class PurchaseSubject
 {
     /**
-     * @param  PurchaseSubjectType  $type  An event or a plan.
-     * @param  string  $id  The event's or the plan's id.
-     * @param  string  $name  The event's title or the plan's name.
+     * @param  PurchaseSubjectType  $type  An event, a plan or an item.
+     * @param  string  $id  The event's, the plan's or the item's id.
+     * @param  string  $name  The event's title, or the plan's or the item's name.
      */
     public function __construct(
         public PurchaseSubjectType $type,
@@ -25,14 +25,12 @@ final readonly class PurchaseSubject
     ) {}
 
     /**
-     * What a purchase buys from; null for a donation's own purchase, which buys from nothing.
+     * What a purchase buys from.
      *
      * @param  Purchase  $purchase  The purchase.
      */
-    public static function of(Purchase $purchase): ?self
+    public static function of(Purchase $purchase): self
     {
-        return $purchase->subject_type === null || $purchase->subject_reference === null || $purchase->subject_name === null
-            ? null
-            : new self($purchase->subject_type, $purchase->subject_reference, $purchase->subject_name);
+        return new self($purchase->subject_type, $purchase->subject_reference, $purchase->subject_name);
     }
 }

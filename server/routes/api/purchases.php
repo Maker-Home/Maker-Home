@@ -77,8 +77,9 @@ Route::put('/purchases/{purchaseId}/donation', [SetPurchaseDonation::class, '__i
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    // unavailable: donations are not taken on this server. codeRefused: the code kept with it can no longer be used.
-    DeclareRefusals::using(RefusalCode::Unavailable, RefusalCode::CurrencyRefused, RefusalCode::PurchaseExpired, RefusalCode::PaymentUnderWay, RefusalCode::CodeRefused, RefusalCode::PriceUnavailable),
+    // unavailable: donations are not taken on this server. unknownReference: the price is no donation's paid
+    // once that anyone may give. codeRefused: the code kept with it can no longer be used.
+    DeclareRefusals::using(RefusalCode::Unavailable, RefusalCode::UnknownReference, RefusalCode::CurrencyRefused, RefusalCode::PurchaseExpired, RefusalCode::PaymentUnderWay, RefusalCode::CodeRefused, RefusalCode::PriceUnavailable),
 ]);
 Route::delete('/purchases/{purchaseId}/donation', [ClearPurchaseDonation::class, '__invoke'])->middleware([
     CheckPermission::public(),

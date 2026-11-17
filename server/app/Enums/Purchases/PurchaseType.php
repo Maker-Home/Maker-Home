@@ -20,6 +20,6 @@ enum PurchaseType: string
     /** A membership on a plan, from its first term (MEM-4). */
     case Membership = 'membership';
 
-    /** A donation given at the donate page, which buys from nothing, so its subject is null (PAY-18). */
-    case Donation = 'donation';
+    /** An item of the Store bought with a card entered, a donation among them: its subject is the item (POR-20, PAY-18). */
+    case Item = 'item';
 }

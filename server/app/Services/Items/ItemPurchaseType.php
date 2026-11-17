@@ -1,0 +1,162 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Items;
+
+use App\Contracts\People\PersonRecords;
+use App\Contracts\Purchases\PurchaseType;
+use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\Ledger\LedgerInvoiceType;
+use App\Enums\Purchases\PurchaseMadeType;
+use App\Models\Items\Item;
+use App\Models\Items\ItemPrice;
+use App\Models\Items\ItemPurchase;
+use App\Models\People\Person;
+use App\Support\Ledger\DueItem;
+use App\Support\People\NewPerson;
+use App\Support\Purchases\AskedAgreement;
+use App\Support\Purchases\PlacedPurchase;
+use App\Support\Purchases\PurchaseFacts;
+use App\Support\Purchases\PurchaseMadeItem;
+use App\Support\Refusal;
+use Psr\Log\LoggerInterface;
+
+/**
+ * An item as a type of purchase (docs/design.md POR-20, PAY-18, PAY-24): what the items part answers the
+ * purchases part for it, added to the registry of types from its service provider. It asks no agreement
+ * and refuses nothing once opened: what was offered when the purchase was started is what it sells.
+ *
+ * Placing it, in the payment's own transaction, puts a visitor on record from the name and email typed,
+ * with no sign-in, as a seat bought by a visitor does. A price paid once is one line whose record is the
+ * item, and holds nothing. A recurring price makes the recurring item, held and paid for by the buyer and
+ * counted from the day the purchase worked out, and its line is the recurring item's: the payment records
+ * its first span, and the card entered is saved as joining saves it, so it renews by itself. Every line of
+ * a donation is of the type `donation`, and its receipt follows its line paid ({@see DonationReceipts}).
+ */
+final readonly class ItemPurchaseType implements PurchaseType
+{
+    /** The most characters a statement's line holds. */
+    private const int DESCRIPTION_LENGTH = 200;
+
+    /**
+     * @param  RecurringItems  $recurringItems  Makes the recurring item.
+     * @param  PersonRecords  $people  Puts a visitor on record.
+     * @param  LoggerInterface  $log  The log.
+     */
+    public function __construct(
+        private RecurringItems $recurringItems,
+        private PersonRecords $people,
+        private LoggerInterface $log,
+    ) {}
+
+    /**
+     * Nothing: what was offered when it was started is sold.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     */
+    #[\Override]
+    public function refusalNow(PurchaseFacts $purchase): ?Refusal
+    {
+        return null;
+    }
+
+    /**
+     * None: an item asks no agreement.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     * @return list<AskedAgreement>
+     */
+    #[\Override]
+    public function agreementsAsked(PurchaseFacts $purchase): array
+    {
+        return [];
+    }
+
+    /**
+     * None: an item bought so holds no unit, so two of its purchases take nothing from each other.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     */
+    #[\Override]
+    public function lockForPlacing(PurchaseFacts $purchase): void {}
+
+    /**
+     * Put a visitor on record, and make the recurring item for a recurring price.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase, with what was typed.
+     *
+     * @throws \LogicException When the purchase names no price, holds not one line, or a visitor's holds no
+     *                         name; the purchases part then keeps the payment as a credit awaiting a decision.
+     */
+    #[\Override]
+    public function place(PurchaseFacts $purchase): PlacedPurchase
+    {
+        $record = ItemPurchase::query()->where('purchase_id', $purchase->purchase->id)->first() ?? throw new \LogicException('A purchase of an item names its price.');
+        $price = ItemPrice::query()->whereKey($record->item_price_id)->firstOrFail();
+        $item = Item::query()->whereKey($price->item_id)->firstOrFail();
+        if (count($purchase->lines) !== 1) {
+            throw new \LogicException('A purchase of an item holds one line of its own.');
+        }
+        $line = $purchase->lines[0]->item;
+        $buyer = $purchase->buyer ?? $this->newPerson($purchase);
+        $days = $line->term;
+        if ($days === null) {
+            $this->log->info('A purchase of an item paid once was placed', ['purchaseId' => $purchase->purchase->public_id, 'itemId' => $item->public_id]);
+
+            return new PlacedPurchase($buyer, [0 => $buyer], LedgerInvoiceType::Checkout, [new DueItem($line->type, $item->public_id, $line->words, $line->amount)], AgreementSigningPlace::Portal, []);
+        }
+        $countedFrom = $purchase->typed()['countedFrom'] ?? null;
+        $holding = $this->recurringItems->startForPurchase($buyer, $price, $record->amount, $days, is_string($countedFrom) ? $countedFrom : $days->startsOn);
+        $this->log->info('A recurring item was made for a purchase', ['purchaseId' => $purchase->purchase->public_id, 'recurringItemId' => $holding->public_id]);
+
+        return new PlacedPurchase($buyer, [0 => $buyer], LedgerInvoiceType::Checkout, [new DueItem($line->type, $holding->public_id, $line->words, $line->amount)], AgreementSigningPlace::Portal, [new PurchaseMadeItem(PurchaseMadeType::RecurringItem, $holding->public_id)]);
+    }
+
+    /**
+     * Nothing more: the paid line records the recurring item's first span and sends what follows it.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase, completed.
+     */
+    #[\Override]
+    public function placed(PurchaseFacts $purchase): void {}
+
+    /**
+     * None: an item is bought at no event.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     */
+    #[\Override]
+    public function eventIdOf(PurchaseFacts $purchase): ?string
+    {
+        return null;
+    }
+
+    /**
+     * What the statement says: the item's name as it was when the purchase was started.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     */
+    #[\Override]
+    public function description(PurchaseFacts $purchase): string
+    {
+        return mb_substr($purchase->purchase->subject_name, 0, self::DESCRIPTION_LENGTH);
+    }
+
+    /**
+     * Put a visitor on record from the name and email typed, with no sign-in.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     *
+     * @throws \LogicException When it holds no name.
+     */
+    private function newPerson(PurchaseFacts $purchase): Person
+    {
+        $name = $purchase->details?->name;
+        if ($name === null || trim($name) === '') {
+            throw new \LogicException('A visitor\'s purchase of an item holds the name typed.');
+        }
+
+        return $this->people->create(new NewPerson($name, null, $purchase->details->email));
+    }
+}

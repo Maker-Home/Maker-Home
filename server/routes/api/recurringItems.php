@@ -52,17 +52,18 @@ Route::post('/recurringItems', [AssignItem::class, '__invoke'])->middleware([
     RequireIdempotencyKey::class,
     AnswerStatus::using(202),
 ]);
+// A monthly donation's stop link reaches that one recurring item: read and ended, with no sign-in (PAY-18, SEC-32).
 Route::get('/recurringItems/{recurringItemId}', [ReadRecurringItem::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersRecurringItemView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken, TokenScope::StopDonationLink),
 ]);
 Route::put('/recurringItems/{recurringItemId}/ending', [EndRecurringItem::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersRecurringItemTake),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
+    CheckScope::using(TokenScope::Everything, TokenScope::StopDonationLink),
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/recurringItems', [ListPersonRecurringItems::class, '__invoke'])->middleware([
