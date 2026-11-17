@@ -215,7 +215,7 @@ final readonly class RegistrationChecks
                 return new Refusal(RefusalCode::AlreadyRegistered, 'You are registered for this event already.', 'The person holds a registration for the event that was not canceled.');
             }
         }
-        if ($event->seat_limit === null || $this->full($event, $quantity) === null) {
+        if ($this->events->rulesOf($event)->seats === null || $this->full($event, $quantity) === null) {
             return new Refusal(RefusalCode::EventNotFull, 'There are seats left. Register instead.', 'The event has no limit, or the seats asked are free.');
         }
 
@@ -466,12 +466,14 @@ final readonly class RegistrationChecks
      */
     private function full(Event $event, int $asked, ?EventWaitlistEntry $offer = null): ?Refusal
     {
-        if ($event->seat_limit === null) {
+        // The limit as it is read now: a class's is its course's, and may be lower than what is taken.
+        $limit = $this->events->rulesOf($event)->seats;
+        if ($limit === null) {
             return null;
         }
         $left = $offer === null
-            ? $event->seat_limit - ($this->seats->of([$event->id])[$event->id] ?? 0)
-            : min($offer->quantity, $event->seat_limit - ($this->seats->without([self::WAITLIST_SEATS], [$event->id])[$event->id] ?? 0) - $this->waitlist->offeredSeats($event, $offer));
+            ? $limit - ($this->seats->of([$event->id])[$event->id] ?? 0)
+            : min($offer->quantity, $limit - ($this->seats->without([self::WAITLIST_SEATS], [$event->id])[$event->id] ?? 0) - $this->waitlist->offeredSeats($event, $offer));
         if ($left >= $asked) {
             return null;
         }

@@ -87,7 +87,7 @@ final readonly class RegistrationSamples implements SampleChapter
      * @param  Ledger  $ledger  Pays each seat, and gives back a cancel's.
      * @param  LedgerReader  $reader  What an invoice owes, and its lines.
      * @param  ClockInterface  $clock  The moment, as the walk moves it.
-     * @param  EventBook  $events  An event's age lines.
+     * @param  EventBook  $events  An event's age lines and seats.
      * @param  PaymentMethods  $methods  Whether a person has a saved card.
      */
     public function __construct(
@@ -260,14 +260,15 @@ final readonly class RegistrationSamples implements SampleChapter
      */
     private function target(Event $event, int|string $wanted): int
     {
+        $limit = $this->events->rulesOf($event)->seats;
         if (is_int($wanted)) {
-            return $event->seat_limit === null ? $wanted : min($wanted, $event->seat_limit);
+            return $limit === null ? $wanted : min($wanted, $limit);
         }
         if ($wanted === 'full') {
-            return $event->seat_limit ?? 0;
+            return $limit ?? 0;
         }
 
-        return max(0, ($event->seat_limit ?? 0) - (int) substr($wanted, 5));
+        return max(0, ($limit ?? 0) - (int) substr($wanted, 5));
     }
 
     /**

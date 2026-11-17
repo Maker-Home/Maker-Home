@@ -17,11 +17,11 @@ final readonly class Course
      * @param  string  $id  The course's id.
      * @param  string  $name  What it is called.
      * @param  string  $description  Its description: plain text, every line ended by a line feed, shown as text and never as markup.
-     * @param  Money|null  $memberPrice  The default price for a member, before tax and any discount; null for no default.
-     * @param  Money|null  $nonmemberPrice  The default price for a nonmember, before tax and any discount; null for no default.
-     * @param  Money|null  $materialsFee  The default materials fee; null for no default.
-     * @param  int|null  $lengthSeconds  The default length of a meeting, in seconds; null for no default.
-     * @param  int|null  $seats  The default number of seats, counting the people who attend and never an instructor; null for no default.
+     * @param  Money|null  $memberPrice  The price for a member at every class of it, before tax and any discount; null for not set.
+     * @param  Money|null  $nonmemberPrice  The price for a nonmember at every class of it, before tax and any discount; null for not set.
+     * @param  Money|null  $materialsFee  The materials fee of every class of it; null for none.
+     * @param  int|null  $lengthSeconds  The length of a meeting, in seconds, which a meeting of a class sent with no end takes; null for not set.
+     * @param  int|null  $seats  The seats of every class of it, counting the people who attend and never an instructor; null for no limit.
      * @param  EventAccess  $access  What a class's registrations open: a usual arrangement, always given, which a class takes when it is made.
      * @param  list<CalendarNamed>  $categories  The categories every class of it is listed under, in the order they were named.
      * @param  WhoCanCome  $whoCanCome  Who can come to every class of it.

@@ -18,7 +18,7 @@ final readonly class ManagedEvent
      * @param  EventState|string  $state  Where it stands, worked out from its moments.
      * @param  bool  $private  Whether it is a private use of an area, canceled or not.
      * @param  string|null  $onlineLink  The link of an online event; null for any other.
-     * @param  int|null  $lengthSeconds  How long a meeting of it lasts where its end is not given; null for none.
+     * @param  int|null  $lengthSeconds  How long a meeting of it lasts where its end is not given, a class's its course's; null for none.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable|null  $publishedAt  When it was published; null for none.
      * @param  string|null  $firstOfRunId  The first event of its run, for a repeat; null for any other.

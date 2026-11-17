@@ -214,7 +214,8 @@ final readonly class Waitlists
      */
     public function offer(Event $event, ?EventWaitlistEntry $after = null): int
     {
-        if ($event->seat_limit === null || $this->checks->openRefusal($event) !== null) {
+        $limit = $this->events->rulesOf($event)->seats;
+        if ($limit === null || $this->checks->openRefusal($event) !== null) {
             return 0;
         }
         $closesAt = $this->terms->termsOf($event, $this->events->meetingsOf([$event])[$event->id] ?? [])->closesAt;
@@ -222,7 +223,7 @@ final readonly class Waitlists
             return 0;
         }
         $now = $this->days->now();
-        $free = $event->seat_limit - ($this->seats->without([RegistrationChecks::WAITLIST_SEATS], [$event->id])[$event->id] ?? 0) - $this->reader->offeredSeats($event);
+        $free = $limit - ($this->seats->without([RegistrationChecks::WAITLIST_SEATS], [$event->id])[$event->id] ?? 0) - $this->reader->offeredSeats($event);
         $together = $closesAt->getTimestamp() - $now->getTimestamp() <= $this->settings->integer(RegistrationSettings::WAITLIST_TOGETHER_SECONDS);
         $until = $together ? $closesAt : min($closesAt, $now->modify('+'.$this->settings->integer(RegistrationSettings::WAITLIST_OFFER_SECONDS).' seconds'));
         $offered = 0;
@@ -297,7 +298,8 @@ final readonly class Waitlists
                     $this->offer($locked, $entry);
                 }
             }
-            $free = $locked->seat_limit === null ? 0 : $locked->seat_limit - ($this->seats->without([RegistrationChecks::WAITLIST_SEATS], [$locked->id])[$locked->id] ?? 0) - $this->reader->offeredSeats($locked);
+            $limit = $this->events->rulesOf($locked)->seats;
+            $free = $limit === null ? 0 : $limit - ($this->seats->without([RegistrationChecks::WAITLIST_SEATS], [$locked->id])[$locked->id] ?? 0) - $this->reader->offeredSeats($locked);
             foreach (EventWaitlistEntry::query()->where('event_id', $locked->id)->whereNull('ended_at')->where('offer_shared', true)->orderBy('id')->get() as $entry) {
                 if ($this->reader->offerLive($entry) && $entry->quantity > $free) {
                     $this->clearOffer($entry, false);

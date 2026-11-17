@@ -13,7 +13,7 @@ final readonly class CreateEventRequestMeetings
      * The fields, as the contract names them.
      *
      * @param  \DateTimeImmutable  $startsAt  The meeting's start.
-     * @param  \DateTimeImmutable|Omitted  $endsAt  Its end, after its start. Left out, it is the start and the event's length.
+     * @param  \DateTimeImmutable|Omitted  $endsAt  Its end, after its start. Left out, it is the start and the event's length, a class's its course's; with no length it is refused with malformed.
      */
     public function __construct(
         public \DateTimeImmutable $startsAt,

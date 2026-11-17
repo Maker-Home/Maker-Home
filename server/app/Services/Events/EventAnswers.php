@@ -132,16 +132,17 @@ final readonly class EventAnswers
      * @param  list<Event>  $events  The events.
      * @param  CalendarViewer  $viewer  Who reads them, for the price they would pay.
      * @param  ?Person  $caller  The person signed in, who is told what each event is to them; null for none.
+     * @param  ?array<int, EventRuleSet>  $rules  What each is, as read already; null to read it here.
      * @return list<CalendarEvent> In the order given.
      */
-    private function whole(array $events, CalendarViewer $viewer, ?Person $caller): array
+    private function whole(array $events, CalendarViewer $viewer, ?Person $caller, ?array $rules = null): array
     {
         if ($events === []) {
             return [];
         }
         $meetings = $this->book->meetingsOf($events);
-        $rules = $this->rules->of($events);
-        $seats = $this->seats->of($events);
+        $rules ??= $this->rules->of($events);
+        $seats = $this->seats->of($events, $rules);
         $areas = $this->areas->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->area_id, $events), static fn (?int $key): bool => $key !== null))));
         $courses = $this->courses->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null))));
         $categories = $this->categories->byKeys(array_values(array_unique(array_merge([], ...array_values(array_map(static fn (EventRuleSet $set): array => $set->categoryKeys, $rules))))));
@@ -179,9 +180,9 @@ final readonly class EventAnswers
                 registration: $event->registration,
                 seats: $seats[$event->id]->withWaitlist($this->takesRegistrations($event, $own)),
                 prices: new CalendarPrices(
-                    $event->memberPrice() === null ? null : Money::of($event->memberPrice()),
-                    $event->nonmemberPrice() === null ? null : Money::of($event->nonmemberPrice()),
-                    $event->materialsFee() === null ? null : Money::of($event->materialsFee()),
+                    $set->memberPrice === null ? null : Money::of($set->memberPrice),
+                    $set->nonmemberPrice === null ? null : Money::of($set->nonmemberPrice),
+                    $set->materialsFee === null ? null : Money::of($set->materialsFee),
                 ),
                 priceFor: $viewer->priceFor(),
                 asks: $this->asks($set),
@@ -206,7 +207,8 @@ final readonly class EventAnswers
      */
     public function managed(array $events, CalendarViewer $viewer): array
     {
-        $calendar = $this->whole($events, $viewer, null);
+        $rules = $this->rules->of($events);
+        $calendar = $this->whole($events, $viewer, null, $rules);
         $runEnds = $this->runEnds($events);
         $firsts = [];
         $firstKeys = array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->first_of_run_event_id, $events), static fn (?int $key): bool => $key !== null)));
@@ -221,7 +223,7 @@ final readonly class EventAnswers
             $event->state(),
             $event->private,
             $event->online_link,
-            $event->length_seconds,
+            $rules[$event->id]->lengthSeconds,
             $event->created_at,
             $event->published_at,
             $event->first_of_run_event_id === null ? null : ($firsts[$event->first_of_run_event_id] ?? null),

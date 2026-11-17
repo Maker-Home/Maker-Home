@@ -49,11 +49,33 @@ final class EventValuesTest extends TestCase
 
     public function test_a_class_keeps_none_of_its_courses_facts_and_its_note_is_its_own(): void
     {
-        $class = new EventFacts('Sample', 'Text', [1], 7, new WhoCanCome(EventAudience::Everyone, new AgeLines([])), true, false, 'Bring gloves.', EventRegistration::Here, 6, new Money(500, 'XXX'), null, null, null);
+        $class = new EventFacts('Sample', 'Text', [1], 7, new WhoCanCome(EventAudience::Everyone, new AgeLines([])), true, false, 'Bring gloves.', EventRegistration::Here, 6, new Money(500, 'XXX'), new Money(900, 'XXX'), new Money(100, 'XXX'), 3600);
 
         $settled = $class->settled('XXX', EventAudience::Members);
 
         $this->assertSame([null, null, [], null, null, 7, 'Bring gloves.'], [$settled->title, $settled->description, $settled->categoryKeys, $settled->whoCanCome, $settled->waiverAsked, $settled->courseKey, $settled->note]);
+        $this->assertSame([null, null, null, null, null], [$settled->seats, $settled->memberPrice, $settled->nonmemberPrice, $settled->materialsFee, $settled->lengthSeconds], 'Its prices, fee, length and seats are its course\'s.');
+    }
+
+    public function test_one_rule_leaves_the_prices_and_seats_of_a_general_event_and_of_a_course_alike(): void
+    {
+        $member = new Money(500, 'XXX');
+        $nonmember = new Money(900, 'XXX');
+        $fee = new Money(100, 'XXX');
+        $amounts = static fn (array $read): array => [$read[0]?->amount, $read[1]?->amount, $read[2]?->amount, $read[3]];
+
+        $this->assertSame([500, 900, 100, 6], $amounts(EventFacts::pricesAndSeats(EventRegistration::Here, false, EventAudience::Everyone, 'XXX', $member, $nonmember, $fee, 6)));
+        $this->assertSame([0, 0, null, null], $amounts(EventFacts::pricesAndSeats(EventRegistration::None, false, EventAudience::Everyone, 'XXX', $member, $nonmember, $fee, 6)));
+        $this->assertSame([0, null, null, null], $amounts(EventFacts::pricesAndSeats(EventRegistration::None, false, EventAudience::Members, 'XXX', $member, $nonmember, $fee, 6)));
+        $this->assertSame([null, null, null, null], $amounts(EventFacts::pricesAndSeats(EventRegistration::Elsewhere, false, EventAudience::Everyone, 'XXX', $member, $nonmember, $fee, 6)));
+        $this->assertSame([500, null, 100, 6], $amounts(EventFacts::pricesAndSeats(EventRegistration::Here, true, EventAudience::Everyone, 'XXX', $member, $nonmember, $fee, 6)));
+        $general = self::facts(EventRegistration::Here)->settled('XXX', EventAudience::Members);
+        $this->assertSame($amounts(EventFacts::pricesAndSeats(EventRegistration::Here, false, EventAudience::Members, 'XXX', $member, $nonmember, $fee, 6)), [$general->memberPrice?->amount, $general->nonmemberPrice?->amount, $general->materialsFee?->amount, $general->seats]);
+    }
+
+    public function test_a_class_is_never_sent_its_courses_prices_or_seats(): void
+    {
+        $this->assertSame(['seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee'], (new EventInput(['note', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee', 'registration']))->courseFactsSent());
     }
 
     public function test_a_place_holds_the_one_fact_its_type_names(): void

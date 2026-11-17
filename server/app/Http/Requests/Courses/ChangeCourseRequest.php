@@ -15,24 +15,24 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of changing a course (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13, R570): only the fields sent
- * are changed, and a change that sends none is refused. A default sent as null is taken away, which is
- * never the same as zero. Who can come and the categories, where sent, replace the course's whole.
+ * are changed, and a change that sends none is refused. A price, the fee, the length or the seats sent as
+ * null is taken away, which is never the same as zero. Who can come and the categories, where sent, replace the course's whole.
  */
 #[MinimumFields(1)]
-#[Describes('Only the properties sent are changed. Its name, description, categories, who can come and the waiver hold for every class of it from now, those on the calendar included; a person already registered keeps their seat. Its usual arrangements, the prices, the length and the seats, change no class already made.')]
+#[Describes('Only the properties sent are changed. Its name, description, categories, who can come, the waiver, the prices, the materials fee, the length and the seats hold for every class of it from now, those on the calendar included. A person already registered keeps their seat and what they paid, and a purchase already open pays the price it opened with.')]
 #[Describes('What the course is called; a course always has a name.', field: 'name', checkedBeyondRules: true)]
 #[Describes('What every class of the course shares, as plain text, shown as text and never as markup. Empty, or spaces alone, takes the description away.', field: 'description')]
-#[Describes('The default price for a member, before tax and any discount; null takes the default away. Zero is free.', field: 'memberPrice')]
+#[Describes('The price for a member at every class of it, before tax and any discount; null takes it away. Zero is free. Taken away while a published class of it, not over, takes registrations here, it is refused with eventIncomplete.', field: 'memberPrice')]
 #[Describes('A count of minor units, nothing or more.', field: 'memberPrice.amount')]
 #[Describes('An ISO 4217 currency code: the organization\'s own, or the change is refused with currencyRefused.', field: 'memberPrice.currency')]
-#[Describes('The default price for a nonmember, before tax and any discount; null takes the default away. Zero is free.', field: 'nonmemberPrice')]
+#[Describes('The price for a nonmember at every class of it, before tax and any discount; null takes it away. Zero is free. Taken away from a course for everyone while a published class of it, not over, takes registrations here, it is refused with eventIncomplete.', field: 'nonmemberPrice')]
 #[Describes('A count of minor units, nothing or more.', field: 'nonmemberPrice.amount')]
 #[Describes('An ISO 4217 currency code: the organization\'s own, or the change is refused with currencyRefused.', field: 'nonmemberPrice.currency')]
-#[Describes('The default materials fee; null takes the default away. Zero is none charged.', field: 'materialsFee')]
+#[Describes('The materials fee of every class of it; null takes it away. Zero is none charged.', field: 'materialsFee')]
 #[Describes('A count of minor units, nothing or more.', field: 'materialsFee.amount')]
 #[Describes('An ISO 4217 currency code: the organization\'s own, or the change is refused with currencyRefused.', field: 'materialsFee.currency')]
-#[Describes('The default length of a meeting, in seconds; null takes the default away.', field: 'lengthSeconds')]
-#[Describes('The default number of seats, counting the people who attend and never an instructor; null takes the default away.', field: 'seats')]
+#[Describes('The length of a meeting of every class of it, in seconds, which a meeting sent with no end takes; null takes it away. A meeting already scheduled keeps its end.', field: 'lengthSeconds')]
+#[Describes('The seats of every class of it, counting the people who attend and never an instructor; null for no limit. Lowered below what a class has taken, that class is full and nobody loses a seat.', field: 'seats')]
 #[Describes('The categories every class of the course is listed under from now, whole, none to eight. A category not on record, or retired, is refused with unknownReference.', field: 'categoryIds')]
 #[Describes('Whether every class of the course asks the liability waiver.', field: 'waiverAsked')]
 #[Describes(WhoCanComeFields::WORDS, field: 'whoCanCome')]

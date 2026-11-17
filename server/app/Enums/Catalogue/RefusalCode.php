@@ -502,7 +502,8 @@ enum RefusalCode: string
 
     /**
      * The event lacks what publishing asks: a meeting that has not ended, a place, and, where people
-     * register here, its prices. fields names each thing missing (EVT-1, EVT-8).
+     * register here, its prices, a class's its course's. Or a course's change would clear a price that a
+     * published class of it, not over, needs. fields names each thing missing (EVT-1, EVT-5, EVT-8).
      */
     case EventIncomplete = 'eventIncomplete';
 
@@ -519,8 +520,9 @@ enum RefusalCode: string
     case PrivateNotPublished = 'privateNotPublished';
 
     /**
-     * What a class is and who can come are its course's, so a class is never sent them: its title, its
-     * text, its categories, who can come and the waiver are changed on the course (R570).
+     * What a class is, who can come and what it costs are its course's, so a class is never sent them: its
+     * title, its text, its categories, who can come, the waiver, its seats, its prices and its materials
+     * fee are changed on the course. fields names each sent (EVT-1, R570).
      */
     case SetOnTheCourse = 'setOnTheCourse';
 

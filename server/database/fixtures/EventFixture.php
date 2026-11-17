@@ -54,7 +54,8 @@ final readonly class EventFixture
     /**
      * An event made through the part, published unless told otherwise. A class is sent none of its
      * course's facts: the categories and the audience it is made with are given to its course, beside what
-     * the course names already, and the title, the text and the waiver are the course's.
+     * the course names already, as are the seats and the prices it is made with, and the title, the text
+     * and the waiver are the course's.
      *
      * @param  string  $title  What it is called.
      * @param  list<EventCategoryFacts>  $categories  Its categories.
@@ -74,7 +75,7 @@ final readonly class EventFixture
         $audience = ($facts['audience'] ?? null) instanceof EventAudience ? $facts['audience'] : null;
         $sent = ['title', 'categoryIds', ...array_keys($facts)];
         if ($courseId !== null) {
-            $this->courseTakes($courseId, $categories, $audience, is_bool($facts['waiverAsked'] ?? null) ? $facts['waiverAsked'] : null);
+            $this->courseTakes($courseId, $categories, $audience, is_bool($facts['waiverAsked'] ?? null) ? $facts['waiverAsked'] : null, $facts);
             $sent = array_values(array_diff($sent, [...EventInput::COURSE_FACTS, 'audience']));
         } elseif ($audience !== null) {
             $sent = [...array_values(array_diff($sent, ['audience'])), 'whoCanCome'];
@@ -267,26 +268,35 @@ final readonly class EventFixture
 
     /**
      * Give a class's course the categories, the audience and the waiver a class of it is made with, beside
-     * the categories it names already.
+     * the categories it names already, and the seats and the prices sent for it, which a class reads from
+     * its course.
      *
      * @param  string  $courseId  The course.
      * @param  list<EventCategoryFacts>  $categories  The categories.
      * @param  ?EventAudience  $audience  Who it is for; null to leave it.
      * @param  ?bool  $waiverAsked  Whether it asks the waiver; null to leave it.
+     * @param  array<string, mixed>  $sent  The facts the class is made with: `seats` and `prices.member` and the like, where given, are the course's from now.
      *
      * @throws \LogicException When the course is not on record, or the change is refused.
      */
-    private function courseTakes(string $courseId, array $categories, ?EventAudience $audience, ?bool $waiverAsked): void
+    private function courseTakes(string $courseId, array $categories, ?EventAudience $audience, ?bool $waiverAsked, array $sent): void
     {
         $course = $this->courses->record($courseId) ?? throw new \LogicException('The sample course is not on record.');
         $facts = $this->courses->find($courseId) ?? throw new \LogicException('The sample course is not on record.');
         $wanted = array_values(array_unique([...$facts->categoryKeys, ...array_map(static fn (EventCategoryFacts $category): int => $category->key, $categories)]));
-        if ($wanted === $facts->categoryKeys && ($audience === null || $audience === $facts->whoCanCome->audience) && ($waiverAsked === null || $waiverAsked === $facts->waiverAsked)) {
+        $money = static fn (string $field): ?Money => ($sent[$field] ?? null) instanceof Money ? $sent[$field] : null;
+        $priced = array_intersect(['seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee'], array_keys($sent)) !== [];
+        if (! $priced && $wanted === $facts->categoryKeys && ($audience === null || $audience === $facts->whoCanCome->audience) && ($waiverAsked === null || $waiverAsked === $facts->waiverAsked)) {
             return;
         }
         $ids = array_map(static fn (EventCategoryFacts $category): string => $category->id, $categories);
         $known = $this->courses->categoryIdsOf($course);
-        $changed = $this->courses->change($course, new CourseChange(null, null, false, null, false, null, false, null, false, null, false, null,
+        $changed = $this->courses->change($course, new CourseChange(null, null,
+            array_key_exists('prices.member', $sent), $money('prices.member'),
+            array_key_exists('prices.nonmember', $sent), $money('prices.nonmember'),
+            array_key_exists('prices.materialsFee', $sent), $money('prices.materialsFee'),
+            false, null,
+            array_key_exists('seats', $sent), is_int($sent['seats'] ?? null) ? $sent['seats'] : null,
             $audience === null ? null : $this->linesOf($facts), $audience, $waiverAsked, array_values(array_unique([...$known, ...$ids]))));
         if ($changed instanceof Refusal) {
             throw new \LogicException("The sample course was refused: {$changed->devMessage}");

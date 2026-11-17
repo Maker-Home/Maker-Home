@@ -22,10 +22,10 @@ use Illuminate\Database\Eloquent\Model;
  * is: its name and its description as plain text, with its categories as {@see CourseCategoryLink} rows.
  * Its rules, which every class of it follows from the moment they change: who it is for and, as
  * {@see CourseAgeLine} rows, the line for each age band, which together are who can come, and whether the
- * waiver is asked. And the usual arrangements a class takes when it is made, each null where it gives
- * none: a member's price, a nonmember's price and a materials fee, each with its currency, the length of a
- * meeting and the number of seats. Null is no default and zero is free. A class takes, too, what its
- * registrations open (EVT-34), which is always given: the window around each meeting, whether an outside
+ * waiver is asked. And what every class of it costs and holds, read from here at each moment, each null
+ * where it gives none: a member's price, a nonmember's price and a materials fee, each with its currency,
+ * the length of a meeting and the number of seats. Null is not set and zero is free. A class takes, when it
+ * is made, what its registrations open (EVT-34), which is always given: the window around each meeting, whether an outside
  * door waits, and the places of {@see CourseAccessArea} and {@see CourseAccessTool} rows. It is retired,
  * never deleted. A course's name is data, never code. Made and changed only through {@see Courses}.
  *
@@ -33,14 +33,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property string $name
  * @property string $description Plain text, every line ended by a line feed.
- * @property ?int $member_price_amount The default price for a member, in minor units; null for none.
+ * @property ?int $member_price_amount The price for a member at every class of it, in minor units; null for none.
  * @property ?string $member_price_currency Its ISO 4217 code; null exactly where the amount is.
- * @property ?int $nonmember_price_amount The default price for a nonmember, in minor units; null for none.
+ * @property ?int $nonmember_price_amount The price for a nonmember at every class of it, in minor units; null for none.
  * @property ?string $nonmember_price_currency Its ISO 4217 code; null exactly where the amount is.
- * @property ?int $materials_fee_amount The default materials fee, in minor units; null for none.
+ * @property ?int $materials_fee_amount The materials fee of every class of it, in minor units; null for none.
  * @property ?string $materials_fee_currency Its ISO 4217 code; null exactly where the amount is.
- * @property ?int $length_seconds The default length of a meeting, in seconds; null for none.
- * @property ?int $seats The default number of seats; null for none.
+ * @property ?int $length_seconds The length of a meeting of every class of it, in seconds; null for none.
+ * @property ?int $seats The seats of every class of it; null for no limit.
  * @property EventAudience $audience Who every class of it is for.
  * @property bool $waiver_asked Whether every class of it asks the liability waiver.
  * @property ?CarbonImmutable $retired_at When it was retired; null while it is offered.
@@ -101,7 +101,7 @@ final class Course extends Model implements AuditedRecord
     }
 
     /**
-     * The default price for a member, or null for none.
+     * The price for a member, or null for none.
      */
     public function memberPrice(): ?Money
     {
@@ -109,7 +109,7 @@ final class Course extends Model implements AuditedRecord
     }
 
     /**
-     * The default price for a nonmember, or null for none.
+     * The price for a nonmember, or null for none.
      */
     public function nonmemberPrice(): ?Money
     {
@@ -117,7 +117,7 @@ final class Course extends Model implements AuditedRecord
     }
 
     /**
-     * The default materials fee, or null for none.
+     * The materials fee, or null for none.
      */
     public function materialsFee(): ?Money
     {

@@ -11,9 +11,10 @@ use App\Support\PublicId;
 
 /**
  * A course, as the API gives it (docs/design.md EVT-1, EVT-5, AGE-4, R570): what is taught. Its name, its
- * description and its categories, who can come and whether the waiver is asked hold for every class of
- * it, read from here. Each usual arrangement is null where the course gives none, and zero where it is
- * free; a class made from the course takes them as its own, and a later change of them changes no class.
+ * description and its categories, who can come, whether the waiver is asked, its prices, its materials fee,
+ * the length of a meeting and its seats hold for every class of it, read from here, so a change holds for
+ * those on the calendar at once. A price, the fee, the length or the seats are null where the course gives
+ * none, and zero where it is free. What a class's registrations open is taken when the class is made.
  */
 final readonly class Course
 {
@@ -22,14 +23,15 @@ final readonly class Course
      * @param  string  $name  What it is called.
      * @param  string  $description  Its description: plain text, every line ended by a line feed, shown as
      *                               text and never as markup.
-     * @param  ?Money  $memberPrice  The default price for a member, before tax and any discount; null for
-     *                               no default.
-     * @param  ?Money  $nonmemberPrice  The default price for a nonmember, before tax and any discount; null
-     *                                  for no default.
-     * @param  ?Money  $materialsFee  The default materials fee; null for no default.
-     * @param  ?int  $lengthSeconds  The default length of a meeting, in seconds; null for no default.
-     * @param  ?int  $seats  The default number of seats, counting the people who attend and never an
-     *                       instructor; null for no default.
+     * @param  ?Money  $memberPrice  The price for a member at every class of it, before tax and any
+     *                               discount; null for not set.
+     * @param  ?Money  $nonmemberPrice  The price for a nonmember at every class of it, before tax and any
+     *                                  discount; null for not set.
+     * @param  ?Money  $materialsFee  The materials fee of every class of it; null for none.
+     * @param  ?int  $lengthSeconds  The length of a meeting, in seconds, which a meeting of a class sent
+     *                               with no end takes; null for not set.
+     * @param  ?int  $seats  The seats of every class of it, counting the people who attend and never an
+     *                       instructor; null for no limit.
      * @param  EventAccess  $access  What a class's registrations open: a usual arrangement, always given, which a class takes when it is made.
      * @param  list<CalendarNamed>  $categories  The categories every class of it is listed under, in the order they were named.
      * @param  WhoCanCome  $whoCanCome  Who can come to every class of it.

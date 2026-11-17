@@ -116,7 +116,7 @@ final class EventOperationsTest extends EventsTestCase
         $this->assertSame('Guarded', $this->fresh($event)->title);
     }
 
-    public function test_a_class_is_answered_with_its_courses_facts_takes_its_usual_arrangements_and_keeps_them_when_the_course_changes(): void
+    public function test_a_class_is_answered_with_its_courses_facts_and_prices_and_follows_the_course_when_it_changes(): void
     {
         [, $as] = $this->admin();
         $course = $this->ground->membersCourse($this->money(2500), seats: 4);
@@ -130,13 +130,14 @@ final class EventOperationsTest extends EventsTestCase
         $this->assertContains('Ages 16 and up', array_column((array) $made->json('event.asks'), 'words'));
         $stored = $this->stored(Event::class)->where('public_id', (string) $made->json('event.id'))->sole();
         $this->assertSame([null, null, null, null], [$stored->title, $stored->description, $stored->audience, $stored->waiver_asked], 'Nothing of the course\'s facts is kept on the class.');
+        $this->assertSame([null, null, null, null], [$stored->member_price_amount, $stored->nonmember_price_amount, $stored->seat_limit, $stored->length_seconds], 'Nor its prices, its length or its seats.');
         $this->ground->changeCourse($course, 'Other words.', $this->money(9900), 10);
         $this->callOperation('PATCH', '/api/v1/courses/'.$course->id, ['name' => 'Renamed course', 'waiverAsked' => false, 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => []]], $as)->assertStatus(200);
 
         $read = $this->callOperation('GET', '/api/v1/managedEvents/'.$made->json('event.id'), headers: $as)->assertStatus(200);
         $read->assertJsonPath('event.title', 'Renamed course')->assertJsonPath('event.description', 'Other words.')->assertJsonPath('event.waiverAsked', false)
             ->assertJsonPath('event.whoCanCome.audience', 'everyone')->assertJsonPath('event.whoCanCome.ageLines.0.line', 'alone')
-            ->assertJsonPath('event.prices.member.amount', 2500)->assertJsonPath('event.seats.limit', 4);
+            ->assertJsonPath('event.prices.member.amount', 9900)->assertJsonPath('event.seats.limit', 10);
     }
 
     public function test_a_class_is_sent_none_of_its_courses_facts_and_its_course_changes_only_before_it_is_published(): void
@@ -158,9 +159,10 @@ final class EventOperationsTest extends EventsTestCase
 
         $unpublished = $this->callOperation('POST', '/api/v1/events', ['courseId' => $course->id], $key())->assertStatus(201);
         $this->callOperation('PATCH', '/api/v1/events/'.$unpublished->json('event.id'), ['courseId' => $other->id], $as)->assertStatus(200)
-            ->assertJsonPath('event.course.id', $other->id)->assertJsonPath('event.title', $other->name)->assertJsonPath('event.prices.member.amount', 0);
+            ->assertJsonPath('event.course.id', $other->id)->assertJsonPath('event.title', $other->name)->assertJsonPath('event.prices.member.amount', 1000)->assertJsonPath('event.prices.nonmember.amount', 2000);
         $this->callOperation('PATCH', '/api/v1/events/'.$unpublished->json('event.id'), ['courseId' => null, 'title' => 'Now a general event', 'categoryIds' => [$category->id]], $as)->assertStatus(200)
-            ->assertJsonPath('event.type', 'generalEvent')->assertJsonPath('event.title', 'Now a general event')->assertJsonPath('event.description', $other->description);
+            ->assertJsonPath('event.type', 'generalEvent')->assertJsonPath('event.title', 'Now a general event')->assertJsonPath('event.description', $other->description)
+            ->assertJsonPath('event.prices.member.amount', 1000)->assertJsonPath('event.prices.nonmember.amount', 2000)->assertJsonPath('event.seats.limit', 12);
     }
 
     public function test_a_general_event_states_its_own_title_and_who_can_come_and_is_refused_without_a_title(): void

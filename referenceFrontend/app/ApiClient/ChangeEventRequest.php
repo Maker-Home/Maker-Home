@@ -17,12 +17,12 @@ final readonly class ChangeEventRequest
      * @param  string|Omitted  $title  What a general event is called, one line. A class is never sent it: that is refused with setOnTheCourse.
      * @param  string|Omitted  $description  What a general event is, as plain text, whole. A class is never sent it.
      * @param  list<string>|Omitted  $categoryIds  The public ids of a general event's categories, one to eight; a retired one it names already may stay. A class is never sent them.
-     * @param  string|null|Omitted  $courseId  The course a class teaches; null for a general event. It changes only while the event is not published, or it is refused with courseFixed. Nothing of the course's usual arrangements is taken; an event made general starts from its course's name, text, categories, who can come and waiver where the call sends none.
+     * @param  string|null|Omitted  $courseId  The course a class teaches; null for a general event. It changes only while the event is not published, or it is refused with courseFixed. An event given a course drops its own prices and seats and reads its course's; an event made general starts from its course's name, text, categories, who can come, waiver, prices, length and seats where the call sends none.
      * @param  bool|Omitted  $private  Whether it is a private use of an area. A published event is never made private: that is refused with privateNotPublished.
      * @param  string|null|Omitted  $note  A word for this one event, as plain text; null or empty takes it away.
      * @param  EventRegistration|Omitted  $registration  How a person comes. With none its prices are zero and it has no seat limit; with elsewhere it states none.
-     * @param  int|null|Omitted  $seats  How many people may attend; null for no limit.
-     * @param  ChangeEventRequestPrices|Omitted  $prices  The prices sent change, each in the organization's currency; null for none stated.
+     * @param  int|null|Omitted  $seats  How many people may attend a general event; null for no limit. A class is never sent it: that is refused with setOnTheCourse.
+     * @param  ChangeEventRequestPrices|Omitted  $prices  A general event's prices sent change, each in the organization's currency; null for none stated. A class is never sent one: that is refused with setOnTheCourse.
      * @param  bool|Omitted  $waiverAsked  Whether a general event asks the liability waiver. A class is never sent it.
      * @param  WhoCanComeInput|Omitted  $whoCanCome  Who can come, sent whole: who it is for, and the line for each age band. What it holds from then is what is sent.
      * @param  int|Omitted  $cancelHoursBefore  The hours before its first meeting until which a person who cancels is given back everything they paid.

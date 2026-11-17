@@ -11,8 +11,8 @@ use App\Services\Courses\Courses;
 use App\Support\Refusal;
 
 /**
- * List the courses (docs/design.md EVT-1): the courses not retired, by name, each with its defaults and a
- * line for every age band as the bands are set now. A retired course is listed no more, and is read by
+ * List the courses (docs/design.md EVT-1): the courses not retired, by name, each with its prices and
+ * seats and a line for every age band as the bands are set now. A retired course is listed no more, and is read by
  * its id.
  */
 final readonly class ListCourses

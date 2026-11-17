@@ -18,7 +18,6 @@ use App\Models\People\WritesMoments;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventRules;
 use App\Support\Audit\AuditReference;
-use App\Support\Memberships\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -26,11 +25,12 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * An event on the calendar (docs/design.md EVT-1, EVT-5, EVT-8, EVT-12, EVT-26, EVT-28, EVT-29, R570): the
- * course it teaches or none, whether it is private, its place, how a person comes, its seats and prices, its
- * terms, a note, and the moments it was published, moved and canceled. A general event, which has no
- * course, also holds its title, its text, who it is for and whether it asks the waiver, with its age lines
- * as {@see EventAgeLine}s and its categories as {@see EventCategoryLink}s. A class holds none of those:
- * they are its course's, and are read from the course ({@see EventRules}). Its meetings are
+ * course it teaches or none, whether it is private, its place, how a person comes, its terms, a note, and
+ * the moments it was published, moved and canceled. A general event, which has no course, also holds its
+ * title, its text, who it is for, whether it asks the waiver, its prices, its materials fee, its length and
+ * its seats, with its age lines as {@see EventAgeLine}s and its categories as {@see EventCategoryLink}s. A
+ * class holds none of those, which a constraint holds: they are its course's, and are read from the course
+ * ({@see EventRules}), the one reader of them for either. Its meetings are
  * {@see EventMeeting}s. What its registrations open is its window and the places of
  * {@see EventAccessArea} and {@see EventAccessTool} rows (EVT-34). Its state is worked out from its moments and whether it is private, never stored.
  * Written only through {@see EventBook}.
@@ -48,15 +48,15 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $online_link The link of an online event, answered to admins alone.
  * @property ?string $place_words The words of a place elsewhere.
  * @property EventRegistration $registration
- * @property ?int $seat_limit How many people may attend, an instructor never among them; null for no limit.
- * @property ?int $member_price_amount
+ * @property ?int $seat_limit How many people may attend a general event, an instructor never among them; null for no limit, and for a class.
+ * @property ?int $member_price_amount A general event's; null for a class, whose course's it answers.
  * @property ?string $member_price_currency
- * @property ?int $nonmember_price_amount
+ * @property ?int $nonmember_price_amount A general event's; null for a class.
  * @property ?string $nonmember_price_currency
- * @property ?int $materials_fee_amount
+ * @property ?int $materials_fee_amount A general event's; null for a class.
  * @property int $guest_limit How many guests one registration may bring, as set; taken only while the event qualifies.
  * @property ?string $materials_fee_currency
- * @property ?int $length_seconds How long a meeting lasts where its end is not given.
+ * @property ?int $length_seconds How long a general event's meeting lasts where its end is not given; null for a class.
  * @property ?bool $waiver_asked Whether a general event asks the liability waiver; null for a class.
  * @property ?CarbonImmutable $published_at
  * @property ?CarbonImmutable $moved_at The last move after it was published.
@@ -128,30 +128,6 @@ final class Event extends Model implements AuditedRecord
     }
 
     /**
-     * A member's price; null for none.
-     */
-    public function memberPrice(): ?Money
-    {
-        return self::money($this->member_price_amount, $this->member_price_currency);
-    }
-
-    /**
-     * A nonmember's price; null for none.
-     */
-    public function nonmemberPrice(): ?Money
-    {
-        return self::money($this->nonmember_price_amount, $this->nonmember_price_currency);
-    }
-
-    /**
-     * The materials fee; null for none.
-     */
-    public function materialsFee(): ?Money
-    {
-        return self::money($this->materials_fee_amount, $this->materials_fee_currency);
-    }
-
-    /**
      * The columns' PHP types.
      *
      * @return array<string, string>
@@ -186,16 +162,5 @@ final class Event extends Model implements AuditedRecord
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
-    }
-
-    /**
-     * An amount from its two columns.
-     *
-     * @param  ?int  $amount  Minor units.
-     * @param  ?string  $currency  The ISO 4217 code.
-     */
-    private static function money(?int $amount, ?string $currency): ?Money
-    {
-        return $amount === null || $currency === null ? null : new Money($amount, $currency);
     }
 }

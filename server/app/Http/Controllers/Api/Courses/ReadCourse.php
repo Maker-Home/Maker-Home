@@ -9,7 +9,7 @@ use App\Models\Courses\Course as CourseRecord;
 use App\Services\Courses\CourseAnswers;
 
 /**
- * Read a course (docs/design.md EVT-1, AGE-4): its defaults, with a line for every age band as the bands
+ * Read a course (docs/design.md EVT-1, AGE-4): its prices, materials fee, length and seats, with a line for every age band as the bands
  * are set now, a band with no line of its own reading alone. A retired course is read too.
  */
 final readonly class ReadCourse

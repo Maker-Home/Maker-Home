@@ -14,11 +14,11 @@ final readonly class CreateCourseRequest
      *
      * @param  string  $name  What the course is called.
      * @param  string|Omitted  $description  What every class of the course shares, as plain text, shown as text and never as markup. What a class requires first is said here for now.
-     * @param  CreateCourseRequestMemberPrice|null|Omitted  $memberPrice  The default price for a member, before tax and any discount. Left out or null, the course gives no default; zero is free.
-     * @param  CreateCourseRequestNonmemberPrice|null|Omitted  $nonmemberPrice  The default price for a nonmember, before tax and any discount. Left out or null, the course gives no default; zero is free.
-     * @param  CreateCourseRequestMaterialsFee|null|Omitted  $materialsFee  The default materials fee. Left out or null, the course gives no default; zero is none charged.
-     * @param  int|null|Omitted  $lengthSeconds  The default length of a meeting, in seconds. Left out or null, the course gives no default.
-     * @param  int|null|Omitted  $seats  The default number of seats, counting the people who attend and never an instructor. Left out or null, the course gives no default.
+     * @param  CreateCourseRequestMemberPrice|null|Omitted  $memberPrice  The price for a member at every class of it, before tax and any discount. Left out or null, it is not set; zero is free.
+     * @param  CreateCourseRequestNonmemberPrice|null|Omitted  $nonmemberPrice  The price for a nonmember at every class of it, before tax and any discount. Left out or null, it is not set; zero is free.
+     * @param  CreateCourseRequestMaterialsFee|null|Omitted  $materialsFee  The materials fee of every class of it. Left out or null, there is none; zero is none charged.
+     * @param  int|null|Omitted  $lengthSeconds  The length of a meeting of every class of it, in seconds, which a meeting sent with no end takes. Left out or null, it is not set.
+     * @param  int|null|Omitted  $seats  The seats of every class of it, counting the people who attend and never an instructor. Left out or null, there is no limit.
      * @param  list<string>|Omitted  $categoryIds  The categories every class of the course is listed under, none to eight. A category not on record, or retired, is refused with unknownReference.
      * @param  bool|Omitted  $waiverAsked  Whether every class of the course asks the liability waiver.
      * @param  WhoCanComeInput|Omitted  $whoCanCome  Who can come, sent whole: who it is for, and the line for each age band. What it holds from then is what is sent.

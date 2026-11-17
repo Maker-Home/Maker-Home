@@ -95,7 +95,7 @@ final readonly class CourseAnswers
     }
 
     /**
-     * An amount as the API gives it, or null for no default.
+     * An amount as the API gives it, or null for none.
      *
      * @param  ?MoneyValue  $money  The amount.
      */

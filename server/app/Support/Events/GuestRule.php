@@ -37,7 +37,7 @@ final readonly class GuestRule
         }
         $inTheWay = self::inTheWay(
             $event->registration,
-            ['prices.member' => $event->memberPrice(), 'prices.nonmember' => $event->nonmemberPrice(), 'prices.materialsFee' => $event->materialsFee()],
+            ['prices.member' => $set->memberPrice, 'prices.nonmember' => $set->nonmemberPrice, 'prices.materialsFee' => $set->materialsFee],
             $set->waiverAsked,
             $set->whoCanCome->ageLines,
         );

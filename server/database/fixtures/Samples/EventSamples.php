@@ -327,15 +327,16 @@ final readonly class EventSamples implements SampleChapter
             $sent[] = 'description';
             $values['description'] = $facts['description'];
         }
-        if (is_int($facts['member'] ?? null)) {
+        // A class is sent none of its course's prices and seats: it reads them from its course.
+        if (! is_string($course) && is_int($facts['member'] ?? null)) {
             $sent[] = 'prices.member';
             $values['memberPrice'] = $this->money($facts['member']);
         }
-        if (is_int($facts['nonmember'] ?? null)) {
+        if (! is_string($course) && is_int($facts['nonmember'] ?? null)) {
             $sent[] = 'prices.nonmember';
             $values['nonmemberPrice'] = $this->money($facts['nonmember']);
         }
-        if (array_key_exists('seats', $facts) || (! is_string($course) && $registration === EventRegistration::Here)) {
+        if (! is_string($course) && (array_key_exists('seats', $facts) || $registration === EventRegistration::Here)) {
             $sent[] = 'seats';
             $values['seats'] = is_int($facts['seats'] ?? null) ? $facts['seats'] : null;
         }

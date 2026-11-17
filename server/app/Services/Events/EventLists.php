@@ -323,31 +323,54 @@ final readonly class EventLists
 
     /**
      * Keep a query of events to those that are free: a person comes here or just comes, and every price
-     * it states is zero.
+     * it states is zero. It is the rule {@see EventRules} reads by, in the query: a general event's own
+     * prices, stored as that rule leaves them, and a class's its course's, with nothing to pay where
+     * nobody registers, and no nonmember's price for a class for members or a private one.
      *
      * @param  QueryBuilder  $events  The query; changed in place.
      */
     private static function free(QueryBuilder $events): void
     {
-        $events->where('events.registration', '<>', EventRegistration::Elsewhere->value)
-            ->where('events.member_price_amount', 0)
-            ->where(static fn (QueryBuilder $price): QueryBuilder => $price->whereNull('events.nonmember_price_amount')->orWhere('events.nonmember_price_amount', 0))
-            ->where(static fn (QueryBuilder $price): QueryBuilder => $price->whereNull('events.materials_fee_amount')->orWhere('events.materials_fee_amount', 0));
+        $events->where(static fn (QueryBuilder $free): QueryBuilder => self::freeOf($free));
     }
 
     /**
-     * Keep a query of events to those that are not free.
+     * Keep a query of events to those that are not free: every event {@see free()} leaves out.
      *
      * @param  QueryBuilder  $events  The query; changed in place.
      */
     private static function notFree(QueryBuilder $events): void
     {
-        $events->where(static fn (QueryBuilder $priced): QueryBuilder => $priced
-            ->where('events.registration', EventRegistration::Elsewhere->value)
-            ->orWhereNull('events.member_price_amount')
-            ->orWhere('events.member_price_amount', '>', 0)
-            ->orWhere('events.nonmember_price_amount', '>', 0)
-            ->orWhere('events.materials_fee_amount', '>', 0));
+        $events->whereNot(static fn (QueryBuilder $free): QueryBuilder => self::freeOf($free));
+    }
+
+    /**
+     * The condition of being free, written so that it is true or false for every event and never unknown,
+     * so that its negation keeps every other event.
+     *
+     * @param  QueryBuilder  $free  A group of its own; changed in place.
+     */
+    private static function freeOf(QueryBuilder $free): QueryBuilder
+    {
+        return $free->where('events.registration', '<>', EventRegistration::Elsewhere->value)
+            ->where(static fn (QueryBuilder $either): QueryBuilder => $either
+                ->where(static fn (QueryBuilder $general): QueryBuilder => $general
+                    ->whereNull('events.course_id')
+                    ->whereRaw('COALESCE(events.member_price_amount, -1) = 0')
+                    ->whereRaw('COALESCE(events.nonmember_price_amount, 0) = 0')
+                    ->whereRaw('COALESCE(events.materials_fee_amount, 0) = 0'))
+                ->orWhere(static fn (QueryBuilder $class): QueryBuilder => $class
+                    ->whereNotNull('events.course_id')
+                    ->where(static fn (QueryBuilder $priced): QueryBuilder => $priced
+                        ->where('events.registration', EventRegistration::None->value)
+                        ->orWhereExists(static fn (QueryBuilder $courses): QueryBuilder => $courses->from('courses')
+                            ->whereColumn('courses.id', 'events.course_id')
+                            ->whereRaw('COALESCE(courses.member_price_amount, -1) = 0')
+                            ->whereRaw('COALESCE(courses.materials_fee_amount, 0) = 0')
+                            ->where(static fn (QueryBuilder $nonmember): QueryBuilder => $nonmember
+                                ->whereRaw('COALESCE(courses.nonmember_price_amount, 0) = 0')
+                                ->orWhere('courses.audience', '<>', EventAudience::Everyone->value)
+                                ->orWhere('events.private', true))))));
     }
 
     /**

@@ -8,11 +8,14 @@ use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Events\EventAudience;
+use App\Enums\Events\EventRegistration;
 use App\Models\Courses\Course;
 use App\Models\Courses\CourseAccessArea;
 use App\Models\Courses\CourseAccessTool;
 use App\Models\Courses\CourseAgeLine;
 use App\Models\Courses\CourseCategoryLink;
+use App\Models\Events\Event;
 use App\Services\EventGround\AgeLineCheck;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -31,6 +34,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -40,15 +44,19 @@ use Psr\Clock\ClockInterface;
  * come and whether the waiver is asked, and its name, text and categories are read by every class of it
  * from here, so a change holds for them all from that moment.
  *
- * A default is null where the course gives none, and zero is free: nothing here turns one into the other.
+ * A price, the materials fee, the length or the seats are null where the course gives none, and zero is
+ * free: nothing here turns one into the other.
  * Every price is in the organization's currency, or the call is refused. A line names its band by the age
  * the band starts at, as the bands are set at the moment it is given ({@see AgeLineCheck}); the lines sent
  * replace the course's whole, and a band left out has no row and reads alone. A change takes the course's
  * row for update, so two changes of one course take turns. A course is retired, never deleted, and a
  * retired one is still answered by {@see find()} and {@see byKeys()}, since a class made from it names it.
- * Nothing here writes an event: a class takes the course's usual arrangements when it is made, and a later
- * change of them changes no class (R392). One of them is what a class's registrations open (EVT-34): a
- * course made with none sent starts with {@see EventAccess::starting()}, and one sent replaces it whole.
+ * Nothing here writes an event. A course's prices, materials fee, length and seats are every class's of it,
+ * read from here at each moment (EVT-1, P6), so a change holds for every class of it at once; what a person
+ * has paid, and a purchase already open, keep their own amounts (P7). A price a published class still to
+ * come needs is never cleared ({@see change()}). What a class's registrations open (EVT-34) is taken when
+ * the class is made: a course made with none sent starts with {@see EventAccess::starting()}, one sent
+ * replaces it whole, and a later change of it changes no class.
  * Its places come here found and reached by the caller; this decides nothing of who may enter.
  */
 final readonly class Courses implements CourseBook
@@ -130,7 +138,9 @@ final readonly class Courses implements CourseBook
      * @return Course|Refusal A refusal: `currencyRefused` naming the price that is in another currency than
      *                        the organization's; `ageBandUnknown` for a line of an age that starts no band;
      *                        `unknownReference` naming `categoryIds` for a category not on record, or
-     *                        retired and not the course's already.
+     *                        retired and not the course's already; `eventIncomplete` naming
+     *                        `memberPrice`, or `nonmemberPrice` on a course for everyone, cleared while a
+     *                        published class of it that is not over takes registrations here.
      */
     public function change(Course $course, CourseChange $change, ?EventAccess $access = null): Course|Refusal
     {
@@ -157,8 +167,12 @@ final readonly class Courses implements CourseBook
             return $lines;
         }
 
-        return $this->database->transaction(function () use ($course, $change, $prices, $lines, $categoryKeys, $access): Course {
+        return $this->database->transaction(function () use ($course, $change, $prices, $lines, $categoryKeys, $access): Course|Refusal {
             $stored = Course::query()->whereKey($course->id)->lockForUpdate()->firstOrFail();
+            $needed = $this->neededPriceCleared($stored, $change);
+            if ($needed !== null) {
+                return $needed;
+            }
             $columns = array_filter(['name' => $change->name, 'description' => $change->description], static fn (?string $value): bool => $value !== null);
             foreach ($prices as $stem => $price) {
                 $columns = [...$columns, ...self::priceColumns($stem, $price)];
@@ -195,6 +209,39 @@ final readonly class Courses implements CourseBook
 
             return $course;
         });
+    }
+
+    /**
+     * Why a change may not clear a price: a published class of the course that is not over takes
+     * registrations here, so it needs a member's price and, on a course for everyone, a nonmember's.
+     *
+     * @param  Course  $stored  The course, locked.
+     * @param  CourseChange  $change  What changes.
+     * @return ?Refusal A refusal with code `eventIncomplete` naming each price; null where none is cleared that a class needs.
+     */
+    private function neededPriceCleared(Course $stored, CourseChange $change): ?Refusal
+    {
+        $cleared = [];
+        if ($change->memberPriceSent && $change->memberPrice === null && $stored->member_price_amount !== null) {
+            $cleared[] = 'memberPrice';
+        }
+        if ($change->nonmemberPriceSent && $change->nonmemberPrice === null && $stored->nonmember_price_amount !== null && ($change->audience ?? $stored->audience) === EventAudience::Everyone) {
+            $cleared[] = 'nonmemberPrice';
+        }
+        if ($cleared === []) {
+            return null;
+        }
+        $now = CarbonImmutable::instance($this->clock->now())->format('Y-m-d H:i:s.uP');
+        $taking = Event::query()->where('course_id', $stored->id)->whereNotNull('published_at')->whereNull('canceled_at')
+            ->where('registration', EventRegistration::Here->value)
+            ->whereExists(static fn (QueryBuilder $meetings): QueryBuilder => $meetings->from('event_meetings')->whereColumn('event_meetings.event_id', 'events.id')->where('event_meetings.ends_at', '>', $now))
+            ->exists();
+        if (! $taking) {
+            return null;
+        }
+        $words = 'A published class of this course takes registrations. Give zero where it is free.';
+
+        return new Refusal(RefusalCode::EventIncomplete, 'A published class of this course takes registrations, so it keeps its prices.', 'A price was cleared that a published class of the course, not over, needs: '.implode(', ', $cleared).'.', array_fill_keys($cleared, $words));
     }
 
     /**
@@ -527,7 +574,7 @@ final readonly class Courses implements CourseBook
     /**
      * The refusal of a price in another currency than the organization's, if one is.
      *
-     * @param  array<string, ?Money>  $prices  The prices given, by their column's stem; null for no default.
+     * @param  array<string, ?Money>  $prices  The prices given, by their column's stem; null for none.
      */
     private function pricesRefusal(array $prices): ?Refusal
     {
@@ -544,7 +591,7 @@ final readonly class Courses implements CourseBook
     }
 
     /**
-     * The two columns of a price: both null for no default.
+     * The two columns of a price: both null for none.
      *
      * @param  string  $stem  The columns' stem.
      * @param  ?Money  $price  The price; null for none.

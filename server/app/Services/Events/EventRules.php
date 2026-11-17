@@ -5,26 +5,34 @@ declare(strict_types=1);
 namespace App\Services\Events;
 
 use App\Contracts\EventGround\CourseBook;
+use App\Contracts\SettingsReader;
 use App\Enums\Events\EventAudience;
 use App\Models\Events\Event;
 use App\Models\Events\EventAgeLine;
 use App\Models\Events\EventCategoryLink;
 use App\Support\EventGround\AgeLines;
 use App\Support\EventGround\WhoCanCome;
+use App\Support\Events\EventFacts;
 use App\Support\Events\EventRuleSet;
+use App\Support\Memberships\Money;
+use App\Support\System\SystemSettings;
 
 /**
- * The one place an event's title, text, categories, who can come and the waiver are read (docs/design.md
- * EVT-1, R570, P6): a general event's from its own record, its categories and its age lines, and a class's
- * from its course at this moment, so that a change to the course holds for every class of it at once. Every
- * answer, every list's filter and every check at registering reads them here. It writes nothing.
+ * The one place an event's title, text, categories, who can come, the waiver, its prices, its materials
+ * fee, the length of a meeting and its seats are read (docs/design.md EVT-1, EVT-2, EVT-6, R570, P6): a
+ * general event's from its own record, its categories and its age lines, and a class's from its course at
+ * this moment, so that a change to the course holds for every class of it at once. The prices and seats of
+ * either then pass the one rule of how a person comes and who it is for
+ * ({@see EventFacts::pricesAndSeats()}), which the list's `free` filter applies in its query. Every answer,
+ * every check at registering, every price charged and publishing read them here. It writes nothing.
  */
 final readonly class EventRules
 {
     /**
      * @param  CourseBook  $courses  A class's course.
+     * @param  SettingsReader  $settings  The organization's currency, for a price of zero.
      */
-    public function __construct(private CourseBook $courses) {}
+    public function __construct(private CourseBook $courses, private SettingsReader $settings) {}
 
     /**
      * What each event is and who can come.
@@ -41,22 +49,25 @@ final readonly class EventRules
         $courses = $this->courses->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null))));
         $categories = self::categoryKeysOf($general);
         $lines = self::ageLinesOf($general);
+        $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
         $rules = [];
         foreach ($events as $event) {
             if ($event->course_id === null) {
-                $rules[$event->id] = new EventRuleSet(
-                    (string) $event->title,
-                    (string) $event->description,
-                    $categories[$event->id] ?? [],
-                    new WhoCanCome($event->audience ?? EventAudience::Everyone, $lines[$event->id] ?? new AgeLines([])),
-                    (bool) $event->waiver_asked,
-                    null,
-                );
+                $whoCanCome = new WhoCanCome($event->audience ?? EventAudience::Everyone, $lines[$event->id] ?? new AgeLines([]));
+                [$member, $nonmember, $materials, $seats] = EventFacts::pricesAndSeats($event->registration, $event->private, $whoCanCome->audience, $currency,
+                    self::money($event->member_price_amount, $event->member_price_currency),
+                    self::money($event->nonmember_price_amount, $event->nonmember_price_currency),
+                    self::money($event->materials_fee_amount, $event->materials_fee_currency),
+                    $event->seat_limit);
+                $rules[$event->id] = new EventRuleSet((string) $event->title, (string) $event->description, $categories[$event->id] ?? [], $whoCanCome, (bool) $event->waiver_asked, null,
+                    $seats, $member, $nonmember, $materials, $event->length_seconds);
 
                 continue;
             }
             $course = $courses[$event->course_id] ?? throw new \LogicException('A class names a course that is not on record.');
-            $rules[$event->id] = new EventRuleSet($course->name, $course->description, $course->categoryKeys, $course->whoCanCome, $course->waiverAsked, $course);
+            [$member, $nonmember, $materials, $seats] = EventFacts::pricesAndSeats($event->registration, $event->private, $course->whoCanCome->audience, $currency, $course->memberPrice, $course->nonmemberPrice, $course->materialsFee, $course->seats);
+            $rules[$event->id] = new EventRuleSet($course->name, $course->description, $course->categoryKeys, $course->whoCanCome, $course->waiverAsked, $course,
+                $seats, $member, $nonmember, $materials, $course->lengthSeconds);
         }
 
         return $rules;
@@ -111,5 +122,16 @@ final readonly class EventRules
         }
 
         return array_map(static fn (array $byAge): AgeLines => new AgeLines($byAge), $lines);
+    }
+
+    /**
+     * An amount from its two columns.
+     *
+     * @param  ?int  $amount  Minor units.
+     * @param  ?string  $currency  The ISO 4217 code.
+     */
+    private static function money(?int $amount, ?string $currency): ?Money
+    {
+        return $amount === null || $currency === null ? null : new Money($amount, $currency);
     }
 }

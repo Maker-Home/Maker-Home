@@ -12,7 +12,7 @@ use App\Support\Memberships\Money;
 /**
  * What a caller sent of an event's facts (docs/design.md EVT-1, EVT-5, EVT-12, EVT-28, EVT-29), to make
  * one or to change one: each fact with whether it was sent at all, since a fact left out is filled from a
- * previous event or a course where one is made, and left as it is where one is changed. A null that was
+ * previous event where one is made, and left as it is where one is changed. A null that was
  * sent means none: no course, no seat limit, no such price.
  */
 final readonly class EventInput
@@ -21,7 +21,7 @@ final readonly class EventInput
     public const array FIELDS = ['title', 'description', 'categoryIds', 'courseId', 'whoCanCome', 'private', 'note', 'registration', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee', 'waiverAsked', 'cancelHoursBefore', 'refundPercentAfter', 'registrationClosesAt', 'guestLimit'];
 
     /** The facts of a general event's own, which a class reads from its course and is never sent. */
-    public const array COURSE_FACTS = ['title', 'description', 'categoryIds', 'whoCanCome', 'waiverAsked'];
+    public const array COURSE_FACTS = ['title', 'description', 'categoryIds', 'whoCanCome', 'waiverAsked', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee'];
 
     /**
      * @param  list<string>  $sent  The facts sent, each one of {@see FIELDS}.

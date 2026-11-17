@@ -15,8 +15,8 @@ use App\Support\Refusal;
 
 /**
  * Make a course (docs/design.md EVT-1, EVT-5, AGE-4): what every class of it will share, its name, its
- * description, the defaults it gives and its lines for the age bands. A default left out is no default,
- * and zero is free. A band given no line takes part alone. What a class's registrations open is a usual
+ * description, its prices, materials fee, length and seats and its lines for the age bands. A value left
+ * out is none, and zero is free. A band given no line takes part alone. What a class's registrations open is a usual
  * arrangement too (EVT-34): each area and tool one the caller may see, and left out, no place, a quarter of
  * an hour either side of each meeting, and an outside door that waits for an instructor.
  */

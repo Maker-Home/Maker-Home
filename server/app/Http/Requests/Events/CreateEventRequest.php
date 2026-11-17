@@ -17,15 +17,15 @@ use Illuminate\Validation\Validator;
 /**
  * The input of making an event (docs/design.md EVT-1, EVT-5, EVT-12, EVT-15, EVT-26, EVT-28, EVT-29, R570,
  * R392, R412): its facts, a previous event to start from, its place and its first meetings. A general event
- * states its title, text, categories, who can come and the waiver; a class names its course and is sent
- * none of those, which are its course's. What is left out is filled from the previous event, else from
- * the course's usual arrangements, else left empty.
+ * states its title, text, categories, who can come, the waiver, its prices and its seats; a class names
+ * its course and is sent none of those, which are its course's. What is left out is filled from the
+ * previous event, else left empty.
  */
 #[Describes('What a general event is called, one line; a general event made with none, and none from a previous event, is refused with malformed. A class is never sent it: that is refused with setOnTheCourse.', field: 'title')]
 #[Describes('What a general event is, as plain text, every line\'s end kept as a line feed. Left out, it is the previous event\'s, else empty. A class is never sent it.', field: 'description')]
 #[Describes('The public ids of a general event\'s categories, one to eight, each in use. Left out, they are the previous event\'s; a general event with none is refused. A class is never sent them: it is listed under its course\'s.', field: 'categoryIds')]
-#[Describes('The course a class teaches; null for a general event. A class takes what is left out of its usual arrangements from its course, the prices, the length of a meeting and the seats, which are then the event\'s own. Its name, text, categories, who can come and the waiver are read from the course.', field: 'courseId')]
-#[Describes('A previous event to start from: its course, prices, seats, place, terms, how a person comes and whether it is private fill what is left out, and for a general event its title, text, categories, who can come and the waiver. Its meetings and its note are not taken.', field: 'fromEventId')]
+#[Describes('The course a class teaches; null for a general event. A class\'s name, text, categories, who can come, the waiver, prices, materials fee, length of a meeting and seats are read from the course whenever they are asked, so a change on the course holds for the class at once.', field: 'courseId')]
+#[Describes('A previous event to start from: its course, place, terms, how a person comes and whether it is private fill what is left out, and for a general event its title, text, categories, who can come, the waiver, prices, length and seats. Its meetings and its note are not taken.', field: 'fromEventId')]
 #[Describes('Whether it is a private use of an area: it holds its area, is seen by admins alone and is never published. Left out, it is not.', field: 'private')]
 #[Describes('A word for this one event, as plain text, shown with it; null or left out for none.', field: 'note')]
 #[Describes(WhoCanComeFields::WORDS, field: 'whoCanCome')]
@@ -35,8 +35,8 @@ use Illuminate\Validation\Validator;
 #[Describes(WhoCanComeFields::LINE_WORDS, field: 'whoCanCome.ageLines.*.line')]
 #[NamedInput(WhoCanComeFields::FIELD, WhoCanComeFields::SCHEMA)]
 #[Describes('How a person comes. With none it is free: its prices are zero and it has no seat limit. With elsewhere it states no price and no limit here. Left out, people register here.', field: 'registration')]
-#[Describes('How many people may attend, an instructor never among them; null for no limit.', field: 'seats')]
-#[Describes('Its prices before tax, each in the organization\'s currency or refused with currencyRefused; null for none stated, and zero for free. An event for members states no nonmember\'s price.', field: 'prices')]
+#[Describes('How many people may attend a general event, an instructor never among them; null for no limit. A class is never sent it: its seats are its course\'s, and sending them is refused with setOnTheCourse.', field: 'seats')]
+#[Describes('A general event\'s prices before tax, each in the organization\'s currency or refused with currencyRefused; null for none stated, and zero for free. An event for members states no nonmember\'s price. A class is never sent one: its prices are its course\'s, and sending one is refused with setOnTheCourse.', field: 'prices')]
 #[Describes('A member\'s price.', field: 'prices.member')]
 #[Describes('A count of minor units, zero or more.', field: 'prices.member.amount')]
 #[Describes('An ISO 4217 currency code.', field: 'prices.member.currency')]
@@ -58,7 +58,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Where it is, one line, for a place elsewhere.', field: 'place.words')]
 #[Describes('Its meetings, none overlapping another; each holds its area, and one at a time the area is held is refused with areaClash.', field: 'meetings', checkedBeyondRules: true)]
 #[Describes('The meeting\'s start.', field: 'meetings.*.startsAt')]
-#[Describes('Its end, after its start. Left out, it is the start and the event\'s length.', field: 'meetings.*.endsAt')]
+#[Describes('Its end, after its start. Left out, it is the start and the event\'s length, a class\'s its course\'s; with no length it is refused with malformed.', field: 'meetings.*.endsAt')]
 #[Example(['title' => 'Open evening', 'categoryIds' => ['Kq7mZx2NvR9tLb4WpY8sHd'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'seats' => 6, 'prices' => ['member' => ['amount' => 0, 'currency' => 'USD']], 'place' => ['type' => 'area', 'areaId' => 'Ar4tLb9WpY8sHdKq7mZx2N']])]
 final class CreateEventRequest extends ApiRequest
 {

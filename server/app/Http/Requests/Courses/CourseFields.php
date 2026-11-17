@@ -12,8 +12,9 @@ use Illuminate\Validation\Validator;
 
 /**
  * What the input of making and changing a course shares (docs/design.md EVT-1, EVT-5, AGE-4, R570): its
- * name, its description, its categories, who can come, whether the waiver is asked, its three default
- * prices, its default length and seats, and what a class's registrations open, with the checks the rules cannot state. A default sent as null is no default, and zero is free.
+ * name, its description, its categories, who can come, whether the waiver is asked, its three prices, its
+ * length and seats, and what a class's registrations open, with the checks the rules cannot state. A
+ * price, the length or the seats sent as null is none, and zero is free.
  */
 final class CourseFields
 {
@@ -29,13 +30,13 @@ final class CourseFields
     /** A description: plain text, whose only control characters are tabs and line endings. */
     public const string DESCRIPTION_PATTERN = 'regex:/^[^\x00-\x08\x0B\x0C\x0E-\x1F\x7F]*$/';
 
-    /** The highest default price, in minor units. */
+    /** The highest price, in minor units. */
     public const int MOST_MINOR_UNITS = 100_000_000;
 
-    /** The longest default length of a meeting, in seconds: a day. */
+    /** The longest length of a meeting, in seconds: a day. */
     public const int MOST_LENGTH_SECONDS = 86_400;
 
-    /** The most default seats. */
+    /** The most seats. */
     public const int MOST_SEATS = 1000;
 
     /** The most categories a course names. */

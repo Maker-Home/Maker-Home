@@ -511,14 +511,17 @@ final readonly class EventPurchases
         }
         $priceFor = [];
         $prices = [];
-        $currency = $event->member_price_currency ?? $this->ledger->currency();
+        // The prices as they stand when the purchase opens, a class's its course's: the purchase keeps them
+        // and bills them, whatever the course is changed to while it is open.
+        $rules = $this->events->rulesOf($event);
+        $currency = $rules->memberPrice->currency ?? $this->ledger->currency();
         foreach ($people as $attendee => $person) {
             $for = $person === null ? EventPriceFor::Nonmember : $this->checks->priceFor($person);
-            $price = $for === EventPriceFor::Member ? $event->memberPrice() : ($event->nonmemberPrice() ?? $event->memberPrice());
+            $price = $for === EventPriceFor::Member ? $rules->memberPrice : ($rules->nonmemberPrice ?? $rules->memberPrice);
             $priceFor[$attendee] = $for;
             $prices[$attendee] = $price ?? new Money(0, $currency);
         }
-        $fee = $event->materialsFee();
+        $fee = $rules->materialsFee;
         $lineAttendees = [];
         if (($fee !== null && $fee->amount > 0) || array_sum(array_map(static fn (Money $price): int => $price->amount, $prices)) > 0) {
             foreach (array_keys($prices) as $attendee) {
@@ -554,7 +557,7 @@ final readonly class EventPurchases
     private function items(Event $event, EventPurchaseDetails $details): array
     {
         $title = $this->title($event);
-        $fee = $event->materialsFee();
+        $fee = $this->events->rulesOf($event)->materialsFee;
         $items = [];
         $seen = [];
         foreach ($details->lineAttendees as $attendee) {

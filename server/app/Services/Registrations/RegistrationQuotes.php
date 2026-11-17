@@ -35,7 +35,7 @@ final readonly class RegistrationQuotes
     public function seat(QuoteAsk $ask): ?DueItem
     {
         $event = $this->offered($ask);
-        $price = $event?->memberPrice();
+        $price = $event === null ? null : $this->events->rulesOf($event)->memberPrice;
 
         return $event === null || $price === null ? null : new DueItem(InvoiceLineType::ClassSeat, $event->public_id, 'Seat at '.mb_substr($this->events->rulesOf($event)->title, 0, 150), $price);
     }
@@ -48,7 +48,7 @@ final readonly class RegistrationQuotes
     public function materials(QuoteAsk $ask): ?DueItem
     {
         $event = $this->offered($ask);
-        $fee = $event?->materialsFee();
+        $fee = $event === null ? null : $this->events->rulesOf($event)->materialsFee;
 
         return $event === null || $fee === null || $fee->amount <= 0 ? null : new DueItem(InvoiceLineType::MaterialsFee, $event->public_id, 'Materials for '.mb_substr($this->events->rulesOf($event)->title, 0, 150), $fee);
     }

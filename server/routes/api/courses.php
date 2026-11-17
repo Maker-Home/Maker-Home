@@ -57,7 +57,7 @@ Route::patch('/courses/{courseId}', [ChangeCourse::class, '__invoke'])->middlewa
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::UnknownReference),
+    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::UnknownReference, RefusalCode::EventIncomplete),
 ]);
 Route::delete('/courses/{courseId}', [RetireCourse::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsCourseManage),

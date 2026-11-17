@@ -392,10 +392,13 @@ final readonly class Registrations
             $this->waitlists->accepted($offer, $ask->registrar, null);
         }
         $registrations = [];
+        // The prices as they stand at this moment, a class's its course's: what each registration is given
+        // is its own from now, and a later change on the course changes none of it.
+        $rules = $this->events->rulesOf($event);
         foreach ($people as $place => $person) {
             $for = $this->checks->priceFor($person);
-            $price = $ask->withoutCharge ? null : ($for === EventPriceFor::Member ? $event->memberPrice() : ($event->nonmemberPrice() ?? $event->memberPrice()));
-            $currency = $price === null ? ($event->member_price_currency ?? $this->ledgerReader->currency()) : $price->currency;
+            $price = $ask->withoutCharge ? null : ($for === EventPriceFor::Member ? $rules->memberPrice : ($rules->nonmemberPrice ?? $rules->memberPrice));
+            $currency = $price === null ? ($rules->memberPrice->currency ?? $this->ledgerReader->currency()) : $price->currency;
             $registration = new Registration([
                 'event_id' => $event->id,
                 'person_id' => $person->id,
@@ -417,7 +420,7 @@ final readonly class Registrations
 
             return new RegistrationsMade($made, null);
         }
-        $fee = $event->materialsFee();
+        $fee = $rules->materialsFee;
         if (($fee === null || $fee->amount <= 0) && array_sum(array_map(static fn (Registration $registration): int => $registration->price_amount, $made)) <= 0) {
             // Nothing to price: every seat is free and nothing is charged for materials.
             array_map($this->confirm(...), $made);
@@ -469,7 +472,7 @@ final readonly class Registrations
     {
         $items = [];
         $title = $this->title($event);
-        $fee = $event->materialsFee();
+        $fee = $this->events->rulesOf($event)->materialsFee;
         foreach ($registrations as [$registration]) {
             $items[] = new DueItem(InvoiceLineType::ClassSeat, $registration->public_id, "Seat at {$title}", $registration->price());
             if ($fee !== null && $fee->amount > 0) {

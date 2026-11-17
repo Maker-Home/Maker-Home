@@ -17,24 +17,24 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of making a course (docs/design.md EVT-1, EVT-5, AGE-4, R570): its name, and any of its
- * description, its categories, who can come, whether the waiver is asked, its three default prices and
- * its default length and seats. Who can come left out is everyone, with every band alone.
- * A default left out or sent as null is no default, which is never zero: zero is free. Numbers are taken
+ * description, its categories, who can come, whether the waiver is asked, its three prices and its length
+ * and seats, which every class of it reads. Who can come left out is everyone, with every band alone.
+ * A price, the fee, the length or the seats left out or sent as null is none, which is never zero: zero is free. Numbers are taken
  * only as JSON numbers.
  */
 #[Describes('What the course is called.', field: 'name')]
 #[Describes('What every class of the course shares, as plain text, shown as text and never as markup. What a class requires first is said here for now.', field: 'description')]
-#[Describes('The default price for a member, before tax and any discount. Left out or null, the course gives no default; zero is free.', field: 'memberPrice')]
+#[Describes('The price for a member at every class of it, before tax and any discount. Left out or null, it is not set; zero is free.', field: 'memberPrice')]
 #[Describes('A count of minor units, nothing or more.', field: 'memberPrice.amount')]
 #[Describes('An ISO 4217 currency code: the organization\'s own, or the course is refused with currencyRefused.', field: 'memberPrice.currency')]
-#[Describes('The default price for a nonmember, before tax and any discount. Left out or null, the course gives no default; zero is free.', field: 'nonmemberPrice')]
+#[Describes('The price for a nonmember at every class of it, before tax and any discount. Left out or null, it is not set; zero is free.', field: 'nonmemberPrice')]
 #[Describes('A count of minor units, nothing or more.', field: 'nonmemberPrice.amount')]
 #[Describes('An ISO 4217 currency code: the organization\'s own, or the course is refused with currencyRefused.', field: 'nonmemberPrice.currency')]
-#[Describes('The default materials fee. Left out or null, the course gives no default; zero is none charged.', field: 'materialsFee')]
+#[Describes('The materials fee of every class of it. Left out or null, there is none; zero is none charged.', field: 'materialsFee')]
 #[Describes('A count of minor units, nothing or more.', field: 'materialsFee.amount')]
 #[Describes('An ISO 4217 currency code: the organization\'s own, or the course is refused with currencyRefused.', field: 'materialsFee.currency')]
-#[Describes('The default length of a meeting, in seconds. Left out or null, the course gives no default.', field: 'lengthSeconds')]
-#[Describes('The default number of seats, counting the people who attend and never an instructor. Left out or null, the course gives no default.', field: 'seats')]
+#[Describes('The length of a meeting of every class of it, in seconds, which a meeting sent with no end takes. Left out or null, it is not set.', field: 'lengthSeconds')]
+#[Describes('The seats of every class of it, counting the people who attend and never an instructor. Left out or null, there is no limit.', field: 'seats')]
 #[InputDefault('waiverAsked', true)]
 #[Describes('The categories every class of the course is listed under, none to eight. A category not on record, or retired, is refused with unknownReference.', field: 'categoryIds')]
 #[Describes('Whether every class of the course asks the liability waiver.', field: 'waiverAsked')]
