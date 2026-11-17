@@ -38,7 +38,7 @@ use App\Support\Memberships\Money;
  * or to get its new details, asks for another method whatever the response code says.
  *
  * A method PayPal's vault keeps is a payer's PayPal account, shown under PayPal's name, or a card, shown
- * by its brand, its last four digits and its expiry where PayPal gives them; its token is the vault's id.
+ * by its brand in the usual spelling of its network's name, its last four digits and its expiry where PayPal gives them; its token is the vault's id.
  */
 final class PayPalTranslation
 {
@@ -92,6 +92,42 @@ final class PayPalTranslation
 
     /** The advice code on which the card's new details are to be got first. */
     private const string ADVICE_NEW_DETAILS = '01';
+
+    /**
+     * A card's brand as PayPal names it, by the brands its reference lists for a card in its order, in the usual
+     * spelling of each network's name. A brand not here is passed on as PayPal gave it.
+     */
+    public const array CARD_BRANDS = [
+        'VISA' => 'Visa',
+        'MASTERCARD' => 'Mastercard',
+        'DISCOVER' => 'Discover',
+        'AMEX' => 'American Express',
+        'SOLO' => 'Solo',
+        'JCB' => 'JCB',
+        'STAR' => 'Star',
+        'DELTA' => 'Delta',
+        'SWITCH' => 'Switch',
+        'MAESTRO' => 'Maestro',
+        'CB_NATIONALE' => 'Carte Bancaire',
+        'CONFIGOGA' => 'Configoga',
+        'CONFIDIS' => 'Confidis',
+        'ELECTRON' => 'Visa Electron',
+        'CETELEM' => 'Cetelem',
+        'CHINA_UNION_PAY' => 'UnionPay',
+        'DINERS' => 'Diners Club',
+        'ELO' => 'Elo',
+        'HIPER' => 'Hiper',
+        'HIPERCARD' => 'Hipercard',
+        'RUPAY' => 'RuPay',
+        'GE' => 'GE Capital',
+        'SYNCHRONY' => 'Synchrony',
+        'EFTPOS' => 'eftpos',
+        'CARTE_BANCAIRE' => 'Carte Bancaire',
+        'STAR_ACCESS' => 'Star Access',
+        'PULSE' => 'Pulse',
+        'NYCE' => 'NYCE',
+        'ACCEL' => 'Accel',
+    ];
 
     /** The brand a saved account is shown under. */
     public const string BRAND = 'PayPal';
@@ -389,11 +425,22 @@ final class PayPalTranslation
      */
     public static function savedCard(string $token, array $card): PaymentSavedMethod
     {
-        $brand = is_string($card['brand'] ?? null) && preg_match('/^[A-Z_]{2,30}$/', $card['brand']) === 1 ? $card['brand'] : null;
+        $brand = is_string($card['brand'] ?? null) && preg_match('/^[A-Z_]{2,30}$/', $card['brand']) === 1 ? self::cardBrand($card['brand']) : null;
         $lastFour = is_string($card['last_digits'] ?? null) && preg_match('/^\d{4}\z/', $card['last_digits']) === 1 ? $card['last_digits'] : null;
         $expiry = is_string($card['expiry'] ?? null) && preg_match('/^(\d{4})-(0[1-9]|1[0-2])\z/', $card['expiry'], $parts) === 1 ? [(int) $parts[2], (int) $parts[1]] : [null, null];
 
         return new PaymentSavedMethod($token, PaymentMethodType::Card, $brand, $lastFour, $expiry[0], $expiry[1]);
+    }
+
+    /**
+     * A card's brand in the usual spelling of its network's name, as {@see CARD_BRANDS} gives it; one
+     * not there as PayPal gave it.
+     *
+     * @param  string  $brand  The brand, as PayPal names it.
+     */
+    public static function cardBrand(string $brand): string
+    {
+        return self::CARD_BRANDS[$brand] ?? $brand;
     }
 
     /**

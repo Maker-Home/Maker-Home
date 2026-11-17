@@ -134,8 +134,12 @@ final class PayPalSandboxTest extends TestCase
      */
     private const string SANDBOX_CARD = '4012888888881881';
 
-    /** Another Visa card number PayPal publishes for its sandbox, for the declines of its testing guide. */
-    private const string DECLINED_CARD = '4005519200000004';
+    /**
+     * Other Visa card numbers PayPal publishes for its sandbox, for the declines of its testing guide. The
+     * sandbox turns a card away for good after some declines, so each decline is made on the first of
+     * them it still takes.
+     */
+    private const array DECLINED_CARDS = ['4005519200000004', '4012000077777777', '4217651111111119', '4500600000000061', '4772129056533503', '4915805038587737'];
 
     private const string RETURN = 'https://frontend.example.org/checkout/return';
 
@@ -220,7 +224,7 @@ final class PayPalSandboxTest extends TestCase
         $this->assertInstanceOf(PayPalAnswer::class, $twin);
         $this->assertSame('PAYER_ACTION_REQUIRED', $twin->body['status'] ?? null, 'The button\'s order is left to run out.');
         $this->assertNotNull($first->savedMethod, 'The card is kept in the vault: '.json_encode($first->charge?->detail));
-        $this->assertSame(['VISA', substr(self::SANDBOX_CARD, -4)], [$first->savedMethod->brand, $first->savedMethod->lastFour]);
+        $this->assertSame(['Visa', substr(self::SANDBOX_CARD, -4)], [$first->savedMethod->brand, $first->savedMethod->lastFour]);
         $this->assertSame($first->savedMethod->token, $again->savedMethod?->token);
         $this->assertTrue($plugin->removeMethod($first->savedMethod->token));
     }
@@ -243,7 +247,14 @@ final class PayPalSandboxTest extends TestCase
             $start = $plugin->beginCheckout($request);
             $this->assertInstanceOf(PaymentCheckoutStart::class, $start, $start instanceof Refusal ? $start->message : '');
             $card = (string) $start->presentation->settings['card'];
-            $this->assertSame(200, $this->attachCard($api, $card, $name, self::DECLINED_CARD), $name);
+            $attached = 0;
+            foreach (self::DECLINED_CARDS as $number) {
+                $attached = $this->attachCard($api, $card, $name, $number);
+                if ($attached === 200) {
+                    break;
+                }
+            }
+            $this->assertSame(200, $attached, $name.': the sandbox took none of its published cards.');
 
             $outcome = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'capture-'.$reference, $request->amount, false, $request->description, ['checkout' => (string) $start->companyReference, 'orderId' => $card], $start->companyReference));
 

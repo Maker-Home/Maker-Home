@@ -15,6 +15,14 @@
 // page as it was and says nothing was charged. No card number passes through this script: the fields
 // and the window are PayPal's own. It writes no inline script and no inline style: a line is shown or
 // hidden by the hidden attribute, and spaced by the page's own classes.
+//
+// PayPal's script lays out its button and its fields' frames with style attributes on the elements it
+// puts into the mount, and the page's policy, which allows no inline style, blocks those, so the browser
+// still reports each one. A script the page trusts may set an element's styles through its style object,
+// which the policy allows, so this script watches the mount, and only the mount, and carries each style
+// attribute PayPal's script writes there, as it adds or changes it, onto that element's style object.
+// What PayPal's script asks for is then what is laid out, however it changes from one version to the
+// next.
 (function () {
     'use strict';
 
@@ -38,6 +46,64 @@
     var approved = null;
     var waiting = null;
     var status = null;
+    var watcher = null;
+
+    /** The style attribute last carried onto each element, as the element then wrote it back. */
+    var carried = typeof WeakMap === 'function' ? new WeakMap() : null;
+
+    /**
+     * Carry an element's style attribute onto its style object, where it is not carried already.
+     *
+     * @param {Node} node The element.
+     */
+    function carryStyle(node) {
+        if (carried === null || node.nodeType !== 1 || !node.hasAttribute('style')) {
+            return;
+        }
+        var text = node.getAttribute('style');
+        if (carried.get(node) === text) {
+            return;
+        }
+        node.style.cssText = text;
+        carried.set(node, node.getAttribute('style'));
+    }
+
+    /**
+     * Carry the style attributes of an element and of every element under it.
+     *
+     * @param {Node} node The element.
+     */
+    function carryStyles(node) {
+        carryStyle(node);
+        if (node.nodeType === 1) {
+            Array.prototype.forEach.call(node.querySelectorAll('[style]'), carryStyle);
+        }
+    }
+
+    /**
+     * Watch the mount, and only the mount, for the style attributes PayPal's script writes there.
+     *
+     * @param {HTMLElement} element The mount.
+     */
+    function watchStyles(element) {
+        if (watcher !== null) {
+            watcher.disconnect();
+            watcher = null;
+        }
+        if (typeof window.MutationObserver !== 'function') {
+            return;
+        }
+        watcher = new window.MutationObserver(function (changes) {
+            changes.forEach(function (change) {
+                if (change.type === 'attributes') {
+                    carryStyle(change.target);
+                } else {
+                    Array.prototype.forEach.call(change.addedNodes, carryStyles);
+                }
+            });
+        });
+        watcher.observe(element, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] });
+    }
 
     /**
      * Show a sentence in the line under the button, or hide the line.
@@ -192,6 +258,7 @@
                 return Promise.reject(new Error(WORDS.notStarted));
             }
             element.textContent = '';
+            watchStyles(element);
             type = String(settings.type);
             checkout = String(settings.checkout);
             fields = null;

@@ -132,7 +132,7 @@ final class PayPalCheckoutFieldsTest extends TestCase
         foreach ([$first, $again] as $outcome) {
             $this->assertInstanceOf(PaymentCheckoutOutcome::class, $outcome);
             $this->assertSame([PaymentOutcome::Succeeded, 2500], [$outcome->charge?->outcome, $outcome->charge?->amount->amount]);
-            $this->assertSame([PaymentMethodType::Card, 'VISA', '4242'], [$outcome->savedMethod?->type, $outcome->savedMethod?->brand, $outcome->savedMethod?->lastFour]);
+            $this->assertSame([PaymentMethodType::Card, 'Visa', '4242'], [$outcome->savedMethod?->type, $outcome->savedMethod?->brand, $outcome->savedMethod?->lastFour]);
         }
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $first);
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $again);
@@ -295,7 +295,7 @@ final class PayPalCheckoutFieldsTest extends TestCase
 
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
         $this->assertNull($saved->charge);
-        $this->assertSame([PaymentMethodType::Card, 'VISA', '4242', 7, 2030], [$saved->savedMethod?->type, $saved->savedMethod?->brand, $saved->savedMethod?->lastFour, $saved->savedMethod?->expiryMonth, $saved->savedMethod?->expiryYear]);
+        $this->assertSame([PaymentMethodType::Card, 'Visa', '4242', 7, 2030], [$saved->savedMethod?->type, $saved->savedMethod?->brand, $saved->savedMethod?->lastFour, $saved->savedMethod?->expiryMonth, $saved->savedMethod?->expiryYear]);
         $this->assertCount(1, $this->harness->paypal->requestsTo('GET', self::SETUPS.'/'.$paypal), 'The twin is read first.');
         $this->assertSame(1, $this->harness->paypal->methodsHeld());
     }

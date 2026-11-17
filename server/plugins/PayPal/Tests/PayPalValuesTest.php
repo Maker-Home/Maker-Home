@@ -6,7 +6,9 @@ namespace Plugins\PayPal\Tests;
 
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
+use PaypalServerSdkLib\Models\CardBrand;
 use PHPUnit\Framework\TestCase;
+use Plugins\PayPal\PayPalTranslation;
 use Plugins\PayPal\PayPalValues;
 
 /**
@@ -16,6 +18,24 @@ use Plugins\PayPal\PayPalValues;
  */
 final class PayPalValuesTest extends TestCase
 {
+    /**
+     * A card's brand is handed on in the usual spelling of its network and one not known as PayPal gave it.
+     */
+    public function test_a_card_s_brand_is_handed_on_in_the_usual_spelling_of_its_network_and_one_not_known_as_paypal_gave_it(): void
+    {
+        $spelled = array_map(static fn (string $brand): string => PayPalTranslation::cardBrand($brand), ['VISA', 'MASTERCARD', 'AMEX', 'DISCOVER', 'DINERS', 'JCB', 'CHINA_UNION_PAY', 'MAESTRO']);
+        $saved = PayPalTranslation::savedCard('vtokbrandsample0001', ['brand' => 'AMEX', 'last_digits' => '0005', 'expiry' => '2030-07']);
+        $unknown = PayPalTranslation::savedCard('vtokbrandsample0002', ['brand' => 'NEW_NETWORK', 'last_digits' => '0005']);
+
+        $this->assertSame(['Visa', 'Mastercard', 'American Express', 'Discover', 'Diners Club', 'JCB', 'UnionPay', 'Maestro'], $spelled);
+        $this->assertSame('American Express', $saved->brand);
+        $this->assertSame('NEW_NETWORK', $unknown->brand, 'A brand the map does not know is passed on as PayPal gave it.');
+        $this->assertSame(array_keys(PayPalTranslation::CARD_BRANDS), array_values(array_filter((new \ReflectionClass(CardBrand::class))->getConstants(), static fn (mixed $brand): bool => $brand !== CardBrand::UNKNOWN)), 'Every brand PayPal\'s reference lists for a card is mapped, but its unknown one, in the order of the reference.');
+        foreach (PayPalTranslation::CARD_BRANDS as $brand => $name) {
+            $this->assertSame($name, PayPalTranslation::savedCard('vtokbrandsample0003', ['brand' => $brand])->brand, 'Each name is one a saved method takes.');
+        }
+    }
+
     /**
      * A currency paypal takes in whole units is sent and read in the units the ledger counts.
      */
