@@ -197,7 +197,7 @@ Steps 1 to 4 are built, on the server and on the join pages, and the last page s
 4. Signed in, they sign their own agreements.
 5. An adult who pays for a membership of their own has it ended as they take their place. That step asks whether what is left of what they paid for it is refunded or kept as a credit. The unused part is worked out by the day.
 6. They take the tour and orientation like anyone else (W-1, W-3) and get their own card. A child who has not set up their own sign-in is given no card: they come in with their parent, by the parent's card. Once they have set it up they are a member like any other, with orientation, then their card and their badge, and each door's and each tool's line for their age says where a guardian must be present (W-87).
-7. From then on every adult on the account can view the entire account, the payer or not. Only the payer pays, and never from another member's saved method. Only the payer changes the payment method, or adds and takes off a person.
+7. From then on every adult on the account can view the entire account, the payer or not. Only the payer pays, and never from another member's saved method. Only the payer changes the payment method, or adds and takes off a person. The payer may give an email address for a child they added, and never for an adult on the plan (MEM-2).
 
 Adding a person to a plan is not built yet, and neither is the invitation or the end of a person's own membership as they take a place (`design.md` MEM-2).
 
@@ -700,12 +700,12 @@ Asking with no scan comes with phase 4: the first slice of access does not build
 
 ### W-34 Setting up a certification, its course and what it unlocks
 1. Create the certification: name, how long it stays valid, the area it is managed from or none (CERT-1), who may grant it by hand, and whether its expiry or revocation takes a person out of the course's Slack channel. That option starts as no.
-2. Create the course that grants it: description, the certifications required first, default prices, length and seats, and the certification its teacher must hold. A course may grant more than one certification. Name a Slack channel for the people who complete it, if it should have one.
+2. Create the course that grants it: description, the certifications required first, the prices, materials fee, length and seats that every class of it takes, and the certification its teacher must hold. A course may grant more than one certification. Name a Slack channel for the people who complete it, if it should have one.
 3. If it expires, name its refresher course.
 4. Attach it to each tool and each area it is for (CERT-2). Who may come into an area follows from that, and nothing more is set for a door. On an area it can also be marked as required, as the building marks the orientation.
 5. On the course, and on each tool and area, set the line for each age band: alone, with a guardian present, or not at all. The screen shows who each choice lets in before it is saved.
 
-A course's name, description, default prices, length and seats are built with the first slice of events (W-39). What it requires, what it grants, its channel and its pay arrangement come with the rest of phase 3 (EVT-1).
+A course's name, description, prices, materials fee, length and seats are built with the first slice of events (W-39). What it requires, what it grants, its channel and its pay arrangement come with the rest of phase 3 (EVT-1).
 
 **Needs:** CERT-1, CERT-2, CERT-3, CERT-5, CERT-7, CERT-11, EVT-1, AGE-4, AGE-10, PRM-13, SLK-12.
 
@@ -739,11 +739,11 @@ A course's name, description, default prices, length and seats are built with th
 ## Events and classes
 
 ### W-39 Scheduling a class or an event
-1. For a class, pick the course. The class follows the course's rules and shows them: its name, its text, who can come and the waiver are the course's, and are changed on the course. The course's usual prices, length and seats are filled in and can be changed for this class: they are then the class's own. For a general event, start from blank or from a previous one, which fills in what is left out, and state who can come.
+1. For a class, pick the course. The class follows its course and shows what the course holds: its name, its text, who can come, the waiver, the prices, the materials fee, the length and the seats are the course's, and are changed on the course. For a general event, start from blank or from a previous one, which fills in what is left out, and state who can come.
 2. Set its meetings, each with a start and an end. An event with several meetings is a series, registered for as one.
 3. Set the place: an area of the hackerspace, online, or elsewhere, which is one line of words for a place that is no area of the hackerspace. Any area that is not retired can be chosen. Whoever manages areas adds one (W-32). Name its categories, one or several, which the calendar filters on.
 4. Say who it is for, everyone or members, and how a person comes: they register here, they need no registration, or they sign up elsewhere. An event that needs no registration is a drop-in, and it is free. Elsewhere is for an event that the hackerspace lists and does not run, and its description says how to sign up.
-5. Where people register here, set a member's price, a nonmember's price and any materials fee, the number of seats, the cancellation deadline, and when registration closes. Nothing is free by default: a zero is typed. An event for members states no nonmember's price. The seats count the people who attend, and an instructor never takes one.
+5. Where people register here, set the cancellation deadline and when registration closes. For a general event, set a member's price, a nonmember's price and any materials fee, and the number of seats as well: a class takes those from its course (step 1). Nothing is free by default: a zero is typed. An event for members has no nonmember's price. The seats count the people who attend, and an instructor never takes one.
 6. To repeat the event, choose a pattern: every one to eight weeks, each month on the same numbered weekday, or each month on the last such weekday. One act makes the repeats, 52 at most, and each is an event of its own. A night that runs every week with no end is made a year at a time, and what an admin reads of an event says the day its run ends.
 7. Name the instructor, or instructors. Each must be approved to teach the course. From now on they can edit the text about this class (W-94), see its roster and check people in (W-95).
 8. Set how people get in: the instructor opens the room and tools (W-92), a pass with the registration (W-93), or both. For a pass, choose which doors and tools it opens, how long before the start and after the end it works, and for each tool whether an instructor has to be there first. At an outside door a pass waits until an instructor of the class has badged in at the building, unless the class is set otherwise.
@@ -751,7 +751,7 @@ A course's name, description, default prices, length and seats are built with th
 10. Choose where it is posted: the Meetup group, the classes channel in Slack, the hackerspace's Google calendar and social media, each starting from the default for this type of event. By default only free public events go to Meetup. A run of repeats may be prepared as one listing.
 11. Publish. Publishing asks a complete event: a meeting that has not ended, a place and, where people register here, its prices. The event appears on the calendar, in the feeds and in each place chosen. Where a place cannot be posted to by program, the text is prepared and the listing waits in the "Listings to post" queue for an admin to post by hand. People who requested this course are told first.
 
-A private use of an area is W-54. The first slice of events builds steps 1 to 6, 9 and 11 on the server, with the public calendar (`design.md` section 18). It was built on a list of rooms of its own, which the areas take the place of: not built yet (`design.md` EVT-25). It records no instructor, so it can publish a class with none on record. The cancellation deadline, the close of registration, registration itself and its money come with the slices that follow. Instructors, the ways in and the outside listings come with the rest of phase 3.
+A private use of an area is W-54. The first slice of events builds steps 1 to 6, 9 and 11 on the server, with the public calendar (`design.md` section 18). It was built on a list of rooms of its own, which the areas take the place of: not built yet (`design.md` EVT-25). It records no instructor, so it can publish a class with none on record. What steps 1 and 5 say of a class's prices, materials fee, length and seats is not built yet (`design.md` EVT-1). The cancellation deadline, the close of registration, registration itself and its money come with the slices that follow. Instructors, the ways in and the outside listings come with the rest of phase 3.
 
 **Goes wrong:** a published event should not have been published (it is never taken back to a draft: it is canceled, W-49); an area, a category or a course is no longer wanted (it is retired and never deleted: it stays on the events that name it and is offered to no new one); the area to retire has areas, tools or hardware inside it (retiring asks which area takes them, and they move in the same act: not built yet, ACC-29).
 **Needs:** EVT-1, EVT-2, EVT-3, EVT-5, EVT-6, EVT-11, EVT-12, EVT-13, EVT-14, EVT-15, EVT-17, EVT-25, EVT-28, EVT-29, EVT-32 to EVT-34, EVT-38, ACC-29, SLK-5, QUE-3.
@@ -827,7 +827,7 @@ The other way in, a pass with the registration, is W-93.
 **Needs:** EVT-11, EVT-32, EVT-34, ACC-9, ACC-12.
 
 ### W-93 A nonmember gets in with the code from their confirmation
-**Who:** a nonmember registered for a class that is set to give a pass. **Starts when:** they arrive on the day, having pressed the button in their confirmation that proves their email address (W-41).
+**Who:** a nonmember registered for a class that is set to give a pass. **Starts when:** they arrive on the day, with their email address proven, which for most is a press of the button in their confirmation (W-41). The other ways are `design.md` EVT-33.
 1. They hold the QR code from their confirmation to the reader at the front door, on their phone or printed on paper.
 2. The server checks the pass against the class's limits (EVT-34). At an outside door that includes an instructor of the class having badged in at the building, unless the class is set otherwise.
 3. The door opens.
@@ -838,7 +838,7 @@ The other way in, a pass with the registration, is W-93.
 The other way in, the instructor opening the room and the tools, is W-92.
 
 **Ends with:** a person who got to their class, and a record of each door and tool the pass was used at.
-**Goes wrong:** they arrive before any instructor of the class has badged in (refused at the outside door until one has); their email address was never proven (refused at the door); they arrive too early or on the wrong day (refused: "Not valid yet", with the time it starts to work); they try another door (refused: "Not valid here"); the registration was canceled (refused); the class was moved (the window moved with it); their age needs a guardian at that door (refused until the guardian has badged in); the reader cannot reach the server (a pass is refused, W-29).
+**Goes wrong:** they arrive before any instructor of the class has badged in (refused at the outside door until one has); their email address was never proven (refused at the door); they arrive too early or on the wrong day (refused: "Not valid yet", with the time it starts to work); they try another door (refused: "Not valid here"); the registration was canceled, or everything paid for it was refunded (refused); the class was moved (the window moved with it); their age needs a guardian at that door (refused until the guardian has badged in); the reader cannot reach the server (a pass is refused, W-29).
 **Needs:** EVT-4, EVT-33 to EVT-37, ACC-2, ACC-8, AGR-4, AGE-4, SEC-36.
 
 ### W-94 An instructor edits the text about their class
@@ -940,7 +940,7 @@ The other ways to check in, and people not on the roster, are W-45. Attendance t
 3. Everyone registered is told. For a cancellation, every registration is canceled and refunded in full, with nobody asked. For a move, each person keeps their seat, and whoever cannot make the new time cancels for a full refund until the first meeting, as moved, starts.
 4. Outside listings and calendar feeds update. A listing that was posted by hand waits in the "Listings to post" queue to be changed by hand.
 
-Each event of a run of repeats is moved or canceled by itself. A week that is skipped is canceled, and the calendar says so. Steps 1 and 2 are built. Of step 3, telling the people registered of a move, and canceling their registrations with a full refund when the event is canceled, are built, and the full refund on request after a move is not built yet. The outside listings come with the rest of phase 3 (EVT-8).
+Each event of a run of repeats is moved or canceled by itself. A week that is skipped is canceled, and the calendar says so. Steps 1 to 3 are built, the full refund on request after a move among them. The outside listings come with the rest of phase 3, and what a canceled event does not yet give back is `design.md` EVT-8.
 
 **Goes wrong:** the move would clash with another event in the same area (refused, naming that event and its time, and nothing is saved); a published event should come off the calendar, or should have been private (it is never taken back and never made private: it is canceled).
 **Needs:** EVT-1, EVT-7, EVT-8, EVT-11, EVT-13, EVT-14, EVT-15, EVT-25, EVT-26, EVT-38.
@@ -1002,7 +1002,7 @@ Showing on the public calendar only that the area is in use is left to the rest 
 ### W-56 Sending a blast
 1. Communications writes the message and picks the lists: computed ones (all members in good standing, holders of a certification) or subscribed ones (the newsletter).
 2. They preview it, see the number of recipients after duplicates and opt-outs are removed, and send themselves a test.
-3. They choose how it goes: by email, to a Slack channel, or by text. A text goes only to the people on the list who agreed to texts, at a number that is confirmed (W-118).
+3. They choose how it goes: by email, to a Slack channel, or by text. A text goes only to the people on the list who agreed to texts, at a number that is confirmed (W-118). A channel reaches whoever is in it, so a sender whose permission is limited to lists sends no blast there (MSG-7).
 4. They send now or schedule it. Afterwards they see delivered, bounced, complained and unsubscribed.
 
 Texts leave through a plugin, as email does. No plugin sends a text yet, and nothing confirms a phone number, so no text leaves the system (MSG-9).
