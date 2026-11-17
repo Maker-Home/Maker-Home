@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Admin;
+
+/**
+ * What the Access record page says of a check (docs/design.md ACC-13, ACC-4): why it refused and the
+ * type of credential shown, each from one list of words by the value the API sends, and for a value the
+ * list does not know, the value read as plain words. The types of credential change (D308), so nothing
+ * here is written for one type beyond its word.
+ */
+final readonly class AccessRecordWords
+{
+    /** Why a check refused, in words, by the reason's value. */
+    private const array REASONS = [
+        'credentialUnknown' => 'Unknown credential',
+        'badgeExpired' => 'Badge code expired',
+        'badgeReplayed' => 'Badge code already used',
+        'enrollmentRevoked' => 'Phone enrollment revoked',
+        'suspended' => 'Suspended',
+        'noMembership' => 'No membership',
+        'membershipPending' => 'Membership pending',
+        'membershipLapsed' => 'Membership lapsed',
+        'keyInDemonstration' => 'Hardware in demonstration mode',
+        'outOfService' => 'Out of service',
+    ];
+
+    /** The type of a credential, in words, by the type's value. */
+    private const array CREDENTIAL_TYPES = [
+        'badge' => 'Badge',
+        'printedCode' => 'Printed code',
+    ];
+
+    /**
+     * Why a check refused, in words; empty where it gave no reason.
+     *
+     * @param  \BackedEnum|string|null  $reason  The reason, as a case of one of the client's enums or as the text the API sent.
+     */
+    public static function reason(\BackedEnum|string|null $reason): string
+    {
+        return self::from(self::REASONS, $reason);
+    }
+
+    /**
+     * The type of credential shown, in words; empty where the API gave none.
+     *
+     * @param  \BackedEnum|string|null  $type  The type, as a case of the client's enum or as the text the API sent.
+     */
+    public static function credentialType(\BackedEnum|string|null $type): string
+    {
+        return self::from(self::CREDENTIAL_TYPES, $type);
+    }
+
+    /**
+     * A value in the words of its list, or read as plain words where the list does not know it.
+     *
+     * @param  array<string, string>  $words  The list, by value.
+     * @param  \BackedEnum|string|null  $value  The value.
+     */
+    private static function from(array $words, \BackedEnum|string|null $value): string
+    {
+        $text = $value instanceof \BackedEnum ? (string) $value->value : ($value ?? '');
+
+        return $text === '' ? '' : ($words[$text] ?? Words::of($text));
+    }
+}
