@@ -29,7 +29,7 @@ use Psr\Clock\ClockInterface;
  * - **Open:** what is paid, line by line with the total, by when it must be finished, each agreement it
  *   asks, signed or with the way to its own page, and once all are signed one button that goes on to the
  *   checkout page, or, where nothing is to pay, one that finishes it. For a visitor it shows back the
- *   address the confirmation goes to, with a tick that the address is right, which the press needs, and
+ *   address the confirmation goes to, with
  *   "Change it", which lets this joining go and draws the form with the address put back
  *   ({@see ChangeJoiningAddress}). While payments cannot be taken, or
  *   ask a check this site cannot show, it says so and draws no button. "Choose another plan" lets this

@@ -316,33 +316,23 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->get($this->purchasePath())->assertNotFound()->assertSee('This joining cannot be found here');
     }
 
-    public function test_a_visitors_joining_shows_the_address_back_and_a_press_without_the_tick_calls_nothing(): void
+    public function test_a_visitors_joining_shows_the_address_back_and_the_press_asks_no_tick(): void
     {
         $this->keepPurchase(email: 'visitor@example.org');
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
         $this->api->answer('GET', '/api/v1/checkoutState', 200, ['state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
-
-        $html = (string) $this->get($this->purchasePath())->assertOk()->getContent();
-        $this->assertInOrder($html, ['Your email address', 'We will send your confirmation to', 'visitor@example.org', 'It is the only way to reach your new account.',
-            'action="'.$this->purchasePath().'/address"', 'Change it', 'action="'.$this->purchasePath().'/checkouts"', 'name="addressRight"', 'This address is right', 'Pay $50.00</button>']);
-        $this->assertPlainPage($html);
-        $before = count($this->api->calls);
-
-        $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect($this->purchasePath());
-        $this->post($this->purchasePath().'/completion', ['idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect($this->purchasePath());
-
-        $this->assertCount($before, $this->api->calls, 'A press without the tick calls nothing.');
-        $this->get($this->purchasePath())->assertSee('Check the email address first.');
-    }
-
-    public function test_with_the_tick_the_press_goes_on_to_the_checkout(): void
-    {
-        $this->keepPurchase(email: 'visitor@example.org');
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open'));
         $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
         $this->api->answer('POST', $this->purchaseApi().'/checkouts', 201, $this->purchaseStarted());
 
-        $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => str_repeat('ab', 16), 'addressRight' => '1'])->assertStatus(303)->assertRedirect('/checkout/'.$this->checkoutId);
+        $html = (string) $this->get($this->purchasePath())->assertOk()->getContent();
+        $this->assertInOrder($html, ['Your email address', 'We will send your confirmation to', 'visitor@example.org', 'It is the only way to reach your new account.',
+            'action="'.$this->purchasePath().'/address"', 'Change it', 'action="'.$this->purchasePath().'/checkouts"', 'Pay $50.00</button>']);
+        $this->assertPlainPage($html);
+        $this->assertStringNotContainsString('type="checkbox"', $html, 'No tick stands in for typing the address again.');
+        $this->assertStringNotContainsString('This address is right', $html);
+
+        $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect('/checkout/'.$this->checkoutId);
+        $this->assertSame(['secret' => self::PURCHASE_SECRET, 'pluginId' => $this->pluginId], CheckoutWayBack::without($this->api->callsTo('POST', $this->purchaseApi().'/checkouts')[0]['body']), 'The call takes nothing for a tick.');
     }
 
     public function test_change_it_lets_the_joining_go_and_draws_the_form_with_the_address_put_back(): void

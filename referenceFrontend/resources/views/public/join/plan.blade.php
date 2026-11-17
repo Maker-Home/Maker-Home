@@ -2,12 +2,13 @@
     The plan chosen and the form that starts joining on it (App\Http\Controllers\Public\Join\ShowPlan), at
     the reading width, under the organization's name: the way back to the plans, the plan's price as money
     is written and how many it covers, its description as text with its line breaks, then the form. A visitor types the
-    three things asked, and may add the rest now or later on their profile; the inputs are named as
+    three things asked, the email address twice ("Email" and "Confirm email", which must match), and may
+    add the rest now or later on their profile; the inputs are named as
     startMembershipPurchase names its fields (App\Http\Controllers\Public\Join\JoinInput), so a field the
     server finds at fault is marked (portal.shared.field). Above the form a person with an account is
     offered to sign in and come back here. A person signed in ($signedIn) sees no field but the date of
     birth where their record holds none ($asksDateOfBirth): they join as themselves by one press. An
-    address put back by "Change it" ($emailPutBack) fills the email field. A refusal is drawn above the form in the server's words; an address on file
+    address put back by "Change it" ($emailPutBack) fills the first email field, and the second is typed again. A refusal is drawn above the form in the server's words; an address on file
     (accountExists) adds the way to sign in and the way to the forgotten password page, which sends a link
     to set a password to that address. It is a plain form and
     works with script off.
@@ -15,6 +16,7 @@
 @use('App\ApiClient\RefusalCode')
 @use('App\Http\Controllers\Public\Join\JoinInput')
 @use('App\Http\Controllers\Public\Join\JoinSteps')
+@use('App\Http\Controllers\Public\Join\StartJoining')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MembershipWords')
 @php
@@ -67,7 +69,8 @@
                 @else
                     <p data-testid="joinHaveAccount">Have an account already? <a href="{{ $signInHref }}" data-testid="joinHaveAccountSignIn">Sign in</a> and join as yourself.</p>
                     @include('portal.shared.field', ['field' => 'name', 'name' => 'name', 'label' => 'Your full name', 'autocomplete' => 'name'])
-                    @include('portal.shared.field', ['field' => 'email', 'name' => 'email', 'label' => 'Email address', 'type' => 'email', 'autocomplete' => 'email', 'hint' => 'We send a link here to set up your sign-in, and your receipt.', 'value' => $emailPutBack])
+                    @include('portal.shared.field', ['field' => 'email', 'name' => 'email', 'label' => 'Email', 'type' => 'email', 'autocomplete' => 'email', 'hint' => 'We send a link here to set up your sign-in, and your receipt.', 'value' => $emailPutBack])
+                    @include('portal.shared.field', ['field' => StartJoining::CONFIRM_EMAIL_FIELD, 'name' => StartJoining::CONFIRM_EMAIL_FIELD, 'label' => 'Confirm email', 'type' => 'email', 'autocomplete' => 'email'])
                     @include('portal.shared.field', ['field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Date of birth', 'type' => 'date', 'autocomplete' => 'bday', 'hint' => 'Members are 18 or older. Under 18, come to the desk with a parent or guardian.'])
                     <fieldset class="mb-3" data-testid="joinMore">
                         <legend class="form-label">You can add these now, or later on your profile</legend>

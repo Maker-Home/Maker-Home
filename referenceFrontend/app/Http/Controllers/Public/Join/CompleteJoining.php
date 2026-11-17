@@ -19,8 +19,7 @@ use Illuminate\Http\Response;
  * `POST /join/purchases/{purchaseId}/completion`: the press that finishes joining on a plan with nothing
  * to pay (docs/design.md MEM-4, `completePurchase`), sent once under the form's idempotency key. The
  * browser goes back to the purchase's own page, which then says they are a member; a refusal is drawn
- * there in the server's words. A visitor who did not tick that the address shown is right is sent back
- * there before anything is called. A purchase this session did not start is the page that says so.
+ * there in the server's words. A purchase this session did not start is the page that says so.
  */
 final readonly class CompleteJoining
 {
@@ -48,10 +47,6 @@ final readonly class CompleteJoining
         $kept = $this->joining->kept($purchaseId);
         if ($kept === null) {
             return $this->joining->notHere();
-        }
-        $unchecked = $this->joining->addressUnchecked($request, $kept);
-        if ($unchecked !== null) {
-            return $unchecked;
         }
         $page = JoinSteps::purchasePage($this->urls, $purchaseId);
         $completed = $this->api->completePurchase($purchaseId, new CompletePurchaseRequest($kept->secret), FormInput::text($request, IdempotencyKeys::FIELD));

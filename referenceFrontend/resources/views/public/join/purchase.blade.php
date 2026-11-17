@@ -3,8 +3,7 @@
     where the purchase stands. Open: the steps, a refusal of the last press in the server's words (an
     address on file adds the way to sign in), what is paid line by line with the total, by when to finish,
     each agreement signed or with the way to its page, and for a visitor the address the confirmation goes
-    to with "Change it"; once all are signed the one button that pays or finishes, beside which a visitor
-    ticks that the address is right; while payments cannot be taken it says so instead; then "Choose
+    to with "Change it"; once all are signed the one button that pays or finishes; while payments cannot be taken it says so instead; then "Choose
     another plan", which lets this joining go and goes back to the plans. Completed: a member now, and what
     comes next, with "Done", which forgets the joining in this browser. Expired or canceled: nothing was
     charged, and the way to start again. Unfulfilled: the payment was taken and the membership could not be
@@ -12,7 +11,6 @@
 --}}
 @use('App\ApiClient\PurchaseState')
 @use('App\ApiClient\RefusalCode')
-@use('App\Http\Controllers\Public\Join\JoiningPurchase')
 @use('App\Http\Controllers\Public\Join\JoinSteps')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MoneyAmount')
@@ -21,7 +19,6 @@
     $refusal = $faults->refusalFor($form);
     $total = $purchase?->price->total;
     $planPage = $purchase !== null ? route('join.plan', ['planId' => $purchase->subject->id], false) : route('join', [], false);
-    $checksAddress = $showsAddress;
     $title = match ($state) {
         PurchaseState::Completed => 'You are a member',
         PurchaseState::Expired => 'The time to finish has expired',
@@ -107,7 +104,7 @@
                 </ul>
             </x-card>
         @endif
-        @if ($checksAddress)
+        @if ($showsAddress)
             <x-card title="Your email address" id="joinAddressTitle" testid="joinAddress">
                 <p data-testid="joinAddressShown">We will send your confirmation to <span class="fw-bold">{{ $email }}</span>. It is the only way to reach your new account.</p>
                 <form method="post" action="{{ route('join.address', ['purchaseId' => $purchase->id], false) }}" data-testid="joinChangeAddressForm">
@@ -124,12 +121,6 @@
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     <p>There is nothing to pay.</p>
-                    @if ($checksAddress)
-                        <label class="form-check mb-3" data-testid="joinAddressRight">
-                            <input class="form-check-input" type="checkbox" name="{{ JoiningPurchase::ADDRESS_RIGHT }}" value="1">
-                            <span class="form-check-label">This address is right</span>
-                        </label>
-                    @endif
                     <button type="submit" class="btn btn-primary w-100" data-testid="joinFinish">Finish joining</button>
                 </form>
             @elseif ($guardRefusal !== null)
@@ -141,12 +132,6 @@
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     <p class="form-hint">You type your card on the next page.@if ($purchase->savesMethod) It is then saved, and your renewals are charged to it.@endif</p>
-                    @if ($checksAddress)
-                        <label class="form-check mb-3" data-testid="joinAddressRight">
-                            <input class="form-check-input" type="checkbox" name="{{ JoiningPurchase::ADDRESS_RIGHT }}" value="1">
-                            <span class="form-check-label">This address is right</span>
-                        </label>
-                    @endif
                     <button type="submit" class="btn btn-primary w-100" data-testid="joinPayButton">Pay {{ MoneyAmount::shown($total->amount, $total->currency) }}</button>
                 </form>
             @endif
