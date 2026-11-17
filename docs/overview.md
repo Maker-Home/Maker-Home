@@ -25,10 +25,10 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 126 of 308. Partly built: 82. Not started: 100.
+In the whole section, built: 125 of 308. Partly built: 83. Not started: 100.
 
 ### Members and plans
-Built: 10 of 31.
+Built: 9 of 31.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -37,7 +37,7 @@ Built: 10 of 31.
 | Family plans: several people, one payer, each with their own sign-in, card and vote. The payer's own membership starts at once, and the payer adds each other person: a child is on the plan at once, and another adult once they accept an invitation | Launch | WA | MEM-2, D271 | Part: households and a plan's limit of people; the payer adding people and the invitation are not built |
 | A person who pays for a membership of their own and takes a place on another payer's plan has their own membership ended, and is asked whether what is left of what they paid is refunded or kept as a credit | Launch | Asked | MEM-2, D272 | |
 | A child on a plan who has not set up their own way to sign in is given no access card, and comes in with their parent, by the parent's card | Launch | Asked | MEM-2, ACC-18, D273 | |
-| Joining online with payment and agreements. Each agreement is signed on a page of its own, and nothing of the person is made until the payment succeeds | Launch | WA | MEM-4, R617 | ✓ |
+| Joining online with payment and agreements. A visitor types their email address twice. Each agreement is signed on a page of its own, and nothing of the person is made until the payment succeeds | Launch | WA | MEM-4, R617 | Part: built with the address asked once and a tick; typing it twice in its place is not built |
 | A person who starts to join with an email address that is already on file is told that an account exists, and signs in before paying, so no second record is made | Launch | Asked | MEM-4, D224 | ✓ |
 | A person under 18 joins at the desk with their guardian, and not online | Launch | Useful | MEM-4, R628 | Part: the refusal online; joining at the desk is not built |
 | An admin joins a person at the desk, on a screen handed to them, where the person signs and pays by their own hand | Launch | Useful | MEM-4, ADM-10, R629 | Part: the server takes a person on record as the buyer; no hand-over and no desk screen |
