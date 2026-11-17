@@ -78,7 +78,7 @@ final class ItemsTest extends CheckoutTestCase
 
         self::assertPortalPage($page);
         $this->assertStringContainsString('<span class="nav-link-title">Store</span>', self::barOf($page), 'The member\'s menu offers the page.');
-        $page->assertSeeInOrder(['Yours', 'Storage tote', '14, Rack B', 'Every month', 'Active', MembershipWords::day(S::day('+16 days')),
+        $page->assertSeeInOrder(['Recurring', 'Storage tote', '14, Rack B', 'Every month', 'Active', MembershipWords::day(S::day('+16 days')),
             'Next charged on '.MembershipWords::day(S::day('+17 days')), 'End it']);
         $page->assertDontSee('Old locker')->assertDontSee('Given by admins');
         $page->assertSeeInOrder(['Items', 'Storage tote', '3 of 10 free', 'Buy for $5.00 a month', 'Buy for $50.00 a year', 'Pallet space', 'Every unit of this item is taken.']);

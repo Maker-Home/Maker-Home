@@ -86,6 +86,16 @@ final class HouseholdTest extends PortalTestCase
         ];
     }
 
+    public function test_a_member_on_no_family_account_is_not_offered_the_page_in_the_menu(): void
+    {
+        $this->signInAsMember();
+
+        $page = $this->get('/portal');
+
+        self::assertPortalPage($page);
+        $this->assertStringNotContainsString('<span class="nav-link-title">Family account</span>', self::barOf($page), 'A person on no family account is not offered it.');
+    }
+
     public function test_the_payer_sees_the_plan_who_pays_the_standing_what_is_owed_and_the_next_charge_and_each_name_leads_to_its_page(): void
     {
         $this->signInAsMember(['householdId' => A::id('household'), 'household' => self::household('signedIn')], [self::householdMembership()]);
