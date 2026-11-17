@@ -1616,6 +1616,69 @@ final readonly class ApiClient
     }
 
     /**
+     * Ask what changing a membership's plan would do.
+     *
+     * `POST /api/v1/memberships/{membershipId}/planChangePreviews`, permission members.membership.change.
+     *
+     * @param  string  $membershipId  The membership's id.
+     * @param  PreviewMembershipPlanChangeRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function previewMembershipPlanChange(string $membershipId, PreviewMembershipPlanChangeRequest $body): MembershipPlanChangePreview|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/memberships/{membershipId}/planChangePreviews', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return MembershipPlanChangePreview::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Change a membership's plan.
+     *
+     * `POST /api/v1/memberships/{membershipId}/planChanges`, permission members.membership.change.
+     *
+     * @param  string  $membershipId  The membership's id.
+     * @param  ChangeMembershipPlanRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeMembershipPlan(string $membershipId, ChangeMembershipPlanRequest $body, string $idempotencyKey): MembershipPlanChange|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/memberships/{membershipId}/planChanges', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return MembershipPlanChange::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Remove a change of plan scheduled for the next billing day.
+     *
+     * `DELETE /api/v1/memberships/{membershipId}/planChanges/{planChangeId}`, permission members.membership.change.
+     *
+     * @param  string  $membershipId  The membership's id.
+     * @param  string  $planChangeId  The plan change's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function removeMembershipPlanChange(string $membershipId, string $planChangeId): Membership|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/memberships/{membershipId}/planChanges/{planChangeId}', ['{membershipId}' => rawurlencode((string) $membershipId), '{planChangeId}' => rawurlencode((string) $planChangeId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Membership::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List a person's memberships.
      *
      * `GET /api/v1/people/{personId}/memberships`, permission members.membership.view.

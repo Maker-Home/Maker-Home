@@ -15,6 +15,7 @@ use App\Models\Memberships\Plan;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Services\Billing\ChargeableMethods;
+use App\Services\Memberships\MembershipPlans;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
@@ -56,6 +57,7 @@ final readonly class PersonListing
      * @param  Suspensions  $suspensions  Who is suspended now.
      * @param  ClockInterface  $clock  Now, for who is suspended.
      * @param  ChargeableMethods  $chargeable  Whose saved payment method can be charged, and whose is at a closing plugin.
+     * @param  MembershipPlans  $plans  Which memberships are on a plan today.
      */
     public function __construct(
         private CursorPager $pager,
@@ -66,6 +68,7 @@ final readonly class PersonListing
         private Suspensions $suspensions,
         private ClockInterface $clock,
         private ChargeableMethods $chargeable,
+        private MembershipPlans $plans,
     ) {}
 
     /**
@@ -158,8 +161,7 @@ final readonly class PersonListing
             });
         }
         if ($filter->planId !== null) {
-            $query->whereIn('id', Membership::query()->select('person_id')
-                ->whereIn('plan_id', Plan::query()->select('id')->where('public_id', $filter->planId)));
+            $query->whereIn('id', $this->plans->whereOnPlanNow(Membership::query()->select('person_id'), Plan::query()->select('id')->where('public_id', $filter->planId)));
         }
         if ($filter->suspended !== null) {
             $query->whereIn('id', $this->suspensions->suspendedPeopleAt(CarbonImmutable::instance($this->clock->now())), 'and', ! $filter->suspended);

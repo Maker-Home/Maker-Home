@@ -11,6 +11,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
+use App\Services\Memberships\MembershipPlans;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -25,11 +26,13 @@ final readonly class MembersOnPlan implements PeopleSet
      * @param  StandingPeopleReader  $standing  Where people stand.
      * @param  Households  $households  Who is in a household a membership covers.
      * @param  ClockInterface  $clock  The time now, for the people on the plan now.
+     * @param  MembershipPlans  $plans  The plan each membership is on today.
      */
     public function __construct(
         private StandingPeopleReader $standing,
         private Households $households,
         private ClockInterface $clock,
+        private MembershipPlans $plans,
     ) {}
 
     /**
@@ -83,7 +86,7 @@ final readonly class MembersOnPlan implements PeopleSet
         }
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
         $candidates = [];
-        foreach (Membership::query()->where('plan_id', $plan->id)->orderBy('id')->get() as $membership) {
+        foreach ($this->plans->whereOnPlanNow(Membership::query(), [$plan->id])->orderBy('id')->get() as $membership) {
             $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
             $covered = $household === null ? Person::query()->whereKey($membership->person_id)->get()->all() : $this->households->people($household);
             foreach ($covered as $person) {
@@ -106,7 +109,7 @@ final readonly class MembersOnPlan implements PeopleSet
     {
         $standing = $this->standing->at($person, $at);
 
-        return ($standing->standing?->isMember() ?? false) && $standing->membership?->plan_id === $plan->id;
+        return ($standing->standing?->isMember() ?? false) && $standing->membership !== null && $this->plans->now($standing->membership)->id === $plan->id;
     }
 
     /**

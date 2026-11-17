@@ -121,6 +121,22 @@ final class PaymentsTest extends CheckoutTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'The page asks nothing it does not draw.');
     }
 
+    public function test_a_change_of_plan_scheduled_for_the_next_billing_day_is_named_with_its_day(): void
+    {
+        $change = ['id' => A::id('planchange'), 'membershipId' => A::id('membershipgood'), 'fromPlan' => ['id' => A::id('plan'), 'name' => 'Sample plan'],
+            'toPlan' => ['id' => A::id('family'), 'name' => 'Family'], 'state' => 'scheduled', 'effectiveOn' => self::day('+21 days'), 'invoiceId' => null, 'chargeId' => null, 'createdAt' => A::MOMENT];
+        $this->signInAsMember([], [['pendingPlanChange' => $change] + self::membershipAnswer('good')]);
+        $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
+        $this->api->answer('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'billingDay' => null, 'nextCharge' => null,
+            'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
+        $this->api->answer('GET', $this->person().'/invoices', 200, A::list([]));
+        $this->api->answer('GET', $this->person().'/payments', 200, A::list([]));
+        $this->api->answer('GET', $this->person().'/paymentMethods', 200, A::list([$this->method()]));
+
+        $this->get('/portal/payments')->assertOk()
+            ->assertSee('data-testid="paymentsPlanChange">Your plan changes to Family on '.CarbonImmutable::now('UTC')->modify('+21 days')->format('j M Y').', and is charged at that plan\'s price from then.</p>', false);
+    }
+
     public function test_a_canceled_membership_is_said_to_be_charged_no_more_with_the_day_it_ends(): void
     {
         $this->signInAsMember([], [['endsOn' => self::day('+20 days'), 'canceledAt' => A::MOMENT] + self::membershipAnswer('good')]);

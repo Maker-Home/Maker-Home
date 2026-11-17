@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\Memberships\MembershipImportFreshness;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\TermPlans;
 use App\Contracts\Metrics\MetricSource;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
@@ -14,16 +16,26 @@ use App\Contracts\Queues\QueueReader;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\SearchGroup;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Jobs\Memberships\AnnounceStandingChanges;
+use App\Jobs\Memberships\ApplyScheduledPlanChanges;
 use App\Models\Memberships\Membership;
+use App\Models\Payments\Charge;
+use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipMetrics;
 use App\Services\Memberships\MembershipNotices;
 use App\Services\Memberships\MembershipPathResolver;
+use App\Services\Memberships\MembershipPlanChanges;
+use App\Services\Memberships\MembershipPlans;
 use App\Services\Memberships\MembershipReferenceHolder;
 use App\Services\Memberships\MembershipService;
 use App\Services\Memberships\NoMembershipImportFreshness;
+use App\Services\Memberships\PlanChangeNotices;
+use App\Services\Memberships\PlanChangePaidLines;
+use App\Services\Memberships\PlanChangePathResolver;
 use App\Services\Memberships\PlanPathResolver;
 use App\Services\Memberships\PlanSearchSource;
 use App\Services\Memberships\PlanService;
@@ -35,6 +47,7 @@ use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Audit\PersonRecordReferences;
 use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Payments\ChargeFollowUps;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
@@ -48,9 +61,13 @@ use Illuminate\Support\ServiceProvider;
  * and their paid spans, standing derived for any moment, and the announcement of what the
  * dates make true, daily as the organization's day turns.
  *
- * It binds the writer and the standing by the contracts later parts call, resolves the path parameters
- * `planId` and `membershipId`, registers its holder of references to people for a merge and the notices of a
- * membership canceled and kept, adds its metrics of standing, and registers and schedules its announcing job.
+ * It binds the writer and the standing by the contracts later parts call, and the plan a term is billed at
+ * ({@see TermPlans}) to the plan on the day the term begins, as the changes of plan make it. It resolves the
+ * path parameters `planId`, `membershipId` and `planChangeId`, registers its holder of references to people
+ * for a merge and the notices of a membership canceled and kept and of a change of plan that failed, adds
+ * its metrics of standing, registers the handler of a change's charge line paid in full and what follows a
+ * charge of the origin `membershipChange`, and registers and schedules its two daily jobs: the one that
+ * announces changes of standing and the one that applies scheduled changes of plan.
  */
 final class MembershipsServiceProvider extends ServiceProvider
 {
@@ -68,6 +85,9 @@ final class MembershipsServiceProvider extends ServiceProvider
         $this->app->singletonIf(MembershipImportFreshness::class, NoMembershipImportFreshness::class);
         $this->app->singleton(MembershipService::class);
         $this->app->singleton(Memberships::class, MembershipService::class);
+        $this->app->singleton(MembershipPlans::class);
+        $this->app->singleton(TermPlans::class, MembershipPlans::class);
+        $this->app->singleton(MembershipPlanChanges::class);
     }
 
     /**
@@ -82,6 +102,12 @@ final class MembershipsServiceProvider extends ServiceProvider
         $paths = $this->app->make(PathRecords::class);
         $paths->register('planId', fn (): PathRecordResolver => $this->app->make(PlanPathResolver::class));
         $paths->register('membershipId', fn (): PathRecordResolver => $this->app->make(MembershipPathResolver::class));
+        $paths->register('planChangeId', fn (): PathRecordResolver => $this->app->make(PlanChangePathResolver::class));
+
+        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::PlanChangeCharge, fn (): PaidLineHandler => $this->app->make(PlanChangePaidLines::class));
+        $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::MembershipChange, function (Charge $charge): void {
+            $this->app->make(MembershipPlanChanges::class)->chargeEnded($charge);
+        });
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(MembershipReferenceHolder::class));
         $this->app->make(PersonFieldRecords::class)->add(Membership::class);
@@ -89,14 +115,16 @@ final class MembershipsServiceProvider extends ServiceProvider
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::Leaving, 'Leaving', [QueueKey::Leaving->startingRole()], fn (): QueueReader => $this->app->make(Leaving::class)));
 
         $catalogue = $this->app->make(NotificationCatalogue::class);
-        foreach (MembershipNotices::entries() as $entry) {
+        foreach ([...MembershipNotices::entries(), ...PlanChangeNotices::entries()] as $entry) {
             $catalogue->declare($entry);
         }
 
         $this->app->make(SchedulableJobs::class)->register(AnnounceStandingChanges::class);
+        $this->app->make(SchedulableJobs::class)->register(ApplyScheduledPlanChanges::class);
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
-            $schedule->job(AnnounceStandingChanges::class)->name(AnnounceStandingChanges::key())->daily()
-                ->timezone($this->app->make(ScheduledJobEvents::class)->organizationTimeZone());
+            $zone = $this->app->make(ScheduledJobEvents::class)->organizationTimeZone();
+            $schedule->job(AnnounceStandingChanges::class)->name(AnnounceStandingChanges::key())->daily()->timezone($zone);
+            $schedule->job(ApplyScheduledPlanChanges::class)->name(ApplyScheduledPlanChanges::key())->daily()->timezone($zone);
         });
     }
 }

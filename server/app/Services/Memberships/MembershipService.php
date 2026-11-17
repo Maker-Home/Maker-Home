@@ -96,6 +96,8 @@ final readonly class MembershipService implements Memberships
      * @param  RenewalHolds  $holds  Why the billing schedule does not renew a membership by itself.
      * @param  HookAnnouncer  $hooks  Announces a cancellation.
      * @param  Dispatcher  $jobs  Pushes the notices of a cancellation and its taking back.
+     * @param  MembershipPlans  $plans  The plan each membership is on, and the change of plan waiting.
+     * @param  ScheduledPlanChanges  $scheduled  Removes a change of plan scheduled, when a membership is canceled or ended.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -111,6 +113,8 @@ final readonly class MembershipService implements Memberships
         private RenewalHolds $holds,
         private HookAnnouncer $hooks,
         private Dispatcher $jobs,
+        private MembershipPlans $plans,
+        private ScheduledPlanChanges $scheduled,
     ) {}
 
     /**
@@ -230,6 +234,7 @@ final readonly class MembershipService implements Memberships
             if ($stored->isDirty()) {
                 $stored->save();
             }
+            $this->scheduled->remove($stored);
             $endedOn = MembershipFacts::addDays($endsOn, 1);
             if ($endedOn <= $today) {
                 $this->announcements->announceEnd($stored, $endedOn, $holder);
@@ -262,6 +267,7 @@ final readonly class MembershipService implements Memberships
             $stored->canceled_by_person_id = $by->id;
             $stored->save();
             $canceledAt = $stored->canceled_at->format(MembershipNotices::MOMENT_FORMAT);
+            $this->scheduled->remove($stored);
             $this->hooks->announce(HookName::MembershipCanceled, [
                 'membershipId' => $stored->public_id,
                 'personId' => $holder->public_id,
@@ -523,7 +529,12 @@ final readonly class MembershipService implements Memberships
             }
         }
         $people = Person::query()->whereIn('id', array_values(array_unique($personIds)))->get()->keyBy('id');
-        $plans = Plan::query()->whereIn('id', array_values(array_unique(array_map(static fn (Membership $membership): int => $membership->plan_id, $memberships))))->get()->keyBy('id');
+        $plans = $this->plans->plansOn($memberships, $today);
+        $waiting = $this->plans->waiting($memberships, $today);
+        $waitingViews = [];
+        foreach ($this->plans->views(array_values($waiting)) as $view) {
+            $waitingViews[$view->change->membership_id] = $view;
+        }
 
         $views = [];
         foreach ($memberships as $membership) {
@@ -531,8 +542,7 @@ final readonly class MembershipService implements Memberships
             $household = $household instanceof Household ? $household : null;
             /** @var Person $holder */
             $holder = $people[$answeredAs[$membership->id]];
-            /** @var Plan $plan */
-            $plan = $plans[$membership->plan_id];
+            $plan = $plans[$membership->id];
             /** @var ?Person $assigner */
             $assigner = $membership->assigned_by_person_id === null ? null : $people[$membership->assigned_by_person_id];
             $views[] = new MembershipView(
@@ -545,6 +555,7 @@ final readonly class MembershipService implements Memberships
                 $standings[$membership->id],
                 $brought[$membership->id] ?? null,
                 $this->renews($membership, $standings[$membership->id]) ? $this->holds->heldFor($membership, $today) : [],
+                $waitingViews[$membership->id] ?? null,
             );
         }
 
@@ -640,7 +651,7 @@ final readonly class MembershipService implements Memberships
             });
         }
         if ($filter->planId !== null) {
-            $inner->whereIn('memberships.plan_id', Plan::query()->select('id')->where('public_id', $filter->planId));
+            $this->plans->whereOnPlan($inner, Plan::query()->select('id')->where('public_id', $filter->planId), $this->days->today());
         }
         if ($filter->householdId !== null) {
             $inner->whereIn('memberships.household_id', Household::query()->select('id')->where('public_id', $filter->householdId));

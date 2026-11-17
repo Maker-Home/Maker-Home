@@ -16,6 +16,7 @@ use App\Enums\People\ContactPointType;
 use App\Models\Memberships\Plan;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
+use App\Services\Memberships\MembershipPlans;
 use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
 use App\Support\Search\MarkedText;
@@ -51,6 +52,7 @@ final readonly class PeopleSearchSource implements SearchSource
      * @param  MembershipStandings  $standings  Where each person stands now.
      * @param  Suspensions  $suspensions  Who is suspended now.
      * @param  ClockInterface  $clock  Now, for who is suspended.
+     * @param  MembershipPlans  $plans  The plan each membership is on today.
      */
     public function __construct(
         private PermissionAnswer $permissions,
@@ -58,6 +60,7 @@ final readonly class PeopleSearchSource implements SearchSource
         private MembershipStandings $standings,
         private Suspensions $suspensions,
         private ClockInterface $clock,
+        private MembershipPlans $plans,
     ) {}
 
     /**
@@ -254,21 +257,21 @@ final readonly class PeopleSearchSource implements SearchSource
             return [];
         }
         $standings = $this->standings->peopleStandingsNow($people);
-        $planKeys = [];
+        $memberships = [];
         foreach ($standings as $standing) {
             if ($standing->membership !== null) {
-                $planKeys[$standing->membership->plan_id] = true;
+                $memberships[$standing->membership->id] = $standing->membership;
             }
         }
-        $plans = $planKeys === [] ? [] : Plan::query()->whereIn('id', array_keys($planKeys))->pluck('name', 'id')->all();
+        $plans = array_map(static fn (Plan $plan): string => $plan->name, $this->plans->plansNow(array_values($memberships)));
         $suspended = array_flip($this->suspensions->suspendedAt(array_map(static fn (Person $person): int => $person->id, $people), $this->clock->now()));
         $details = [];
         foreach ($people as $person) {
             $standing = $standings[$person->id] ?? null;
-            $planKey = $standing?->membership?->plan_id;
+            $membershipKey = $standing?->membership?->id;
             $parts = [];
-            if ($planKey !== null && is_string($plans[$planKey] ?? null)) {
-                $parts[] = $plans[$planKey];
+            if ($membershipKey !== null && is_string($plans[$membershipKey] ?? null)) {
+                $parts[] = $plans[$membershipKey];
             }
             if ($standing?->standing !== null && $standing->standing !== Standing::Suspended) {
                 $parts[] = self::standingWords($standing->standing);

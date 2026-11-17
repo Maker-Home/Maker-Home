@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Memberships;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Membership;
 use App\ApiClient\PermissionKey;
+use App\ApiClient\PlanChangeState;
 use App\ApiClient\Refusal;
 use App\ApiClient\RenewalHoldReason;
 use App\ApiClient\Standing;
@@ -28,7 +29,9 @@ use Illuminate\Http\Response;
  * or voided says so, and offers, to whoever may run billing, to resume it ({@see ResumeRenewal}), and
  * beside it the end (PAY-6, PAY-10, R567). A holder of the permission to change memberships is offered to cancel
  * one that renews for its payer ({@see CancelMembership}), and to keep one canceled that has not ended
- * ({@see ReactivateMembership}), as the member is offered on their own page (MEM-9).
+ * ({@see ReactivateMembership}), as the member is offered on their own page (MEM-9), and to change its plan
+ * ({@see ShowChangeMembershipPlan}), or keep the current plan where a change is scheduled ({@see KeepCurrentPlan})
+ * (MEM-7).
  */
 final readonly class ShowMembership
 {
@@ -64,6 +67,8 @@ final readonly class ShowMembership
             'mayResume' => $this->access->holds(PermissionKey::MoneyBillingRun),
             'mayCancel' => MembershipChoices::mayCancel($membership) && $this->access->holds(PermissionKey::MembersMembershipChange),
             'mayKeep' => MembershipChoices::isCanceled($membership) && $membership->inChargeElsewhere !== true && $this->access->holds(PermissionKey::MembersMembershipChange),
+            'mayChangePlan' => MembershipChoices::mayChangePlan($membership) && $this->access->holds(PermissionKey::MembersMembershipChange),
+            'mayKeepPlan' => $membership->pendingPlanChange?->state === PlanChangeState::Scheduled && $this->access->holds(PermissionKey::MembersMembershipChange),
         ])->render());
     }
 

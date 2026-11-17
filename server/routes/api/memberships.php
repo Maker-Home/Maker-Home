@@ -3,7 +3,7 @@
 /*
  * The operations of the memberships tag (docs/design.md MEM-3, MEM-6, MEM-9, MEM-11, PRM-15, D175): plans,
  * memberships with their standing derived when read, an admin's assignment without charge and its end, a
- * membership canceled and kept, and joining online. Loaded under /api/v1 in the api group.
+ * membership canceled and kept, a change of its plan previewed, made and removed (MEM-7), and joining online. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -15,16 +15,19 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Memberships\AssignMembership;
 use App\Http\Controllers\Api\Memberships\CancelMembership;
+use App\Http\Controllers\Api\Memberships\ChangeMembershipPlan;
 use App\Http\Controllers\Api\Memberships\ChangePlan;
 use App\Http\Controllers\Api\Memberships\CreatePlan;
 use App\Http\Controllers\Api\Memberships\EndMembership;
 use App\Http\Controllers\Api\Memberships\ListMemberships;
 use App\Http\Controllers\Api\Memberships\ListPersonMemberships;
 use App\Http\Controllers\Api\Memberships\ListPlans;
+use App\Http\Controllers\Api\Memberships\PreviewMembershipPlanChange;
 use App\Http\Controllers\Api\Memberships\ReactivateMembership;
 use App\Http\Controllers\Api\Memberships\ReadMembership;
 use App\Http\Controllers\Api\Memberships\ReadMembershipNeighbors;
 use App\Http\Controllers\Api\Memberships\ReadPlan;
+use App\Http\Controllers\Api\Memberships\RemoveMembershipPlanChange;
 use App\Http\Controllers\Api\Memberships\StartMembershipPurchase;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -34,6 +37,7 @@ use App\Http\Middleware\CountTarget;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIdempotencyKey;
 use App\Support\Joining\JoiningSettings;
 use Illuminate\Support\Facades\Route;
 
@@ -135,6 +139,35 @@ Route::delete('/memberships/{membershipId}/cancellation', [ReactivateMembership:
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded),
+]);
+// Changing plan (MEM-7, PAY-38 to PAY-44): the payer, or an admin acting for them, who alone is asked a
+// recent reauthentication to make the change. Another adult on the account reaches none of it, and is
+// answered not found (PRM-15).
+Route::post('/memberships/{membershipId}/planChangePreviews', [PreviewMembershipPlanChange::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MembersMembershipChange),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::NotRenewing, RefusalCode::NotInGoodStanding, RefusalCode::PlanChangeWaiting, RefusalCode::UnknownReference, RefusalCode::StillDependedOn, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
+]);
+Route::post('/memberships/{membershipId}/planChanges', [ChangeMembershipPlan::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersMembershipChange),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::RecentForOthers),
+    CheckScope::using(TokenScope::Everything),
+    // notFound is the charger's, for a payer merged away while the charge was on its way.
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::NotRenewing, RefusalCode::NotInGoodStanding, RefusalCode::PlanChangeWaiting, RefusalCode::TermLengthChangesOnBillingDay, RefusalCode::UnknownReference, RefusalCode::StillDependedOn, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound),
+    KeepIdempotency::class,
+    // A repeat sent without a key would change the plan, and charge for it, twice (PAY-16).
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(202),
+]);
+Route::delete('/memberships/{membershipId}/planChanges/{planChangeId}', [RemoveMembershipPlanChange::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersMembershipChange),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::PaymentUnderWay),
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/memberships', [ListPersonMemberships::class, '__invoke'])->middleware([

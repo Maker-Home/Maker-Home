@@ -9,6 +9,8 @@ use App\ApiClient\CurrentToken;
 use App\ApiClient\LedgerInvoice;
 use App\ApiClient\LedgerInvoiceState;
 use App\ApiClient\Membership;
+use App\ApiClient\MembershipPlanChange;
+use App\ApiClient\PlanChangeState;
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
@@ -29,7 +31,8 @@ use Illuminate\Http\Response;
  * invoice still owed on, with Pay by the saved card and Pay with a new card; the invoices and the
  * payments, the receipts, from `listPersonInvoices` and `listPersonPayments`; and the saved card, from
  * `listPersonPaymentMethods`, with Replace and Remove, or Save a card where none is saved. A membership that
- * is canceled, from the person's own record, is said to be charged no more, with the day it ends (MEM-9). Each list
+ * is canceled, from the person's own record, is said to be charged no more, with the day it ends (MEM-9), and a
+ * change of plan scheduled for the next billing day is named, with its day, as the record gives it (MEM-7). Each list
  * reads its newest page. A list the API refuses says so where it would stand, and the rest is drawn.
  */
 final readonly class ShowPayments
@@ -94,6 +97,7 @@ final readonly class ShowPayments
             'method' => $methods instanceof Refusal ? null : ($methods->items[0] ?? null),
             'methodsRefused' => $methods instanceof Refusal ? $this->refusals->forPerson($methods, 'listPersonPaymentMethods') : null,
             'canceled' => $this->canceled(),
+            'scheduledPlan' => $this->scheduledPlan(),
             'faults' => FormFaults::fromSession($this->session),
             'payKey' => $this->keys->forForm($request, self::PAY_FORM),
             'methodKey' => $this->keys->forForm($request, self::METHOD_FORM),
@@ -110,6 +114,18 @@ final readonly class ShowPayments
         $told = is_array($memberships) ? StandingWords::told($memberships) : null;
 
         return $told !== null && MembershipChoices::isCanceled($told) ? $told : null;
+    }
+
+    /**
+     * The change of plan the person's membership has scheduled for the next billing day; null for none, and where
+     * the record cannot be read.
+     */
+    private function scheduledPlan(): ?MembershipPlanChange
+    {
+        $memberships = $this->person->memberships();
+        $change = is_array($memberships) ? StandingWords::told($memberships)?->pendingPlanChange : null;
+
+        return $change !== null && $change->state === PlanChangeState::Scheduled ? $change : null;
     }
 
     /**

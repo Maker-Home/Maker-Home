@@ -13,6 +13,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
+use App\Services\Memberships\MembershipPlans;
 use App\Services\Memberships\StandingService;
 use App\Support\Imports\ImportTally;
 use Psr\Clock\ClockInterface;
@@ -54,12 +55,14 @@ final readonly class ImportComparison
      * @param  StandingService  $standings  Each membership's standing now.
      * @param  ClockInterface  $clock  The time now.
      * @param  Households  $households  The household a gone person is still in.
+     * @param  MembershipPlans  $plans  The plan each membership is on today.
      */
     public function __construct(
         private ImportLinks $links,
         private StandingService $standings,
         private ClockInterface $clock,
         private Households $households,
+        private MembershipPlans $plans,
     ) {}
 
     /**
@@ -172,20 +175,17 @@ final readonly class ImportComparison
         $membershipIds = array_values(array_filter(array_map(static fn (array $one): ?int => $one['membershipId'], $read), static fn (?int $id): bool => $id !== null));
         /** @var list<Membership> $memberships */
         $memberships = array_values(Membership::query()->whereIn('id', $membershipIds)->get()->all());
+        $onPlan = $this->plans->keysOn($memberships, $this->plans->today());
         // The plans the source's plans map to, and the plans of the memberships linked here, so a plan changed at the source shows on both lines.
         $planIds = array_values(array_unique([
             ...array_filter(array_map(static fn (array $one): ?int => $one['planId'], $read), static fn (?int $id): bool => $id !== null),
-            ...array_map(static fn (Membership $membership): int => $membership->plan_id, $memberships),
+            ...array_values($onPlan),
         ]));
         if ($planIds === []) {
             return [];
         }
         $plans = Plan::query()->whereIn('id', $planIds)->orderBy('name')->orderBy('id')->get();
         $standings = $this->standings->standingsAt($memberships, \DateTimeImmutable::createFromInterface($this->clock->now()));
-        $onPlan = [];
-        foreach ($memberships as $membership) {
-            $onPlan[$membership->id] = $membership->plan_id;
-        }
         $recordPeople = $this->recordPeople($pluginId, array_values(array_filter(array_map(static fn (array $one): ?string => $one['personReference'], $read), static fn (?string $reference): bool => $reference !== null)));
 
         $rows = [];

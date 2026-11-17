@@ -43,6 +43,7 @@ final readonly class PlanService
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  Households  $households  Who is in a household a plan covers.
      * @param  StandingService  $standings  Which memberships on a plan have ended.
+     * @param  MembershipPlans  $plans  Which memberships are on a plan today, or are to move to it.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -50,6 +51,7 @@ final readonly class PlanService
         private MembershipDays $days,
         private Households $households,
         private StandingService $standings,
+        private MembershipPlans $plans,
     ) {}
 
     /**
@@ -171,14 +173,16 @@ final readonly class PlanService
 
     /**
      * How many people the largest household covered now by a membership on a plan that has not ended
-     * holds; 0 where none covers one.
+     * holds, or by one scheduled to move to the plan; 0 where none covers one.
      *
      * @param  Plan  $plan  The plan.
      */
     private function largestHouseholdCovered(Plan $plan): int
     {
         /** @var list<Membership> $memberships */
-        $memberships = array_values(Membership::query()->where('plan_id', $plan->id)->whereNotNull('household_id')->orderBy('id')->get()->all());
+        $memberships = array_values(Membership::query()->whereNotNull('household_id')
+            ->where(fn (Builder $onPlan): Builder => $this->plans->whereOnPlanNow($onPlan, [$plan->id])->orWhereIn('id', $this->plans->movingTo($plan)))
+            ->orderBy('id')->get()->all());
         $standings = $this->standings->ownStandingsAt($memberships, $this->days->now());
         $largest = 0;
         foreach ($memberships as $membership) {

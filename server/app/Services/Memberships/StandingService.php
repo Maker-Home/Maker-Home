@@ -56,6 +56,7 @@ final readonly class StandingService implements MembershipStandings
      * @param  PeriodCorrections  $corrections  The day each span now ends.
      * @param  StandingConditions  $conditions  What can hold a person at pending.
      * @param  TermsGivenBack  $givenBack  The terms whose dues were given back with the day moved back.
+     * @param  MembershipPlans  $plans  The plan each membership is on, on each day.
      */
     public function __construct(
         private MembershipDays $days,
@@ -64,6 +65,7 @@ final readonly class StandingService implements MembershipStandings
         private PeriodCorrections $corrections,
         private StandingConditions $conditions,
         private TermsGivenBack $givenBack,
+        private MembershipPlans $plans,
     ) {}
 
     /**
@@ -236,7 +238,7 @@ final readonly class StandingService implements MembershipStandings
         }
         foreach ($memberships as $membership) {
             if ($membership->id === $best) {
-                return Plan::query()->whereKey($membership->plan_id)->first();
+                return $this->plans->now($membership);
             }
         }
 
@@ -335,8 +337,14 @@ final readonly class StandingService implements MembershipStandings
             return [];
         }
         $ids = array_map(static fn (Membership $membership): int => $membership->id, $memberships);
-        $planIds = array_values(array_unique(array_map(static fn (Membership $membership): int => $membership->plan_id, $memberships)));
-        $grace = $this->graceOf($planIds);
+        $timelines = $this->plans->timelines($memberships);
+        $planIds = [];
+        foreach ($timelines as $timeline) {
+            foreach ($timeline as $entry) {
+                $planIds[$entry['planKey']] = $entry['planKey'];
+            }
+        }
+        $grace = $this->graceOf(array_values($planIds));
         $periods = MembershipPeriod::query()->whereIn('membership_id', $ids)->orderBy('id')->get();
         /** @var list<int> $periodIds */
         $periodIds = $periods->modelKeys();
@@ -363,7 +371,7 @@ final readonly class StandingService implements MembershipStandings
         foreach ($memberships as $membership) {
             $facts[$membership->id] = new MembershipFacts(
                 $spans[$membership->id] ?? [],
-                $grace[$membership->plan_id] ?? GracePeriods::always(0),
+                self::graceOver($timelines[$membership->id], $grace),
                 $membership->ends_on,
                 $membership->canceled_at === null ? null : $this->days->dayOf($membership->canceled_at),
             );
@@ -429,6 +437,37 @@ final readonly class StandingService implements MembershipStandings
         $placeBegan = $membership->household_id === null ? null : ($placesBegan[$personKey][$membership->household_id] ?? null);
 
         return new CoverStart($personKey, $placeBegan !== null && $placeBegan > $startedOn ? $placeBegan : $startedOn);
+    }
+
+    /**
+     * A membership's grace periods over the plans it has been on (MEM-7, MEM-17): on each day the grace of
+     * the plan it was on that day, so grace for a past day is that day's plan's. Each plan's own history is
+     * kept within the days the membership was on it, beginning with the grace that held on the day it moved
+     * to it.
+     *
+     * @param  non-empty-list<array{from: ?string, planKey: int}>  $timeline  Its plans over time, the oldest first.
+     * @param  array<int, GracePeriods>  $grace  Each plan's grace periods, by its row key.
+     */
+    private static function graceOver(array $timeline, array $grace): GracePeriods
+    {
+        if (count($timeline) === 1) {
+            return $grace[$timeline[0]['planKey']] ?? GracePeriods::always(0);
+        }
+        $periods = [];
+        foreach ($timeline as $index => $entry) {
+            $planGrace = $grace[$entry['planKey']] ?? GracePeriods::always(0);
+            $until = $timeline[$index + 1]['from'] ?? null;
+            // A day before every grace on file reads the first plan's first, as it would on that plan alone.
+            $periods[] = $entry['from'] === null ? ['from' => '0001-01-01', 'days' => $planGrace->periods[0]['days']] : ['from' => $entry['from'], 'days' => $planGrace->on($entry['from'])];
+            foreach ($planGrace->periods as $period) {
+                if (($entry['from'] === null || $period['from'] > $entry['from']) && ($until === null || $period['from'] < $until)) {
+                    $periods[] = $period;
+                }
+            }
+        }
+        usort($periods, static fn (array $one, array $other): int => $one['from'] <=> $other['from']);
+
+        return new GracePeriods($periods);
     }
 
     /**

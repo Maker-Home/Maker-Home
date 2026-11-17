@@ -30,10 +30,10 @@ use Illuminate\Support\Facades\DB;
 final class MembershipOperationsTest extends MembershipsTestCase
 {
     /** The fields of a membership as a caller who is not an admin is given it, in their order. */
-    private const array FIELDS = ['id', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'endsOn', 'canceledAt', 'standing', 'assignment', 'inChargeElsewhere', 'lastBroughtAt', 'createdAt', 'updatedAt'];
+    private const array FIELDS = ['id', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'endsOn', 'canceledAt', 'standing', 'assignment', 'inChargeElsewhere', 'lastBroughtAt', 'pendingPlanChange', 'createdAt', 'updatedAt'];
 
     /** The fields of a membership as an admin who records for their own work is given it: why its renewal is held among them. */
-    private const array ADMIN_FIELDS = ['id', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'endsOn', 'canceledAt', 'standing', 'assignment', 'endReason', 'inChargeElsewhere', 'lastBroughtAt', 'renewalHoldReasons', 'createdAt', 'updatedAt'];
+    private const array ADMIN_FIELDS = ['id', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'endsOn', 'canceledAt', 'standing', 'assignment', 'endReason', 'inChargeElsewhere', 'lastBroughtAt', 'renewalHoldReasons', 'pendingPlanChange', 'createdAt', 'updatedAt'];
 
     public function test_an_admin_assigns_a_membership_without_charge_and_it_is_good_from_today(): void
     {

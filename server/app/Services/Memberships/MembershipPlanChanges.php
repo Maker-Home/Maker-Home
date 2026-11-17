@@ -1,0 +1,599 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Memberships;
+
+use App\Contracts\HookAnnouncer;
+use App\Contracts\People\Households;
+use App\Contracts\Pricing\PriceQuotes;
+use App\Contracts\Pricing\PriceRequest;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerInvoiceType;
+use App\Enums\Memberships\PlanChangeState;
+use App\Enums\Memberships\PlanChangeTimeframe;
+use App\Enums\Memberships\PlanTerm;
+use App\Enums\Memberships\Standing;
+use App\Enums\Payments\PaymentsChargeOrigin;
+use App\Enums\Payments\PaymentsChargeState;
+use App\Jobs\Memberships\SendPlanChangeNotice;
+use App\Models\Ledger\Invoice;
+use App\Models\Ledger\InvoiceLine;
+use App\Models\Ledger\InvoiceLineTax;
+use App\Models\Memberships\Membership;
+use App\Models\Memberships\MembershipPlanChange;
+use App\Models\Memberships\Plan;
+use App\Models\Payments\Charge;
+use App\Models\People\Household;
+use App\Models\People\Person;
+use App\Services\Billing\BillingDays;
+use App\Services\Ledger\Ledger;
+use App\Services\Ledger\LedgerReader;
+use App\Services\Payments\Charger;
+use App\Services\People\StandingPeople;
+use App\Support\Api\StandardRefusals;
+use App\Support\Audit\RecordGone;
+use App\Support\Billing\BillingDay;
+use App\Support\Billing\Proration;
+use App\Support\Billing\Term;
+use App\Support\Ledger\DueItem;
+use App\Support\Ledger\LineTerm;
+use App\Support\Ledger\NewInvoice;
+use App\Support\Ledger\PaidLine;
+use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\Money;
+use App\Support\Memberships\PlanChangePreview;
+use App\Support\Memberships\PlanChangeRefused;
+use App\Support\Payments\ChargeOrder;
+use App\Support\Pricing\ChargedTaxRate;
+use App\Support\Refusal;
+use Illuminate\Contracts\Bus\Dispatcher;
+use Illuminate\Database\ConnectionInterface;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Changes of a membership's plan (docs/design.md MEM-7, PAY-38 to PAY-44): the one place a change is
+ * previewed, made, removed, applied and failed.
+ *
+ * A change to a dearer plan of the same term length takes effect at once. The credit is the present term's
+ * line as it stands before tax, by the day from today to the term's end, and never more than the old
+ * plan's price gives; the charge is the new plan's price for those days; the difference, rounded once in
+ * the member's favor ({@see Proration::change()}), is charged to the payer's saved method. The change, one
+ * invoice of type `planChange` with its two lines, and the charge's order are written in one transaction,
+ * and the plan changes when the charge line is paid in full ({@see recordPaid()}). A charge that fails or is
+ * dropped voids the invoice whole, so no debt, credit or recovery case is left, marks the change failed,
+ * and tells the payer why ({@see chargeEnded()}). Any other change, cheaper, the same price or another term
+ * length, takes effect on the next billing day (PAY-41, PAY-44): only the change is written, no money moves,
+ * and the billing schedule prices that renewal at the new plan, since the plan on a day is worked out from
+ * the changes in effect by then ({@see MembershipPlans}). The daily job marks it applied and announces it
+ * when the day comes. Until then it can be removed, and canceling or ending the membership removes it
+ * ({@see ScheduledPlanChanges}).
+ *
+ * Every write takes the people first and then the membership's row for update, the order a merge and a
+ * cancellation take them in, so two changes asked at once take turns and the second is refused as waiting
+ * behind the first, and a change and a cancel never cross. The database holds one waiting change for one
+ * membership as well.
+ */
+final readonly class MembershipPlanChanges
+{
+    /** The beginning of the origin key of a change's invoice and charge, unique across the parts. */
+    public const string ORIGIN_KEY_PREFIX = 'planChange:';
+
+    /**
+     * @param  ConnectionInterface  $database  The transaction every write runs in.
+     * @param  StandingPeople  $people  Locks the people a write names.
+     * @param  StandingService  $standings  The membership's own standing and its facts.
+     * @param  MembershipPlans  $plans  The plan on a day, and the change waiting.
+     * @param  Households  $households  Who pays for a household, and who is on it.
+     * @param  BillingDays  $billingDays  The billing day of the membership's account.
+     * @param  PriceQuotes  $quotes  Prices the two lines.
+     * @param  Ledger  $ledger  Raises the invoice, and voids it whole when the charge fails.
+     * @param  LedgerReader  $ledgerReader  The present term's line as it stands, and the invoice's lines.
+     * @param  Charger  $charger  Orders the charge.
+     * @param  HookAnnouncer  $hooks  Announces a change in effect.
+     * @param  Dispatcher  $jobs  Pushes the notice of a change whose charge failed.
+     * @param  MembershipDays  $days  Today.
+     * @param  LoggerInterface  $log  The log.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private StandingPeople $people,
+        private StandingService $standings,
+        private MembershipPlans $plans,
+        private Households $households,
+        private BillingDays $billingDays,
+        private PriceQuotes $quotes,
+        private Ledger $ledger,
+        private LedgerReader $ledgerReader,
+        private Charger $charger,
+        private HookAnnouncer $hooks,
+        private Dispatcher $jobs,
+        private MembershipDays $days,
+        private LoggerInterface $log,
+    ) {}
+
+    /**
+     * What a change of plan would do, written nowhere (PAY-39).
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  Plan  $to  The plan it would move to.
+     * @param  bool  $anyPlan  Whether the caller may choose any plan, as one who may assign memberships may;
+     *                         otherwise only a plan sold online.
+     * @return PlanChangePreview|Refusal What {@see change()} refuses, but for the day it takes effect.
+     */
+    public function preview(Membership $membership, Plan $to, bool $anyPlan): PlanChangePreview|Refusal
+    {
+        $refusal = $this->refusal($membership, $to, $anyPlan);
+
+        return $refusal ?? $this->priced($membership, $to, null);
+    }
+
+    /**
+     * Change a membership's plan: at once with its charge ordered, or on the next billing day.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  Plan  $to  The plan it moves to.
+     * @param  string  $effectiveOn  The day it takes effect, as the preview gave it, `Y-m-d`.
+     * @param  Person  $by  Who asks: the payer, or an admin acting for them.
+     * @param  bool  $anyPlan  Whether the caller may choose any plan.
+     * @return MembershipPlanChange|Refusal A refusal: `inChargeElsewhere` for a membership the import source
+     *                                      bills; `membershipEnded` for one that has ended; `notRenewing` for
+     *                                      one canceled or assigned; `notInGoodStanding`; `planChangeWaiting`
+     *                                      where a change is pending or scheduled already; `malformed` naming
+     *                                      `planId` for the plan it is on, or naming `effectiveOn` for a day
+     *                                      that is not the one the change takes effect on;
+     *                                      `termLengthChangesOnBillingDay` for a change of term length asked
+     *                                      for another day than the next billing day; `unknownReference`
+     *                                      naming `planId` for a plan the caller may not choose;
+     *                                      `stillDependedOn` for a plan too small for the household; what the
+     *                                      price quote, the ledger and the charger refuse (`noSavedMethod`,
+     *                                      `pluginNotOffered`, `priceUnavailable`, `currencyRefused` among
+     *                                      them). Nothing is written where it refuses.
+     */
+    public function change(Membership $membership, Plan $to, string $effectiveOn, Person $by, bool $anyPlan): MembershipPlanChange|Refusal
+    {
+        try {
+            return $this->database->transaction(fn (): MembershipPlanChange => $this->changing($membership, $to, $effectiveOn, $by, $anyPlan));
+        } catch (PlanChangeRefused $refused) {
+            return $refused->refusal;
+        }
+    }
+
+    /**
+     * Remove a change that waits for the next billing day. One removed, applied or failed already is answered
+     * as it stands, and nothing is written.
+     *
+     * @param  Membership  $membership  The membership the path named.
+     * @param  MembershipPlanChange  $change  The change, of that membership.
+     * @return MembershipPlanChange|Refusal A refusal: `inChargeElsewhere` for a membership the import source
+     *                                      bills; `membershipEnded` for one that has ended; `paymentUnderWay`
+     *                                      for a change whose charge is not settled yet: once it is, the change
+     *                                      has taken effect or failed.
+     */
+    public function remove(Membership $membership, MembershipPlanChange $change): MembershipPlanChange|Refusal
+    {
+        return $this->database->transaction(function () use ($membership, $change): MembershipPlanChange|Refusal {
+            $held = $this->held($membership);
+            if ($held->isInChargeElsewhere()) {
+                return self::inChargeElsewhere();
+            }
+            if ($this->standings->ownStandingsAt([$held], $this->days->now())[$held->id] === Standing::Ended) {
+                return self::ended();
+            }
+            $stored = MembershipPlanChange::query()->whereKey($change->id)->lockForUpdate()->firstOrFail();
+            if ($stored->state === PlanChangeState::Pending) {
+                return new Refusal(
+                    RefusalCode::PaymentUnderWay,
+                    'The payment for this change of plan is still going through, so it cannot be removed. Once it has, the plan has changed or stayed as it was.',
+                    'A change made at once waits for its charge, and is applied or failed when the charge settles (PAY-40).',
+                );
+            }
+            if ($stored->state === PlanChangeState::Scheduled && $stored->effective_on > $this->days->today()) {
+                $stored->state = PlanChangeState::Removed;
+                $stored->save();
+            }
+
+            return $stored;
+        });
+    }
+
+    /**
+     * Apply the change a charge line paid for, now paid in full: the change takes effect today, and is
+     * announced. A change not pending is left as it is. Run by the ledger's handler, inside the payment's
+     * transaction, or the invoice's where nothing was owed; it writes, announces, and never refuses.
+     *
+     * @param  PaidLine  $paid  The line paid in full.
+     */
+    public function recordPaid(PaidLine $paid): void
+    {
+        $change = MembershipPlanChange::query()->where('public_id', $paid->line->for_record)->lockForUpdate()->first();
+        if ($change === null || $change->state !== PlanChangeState::Pending) {
+            return;
+        }
+        $change->state = PlanChangeState::Applied;
+        $change->effective_on = $this->days->today();
+        $change->save();
+        $this->announce($change);
+    }
+
+    /**
+     * What follows a change's charge once it ends: where it failed or was dropped, the invoice is voided whole,
+     * so nothing is owed, nothing is credited and no recovery case is opened, the change is marked failed, and
+     * the payer is told why. A charge that succeeded is followed by the handler of its line. Told by the charge
+     * worker inside the transaction that records the outcome.
+     *
+     * @param  Charge  $charge  The charge, settled.
+     */
+    public function chargeEnded(Charge $charge): void
+    {
+        if (! in_array($charge->state, [PaymentsChargeState::Failed, PaymentsChargeState::Dropped], true)) {
+            return;
+        }
+        $change = MembershipPlanChange::query()->where('charge_id', $charge->id)->lockForUpdate()->first();
+        if ($change === null || $change->state !== PlanChangeState::Pending) {
+            return;
+        }
+        $invoice = $change->invoice_id === null ? null : Invoice::query()->whereKey($change->invoice_id)->first();
+        if ($invoice !== null) {
+            $voided = $this->ledger->voidWhole($invoice, 'The plan did not change, as the charge for it did not go through.');
+            if ($voided instanceof Refusal) {
+                $this->log->error('The invoice of a failed change of plan was not voided', ['planChangeId' => $change->public_id, 'invoiceId' => $invoice->public_id, 'code' => $voided->code->value]);
+            }
+        }
+        $change->state = PlanChangeState::Failed;
+        $change->save();
+        $this->jobs->dispatch(new SendPlanChangeNotice(PlanChangeNotices::FAILED, $change->public_id));
+        $this->log->info('Change of plan failed', ['planChangeId' => $change->public_id, 'chargeId' => $charge->public_id, 'state' => $charge->state->value]);
+    }
+
+    /**
+     * Mark applied each change scheduled for a day that has come, and announce it, once. Safe to run twice:
+     * a change applied already is not announced again. The plan on a day does not wait for it.
+     *
+     * @return int How many it applied.
+     */
+    public function applyDue(): int
+    {
+        $today = $this->days->today();
+        $applied = 0;
+        $keys = MembershipPlanChange::query()->where('state', PlanChangeState::Scheduled->value)->where('effective_on', '<=', $today)->orderBy('id')->pluck('id')->all();
+        foreach ($keys as $key) {
+            $applied += $this->database->transaction(function () use ($key, $today): int {
+                $change = MembershipPlanChange::query()->whereKey($key)->lockForUpdate()->first();
+                if ($change === null || $change->state !== PlanChangeState::Scheduled || $change->effective_on > $today) {
+                    return 0;
+                }
+                $change->state = PlanChangeState::Applied;
+                $change->save();
+                $this->announce($change);
+
+                return 1;
+            });
+        }
+
+        return $applied;
+    }
+
+    /**
+     * The change made inside its transaction.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  Plan  $to  The plan it moves to.
+     * @param  string  $effectiveOn  The day asked.
+     * @param  Person  $by  Who asks.
+     * @param  bool  $anyPlan  Whether the caller may choose any plan.
+     *
+     * @throws PlanChangeRefused Where anything refuses, so every write of the change is undone.
+     */
+    private function changing(Membership $membership, Plan $to, string $effectiveOn, Person $by, bool $anyPlan): MembershipPlanChange
+    {
+        $stored = $this->held($membership);
+        $refusal = $this->refusal($stored, $to, $anyPlan);
+        if ($refusal !== null) {
+            throw new PlanChangeRefused($refusal);
+        }
+        $preview = $this->priced($stored, $to, null);
+        if ($preview instanceof Refusal) {
+            throw new PlanChangeRefused($preview);
+        }
+        if ($effectiveOn !== $preview->effectiveOn) {
+            throw new PlanChangeRefused($preview->from->term !== $to->term
+                ? new Refusal(
+                    RefusalCode::TermLengthChangesOnBillingDay,
+                    "A change between monthly and yearly takes effect on the next billing day, {$preview->effectiveOn}.",
+                    'A change of term length takes effect on the next billing day, which effectiveOn names, and never part way through a term (PAY-44).',
+                    ['effectiveOn' => "is not the next billing day, {$preview->effectiveOn}"],
+                )
+                : StandardRefusals::malformed(['effectiveOn' => "This change takes effect on {$preview->effectiveOn}. Review it again."], 'effectiveOn is not the day this change takes effect now, as a preview answers it.'));
+        }
+        $now = $preview->timeframe === PlanChangeTimeframe::Now;
+        $change = new MembershipPlanChange([
+            'membership_id' => $stored->id,
+            'from_plan_id' => $preview->from->id,
+            'to_plan_id' => $to->id,
+            'state' => $now ? PlanChangeState::Pending : PlanChangeState::Scheduled,
+            'effective_on' => $preview->effectiveOn,
+            'requested_by_person_id' => $by->id,
+        ]);
+        $change->save();
+        if (! $now) {
+            return $change;
+        }
+        // The lines are priced again for the change itself, so each names it; the price is the preview's.
+        $priced = $this->priced($stored, $to, $change->public_id);
+        if ($priced instanceof Refusal) {
+            throw new PlanChangeRefused($priced);
+        }
+        $originKey = self::ORIGIN_KEY_PREFIX.$change->public_id;
+        $invoice = $this->ledger->raise(new NewInvoice($priced->payer, LedgerInvoiceType::PlanChange, $priced->lines ?? [], $preview->effectiveOn, originKey: $originKey, chargeOrdered: true));
+        if ($invoice instanceof Refusal) {
+            throw new PlanChangeRefused($invoice);
+        }
+        $change->refresh();
+        $change->invoice_id = $invoice->id;
+        if ($change->state === PlanChangeState::Pending) {
+            // Nothing owed, as where the credit covers the charge, leaves the charge line paid and the change applied by its handler.
+            $orderedBy = $by->id === $priced->payer->id ? null : $by;
+            $charge = $this->charger->chargeSavedMethod(new ChargeOrder($priced->payer, $this->ledgerReader->linesOf($invoice), PaymentsChargeOrigin::MembershipChange, mb_substr("Change of plan to {$to->name}", 0, ChargeOrder::DESCRIPTION_MAX_LENGTH), $orderedBy === null, $originKey, $orderedBy));
+            if ($charge instanceof Refusal) {
+                throw new PlanChangeRefused($charge);
+            }
+            $change->charge_id = $charge->id;
+        }
+        $change->save();
+
+        return $change;
+    }
+
+    /**
+     * Why a membership's plan is not changed to a plan now, if it is not: the biller, an end, a cancel or an
+     * assignment, its own standing, a change waiting, then the plan.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  Plan  $to  The plan asked.
+     * @param  bool  $anyPlan  Whether the caller may choose any plan.
+     */
+    private function refusal(Membership $membership, Plan $to, bool $anyPlan): ?Refusal
+    {
+        if ($membership->isInChargeElsewhere()) {
+            return self::inChargeElsewhere();
+        }
+        $today = $this->days->today();
+        $standing = $this->standings->ownStandingsAt([$membership], $this->days->now())[$membership->id];
+        if ($standing === Standing::Ended) {
+            return self::ended();
+        }
+        if ($membership->canceled_at !== null || $membership->assignment_type !== null) {
+            return new Refusal(
+                RefusalCode::NotRenewing,
+                $membership->canceled_at !== null ? 'This membership is canceled, so its plan is not changed. Keep the membership first.' : 'An admin gave this membership, so its plan is not changed here. Ask an admin.',
+                'A canceled or assigned membership does not renew, so its plan is not changed (MEM-7, MEM-9, MEM-11).',
+            );
+        }
+        if ($standing !== Standing::Good) {
+            return new Refusal(RefusalCode::NotInGoodStanding, 'A plan is changed while the membership is paid up. Pay what is owed first.', 'The membership\'s own standing is not good (MEM-7).');
+        }
+        if ($this->plans->waiting([$membership], $today) !== []) {
+            return new Refusal(RefusalCode::PlanChangeWaiting, 'A change of plan is waiting to take effect already. Keep the current plan first to ask for another.', 'A pending or scheduled change of this membership exists (MEM-7).');
+        }
+        $from = $this->plans->on($membership, $today);
+        if ($from->id === $to->id) {
+            return StandardRefusals::malformed(['planId' => 'This is the plan the membership is on.'], 'planId names the plan the membership is on today.');
+        }
+        if (! $to->public_can_buy && ! $anyPlan) {
+            return new Refusal(RefusalCode::UnknownReference, 'That plan is not offered.', 'The plan is not sold online, and the caller may not assign memberships.', ['planId' => 'Not a plan offered.']);
+        }
+        $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
+        $people = $household instanceof Household ? count($this->households->peopleOn($household, $today)) : 1;
+        if ($to->people_covered < $people) {
+            return new Refusal(RefusalCode::StillDependedOn, "That plan covers {$to->people_covered} and this membership covers {$people} people. Take people off first, or choose a larger plan.", 'The plan covers fewer people than the household holds (MEM-3).', ['planId' => 'Covers fewer people than the membership does.']);
+        }
+
+        return null;
+    }
+
+    /**
+     * The refusal of a change of a membership the import source bills.
+     */
+    private static function inChargeElsewhere(): Refusal
+    {
+        return new Refusal(RefusalCode::InChargeElsewhere, 'The system being left is still in charge of this membership, so its plan is changed there.', 'While the import source bills a membership, its plan is not changed here (MIG-25).');
+    }
+
+    /**
+     * The refusal of a change of a membership that has ended.
+     */
+    private static function ended(): Refusal
+    {
+        return new Refusal(RefusalCode::MembershipEnded, 'This membership has ended, so its plan is not changed. To come back, join again.', 'A membership whose last day has passed is not changed (MEM-9).');
+    }
+
+    /**
+     * The change priced: at once, with its two lines, for a dearer plan of the same term length; on the next
+     * billing day for any other.
+     *
+     * @param  Membership  $membership  The membership, which nothing refuses.
+     * @param  Plan  $to  The plan it moves to.
+     * @param  ?string  $changeId  The change the lines are for, by public id; null for a preview, whose lines name the membership.
+     * @return PlanChangePreview|Refusal What the price quote refuses.
+     */
+    private function priced(Membership $membership, Plan $to, ?string $changeId): PlanChangePreview|Refusal
+    {
+        $today = $this->days->today();
+        $from = $this->plans->on($membership, $today);
+        $payer = $this->payerOf($membership);
+        $paidThrough = $this->standings->factsOf([$membership])[$membership->id]->paidThrough() ?? $today;
+        $renewalOn = MembershipFacts::addDays($paidThrough < $today ? $today : $paidThrough, 1);
+        if ($to->term !== $from->term || $to->price_amount <= $from->price_amount) {
+            return new PlanChangePreview($from, $to, PlanChangeTimeframe::Renewal, $renewalOn, null, $renewalOn, $to->price(), $payer);
+        }
+        $billingDay = $this->billingDays->forMembership($membership) ?? new BillingDay($today);
+        $line = $this->presentLine($membership, $today);
+        $term = $this->termOf($billingDay, $from->term, $line, $today);
+        $base = min($from->price_amount, $line === null ? $from->price_amount : $this->wholeTermStanding($line, $term));
+        $prorated = Proration::change($term, $today, new Money($base, $from->price_currency), $to->price(), $to->term);
+        if ($prorated instanceof Refusal) {
+            return $prorated;
+        }
+        $days = new LineTerm($today, $term->lastDay);
+        $forId = $changeId ?? $membership->public_id;
+        $credit = $prorated->credit->amount->amount;
+        $taxes = null;
+        $taxClass = null;
+        if ($line !== null && $credit > 0) {
+            $taxes = array_map(static fn (InvoiceLineTax $tax): ChargedTaxRate => new ChargedTaxRate($tax->name, $tax->rate_millionths), array_values(InvoiceLineTax::query()->where('invoice_line_id', $line->id)->orderBy('position')->get()->all()));
+            $taxClass = $line->tax_class_key;
+        }
+        $items = [
+            new DueItem(InvoiceLineType::PlanChangeCredit, $forId, self::words("Unused days of {$from->name}", $prorated->credit->days, $today, $term, $prorated->credit->termPrice, $from->term), new Money(-$credit, $from->price_currency), $days, null, $taxes, $taxClass),
+            new DueItem(InvoiceLineType::PlanChangeCharge, $forId, self::words($to->name, $prorated->charge->days, $today, $term, $prorated->charge->termPrice, $to->term), $prorated->charge->amount, $days),
+        ];
+        $lines = $this->quotes->quote(new PriceRequest($items, $today, $payer->public_id));
+        if ($lines instanceof Refusal) {
+            return $lines;
+        }
+
+        return new PlanChangePreview($from, $to, PlanChangeTimeframe::Now, $today, $lines, $term->nextBillingDay(), $to->price(), $payer);
+    }
+
+    /**
+     * The line of the ledger that pays for the term holding today: the latest line of a membership term of
+     * this membership whose days hold today and that is not void; null where none is on the ledger here.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  string  $today  Today, `Y-m-d`.
+     */
+    private function presentLine(Membership $membership, string $today): ?InvoiceLine
+    {
+        $lines = array_values(InvoiceLine::query()->where('type', InvoiceLineType::MembershipTerm->value)->where('for_record', $membership->public_id)
+            ->where('term_starts_on', '<=', $today)->where('term_ends_on', '>=', $today)->orderByDesc('id')->get()->all());
+        $figures = $this->ledgerReader->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
+        foreach ($lines as $line) {
+            if (! $figures[$line->id]->void) {
+                return $line;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The term holding today, as the billing schedule counts it: from the present line's first day, a
+     * billing day or the billing day before it; from today's where no line is on the ledger here.
+     *
+     * @param  BillingDay  $billingDay  The account's billing day.
+     * @param  PlanTerm  $length  The old plan's term length.
+     * @param  ?InvoiceLine  $line  The present term's line.
+     * @param  string  $today  Today, `Y-m-d`.
+     */
+    private function termOf(BillingDay $billingDay, PlanTerm $length, ?InvoiceLine $line, string $today): Term
+    {
+        $from = $line === null ? $today : ($line->term_starts_on ?? $today);
+        $term = new Term($billingDay, $length, $billingDay->isOn($from) ? $from : $billingDay->onOrBefore($from));
+
+        return $term->covers($today) ? $term : Term::holding($billingDay, $length, $term->firstDay, $today);
+    }
+
+    /**
+     * What the present term's line stands at before tax, for the whole of its term: its price before tax less
+     * what voids, amounts waived and refunds took off it, in the same share, and where the line paid for only
+     * part of the term, as much for the whole term at the same rate. Rounded up, in the member's favor.
+     *
+     * @param  InvoiceLine  $line  The line.
+     * @param  Term  $term  The term it pays for.
+     */
+    private function wholeTermStanding(InvoiceLine $line, Term $term): int
+    {
+        $figures = $this->ledgerReader->figures([$line->id])[$line->id];
+        $standing = $figures->total - $figures->adjusted - $figures->refunded;
+        if ($figures->total <= 0 || $standing <= 0 || $line->amount <= 0) {
+            return 0;
+        }
+        $beforeTax = self::ceilDivide($line->amount * $standing, $figures->total);
+        $lineStart = $line->term_starts_on ?? $term->firstDay;
+        $lineDays = $lineStart <= $term->firstDay ? $term->days : $term->daysLeftFrom($lineStart);
+
+        return $lineDays >= $term->days || $lineDays <= 0 ? $beforeTax : self::ceilDivide($beforeTax * $term->days, $lineDays);
+    }
+
+    /**
+     * A membership's row read again under its lock, after its people: the people first, then the membership,
+     * the order a merge and a cancellation take them in.
+     *
+     * @param  Membership  $membership  The membership as the caller holds it.
+     *
+     * @throws RecordGone When a person was merged, or the membership moved to another person meanwhile.
+     */
+    private function held(Membership $membership): Membership
+    {
+        $holderId = Membership::query()->whereKey($membership->id)->value('person_id');
+        $holder = Person::query()->whereKey($holderId)->firstOrFail();
+        $this->people->hold($holder);
+        $stored = Membership::query()->whereKey($membership->id)->lockForUpdate()->firstOrFail();
+        if ($stored->person_id !== $holder->id) {
+            throw new RecordGone('The membership was moved to another person while its plan was being changed.');
+        }
+
+        return $stored;
+    }
+
+    /**
+     * Who pays for a membership now: its household's payer, or its own.
+     *
+     * @param  Membership  $membership  The membership.
+     */
+    private function payerOf(Membership $membership): Person
+    {
+        $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
+
+        return $household instanceof Household ? $this->households->payer($household) : Person::query()->whereKey($membership->payer_person_id)->firstOrFail();
+    }
+
+    /**
+     * Announce a change in effect.
+     *
+     * @param  MembershipPlanChange  $change  The change, applied.
+     */
+    private function announce(MembershipPlanChange $change): void
+    {
+        $membership = Membership::query()->whereKey($change->membership_id)->firstOrFail();
+        $this->hooks->announce(HookName::MembershipPlanChanged, [
+            'planChangeId' => $change->public_id,
+            'membershipId' => $membership->public_id,
+            'personId' => $this->payerOf($membership)->public_id,
+            'fromPlanId' => Plan::query()->whereKey($change->from_plan_id)->firstOrFail()->public_id,
+            'toPlanId' => Plan::query()->whereKey($change->to_plan_id)->firstOrFail()->public_id,
+            'effectiveOn' => $change->effective_on,
+        ]);
+    }
+
+    /**
+     * What a line of a change says, with the days and the rate it was worked from (PAY-42).
+     *
+     * @param  string  $what  What it is for.
+     * @param  int  $days  How many days.
+     * @param  string  $firstDay  The first of them, `Y-m-d`; they run to the term's last day.
+     * @param  Term  $term  The term those days are of.
+     * @param  Money  $termPrice  The price of a whole term it was worked from.
+     * @param  PlanTerm  $length  Monthly or yearly.
+     */
+    private static function words(string $what, int $days, string $firstDay, Term $term, Money $termPrice, PlanTerm $length): string
+    {
+        $price = intdiv($termPrice->amount, 100).'.'.str_pad((string) ($termPrice->amount % 100), 2, '0', STR_PAD_LEFT).' '.$termPrice->currency;
+
+        return mb_substr($what, 0, 150).", {$days} of {$term->days} days from {$firstDay} to {$term->lastDay}, at {$price} ".($length === PlanTerm::Monthly ? 'a month' : 'a year');
+    }
+
+    /**
+     * An amount above nothing divided by one above nothing, rounded up.
+     *
+     * @param  int  $numerator  What is divided, not below nothing.
+     * @param  int  $denominator  What it is divided by, above nothing.
+     */
+    private static function ceilDivide(int $numerator, int $denominator): int
+    {
+        return intdiv($numerator + $denominator - 1, $denominator);
+    }
+}

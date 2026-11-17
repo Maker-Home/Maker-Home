@@ -9,8 +9,9 @@ use App\ApiClient\Standing;
 
 /**
  * What a member may do with their membership, read from what the API answers of it (docs/design.md MEM-9,
- * MEM-4, section 4 of the membership changes): cancel one that renews, keep one canceled until its last day
- * has passed, and join again once it has lapsed or ended. Nothing is worked out here that the API does not
+ * MEM-4, MEM-7, section 4 of the membership changes): cancel one that renews, change the plan of one that renews
+ * and is paid up while no change waits, keep one canceled until its last day has passed, and join again once it
+ * has lapsed or ended. Nothing is worked out here that the API does not
  * give: a membership's last day is the API's `endsOn`, and the day one would end if canceled now is its last
  * paid day while it is in good standing, and today otherwise, as the API's standing says.
  */
@@ -35,6 +36,17 @@ final class MembershipChoices
     public static function mayCancel(Membership $membership): bool
     {
         return $membership->canceledAt === null && $membership->standing !== Standing::Ended && $membership->assignment === null && ! $membership->inChargeElsewhere;
+    }
+
+    /**
+     * Whether a membership's plan may be changed: one that renews by itself, is in good standing, and has no
+     * change of plan waiting.
+     *
+     * @param  Membership  $membership  The membership as read.
+     */
+    public static function mayChangePlan(Membership $membership): bool
+    {
+        return self::mayCancel($membership) && $membership->standing === Standing::Good && $membership->pendingPlanChange === null;
     }
 
     /**

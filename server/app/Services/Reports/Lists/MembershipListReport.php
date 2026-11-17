@@ -14,6 +14,7 @@ use App\Enums\Reports\ReportPeriodType;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
+use App\Services\Memberships\MembershipPlans;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
@@ -32,8 +33,9 @@ final readonly class MembershipListReport implements ReportDefinition
 {
     /**
      * @param  MembershipStandings  $standings  Where a membership stood at a moment.
+     * @param  MembershipPlans  $plans  The plan a membership was on at a moment.
      */
-    public function __construct(private MembershipStandings $standings) {}
+    public function __construct(private MembershipStandings $standings, private MembershipPlans $plans) {}
 
     /**
      * Its key.
@@ -198,6 +200,7 @@ final readonly class MembershipListReport implements ReportDefinition
             /** @var list<Membership> $memberships */
             $memberships = array_values($chunk->all());
             $standings = $this->standings->ownStandingsAt($memberships, $query->at);
+            $planKeys = $this->plans->keysAt($memberships, $query->at);
             $holders = [];
             foreach (Person::query()->whereIn('id', array_map(static fn (Membership $membership): int => $membership->person_id, $memberships))->get() as $holder) {
                 $holders[$holder->id] = $holder;
@@ -210,7 +213,7 @@ final readonly class MembershipListReport implements ReportDefinition
                 }
                 $rows[] = new ReportRowValues($holder->publicId(), [
                     'holder' => $holder->name,
-                    'plan' => $plans[$membership->plan_id] ?? null,
+                    'plan' => $plans[$planKeys[$membership->id]] ?? null,
                     'standing' => $standing?->value,
                     'endsOn' => $membership->ends_on,
                 ]);

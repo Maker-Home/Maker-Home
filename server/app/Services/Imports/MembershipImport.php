@@ -22,6 +22,7 @@ use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Memberships\MembershipPlans;
 use App\Services\Memberships\PlanService;
 use App\Support\Imports\ImportedMembership;
 use App\Support\Imports\ImportSettings;
@@ -88,6 +89,7 @@ final readonly class MembershipImport
      * @param  ImportLinks  $links  The links.
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  ImportedMembershipRecords  $records  What the source says of each record, kept.
+     * @param  MembershipPlans  $membershipPlans  The plan each membership is on today.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -98,6 +100,7 @@ final readonly class MembershipImport
         private ImportLinks $links,
         private MembershipDays $days,
         private ImportedMembershipRecords $records,
+        private MembershipPlans $membershipPlans,
     ) {}
 
     /**
@@ -228,7 +231,7 @@ final readonly class MembershipImport
             return true;
         }
         if ($membership !== null) {
-            if ($plan === null || $membership->plan_id !== $plan->id) {
+            if ($plan === null || $this->membershipPlans->now($membership)->id !== $plan->id) {
                 $tally->unplaced(ImportType::Memberships->value, $imported->outsideId, $plan === null ? self::noPlan($imported) : 'Its plan at the source is not the plan of the membership it is linked to.');
                 $tally->membership($imported->outsideId, $plan?->id, $membership->id, $imported->standing, $imported->personReference);
 
@@ -279,7 +282,7 @@ final readonly class MembershipImport
             return true;
         }
 
-        $candidates = Membership::query()->where('person_id', $holder->id)->where('plan_id', $plan->id)->whereNull('household_id')->orderBy('id')->get()
+        $candidates = $this->membershipPlans->whereOnPlanNow(Membership::query()->where('person_id', $holder->id), [$plan->id])->whereNull('household_id')->orderBy('id')->get()
             ->filter(fn (Membership $candidate): bool => ! $this->endedByImport($candidate) && ! $this->links->isLinked($pluginId, ImportLinkType::Membership, $candidate->id))->values();
         if ($candidates->count() > 1) {
             $tally->unplaced(ImportType::Memberships->value, $imported->outsideId, $candidates->count().' memberships on record match it, and none is chosen for it.');
@@ -443,7 +446,7 @@ final readonly class MembershipImport
      */
     private function householdMembership(Household $household, Plan $plan): ?Membership
     {
-        $all = Membership::query()->where('household_id', $household->id)->where('plan_id', $plan->id)->orderBy('id')->get()
+        $all = $this->membershipPlans->whereOnPlanNow(Membership::query()->where('household_id', $household->id), [$plan->id])->orderBy('id')->get()
             ->filter(fn (Membership $membership): bool => ! $this->endedByImport($membership))->values();
 
         return $all->first(static fn (Membership $membership): bool => ! $membership->isInChargeElsewhere()) ?? $all->first();

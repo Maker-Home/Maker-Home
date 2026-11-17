@@ -12,7 +12,6 @@ use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
 use App\Models\Memberships\Membership;
-use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Support\Notifications\NotificationEntry;
@@ -52,6 +51,7 @@ final readonly class MembershipNotices
      * @param  StandingService  $standings  The membership's last day.
      * @param  MembershipDays  $days  Today.
      * @param  SettingsReader  $settings  The organization's name.
+     * @param  MembershipPlans  $plans  The plan the membership is on today.
      */
     public function __construct(
         private Notifier $notifier,
@@ -60,6 +60,7 @@ final readonly class MembershipNotices
         private StandingService $standings,
         private MembershipDays $days,
         private SettingsReader $settings,
+        private MembershipPlans $plans,
     ) {}
 
     /**
@@ -101,7 +102,7 @@ final readonly class MembershipNotices
         if ($key === self::CANCELED ? $now !== $canceledAt : $now !== null) {
             return false;
         }
-        $plan = Plan::query()->whereKey($membership->plan_id)->firstOrFail();
+        $plan = $this->plans->now($membership);
         $parameters = [
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
             'plan' => $plan->name,

@@ -22,6 +22,7 @@ use App\Enums\Notifications\Channel;
 use App\Models\Memberships\Plan;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
+use App\Services\Memberships\MembershipPlans;
 use App\Support\Api\Caller;
 use App\Support\Memberships\PersonStanding;
 use App\Support\People\GuardianView;
@@ -69,6 +70,7 @@ final readonly class PersonViews
      * @param  TextConsents  $consents  Whether the person may be texted now.
      * @param  PersonWholeFields  $wholeFields  What a person's own read says beyond a row.
      * @param  VisibleClassesOfMany  $many  Whose names the caller may see, of many people at once.
+     * @param  MembershipPlans  $plans  The plan a membership is on today.
      */
     public function __construct(
         private PersonRecords $people,
@@ -85,6 +87,7 @@ final readonly class PersonViews
         private TextConsents $consents,
         private PersonWholeFields $wholeFields,
         private VisibleClassesOfMany $many,
+        private MembershipPlans $plans,
     ) {}
 
     /**
@@ -97,11 +100,10 @@ final readonly class PersonViews
     public function of(Person $person, Caller $caller): PersonView
     {
         $standing = $this->standings->personNow($person);
-        $planId = $standing->membership?->plan_id;
 
         $phone = $this->people->phone($person);
 
-        return $this->built($person, $caller, $standing, $planId === null ? null : Plan::query()->whereKey($planId)->first(), $phone, $this->consents->mayBeTexted([$person], [$person->id => $phone])[$person->id] ?? false, $this->wholeFields->of($person, $caller));
+        return $this->built($person, $caller, $standing, $standing->membership === null ? null : $this->plans->now($standing->membership), $phone, $this->consents->mayBeTexted([$person], [$person->id => $phone])[$person->id] ?? false, $this->wholeFields->of($person, $caller));
     }
 
     /**
@@ -116,13 +118,13 @@ final readonly class PersonViews
     public function many(array $people, Caller $caller): array
     {
         $standings = $this->standings->peopleStandingsNow($people);
-        $planIds = [];
+        $memberships = [];
         foreach ($standings as $standing) {
             if ($standing->membership !== null) {
-                $planIds[$standing->membership->plan_id] = true;
+                $memberships[$standing->membership->id] = $standing->membership;
             }
         }
-        $plans = $planIds === [] ? [] : Plan::query()->whereIn('id', array_keys($planIds))->get()->keyBy('id')->all();
+        $plans = $this->plans->plansNow(array_values($memberships));
         $phones = [];
         foreach ($people as $person) {
             $phones[$person->id] = $this->people->phone($person);
@@ -131,9 +133,9 @@ final readonly class PersonViews
 
         return array_map(function (Person $person) use ($caller, $standings, $plans, $phones, $textable): PersonView {
             $standing = $standings[$person->id] ?? new PersonStanding(null, null);
-            $planId = $standing->membership?->plan_id;
+            $membershipKey = $standing->membership?->id;
 
-            return $this->built($person, $caller, $standing, $planId === null ? null : ($plans[$planId] ?? null), $phones[$person->id], $textable[$person->id] ?? false, null);
+            return $this->built($person, $caller, $standing, $membershipKey === null ? null : ($plans[$membershipKey] ?? null), $phones[$person->id], $textable[$person->id] ?? false, null);
         }, $people);
     }
 
