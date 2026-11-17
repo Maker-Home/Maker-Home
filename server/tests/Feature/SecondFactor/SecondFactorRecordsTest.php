@@ -56,7 +56,7 @@ final class SecondFactorRecordsTest extends SecondFactorTestCase
 
         $this->assertCount(SecondFactorService::RECOVERY_CODE_COUNT, array_unique($first['recoveryCodes']));
         $this->assertMatchesRegularExpression('/^([2-9a-hjkmnp-z]{5}-){3}[2-9a-hjkmnp-z]{5}$/', $first['recoveryCodes'][0]);
-        $fingerprints = (new RecoveryCode)->newQuery()->where('person_id', $person->id)->pluck('fingerprint')->all();
+        $fingerprints = (new RecoveryCode)->newQuery()->where('person_id', $person->id)->orderBy('id')->pluck('fingerprint')->all();
         $this->assertSame(array_map(static fn (string $code): string => hash('sha256', str_replace('-', '', $code)), $first['recoveryCodes']), $fingerprints);
         $this->assertSame(SecondFactorService::RECOVERY_CODE_COUNT, $this->factors->unusedRecoveryCodes($person));
 

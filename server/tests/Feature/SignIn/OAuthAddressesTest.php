@@ -69,12 +69,17 @@ final class OAuthAddressesTest extends SignInTestCase
         $state = 'state-'.Str::random(16);
         $authorized = $this->signedInBrowser($session)->get($this->authorizeAddress($client, $challenge, $state));
         $code = $this->codeFrom($authorized, $client['returnAddress'], $state);
+        $before = time();
         $exchanged = $this->tokenAddress($this->codeForm($client, $code, $verifier));
+        $passed = time() - $before;
 
         $exchanged->assertStatus(200)->assertJsonPath('token_type', 'Bearer');
         $this->assertSame('no-store', $exchanged->headers->get('Cache-Control'));
         $this->assertIsString($exchanged->json('refresh_token'));
-        $this->assertSame($this->settings->integer('signInTokenSeconds'), $exchanged->json('expires_in'));
+        // The OAuth library reads the system clock twice, once to set the token's end and once to count the
+        // seconds left to it, so a second that ticks during the exchange is one fewer: the setting's
+        // seconds, less only the seconds that passed while the token was given.
+        $this->assertContains($exchanged->json('expires_in'), range($this->settings->integer('signInTokenSeconds') - $passed, $this->settings->integer('signInTokenSeconds')));
         $current = $this->callOperation('GET', '/api/v1/tokens/current', headers: ['Authorization' => 'Bearer '.$exchanged->json('access_token')]);
         $current->assertStatus(200)
             ->assertJsonPath('personId', $person->public_id)

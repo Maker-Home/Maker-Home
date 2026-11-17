@@ -19,6 +19,7 @@ use Plugins\AffiniPay\AffiniPayPlugin;
 use Plugins\AffiniPay\GatewayApi;
 use Plugins\AffiniPay\KeptEvent;
 use Plugins\AffiniPay\SavedCards;
+use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 use Tests\Support\Integrations\MemoryPluginStore;
 use Tests\Support\Integrations\MovingClock;
 use Tests\Support\MemoryLogger;
@@ -56,6 +57,15 @@ final class AffiniPayHarness
         $this->cache = new MemoryPluginCache($this->clock);
         $this->log = new MemoryLogger;
         $this->store = new MemoryPluginStore;
+    }
+
+    /**
+     * The random part of an id of a test's own, in letters alone, so no run of it, however the bytes
+     * fall, reads as a card's number and has the id refused.
+     */
+    public static function randomPart(): string
+    {
+        return PaymentInterfaceConformance::randomPart(random_bytes(8));
     }
 
     /**
@@ -99,7 +109,7 @@ final class AffiniPayHarness
     public function complete(string $reference, int $amount, bool $saveMethod, string $token, string $currency = 'USD'): PaymentCheckoutOutcome|Refusal
     {
         $plugin = $this->plugin();
-        $request = new PaymentCheckoutRequest($reference, 'key-'.substr(hash('sha256', $reference), 0, 32), new Money($amount, $currency), $saveMethod, 'Dues');
+        $request = new PaymentCheckoutRequest($reference, 'key-'.PaymentInterfaceConformance::randomPart(substr(hash('sha256', $reference, true), 0, 16)), new Money($amount, $currency), $saveMethod, 'Dues');
         $start = $plugin->beginCheckout($request);
         if (! $start instanceof PaymentCheckoutStart) {
             return $start;

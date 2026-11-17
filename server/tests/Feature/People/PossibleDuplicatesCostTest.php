@@ -24,6 +24,13 @@ use Illuminate\Support\Facades\DB;
  */
 final class PossibleDuplicatesCostTest extends PeopleOperationsTestCase
 {
+    /**
+     * The next phone number's last digits. The numbers are of a range no other test or sample uses, so no
+     * one else in the run's database looks like the person: a look-alike found would add the statements
+     * that read it to one page and not the other.
+     */
+    private int $phones = 0;
+
     public function test_a_page_of_a_persons_look_alikes_costs_the_same_with_four_contact_points_and_thirty(): void
     {
         $kept = $this->contactable();
@@ -76,7 +83,7 @@ final class PossibleDuplicatesCostTest extends PeopleOperationsTestCase
         return $this->asSomeone(fn (): Person => $this->app->make(PersonRecords::class)->create(new NewPerson(
             name: 'Sample Kept '.$this->ids->next()->value,
             email: 'kept-'.$this->ids->next()->value.'@example.org',
-            phone: '+1 813 555 '.str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT),
+            phone: '+1 727 555 '.str_pad((string) $this->phones++, 4, '0', STR_PAD_LEFT),
         )));
     }
 

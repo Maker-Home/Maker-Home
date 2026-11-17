@@ -84,7 +84,7 @@ final class AffiniPaySandboxTest extends TestCase
         if ($elsewhere === null) {
             $this->markTestSkipped('No chargeMadeElsewhereId is given: a charge another application made at the account.');
         }
-        $reference = 'sandbox-'.bin2hex(random_bytes(8));
+        $reference = 'sandbox-'.AffiniPayHarness::randomPart();
         $own = $plugin->chargeSavedMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $sandbox['savedCardId'], new Money(100, 'USD'), 'A sandbox charge'));
         $this->assertInstanceOf(PaymentCharge::class, $own);
 
@@ -104,7 +104,7 @@ final class AffiniPaySandboxTest extends TestCase
     public function test_the_saved_card_is_charged_once_under_one_id_read_back_and_refunded(): void
     {
         $plugin = $this->plugin();
-        $reference = 'sandbox-'.bin2hex(random_bytes(8));
+        $reference = 'sandbox-'.AffiniPayHarness::randomPart();
         $request = new PaymentChargeRequest($reference, 'key-'.$reference, $this->sandbox()['savedCardId'], new Money(100, 'USD'), 'A sandbox charge');
 
         $charge = $plugin->chargeSavedMethod($request);
@@ -138,7 +138,7 @@ final class AffiniPaySandboxTest extends TestCase
      */
     public function test_a_second_charge_under_one_source_id_is_refused_as_made_already_and_the_first_is_read_by_it(): void
     {
-        $reference = 'sandbox-twice-'.bin2hex(random_bytes(8));
+        $reference = 'sandbox-twice-'.AffiniPayHarness::randomPart();
         $body = ['amount' => 100, 'currency' => 'USD', 'method' => $this->sandbox()['savedCardId'], 'auto_capture' => true, 'source_id' => $reference, 'data' => ['systemReference' => $reference]];
 
         $first = $this->api()->post('/v1/charges', $body, $this->secretKey());
@@ -157,7 +157,7 @@ final class AffiniPaySandboxTest extends TestCase
      */
     public function test_a_second_part_refund_under_one_source_id_is_refused_as_made_already_and_gives_back_nothing_more(): void
     {
-        $reference = 'sandbox-refund-twice-'.bin2hex(random_bytes(8));
+        $reference = 'sandbox-refund-twice-'.AffiniPayHarness::randomPart();
         $charged = $this->api()->post('/v1/charges', ['amount' => 200, 'currency' => 'USD', 'method' => $this->sandbox()['savedCardId'], 'auto_capture' => true, 'source_id' => $reference, 'data' => ['systemReference' => $reference]], $this->secretKey());
         $chargeId = (string) ($charged->record()['id'] ?? '');
         $this->assertTrue($charged->succeeded(), $charged->describe());
@@ -186,7 +186,7 @@ final class AffiniPaySandboxTest extends TestCase
         }
 
         $found = $this->api()->get('/v1/cards', ['reference' => $reference, 'page' => 1, 'page_size' => 1], $this->secretKey());
-        $none = $this->api()->get('/v1/cards', ['reference' => 'sandbox-no-card-'.bin2hex(random_bytes(8)), 'page' => 1, 'page_size' => 1], $this->secretKey());
+        $none = $this->api()->get('/v1/cards', ['reference' => 'sandbox-no-card-'.AffiniPayHarness::randomPart(), 'page' => 1, 'page_size' => 1], $this->secretKey());
 
         $this->assertSame($reference, $found->body['results'][0]['reference'] ?? null, $found->describe());
         $this->assertSame([], $none->body['results'] ?? null, 'A reference no card carries lists no card, so the filter is applied: '.$none->describe());
@@ -197,7 +197,7 @@ final class AffiniPaySandboxTest extends TestCase
      */
     public function test_a_used_token_under_a_source_id_already_taken_is_refused_and_takes_nothing(): void
     {
-        $reference = 'sandbox-used-taken-'.bin2hex(random_bytes(8));
+        $reference = 'sandbox-used-taken-'.AffiniPayHarness::randomPart();
         $taken = $this->api()->post('/v1/charges', ['amount' => 100, 'currency' => 'USD', 'method' => $this->sandbox()['savedCardId'], 'auto_capture' => true, 'source_id' => $reference, 'data' => ['systemReference' => $reference]], $this->secretKey());
         $this->assertTrue($taken->succeeded(), $taken->describe());
 
@@ -214,7 +214,7 @@ final class AffiniPaySandboxTest extends TestCase
      */
     public function test_a_source_id_nothing_was_made_under_is_not_found(): void
     {
-        $read = $this->api()->get('/v1/transactions/source-id', ['id' => 'sandbox-never-'.bin2hex(random_bytes(8))], $this->secretKey());
+        $read = $this->api()->get('/v1/transactions/source-id', ['id' => 'sandbox-never-'.AffiniPayHarness::randomPart()], $this->secretKey());
 
         $this->assertSame([404, true], [$read->status, $read->hasCode('resource_not_found')], $read->describe());
     }
@@ -238,7 +238,7 @@ final class AffiniPaySandboxTest extends TestCase
      */
     public function test_a_one_time_token_used_once_already_is_answered_as_no_payment_method(): void
     {
-        $reference = 'sandbox-used-'.bin2hex(random_bytes(8));
+        $reference = 'sandbox-used-'.AffiniPayHarness::randomPart();
 
         $answer = $this->api()->post('/v1/charges', ['amount' => 100, 'currency' => 'USD', 'method' => $this->given('usedTokenId'), 'auto_capture' => true, 'source_id' => $reference], $this->secretKey());
 
@@ -251,7 +251,7 @@ final class AffiniPaySandboxTest extends TestCase
      */
     public function test_a_declined_test_card_is_refused_with_its_code_and_its_transaction_is_kept_under_its_source_id(): void
     {
-        $reference = 'sandbox-declined-'.bin2hex(random_bytes(8));
+        $reference = 'sandbox-declined-'.AffiniPayHarness::randomPart();
 
         $answer = $this->api()->post('/v1/charges', ['amount' => 100, 'currency' => 'USD', 'method' => $this->given('declinedCardId'), 'auto_capture' => true, 'source_id' => $reference], $this->secretKey());
         $kept = $this->api()->get('/v1/transactions/source-id', ['id' => $reference], $this->secretKey());

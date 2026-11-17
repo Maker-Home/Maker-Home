@@ -28,7 +28,7 @@ final class SavedCardsTest extends TestCase
         $tokens = [];
         $references = [];
         foreach (['one', 'two', 'three'] as $name) {
-            $references[] = $reference = "card-{$name}-".bin2hex(random_bytes(8));
+            $references[] = $reference = "card-{$name}-".AffiniPayHarness::randomPart();
             $saved = $harness->complete($reference, 0, true, $harness->gateway->issueToken());
             $this->assertNotInstanceOf(Refusal::class, $saved);
             $tokens[] = $saved->savedMethod?->token;

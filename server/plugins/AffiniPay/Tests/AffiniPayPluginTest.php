@@ -628,7 +628,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
      */
     public function test_a_reference_longer_than_the_gateway_keeps_for_a_card_still_finds_the_card_it_saved(): void
     {
-        $reference = 'long-'.str_repeat('a', 179).bin2hex(random_bytes(8));
+        $reference = 'long-'.str_repeat('a', 179).AffiniPayHarness::randomPart();
         $token = $this->harness->gateway->issueToken();
 
         $first = $this->complete($reference, 2500, true, $token);

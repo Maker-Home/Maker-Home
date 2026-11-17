@@ -17,6 +17,7 @@ use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationType;
 use App\Support\Memberships\Money;
+use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 
 /**
  * The payment company behind {@see FakePaymentPlugin}, in memory (docs/design.md INT-5): what it has
@@ -277,7 +278,8 @@ final class FakePaymentCompany
      */
     public function chargedElsewhere(int $amount, string $currency, \DateTimeImmutable $at, ?string $cardLastFour = null, bool $taken = true): string
     {
-        $companyReference = 'fake-elsewhere-'.bin2hex(random_bytes(8));
+        // In letters alone, so no run of it reads as a card's number and has the reference refused.
+        $companyReference = 'fake-elsewhere-'.PaymentInterfaceConformance::randomPart(random_bytes(8));
         $key = 'elsewhere:'.$companyReference;
         $this->charges[$key] = $taken
             ? new PaymentCharge($key, $companyReference, PaymentOutcome::Succeeded, null, new Money($amount, $currency), $at)

@@ -158,7 +158,9 @@ final class PurchaseGroundTest extends PurchasesTestCase
     public function test_one_address_holds_at_most_its_number_of_open_purchases(): void
     {
         $this->settings->set(PurchasesSettings::OPEN_PER_ADDRESS, 2);
-        $address = '203.0.113.'.random_int(1, 254).'0';
+        // An address of a block no other test opens a purchase from: one a test before it left a purchase
+        // open at would be over its bound already.
+        $address = '192.0.2.40';
         foreach ([1, 2] as $number) {
             $this->assertNotInstanceOf(Refusal::class, $this->purchases->open([500], address: $address, subjectId: 'subject'.$number.bin2hex(random_bytes(4))));
         }

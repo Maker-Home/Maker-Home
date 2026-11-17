@@ -131,7 +131,7 @@ final class SentTogetherTest extends SecondFactorPagesTestCase
         $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
         $started = [];
         foreach ($runs as [$mode, $facts]) {
-            $process = proc_open([PHP_BINARY, '-r', ConcurrentSecondFactor::command($mode, $facts, $gate)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
+            $process = proc_open([PHP_BINARY, '-r', ConcurrentSecondFactor::command($mode, $facts, $gate, $this->codes->getTimestamp() * $this->codes->getKeyRegeneration())], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
             $this->assertIsResource($process);
             $started[] = [$process, $pipes];
         }

@@ -173,7 +173,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
     public function test_a_reference_longer_than_square_keeps_is_sent_as_its_digest_and_the_charge_is_found_by_it(): void
     {
         $plugin = $this->harness->plugin();
-        $long = $this->checkout('charge-'.str_repeat('x', 50).'-'.bin2hex(random_bytes(8)), 1800);
+        $long = $this->checkout('charge-'.str_repeat('x', 50).'-'.PaymentInterfaceConformance::randomPart(random_bytes(8)), 1800);
         $made = $plugin->completeCheckout($this->completion($plugin, $long, PaymentOutcome::Succeeded));
         $this->harness->loseMemory();
 

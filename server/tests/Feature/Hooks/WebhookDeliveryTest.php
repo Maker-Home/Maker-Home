@@ -49,6 +49,9 @@ final class WebhookDeliveryTest extends HooksTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // The test's time stands still, so the moment a delivery is signed at and the delay before a retry
+        // are read against the same second the test reads.
+        $this->freezeSecond();
         $this->calls = new FakeOutboundHttp;
         $this->app->instance(OutboundHttp::class, $this->calls);
         [$this->adminId, $this->admin] = $this->person([Permission::SystemWebhookSubscriptionManage, Permission::SystemWebhookDeliveryView, Permission::SystemWebhookDeliveryReplay]);

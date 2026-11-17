@@ -38,11 +38,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider as AuthenticatorCodes;
+use Laravel\Fortify\TwoFactorAuthenticationProvider;
 use PragmaRX\Google2FA\Google2FA;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\FirstParty\FirstPartyTestCase;
+use Tests\Support\Integrations\StoppedClock;
 use Tests\Support\MemoryLogger;
+use Tests\Support\SecondFactor\ClockedAppCodes;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
@@ -84,6 +89,12 @@ abstract class FrontendSecondFactorStepTestCase extends FirstPartyTestCase
         parent::setUp();
         $this->log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $this->log);
+        // The app's codes are made and checked at one time step, the one the test began in, as a phone and the
+        // server would agree on, so a code drawn for a step is not gone stale when the machine's own clock
+        // crosses into the next one. Moving the test's time moves no code, as it never moved the machine's.
+        $this->codes = new ClockedAppCodes(new StoppedClock($this->app->make(ClockInterface::class)->now()));
+        $this->app->instance(AuthenticatorCodes::class, new TwoFactorAuthenticationProvider($this->codes));
+        $this->app->instance(Google2FA::class, $this->codes);
         // What the run's first test made holds the announcer, the settings and the log that were bound then.
         foreach ([
             SecondFactorService::class, SecondFactorStates::class, SecondFactorCheckService::class, SecondFactorChecks::class, WrongAnswers::class,
@@ -92,7 +103,6 @@ abstract class FrontendSecondFactorStepTestCase extends FirstPartyTestCase
             $this->app->forgetInstance($holds);
         }
         $this->factors = $this->app->make(SecondFactorService::class);
-        $this->codes = new Google2FA;
     }
 
     /**

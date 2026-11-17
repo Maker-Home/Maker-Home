@@ -16,7 +16,10 @@ use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
+use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider as AuthenticatorCodes;
+use Laravel\Fortify\TwoFactorAuthenticationProvider;
 use Tests\Support\FakeActorContext;
+use Tests\Support\Integrations\StoppedClock;
 
 /**
  * A process of its own that does one thing of the second factor's at the same moment as others, for the
@@ -24,7 +27,8 @@ use Tests\Support\FakeActorContext;
  * the application afresh on the database's cache and sessions, as production keeps them, so what they do
  * truly meets. Started as `php -r` with the run's environment; once booted it says `ready` on a line of
  * its own and waits at the gate, a session lock the test holds, then does its one thing and prints what
- * came of it.
+ * came of it. It checks an app's codes at the time step the test drew them for, as the test's own
+ * application does, so a code is not gone stale because the machine's clock moved on meanwhile.
  *
  * - `code`: checks a code from an app for a sign-in session, printing `proven` or the refusal's code.
  * - `remove`: removes one authenticator app or passkey, printing `removed`.
@@ -39,11 +43,12 @@ final class ConcurrentSecondFactor
      * @param  string  $mode  `code`, `remove` or `page`.
      * @param  array<string, string|array<string, string>>  $facts  What it needs, by mode.
      * @param  string  $gate  The session lock to wait at.
+     * @param  int  $codesAt  The moment, in seconds, whose time step an app's codes are checked at.
      */
-    public static function command(string $mode, array $facts, string $gate): string
+    public static function command(string $mode, array $facts, string $gate, int $codesAt): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.var_export($mode, true).', '.var_export(json_encode($facts, JSON_THROW_ON_ERROR), true).', '.var_export($gate, true).');';
+            .'\\'.self::class.'::run('.var_export($mode, true).', '.var_export(json_encode($facts, JSON_THROW_ON_ERROR), true).', '.var_export($gate, true).', '.$codesAt.');';
     }
 
     /**
@@ -52,10 +57,11 @@ final class ConcurrentSecondFactor
      * @param  string  $mode  What to do.
      * @param  string  $facts  Its facts, as JSON.
      * @param  string  $gate  The session lock to wait at.
+     * @param  int  $codesAt  The moment, in seconds, whose time step an app's codes are checked at.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or something named is not there.
      */
-    public static function run(string $mode, string $facts, string $gate): void
+    public static function run(string $mode, string $facts, string $gate, int $codesAt): void
     {
         // The run's environment names the array store and driver; before the application is made, so
         // nothing resolved while it boots holds them.
@@ -67,6 +73,7 @@ final class ConcurrentSecondFactor
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
         $app->make(ConsoleKernel::class)->bootstrap();
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $app->instance(AuthenticatorCodes::class, new TwoFactorAuthenticationProvider(new ClockedAppCodes(new StoppedClock(new \DateTimeImmutable('@'.$codesAt)))));
         $given = json_decode($facts, true, 512, JSON_THROW_ON_ERROR);
         if (! is_array($given)) {
             throw new \RuntimeException('No facts.');

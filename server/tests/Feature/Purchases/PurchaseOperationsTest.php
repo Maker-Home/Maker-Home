@@ -75,6 +75,7 @@ final class PurchaseOperationsTest extends PurchasesTestCase
         $this->startCheckout($started)->assertStatus(422)->assertJsonPath('error.code', 'agreementNeeded')->assertJsonPath('error.fields.'.$agreement->key, 'This agreement is to be read and signed first.');
         $this->sign($started, $agreement->key, $version->number + 1)->assertStatus(409)->assertJsonPath('error.code', 'versionNotCurrent');
         $this->sign($started, 'noSuchAgreement', 1)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->freezeSecond();
         $signedAt = now()->toImmutable();
         $this->sign($started, $agreement->key, $version->number)->assertStatus(200)->assertJsonPath('agreements.0.signed', true);
 

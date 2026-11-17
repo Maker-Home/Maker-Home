@@ -21,6 +21,7 @@ use Illuminate\Http\Client\Request;
 use PHPUnit\Framework\TestCase;
 use Plugins\Square\SquarePlugin;
 use Plugins\Square\SquareTerms;
+use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 
 /**
  * What the Square plugin reads over a period (docs/design.md PAY-51, PAY-61, PAY-62): the payments
@@ -51,8 +52,8 @@ final class SquareReadingTest extends TestCase
     {
         $sale = $this->harness->square->registerSale(2140, 140, 'CUSTDESKBUYER', 'buyer@example.org');
         $walkIn = $this->harness->square->registerSale(500, 35);
-        $own = $this->charge('dues-'.bin2hex(random_bytes(8)), 4500);
-        $this->charge('dues-'.str_repeat('z', 50).bin2hex(random_bytes(8)), 3000);
+        $own = $this->charge('dues-'.PaymentInterfaceConformance::randomPart(random_bytes(8)), 4500);
+        $this->charge('dues-'.str_repeat('z', 50).PaymentInterfaceConformance::randomPart(random_bytes(8)), 3000);
         $untagged = $this->harness->square->ownPaymentWithoutReference(1500);
         $this->harness->clock->advance(60);
 
@@ -134,7 +135,7 @@ final class SquareReadingTest extends TestCase
     public function test_a_failed_payment_is_not_read_in_and_a_cursor_it_did_not_give_is_refused(): void
     {
         $plugin = $this->harness->plugin(['registerLocationIds' => null]);
-        $plugin->completeCheckout($this->checkoutCompletion($plugin, 'declined-'.bin2hex(random_bytes(8)), 900, 'cnon:tryAgainLater-'.bin2hex(random_bytes(4))));
+        $plugin->completeCheckout($this->checkoutCompletion($plugin, 'declined-'.PaymentInterfaceConformance::randomPart(random_bytes(8)), 900, 'cnon:tryAgainLater-'.bin2hex(random_bytes(4))));
         $this->harness->clock->advance(60);
         $from = new \DateTimeImmutable('@'.(SquareHarness::START - 3600));
         $until = new \DateTimeImmutable('@'.(SquareHarness::START + 3600));

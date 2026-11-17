@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\ApiTransport;
+use App\Contracts\RandomSource;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Services\SignIn\SessionSignInStore;
@@ -14,6 +15,7 @@ use Dom\HTMLDocument;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\FixedRandomSource;
 use Tests\Support\RoutedApiTransport;
 use Tests\TestCase;
 
@@ -48,6 +50,9 @@ abstract class AdminScreenTestCase extends TestCase
         $this->api = new RoutedApiTransport;
         $this->api->fallback('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $this->app->instance(ApiTransport::class, $this->api);
+        // Every random value a page makes is known: a dialog's state drawn at random could hold, by chance,
+        // a value a test asserts the dialog does not hold.
+        $this->app->instance(RandomSource::class, new FixedRandomSource);
         $this->personId = A::id('signedIn');
         $this->sessionId = A::id('thisBrowser');
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::ownRecord($this->personId));

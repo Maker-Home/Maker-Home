@@ -25,6 +25,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
 use Plugins\Square\NotificationProof;
 use Plugins\Square\SquareTerms;
+use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 
 /**
@@ -398,7 +399,7 @@ final class SquareReceiverTest extends WebhookReceiverConformance
     private function ownPayment(): string
     {
         $plugin = $this->harness->plugin();
-        $reference = 'dues-'.bin2hex(random_bytes(8));
+        $reference = 'dues-'.PaymentInterfaceConformance::randomPart(random_bytes(8));
         $start = $plugin->beginCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money(1800, 'USD'), false, 'Dues'));
         $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
         $made = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'key-'.$reference, new Money(1800, 'USD'), false, 'Dues', ['sourceId' => 'cnon:ok-'.bin2hex(random_bytes(4)), 'checkout' => $start->companyReference], $start->companyReference));
@@ -415,7 +416,7 @@ final class SquareReceiverTest extends WebhookReceiverConformance
     private function savedCard(): string
     {
         $plugin = $this->harness->plugin();
-        $reference = 'card-'.bin2hex(random_bytes(8));
+        $reference = 'card-'.PaymentInterfaceConformance::randomPart(random_bytes(8));
         $start = $plugin->beginCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money(0, 'USD'), true, 'Card'));
         $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
         $made = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'key-'.$reference, new Money(0, 'USD'), true, 'Card', ['sourceId' => 'cnon:ok-'.bin2hex(random_bytes(4)), 'checkout' => $start->companyReference], $start->companyReference));

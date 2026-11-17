@@ -63,7 +63,7 @@ final class AffiniPayReceiverTest extends TestCase
      */
     public function test_an_event_is_stored_to_be_proven_and_named_by_the_charge_it_is_about(): void
     {
-        $transaction = $this->charged('door-'.bin2hex(random_bytes(8)));
+        $transaction = $this->charged('door-'.AffiniPayHarness::randomPart());
         $call = $this->harness->call($this->harness->gateway->recordEvent('evt_door', 'transaction.completed', $transaction));
 
         $proof = $this->harness->plugin()->prove($call);
@@ -77,7 +77,7 @@ final class AffiniPayReceiverTest extends TestCase
      */
     public function test_an_event_the_gateway_does_not_have_is_refused_when_it_is_asked(): void
     {
-        $transaction = $this->charged('forged-'.bin2hex(random_bytes(8)));
+        $transaction = $this->charged('forged-'.AffiniPayHarness::randomPart());
 
         $proof = $this->harness->plugin()->askBack(AffiniPayHarness::stored($this->harness->call(['id' => 'evt_forged', 'type' => 'transaction.completed', 'created' => '1800000000', 'data' => $transaction])));
 
@@ -91,7 +91,7 @@ final class AffiniPayReceiverTest extends TestCase
      */
     public function test_of_a_call_only_its_event_s_id_and_type_are_kept_and_it_is_reported_from_the_gateway_s_copy_alone(): void
     {
-        $reference = 'changed-'.bin2hex(random_bytes(8));
+        $reference = 'changed-'.AffiniPayHarness::randomPart();
         $transaction = $this->charged($reference);
         $event = $this->harness->gateway->recordEvent('evt_changed', 'transaction.completed', AffiniPayHarness::withMethodAsSent($transaction));
         $forged = $this->harness->call([...$event, 'created' => '2001-01-01T00:00:00.000Z', 'data' => [...$event['data'], 'amount' => 1, 'status' => 'FAILED', 'data' => ['systemReference' => 'another-reference']]]);
@@ -113,7 +113,7 @@ final class AffiniPayReceiverTest extends TestCase
      */
     public function test_a_call_that_names_an_event_the_gateway_holds_with_another_type_is_refused(): void
     {
-        $transaction = $this->charged('retyped-'.bin2hex(random_bytes(8)));
+        $transaction = $this->charged('retyped-'.AffiniPayHarness::randomPart());
         $event = $this->harness->gateway->recordEvent('evt_retyped', 'transaction.completed', $transaction);
 
         $proof = $this->harness->plugin()->askBack(AffiniPayHarness::stored($this->harness->call([...$event, 'type' => 'transaction.voided'])));
@@ -127,7 +127,7 @@ final class AffiniPayReceiverTest extends TestCase
      */
     public function test_a_404_that_is_not_the_gateway_s_own_leaves_the_event_to_be_asked_again_and_never_refuses_it(): void
     {
-        $transaction = $this->charged('edge-'.bin2hex(random_bytes(8)));
+        $transaction = $this->charged('edge-'.AffiniPayHarness::randomPart());
         $call = AffiniPayHarness::stored($this->harness->call($this->harness->gateway->recordEvent('evt_edge', 'transaction.completed', $transaction)));
         $this->harness->gateway->failNext('GET /v1/events/*', 404, null);
 
@@ -188,7 +188,7 @@ final class AffiniPayReceiverTest extends TestCase
      */
     public function test_an_event_is_asked_of_the_one_fixed_address_whatever_the_call_says(): void
     {
-        $transaction = $this->charged('address-'.bin2hex(random_bytes(8)));
+        $transaction = $this->charged('address-'.AffiniPayHarness::randomPart());
         $event = [...$this->harness->gateway->recordEvent('evt_address', 'transaction.completed', $transaction), 'url' => 'https://elsewhere.example.org/v1/events/evt_address'];
 
         $this->harness->plugin()->askBack(AffiniPayHarness::stored($this->harness->call($event)));
@@ -202,7 +202,7 @@ final class AffiniPayReceiverTest extends TestCase
      */
     public function test_a_gateway_that_cannot_be_asked_leaves_the_event_to_be_asked_again(): void
     {
-        $transaction = $this->charged('later-'.bin2hex(random_bytes(8)));
+        $transaction = $this->charged('later-'.AffiniPayHarness::randomPart());
         $call = AffiniPayHarness::stored($this->harness->call($this->harness->gateway->recordEvent('evt_later', 'transaction.completed', $transaction)));
         $this->harness->gateway->failing = true;
 
@@ -217,7 +217,7 @@ final class AffiniPayReceiverTest extends TestCase
      */
     public function test_a_declined_charge_is_handed_as_failed_with_its_reason_and_the_system_s_reference(): void
     {
-        $reference = 'declined-'.bin2hex(random_bytes(8));
+        $reference = 'declined-'.AffiniPayHarness::randomPart();
         $this->harness->complete($reference, 1800, false, $this->harness->gateway->issueToken(PaymentOutcome::Failed, PaymentFailureReason::PayerMustAct));
         $transaction = $this->harness->gateway->transactionBySource($reference);
         $this->assertNotNull($transaction);
@@ -233,9 +233,9 @@ final class AffiniPayReceiverTest extends TestCase
      */
     public function test_a_refund_is_handed_with_its_charge_and_is_ordered_by_that_charge(): void
     {
-        $chargeReference = 'refunded-'.bin2hex(random_bytes(8));
+        $chargeReference = 'refunded-'.AffiniPayHarness::randomPart();
         $charge = $this->charged($chargeReference);
-        $refundReference = 'refund-'.bin2hex(random_bytes(8));
+        $refundReference = 'refund-'.AffiniPayHarness::randomPart();
         $refund = $this->harness->plugin()->refund(new PaymentRefundRequest($refundReference, 'key-'.$refundReference, $chargeReference, (string) $charge['id'], new Money(500, 'USD'), new Money(1800, 'USD')));
         $this->assertInstanceOf(PaymentRefund::class, $refund);
         $transaction = $this->harness->gateway->transactionBySource($refundReference);
@@ -254,7 +254,7 @@ final class AffiniPayReceiverTest extends TestCase
      */
     public function test_a_refund_made_in_the_dashboard_is_proven_and_reported_with_no_reference_of_the_system_s(): void
     {
-        $charge = $this->charged('dashboard-'.bin2hex(random_bytes(8)));
+        $charge = $this->charged('dashboard-'.AffiniPayHarness::randomPart());
         $refund = $this->harness->gateway->madeElsewhere('REFUND', 500, ['charge_id' => $charge['id']]);
         $call = AffiniPayHarness::stored($this->harness->call($this->harness->gateway->recordEvent('evt_dashboard', 'transaction.completed', $refund)));
 
@@ -304,7 +304,7 @@ final class AffiniPayReceiverTest extends TestCase
      */
     public function test_a_hold_never_taken_is_no_charge_and_reports_nothing(): void
     {
-        $reference = 'hold-'.bin2hex(random_bytes(8));
+        $reference = 'hold-'.AffiniPayHarness::randomPart();
         foreach (['AUTHORIZED', 'VOIDED'] as $status) {
             $hold = [...$this->harness->gateway->madeElsewhere('CHARGE', 1800), 'status' => $status, 'auto_capture' => false, 'data' => ['systemReference' => $reference]];
             $call = AffiniPayHarness::stored($this->harness->call($this->harness->gateway->recordEvent('evt_hold_'.strtolower($status), 'transaction.authorized', $hold)));
@@ -338,7 +338,7 @@ final class AffiniPayReceiverTest extends TestCase
      */
     public function test_a_call_that_differs_from_the_gateway_s_copy_in_its_time_alone_is_proven_and_reported_at_the_gateway_s_time(): void
     {
-        $saved = $this->harness->complete('timed-card-'.bin2hex(random_bytes(8)), 0, true, $this->harness->gateway->issueToken());
+        $saved = $this->harness->complete('timed-card-'.AffiniPayHarness::randomPart(), 0, true, $this->harness->gateway->issueToken());
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
         $this->assertNotNull($saved->savedMethod);
         $card = $this->harness->gateway->changeCard($saved->savedMethod->token, ['exp_year' => (int) $this->harness->clock->now()->format('Y') + 6]);
@@ -360,7 +360,7 @@ final class AffiniPayReceiverTest extends TestCase
      */
     public function test_a_charge_voided_at_the_gateway_after_it_was_taken_is_reported_as_given_back_in_full(): void
     {
-        $reference = 'voided-'.bin2hex(random_bytes(8));
+        $reference = 'voided-'.AffiniPayHarness::randomPart();
         $charge = $this->charged($reference);
         $this->harness->clock->advance(600);
         $this->harness->gateway->change((string) $charge['id'], ['status' => 'VOIDED']);
@@ -386,7 +386,7 @@ final class AffiniPayReceiverTest extends TestCase
      */
     public function test_a_charge_voided_after_part_of_it_was_refunded_is_reported_as_giving_back_what_was_left(): void
     {
-        $reference = 'part-voided-'.bin2hex(random_bytes(8));
+        $reference = 'part-voided-'.AffiniPayHarness::randomPart();
         $charge = $this->charged($reference);
         $refund = $this->harness->plugin()->refund(new PaymentRefundRequest('refund-'.$reference, 'key-refund-'.$reference, $reference, (string) $charge['id'], new Money(500, 'USD'), new Money(1800, 'USD')));
         $this->assertInstanceOf(PaymentRefund::class, $refund);
@@ -405,7 +405,7 @@ final class AffiniPayReceiverTest extends TestCase
      */
     public function test_a_card_the_account_updater_changed_is_handed_with_its_new_hints(): void
     {
-        $saved = $this->harness->complete('saved-card-'.bin2hex(random_bytes(8)), 0, true, $this->harness->gateway->issueToken());
+        $saved = $this->harness->complete('saved-card-'.AffiniPayHarness::randomPart(), 0, true, $this->harness->gateway->issueToken());
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
         $this->assertNotNull($saved->savedMethod);
         $year = (int) $this->harness->clock->now()->format('Y') + 5;
@@ -438,7 +438,7 @@ final class AffiniPayReceiverTest extends TestCase
      */
     public function test_nothing_of_a_call_or_the_key_reaches_the_log(): void
     {
-        $transaction = $this->charged('logged-'.bin2hex(random_bytes(8)));
+        $transaction = $this->charged('logged-'.AffiniPayHarness::randomPart());
         $call = AffiniPayHarness::stored($this->harness->call($this->harness->gateway->recordEvent('evt_logged', 'transaction.completed', $transaction)));
         $plugin = $this->harness->plugin();
         $plugin->askBack($call);

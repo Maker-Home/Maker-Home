@@ -41,14 +41,19 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
 use Illuminate\Testing\TestResponse;
+use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider as AuthenticatorCodes;
+use Laravel\Fortify\TwoFactorAuthenticationProvider;
 use PragmaRX\Google2FA\Google2FA;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\RecordingHookAnnouncer;
 use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
+use Tests\Support\Integrations\StoppedClock;
 use Tests\Support\MemoryLogger;
+use Tests\Support\SecondFactor\ClockedAppCodes;
 use Tests\Support\StaticSettings;
 
 /**
@@ -117,6 +122,12 @@ abstract class SecondFactorTestCase extends ApiTestCase
         $this->app->instance(SettingsReader::class, $this->settings);
         $this->log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $this->log);
+        // The app's codes are made and checked at one time step, the one the test began in, as a phone and the
+        // server would agree on, so a code drawn for a step is not gone stale when the machine's own clock
+        // crosses into the next one. Moving the test's time moves no code, as it never moved the machine's.
+        $this->codes = new ClockedAppCodes(new StoppedClock($this->app->make(ClockInterface::class)->now()));
+        $this->app->instance(AuthenticatorCodes::class, new TwoFactorAuthenticationProvider($this->codes));
+        $this->app->instance(Google2FA::class, $this->codes);
         // The run's first test migrates, and what that makes holds the announcer, the settings and the log
         // that were bound then.
         foreach ([
@@ -135,7 +146,6 @@ abstract class SecondFactorTestCase extends ApiTestCase
         $this->factors = $this->app->make(SecondFactorService::class);
         $this->checks = $this->app->make(SecondFactorChecks::class);
         $this->sessions = $this->app->make(SignInSessions::class);
-        $this->codes = new Google2FA;
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $n = self::$addresses++;
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:23:'.dechex($n + 1).'::1']);
