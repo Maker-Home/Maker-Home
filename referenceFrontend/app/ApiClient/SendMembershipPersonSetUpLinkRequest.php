@@ -12,7 +12,7 @@ final readonly class SendMembershipPersonSetUpLinkRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string|null|Omitted  $email  The address to send the link to, which becomes the address the person signs in with: given where they have none, or in place of one nobody confirmed. Left out, the link goes to the address they have. Refused where theirs is confirmed, and for the caller's or the payer's own. The answer is the same whether or not the address is on file.
+     * @param  string|null|Omitted  $email  The address to send the link to, which becomes the address the person signs in with: given only to a child added to the plan, where they have none, or in place of one nobody confirmed. Left out, the link goes to the address they have. Refused for an adult, where theirs is confirmed, and for the caller's or the payer's own. The answer is the same whether or not the address is on file.
      */
     public function __construct(
         public string|null|Omitted $email = Omitted::Field,

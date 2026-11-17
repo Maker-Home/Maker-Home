@@ -15,6 +15,7 @@ use App\Models\Memberships\MembershipInvitation;
 use App\Models\People\Person;
 use App\Services\People\PersonRecordService;
 use App\Support\Refusal;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -182,6 +183,53 @@ abstract class PlanPeopleTestCase extends MembershipsTestCase
         }
 
         return $jobs;
+    }
+
+    /**
+     * The statements a call ran that write, counted by what they do and the table they write, sorted.
+     *
+     * @param  \Closure(): mixed  $call  The call.
+     * @return array<string, int>
+     */
+    protected function writesOf(\Closure $call): array
+    {
+        $seen = [];
+        DB::listen(static function (QueryExecuted $query) use (&$seen): void {
+            $seen[] = $query->sql;
+        });
+        $call();
+        $ran = $seen;
+        $writes = [];
+        foreach ($ran as $sql) {
+            if (preg_match('/^\s*(insert into|update|delete from)\s+"?([a-z_]+)"?/i', $sql, $found) === 1) {
+                $key = strtolower($found[1]).' '.$found[2];
+                $writes[$key] = ($writes[$key] ?? 0) + 1;
+            }
+        }
+        ksort($writes);
+
+        return $writes;
+    }
+
+    /**
+     * An answer's body with every id, name and moment it holds put as one placeholder, so two answers about
+     * different records compare by everything else.
+     *
+     * @param  array<array-key, mixed>  $body  The body, decoded.
+     * @return array<array-key, mixed>
+     */
+    protected static function shapeOf(array $body): array
+    {
+        $shape = [];
+        foreach ($body as $key => $value) {
+            $shape[$key] = match (true) {
+                is_array($value) => self::shapeOf($value),
+                is_string($key) && is_string($value) && preg_match('/(^id$|Id$|^name$|At$)/', $key) === 1 => '*',
+                default => $value,
+            };
+        }
+
+        return $shape;
     }
 
     /**

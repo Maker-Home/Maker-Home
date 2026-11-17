@@ -145,7 +145,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $response = $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $own);
 
         $response->assertStatus(200);
-        $this->assertSame(self::PAYER_FIELDS, array_keys((array) $response->json()));
+        $this->assertSame(self::FIELDS, array_keys((array) $response->json()), 'A personal token reaches the payer\'s own account alone, and not the other people on the plan.');
         $response->assertJsonPath('standing', 'grace')->assertJsonPath('paidThrough', $this->fixture->day(-3))->assertJsonPath('startedOn', $this->fixture->day(-33))
             ->assertJsonPath('assignment', null)->assertJsonPath('person.id', $holder->public_id);
         $notTheirs = $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $other);

@@ -380,10 +380,11 @@ final readonly class SignInAddressService implements SignInAddresses
         if ($old !== null && mb_strtolower($old->value) === mb_strtolower($address)) {
             return SignInAddressOutcome::Unchanged;
         }
-        if ($this->isTaken($address, $person)) {
+        $taken = $this->isTaken($address, $person);
+        if ($taken && $confirms) {
             return SignInAddressOutcome::Taken;
         }
-        if ($old !== null) {
+        if ($old !== null && ! $taken) {
             $old->for_sign_in = false;
             $old->save();
         }
@@ -392,6 +393,9 @@ final readonly class SignInAddressService implements SignInAddresses
         $point = ContactPoint::query()->where('person_id', $person->id)->where('type', ContactPointType::Email->value)
             ->whereRaw('lower(value) = lower(?)', [$address])->orderBy('id')->first()
             ?? new ContactPoint(['person_id' => $person->id, 'type' => ContactPointType::Email, 'for_messages' => false, 'not_working_reason' => null]);
+        if ($taken) {
+            return $this->keepForMessages($person, $point, $address, $hasMessageEmail);
+        }
         $point->fill([
             'value' => $address,
             'for_sign_in' => true,
@@ -414,6 +418,36 @@ final readonly class SignInAddressService implements SignInAddresses
         $this->hooks->signInAddressChanged($person, $point, $change, $check, ! $hasMessageEmail);
 
         return SignInAddressOutcome::Changed;
+    }
+
+    /**
+     * Keep an address typed for a person that another person signs in with as an ordinary email point of
+     * theirs, the one messages go to where they have none, as joining leaves it, and announce it. A first or
+     * unconfirmed address given so does the same reads as one that is free and writes a point and an
+     * announcement as that does, so neither the answer nor the time it takes tells who else is on file
+     * (SEC-16).
+     *
+     * @param  Person  $person  The person, held.
+     * @param  ContactPoint  $point  Their email point of the address, or a new one.
+     * @param  string  $address  The address typed.
+     * @param  bool  $hasMessageEmail  Whether they have an email point messages go to.
+     */
+    private function keepForMessages(Person $person, ContactPoint $point, string $address, bool $hasMessageEmail): SignInAddressOutcome
+    {
+        $point->value = $address;
+        if (! $point->exists) {
+            $point->for_sign_in = false;
+            $point->confirmed_at = null;
+        }
+        if (! $hasMessageEmail) {
+            $point->for_messages = true;
+        }
+        if ($point->isDirty()) {
+            $point->save();
+            $this->hooks->updated($person, ['contactPoints']);
+        }
+
+        return SignInAddressOutcome::Taken;
     }
 
     /**

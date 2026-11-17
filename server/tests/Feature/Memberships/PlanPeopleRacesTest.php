@@ -5,16 +5,20 @@ declare(strict_types=1);
 namespace Tests\Feature\Memberships;
 
 use App\Models\Memberships\MembershipInvitation;
+use App\Models\People\ContactPoint;
 use App\Models\People\HouseholdMember;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Memberships\ConcurrentInvitationAnswer;
+use Tests\Support\Memberships\ConcurrentPlanPersonAdd;
 
 /**
  * Invitations accepted together (docs/design.md MEM-2, D271): each accept runs in a process of its own, released
  * together from a gate, so they truly meet on the membership's row and the invitation's. One invitation accepted
  * twice at once is accepted once, and the other press is refused as answered; two invitations accepted at once
- * for the last place on a plan give it to one, and the other is refused as the plan being full.
+ * for the last place on a plan give it to one, and the other is refused as the plan being full; two invitations
+ * of one new address to two plans accepted at once make one person, and the other is refused as being on a plan
+ * already; and two adds at once for the last place give it to one.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -68,6 +72,49 @@ final class PlanPeopleRacesTest extends PlanPeopleTestCase
         $this->assertSame(['accepted', 'householdFull'], $answers);
         $this->assertSame(4, $this->stored(HouseholdMember::class)->where('household_id', $family['household']->id)->whereNull('last_day')->count(), 'The plan covers four, and holds four.');
         DB::table('jobs')->where('payload', 'like', '%'.$first.'%')->orWhere('payload', 'like', '%'.$second->public_id.'%')->delete();
+    }
+
+    public function test_two_invitations_of_one_new_address_to_two_plans_accepted_at_once_make_one_person(): void
+    {
+        $email = $this->address();
+        $invitations = [];
+        for ($plans = 0; $plans < 2; $plans++) {
+            [$membership, , $as] = $this->familyOfOne();
+            $invitations[] = (string) $this->add($membership, $this->person(18, $email), $as)->assertStatus(200)->json('invitations.0.id');
+        }
+        $gate = 'test.gate:oneAddress-'.bin2hex(random_bytes(4));
+        $born = $this->people->bornYearsAgo(30)->format('Y-m-d');
+
+        $answers = $this->runTogether($gate, [
+            ConcurrentInvitationAnswer::command($invitations[0], $born, $gate),
+            ConcurrentInvitationAnswer::command($invitations[1], $born, $gate),
+        ]);
+
+        sort($answers);
+        $this->assertSame(['accepted', 'householdConflict'], $answers, 'The second accept finds the person the first made, who is on a plan already.');
+        $signsIn = $this->stored(ContactPoint::class)->where('for_sign_in', true)->whereRaw('lower(value) = lower(?)', [$email])->pluck('person_id')->all();
+        $this->assertCount(1, $signsIn);
+        $taken = array_values(array_filter(array_map(fn (string $id): ?int => $this->invitation($id)->person_id, $invitations)));
+        $this->assertSame($signsIn, $taken, 'The one person who took a place signs in with the address.');
+        foreach ($invitations as $id) {
+            DB::table('jobs')->where('payload', 'like', '%'.$id.'%')->delete();
+        }
+    }
+
+    public function test_two_adds_at_once_for_the_last_place_give_it_to_one(): void
+    {
+        [$membership, $payer] = $this->familyOfOne(2);
+        $gate = 'test.gate:lastAdd-'.bin2hex(random_bytes(4));
+
+        $answers = $this->runTogether($gate, [
+            ConcurrentPlanPersonAdd::command($membership->public_id, $payer->public_id, $gate),
+            ConcurrentPlanPersonAdd::command($membership->public_id, $payer->public_id, $gate),
+        ]);
+
+        sort($answers);
+        $this->assertSame(['added', 'householdFull'], $answers);
+        $this->assertSame(2, $this->stored(HouseholdMember::class)->where('household_id', $this->membershipNow($membership)->household_id)->whereNull('last_day')->count(), 'The plan covers two, and holds two.');
+        DB::table('jobs')->where('payload', 'like', '%'.$membership->public_id.'%')->delete();
     }
 
     /**

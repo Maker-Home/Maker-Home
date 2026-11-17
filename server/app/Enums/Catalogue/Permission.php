@@ -1945,8 +1945,7 @@ enum Permission: string
             self::MembersAgreementSign => [Relationship::Own, Relationship::Guardian, Relationship::ScopeSubject],
             // The membership changes part.
             self::MembersMembershipChange => [Relationship::Own, Relationship::Payer],
-            // A membership is its payer's record, so the payer reaches it as their own as well (R207).
-            self::MembersHouseholdManage => [Relationship::Own, Relationship::Payer],
+            self::MembersHouseholdManage => [Relationship::Payer],
             self::MembersMembershipInvitationRespond => [Relationship::ScopeSubject],
             // The joining part.
             self::MembersJoiningOwn => [Relationship::Own, Relationship::ScopeSubject],
@@ -2303,9 +2302,10 @@ enum Permission: string
             self::MembersAgreementManage,
             self::MembersAgreementRecordPaper => false,
             // The membership changes part.
-            self::MembersMembershipChange,
-            self::MembersHouseholdManage => false,
-            // An answer to an invitation is the person's own, so no key gives it.
+            self::MembersMembershipChange => false,
+            // Who is on a plan is the payer's to change, or an admin's who signs in, and an answer to an
+            // invitation is the person's own, so no key does either.
+            self::MembersHouseholdManage,
             self::MembersMembershipInvitationRespond => true,
             // The joining part.
             self::MembersJoiningOwn,

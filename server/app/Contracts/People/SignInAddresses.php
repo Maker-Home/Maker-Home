@@ -79,7 +79,9 @@ interface SignInAddresses
      * Give a person who has no sign-in yet their first sign-in address, not yet confirmed, inside the
      * caller's transaction: what joining online gives the new person it makes, whose set-up link goes to
      * that address (MEM-4). It is recorded and announced as any change of the address is. An address
-     * another person signs in with is answered {@see SignInAddressOutcome::Taken}, and nothing changes.
+     * another person signs in with is answered {@see SignInAddressOutcome::Taken}: it is kept as an ordinary
+     * email point of the person, the one messages go to where they have none, with the same reads and writes
+     * of like weight, so the time it takes tells nothing (SEC-16).
      *
      * @param  Person  $person  The person, who stands and has no sign-in address.
      * @param  string  $address  The address they typed.
@@ -94,7 +96,8 @@ interface SignInAddresses
      * transaction: what the payer of a plan does for a child they added, who has not set up their sign-in
      * (MEM-2, D271). It is recorded and announced as any change of the address is, and counts as unconfirmed
      * until the link sent to it is pressed. An address another person signs in with is answered
-     * {@see SignInAddressOutcome::Taken}, and nothing changes.
+     * {@see SignInAddressOutcome::Taken}, and kept as {@see giveFirst()} keeps one; their sign-in address is
+     * left as it was.
      *
      * @param  Person  $person  The person, who stands and has no confirmed sign-in address.
      * @param  string  $address  The address the payer typed.

@@ -33,6 +33,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Memberships\Membership;
+use App\Models\Memberships\MembershipInvitation;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
@@ -675,7 +676,9 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
      * The relationships between the caller's person and a record. A membership that covers a household is
      * the household's account, so the caller's relationships to it are theirs to the household's present
      * payer, and not to the holder it was made with: after a change of payer only the new payer holds it
-     * as their own, and the other adults reach it as adults of the household (PRM-15, MEM-2, R207).
+     * as their own, and the other adults reach it as adults of the household (PRM-15, MEM-2, R207). A
+     * membership's payer, the household's present one or the one it names, reaches it, and an invitation to
+     * it, as its payer as well, which alone gives what is the payer's to do, such as changing who is on the plan.
      *
      * The relationships `audience` and `scopeSubject` are worked out only where the permission is given
      * through them, since each asks more of the records.
@@ -698,9 +701,9 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
             $found = $this->relationships->between($personId, $record);
         } elseif ($record instanceof Household) {
             $found = $this->relationshipsToHousehold($personId, $record, self::reachesOthers($caller));
-        } elseif ($record instanceof Membership && $record->household_id !== null) {
-            $household = Household::query()->whereKey($record->household_id)->first();
-            $found = $household === null ? [] : $this->relationships->between($personId, $this->households->payer($household));
+        } elseif ($record instanceof Membership || $record instanceof MembershipInvitation) {
+            $membership = $record instanceof Membership ? $record : Membership::query()->whereKey($record->membership_id)->first();
+            $found = $membership === null ? [] : $this->relationshipsToMembership($personId, $membership);
         } elseif ($record instanceof RecordOfPerson) {
             $subject = Person::query()->whereKey($record->personKey())->first();
             $found = $subject === null ? [] : $this->relationships->between($personId, $subject);
@@ -713,6 +716,30 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         }
         if (in_array(Relationship::ScopeSubject, $through, true)) {
             $found = [...$found, ...$this->subjectRelationship($caller, $record)];
+        }
+
+        return $found;
+    }
+
+    /**
+     * The relationships between the caller's person and a membership: theirs to the person it is answered as,
+     * the household's present payer where it covers one, and `payer` where the caller pays for it.
+     *
+     * @param  PublicId  $personId  The caller's person.
+     * @param  Membership  $membership  The membership.
+     * @return list<Relationship>
+     */
+    private function relationshipsToMembership(PublicId $personId, Membership $membership): array
+    {
+        $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
+        if ($membership->household_id !== null && $household === null) {
+            return [];
+        }
+        $holder = $household === null ? Person::query()->whereKey($membership->person_id)->first() : $this->households->payer($household);
+        $payer = $household === null ? Person::query()->whereKey($membership->payer_person_id)->first() : $holder;
+        $found = $holder === null ? [] : $this->relationships->between($personId, $holder);
+        if ($payer?->public_id === $personId->value && ! in_array(Relationship::Payer, $found, true)) {
+            $found[] = Relationship::Payer;
         }
 
         return $found;

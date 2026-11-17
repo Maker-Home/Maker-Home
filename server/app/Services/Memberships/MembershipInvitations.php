@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
+use App\Contracts\NamedLock;
 use App\Contracts\People\Households;
 use App\Contracts\People\PersonAges;
 use App\Contracts\People\PersonRecords;
@@ -40,20 +41,25 @@ use Illuminate\Database\ConnectionInterface;
  * An adult the payer adds is sent an invitation, which holds a place until it runs out, after the setting
  * `membershipInvitationSeconds` from when it was last sent. Inviting an address that has one waiting, or one
  * run out, sends that one again with a new time. Its link proves the address. Accepting gives the place to the
- * record that signs in with the address, or else to a new person made from the names given, with the address
- * as their confirmed sign-in address and their set-up link asked for. They give their date of birth as they
+ * record that signs in with the address, whose address is then confirmed, or else to a new person made from the
+ * names given, with the address as their confirmed sign-in address and their set-up link asked for. They give their date of birth as they
  * accept, which is written where their record holds none: it is held to the band they were invited in, on the
  * day they were invited (`ageBandMismatch`), and to the date on record (`dateOfBirthConflict`). A person
  * already on a plan is `householdConflict`. A person who pays for a membership of their own that has not
  * ended is refused `alreadyMember` here: ending that membership as they accept is not built yet (D272).
  * The payer is told of the answer.
  *
- * Every change holds the payer, and the person accepting where one is on file, then the membership's row,
- * then the invitation's: two answers of one invitation take turns, so it is answered once, and two accepts of
- * the last place on a plan cannot both take it.
+ * An accept first takes the lock of the address as a sign-in address and reads who signs in with it under
+ * that lock, so two accepts of one address on two plans take turns and the second finds the person the first
+ * made. Every change then holds the payer, and the person accepting where one is on file, then the
+ * membership's row, then the invitation's: two answers of one invitation take turns, so it is answered once,
+ * and two accepts of the last place on a plan cannot both take it.
  */
 final readonly class MembershipInvitations
 {
+    /** How long an accept waits for another change of the same address, in seconds. */
+    private const float LOCK_WAIT_SECONDS = 10.0;
+
     /**
      * @param  ConnectionInterface  $database  The transaction of each change.
      * @param  MembershipService  $memberships  Holds the membership, and the memberships a person pays for.
@@ -70,6 +76,7 @@ final readonly class MembershipInvitations
      * @param  SettingsReader  $settings  How long an invitation waits.
      * @param  Dispatcher  $jobs  Pushes the notices.
      * @param  MembershipDays  $days  The moment now.
+     * @param  NamedLock  $locks  Holds the address while an accept reads who signs in with it.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -87,6 +94,7 @@ final readonly class MembershipInvitations
         private SettingsReader $settings,
         private Dispatcher $jobs,
         private MembershipDays $days,
+        private NamedLock $locks,
     ) {}
 
     /**
@@ -209,15 +217,22 @@ final readonly class MembershipInvitations
      *                                      `membershipEnded` or `inChargeElsewhere`.
      *
      * @throws RecordGone When the payer or the person accepting was merged into another.
+     * @throws \RuntimeException When another change holds the address for longer than the wait.
      */
     public function respond(MembershipInvitation $invitation, MembershipInvitationResponse $response, ?string $dateOfBirth): MembershipInvitation|Refusal
     {
         if ($response === MembershipInvitationResponse::Accepted && $dateOfBirth === null) {
             return StandardRefusals::malformed(['dateOfBirth' => 'Give your date of birth to accept.'], 'An adult gives their date of birth as they accept (MEM-2, AGE-1).');
         }
-        $accepting = $response === MembershipInvitationResponse::Accepted ? $this->signIns->holderOf($invitation->email) : null;
 
-        return $this->database->transaction(function () use ($invitation, $response, $dateOfBirth, $accepting): MembershipInvitation|Refusal {
+        return $this->database->transaction(function () use ($invitation, $response, $dateOfBirth): MembershipInvitation|Refusal {
+            $accepting = null;
+            if ($response === MembershipInvitationResponse::Accepted) {
+                if (! $this->locks->takeForTransaction(SignInAddresses::LOCK_PREFIX.mb_strtolower($invitation->email), self::LOCK_WAIT_SECONDS, $this->database)) {
+                    throw new \RuntimeException('Another change of this address did not finish in time.');
+                }
+                $accepting = $this->signIns->holderOf($invitation->email);
+            }
             $membership = Membership::query()->whereKey($invitation->membership_id)->firstOrFail();
             $held = $this->memberships->heldForPeople($membership, $accepting, $response === MembershipInvitationResponse::Accepted);
             if ($held instanceof Refusal) {
@@ -299,6 +314,8 @@ final readonly class MembershipInvitations
             $this->households->noteLinkAsked($household, $person);
             $this->setUpLinks->send($person);
         } else {
+            // The invitation's link proved the address, as it does for a new person.
+            $this->signIns->confirm($person, $invitation->email);
             if ($onRecord === null) {
                 $this->people->giveDateOfBirth($person, $given);
             }

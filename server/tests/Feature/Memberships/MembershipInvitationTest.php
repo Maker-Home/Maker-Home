@@ -123,6 +123,21 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $this->assertContains([HookName::PersonUpdated, $onFile->public_id], array_map(static fn (array $hook): array => [$hook[0], $hook[1]['personId'] ?? null], $this->hooks->announced));
     }
 
+    public function test_accepting_confirms_the_address_of_the_person_on_file_who_signs_in_with_it(): void
+    {
+        [$membership, , $as] = $this->familyOfOne();
+        $onFile = $this->people->person();
+        $email = $this->address();
+        $this->app->make(SignInAddresses::class)->giveFirst($onFile, $email);
+        $this->assertNull($this->app->make(SignInAddresses::class)->of($onFile)?->confirmed_at, 'Nobody has confirmed the address yet.');
+        $id = $this->invite($membership, $as, $email);
+
+        $this->respond($id, ['response' => 'accepted', 'dateOfBirth' => (string) $onFile->date_of_birth], $this->linkToken($id))->assertStatus(200)->assertJsonPath('state', 'accepted');
+
+        $this->assertSame($onFile->id, $this->invitation($id)->person_id);
+        $this->assertNotNull($this->app->make(SignInAddresses::class)->of($onFile)?->confirmed_at, 'The invitation\'s link proved the address, as it does for a new person.');
+    }
+
     public function test_declining_frees_the_place_tells_the_payer_and_the_link_then_stops(): void
     {
         [$membership, , $as] = $this->familyOfOne(2);

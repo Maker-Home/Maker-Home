@@ -178,18 +178,18 @@ final readonly class PlanPeople
     }
 
     /**
-     * Ask for a person's link to set up their sign-in again, giving or replacing their address where nobody
-     * confirmed it. A person who has signed in already is sent nothing, and the membership is answered as it
-     * stands.
+     * Ask for a person's link to set up their sign-in again, giving or replacing the address of a child added
+     * to the plan where nobody confirmed it. A person who has signed in already is sent nothing, and the
+     * membership is answered as it stands.
      *
      * @param  Membership  $membership  The membership the path named.
      * @param  Person  $person  The person the path named.
      * @param  ?string  $email  The address to give or replace; null to send to the one they have.
      * @param  Person  $by  Who asks.
      * @return true|Refusal A refusal with code `notFound` for a person not on the plan or its payer;
-     *                      `malformed` for an address of the caller's or the payer's own, for an address given
-     *                      where theirs is confirmed, or for none where they have none; `inChargeElsewhere` or
-     *                      `membershipEnded`.
+     *                      `malformed` for an address given to a person not added as a child, for an address
+     *                      of the caller's or the payer's own, for an address given where theirs is confirmed,
+     *                      or for none where none was ever given; `inChargeElsewhere` or `membershipEnded`.
      *
      * @throws RecordGone When the payer, the caller or the person was merged into another.
      */
@@ -202,8 +202,13 @@ final readonly class PlanPeople
             }
             [$stored, $payer] = $held;
             $household = $this->places->householdOf($stored);
-            if ($household === null || $person->id === $payer->id || ! $this->isOn($household, $person)) {
+            $place = $this->households->placeOf($person);
+            if ($household === null || $person->id === $payer->id || $place?->household_id !== $household->id) {
                 return StandardRefusals::notFound();
+            }
+            // An adult's sign-in address is theirs, or an admin's to change after seeing their ID (MEM-21).
+            if ($email !== null && ($place->added_as_age_band === null || ! $this->children->isChildBand($place->added_as_age_band))) {
+                return StandardRefusals::malformed(['email' => 'Only a child added to the plan is given an email address here. An adult sets their own.'], 'The payer gives a sign-in address only to a person added as a child (MEM-2, MEM-21, PRM-15).');
             }
             if ($this->sessions->everSignedIn([$person->id]) !== []) {
                 return true;
@@ -218,7 +223,9 @@ final readonly class PlanPeople
                 }
                 // An address another record signs in with is not given, and the answer is the same (SEC-16).
                 $this->signIns->giveUnconfirmed($person, $email);
-            } elseif ($address === null) {
+            } elseif ($address === null && $place->link_asked_at === null) {
+                // Once a link was asked for, one is asked again whatever became of the address given, so the
+                // answer never tells whether another record signs in with it (SEC-16).
                 return StandardRefusals::malformed(['email' => 'Give an email address to send the link to.'], 'The person has no sign-in address, so the link is sent to one given.');
             }
             $this->households->noteLinkAsked($household, $person);

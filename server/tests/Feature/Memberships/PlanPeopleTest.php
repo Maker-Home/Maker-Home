@@ -9,16 +9,21 @@ use App\Contracts\People\PlanChildren;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\SignIn\SinglePurposeLinkType;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Memberships\MembershipInvitation;
+use App\Models\People\ContactPoint;
 use App\Models\People\Guardianship;
 use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
+use App\Models\People\SignInAddressChange;
 use App\Services\Memberships\PlanPeopleNotices;
 use App\Support\Memberships\PlanPeopleSettings;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 
 /**
  * addMembershipPerson, removeMembershipPerson, sendMembershipPersonSetUpLink and cancelMembershipInvitation, and
@@ -121,23 +126,65 @@ final class PlanPeopleTest extends PlanPeopleTestCase
     {
         $taken = $this->people->withSignIn();
         $takenAddress = (string) $this->app->make(SignInAddresses::class)->of($taken)?->value;
-        $answers = [];
+        $adds = [];
+        $again = [];
         $links = [];
         $holds = [];
         foreach ([$takenAddress, $this->address()] as $email) {
             [$membership, , $as] = $this->familyOfOne();
             $before = count($this->setUpLinksQueued());
-            $response = $this->add($membership, $this->person(0, $email), $as)->assertStatus(200);
-            $answers[] = [$response->json('people.0.state'), $response->json('people.0.ageBand'), array_keys((array) $response->json()), $response->headers->get('Cache-Control')];
-            $links[] = count($this->setUpLinksQueued()) - $before;
-            $child = $this->stored(Person::class)->where('public_id', $response->json('people.0.person.id'))->sole();
+            $response = null;
+            $writes = $this->writesOf(function () use ($membership, $email, $as, &$response): void {
+                $response = $this->add($membership, $this->person(0, $email), $as);
+            });
+            $this->assertInstanceOf(TestResponse::class, $response);
+            $adds[] = [$response->getStatusCode(), self::shapeOf((array) $response->json()), $response->headers->get('Cache-Control'), $writes];
+            $id = (string) $response->json('people.0.person.id');
+            $child = $this->stored(Person::class)->where('public_id', $id)->sole();
             $holds[] = $this->app->make(SignInAddresses::class)->of($child)?->value;
+            // The payer presses Send again with the email left empty, as the form says to.
+            $sent = null;
+            $writes = $this->writesOf(function () use ($membership, $id, $as, &$sent): void {
+                $sent = $this->callOperation('POST', $this->peoplePath($membership).'/'.$id.'/setUpLinks', [], $as);
+            });
+            $this->assertInstanceOf(TestResponse::class, $sent);
+            $again[] = [$sent->getStatusCode(), self::shapeOf((array) $sent->json()), $writes];
+            $links[] = count($this->setUpLinksQueued()) - $before;
         }
 
-        $this->assertSame($answers[0], $answers[1], 'The payer is answered the same whatever the address.');
-        $this->assertSame([1, 1], $links, 'The same job is pushed either way; the worker sends nothing where the child has no address.');
+        $this->assertSame(200, $adds[0][0]);
+        // An address given is recorded as a change of the child's sign-in address, one row with its audit entry,
+        // which nothing true stands in for where none is given; every other write is the same.
+        $adds[1][3] = self::lessOneRecord($adds[1][3], 'sign_in_address_changes');
+        $this->assertSame($adds[0], $adds[1], 'The payer is answered the same whatever the address, and the same is written.');
+        $this->assertSame(200, $again[0][0]);
+        $this->assertSame($again[0], $again[1], 'Asking again with no address is answered and written the same whatever the address given before (SEC-16).');
+        $this->assertSame([2, 2], $links, 'The same job is pushed either way; the worker sends nothing where the child has no address.');
         $this->assertNull($holds[0], 'An address another record signs in with is not given to the child.');
         $this->assertNotNull($holds[1]);
+    }
+
+    public function test_the_payer_gives_no_address_to_an_adult_on_the_plan(): void
+    {
+        $family = $this->fixture->family();
+        $membership = $family['membership'];
+        $adult = $family['adult'];
+        [, $as] = $this->signedIn(person: $family['payer']);
+        [, $asAdmin] = $this->signedIn(self::ADMIN);
+        $this->assertNull($this->app->make(SignInAddresses::class)->of($adult), 'The adult, as one brought over from the old system, has never had a sign-in.');
+        $points = $this->stored(ContactPoint::class)->where('person_id', $adult->id)->count();
+        $path = $this->peoplePath($membership).'/'.$adult->public_id.'/setUpLinks';
+
+        foreach ([$as, $asAdmin] as $caller) {
+            $this->callOperation('POST', $path, ['email' => $this->address()], $caller)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+                ->assertJsonPath('error.fields.email', 'Only a child added to the plan is given an email address here. An adult sets their own.');
+        }
+
+        $this->assertNull($this->app->make(SignInAddresses::class)->of($adult), 'Nobody on the plan gives an adult an address to sign in with.');
+        $this->assertSame($points, $this->stored(ContactPoint::class)->where('person_id', $adult->id)->count());
+        $this->assertFalse($this->stored(SignInAddressChange::class)->where('person_id', $adult->id)->exists());
+        $this->assertNotContains($adult->public_id, $this->setUpLinksQueued(), 'No link is sent for them.');
+        $this->assertNull($this->app->make(Households::class)->placeOf($adult)?->link_asked_at);
     }
 
     public function test_a_person_taken_off_has_today_as_their_last_day_is_told_and_the_payer_stays(): void
@@ -158,7 +205,9 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $this->assertSame($ledger, $this->ledgerRows(), 'Taking a person off moves no money.');
 
         $this->callOperation('DELETE', $path, null, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('DELETE', $this->peoplePath($membership).'/'.$family['payer']->public_id, null, $as)->assertStatus(409)->assertJsonPath('error.code', 'stillDependedOn');
+        $this->callOperation('DELETE', $this->peoplePath($membership).'/'.$family['payer']->public_id, null, $as)->assertStatus(404);
+        [, $asAdmin] = $this->signedIn(self::ADMIN);
+        $this->callOperation('DELETE', $this->peoplePath($membership).'/'.$family['payer']->public_id, null, $asAdmin)->assertStatus(409)->assertJsonPath('error.code', 'stillDependedOn');
     }
 
     public function test_a_set_up_link_is_sent_again_to_the_address_given_and_never_to_a_person_who_has_signed_in(): void
@@ -209,6 +258,14 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $this->add($membership, $this->person(), $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->reauthentications->given = true;
         $response = $this->add($membership, $this->person(), $as)->assertStatus(200)->assertJsonCount(1, 'people');
+        $childPath = $this->peoplePath($membership).'/'.$response->json('people.0.person.id');
+        $links = count($this->setUpLinksQueued());
+        $this->reauthentications->given = false;
+        $this->callOperation('POST', $childPath.'/setUpLinks', ['email' => $this->address()], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperation('DELETE', $childPath, null, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->assertSame(1, $this->stored(HouseholdMember::class)->where('household_id', $this->membershipNow($membership)->household_id)->where('person_id', '<>', $membership->person_id)->whereNull('last_day')->count(), 'An admin without a recent reauthentication takes nobody off.');
+        $this->assertCount($links, $this->setUpLinksQueued(), 'and asks for no link.');
+        $this->reauthentications->given = true;
 
         $child = $this->stored(Person::class)->where('public_id', $response->json('people.0.person.id'))->sole();
         $this->assertSame($admin->id, $this->app->make(Households::class)->placeOf($child)?->added_by_person_id);
@@ -255,6 +312,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         foreach ([$asAdult, $asStranger] as $caller) {
             $this->assertSame($unknown, $this->add($membership, $this->person(), $caller)->assertStatus(404)->getContent());
             $this->callOperation('DELETE', $this->peoplePath($membership).'/'.$minor, null, $caller)->assertStatus(404);
+            $this->callOperation('DELETE', $this->peoplePath($membership).'/'.$family['adult']->public_id, null, $caller)->assertStatus(404);
             $this->callOperation('POST', $this->peoplePath($membership).'/'.$minor.'/setUpLinks', [], $caller)->assertStatus(404);
             $this->callOperation('DELETE', $this->invitationPath($invitation), null, $caller)->assertStatus(404);
             $this->callOperation('GET', $this->invitationPath($invitation), headers: $caller)->assertStatus(403);
@@ -263,6 +321,27 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $this->callOperation('DELETE', $this->peoplePath($membership).'/'.$this->people->person()->public_id, null, $asPayer)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->add($membership, $this->person(), $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->assertSame(3, DB::table('household_members')->where('household_id', $family['household']->id)->whereNull('last_day')->count(), 'Nothing refused is written.');
+        $this->assertNull($this->invitation($invitation)->canceled_at);
+    }
+
+    public function test_no_key_changes_who_is_on_a_plan(): void
+    {
+        [$membership, , $as] = $this->familyOfOne(2);
+        $invitation = (string) $this->add($membership, $this->person(18, $this->address()), $as)->assertStatus(200)->json('invitations.0.id');
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...self::ADMIN]);
+        $ask = static fn (array $permissions): array => ['name' => 'Key '.bin2hex(random_bytes(4)), 'permissions' => $permissions, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z')];
+
+        $this->callOperation('POST', '/api/v1/integrationKeys', $ask([Permission::MembersHouseholdManage->value]), $admin)->assertStatus(422)->assertJsonPath('error.code', 'personOnlyPermission');
+        $made = $this->callOperation('POST', '/api/v1/integrationKeys', $ask([Permission::MembersMembershipView->value]), $admin)->assertStatus(201);
+        // A key given the permission before it was a person's alone.
+        DB::transaction(function () use ($made): void {
+            $stored = $this->stored(IntegrationKey::class)->where('public_id', $made->json('integrationKey.id'))->sole();
+            $stored->permissions = [Permission::MembersMembershipView->value, Permission::MembersHouseholdManage->value];
+            $stored->save();
+        });
+        $key = ['MH-Integration-Key' => (string) $made->json('key')];
+
+        $this->callOperation('DELETE', $this->invitationPath($invitation), null, $key)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertNull($this->invitation($invitation)->canceled_at);
     }
 
@@ -276,6 +355,25 @@ final class PlanPeopleTest extends PlanPeopleTestCase
 
         $this->assertSame($first->json('people'), $again->json('people'));
         $this->assertCount(1, $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $as)->json('people'));
+    }
+
+    /**
+     * Writes counted by {@see writesOf()}, less one row of a record table and the audit entry it makes.
+     *
+     * @param  array<string, int>  $writes  The writes.
+     * @param  string  $table  The record table.
+     * @return array<string, int>
+     */
+    private static function lessOneRecord(array $writes, string $table): array
+    {
+        foreach (['insert into '.$table, 'insert into audit_entries', 'insert into audit_sensitive_values'] as $write) {
+            $writes[$write] = ($writes[$write] ?? 0) - 1;
+            if ($writes[$write] === 0) {
+                unset($writes[$write]);
+            }
+        }
+
+        return $writes;
     }
 
     /**
