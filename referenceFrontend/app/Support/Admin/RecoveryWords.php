@@ -24,7 +24,7 @@ final class RecoveryWords
     public const string OPEN = 'open';
 
     /** The types a case can be for: a membership or a service (PAY-35). */
-    public const array TYPES = [InvoiceLineType::MembershipTerm, InvoiceLineType::ServiceTerm];
+    public const array TYPES = [InvoiceLineType::MembershipTerm, InvoiceLineType::ItemTerm];
 
     /**
      * The status filter's choices, each value with its words, in the order the chips draw them.

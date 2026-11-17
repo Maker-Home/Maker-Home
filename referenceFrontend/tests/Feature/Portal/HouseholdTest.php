@@ -6,7 +6,7 @@ namespace Tests\Feature\Portal;
 
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
-use Tests\Support\ServiceAnswers as S;
+use Tests\Support\ItemAnswers as S;
 
 /**
  * The family account (docs/design.md MEM-2, PRM-15, D142, D187), with the client faked: the page as the
@@ -157,9 +157,9 @@ final class HouseholdTest extends PortalTestCase
         $child = A::id('child');
         $this->api->answer('GET', '/api/v1/people/'.$child, 200, ['id' => $child, 'name' => 'Sample Child', 'householdId' => A::id('household'), 'suspended' => false,
             'standing' => 'good', 'plan' => ['id' => A::id('plan'), 'name' => 'Sample family'], 'paidThrough' => self::day('+12 days')]);
-        $this->api->answer('GET', '/api/v1/people/'.$child.'/serviceHoldings', 200, A::list([
+        $this->api->answer('GET', '/api/v1/people/'.$child.'/recurringItems', 200, A::list([
             S::holding('tote', 'child', 'Sample Child'),
-            S::holding('oldTote', 'child', 'Sample Child', ['serviceName' => 'Old locker', 'state' => 'ended']),
+            S::holding('oldTote', 'child', 'Sample Child', ['itemName' => 'Old locker', 'state' => 'ended']),
         ]));
         $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
             self::registration('past', 'Sample past class', 'confirmed', '-3 days'),
@@ -193,7 +193,7 @@ final class HouseholdTest extends PortalTestCase
 
         self::assertPortalPage($page, 404);
         $page->assertSeeText('There is no such person.')->assertDontSeeText('Recurring');
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.A::id('adult').'/serviceHoldings'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.A::id('adult').'/recurringItems'));
     }
 
     public function test_a_person_not_on_the_account_is_answered_as_not_found_and_the_api_is_not_asked(): void
@@ -212,7 +212,7 @@ final class HouseholdTest extends PortalTestCase
         $this->signInAsMember(['householdId' => A::id('household'), 'household' => self::household('payer')], [self::householdMembership()]);
         $adult = A::id('adult');
         $this->api->answer('GET', '/api/v1/people/'.$adult, 200, ['id' => $adult, 'name' => 'Sample Adult', 'standing' => null, 'plan' => null, 'paidThrough' => null]);
-        $this->api->answer('GET', '/api/v1/people/'.$adult.'/serviceHoldings', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
+        $this->api->answer('GET', '/api/v1/people/'.$adult.'/recurringItems', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
         $this->api->answer('GET', '/api/v1/people/'.$adult.'/eventRegistrations', 200, A::list([]));
 
         $page = $this->get('/portal/household/people/'.$adult);

@@ -25,7 +25,7 @@ final class ChargeMattersTest extends TestCase
 
         $this->assertSame([
             'membershipTerm' => 'members.membership.assign',
-            'serviceTerm' => 'members.membership.assign',
+            'itemTerm' => 'members.membership.assign',
             'classSeat' => 'events.registration.manage',
             'materialsFee' => 'events.registration.manage',
             'noShowFee' => 'events.registration.manage',

@@ -117,7 +117,7 @@ final class ChargeMattersTest extends PaymentsTestCase
             }
         }
         $holders = [];
-        foreach (['chargeAccountNow', 'resumeRenewal', 'assignService'] as $operationId) {
+        foreach (['chargeAccountNow', 'resumeRenewal', 'assignItem'] as $operationId) {
             $permission = $declared[$operationId] ?? null;
             $this->assertInstanceOf(Permission::class, $permission, "{$operationId} declares a permission.");
             $holders[$operationId] = [$permission->value, ...array_values(array_filter(
@@ -129,7 +129,7 @@ final class ChargeMattersTest extends PaymentsTestCase
         $this->assertSame([
             'chargeAccountNow' => ['money.billing.run', 'Treasurer'],
             'resumeRenewal' => ['money.billing.run', 'Treasurer'],
-            'assignService' => ['members.serviceHolding.assign', StartingRoles::MEMBERSHIP],
+            'assignItem' => ['members.recurringItem.assign', StartingRoles::MEMBERSHIP],
         ], $holders);
     }
 

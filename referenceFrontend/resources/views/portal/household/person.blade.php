@@ -8,7 +8,7 @@
 --}}
 @use('App\Http\Controllers\Portal\Registrations\RegistrationsReader')
 @use('App\Support\Admin\MembershipWords')
-@use('App\Support\Admin\ServiceWords')
+@use('App\Support\Admin\ItemWords')
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.portal :title="$shown->name">
     <x-page-header :title="$shown->name" :back="route('portal.household')" back-label="Family account" />
@@ -30,12 +30,12 @@
             <x-table label="What recurs for {{ $shown->name }}" :headings="['Name', 'Unit', 'Charged', 'Status', 'Paid through', 'Next']">
                 @foreach ($holdings as $holding)
                     <tr data-testid="recurringItem">
-                        <td>{{ $holding->serviceName }}</td>
-                        <td>{{ $holding->unit !== null ? ServiceWords::unit($holding->unit) : '—' }}</td>
-                        <td>{{ ServiceWords::term($holding->term) }}</td>
-                        <td><span class="badge {{ ServiceWords::stateBadge($holding->state) }}">{{ ServiceWords::state($holding->state) }}</span></td>
+                        <td>{{ $holding->itemName }}</td>
+                        <td>{{ $holding->unit !== null ? ItemWords::unit($holding->unit) : '—' }}</td>
+                        <td>{{ ItemWords::term($holding->term) }}</td>
+                        <td><span class="badge {{ ItemWords::stateBadge($holding->state) }}">{{ ItemWords::state($holding->state) }}</span></td>
                         <td>{{ MembershipWords::day($holding->paidThrough) }}</td>
-                        <td>{{ ServiceWords::next($holding) }}</td>
+                        <td>{{ ItemWords::next($holding) }}</td>
                     </tr>
                 @endforeach
             </x-table>

@@ -107,8 +107,8 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $this->signInHolding(self::WORKS);
         $this->api->fallback('GET', '/api/v1/recoveryCases', 200, A::list([]));
 
-        $page = $this->get('/admin/recoveryCases?status=recovered&type=serviceTerm&overdue=30&contacted=no&held=yes');
-        $this->assertSame(['standing' => 'recovered', 'type' => 'serviceTerm', 'until' => '2030-02-07', 'contacted' => 'false', 'held' => 'true'], $this->api->callsTo('GET', '/api/v1/recoveryCases')[0]['query']);
+        $page = $this->get('/admin/recoveryCases?status=recovered&type=itemTerm&overdue=30&contacted=no&held=yes');
+        $this->assertSame(['standing' => 'recovered', 'type' => 'itemTerm', 'until' => '2030-02-07', 'contacted' => 'false', 'held' => 'true'], $this->api->callsTo('GET', '/api/v1/recoveryCases')[0]['query']);
         $page->assertSee('No case is in this list.')->assertSee('4 on');
 
         $this->get('/admin/recoveryCases?status=everything&type=donation&overdue=-3&contacted=maybe');

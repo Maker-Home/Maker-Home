@@ -40,7 +40,7 @@ final readonly class ChargeMatters
     {
         return match ($type) {
             InvoiceLineType::MembershipTerm,
-            InvoiceLineType::ServiceTerm,
+            InvoiceLineType::ItemTerm,
             InvoiceLineType::PlanChangeCharge,
             InvoiceLineType::PlanChangeCredit,
             InvoiceLineType::Donation,

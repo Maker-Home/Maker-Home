@@ -9,8 +9,8 @@ use App\ApiClient\Person;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationState;
-use App\ApiClient\ServiceHolding;
-use App\ApiClient\ServiceHoldingState;
+use App\ApiClient\RecurringItem;
+use App\ApiClient\RecurringItemState;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
@@ -23,7 +23,7 @@ use Psr\Clock\ClockInterface;
 /**
  * `GET /portal/household/people/{personId}`: one person on the signed-in person's family account, as an
  * adult on it sees them (docs/design.md PRM-15, D142): their standing, plan and last paid day from their
- * record (`readPerson`); what recurs for them now, from `listPersonServiceHoldings`; and the registrations
+ * record (`readPerson`); what recurs for them now, from `listPersonRecurringItems`; and the registrations
  * they have coming, from `listPersonEventRegistrations`. The page is offered only for a person the
  * signed-in person's own record names on their household; anyone else is answered as not found and the
  * API is not asked (SEC-10). Whether the caller may see the person is the API's alone: a person under 18 on
@@ -82,13 +82,13 @@ final readonly class ShowHouseholdPerson
         if ($shown instanceof Refusal) {
             return $this->answers->refusedPage($shown, 'readPerson', self::TITLE);
         }
-        $holdings = $this->api->listPersonServiceHoldings($personId, null, self::HOLDINGS_READ);
+        $holdings = $this->api->listPersonRecurringItems($personId, null, self::HOLDINGS_READ);
         $registrations = $this->coming($personId);
 
         return new Response($this->views->make('portal.household.person', [
             'shown' => $shown,
             'holdings' => $holdings instanceof Refusal ? [] : array_values(array_filter($holdings->items, self::recurs(...))),
-            'holdingsRefused' => $holdings instanceof Refusal ? $this->refusals->forPerson($holdings, 'listPersonServiceHoldings') : null,
+            'holdingsRefused' => $holdings instanceof Refusal ? $this->refusals->forPerson($holdings, 'listPersonRecurringItems') : null,
             'registrations' => is_array($registrations) ? $registrations : [],
             'registrationsRefused' => $registrations instanceof ShownRefusal ? $registrations : null,
         ])->render());
@@ -145,10 +145,10 @@ final readonly class ShowHouseholdPerson
     /**
      * Whether a holding is one that recurs for the person now: it has not ended.
      *
-     * @param  ServiceHolding  $holding  The holding.
+     * @param  RecurringItem  $holding  The holding.
      */
-    private static function recurs(ServiceHolding $holding): bool
+    private static function recurs(RecurringItem $holding): bool
     {
-        return $holding->state !== ServiceHoldingState::Ended;
+        return $holding->state !== RecurringItemState::Ended;
     }
 }
