@@ -918,11 +918,16 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     margin: 0;
 }
 
-/* A page's cards and grids stand one under another with the grid's gap between them. */
+/* A page's cards and grids stand one under another with the grid's gap between them, in a form that holds
+   several cards too. */
 .mh-page > .mh-card + .mh-card,
 .mh-page > .mh-card + .mh-grid,
 .mh-page > .mh-grid + .mh-card,
-.mh-page > .mh-grid + .mh-grid {
+.mh-page > .mh-grid + .mh-grid,
+.mh-page > form > .mh-card + .mh-card,
+.mh-page > form > .mh-card + .mh-grid,
+.mh-page > form > .mh-grid + .mh-card,
+.mh-page > form > .mh-grid + .mh-grid {
     margin-top: var(--mh-gutter);
 }
 
