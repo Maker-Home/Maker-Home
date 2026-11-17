@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\ShadowBilling;
+
+use App\Enums\ShadowBilling\ShadowChargeDifference;
+use App\Http\Resources\Roles\PersonSummary;
+use App\Support\PublicId;
+
+/**
+ * One term of a membership the import source bills, set beside what the source charged for it
+ * (docs/design.md MIG-15, MIG-40): what this system would have charged, the source's renewal invoice paired
+ * with it, and how they differ. A renewal invoice that this system did not expect is a row of its own,
+ * with nothing expected.
+ */
+final readonly class ShadowCharge
+{
+    /**
+     * @param  ?PublicId  $id  The shadow charge; null for a renewal invoice nothing here expected.
+     * @param  string  $onDay  The day the term fell due here, `Y-m-d`; for a renewal invoice nothing here expected, the day the source raised it.
+     * @param  PersonSummary  $payer  Who pays.
+     * @param  ?PublicId  $membershipId  The membership; null for a renewal invoice nothing here expected, which names none.
+     * @param  ?ShadowChargeExpected  $expected  What this system would have charged; null for a renewal invoice nothing here expected.
+     * @param  ?ShadowChargeCharged  $charged  The source's renewal invoice paired with it; null while there is none.
+     * @param  list<ShadowChargeDifference>  $differences  How the two differ; empty where they agree, or where the source's invoice is not yet known to be missing.
+     */
+    public function __construct(
+        public ?PublicId $id,
+        public string $onDay,
+        public PersonSummary $payer,
+        public ?PublicId $membershipId,
+        public ?ShadowChargeExpected $expected,
+        public ?ShadowChargeCharged $charged,
+        public array $differences,
+    ) {}
+}

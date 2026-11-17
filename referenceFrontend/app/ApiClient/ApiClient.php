@@ -7500,6 +7500,49 @@ final readonly class ApiClient
     }
 
     /**
+     * List what this system would have charged while the import source bills, beside what the source charged.
+     *
+     * `GET /api/v1/shadowCharges`, permission money.switch.view.
+     *
+     * @param  string|null  $from  The first day listed, `Y-m-d` in the organization's time zone. Left out for no first day.
+     * @param  string|null  $until  The last day listed, `Y-m-d`: not before the first. Left out for no last day.
+     * @param  string|null  $differences  Only the rows that show one of these differences, by their values with a comma between, as `amount,tax`. Left out for every row.
+     * @param  string|null  $personId  Only the rows of this payer.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listShadowCharges(?string $from = null, ?string $until = null, ?string $differences = null, ?string $personId = null, ?string $cursor = null, ?int $limit = null): ShadowChargeList|Refusal
+    {
+        $query = [];
+        if ($from !== null) {
+            $query['from'] = $from;
+        }
+        if ($until !== null) {
+            $query['until'] = $until;
+        }
+        if ($differences !== null) {
+            $query['differences'] = $differences;
+        }
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/shadowCharges', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ShadowChargeList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Check a scanned credential, and record the check.
      *
      * `POST /api/v1/access/check`, permission access.check.start.

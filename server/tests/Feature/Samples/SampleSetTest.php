@@ -25,6 +25,7 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\Settings\SettingsStore;
 use App\Services\Settings\StoredSettings;
+use App\Services\ShadowBilling\ShadowComparison;
 use App\Services\SignIn\SigningKeys;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -42,6 +43,7 @@ use Database\Fixtures\Samples\SamplePerson;
 use Database\Fixtures\Samples\SampleRoster;
 use Database\Fixtures\Samples\SampleSetWords;
 use Database\Fixtures\Samples\SampleSize;
+use Database\Fixtures\Samples\ShadowBillingSamples;
 use Database\Fixtures\SettingFixture;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -105,13 +107,30 @@ final class SampleSetTest extends ApiTestCase
         foreach (SampleSetWords::PLANS as [$name, , , , $description]) {
             $this->assertSame($description, DB::table('plans')->where('name', $name)->value('description'), "{$name} says what it is.");
         }
-        $this->assertSame(15, DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', 'like', '%.sample@example.org')->count());
+        $this->assertSame(15 + count(ShadowBillingSamples::PROFILES), DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', 'like', '%.sample@example.org')->count());
         $titles = array_column(SampleSetWords::EVENTS, 'title');
         $this->assertGreaterThan(60, DB::table('events')->leftJoin('courses', 'courses.id', '=', 'events.course_id')
             ->where(static fn (Builder $named): Builder => $named->whereIn('events.title', $titles)->orWhereIn('courses.name', $titles))->count());
         $this->assertSame(2, DB::table('services')->whereIn('name', array_column(SampleSetWords::SERVICES, 0))->count());
         $this->assertSame(2, DB::table('agreements')->whereIn('key', array_keys(SampleSetWords::AGREEMENTS))->count());
         $this->assertGreaterThanOrEqual(2, DB::table('invoices')->where('payer_person_id', $this->person('Ada')->id)->count(), 'Eight weeks of dues are behind the sample member.');
+    }
+
+    public function test_shadow_billing_beside_the_import_source_shows_each_difference_a_development_site_can_show(): void
+    {
+        $people = array_map(fn (string $name): int => $this->person($name)->id, array_keys(ShadowBillingSamples::PROFILES));
+        $differences = [];
+        foreach ($this->app->make(ShadowComparison::class)->compare() as $charge) {
+            if (in_array($charge->payerKey, $people, true)) {
+                foreach ($charge->differences as $difference) {
+                    $differences[$difference->value] = true;
+                }
+            }
+        }
+        ksort($differences);
+
+        $this->assertSame(['amount', 'day', 'notExpected', 'tax'], array_keys($differences));
+        $this->assertGreaterThan(0, DB::table('shadow_charges')->whereIn('payer_person_id', $people)->count());
     }
 
     public function test_a_load_a_week_on_adds_only_events_and_paid_days(): void

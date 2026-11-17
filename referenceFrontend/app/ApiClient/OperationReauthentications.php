@@ -341,6 +341,7 @@ final class OperationReauthentications
         'readRefundOrder' => Reauthentication::None,
         'confirmRefundOrder' => Reauthentication::Recent,
         'settleRefundByHand' => Reauthentication::Each,
+        'listShadowCharges' => Reauthentication::None,
         'checkAccess' => Reauthentication::None,
         'listPrintedCodes' => Reauthentication::None,
         'makePrintedCode' => Reauthentication::Each,
