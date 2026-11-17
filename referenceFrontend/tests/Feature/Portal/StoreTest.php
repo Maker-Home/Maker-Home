@@ -18,8 +18,7 @@ use Tests\Support\ItemAnswers as S;
  * price paid once, a recurring price and a donation; buying each, with the price shown before the press,
  * paid by the saved card and back at the Store once paid; a donation of an amount the giver chooses; a
  * member with no saved card sent to the checkout page and brought back; an item with no free unit; End and
- * Stop; the card Recurring on the Membership and Payments pages; the menu's entry; and each refusal in the
- * API's words.
+ * Stop; the card Recurring on the Billing page; the menu's entry; and each refusal in the API's words.
  */
 final class StoreTest extends CheckoutTestCase
 {
@@ -244,7 +243,7 @@ final class StoreTest extends CheckoutTestCase
         $this->assertCount(2, $this->api->callsTo('GET', '/api/v1/charges/'.$chargeId));
 
         $this->scriptStore([S::holding('holding', 'signedIn', 'Sample Member')], []);
-        $this->get('/portal/store')->assertSeeInOrder(['Paid. Thank you. Your receipt is on your Payments page.', 'Recurring', 'Storage tote', '14, Rack B']);
+        $this->get('/portal/store')->assertSeeInOrder(['Paid. Thank you. Your receipt is on your Billing page.', 'Recurring', 'Storage tote', '14, Rack B']);
     }
 
     public function test_an_item_paid_once_shows_no_days_holds_nothing_and_says_it_is_paid(): void
@@ -435,13 +434,13 @@ final class StoreTest extends CheckoutTestCase
         $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/recurringItems/'.$id.'/ending'));
     }
 
-    public function test_stopping_a_monthly_gift_from_the_membership_page_goes_back_there(): void
+    public function test_stopping_a_monthly_gift_from_the_billing_page_goes_back_there(): void
     {
         $this->signInAsMember();
         $id = A::id('gift');
         $this->api->answer('PUT', '/api/v1/recurringItems/'.$id.'/ending', 200, ['state' => 'ended', 'endingAskedAt' => A::MOMENT, 'nextDueOn' => null] + $this->monthlyGift());
 
-        $this->put('/portal/store/recurring/'.$id.'/ending', ['from' => 'membership'])->assertRedirect('/portal/membership');
+        $this->put('/portal/store/recurring/'.$id.'/ending', ['from' => 'payments'])->assertRedirect('/portal/payments');
 
         $this->assertSame('Space fund is stopped. You will not be charged for it again.', session('admin.done'));
     }
@@ -478,15 +477,16 @@ final class StoreTest extends CheckoutTestCase
         $this->get('/portal/store')->assertSeeInOrder(['Recurring', 'There is no such recurring item.', 'You have nothing recurring.']);
     }
 
-    public function test_the_membership_page_draws_the_card_recurring_with_a_link_to_the_store(): void
+    public function test_the_billing_page_draws_the_card_recurring_under_the_membership_with_a_link_to_the_store(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $this->givePaymentsReads();
         $this->api->answer('GET', $this->person().'/recurringItems', 200, A::list([$this->monthlyGift()]));
 
-        $page = $this->get('/portal/membership');
+        $page = $this->get('/portal/payments');
 
         $page->assertSeeInOrder(['Your membership', 'Recurring', 'Store', 'Space fund', '$12.50', 'Monthly', 'Stop']);
-        $page->assertSee('class="mh-card__more" href="'.url('/portal/store').'"', false)->assertSee('name="from" value="membership"', false);
+        $page->assertSee('class="mh-card__more" href="'.url('/portal/store').'"', false)->assertSee('name="from" value="payments"', false);
         $this->assertCount(1, $this->api->callsTo('GET', $this->person().'/recurringItems'));
     }
 
@@ -511,9 +511,10 @@ final class StoreTest extends CheckoutTestCase
     public function test_the_card_recurring_refused_says_so_in_the_apis_words(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $this->givePaymentsReads();
         $this->api->answer('GET', $this->person().'/recurringItems', 403, A::refusal('permissionMissing', 'You may not see these recurring items.'));
 
-        $this->get('/portal/membership')->assertOk()->assertSeeInOrder(['Recurring', 'You may not see these recurring items.'])->assertDontSee('You have nothing recurring.');
+        $this->get('/portal/payments')->assertOk()->assertSeeInOrder(['Recurring', 'You may not see these recurring items.'])->assertDontSee('You have nothing recurring.');
     }
 
     public function test_no_view_of_the_store_says_service_or_take_to_a_person(): void

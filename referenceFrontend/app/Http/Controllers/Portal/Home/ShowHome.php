@@ -40,7 +40,7 @@ use Psr\Log\LoggerInterface;
  * - **Your membership:** where it stands in plain words, its plan and the last day paid for, or the day it
  *   ends where it has one (`readPerson`, which carries the memberships not ended, and the standing, plan and
  *   paid-through day of a membership that has ended; a person no membership ever covered is told they have
- *   none), with "Manage membership" for one that has not ended. One canceled offers "Keep membership"
+ *   none), with "Manage membership", which opens Billing, for one that has not ended. One canceled offers "Keep membership"
  *   (`reactivateMembership`); one that lapsed or ended offers "Join again"; with none, "Become a member". The card hands the name and the standing to the portal's own
  *   script, which keeps them on the phone for the offline page (POR-3).
  * - **The calendar:** the events the server lists for the person, those for members among them, each

@@ -8,14 +8,14 @@ use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Http\Request;
 
 /**
- * What the forms of the Payments page share: the key each sends once (API-4). A form carries the key
+ * What the forms of the Billing page share: the key each sends once (API-4). A form carries the key
  * the page drew for it, so a press sent twice, or sent again after the dialog that confirms it is you, is
  * one act at the API.
  */
 final class PaymentForms
 {
-    /** The back link's words on a checkout begun from the Payments page. */
-    public const string BACK_LABEL = 'Back to Payments';
+    /** The back link's words on a checkout begun from the Billing page. */
+    public const string BACK_LABEL = 'Back to Billing';
 
     /**
      * The key the form sent, where it is one of the forms' own, and otherwise a fresh one.

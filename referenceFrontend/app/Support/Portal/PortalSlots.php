@@ -11,7 +11,7 @@ namespace App\Support\Portal;
  * in the adding package's own service provider:
  *
  *     $this->callAfterResolving(PortalSlots::class, static function (PortalSlots $slots): void {
- *         $slots->addCard('portal.membership.card', 20);
+ *         $slots->addCard('portal.registrations.card', 20);
  *     });
  *
  * A view is included with nothing passed to it; it asks for what it needs with `@inject` and draws

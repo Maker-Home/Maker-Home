@@ -18,7 +18,7 @@
             @if ($readRefusal !== null)
                 <x-refusal :refusal="$readRefusal" />
             @endif
-            <p data-testid="payLinkOpenAgain">This page needs the link from your message. Open that link again, or sign in and pay on your Payments page.</p>
+            <p data-testid="payLinkOpenAgain">This page needs the link from your message. Open that link again, or sign in and pay on your Billing page.</p>
             <a class="btn btn-primary" href="{{ route('signIn.start', ['returnTo' => '/portal/payments']) }}">Sign in</a>
         @elseif (! $owes)
             <p class="mb-0" data-testid="payLinkNothingOwed">Nothing is owed on this any more. Thank you.</p>

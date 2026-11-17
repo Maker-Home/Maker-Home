@@ -13,11 +13,11 @@ final class PortalSlotsTest extends TestCase
     {
         $slots = new PortalSlots;
         $slots->addCard('portal.items.card', 30);
-        $slots->addCard('portal.membership.card', 20);
+        $slots->addCard('portal.registrations.card', 20);
         $slots->addCard('portal.donations.card', 30);
         $slots->addBanner('portal.payments.banner', 10);
 
-        $this->assertSame(['portal.membership.card', 'portal.donations.card', 'portal.items.card'], $slots->cards());
+        $this->assertSame(['portal.registrations.card', 'portal.donations.card', 'portal.items.card'], $slots->cards());
         $this->assertSame(['portal.payments.banner'], $slots->banners());
     }
 
@@ -30,10 +30,10 @@ final class PortalSlotsTest extends TestCase
     public function test_a_card_may_not_be_added_twice(): void
     {
         $slots = new PortalSlots;
-        $slots->addCard('portal.membership.card', 20);
+        $slots->addCard('portal.registrations.card', 20);
 
         $this->expectException(\LogicException::class);
-        $slots->addCard('portal.membership.card', 30);
+        $slots->addCard('portal.registrations.card', 30);
     }
 
     public function test_a_banner_may_not_be_added_twice(): void

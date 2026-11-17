@@ -26,7 +26,7 @@ use Illuminate\Http\Response;
  * and that nothing more is charged; the extra services the person still holds, from
  * `listPersonRecurringItems`, which stop renewing once the membership ends; then "Cancel membership", which
  * sends it ({@see CancelMembership}), and "Keep membership", which leads back with nothing done. A membership
- * that cannot be canceled, or none, leads back to Manage membership.
+ * that cannot be canceled, or none, leads back to Billing, where the membership's card is.
  */
 final readonly class ShowCancelMembership
 {
@@ -41,7 +41,7 @@ final readonly class ShowCancelMembership
      * @param  PortalPerson  $person  Who is signed in, and their memberships.
      * @param  PortalAnswers  $answers  The page when the API refuses the record.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
-     * @param  UrlGenerator  $urls  Manage membership.
+     * @param  UrlGenerator  $urls  Billing.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -65,7 +65,7 @@ final readonly class ShowCancelMembership
         $memberships = $this->person->memberships();
         $told = is_array($memberships) ? StandingWords::told($memberships) : null;
         if ($told === null || ! MembershipChoices::mayCancel($told)) {
-            return new RedirectResponse($this->urls->route('portal.membership'), 303);
+            return new RedirectResponse($this->urls->route('portal.payments'), 303);
         }
         $holdings = $this->api->listPersonRecurringItems($record->id, null, self::HOLDINGS_READ);
 

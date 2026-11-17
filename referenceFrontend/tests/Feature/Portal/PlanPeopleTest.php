@@ -7,7 +7,7 @@ namespace Tests\Feature\Portal;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The people on a plan on the member's Manage membership (docs/design.md MEM-2, D271, D273), with the client
+ * The people on a plan on the member's Billing page (docs/design.md MEM-2, D271, D273), with the client
  * faked: the payer is shown each person and each invitation with an age group and a status, the count of places
  * taken of what the plan covers, and Add a person with the organization's age groups; a member the API gives no
  * people is shown none of it; each press sends its operation once and says what was done, or shows the API's
@@ -15,6 +15,16 @@ use Tests\Support\Admin\ContractAnswers as A;
  */
 final class PlanPeopleTest extends PortalTestCase
 {
+    /**
+     * Give what the Billing page reads beside the record.
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->givePaymentsReads();
+    }
+
     /**
      * The membership's people at the API.
      */
@@ -56,7 +66,7 @@ final class PlanPeopleTest extends PortalTestCase
         $this->signInAsMember([], [self::family()]);
         $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
 
-        $page = $this->get('/portal/membership')->assertOk();
+        $page = $this->get('/portal/payments')->assertOk();
 
         $page->assertSeeText('People on this plan (3 of 4)')->assertSeeText('Robin Example')->assertSeeText('Under 16')->assertSeeText('Link sent')
             ->assertSeeText('Comes in with you until they set up their own sign-in.')
@@ -75,7 +85,7 @@ final class PlanPeopleTest extends PortalTestCase
         $this->signInAsMember([], [$family]);
         $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
 
-        $this->get('/portal/membership')->assertOk()->assertSee('id="sendAgain-'.A::id('child').'"', false)
+        $this->get('/portal/payments')->assertOk()->assertSee('id="sendAgain-'.A::id('child').'"', false)
             ->assertSeeText('A child\'s email is given once. To change it later, remove them and add them again.');
     }
 
@@ -83,7 +93,7 @@ final class PlanPeopleTest extends PortalTestCase
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
 
-        $this->get('/portal/membership')->assertOk()->assertDontSee('data-testid="planPeople"', false)->assertDontSeeText('Add a person');
+        $this->get('/portal/payments')->assertOk()->assertDontSee('data-testid="planPeople"', false)->assertDontSeeText('Add a person');
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plans/'.A::id('plan')));
     }
@@ -95,7 +105,7 @@ final class PlanPeopleTest extends PortalTestCase
         $key = str_repeat('ab', 16);
 
         $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['firstName' => 'Robin', 'lastName' => 'Example', 'email' => '', 'ageBand' => '0', 'idempotencyKey' => $key])
-            ->assertStatus(303)->assertRedirect('http://localhost/portal/membership')->assertSessionHas('admin.done', 'Robin Example is on the plan.');
+            ->assertStatus(303)->assertRedirect('http://localhost/portal/payments')->assertSessionHas('admin.done', 'Robin Example is on the plan.');
 
         $calls = $this->api->callsTo('POST', self::people());
         $this->assertCount(1, $calls);
@@ -122,11 +132,11 @@ final class PlanPeopleTest extends PortalTestCase
         $this->signInAsMember([], [self::family()]);
         $this->api->answer('POST', self::people(), 409, A::refusal('householdFull', 'This plan has no place for another person. Take someone off, or change to a plan that covers more people.'));
 
-        $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['firstName' => 'Lee', 'lastName' => 'Example', 'email' => '', 'ageBand' => '16'])->assertRedirect('http://localhost/portal/membership');
+        $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['firstName' => 'Lee', 'lastName' => 'Example', 'email' => '', 'ageBand' => '16'])->assertRedirect('http://localhost/portal/payments');
         $this->signInAsMember([], [self::family()]);
         $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
 
-        $page = $this->get('/portal/membership')->assertOk();
+        $page = $this->get('/portal/payments')->assertOk();
         $page->assertSeeText('This plan has no place for another person.')->assertSee('value="Lee"', false)->assertSee('value="16" selected', false);
     }
 

@@ -26,7 +26,8 @@ use Illuminate\Http\Response;
  * member moves up only, so only the dearer plans of the same term length, and the yearly plans where they pay
  * monthly, are listed. Each leads with "Upgrade" to its review, which shows what the change would charge before
  * anything is done ({@see ShowReviewPlanChange}). A sentence under the list says a lower-priced plan is asked
- * for. A membership whose plan cannot be changed now, or none, leads back to Manage membership.
+ * for. A membership whose plan cannot be changed now, or none, leads back to Billing, where the membership's
+ * card is.
  */
 final readonly class ShowChangePlan
 {
@@ -38,7 +39,7 @@ final readonly class ShowChangePlan
      * @param  PortalPerson  $person  Who is signed in, and their memberships.
      * @param  PortalAnswers  $answers  The page when the API refuses the record.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
-     * @param  UrlGenerator  $urls  Manage membership.
+     * @param  UrlGenerator  $urls  Billing.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -87,7 +88,7 @@ final readonly class ShowChangePlan
         $memberships = $this->person->memberships();
         $told = is_array($memberships) ? StandingWords::told($memberships) : null;
         if ($told === null || ! MembershipChoices::mayChangePlan($told)) {
-            return new RedirectResponse($this->urls->route('portal.membership'), 303);
+            return new RedirectResponse($this->urls->route('portal.payments'), 303);
         }
         $plans = $this->api->listPlans();
         $all = $plans instanceof Refusal ? [] : $plans->items;

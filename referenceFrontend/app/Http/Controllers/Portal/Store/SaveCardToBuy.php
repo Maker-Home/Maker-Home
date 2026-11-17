@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /portal/store/{itemId}/prices/{itemPriceId}/methodSaves`: save a card, for a member with none
  * saved, before buying an item (docs/design.md POR-20, PAY-36, `savePaymentMethod`), by the path the
- * member's Payments page saves one: a checkout that charges nothing, at the plugin offered first that
+ * member's Billing page saves one: a checkout that charges nothing, at the plugin offered first that
  * saves a method, on the checkout page, which comes back to the page that buys the item, with the amount
  * the giver chose, once it is done. Saving where none is saved asks no reauthentication. A refusal goes
  * back to that page in the API's words.

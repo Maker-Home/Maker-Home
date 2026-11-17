@@ -29,7 +29,7 @@ use Illuminate\Http\Response;
  * of the same price; then the next renewal. Confirm sends the change as it was shown
  * ({@see ChangeMembershipPlan}), with an idempotency key, so a second press makes it once. Where the API refuses
  * the change, a move down among them, which only an admin makes, the page says so in its words and offers no
- * Confirm. A person with no membership is led back to Manage membership. */
+ * Confirm. A person with no membership is led back to Billing. */
 final readonly class ShowReviewPlanChange
 {
     /** The page's title. */
@@ -45,7 +45,7 @@ final readonly class ShowReviewPlanChange
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The key the form sends once.
      * @param  Session  $session  What the last form left.
-     * @param  UrlGenerator  $urls  Manage membership.
+     * @param  UrlGenerator  $urls  Billing.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -74,7 +74,7 @@ final readonly class ShowReviewPlanChange
         $memberships = $this->person->memberships();
         $told = is_array($memberships) ? StandingWords::told($memberships) : null;
         if ($told === null) {
-            return new RedirectResponse($this->urls->route('portal.membership'), 303);
+            return new RedirectResponse($this->urls->route('portal.payments'), 303);
         }
         $preview = $this->api->previewMembershipPlanChange($told->id, new PreviewMembershipPlanChangeRequest($planId));
 

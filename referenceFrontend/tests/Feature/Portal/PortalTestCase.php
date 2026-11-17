@@ -22,8 +22,8 @@ abstract class PortalTestCase extends AdminScreenTestCase
      * Give what a page that lists a person's agreements reads of every member, which a test scripts
      * itself only to say something else: no agreement. The home and the profile read them with the
      * record ({@see self::agreementsIncluded()}). The profile also reads the person's photo, which by
-     * default they have none of. The Membership and Payments pages draw the card Recurring, which by
-     * default holds nothing.
+     * default they have none of. The Billing page draws the card Recurring, which by default holds
+     * nothing.
      */
     #[\Override]
     protected function setUp(): void
@@ -32,6 +32,21 @@ abstract class PortalTestCase extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/recurringItems', 200, A::list([]));
+    }
+
+    /**
+     * Give what the Billing page reads beside the person's record, for a test of the membership's card on it:
+     * nothing owed, no next charge, no invoice, no payment and no saved card, each until a test scripts its own.
+     */
+    protected function givePaymentsReads(): void
+    {
+        $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
+        $person = '/api/v1/people/'.$this->personId;
+        $this->api->fallback('GET', $person.'/account', 200, ['personId' => $this->personId, 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => null,
+            'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
+        $this->api->fallback('GET', $person.'/invoices', 200, A::list([]));
+        $this->api->fallback('GET', $person.'/payments', 200, A::list([]));
+        $this->api->fallback('GET', $person.'/paymentMethods', 200, A::list([]));
     }
 
     /**

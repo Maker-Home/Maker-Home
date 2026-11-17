@@ -255,7 +255,7 @@ func TestInADemonstrationTheReaderReadsItsStateEveryTenSecondsAndAtItsOwnPaceOth
 func TestARefusalForAMissingClassAtADeviceCarriesTheWaitingScreensLink(t *testing.T) {
 	b := inDemonstration(t, "laserNeedsClass")
 	b.scan("member")
-	if shown := b.last(); shown.Reason != "certificationMissing" || shown.Link != "https://example.org/classes/laser-basics" || shown.LinkNote != "Scan to sign up for Laser Basics" {
+	if shown := b.last(); shown.Reason != "certificationMissing" || shown.Link != "https://example.org/classes/laser-basics" || shown.LinkNote != "Scan your badge to use" {
 		t.Fatalf("shown %+v", shown)
 	}
 	b.after(10 * time.Second)

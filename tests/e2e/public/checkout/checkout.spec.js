@@ -1,9 +1,9 @@
 // Paying through the checkout page (docs/design.md PAY-2, PAY-16, D222, D228, SEC-18; decisions 23 and 58
 // of the phase 2 plan), with the development payment plugin, whose fields are plain test fields that
 // choose the outcome: a member with an open invoice, made by the memberPaymentsScreens fixture, presses
-// Pay with a new card on their Payments page and the checkout page mounts the plugin's own fields, served
+// Pay with a new card on their Billing page and the checkout page mounts the plugin's own fields, served
 // from the frontend. A payment that succeeds, one declined and one that stays pending are each shown on
-// the page before the member moves on, and each is read back through the Payments page, which reads the
+// the page before the member moves on, and each is read back through the Billing page, which reads the
 // server. The checkout page allows the plugin's hosts and no other page does.
 
 import { PASSWORD, signIn } from '../../admin/adminSession.js';
@@ -12,7 +12,7 @@ import { checkPolicyHeader, openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 
 /**
- * A member with an open invoice, signed in on their Payments page.
+ * A member with an open invoice, signed in on their Billing page.
  *
  * @param {import('@playwright/test').Page} page The page.
  * @param {import('@playwright/test').APIRequestContext} request The fixture's request context.

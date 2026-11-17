@@ -113,9 +113,9 @@ func laserScreen() *Screen {
 		{"name", "Laser cutter"},
 		{"state", "Free"},
 		{"needs", "Needs Laser Basics"},
-		{"note", "Press Done when you finish"},
+		{"note", "Scan QR for next class"},
 		{"link", ClassLink},
-		{"linkNote", "Scan to sign up for Laser Basics"},
+		{"linkNote", "Scan your badge to use"},
 	}}
 }
 

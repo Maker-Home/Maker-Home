@@ -9,7 +9,7 @@
 @use('App\Http\Controllers\Public\Join\JoinSteps')
 @use('App\Support\Admin\MembershipWords')
 <x-layouts.portal :title="ShowChangePlan::TITLE">
-    <x-page-header :title="ShowChangePlan::TITLE" :back="route('portal.membership')" back-label="Manage membership">You are on {{ $membership->plan->name }}.</x-page-header>
+    <x-page-header :title="ShowChangePlan::TITLE" :back="route('portal.payments')" back-label="Billing">You are on {{ $membership->plan->name }}.</x-page-header>
     @if ($refused !== null)
         <x-refusal :refusal="$refused" />
     @elseif ($plans === [])

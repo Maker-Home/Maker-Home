@@ -8,15 +8,25 @@ use App\Support\Admin\MembershipWords;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The member's Change plan (docs/design.md MEM-7, PAY-39, PAY-40, D306), with the client faked: Manage
- * membership offers it for a membership that renews and is paid up; the plans, only the dearer ones and the
+ * The member's Change plan (docs/design.md MEM-7, PAY-39, PAY-40, D306), with the client faked: the membership's
+ * card on Billing offers it for a membership that renews and is paid up; the plans, only the dearer ones and the
  * yearly ones where they pay monthly, each with Upgrade, and the sentence that says how to move to a
  * lower-priced plan; the review, with what is charged today and its two lines, or that nothing is charged for a
  * plan of the same price, and the next renewal; Confirm, sent once with its key, leading to the payment's page or
- * back to Manage membership; the payment's outcome; and a change that waits, which offers no button.
+ * back to Billing; the payment's outcome; and a change that waits, which offers no button.
  */
 final class PlanChangeTest extends PortalTestCase
 {
+    /**
+     * Give what the Billing page reads beside the record.
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->givePaymentsReads();
+    }
+
     /** The membership's id, as membershipAnswer('good') names it. */
     private const string MEMBERSHIP = 'membershipgood';
 
@@ -100,10 +110,10 @@ final class PlanChangeTest extends PortalTestCase
         return '/api/v1/memberships/'.A::id(self::MEMBERSHIP);
     }
 
-    public function test_manage_membership_offers_change_plan_and_the_plans_are_only_the_upgrades(): void
+    public function test_payments_offers_change_plan_and_the_plans_are_only_the_upgrades(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
-        $this->get('/portal/membership')->assertOk()->assertSee('<a class="btn btn-primary" href="http://localhost/portal/membership/plan" data-testid="changePlanLink">Change plan</a>', false);
+        $this->get('/portal/payments')->assertOk()->assertSee('<a class="btn btn-primary" href="http://localhost/portal/membership/plan" data-testid="changePlanLink">Change plan</a>', false);
 
         $this->signInAsMember([], [self::membershipAnswer('good')]);
         $this->api->answer('GET', '/api/v1/plans', 200, A::list([self::plan('plan', 'Sample plan', 2500), self::plan('family', 'Family', 4000), self::plan('student', 'Student', 1500),
@@ -120,15 +130,15 @@ final class PlanChangeTest extends PortalTestCase
     public function test_a_membership_that_is_not_paid_up_is_not_offered_change_plan(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('grace')]);
-        $this->get('/portal/membership')->assertOk()->assertDontSee('data-testid="changePlanLink"', false);
+        $this->get('/portal/payments')->assertOk()->assertDontSee('data-testid="changePlanLink"', false);
         $this->signInAsMember([], [self::membershipAnswer('grace')]);
-        $this->get('/portal/membership/plan')->assertStatus(303)->assertRedirect('/portal/membership');
+        $this->get('/portal/membership/plan')->assertStatus(303)->assertRedirect('/portal/payments');
     }
 
     public function test_a_change_an_admin_scheduled_says_its_day_and_offers_no_button(): void
     {
         $this->signInAsMember([], [['pendingPlanChange' => self::change('scheduled')] + self::membershipAnswer('good')]);
-        $page = $this->get('/portal/membership')->assertOk();
+        $page = $this->get('/portal/payments')->assertOk();
         $page->assertSeeText('Your plan changes to Family on '.MembershipWords::day(self::day('+21 days')).'.')->assertDontSee('data-testid="changePlanLink"', false)
             ->assertDontSee('Keep current plan')->assertDontSee('/planChanges/'.A::id('planchange'), false);
     }
@@ -136,7 +146,7 @@ final class PlanChangeTest extends PortalTestCase
     public function test_a_change_pending_its_payment_says_so(): void
     {
         $this->signInAsMember([], [['pendingPlanChange' => self::change('pending', A::id('charge'))] + self::membershipAnswer('good')]);
-        $this->get('/portal/membership')->assertOk()->assertSeeText('The payment for the change to Family is being processed.');
+        $this->get('/portal/payments')->assertOk()->assertSeeText('The payment for the change to Family is being processed.');
     }
 
     public function test_the_review_of_a_move_up_says_what_is_paid_today_with_its_two_lines_and_writes_nothing(): void
@@ -211,7 +221,7 @@ final class PlanChangeTest extends PortalTestCase
         $this->api->answer('POST', self::api().'/planChanges', 422, A::refusal('noSavedMethod', 'There is no saved payment method to charge.'));
         $send = ['idempotencyKey' => str_repeat('cd', 16), 'planId' => A::id('family'), 'effectiveOn' => self::day('+0 days')];
 
-        $this->post('/portal/memberships/'.A::id(self::MEMBERSHIP).'/planChanges', $send)->assertRedirect('http://localhost/portal/membership')
+        $this->post('/portal/memberships/'.A::id(self::MEMBERSHIP).'/planChanges', $send)->assertRedirect('http://localhost/portal/payments')
             ->assertSessionHas('admin.done', 'Your plan is now Family.');
         $this->post('/portal/memberships/'.A::id(self::MEMBERSHIP).'/planChanges', $send)->assertRedirect('http://localhost/portal/membership/plan/'.A::id('family'));
     }

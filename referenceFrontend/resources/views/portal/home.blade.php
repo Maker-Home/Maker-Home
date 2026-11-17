@@ -17,8 +17,8 @@
     were read. $paidThrough is the last day paid for, and $endsOn the day it ends where it has one, in words.
     $mayJoin is whether no membership ever covered them, so the card offers to become a member, and
     $mayJoinAgain whether theirs lapsed or ended, so it offers to join again, as themselves
-    (App\Http\Controllers\Public\Join\ShowPlans). $mayManage leads to Manage membership for one that has not
-    ended, and $toKeep is a membership canceled that the card offers to keep. $emailToConfirm is the address for messages
+    (App\Http\Controllers\Public\Join\ShowPlans). $mayManage leads, as Manage membership, to Billing, where the
+    membership's card is, for one that has not ended, and $toKeep is a membership canceled that the card offers to keep. $emailToConfirm is the address for messages
     while it is not confirmed; $secondFactorMissing whether the person holds a role with no second factor;
     $agreementsDue the agreements they are not current in, each with the way to its signing page, which comes
     back to the home. $balance is null where there is nothing owed,
@@ -30,7 +30,7 @@
 @use('App\Http\Controllers\Portal\Agreements\AgreementReturn')
 @use('App\Http\Controllers\Portal\Home\ShowHome')
 @use('App\Http\Controllers\Portal\Membership\ReactivateMembership')
-@use('App\Http\Controllers\Portal\Membership\ShowMembership')
+@use('App\Http\Controllers\Portal\Payments\ShowPayments')
 @inject('slots', 'App\Support\Portal\PortalSlots')
 @php
     $emailLinkRefused = $faults->refusalFor(ShowHome::EMAIL_LINK_FORM);
@@ -67,8 +67,8 @@
                                 <p class="mb-0 text-secondary" data-testid="paidThrough">Paid through {{ $paidThrough }}</p>
                             @endif
                         @endif
-                        @if ($faults->refusalFor(ShowMembership::FORM) !== null)
-                            <div class="mt-3"><x-refusal :refusal="$faults->refusalFor(ShowMembership::FORM)" /></div>
+                        @if ($faults->refusalFor(ShowPayments::MEMBERSHIP_FORM) !== null)
+                            <div class="mt-3"><x-refusal :refusal="$faults->refusalFor(ShowPayments::MEMBERSHIP_FORM)" /></div>
                         @endif
                         @if ($mayJoin)
                             <a class="btn btn-primary mt-3" href="{{ route('join') }}" data-testid="standingJoin">Become a member</a>
@@ -86,7 +86,7 @@
                                     </form>
                                 @endif
                                 @if ($mayManage)
-                                    <a class="btn btn-outline-primary" href="{{ route('portal.membership') }}" data-testid="standingManage">Manage membership</a>
+                                    <a class="btn btn-outline-primary" href="{{ route('portal.payments') }}" data-testid="standingManage">Manage membership</a>
                                 @endif
                             </div>
                         @endif
@@ -135,7 +135,7 @@
         </x-slot:first>
 
         @if ($balance !== null)
-            <x-card title="What you owe" id="balanceTitle" testid="balance" :href="route('portal.payments')" more="Payments">
+            <x-card title="What you owe" id="balanceTitle" testid="balance" :href="route('portal.payments')" more="Billing">
                 <dl class="row mb-0">
                     <dt class="col-7">You owe</dt>
                     <dd class="col-5 text-end" data-testid="owed">{{ MoneyAmount::shown($balance->owed->amount, $balance->owed->currency) }}</dd>

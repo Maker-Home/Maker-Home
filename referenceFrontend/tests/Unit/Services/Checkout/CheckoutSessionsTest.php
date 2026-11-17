@@ -39,7 +39,7 @@ final class CheckoutSessionsTest extends TestCase
     {
         $presentation = CheckoutsPresentation::fromArray(['type' => 'fields', 'scripts' => [], 'hosts' => ['script' => ['js.example.com'], 'frame' => [], 'connect' => [], 'image' => [], 'style' => [], 'font' => []], 'settings' => ['checkout' => 'one'], 'address' => null, 'nonceAttribute' => null]);
 
-        return new KeptCheckout($id, 'secretOf'.$id, $presentation, $state, '/portal/payments', 'Back to Payments', 'caseOne');
+        return new KeptCheckout($id, 'secretOf'.$id, $presentation, $state, '/portal/payments', 'Back to Billing', 'caseOne');
     }
 
     public function test_a_kept_checkout_is_found_by_its_id_whole(): void

@@ -12,13 +12,13 @@ use Illuminate\Support\ServiceProvider;
 /**
  * The member's Store (docs/design.md POR-20, SVC-2, SVC-8), at `/portal/store`
  * (routes/web/portalStore.php), as an entry of the member's menu along the bar, at the place the phase 2
- * plan gives it (its appendix C): after Payments. The page that buys an item and the page that says
+ * plan gives it (its appendix C): after Billing. The page that buys an item and the page that says
  * what came of its charge are reached from it and have no entry. What of a person recurs, which the card
- * Recurring draws on the Store, the Membership page and the Payments page, is read once a request.
+ * Recurring draws on the Store and the Billing page, is read once a request.
  */
 final class PortalItemsServiceProvider extends ServiceProvider
 {
-    /** Where the page stands in the member's menu: after Payments. */
+    /** Where the page stands in the member's menu: after Billing. */
     public const int PORTAL_POSITION = 30;
 
     /**

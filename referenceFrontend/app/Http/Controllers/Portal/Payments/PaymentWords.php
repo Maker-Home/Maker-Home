@@ -9,7 +9,7 @@ use App\ApiClient\LedgerPaymentMethod;
 use App\ApiClient\PaymentMethodType;
 
 /**
- * The words the Payments page shows for the API's values (docs/design.md POR-6): a saved method by
+ * The words the Billing page shows for the API's values (docs/design.md POR-6): a saved method by
  * what the payment company said of it, an invoice's status and how a payment was made. A value this
  * frontend does not know yet is shown by a plain word that fits any.
  */

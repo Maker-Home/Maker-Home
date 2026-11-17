@@ -12,15 +12,15 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The family account (docs/design.md MEM-2, PRM-15), at `/portal/household`
- * (routes/web/portalHousehold.php), as an entry of the member's menu along the bar, just after Membership
- * and before Payments, at Payments' position, where its name sorts first. It is offered
+ * (routes/web/portalHousehold.php), as an entry of the member's menu along the bar, just before Billing, at
+ * Billing's position, where its name sorts first. It is offered
  * only to a person who is on a family account, as their own record says, which every page of the member's
  * pages reads once; the page still tells a person on none, who opens its address, that they are on none. The page
  * of one person on the account is reached from it and has no entry.
  */
 final class PortalHouseholdServiceProvider extends ServiceProvider
 {
-    /** Where the page stands in the member's menu: beside Payments, which its name sorts before. */
+    /** Where the page stands in the member's menu: beside Billing, which its name sorts before. */
     public const int PORTAL_POSITION = PaymentsServiceProvider::PORTAL_POSITION;
 
     /**

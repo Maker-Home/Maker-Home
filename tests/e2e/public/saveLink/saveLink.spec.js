@@ -1,7 +1,7 @@
 // The link in a message asking a member to save a card (docs/design.md PAY-49, SEC-32, D130, D227), on a
 // request the saveLinkScreens fixture makes with its link: opening the link changes nothing and leaves an
 // address with no secret; the page names nobody and says what saving a card agrees to; one press saves
-// the card in the development plugin's fields and charges nothing; and the Payments page, which reads the
+// the card in the development plugin's fields and charges nothing; and the Billing page, which reads the
 // server, shows the card saved. A link that does not work says so plainly.
 
 import { PASSWORD, signIn } from '../../admin/adminSession.js';
