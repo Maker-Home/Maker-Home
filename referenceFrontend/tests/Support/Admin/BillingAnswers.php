@@ -163,7 +163,7 @@ final class BillingAnswers
     public static function item(?string $taxClassKey = null): array
     {
         $item = [
-            'id' => A::id('item'), 'name' => 'Sample Locker', 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0,
+            'id' => A::id('item'), 'name' => 'Sample Locker', 'description' => null, 'donation' => false, 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0,
             'offered' => true, 'prices' => [], 'units' => 4, 'freeUnits' => 2, 'waitlistLength' => 0, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
 
