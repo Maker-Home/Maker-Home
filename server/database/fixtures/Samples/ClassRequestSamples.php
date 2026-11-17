@@ -9,20 +9,29 @@ use App\Enums\ClassRequests\ClassRequestsFrom;
 use App\Enums\ClassRequests\TimeOfDay;
 use App\Enums\ClassRequests\Weekday;
 use App\Enums\Events\EventAudience;
+use App\Enums\Events\EventState;
 use App\Models\ClassRequests\ClassRequest;
 use App\Services\ClassRequests\ClassRequestReader;
 use App\Services\ClassRequests\ClassRequests;
 use App\Services\Courses\Courses;
+use App\Services\Events\EventLists;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
 use App\Support\ClassRequests\ClassRequestAsk;
 use App\Support\ClassRequests\ClassRequestSettings;
+use App\Support\Events\ManagedFilter;
+use App\Support\Refusal;
 
 /**
  * The chapter of class requests (docs/design.md EVT-17), made at the real now through the class requests
  * part, as each person would ask on the portal: for each course for everyone that is offered and has no
- * class coming, a few of the set's people ask for it, each with days and times of their own, and two of
- * them suggest a class that does not exist yet. Every request passes the checks of asking, so none is
- * for a course with a class coming. A load adds only what is missing: a person who has asked already is
- * not asked again, so a second load adds nothing. Where the setting lets only members ask, it makes none.
+ * published class meeting on the day of loading or later, a few of the set's people ask for it, each with
+ * days and times of their own, and two of them suggest a class that does not exist yet. Every request
+ * passes the checks of asking, so none is for a course with a class coming. A load adds only what is
+ * missing: the askers are taken in the set's own order, the registrants and then the people by roster
+ * number, whether this load made them or found them, and a person who has asked already is not asked
+ * again, so a second load adds nothing, at any hour of the day. Where the setting lets only members ask,
+ * it makes none.
  */
 final readonly class ClassRequestSamples implements SampleChapter
 {
@@ -34,14 +43,16 @@ final readonly class ClassRequestSamples implements SampleChapter
 
     /**
      * @param  ClassRequests  $requests  Makes each request.
-     * @param  ClassRequestReader  $reader  The requests there already, and the coming classes.
+     * @param  ClassRequestReader  $reader  The requests there already.
      * @param  Courses  $courses  Each course's record.
+     * @param  EventLists  $lists  The classes of a course from the day of loading on.
      * @param  SettingsReader  $settings  Who may ask.
      */
     public function __construct(
         private ClassRequests $requests,
         private ClassRequestReader $reader,
         private Courses $courses,
+        private EventLists $lists,
         private SettingsReader $settings,
     ) {}
 
@@ -97,7 +108,9 @@ final readonly class ClassRequestSamples implements SampleChapter
         if ($this->settings->text(ClassRequestSettings::CLASS_REQUESTS_FROM) !== ClassRequestsFrom::Everyone->value) {
             return 0;
         }
-        $people = [...$context->registrants, ...array_values($context->people)];
+        $byNumber = $context->people;
+        ksort($byNumber);
+        $people = [...$context->registrants, ...array_values($byNumber)];
         if ($people === []) {
             return 0;
         }
@@ -105,7 +118,7 @@ final readonly class ClassRequestSamples implements SampleChapter
         $place = 0;
         foreach (array_values($context->courses) as $index => $facts) {
             $course = $this->courses->record($facts->id);
-            if ($course === null || $course->retired_at !== null || $course->audience !== EventAudience::Everyone || $this->reader->comingClassOf($course->id) !== null) {
+            if ($course === null || $course->retired_at !== null || $course->audience !== EventAudience::Everyone || $this->hasClassFromToday($context, $facts->id)) {
                 continue;
             }
             for ($asker = 0; $asker < 2 + ($index % 4); $asker++) {
@@ -127,6 +140,21 @@ final readonly class ClassRequestSamples implements SampleChapter
         }
 
         return $made;
+    }
+
+    /**
+     * Whether a course has a published class with a meeting on the day of loading or later, where the
+     * organization is: judged by the day and not the minute, so a class that starts between two loads of
+     * one day keeps its course from being asked for at both.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  string  $courseId  The course's public id.
+     */
+    private function hasClassFromToday(SampleContext $context, string $courseId): bool
+    {
+        $filter = new ManagedFilter(state: EventState::Published, from: $context->today(), courseId: $courseId);
+
+        return RoomSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->managed($filter, $page)) !== [];
     }
 
     /**
