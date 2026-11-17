@@ -18,15 +18,18 @@ use Tests\TestCase;
 /**
  * The parts of the kit the approved sketches need (resources/views/components): the shell's `lead` and
  * the headline block, the plain card, the soft button, the facts, the choices as rows, the event's panel
- * and the registration panel rebuilt on the kit's own classes; and the three pages that draw the sketches
- * whole (/components/sketches/visitorHome, visitorPanel, memberPanel), with the component page's part
- * that shows each new part in each state.
+ * and the registration panel rebuilt on the kit's own classes; the badge's parts, the QR icon, the badge
+ * button, the badge tile and the badge page's layout; and the five pages that draw the sketches whole
+ * (/components/sketches/visitorHome, visitorPanel, memberPanel, memberHome, badge), with the component
+ * page's part that shows each new part in each state.
  */
 final class KitSketchTest extends TestCase
 {
     private const string ORGANIZATION = '/api/v1/organization';
 
     private const array SKETCHES = ['visitorHome', 'visitorPanel', 'memberPanel'];
+
+    private const array BADGE_SKETCHES = ['memberHome', 'badge'];
 
     private ScriptedApi $api;
 
@@ -261,8 +264,11 @@ final class KitSketchTest extends TestCase
             foreach (['sketchParts', 'sketchPages', 'openVisitorPanel', 'openMemberPanel', 'sampleHero', 'samplePlainCard', 'samplePlainBare', 'sampleFacts', 'samplePanelTwo', 'samplePanelOne', 'samplePanelNone', 'samplePanelRegisterRule'] as $testId) {
                 $this->assertStringContainsString('data-testid="'.$testId.'"', $html, $testId.' on '.$path);
             }
-            foreach (self::SKETCHES as $sketch) {
+            foreach ([...self::SKETCHES, ...self::BADGE_SKETCHES] as $sketch) {
                 $this->assertStringContainsString('href="'.route('kit.sketch', ['sketch' => $sketch]).'"', $html);
+            }
+            foreach (['sampleBadgeParts', 'sampleBadgeButton', 'sampleBadgeTile'] as $testId) {
+                $this->assertStringContainsString('data-testid="'.$testId.'"', $html, $testId.' on '.$path);
             }
             $this->assertStringContainsString('<h3 class="mh-hero__title" id="sampleHeroTitle">A sample headline</h3>', $html, 'The sample block is no second h1.');
             $this->assertStringContainsString('<legend class="visually-hidden">Pay with</legend>', $html);
@@ -295,6 +301,98 @@ final class KitSketchTest extends TestCase
 
         $this->assertStringContainsString('data-testid="sketchRegisterNonmember"', $panel);
         $this->assertStringContainsString('data-testid="sketchRegisterRule"', $panel);
+    }
+
+    public function test_the_badge_button_is_the_qr_icon_alone_read_aloud_as_show_my_membership_qr_code(): void
+    {
+        $html = (string) $this->blade('<x-badge-button href="/portal/badge" />');
+
+        $this->assertMatchesRegularExpression('#^<a class="mh-badge-button" href="/portal/badge" aria-label="Show my membership QR code" data-testid="badgeButton"><svg aria-hidden="true" focusable="false"[^>]*icon-tabler-qrcode#', trim($html));
+        $this->assertSame('', trim(strip_tags($html)), 'The button holds no words beside its label.');
+    }
+
+    public function test_the_badge_tile_is_one_link_with_the_qr_icon_and_its_two_lines(): void
+    {
+        $view = $this->blade('<x-badge-tile href="/portal/badge" />');
+
+        $view->assertSeeInOrder(['<a class="mh-badge-tile" href="/portal/badge" data-testid="badgeTile">', '<span class="mh-badge-tile__icon">', 'icon-tabler-qrcode', '<span class="mh-badge-tile__title">Show my membership QR code</span>', '<span class="mh-badge-tile__line">Works with no signal.</span>', '</a>'], false);
+        $this->assertSame(1, substr_count((string) $view, '<a '));
+    }
+
+    public function test_the_badge_pages_layout_has_no_menu_and_holds_the_name_close_the_panel_and_its_lines(): void
+    {
+        $html = (string) $this->blade('<x-layouts.badge title="Badge" close="/portal" home="/portal" site-name="Sample organization" name="Sample Person" turn="New code in 5 seconds"><span>The code</span></x-layouts.badge>');
+
+        $this->assertSeeInOrderIn($html, [
+            '<title>Badge · Sample organization</title>',
+            '<header class="mh-header">',
+            '<a class="mh-header__brand" href="/portal" data-testid="organizationName">',
+            'Sample organization',
+            '<a class="mh-badge-close" href="/portal" aria-label="Close" data-testid="badgeClose">',
+            'icon-tabler-x',
+            '</header>',
+            '<div class="mh-badge" data-testid="badge">',
+            '<div class="mh-badge__code" role="img" aria-label="Your membership QR code" data-testid="badgeCode">',
+            '<div class="mh-badge__drawing" aria-hidden="true"><span>The code</span></div>',
+            '<p class="mh-badge__turn" data-testid="badgeTurn">New code in 5 seconds</p>',
+            '<h1 class="mh-badge__name" data-testid="badgeName">Sample Person</h1>',
+            '<p class="mh-badge__foot">Works with no signal. Hold it up to the reader.</p>',
+        ]);
+        foreach (['mh-menu', 'mh-menu-button', 'Show the menu', 'accountMenu', 'membership is', 'Paid through', 'standing'] as $absent) {
+            $this->assertStringNotContainsString($absent, $html);
+        }
+        $this->assertStringContainsString('<body class="mh-area-member">', $html);
+        $this->assertSame(1, substr_count($html, '<h1'));
+    }
+
+    public function test_the_member_home_sketch_puts_the_tile_first_under_the_greeting_and_the_button_before_the_account_menu(): void
+    {
+        $html = (string) $this->get('/components/sketches/memberHome')->assertOk()->getContent();
+        $badge = route('kit.sketch', ['sketch' => 'badge'], false);
+
+        $this->assertSeeInOrderIn($html, ['<header class="mh-header">', 'data-testid="portalNavigation"', '<a class="mh-badge-button" href="'.$badge.'" aria-label="Show my membership QR code" data-testid="badgeButton">', 'data-testid="accountMenu"', '</header>']);
+        $this->assertSeeInOrderIn($html, ['data-testid="greeting"', 'class="mh-calendar__first"', '<a class="mh-badge-tile" href="'.$badge.'" data-testid="badgeTile">', '<section class="card mh-card mh-wide-only" aria-labelledby="sketchStandingTitle" data-testid="sketchStanding">', 'data-testid="sketchToFinish"', '<div class="mh-calendar__main">', 'class="mh-calendar__rest"', 'data-testid="sketchBalance"']);
+        $this->assertStringContainsString('<body class="mh-area-member">', $html);
+    }
+
+    public function test_the_badge_sketch_holds_a_placeholder_in_its_panel_and_closes_to_the_member_home_sketch(): void
+    {
+        $html = (string) $this->get('/components/sketches/badge')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#data-testid="badgeCode">\s*<div class="mh-badge__drawing" aria-hidden="true"><svg aria-hidden="true" focusable="false"[^>]*icon-tabler-qrcode#', $html);
+        $this->assertStringContainsString('<a class="mh-badge-close" href="'.route('kit.sketch', ['sketch' => 'memberHome'], false).'" aria-label="Close"', $html);
+        $this->assertSeeInOrderIn($html, ['New code in 5 seconds', 'Sample Person', 'Works with no signal. Hold it up to the reader.']);
+    }
+
+    public function test_the_badge_sketches_are_served_under_the_policy_with_nothing_inline_and_the_source_link(): void
+    {
+        foreach (self::BADGE_SKETCHES as $sketch) {
+            $response = $this->get('/components/sketches/'.$sketch)->assertOk();
+            $html = (string) $response->getContent();
+
+            $response->assertHeader('Content-Security-Policy', ContentSecurityHeaders::POLICY);
+            $this->assertStringContainsString('href="https://source.mh.test/makerhome"', $html);
+            $this->assertDoesNotMatchRegularExpression('/<script(?![^>]*\ssrc=)[^>]*>/i', $html, 'No inline script.');
+            $this->assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $html, 'No style attribute.');
+            $this->assertSame(1, substr_count($html, '<h1'), $sketch.' has one h1.');
+        }
+    }
+
+    public function test_the_shell_of_the_member_and_the_admin_areas_holds_the_badge_button_and_the_public_shell_none(): void
+    {
+        foreach (['member', 'admin'] as $area) {
+            $html = (string) $this->get('/components/shell/'.$area)->assertOk()->getContent();
+            $this->assertSeeInOrderIn($html, ['<header class="mh-header">', 'data-testid="badgeButton"', 'data-testid="areaSwitch"', 'data-testid="accountMenu"', '</header>']);
+        }
+        $this->assertStringNotContainsString('data-testid="badgeButton"', (string) $this->get('/components/shell/public')->assertOk()->getContent());
+    }
+
+    public function test_the_stylesheet_shows_the_badge_button_and_tile_under_62rem_alone_and_a_wide_only_part_from_62rem_alone(): void
+    {
+        $sheet = (string) file_get_contents(public_path('assets/app.css'));
+
+        $this->assertMatchesRegularExpression('#@media \(min-width: 62rem\) \{\s*\.mh-badge-button,\s*\.mh-badge-tile \{\s*display: none;\s*\}\s*\}#', $sheet);
+        $this->assertMatchesRegularExpression('#@media \(width < 62rem\) \{\s*\.mh-wide-only \{\s*display: none;\s*\}\s*\}#', $sheet);
+        $this->assertLessThan(strpos($sheet, '@media (min-width: 62rem) {'."\n".'    .mh-badge-button,'), strpos($sheet, '.mh-badge-tile {'), 'The rule that hides them comes after the rules that draw them.');
     }
 
     #[\Override]

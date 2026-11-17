@@ -2,8 +2,9 @@
     The parts the approved sketches need, on the component page (kit/parts.blade.php), each in each of its
     states, with placeholder words: the headline block, the plain card with and without its row of small
     buttons, the soft button, the facts, the choices as rows, and the event's panel with two sides, with
-    one, and with a sentence in place of the sides. Then the three pages that draw the sketches whole, and
-    two buttons that open the panel's pages in the modal. No sample button sends anything.
+    one, and with a sentence in place of the sides; and the badge's parts: the QR icon, the badge button
+    and the badge tile, which a phone alone shows, under 62rem. Then the five pages that draw the sketches
+    whole, and two buttons that open the panel's pages in the modal. No sample button sends anything.
 --}}
 @php
     $here = request()->url();
@@ -11,11 +12,14 @@
         'visitorHome' => 'The visitor\'s home',
         'visitorPanel' => 'The panel for a visitor',
         'memberPanel' => 'The panel for a member',
+        'memberHome' => 'The member\'s home',
+        'badge' => 'The badge page',
     ];
+    $badgePage = route('kit.sketch', ['sketch' => 'badge']);
 @endphp
 <section class="mh-kit-part" aria-labelledby="sketchPartsTitle" data-testid="sketchParts">
     <h2 class="mh-kit-part__title" id="sketchPartsTitle">The parts of the approved sketches</h2>
-    <p class="mh-kit-part__line">The headline block, plain cards, the soft button, an event's facts, choices as rows and the event's panel. Each sketch is drawn whole on a page of its own.</p>
+    <p class="mh-kit-part__line">The headline block, plain cards, the soft button, an event's facts, choices as rows, the event's panel and the badge's parts. Each sketch is drawn whole on a page of its own.</p>
 
     <nav aria-label="The sketches drawn whole" data-testid="sketchPages">
         <ul class="nav nav-pills mb-3">
@@ -116,6 +120,21 @@
                 <x-slot:notice>This event was moved to a sample day.</x-slot:notice>
                 <x-slot:sides><p>No sign-up needed. Just come.</p></x-slot:sides>
             </x-event-panel>
+        </div>
+    </div>
+
+    <div class="mh-kit-samples mt-4" data-testid="sampleBadgeParts">
+        <div class="mh-kit-sample">
+            <h3 class="mh-kit-sample__title">The QR icon</h3>
+            <x-icon name="qrcode" />
+            <h3 class="mh-kit-sample__title">The badge button, in a header on a phone alone</h3>
+            <x-badge-button :href="$badgePage" testid="sampleBadgeButton" />
+            <p class="mh-kit-part__line mh-wide-only">Shown under 62rem alone.</p>
+        </div>
+        <div class="mh-kit-sample">
+            <h3 class="mh-kit-sample__title">The badge tile, first on the member's home on a phone alone</h3>
+            <x-badge-tile :href="$badgePage" testid="sampleBadgeTile" />
+            <p class="mh-kit-part__line mh-wide-only">Shown under 62rem alone.</p>
         </div>
     </div>
 </section>

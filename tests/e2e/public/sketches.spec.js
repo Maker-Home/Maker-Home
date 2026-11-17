@@ -1,12 +1,16 @@
 // The approved sketches drawn whole from the kit's parts (/components/sketches/visitorHome, visitorPanel,
-// memberPanel), on a desktop and at 360 pixels: each passes axe, fits 360 pixels, carries the policy,
-// sets one cookie and logs nothing. Then the measures the sketches hold, wide and on a phone: the
+// memberPanel, memberHome, badge), on a desktop and at 360 pixels: each passes axe, fits 360 pixels,
+// carries the policy, sets one cookie and logs nothing. Then the measures the sketches hold, wide and on a phone: the
 // headline block flush under the header with the content 78rem wide, Sign in the small button, List,
 // Month and Week on a wide screen alone; the panel's two sides side by side with the line upright, or
 // one above the other with the line across and the jump to the member's side; the facts four in a row
 // or two by two; the member's panel of one side; and the panel opened in the modal over the component
 // page, as wide as what it holds, and closed by its round close. With script off the panel is the box at
-// the top of its own page, and its close is a link back to the home.
+// the top of its own page, and its close is a link back to the home. On a phone the member's home has the
+// badge button in its header and the badge tile first under the greeting, with no membership card; on a
+// wide screen neither the button nor the tile, and the membership card beside the calendar. The badge
+// page has no menu, Close, and the code's panel as wide as a phone allows with its lines under it on the
+// screen.
 
 import { checkAccessibility } from '../helpers/accessibility.js';
 import { NARROWEST, openPage } from '../helpers/pages.js';
@@ -19,11 +23,18 @@ const WIDE = 1440;
 /** One rem, in CSS pixels. */
 const REM = 16;
 
+/** The phone the sketches' narrow pictures are drawn at, in CSS pixels. */
+const PHONE = { width: 390, height: 844 };
+
 smokeTest('the visitor\'s home as the sketch draws it passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components/sketches/visitorHome');
 
 smokeTest('the panel for a visitor as the sketch draws it passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components/sketches/visitorPanel');
 
 smokeTest('the panel for a member as the sketch draws it passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components/sketches/memberPanel');
+
+smokeTest('the member\'s home as the sketch draws it passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components/sketches/memberHome');
+
+smokeTest('the badge page as the sketch draws it passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components/sketches/badge');
 
 /**
  * The boxes of the facts of a panel, in order.
@@ -179,6 +190,62 @@ test('at 360 pixels the panel opened in the modal fills the screen', async ({ pa
     expect(Math.round(box.width), 'the dialog fills the screen\'s width').toBe(NARROWEST);
     expect(Math.round(box.height), 'the dialog fills the screen\'s height').toBe(780);
     await checkAccessibility(page);
+});
+
+test('on a phone the member\'s home has the badge button and the badge tile first, and no membership card', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await openPage(page, '/components/sketches/memberHome');
+
+    const button = page.getByRole('banner').getByRole('link', { name: 'Show my membership QR code' });
+    await expect(button).toBeVisible();
+    await expect(button).toHaveAttribute('href', '/components/sketches/badge');
+    const greeting = await page.getByTestId('greeting').boundingBox();
+    const tile = page.getByTestId('badgeTile');
+    await expect(tile).toBeVisible();
+    await expect(tile).toContainText('Show my membership QR code');
+    await expect(tile).toContainText('Works with no signal.');
+    const tileBox = await tile.boundingBox();
+    const toFinish = await page.getByTestId('sketchToFinish').boundingBox();
+    const calendar = await page.getByTestId('sketchHomeCalendar').getByRole('heading', { name: 'Upcoming' }).boundingBox();
+    const balance = await page.getByTestId('sketchBalance').boundingBox();
+    expect(tileBox.y, 'the tile is under the greeting').toBeGreaterThanOrEqual(greeting.y + greeting.height);
+    expect(toFinish.y, 'what is left to finish is under the tile').toBeGreaterThanOrEqual(tileBox.y + tileBox.height);
+    expect(calendar.y, 'the calendar is under what is left to finish').toBeGreaterThanOrEqual(toFinish.y + toFinish.height);
+    expect(balance.y, 'the other cards are under the calendar').toBeGreaterThan(calendar.y);
+    expect(Math.round(tileBox.width), 'the tile runs the page\'s width').toBe(PHONE.width - 2 * REM);
+    await expect(page.getByTestId('sketchStanding')).toBeHidden();
+});
+
+test('on a wide screen the member\'s home has neither the badge button nor the tile, and the membership card beside the calendar', async ({ page }) => {
+    await page.setViewportSize({ width: WIDE, height: 900 });
+    await openPage(page, '/components/sketches/memberHome');
+
+    await expect(page.getByTestId('badgeButton')).toBeHidden();
+    await expect(page.getByTestId('badgeTile')).toBeHidden();
+    const membership = await page.getByTestId('sketchStanding').boundingBox();
+    const calendar = await page.getByTestId('sketchHomeCalendar').getByRole('heading', { name: 'Upcoming' }).boundingBox();
+    expect(membership.x, 'the membership card stands beside the calendar').toBeGreaterThanOrEqual(calendar.x + calendar.width);
+    expect(membership.y).toBeLessThan(calendar.y + calendar.height);
+});
+
+test('on a phone the badge page has no menu, Close, and the code\'s panel as wide as the phone with its lines on the screen', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await openPage(page, '/components/sketches/badge');
+
+    await expect(page.getByRole('link', { name: 'Show the menu' })).toHaveCount(0);
+    await expect(page.getByRole('navigation')).toHaveCount(0);
+    await expect(page.getByTestId('organizationName')).toHaveText('Sample organization');
+    const code = page.getByRole('img', { name: 'Your membership QR code' });
+    const box = await code.boundingBox();
+    expect(Math.round(box.width), 'the panel is as wide as the page').toBe(PHONE.width - 2 * REM);
+    expect(Math.abs(box.width - box.height), 'the panel is square').toBeLessThan(2);
+    expect(await code.evaluate((element) => getComputedStyle(element).backgroundColor), 'the panel is white').toBe('rgb(255, 255, 255)');
+    await expect(page.getByTestId('badgeTurn')).toHaveText('New code in 5 seconds');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sample Person');
+    await expect(page.getByText('Works with no signal. Hold it up to the reader.')).toBeInViewport({ ratio: 1 });
+
+    await page.getByRole('link', { name: 'Close' }).click();
+    await expect(page).toHaveURL(/\/components\/sketches\/memberHome$/);
 });
 
 test.describe('with script off', () => {

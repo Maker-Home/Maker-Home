@@ -12,12 +12,14 @@ use Illuminate\Contracts\View\View;
 
 /**
  * One approved sketch drawn whole from the kit's parts, with placeholder words
- * (/components/sketches/visitorHome, visitorPanel, memberPanel): the visitor's home with the headline
- * block, the calendar and the cards beside it; and the event's panel, for a visitor with its two sides
- * and for a member with one, each opened by its own address as the event's page is with script off. So
- * the look can be photographed beside the sketch's pictures, and held by the browser tests to the
- * accessibility check, 360 pixels and the policy, before a screen is built on the parts. Its sample
- * buttons send nothing; the member's sign-in on the visitor's panel is the real one and comes back here.
+ * (/components/sketches/visitorHome, visitorPanel, memberPanel, memberHome, badge): the visitor's home
+ * with the headline block, the calendar and the cards beside it; the event's panel, for a visitor with
+ * its two sides and for a member with one, each opened by its own address as the event's page is with
+ * script off; the member's home with the badge button and the badge tile; and the badge page, its code a
+ * placeholder. So the look can be photographed beside the sketch's pictures, and held by the browser
+ * tests to the accessibility check, 360 pixels and the policy, before a screen is built on the parts.
+ * Its sample buttons send nothing; the member's sign-in on the visitor's panel is the real one and comes
+ * back here.
  * It is served where the component page is, and nowhere else (routes/web/kit.php).
  */
 final readonly class ShowSketch
@@ -36,7 +38,7 @@ final readonly class ShowSketch
     /**
      * The sketch's page.
      *
-     * @param  string  $sketch  `visitorHome`, `visitorPanel` or `memberPanel` (App\Enums\KitSketch), as the route allows.
+     * @param  string  $sketch  `visitorHome`, `visitorPanel`, `memberPanel`, `memberHome` or `badge` (App\Enums\KitSketch), as the route allows.
      */
     public function __invoke(string $sketch): View
     {
@@ -48,6 +50,8 @@ final readonly class ShowSketch
             'today' => $this->samples->today(),
             'home' => $address(KitSketch::VisitorHome),
             'here' => $address($shown),
+            'memberHome' => $address(KitSketch::MemberHome),
+            'badgePage' => $address(KitSketch::Badge),
             'events' => $this->samples->sketchEvents($address(KitSketch::VisitorPanel), $address(KitSketch::MemberPanel)),
             'nonmemberPrice' => $this->samples->amount(4000),
             'memberPrice' => $this->samples->amount(16000),

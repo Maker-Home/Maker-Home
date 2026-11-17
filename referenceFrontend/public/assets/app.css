@@ -2691,3 +2691,158 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
 .mh-inside-3 {
     padding-inline-start: 4.5rem;
 }
+
+/*
+ * ---------- The badge: its button in a header, its tile on the member's home, and its page ----------
+ * The button and the tile are shown on a phone alone, under 62rem. The membership card on the member's
+ * home is marked to be shown from 62rem alone while it offers nothing a phone needs.
+ */
+@media (width < 62rem) {
+    .mh-wide-only {
+        display: none;
+    }
+}
+
+.mh-badge-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--mh-control);
+    height: var(--mh-control);
+    border: 1px solid var(--mh-line);
+    border-radius: var(--mh-radius-control);
+    color: var(--tblr-body-color);
+}
+
+.mh-badge-button:hover {
+    color: var(--tblr-body-color);
+    background: var(--tblr-active-bg);
+}
+
+.mh-badge-button svg {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+/* The tile: the QR icon on a white square, then the two lines, on the main colour. */
+.mh-badge-tile {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+    min-height: 7rem;
+    padding: 1.1rem;
+    border-radius: var(--mh-radius-panel);
+    background: var(--tblr-primary);
+    color: var(--tblr-primary-fg);
+    text-decoration: none;
+}
+
+.mh-badge-tile:hover {
+    color: var(--tblr-primary-fg);
+    background: color-mix(in oklab, var(--tblr-primary) 88%, #fff);
+    text-decoration: none;
+}
+
+.mh-badge-tile__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    border-radius: 0.875rem;
+    background: #fff;
+    color: #171717;
+}
+
+.mh-badge-tile__icon svg {
+    width: 2.75rem;
+    height: 2.75rem;
+}
+
+.mh-badge-tile__text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.mh-badge-tile__title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.mh-badge-tile__line {
+    font-size: 0.88rem;
+    line-height: 1.35;
+}
+
+@media (min-width: 62rem) {
+    .mh-badge-button,
+    .mh-badge-tile {
+        display: none;
+    }
+}
+
+/*
+ * The badge page: Close a round button in the header, then the code on a white panel as wide as the
+ * screen allows while the header and the three lines under it still fit in its height (about 17rem),
+ * never narrower than 14rem and never wider than 32rem.
+ */
+.mh-badge-close {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: var(--mh-raised);
+    color: var(--tblr-body-color);
+}
+
+.mh-badge-close:hover {
+    color: var(--tblr-body-color);
+    background: var(--tblr-active-bg);
+}
+
+.mh-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.mh-badge__code {
+    width: min(100%, 32rem, max(14rem, 100svh - 17rem));
+    padding: 1.1rem;
+    border-radius: var(--mh-radius-panel);
+    background: #fff;
+    color: #171717;
+}
+
+.mh-badge__drawing svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.mh-badge__turn {
+    margin: 0.9rem 0 0;
+    color: var(--mh-muted);
+    font-size: 0.88rem;
+}
+
+.mh-badge__name {
+    margin: 1.5rem 0 0;
+    font-size: 2.25rem;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.mh-badge__foot {
+    margin: 1.5rem 0 0;
+    color: var(--mh-muted);
+    font-size: 0.9rem;
+}

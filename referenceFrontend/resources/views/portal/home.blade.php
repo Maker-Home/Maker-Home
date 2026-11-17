@@ -1,9 +1,13 @@
 {{--
     The member's home (App\Http\Controllers\Portal\Home\ShowHome): the person's name, then the calendar at
-    the centre with the cards beside it on a wide screen. On a phone the membership and what is left to
-    finish stand above the calendar, and the rest below it. Each card shows what one operation answered,
-    or the API's refusal in its own words; a card with nothing to tell says so in a plain sentence, or is
-    not drawn where the plan says it is not.
+    the centre with the cards beside it on a wide screen, the membership and what is left to finish at the
+    top of the side column. On a phone, under 62rem, the greeting is followed by the badge tile, what is
+    left to finish, the calendar and the rest. There the membership card is hidden by the stylesheet and
+    stays in the markup for the portal's script; it is still shown while it offers Become a member, Join
+    again or Keep membership, which nothing else on the home offers. The badge tile leads to the badge
+    page and is drawn only once that page exists, that is once the route `portal.badge` is defined. Each
+    card shows what one operation answered, or the API's refusal in its own words; a card with nothing to
+    tell says so in a plain sentence, or is not drawn where the plan says it is not.
 
     The calendar is what the server lists for the person ($calendar, App\Support\Calendar\CalendarShown),
     with its three views.
@@ -31,6 +35,8 @@
 @php
     $emailLinkRefused = $faults->refusalFor(ShowHome::EMAIL_LINK_FORM);
     $toFinish = $emailToConfirm !== null || $emailLinkRefused !== null || $secondFactorMissing || $agreementsDue !== [] || $agreementsRefused !== null;
+    $offersMembership = $mayJoin || $mayJoinAgain || $toKeep !== null;
+    $badgePage = \Illuminate\Support\Facades\Route::has('portal.badge');
 @endphp
 <x-layouts.portal title="Home">
     <div class="mh-page-header">
@@ -42,10 +48,13 @@
 
     <x-calendar :feed="$calendar" id="calendar" title="Upcoming" testid="calendar" views>
         <x-slot:first>
+            @if ($badgePage)
+                <x-badge-tile :href="route('portal.badge')" />
+            @endif
             @if ($recordRefused !== null)
                 <x-refusal :refusal="$recordRefused" />
             @else
-                <section class="card mh-card" aria-labelledby="standingTitle" data-testid="standing"
+                <section @class(['card', 'mh-card', 'mh-wide-only' => ! $offersMembership]) aria-labelledby="standingTitle" data-testid="standing"
                          @if ($standing !== null) data-mh-keep data-name="{{ $person?->name }}" data-standing="{{ $standing }}" @endif>
                     <div class="card-header"><h2 class="card-title" id="standingTitle">Your membership</h2></div>
                     <div class="card-body">

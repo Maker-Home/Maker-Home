@@ -1,8 +1,8 @@
 // The member's home, on a phone and on a wide screen (docs/design.md section 12, POR-1, POR-6): the
 // membership with its plan and the last day paid for, the calendar at the centre, a
-// guardian's children, and for an admin the card of what waits for them. On a phone the membership comes
-// before the calendar; on a wide screen the calendar stands on the left and the cards in a column on the
-// right. A member with no role sees no word of the admin pages.
+// guardian's children, and for an admin the card of what waits for them. On a phone the membership card
+// is not shown; on a wide screen the calendar stands on the left and the cards in a column on the right,
+// the membership card first. A member with no role sees no word of the admin pages.
 
 import { makeAdmin, signIn } from '../../admin/adminSession.js';
 import { runFixture } from '../../helpers/fixtures.js';
@@ -27,13 +27,12 @@ test('a member sees their membership, the calendar, and no admin card', async ({
     await expect(page.locator('a[href*="/admin"]')).toHaveCount(0);
 });
 
-test('on a phone the membership stands above the calendar, and on a wide screen beside it', async ({ page, request }) => {
+test('on a phone the membership card is not shown, and on a wide screen it stands beside the calendar', async ({ page, request }) => {
     await signInAsPortalMember(page, request);
     await openPortalPage(page, '/portal');
 
-    const phoneMembership = await page.getByTestId('standing').boundingBox();
-    const phoneCalendar = await page.getByTestId('calendar').getByRole('heading', { name: 'Upcoming' }).boundingBox();
-    expect(phoneMembership.y + phoneMembership.height).toBeLessThanOrEqual(phoneCalendar.y);
+    await expect(page.getByTestId('standing')).toBeHidden();
+    await expect(page.getByTestId('calendar').getByRole('heading', { name: 'Upcoming' })).toBeVisible();
 
     await page.setViewportSize(WIDE);
     await page.reload();

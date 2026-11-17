@@ -8,14 +8,17 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Portal\Home\SendEmailConfirmationLink;
 use App\Services\Admin\AdminFeedback;
 use App\Support\Portal\PortalSlots;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\View;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The cards of the member's home (App\Http\Controllers\Portal\Home\ShowHome): the membership with its
  * plan and the last day paid for, the calendar at the centre with its empty state, what is left to finish
  * with the way to send the confirming link again, what the person owes, their children, and for a person
- * with a role what waits for them. Each card shows what one operation answers, says so plainly when it has
+ * with a role what waits for them. On a phone the badge tile leads, once the badge page exists, and the
+ * membership card is hidden unless it offers to join or to keep the membership. Each card shows what one operation answers, says so plainly when it has
  * nothing, or is not drawn, and tells a refusal in the API's own words.
  */
 final class HomeCardsTest extends PortalTestCase
@@ -78,6 +81,66 @@ final class HomeCardsTest extends PortalTestCase
 
         $this->assertMatchesRegularExpression('#data-testid="greeting".*data-testid="standing".*data-testid="toFinish".*data-testid="calendarEmpty".*data-testid="balance".*data-testid="children".*data-testid="adminCard".*data-testid="firstCard"#s', $html);
         $this->assertMatchesRegularExpression('#class="mh-calendar__first">.*data-testid="toFinish".*</div>\s*<div class="mh-calendar__main">#s', $html);
+    }
+
+    public function test_once_the_badge_page_exists_the_badge_tile_stands_first_under_the_greeting_and_leads_to_it(): void
+    {
+        $this->defineTheBadgePage();
+        $this->signInAsMember(['emailConfirmed' => false], [self::membershipAnswer('good')]);
+
+        $html = (string) $this->get('/portal')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#data-testid="greeting".*<div class="mh-calendar__first">\s*<a class="mh-badge-tile" href="http://localhost/portal/badge" data-testid="badgeTile">.*Show my membership QR code.*Works with no signal\..*data-testid="standing".*data-testid="toFinish".*</div>\s*<div class="mh-calendar__main">#s', $html);
+        $this->assertSame(1, substr_count($html, 'data-testid="badgeTile"'));
+    }
+
+    public function test_until_the_badge_page_exists_the_home_draws_no_tile_and_nothing_leads_to_it(): void
+    {
+        $this->signInAsMember([], [self::membershipAnswer('good')]);
+
+        $this->get('/portal')->assertOk()->assertDontSee('data-testid="badgeTile"', false)->assertDontSee('/portal/badge', false)
+            ->assertDontSee('Show my membership QR code');
+    }
+
+    public function test_on_a_phone_the_membership_card_is_hidden_and_stays_in_the_markup_for_the_offline_page(): void
+    {
+        $this->signInAsMember(['name' => 'Ada Sample'], [self::membershipAnswer('good')]);
+
+        $this->get('/portal')->assertOk()
+            ->assertSee('<section class="card mh-card mh-wide-only" aria-labelledby="standingTitle" data-testid="standing"', false)
+            ->assertSee('data-mh-keep data-name="Ada Sample"', false)
+            ->assertSee('data-testid="standingManage"', false);
+    }
+
+    /**
+     * The memberships whose card offers what nothing else on the home offers, and the button it offers.
+     *
+     * @return array<string, array{0: array<string, mixed>, 1: list<array<string, mixed>>, 2: string}>
+     */
+    public static function offers(): array
+    {
+        return [
+            'never a member' => [['standing' => null, 'plan' => null, 'paidThrough' => null], [], 'Become a member'],
+            'ended' => [['standing' => 'ended', 'plan' => ['id' => A::id('plan'), 'name' => 'Old plan'], 'paidThrough' => self::day('-40 days')], [], 'Join again'],
+            'lapsed' => [[], [self::membershipAnswer('lapsed')], 'Join again'],
+            'canceled' => [[], [['endsOn' => self::day('+20 days'), 'canceledAt' => A::MOMENT] + self::membershipAnswer('good')], 'Keep membership'],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $fields  The person's record, over the sample one.
+     * @param  list<array<string, mixed>>  $memberships  Their memberships.
+     * @param  string  $offered  The button the card offers.
+     */
+    #[DataProvider('offers')]
+    public function test_on_a_phone_the_membership_card_is_still_shown_while_it_offers_to_join_or_to_keep(array $fields, array $memberships, string $offered): void
+    {
+        $this->signInAsMember($fields, $memberships);
+
+        $this->get('/portal')->assertOk()
+            ->assertSee('<section class="card mh-card" aria-labelledby="standingTitle" data-testid="standing"', false)
+            ->assertSee($offered)
+            ->assertDontSee('mh-wide-only', false);
     }
 
     public function test_nothing_left_to_finish_draws_no_card(): void
@@ -390,5 +453,15 @@ final class HomeCardsTest extends PortalTestCase
     private static function agreementAnswer(string $key, string $name, bool $current): array
     {
         return ['personId' => A::id('signedIn'), 'agreementKey' => $key, 'name' => $name, 'currentVersionNumber' => 1, 'current' => $current, 'signatures' => []];
+    }
+
+    /**
+     * Define the badge page's route, as the package that builds the page does, so the home draws the tile.
+     */
+    private function defineTheBadgePage(): void
+    {
+        $router = $this->app->make(Router::class);
+        $router->get('/portal/badge', static fn (): string => '')->name('portal.badge');
+        $router->getRoutes()->refreshNameLookups();
     }
 }

@@ -1,7 +1,8 @@
 {{--
     The component page in the kit's own shell (App\Http\Controllers\Kit\ShowComponentShell), in the area
     $area names (App\Enums\PageArea): the header, the area's menu with sample entries and groups, the
-    switch for the member's and the admin's areas, and the account menu, or "Sign in" for the public one.
+    badge button on a phone, the switch for the member's and the admin's areas, and the account menu, or
+    "Sign in" for the public one. The badge button leads to the kit's badge page.
     Every entry leads back to this page. The menu carries the area's test id, as a layout's does.
 --}}
 @php
@@ -61,6 +62,7 @@
     </x-slot:menu>
     <x-slot:actions>
         @if ($switch !== null)
+            <x-badge-button :href="route('kit.sketch', ['sketch' => 'badge'])" />
             <x-area-switch :area="$switch" :member-href="route('kit.shell', ['area' => 'member'])" :admin-href="route('kit.shell', ['area' => 'admin'])" />
             <x-account-menu name="Sample Person" email="someone@example.org">
                 <x-menu.entry :href="$here" label="Profile" />

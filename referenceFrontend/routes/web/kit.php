@@ -4,8 +4,8 @@
  * The component page, in each face's layout (/components, /components/portal, /components/admin), and
  * in the kit's own shell in each area (/components/shell/public, member, admin), with a sample form's
  * page that it opens in the modal (/components/modal), and the approved sketches drawn whole from the
- * kit's parts (/components/sketches/visitorHome, visitorPanel, memberPanel), served in the local and
- * testing environments only: in production none of these routes exists
+ * kit's parts (/components/sketches/visitorHome, visitorPanel, memberPanel, memberHome, badge), served
+ * in the local and testing environments only: in production none of these routes exists
  * (App\Http\Controllers\Kit\ShowComponents, ShowComponentShell, ShowSampleForm, SaveSampleForm, ShowSketch).
  */
 
