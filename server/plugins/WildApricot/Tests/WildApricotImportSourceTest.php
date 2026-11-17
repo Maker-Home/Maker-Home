@@ -19,6 +19,7 @@ use App\Support\Integrations\PluginManifest;
 use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
 use Plugins\WildApricot\AccountApi;
+use Plugins\WildApricot\FieldMap;
 use Plugins\WildApricot\WildApricotImportSource;
 use Tests\Support\Integrations\Conformance\ImportSourceInterfaceConformance;
 use Tests\Support\Integrations\MemoryPluginStore;
@@ -48,7 +49,8 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             "householdPayer": {"from": "Member role", "equals": "Bundle Administrator"},
             "chatAccount": {"from": "slackid", "matches": "^U[A-Z0-9]{8,10}$"},
             "subscriptionReference": {"from": "Paypal Subscription ID", "matches": "^I-[A-Z0-9]{12}$"},
-            "subscriptionPayerEmail": "Paypal Email"
+            "subscriptionPayerEmail": "Paypal Email",
+            "groups": "Group participation"
           },
           "memberships": {
             "planRef": "MembershipLevel.Id",
@@ -88,6 +90,9 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
 
     private const int WITH_A_LEVEL = 3;
 
+    /** How many member groups the account holds. */
+    private const int GROUPS = 3;
+
     /** How many invoices and payments the account holds. */
     private const int INVOICES = 3;
 
@@ -112,6 +117,9 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
                 'Member since' => RecordedAccount::memberSince($this->clock->now()->modify('-400 days')),
                 'Renewal due' => RecordedAccount::renewalDue($this->clock->now()->modify($id === 3 ? '-60 days' : '+20 days')),
             ] : [], enabled: $id !== 3));
+        }
+        for ($id = 1; $id <= self::GROUPS; $id++) {
+            $this->account->holdGroup(300 + $id, "Sample group {$id}");
         }
         $date = $this->clock->now()->modify('-5 days')->format('Y-m-d\T00:00:00');
         for ($id = 1; $id <= self::INVOICES; $id++) {
@@ -157,6 +165,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             ImportType::People => self::CONTACTS,
             ImportType::Invoices => self::INVOICES,
             ImportType::Payments => self::PAYMENTS,
+            ImportType::Groups => self::GROUPS,
             default => self::WITH_A_LEVEL,
         };
     }
@@ -253,6 +262,44 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             ImportFields::PERSON_REFERENCE => '901',
         ], $this->recordOf($memberships, '901:9')->fields, 'The first day joined is memberSince, and no first day of a span is given.');
         $this->assertNull($this->recordOf($memberships, '901:9')->changedAt, 'A profile\'s last change says nothing of a membership.');
+    }
+
+    /**
+     * A contact's member groups are given by id, in the order listed and with no day, and each group of the
+     * account by its name alone.
+     */
+    public function test_a_contacts_member_groups_are_given_by_id_and_each_group_by_its_name(): void
+    {
+        $this->account->hold(RecordedAccount::contact(930, 'Grouped', $this->clock->now(), 7, ['Group participation' => RecordedAccount::inGroups([302 => 'Sample group 2', 301 => 'Sample group 1'])]));
+        $source = $this->source();
+
+        $people = $this->readAll($source, ImportType::People);
+        $groups = $this->readAll($source, ImportType::Groups);
+
+        $fields = $this->recordOf($people, '930')->fields;
+        $this->assertSame(['302', '301'], [$fields[ImportFields::groupField(0)] ?? null, $fields[ImportFields::groupField(1)] ?? null]);
+        $this->assertSame([], array_values(array_filter(array_keys($fields), static fn (string $name): bool => str_ends_with($name, '.since'))), 'The account gives no day a contact joined a group.');
+        $this->assertSame([], array_values(array_filter(array_keys($this->recordOf($people, '101')->fields), static fn (string $name): bool => str_starts_with($name, ImportFields::GROUPS))), 'A contact in no group gives none.');
+        $this->assertSame([['301', [ImportFields::NAME => 'Sample group 1']], ['302', [ImportFields::NAME => 'Sample group 2']], ['303', [ImportFields::NAME => 'Sample group 3']]], array_map(static fn (ImportedRecord $record): array => [$record->outsideId, $record->fields], $groups), 'A group is its id and its name, and nothing of its description.');
+    }
+
+    /**
+     * A map that reads no contact's groups reads no group, and one that reads them in a way other than one
+     * place alone is refused.
+     */
+    public function test_a_map_without_groups_reads_none_and_one_that_reads_them_otherwise_is_refused(): void
+    {
+        $map = json_decode(self::FIELD_MAP, true, 8, JSON_THROW_ON_ERROR);
+        unset($map['people'][ImportFields::GROUPS]);
+        $withoutGroups = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => json_encode($map, JSON_THROW_ON_ERROR)]);
+
+        $page = $withoutGroups->read(new ImportRequest(ImportType::Groups));
+
+        $this->assertInstanceOf(ImportPage::class, $page);
+        $this->assertSame([[], null], [$page->records, $page->nextCursor]);
+        $this->assertSame([], $this->account->requests());
+        $map['people'][ImportFields::GROUPS] = ['from' => 'Group participation', 'values' => ['301' => 'laser']];
+        $this->assertSame('The field map\'s people says where groups comes from as one place alone: the list of the member groups a contact is in.', FieldMap::read(json_encode($map, JSON_THROW_ON_ERROR)));
     }
 
     /**

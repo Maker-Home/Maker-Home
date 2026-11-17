@@ -14,13 +14,16 @@ use App\Enums\Memberships\Standing;
  * refused writing, each line naming the person here it is about where there is one, how many people it
  * made look like someone on record, every source id it read of each type, the household the source puts
  * each person placed in, or none, or whether the record said nothing of one, the chat accounts its
- * people carried, and what the comparison needs of each membership. It is kept in memory for the run and
+ * people carried, the groups they are in at the source, and what the comparison needs of each membership. It is kept in memory for the run and
  * written to the run's rows as the run ends, so a dry run, whose work is undone, still reports it whole.
  */
 final class ImportTally
 {
     /** The type a household is listed under when it cannot be placed. */
     public const string HOUSEHOLD_TYPE = 'households';
+
+    /** The type a group a person is in at the source is listed under, where what it brings cannot be placed or differs. */
+    public const string GROUP_TYPE = 'groups';
 
     /** The type a subscription a payment company runs itself is listed under when it cannot be placed. */
     public const string LEGACY_SUBSCRIPTION_TYPE = 'legacySubscriptions';
@@ -49,6 +52,9 @@ final class ImportTally
     private int $legacySubscriptionsRead = 0;
 
     private int $legacySubscriptionsRecorded = 0;
+
+    /** @var list<array{name: string, mapped: bool, source: int, here: int}> Each group's line of the comparison, in the order met. */
+    private array $groups = [];
 
     /** @var list<array{reference: string, planId: ?int, membershipId: ?int, standing: ?Standing, personReference: ?string, inForce: bool}> Each membership read. */
     private array $memberships = [];
@@ -320,6 +326,31 @@ final class ImportTally
     public function legacySubscriptions(): array
     {
         return ['read' => $this->legacySubscriptionsRead, 'recorded' => $this->legacySubscriptionsRecorded];
+    }
+
+    /**
+     * Note a group of the source, for the comparison: how many people the records read put in it, and,
+     * for a group the certification map names, how many of them hold here every certification it stands
+     * for.
+     *
+     * @param  string  $name  Its name, or its id where the source gives no name.
+     * @param  bool  $mapped  Whether the certification map names it.
+     * @param  int  $source  How many records of people read put a person in it.
+     * @param  int  $here  How many of those people hold here every certification it stands for; none where it is not mapped.
+     */
+    public function group(string $name, bool $mapped, int $source, int $here): void
+    {
+        $this->groups[] = ['name' => $name, 'mapped' => $mapped, 'source' => $source, 'here' => $here];
+    }
+
+    /**
+     * Every group noted, in the order met.
+     *
+     * @return list<array{name: string, mapped: bool, source: int, here: int}>
+     */
+    public function groups(): array
+    {
+        return $this->groups;
     }
 
     /**

@@ -38,6 +38,10 @@ use Psr\Clock\ClockInterface;
  * is a field of that person's account that the line's readers may not see (SEC-10). A membership is
  * counted and listed as gone only when no record read leads to it (R251).
  *
+ * For a whole run of a source whose people are in groups, one line for each group: how many people are in
+ * it, against how many of them hold here the certifications the certification map says it stands for,
+ * and whether the map names it (CERT-12).
+ *
  * The memberships counted, by type, by plan and by standing, are the records the source has in force, and
  * the source's standing is read only for those. The records it keeps switched off are one line of their
  * own, for a whole run: how many the source gives against how many of them still stand good or in grace
@@ -98,8 +102,27 @@ final readonly class ImportComparison
             $rows[] = ['measure' => 'legacy subscriptions', 'source' => $subscriptions['read'], 'here' => $subscriptions['recorded']];
         }
 
-        // A refresh counts one person, so its lines by plan and by standing would say that person's plan and standing (SEC-10).
-        return $wholeRun ? [...$rows, ...$this->byPlan($pluginId, $tally), ...$this->switchedOff($pluginId, $tally)] : $rows;
+        // A refresh counts one person, so its lines by plan, by standing and by group would say that person's plan, standing and certifications (SEC-10).
+        return $wholeRun ? [...$rows, ...$this->byPlan($pluginId, $tally), ...$this->switchedOff($pluginId, $tally), ...self::byGroup($tally)] : $rows;
+    }
+
+    /**
+     * A line for each group of the source (CERT-12): its name, how many people the records read put in it,
+     * and whether the certification map names it; against, for a group it names, how many of them hold
+     * here every certification it stands for, and none for a group it does not, which brings nothing.
+     *
+     * @param  ImportTally  $tally  What the run read.
+     * @return list<array{measure: string, source: int, here: int}>
+     */
+    private static function byGroup(ImportTally $tally): array
+    {
+        return array_map(static fn (array $group): array => [
+            'measure' => $group['mapped']
+                ? "people in the group {$group['name']}, against those of them holding its certifications here"
+                : "people in the group {$group['name']}, which the certification map does not name",
+            'source' => $group['source'],
+            'here' => $group['here'],
+        ], $tally->groups());
     }
 
     /**

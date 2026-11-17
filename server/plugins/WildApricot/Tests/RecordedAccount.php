@@ -21,6 +21,10 @@ use Plugins\WildApricot\AccountApi;
  *   description).
  * - The list of contact fields gives each field's name, system code and type (`FieldType`) (the vendor's
  *   description; the names and codes are the account's).
+ * - The list of member groups gives each group's id, address, name and description, as one list (the
+ *   vendor's description); a contact's `Group participation` (system code `Groups`) lists the groups it is
+ *   in, each with its `Id` and its name as `Label`, and gives no day it joined (the vendor's forum, to
+ *   confirm against the account).
  * - The list of contacts answers synchronously only with `$async=false`, and otherwise later (the
  *   account's answers): with `idsOnly` every contact's id, archived ones included, in no order; with
  *   `$count` the count; with a filter `Id in [...]` the contacts of those ids, at most `$top`, under
@@ -88,6 +92,7 @@ final class RecordedAccount
         'Note' => 'custom-30000002',
         'Paypal Subscription ID' => 'custom-30000003',
         'Paypal Email' => 'custom-30000004',
+        'Group participation' => 'Groups',
     ];
 
     /** The fields a contact that never had a level does not carry at all (the account's answers). */
@@ -101,6 +106,9 @@ final class RecordedAccount
 
     /** @var array<int, array<string, mixed>> The invoices, by id, each with its lines. */
     private array $invoices = [];
+
+    /** @var list<array<string, mixed>> The member groups, in the order the account lists them. */
+    private array $groups = [];
 
     /** @var array<int, array<string, mixed>> The payments, by id. */
     private array $payments = [];
@@ -152,7 +160,7 @@ final class RecordedAccount
      * @param  string  $firstName  Its first name.
      * @param  \DateTimeImmutable  $changedAt  When its profile last changed.
      * @param  ?int  $levelId  Its membership level's id; null for a contact that never had one.
-     * @param  array<string, string|int|bool|null|array<string, int|string>>  $fields  Its field values, by field name, over the empty ones.
+     * @param  array<string, string|int|bool|null|array<string, int|string>|list<array<string, int|string>>>  $fields  Its field values, by field name, over the empty ones.
      * @param  bool  $enabled  Whether its membership is switched on, where it carries a level.
      * @param  string  $renewal  How its membership renews, `Automatic` or `Manual`, where it carries a level.
      * @param  string  $status  Its membership's status, where it carries a level.
@@ -231,6 +239,35 @@ final class RecordedAccount
         foreach ($contacts as $contact) {
             $this->contacts[] = $contact;
         }
+    }
+
+    /**
+     * Hold a member group, as the account's list of member groups gives one: its id, its address, its name
+     * and its description (the vendor's description of a group in that list).
+     *
+     * @param  int  $id  Its id.
+     * @param  string  $name  Its name.
+     */
+    public function holdGroup(int $id, string $name): void
+    {
+        $this->groups[] = ['Id' => $id, 'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/membergroups/'.$id, 'Name' => $name, 'Description' => ''];
+    }
+
+    /**
+     * The value of `Group participation` for a contact in some member groups, as the account gives it: a
+     * list of the groups, each with its id and its name as `Label`.
+     *
+     * @param  array<int, string>  $groups  The groups' names, by id.
+     * @return list<array<string, int|string>>
+     */
+    public static function inGroups(array $groups): array
+    {
+        $value = [];
+        foreach ($groups as $id => $name) {
+            $value[] = ['Id' => $id, 'Label' => $name];
+        }
+
+        return $value;
     }
 
     /**
@@ -431,6 +468,9 @@ final class RecordedAccount
         $signed = $request->method() === 'GET' && $request->hasHeader('Authorization', 'Bearer recorded-token-'.$this->tokensIssued);
         if ($signed && $path === $account) {
             return Factory::response(['Id' => self::ACCOUNT_ID, 'Url' => 'https://api.wildapricot.org/v2.3'.$account, 'Name' => 'Sample account', 'TimeZone' => ['ZoneId' => 'Sample Standard Time', 'Name' => '(UTC-05:00) Sample', 'UtcOffset' => self::UTC_OFFSET_MINUTES]]);
+        }
+        if ($signed && $path === $account.'/membergroups') {
+            return Factory::response($this->groups);
         }
         if ($signed && $path === $account.'/contactfields') {
             return Factory::response(array_map(static fn (string $name, string $code): array => ['Id' => crc32($name), 'FieldName' => $name, 'SystemCode' => $code, 'FieldType' => 'String', 'DisplayType' => 'SingleLine', 'IsSystem' => ! str_starts_with($code, 'custom-')], array_keys(self::FIELDS), array_values(self::FIELDS)));

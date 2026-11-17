@@ -42,9 +42,10 @@ use Psr\Log\LoggerInterface;
 /**
  * Works one import run (docs/design.md MIG-2, MIG-3, MIG-6, MIG-22, MIG-29, R86): it knows no product.
  * It first reads, through the registry's guard, every record of each type the mirror holds that the
- * source declares it reads (people, and the households they name; then memberships; then invoices and
- * payments), a page at a time and outside any transaction, keeping one record for each source id. Only
- * then does it place them, through {@see PeopleImport}, {@see MembershipImport} and {@see MoneyImport},
+ * source declares it reads (people, and the households they name; then memberships; then, for a whole
+ * run, the groups people are in; then invoices and payments), a page at a time and outside any transaction, keeping one record for each source id. Only
+ * then does it place them, through {@see PeopleImport}, {@see MembershipImport}, {@see ImportedLegacySubscriptions},
+ * {@see ImportedCertifications} and {@see MoneyImport},
  * and end the run with its counts, what it could not place and its comparison. So the calls to the
  * source, which are paced and take minutes, hold no transaction and no lock on a record.
  *
@@ -131,6 +132,7 @@ final readonly class ImportEngine
      * @param  ImportComparison  $comparison  The comparison.
      * @param  ImportedChatAccounts  $chatAccounts  The chat transport of the source's chat accounts.
      * @param  ImportedLegacySubscriptions  $legacySubscriptions  Records the subscriptions the people's records name.
+     * @param  ImportedCertifications  $certifications  Grants the certifications the people's groups stand for.
      * @param  Households  $households  The household of a person refreshed, whose payer's records come too.
      * @param  ImportedDocuments  $documents  What was read in full before, from a source that gives outlines.
      * @param  ReadPause  $pause  The wait before a page refused as unavailable is asked for again.
@@ -151,6 +153,7 @@ final readonly class ImportEngine
         private ImportComparison $comparison,
         private ImportedChatAccounts $chatAccounts,
         private ImportedLegacySubscriptions $legacySubscriptions,
+        private ImportedCertifications $certifications,
         private Households $households,
         private ImportedDocuments $documents,
         private ReadPause $pause,
@@ -241,16 +244,16 @@ final readonly class ImportEngine
         $failure = null;
         try {
             $time = new ImportTimeLimit($this->clock, $began, $this->runs->runSeconds(), $this->runs->callSeconds());
-            [$only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines] = $this->read($run, $plugin, $plugin->recordId, $source, $time);
+            [$only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $groups] = $this->read($run, $plugin, $plugin->recordId, $source, $time);
             if ($run->dryRun) {
                 $this->database->beginTransaction();
                 try {
-                    $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $tally);
+                    $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $groups, $tally);
                 } finally {
                     $this->database->rollBack();
                 }
             } else {
-                $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $tally);
+                $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $groups, $tally);
             }
         } catch (RunOutOfTime $late) {
             $failure = $late->getMessage();
@@ -272,15 +275,16 @@ final readonly class ImportEngine
      * Read every record of the types the mirror holds that the source reads, kept to one person for a
      * refresh: the source's ids of the one person's records, or null for a whole run; the people; the
      * memberships; the invoices and the payments read in full, each null where the source reads none;
-     * whether every payment was read, not only those changed since a moment; and, for a whole run of a
-     * source that gives outlines, the outlines, or null.
+     * whether every payment was read, not only those changed since a moment; for a whole run of a
+     * source that gives outlines, the outlines, or null; and, for a whole run of a source that reads
+     * groups, its groups, or none.
      *
      * @param  ImportRunRecord  $run  The run.
      * @param  InstalledPlugin  $plugin  Its source, as installed.
      * @param  int  $pluginId  Its source's plugin record.
      * @param  ImportSourceInterface  $source  Its source, guarded.
      * @param  ImportTimeLimit  $time  The run's time limit.
-     * @return array{0: ?list<string>, 1: list<ImportedRecord>, 2: list<ImportedRecord>, 3: ?list<ImportedRecord>, 4: ?list<ImportedRecord>, 5: bool, 6: ?ImportOutlines}
+     * @return array{0: ?list<string>, 1: list<ImportedRecord>, 2: list<ImportedRecord>, 3: ?list<ImportedRecord>, 4: ?list<ImportedRecord>, 5: bool, 6: ?ImportOutlines, 7: list<ImportedRecord>}
      *
      * @throws SourceRefused When the source refuses a read, or a refresh names a person not from it.
      * @throws RunOutOfTime When the run comes near its time limit.
@@ -308,11 +312,13 @@ final readonly class ImportEngine
             $holders = $wanted === null ? null : array_fill_keys($wanted, true);
             $memberships = array_values(array_filter($this->every($time, $source, ImportType::Memberships, $wanted), static fn (ImportedRecord $record): bool => $holders === null || isset($holders[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? ''])));
         }
+        // A refresh needs no group's name: its person's record says which groups they are in, and it compares by type alone.
+        $groups = $only === null && $plugin->can(ImportType::Groups->ability()) ? $this->every($time, $source, ImportType::Groups) : [];
 
         if ($only === null && $plugin->can(ImportSourceAbility::ReadsOutlines) && $this->documents->ready()) {
             [$invoices, $payments, $outlines] = $this->readByOutlines($plugin, $pluginId, $source, $memberships, $started, $time);
 
-            return [null, $people, $memberships, $invoices, $payments, true, $outlines];
+            return [null, $people, $memberships, $invoices, $payments, true, $outlines, $groups];
         }
 
         // A person's invoices and payments are their own: a refresh reads those of the person refreshed alone.
@@ -323,7 +329,7 @@ final readonly class ImportEngine
         $since = $since?->modify(self::CHANGED_SINCE_MARGIN);
         $payments = $plugin->can(ImportType::Payments->ability()) ? array_values(array_filter($this->every($time, $source, ImportType::Payments, $only, $since), $ofPayers)) : null;
 
-        return [$only, $people, $memberships, $invoices, $payments, $since === null, null];
+        return [$only, $people, $memberships, $invoices, $payments, $since === null, null, $groups];
     }
 
     /**
@@ -486,10 +492,11 @@ final readonly class ImportEngine
      * @param  ?list<ImportedRecord>  $payments  The payments read; null where the source reads none.
      * @param  bool  $paymentsWhole  Whether every payment was read, not only those changed since a moment.
      * @param  ?ImportOutlines  $outlines  The outlines of a whole run of a source that gives them; null otherwise.
+     * @param  list<ImportedRecord>  $groups  The source's groups, for a whole run of a source that reads them; empty otherwise.
      * @param  ImportTally  $tally  What the run does.
      * @return list<array{measure: string, source: int, here: int}> The comparison.
      */
-    private function place(ImportRunRecord $run, InstalledPlugin $plugin, int $pluginId, ?array $only, array $people, array $memberships, ?array $invoices, ?array $payments, bool $paymentsWhole, ?ImportOutlines $outlines, ImportTally $tally): array
+    private function place(ImportRunRecord $run, InstalledPlugin $plugin, int $pluginId, ?array $only, array $people, array $memberships, ?array $invoices, ?array $payments, bool $paymentsWhole, ?ImportOutlines $outlines, array $groups, ImportTally $tally): array
     {
         if ($plugin->can(ImportType::People->ability())) {
             $chatTransport = $this->chatAccounts->transportFor($plugin->name());
@@ -504,6 +511,7 @@ final readonly class ImportEngine
         if ($plugin->can(ImportType::People->ability())) {
             // After the memberships, since a subscription pays for the membership in force that covers its person.
             $this->legacySubscriptions->placeAll($pluginId, $people, $tally);
+            $this->certifications->placeAll($pluginId, $plugin->name(), $people, $groups, $tally, $only === null);
         }
 
         $money = $this->money->placeAll($pluginId, $invoices, $payments, $tally, $only === null, $paymentsWhole, $run->dryRun, $outlines);

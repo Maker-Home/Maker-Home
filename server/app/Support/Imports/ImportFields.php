@@ -20,7 +20,9 @@ use App\Enums\Memberships\Standing;
  * the group of people paid for together that it is in, which is a household here, whether it is the one
  * who pays for that group, the first day it was in that group (`Y-m-d`), the id of its account at a
  * chat transport, and the payment company's own id for a subscription the company runs itself for the
- * person's membership, with the payer's email address there. A record that gives the group's field empty puts the person in no household; one that
+ * person's membership, with the payer's email address there, and the source's id of each group the
+ * person is in there, each under `groups.<n>` from 0 with no gap, with the first day they were in it under
+ * `groups.<n>.since` (`Y-m-d`) where the source gives one. A record that gives the group's field empty puts the person in no household; one that
  * does not carry the field says nothing of a household, and the person stays where they are. A record of
  * memberships: the source's
  * id for the person who holds it and for its plan, both required, the first day of its paid span and its
@@ -48,6 +50,8 @@ use App\Enums\Memberships\Standing;
  * a credit); and the source's ids of the invoices it pays, in order, each under `pays.<n>` from 0, with
  * the amount the source allocated to each under `pays.<n>.amount`, in minor units, where it gives one. Of a card nothing but its last four digits is
  * ever taken: a record that holds more is refused whole.
+ *
+ * A record of groups: the name of the group, under {@see NAME}, where the source gives one.
  */
 final readonly class ImportFields
 {
@@ -72,6 +76,9 @@ final readonly class ImportFields
 
     /** The payer's email address at the payment company, for that subscription. */
     public const string SUBSCRIPTION_PAYER_EMAIL = 'subscriptionPayerEmail';
+
+    /** The groups a person is in at the source, each under {@see groupField()}, with its first day under {@see groupSinceField()}. */
+    public const string GROUPS = 'groups';
 
     public const string PERSON_REFERENCE = 'personRef';
 
@@ -165,8 +172,8 @@ final readonly class ImportFields
     /** The most lines, taxes on a line, or invoices a payment pays, that a record is read for. */
     public const int MOST_ITEMS = 200;
 
-    /** Every name a record of people may carry. */
-    public const array PEOPLE = [self::NAME, self::EMAIL, self::PHONE, self::DATE_OF_BIRTH, self::HOUSEHOLD_REFERENCE, self::HOUSEHOLD_PAYER, self::HOUSEHOLD_SINCE, self::CHAT_ACCOUNT, self::SUBSCRIPTION_REFERENCE, self::SUBSCRIPTION_PAYER_EMAIL];
+    /** Every name a record of people may carry: its groups each under {@see groupField()}. */
+    public const array PEOPLE = [self::NAME, self::EMAIL, self::PHONE, self::DATE_OF_BIRTH, self::HOUSEHOLD_REFERENCE, self::HOUSEHOLD_PAYER, self::HOUSEHOLD_SINCE, self::CHAT_ACCOUNT, self::SUBSCRIPTION_REFERENCE, self::SUBSCRIPTION_PAYER_EMAIL, self::GROUPS];
 
     /** Every name a record of memberships may carry. */
     public const array MEMBERSHIPS = [self::PERSON_REFERENCE, self::PLAN_REFERENCE, self::STARTS_ON, self::PAID_THROUGH, self::STANDING, self::IN_FORCE, self::MEMBER_SINCE, self::RENEWS_AUTOMATICALLY];
@@ -250,6 +257,26 @@ final readonly class ImportFields
     public static function paysAmountField(int $index): string
     {
         return "pays.{$index}.amount";
+    }
+
+    /**
+     * The name of the field that holds the source's id of a group a person is in: `groups.<n>`.
+     *
+     * @param  int  $index  Its place among them, from 0.
+     */
+    public static function groupField(int $index): string
+    {
+        return self::GROUPS.".{$index}";
+    }
+
+    /**
+     * The name of the field that holds the first day a person was in a group, `Y-m-d`: `groups.<n>.since`.
+     *
+     * @param  int  $index  Its place among them, from 0.
+     */
+    public static function groupSinceField(int $index): string
+    {
+        return self::GROUPS.".{$index}.since";
     }
 
     /**

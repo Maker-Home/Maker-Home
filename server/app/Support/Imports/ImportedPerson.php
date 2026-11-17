@@ -27,6 +27,9 @@ final readonly class ImportedPerson
      *                                          for their membership, where the source has one.
      * @param  ?string  $subscriptionPayerEmail  The payer's email address at the payment company, as the
      *                                           source gives it, where it has one; not yet checked.
+     * @param  array<string, ?string>  $groups  The source's id of each group they are in there, with the
+     *                                          first day they were in it as the source gives it, not yet
+     *                                          checked, or null where it gives none.
      */
     public function __construct(
         public string $outsideId,
@@ -41,6 +44,7 @@ final readonly class ImportedPerson
         public ?string $householdSince = null,
         public ?string $subscriptionReference = null,
         public ?string $subscriptionPayerEmail = null,
+        public array $groups = [],
     ) {}
 
     /**
@@ -82,6 +86,27 @@ final readonly class ImportedPerson
             $since,
             ImportFields::text($fields, ImportFields::SUBSCRIPTION_REFERENCE),
             ImportFields::text($fields, ImportFields::SUBSCRIPTION_PAYER_EMAIL),
+            self::groupsOf($fields),
         );
+    }
+
+    /**
+     * The groups a record says the person is in, each once, from `groups.0` to the first gap, at most
+     * {@see ImportFields::MOST_ITEMS}.
+     *
+     * @param  array<string, string|int|float|bool|null>  $fields  The record's fields.
+     * @return array<string, ?string>
+     */
+    private static function groupsOf(array $fields): array
+    {
+        $groups = [];
+        for ($index = 0; $index < ImportFields::MOST_ITEMS && array_key_exists(ImportFields::groupField($index), $fields); $index++) {
+            $group = ImportFields::text($fields, ImportFields::groupField($index));
+            if ($group !== null && ! array_key_exists($group, $groups)) {
+                $groups[$group] = ImportFields::text($fields, ImportFields::groupSinceField($index));
+            }
+        }
+
+        return $groups;
     }
 }

@@ -151,15 +151,18 @@ abstract class ImportsTestCase extends ApiTestCase
     }
 
     /**
-     * An import source of the test's own, in use, that reads people and memberships.
+     * An import source of the test's own, in use, that reads people and memberships, and any more types
+     * a test names.
+     *
+     * @param  list<string>  $moreAbilities  Further abilities it declares, by their values.
      */
-    protected function source(): InstalledPlugin
+    protected function source(array $moreAbilities = []): InstalledPlugin
     {
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
             'contractVersion' => '1',
             'class' => HeldImportSource::class,
-            'abilities' => ['readsPeople', 'readsMemberships'],
+            'abilities' => ['readsPeople', 'readsMemberships', ...$moreAbilities],
             'settings' => [],
             'leastAuthority' => null,
             'webhook' => null,

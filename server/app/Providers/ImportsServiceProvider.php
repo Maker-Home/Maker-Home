@@ -12,6 +12,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Integrations\Capability;
 use App\Jobs\Imports\MirrorImport;
 use App\Jobs\Imports\PurgeImportRuns;
+use App\Services\Certifications\Certifications;
 use App\Services\Imports\ImportedDetailsCharge;
 use App\Services\Imports\ImportedMembershipFreshness;
 use App\Services\Imports\ImportRunPathResolver;
@@ -70,6 +71,7 @@ final class ImportsServiceProvider extends ServiceProvider
             : 'This setting is a whole number of seconds from '.ImportSettings::LEAST_RUN_SECONDS.' to '.ImportSettings::MOST_RUN_SECONDS.'.');
         $checks->add(ImportSettings::KEEP_DAYS, SettingChecks::atLeast(1));
         $checks->add(ImportSettings::PLAN_MAP, fn (string|int|bool|array $value): ?string => ImportSettings::planMapProblem($value, fn (string $planId): bool => $this->app->make(PlanService::class)->find($planId) !== null));
+        $checks->add(ImportSettings::CERTIFICATION_MAP, fn (string|int|bool|array $value): ?string => ImportSettings::certificationMapProblem($value, fn (string $certificationId): bool => $this->app->make(Certifications::class)->record($certificationId) !== null));
 
         $this->app->make(PathRecords::class)->register('importRunId', fn (): PathRecordResolver => $this->app->make(ImportRunPathResolver::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ImportsReferenceHolder::class));

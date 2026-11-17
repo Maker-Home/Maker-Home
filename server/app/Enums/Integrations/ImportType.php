@@ -16,6 +16,9 @@ enum ImportType: string
     case Lists = 'lists';
     case Invoices = 'invoices';
 
+    /** The groups people are in at the source, each an id and a name (CERT-12). */
+    case Groups = 'groups';
+
     /**
      * The ability a source declares when it reads this type.
      */
@@ -28,6 +31,7 @@ enum ImportType: string
             self::Events => ImportSourceAbility::ReadsEvents,
             self::Lists => ImportSourceAbility::ReadsLists,
             self::Invoices => ImportSourceAbility::ReadsInvoices,
+            self::Groups => ImportSourceAbility::ReadsGroups,
         };
     }
 }

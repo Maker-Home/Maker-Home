@@ -23,7 +23,8 @@ use App\Support\Imports\ImportFields;
  *         "householdPayer": {"from": "Member role", "equals": "<the coordinator's role>"},
  *         "chatAccount": {"from": "<the field that holds the chat account's id>", "matches": "<the id's shape>"},
  *         "subscriptionReference": {"from": "<the field that holds the subscription's id>", "matches": "<the id's shape>"},
- *         "subscriptionPayerEmail": "<the field that holds the payer's email address there>"
+ *         "subscriptionPayerEmail": "<the field that holds the payer's email address there>",
+ *         "groups": "Group participation"
  *       },
  *       "memberships": {
  *         "planRef": "MembershipLevel.Id",
@@ -71,7 +72,10 @@ use App\Support\Imports\ImportFields;
  * is in no household. `subscriptionReference` is the payment company's id for a subscription the company
  * runs itself for the contact's membership, which the account keeps in a field of the contact, and
  * `subscriptionPayerEmail` the payer's email address there (MIG-33, MIG-36); the fields' names are the
- * map's to say, as every other field's are.
+ * map's to say, as every other field's are. `groups` names the one place a contact's member groups are
+ * listed, which the vendor gives as the system field `Group participation` (system code `Groups`), a list
+ * of the groups the contact is in, each with its `Id` and its `Label`: each group's id is given, in the
+ * order listed, as `groups.<n>`. The account gives no day a contact joined a group, so none is given.
  *
  * The account gives a membership record for every contact that carries a level, and says whether it is
  * switched on: the source counts a membership as held only while it is (`inForce`). A contact whose
@@ -158,6 +162,7 @@ final readonly class FieldMap
      * @param  array<string, FieldSource>  $invoices  Where each field of an invoice comes from in the invoice; empty when the map reads none.
      * @param  array<string, FieldSource>  $invoiceLines  Where each field of a line comes from in each of the invoice's lines.
      * @param  array<string, FieldSource>  $payments  Where each field of a payment comes from in the payment; empty when the map reads none.
+     * @param  ?FieldSource  $groups  Where the list of the member groups a contact is in comes from; null when the map reads none.
      */
     public function __construct(
         public array $people,
@@ -165,6 +170,7 @@ final readonly class FieldMap
         public array $invoices = [],
         public array $invoiceLines = [],
         public array $payments = [],
+        public ?FieldSource $groups = null,
     ) {}
 
     /**
@@ -195,6 +201,11 @@ final readonly class FieldMap
         }
         if (is_string($memberships)) {
             return $memberships;
+        }
+        $groups = $people[ImportFields::GROUPS] ?? null;
+        unset($people[ImportFields::GROUPS]);
+        if ($groups !== null && (count($groups->paths) !== 1 || $groups->equals !== null || $groups->values !== null || $groups->matches !== null)) {
+            return 'The field map\'s people says where groups comes from as one place alone: the list of the member groups a contact is in.';
         }
         if (! isset($people[ImportFields::NAME])) {
             return 'The field map does not say where a person\'s name comes from.';
@@ -233,11 +244,11 @@ final readonly class FieldMap
             }
         }
 
-        return new self($people, $memberships, $invoices, $invoiceLines, $payments);
+        return new self($people, $memberships, $invoices, $invoiceLines, $payments, $groups);
     }
 
     /**
-     * A contact's fields as a person, by the import's names.
+     * A contact's fields as a person, by the import's names, with the id of each member group it is in.
      *
      * @param  array<array-key, mixed>  $contact  The contact as the API gives it.
      * @return array<string, string|int|bool|null>
@@ -249,6 +260,14 @@ final readonly class FieldMap
             // A membership switched off is paid for by nobody: its bundle is given as empty, so the person is in no household.
             unset($fields[ImportFields::HOUSEHOLD_PAYER], $fields[ImportFields::HOUSEHOLD_SINCE]);
             $fields[ImportFields::HOUSEHOLD_REFERENCE] = null;
+        }
+        $index = 0;
+        foreach ($this->groups?->listIn($contact) ?? [] as $group) {
+            $id = $group['Id'] ?? null;
+            if ((is_int($id) || (is_string($id) && preg_match('/^\d{1,18}$/', $id) === 1)) && $index < ImportFields::MOST_ITEMS) {
+                $fields[ImportFields::groupField($index)] = (string) $id;
+                $index++;
+            }
         }
 
         return $fields;
@@ -348,6 +367,14 @@ final readonly class FieldMap
     }
 
     /**
+     * Whether the map reads the member groups a contact is in.
+     */
+    public function readsGroups(): bool
+    {
+        return $this->groups !== null;
+    }
+
+    /**
      * Whether the map reads invoices.
      */
     public function readsInvoices(): bool
@@ -396,7 +423,7 @@ final readonly class FieldMap
     public function unknownNames(array $fieldNames): array
     {
         $unknown = [];
-        foreach ([...array_values($this->people), ...array_values($this->memberships)] as $source) {
+        foreach ([...array_values($this->people), ...array_values($this->memberships), ...($this->groups === null ? [] : [$this->groups])] as $source) {
             foreach ($source->paths as $path) {
                 $first = explode('.', $path)[0];
                 if (! in_array($first, self::PROPERTIES, true) && ! in_array($path, $fieldNames, true)) {
@@ -418,7 +445,7 @@ final readonly class FieldMap
     public function adminNotesRead(array $fieldNames): array
     {
         $read = [];
-        foreach ([...array_values($this->people), ...array_values($this->memberships)] as $source) {
+        foreach ([...array_values($this->people), ...array_values($this->memberships), ...($this->groups === null ? [] : [$this->groups])] as $source) {
             foreach ($source->paths as $path) {
                 if (in_array($fieldNames[$path] ?? $path, self::ADMIN_NOTES['people'], true)) {
                     $read[] = $path;

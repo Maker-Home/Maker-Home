@@ -15,6 +15,11 @@ use App\Support\SettingDeclaration;
  * "<plan's public id>"}}`. A membership on a plan the map does not name is not placed, and listed with
  * the source's id for its plan; an entry that names no plan here is refused when the map is set.
  *
+ * Which certifications here each of a source's groups stands for (CERT-12): the import grants them to the
+ * people in the group, by this map kept by source, `{"<source's name>": {"<source's group id>":
+ * ["<certification's public id>", ...]}}`. A group the map does not name brings nothing; an entry that
+ * names no certification here is refused when the map is set.
+ *
  * Which chat transport the chat accounts a source's people carry are at: the import ties a person to
  * the account the source names for them only at the transport this map names for that source, `{"<source's
  * name>": "<the chat transport's plugin id>"}`, and ties nothing for a source it does not name.
@@ -29,6 +34,9 @@ final readonly class ImportSettings
 {
     /** The map of each source's plans to plans here. */
     public const string PLAN_MAP = 'importPlanMap';
+
+    /** The map of each source's groups to certifications here. */
+    public const string CERTIFICATION_MAP = 'importCertificationMap';
 
     /** The chat transport of each source's chat accounts. */
     public const string CHAT_TRANSPORT = 'importChatTransport';
@@ -61,6 +69,7 @@ final readonly class ImportSettings
     {
         return [
             new SettingDeclaration(self::PLAN_MAP, SettingType::Structured, [], keyed: true),
+            new SettingDeclaration(self::CERTIFICATION_MAP, SettingType::Structured, [], keyed: true),
             new SettingDeclaration(self::CHAT_TRANSPORT, SettingType::Structured, [], keyed: true),
             new SettingDeclaration(self::RUN_SECONDS, SettingType::Integer, self::DEFAULT_RUN_SECONDS),
             new SettingDeclaration(self::KEEP_DAYS, SettingType::Integer, self::DEFAULT_KEEP_DAYS),
@@ -87,6 +96,39 @@ final readonly class ImportSettings
             foreach ($plans as $reference => $planId) {
                 if (! is_string($planId) || ! $isPlan($planId)) {
                     return "The plan map's entry for {$source}'s plan {$reference} names no plan here.";
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * What is wrong with a value of the certification map, or null when it is one: an object of sources,
+     * each an object of the source's group ids, each a list of one or more public ids of certifications
+     * here. An entry that names no certification is refused when it is set, so none is dropped without a
+     * word.
+     *
+     * @param  string|int|bool|array<array-key, mixed>  $value  The value given.
+     * @param  \Closure(string): bool  $isCertification  Whether a public id names a certification here.
+     */
+    public static function certificationMapProblem(string|int|bool|array $value, \Closure $isCertification): ?string
+    {
+        if (! is_array($value) || (array_is_list($value) && $value !== [])) {
+            return 'The certification map is an object of import sources by name.';
+        }
+        foreach ($value as $source => $groups) {
+            if (! is_array($groups) || (array_is_list($groups) && $groups !== [])) {
+                return "The certification map's entry for {$source} is an object of the source's group ids.";
+            }
+            foreach ($groups as $group => $certifications) {
+                if (! is_array($certifications) || $certifications === [] || ! array_is_list($certifications)) {
+                    return "The certification map's entry for {$source}'s group {$group} is a list of one or more certifications.";
+                }
+                foreach ($certifications as $certificationId) {
+                    if (! is_string($certificationId) || ! $isCertification($certificationId)) {
+                        return "The certification map's entry for {$source}'s group {$group} names no certification here.";
+                    }
                 }
             }
         }

@@ -132,6 +132,23 @@ final readonly class FieldSource
     }
 
     /**
+     * The list at the one place this reads, as the API gives it, each item that is itself a record; null
+     * where there is no list there or this reads more than one place.
+     *
+     * @param  array<array-key, mixed>  $contact  The record as the API gives it.
+     * @return ?list<array<array-key, mixed>>
+     */
+    public function listIn(array $contact): ?array
+    {
+        $value = count($this->paths) === 1 ? self::at($contact, $this->paths[0]) : null;
+        if (! is_array($value) || ! array_is_list($value)) {
+            return null;
+        }
+
+        return array_values(array_filter($value, is_array(...)));
+    }
+
+    /**
      * A shape as a pattern the whole of a value must match.
      *
      * @param  string  $shape  The shape as the map states it.

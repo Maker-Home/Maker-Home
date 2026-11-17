@@ -135,6 +135,50 @@ final readonly class CertificationHoldings
     }
 
     /**
+     * Record a certification an import brings for a person (CERT-12, MIG-22): a holding with one grant by
+     * the method `import`, by nobody on record and with no note, whose period starts on the day given.
+     * Only a person who has never held the certification is granted it: one with a holding on record,
+     * revoked or not, is left as they are, so an import never gives back what was revoked here and a second
+     * run changes nothing. Nothing is announced. The certification's row is taken for update, as a grant by
+     * hand takes it, so the two take turns. The caller has its actor set.
+     *
+     * @param  Person  $person  Who is granted it.
+     * @param  Certification  $certification  What, not deleted.
+     * @param  string  $periodStartsOn  The day its period starts, `Y-m-d`.
+     * @return bool Whether a holding was made; false where the person holds or held one.
+     */
+    public function grantFromImport(Person $person, Certification $certification, string $periodStartsOn): bool
+    {
+        $now = CarbonImmutable::instance($this->days->now())->utc();
+
+        return $this->database->transaction(function () use ($person, $certification, $periodStartsOn, $now): bool {
+            Certification::query()->whereKey($certification->id)->lockForUpdate()->first();
+            if (CertificationHolding::query()->where('person_id', $person->id)->where('certification_id', $certification->id)->exists()) {
+                return false;
+            }
+            $holding = new CertificationHolding([
+                'person_id' => $person->id,
+                'certification_id' => $certification->id,
+                'revoked_at' => null,
+                'revoked_by_person_id' => null,
+                'revocation_reason' => null,
+            ]);
+            $holding->save();
+            (new CertificationGrant([
+                'certification_holding_id' => $holding->id,
+                'method' => GrantMethod::Import,
+                'granted_by_person_id' => null,
+                'event_id' => null,
+                'note' => null,
+                'granted_at' => $now,
+                'period_starts_on' => $periodStartsOn,
+            ]))->save();
+
+            return true;
+        });
+    }
+
+    /**
      * Revoke a holding now, with a reason. One revoked already is left as it is. The caller has its actor
      * set.
      *

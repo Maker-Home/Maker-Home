@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\PluginAbility;
 
 /**
  * The optional abilities of an {@see ImportSourceInterface} (docs/design.md INT-4, MIG-2): which types of record
- * it reads, whether it reads only what changed since a moment, and whether it gives outlines of its
+ * it reads, the groups people are in among them, whether it reads only what changed since a moment, and whether it gives outlines of its
  * invoices and payments.
  */
 enum ImportSourceAbility: string implements PluginAbility
@@ -41,4 +41,10 @@ enum ImportSourceAbility: string implements PluginAbility
      * asked for only what changed since a moment.
      */
     case ReadsOutlines = 'readsOutlines';
+
+    /**
+     * It reads the groups people are in at the source, each with its id and its name, and its records of
+     * people say which groups each person is in (CERT-12, MIG-21).
+     */
+    case ReadsGroups = 'readsGroups';
 }

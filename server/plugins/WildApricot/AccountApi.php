@@ -30,7 +30,8 @@ use Psr\Http\Message\ResponseInterface;
  * contact where one is named (`contactId`) and voided invoices included (`includeVoided`), and one by its
  * id, with what a payment was allocated to. No list of the ids of invoices or of payments is read: the
  * account answers the payments' a hundred at a time and leaves voided invoices out of the invoices'. The
- * account's contact fields are read by name and system code, and its time zone from the account itself.
+ * account's contact fields are read by name and system code, its member groups from their list, and its
+ * time zone from the account itself.
  * The requests a minute are limited, lowest for the list of contacts. Only these fixed addresses are
  * called, never one from a setting.
  *
@@ -303,6 +304,37 @@ final class AccountApi
         }
 
         return $fields;
+    }
+
+    /**
+     * The account's member groups, as the vendor documents its list of member groups (`membergroups`), in
+     * one call: each group's id and name, in the order listed. Nothing else of a group is read: not its
+     * description, and not the contacts in it, which each contact's own record lists.
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @return list<array{id: int, name: string}>|Refusal The groups; a refusal with code `unavailable`.
+     */
+    public function memberGroups(#[\SensitiveParameter] string $apiKey, ?int $accountId): array|Refusal
+    {
+        $answer = $this->other($apiKey, $accountId, '/membergroups', [], 'the list of member groups');
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+        if ($answer === null || ! array_is_list($answer)) {
+            return self::refused('The account\'s list of member groups is not what its documentation gives.');
+        }
+        $groups = [];
+        foreach ($answer as $group) {
+            $id = is_array($group) ? ($group['Id'] ?? null) : null;
+            $name = is_array($group) ? ($group['Name'] ?? null) : null;
+            if (! is_int($id) || ! is_string($name)) {
+                return self::refused('The account\'s list of member groups holds something that is not a group.');
+            }
+            $groups[] = ['id' => $id, 'name' => $name];
+        }
+
+        return $groups;
     }
 
     /**

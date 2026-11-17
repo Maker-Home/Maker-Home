@@ -47,6 +47,10 @@ use App\Support\Refusal;
  * gives the read up, with the sizes it tried. A refresh names its people, and only those contacts are
  * read, by id.
  *
+ * A member group is a group of the account's, by its id, with its name, read from the account's list of
+ * member groups; each contact's record of a person gives the id of each group it is in, by the map
+ * (CERT-12). The account gives no day a contact joined a group.
+ *
  * Invoices and payments are read from the account's paged lists, newest first, voided invoices asked
  * for, to their end, and never from a list of ids, which the account does not give whole. Each list is
  * counted before it is read and again after, and what was read is held to both counts: where they differ
@@ -104,6 +108,9 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
 
     /** The front of every cursor of invoices it gives. */
     private const string INVOICE_CURSOR = 'invoices:';
+
+    /** The front of every cursor of member groups it gives. */
+    private const string GROUP_CURSOR = 'groups:';
 
     /** The front of every cursor of payments it gives. */
     private const string PAYMENT_CURSOR = 'payments:';
@@ -198,7 +205,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
     }
 
     /**
-     * Read one page of people, memberships, invoices or payments.
+     * Read one page of people, memberships, member groups, invoices or payments.
      *
      * @param  ImportRequest  $request  What to read.
      * @return ImportPage|Refusal A refusal with code `malformed` for a type it does not read, a cursor it
@@ -216,6 +223,9 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
         }
         if ($request->type === ImportType::Invoices || $request->type === ImportType::Payments) {
             return $this->readDocuments($request);
+        }
+        if ($request->type === ImportType::Groups) {
+            return $this->readGroups($request);
         }
         if ($request->type !== ImportType::People && $request->type !== ImportType::Memberships) {
             return StandardRefusals::malformed(['type' => "This source does not read {$request->type->value}."]);
@@ -340,6 +350,76 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
         }
 
         return new ImportPage($records, $rest === [] ? null : self::cursorOf(self::CURSOR, $rest, $next, [], $quick));
+    }
+
+    /**
+     * Read one page of the account's member groups, each by its id with its name: the first page reads
+     * their list in one call, and each cursor carries the groups still to give, so the list is read once in
+     * a read and a group added meanwhile shifts none. Where the map reads no contact's groups, no group is
+     * read, since none would be of use.
+     *
+     * @param  ImportRequest  $request  What to read: member groups.
+     */
+    private function readGroups(ImportRequest $request): ImportPage|Refusal
+    {
+        $rest = null;
+        if ($request->cursor !== null) {
+            $rest = self::groupsIn($request->cursor);
+            if ($rest === null) {
+                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this source gave.']);
+            }
+        }
+        $map = FieldMap::read($this->context->settings->text('fieldMap'));
+        if (is_string($map)) {
+            return new Refusal(RefusalCode::Unavailable, $map, 'The plugin reads nothing until its fieldMap setting is set.');
+        }
+        if (! $map->readsGroups()) {
+            return new ImportPage([], null);
+        }
+        $key = $this->context->settings->text('apiKey');
+        if ($key === null) {
+            return new Refusal(RefusalCode::Unavailable, 'No API key is set, so nothing is read.', 'The plugin reads nothing until its apiKey setting is set.');
+        }
+        if ($rest === null) {
+            $groups = $this->api->memberGroups($key, $this->context->settings->integer('accountId'));
+            if ($groups instanceof Refusal) {
+                return $groups;
+            }
+            $rest = array_map(static fn (array $group): array => [$group['id'], $group['name']], $groups);
+        }
+        $page = array_slice($rest, 0, $request->limit);
+        $left = array_slice($rest, $request->limit);
+        $records = array_map(static fn (array $group): ImportedRecord => new ImportedRecord(ImportType::Groups, (string) $group[0], [ImportFields::NAME => $group[1]]), $page);
+
+        return new ImportPage($records, $left === [] ? null : self::GROUP_CURSOR.base64_encode(json_encode($left, JSON_THROW_ON_ERROR)));
+    }
+
+    /**
+     * The groups still to give that a cursor of member groups carries, each its id and its name; null for
+     * a cursor this source did not give.
+     *
+     * @param  string  $cursor  The cursor.
+     * @return ?list<array{0: int, 1: string}>
+     */
+    private static function groupsIn(string $cursor): ?array
+    {
+        if (! str_starts_with($cursor, self::GROUP_CURSOR) || strlen($cursor) > self::CURSOR_MAXIMUM_BYTES) {
+            return null;
+        }
+        $text = base64_decode(substr($cursor, strlen(self::GROUP_CURSOR)), true);
+        $groups = is_string($text) ? json_decode($text, true, 3) : null;
+        if (! is_array($groups) || $groups === [] || ! array_is_list($groups)) {
+            return null;
+        }
+        $found = [];
+        foreach ($groups as $group) {
+            if (! is_array($group) || count($group) !== 2 || ! is_int($group[0] ?? null) || ! is_string($group[1] ?? null)) {
+                return null;
+            }
+            $found[] = [$group[0], $group[1]];
+        }
+
+        return $found;
     }
 
     /**
