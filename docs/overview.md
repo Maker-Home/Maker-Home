@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 146 of 305. Partly built: 89. Not started: 70.
+In the whole section, built: 146 of 305. Partly built: 90. Not started: 69.
 
 ### Members and plans
 Built: 15 of 30.
@@ -290,7 +290,7 @@ Built: 11 of 18.
 | A link to the source code on every page of the website, the public pages and the admin screens included. The address it leads to is a setting | Launch | Asked | POR-17, D181 | ✓ |
 | Tool board: free, in use, out of service | Next | Useful | POR-10 | |
 | Notification list and push notifications | Next | Useful | POR-13 | |
-| A Store in the portal that lists every item, paid once or recurring, and a list named Recurring with the membership that shows every recurring item a person has: a storage tote, a monthly donation | Launch | Asked | POR-20, D307 | |
+| A Store in the portal that lists every item, paid once or recurring, and a list named Recurring with the membership that shows every recurring item a person has: a storage tote, a monthly donation | Launch | Asked | POR-20, D307 | Part: the admin's Store adds and edits items, and the member's Store lists them with Recurring; buying without an account, and the Donate page, are not built |
 
 ### Notifications, mailing lists and blasts
 Built: 8 of 14.
