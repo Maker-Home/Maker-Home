@@ -1,0 +1,375 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Ledger;
+
+use App\Enums\Ledger\LedgerMovementSource;
+use App\Models\Ledger\Credit;
+use App\Models\Ledger\Invoice;
+use App\Models\Ledger\InvoiceLine;
+use App\Models\Ledger\InvoiceLineTax;
+use App\Models\Ledger\Payment;
+use App\Models\Ledger\PaymentAllocation;
+use App\Models\Ledger\Refund;
+use App\Models\Ledger\RefundCredit;
+use App\Models\Ledger\RefundLine;
+use App\Services\Memberships\MembershipDays;
+use App\Support\Billing\Term;
+use App\Support\Ledger\LedgerMovement;
+use App\Support\Ledger\OwedLine;
+use App\Support\Ledger\PresentPayer;
+use App\Support\Ledger\RefundShares;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * The ledger read over a period, for the money reports (docs/design.md REP-1, REP-2, PAY-69, D310): what
+ * moved into and out of each account on each day, and what was owed of each line at a day's end. It is the
+ * one place these are worked out, so every money report counts the same thing the same way. Nothing is
+ * stored (P6) and nothing is written (P7): each answer is read from the ledger's rows when asked.
+ *
+ * Money counts on the day it moves (D310). A payment counts on the day it was received: what it paid of
+ * a line under the line's type and taxes, what it paid of no line as Credit. A refund counts on the day it
+ * was given back: what it gave back of a line's price and of each tax as the refund's own rows split it,
+ * and what it took back of credit, or what neither could take, as Credit. Everything else moves money
+ * between accounts on the day its row was made: credit spent on a line, from Credit to the line; a line
+ * that gives back spent on another line, from the one to the other; what such a line left as credit, and
+ * what a void gave back as credit, from the line to Credit. Credit given by hand, or brought by an import
+ * with no payment behind it, is no money received, and counts nothing until it moves.
+ *
+ * What moved of a line is split between its price and each of its taxes as a refund is
+ * ({@see RefundShares::share()}): each tax takes its share of all that has moved of the line so far, less
+ * what it took of what moved before, so a line paid in parts gives each tax to the minor unit, as it was
+ * charged.
+ */
+final readonly class LedgerPeriods
+{
+    /** The most lines read at once for what is owed. */
+    private const int CHUNK = 500;
+
+    /** The account Credit's words. */
+    public const string CREDIT_WORDS = 'Credit';
+
+    /**
+     * @param  ConnectionInterface  $database  The database the rows are in.
+     * @param  MembershipDays  $days  The organization's days.
+     * @param  LedgerReader  $reader  What each line came to at a moment.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private MembershipDays $days,
+        private LedgerReader $reader,
+    ) {}
+
+    /**
+     * Every amount moved into or out of an account on the days of a period, both counted, in the order of
+     * their days, and within a day in the order they were written.
+     *
+     * @param  string  $from  The first day, `Y-m-d`.
+     * @param  string  $to  The last day, `Y-m-d`, not before the first.
+     * @return list<LedgerMovement>
+     */
+    public function movements(string $from, string $to): array
+    {
+        [$after, $until] = $this->bounds($from, $to);
+        $payments = Payment::query()->whereBetween('received_on', [$from, $to])->orderBy('id')->get()->keyBy('id');
+        $paid = PaymentAllocation::query()->whereIn('payment_id', $payments->keys()->all())->orderBy('id')->get();
+        $spent = PaymentAllocation::query()->whereNotNull('credit_id')->where('created_at', '>', $after)->where('created_at', '<=', $until)->orderBy('id')->get();
+        $lineSpent = PaymentAllocation::query()->whereNotNull('from_line_id')->where('created_at', '>', $after)->where('created_at', '<=', $until)->orderBy('id')->get();
+        $credits = Credit::query()->where(static fn (Builder $query): Builder => $query->whereNotNull('given_back_of_line_id')->orWhereNotNull('from_line_id'))
+            ->where('created_at', '>', $after)->where('created_at', '<=', $until)->orderBy('id')->get();
+        $refunds = $this->refunds($from, $to);
+
+        $lineKeys = [
+            ...$paid->pluck('invoice_line_id')->all(), ...$spent->pluck('invoice_line_id')->all(),
+            ...$lineSpent->pluck('invoice_line_id')->all(), ...$lineSpent->pluck('from_line_id')->all(),
+            ...$credits->pluck('given_back_of_line_id')->all(), ...$credits->pluck('from_line_id')->all(),
+        ];
+        $lineKeys = array_values(array_unique(array_filter(array_map(static fn (mixed $key): int => (int) $key, $lineKeys))));
+        $lines = InvoiceLine::query()->whereIn('id', $lineKeys)->get()->keyBy('id');
+        $taxes = $this->taxesOf($lineKeys);
+        $invoices = Invoice::query()->whereIn('id', $lines->pluck('invoice_id')->all())->get()->keyBy('id');
+        $splits = $this->splits($lineKeys, $lines->all(), $taxes);
+        $spentCredits = Credit::query()->whereIn('id', $spent->pluck('credit_id')->all())->get()->keyBy('id');
+
+        $movements = [];
+        $line = function (int $lineKey, int $sign, string $split, string $day, LedgerMovementSource $source, int $payerKey, ?int $paymentKey, ?int $creditKey) use ($lines, $taxes, $invoices, $splits, &$movements): void {
+            $row = $lines->get($lineKey);
+            $invoice = $row instanceof InvoiceLine ? $invoices->get($row->invoice_id) : null;
+            if (! $row instanceof InvoiceLine || ! $invoice instanceof Invoice) {
+                return;
+            }
+            [$price, $byTax] = $splits[$split] ?? [0, []];
+            $taxed = ($taxes[$lineKey] ?? []) !== [];
+            if ($price !== 0) {
+                $movements[] = new LedgerMovement($day, $invoice->currency, $row->type, null, null, $sign * $price, 0, $source, $payerKey, $paymentKey, null, $creditKey, $invoice->id, $row->id, $row->tax_class_key, $taxed, $row->words);
+            }
+            foreach ($taxes[$lineKey] ?? [] as $tax) {
+                $amount = $byTax[$tax->id] ?? 0;
+                if ($amount !== 0) {
+                    $movements[] = new LedgerMovement($day, $invoice->currency, null, $tax->name, $tax->rate_millionths, $sign * $amount, 0, $source, $payerKey, $paymentKey, null, $creditKey, $invoice->id, $row->id, null, $taxed, $row->words);
+                }
+            }
+        };
+        $credit = static function (string $day, string $currency, int $received, int $givenBack, LedgerMovementSource $source, int $payerKey, ?int $paymentKey, ?int $refundKey, ?int $creditKey, string $words) use (&$movements): void {
+            if ($received !== 0 || $givenBack !== 0) {
+                $movements[] = new LedgerMovement($day, $currency, null, null, null, $received, $givenBack, $source, $payerKey, $paymentKey, $refundKey, $creditKey, null, null, null, false, $words);
+            }
+        };
+
+        $byPayment = $paid->groupBy('payment_id');
+        foreach ($payments as $payment) {
+            $allocations = $byPayment->get($payment->id, collect());
+            foreach ($allocations as $allocation) {
+                $line($allocation->invoice_line_id, 1, "in:{$allocation->id}", $payment->received_on, LedgerMovementSource::Payment, $payment->payer_person_id, $payment->id, null);
+            }
+            $credit($payment->received_on, $payment->currency, $payment->amount - array_sum(array_map(static fn (PaymentAllocation $allocation): int => $allocation->amount, $allocations->all())), 0, LedgerMovementSource::Payment, $payment->payer_person_id, $payment->id, null, null, 'Paid of no line');
+        }
+        foreach ($spent as $allocation) {
+            $from = $spentCredits->get((int) $allocation->credit_id);
+            if (! $from instanceof Credit) {
+                continue;
+            }
+            $day = $this->days->dayOf($allocation->created_at);
+            $credit($day, $from->currency, -$allocation->amount, 0, LedgerMovementSource::CreditSpent, $from->payer_person_id, $from->from_payment_id, null, $from->id, $from->reason);
+            $line($allocation->invoice_line_id, 1, "in:{$allocation->id}", $day, LedgerMovementSource::CreditSpent, $from->payer_person_id, $from->from_payment_id, $from->id);
+        }
+        foreach ($lineSpent as $allocation) {
+            $invoice = $invoices->get($lines->get($allocation->invoice_line_id)?->invoice_id);
+            if (! $invoice instanceof Invoice) {
+                continue;
+            }
+            $day = $this->days->dayOf($allocation->created_at);
+            $line((int) $allocation->from_line_id, -1, "out:a{$allocation->id}", $day, LedgerMovementSource::LineSpent, $invoice->payer_person_id, null, null);
+            $line($allocation->invoice_line_id, 1, "in:{$allocation->id}", $day, LedgerMovementSource::LineSpent, $invoice->payer_person_id, null, null);
+        }
+        foreach ($credits as $row) {
+            $day = $this->days->dayOf($row->created_at);
+            if ($row->given_back_of_line_id !== null) {
+                $line($row->given_back_of_line_id, -1, "back:{$row->id}", $day, LedgerMovementSource::VoidGivenBack, $row->payer_person_id, $row->from_payment_id, $row->id);
+                $credit($day, $row->currency, $row->amount, 0, LedgerMovementSource::VoidGivenBack, $row->payer_person_id, $row->from_payment_id, null, $row->id, $row->reason);
+            } elseif ($row->from_line_id !== null) {
+                $line($row->from_line_id, -1, "out:c{$row->id}", $day, LedgerMovementSource::LineLeftCredit, $row->payer_person_id, null, $row->id);
+                $credit($day, $row->currency, $row->amount, 0, LedgerMovementSource::LineLeftCredit, $row->payer_person_id, null, null, $row->id, $row->reason);
+            }
+        }
+        $movements = [...$movements, ...$this->refundMovements($refunds)];
+        usort($movements, static fn (LedgerMovement $one, LedgerMovement $other): int => $one->day <=> $other->day);
+
+        return $movements;
+    }
+
+    /**
+     * The refunds given back on the days of a period, both counted, each with its day, in the order of
+     * their days and then of their rows: a refund counts on the day it went back (D310), as an admin
+     * recorded it by hand, or as the payment company said for one ordered here, and otherwise on the day
+     * it was recorded.
+     *
+     * @param  string  $from  The first day, `Y-m-d`.
+     * @param  string  $to  The last day, `Y-m-d`, not before the first.
+     * @return list<array{refund: Refund, day: string}>
+     */
+    public function refunds(string $from, string $to): array
+    {
+        [$after, $until] = $this->bounds($from, $to);
+        $rows = Refund::query()->from('refunds')
+            ->leftJoin('refund_orders', 'refund_orders.public_id', '=', 'refunds.reference')
+            ->where(static fn (Builder $query): Builder => $query
+                ->whereBetween('refunds.given_back_on', [$from, $to])
+                ->orWhere(static fn (Builder $inner): Builder => $inner->whereNull('refunds.given_back_on')->whereBetween('refund_orders.given_back_on', [$from, $to]))
+                ->orWhere(static fn (Builder $inner): Builder => $inner->whereNull('refunds.given_back_on')->whereNull('refund_orders.given_back_on')
+                    ->where('refunds.created_at', '>', $after)->where('refunds.created_at', '<=', $until)))
+            ->orderBy('refunds.id')
+            ->get(['refunds.*', 'refund_orders.given_back_on as order_given_back_on']);
+        $answer = [];
+        foreach ($rows as $refund) {
+            $ordered = $refund->getAttribute('order_given_back_on');
+            $answer[] = ['refund' => $refund, 'day' => $refund->given_back_on ?? (is_string($ordered) ? $ordered : $this->days->dayOf($refund->created_at))];
+        }
+        usort($answer, static fn (array $one, array $other): int => [$one['day'], $one['refund']->id] <=> [$other['day'], $other['refund']->id]);
+
+        return $answer;
+    }
+
+    /**
+     * What was owed of each line at the end of a day, of the lines that owed something then (PAY-5,
+     * REP-2): read from the rows on file by that day's end, or now for today, with who pays its invoice
+     * now and its due day. The lines are read a batch at a time, so the cost of a batch does not grow with
+     * the ledger.
+     *
+     * @param  string  $day  The day, `Y-m-d`.
+     * @return list<OwedLine>
+     */
+    public function owedAt(string $day): array
+    {
+        $at = $this->days->momentOf($day);
+        $owed = [];
+        InvoiceLine::query()->where('amount', '>', 0)->where('created_at', '<=', $at->format('Y-m-d H:i:s.uP'))->orderBy('id')->select(['id', 'invoice_id'])
+            ->chunkById(self::CHUNK, function (iterable $chunk) use ($at, &$owed): void {
+                $invoiceOf = [];
+                foreach ($chunk as $line) {
+                    $invoiceOf[$line->id] = $line->invoice_id;
+                }
+                $figures = $this->reader->figures(array_keys($invoiceOf), $at);
+                $owing = array_filter($figures, static fn (mixed $figure): bool => $figure->owed() > 0);
+                if ($owing === []) {
+                    return;
+                }
+                $invoices = [];
+                foreach ($this->database->table('invoices')->whereIn('id', array_values(array_intersect_key($invoiceOf, $owing)))
+                    ->select(['invoices.id', 'invoices.currency', 'invoices.due_on'])->selectRaw(PresentPayer::ofInvoice().' as present_payer')->get() as $invoice) {
+                    $invoices[(int) $invoice->id] = $invoice;
+                }
+                foreach ($owing as $lineKey => $figure) {
+                    $invoice = $invoices[$invoiceOf[$lineKey]] ?? null;
+                    if ($invoice !== null) {
+                        $owed[] = new OwedLine((int) $invoice->present_payer, (int) $invoice->id, (string) $invoice->currency, (string) $invoice->due_on, $figure->owed());
+                    }
+                }
+            });
+
+        return $owed;
+    }
+
+    /**
+     * The moments a period's days lie between: after the last moment of the day before its first, and up
+     * to the last moment of its last day, or now for today.
+     *
+     * @param  string  $from  The first day, `Y-m-d`.
+     * @param  string  $to  The last day, `Y-m-d`.
+     * @return array{0: string, 1: string} Each as a database compares it.
+     */
+    private function bounds(string $from, string $to): array
+    {
+        return [
+            $this->days->momentOf(Term::addDays($from, -1))->format('Y-m-d H:i:s.uP'),
+            $this->days->momentOf($to)->format('Y-m-d H:i:s.uP'),
+        ];
+    }
+
+    /**
+     * What refunds gave back, as movements: what each gave back of a line's price under the line's type
+     * and of each tax under the tax, as the refund's rows split it, and what it took back of credit and
+     * what nothing could take as Credit.
+     *
+     * @param  list<array{refund: Refund, day: string}>  $refunds  The refunds with their days.
+     * @return list<LedgerMovement>
+     */
+    private function refundMovements(array $refunds): array
+    {
+        if ($refunds === []) {
+            return [];
+        }
+        $keys = array_map(static fn (array $one): int => $one['refund']->id, $refunds);
+        $refundLines = RefundLine::query()->whereIn('refund_id', $keys)->orderBy('id')->get()->groupBy('refund_id');
+        $fromCredit = RefundCredit::query()->whereIn('refund_id', $keys)->selectRaw('refund_id, sum(amount) as amount')->groupBy('refund_id')->pluck('amount', 'refund_id')->all();
+        $payments = Payment::query()->whereIn('id', array_map(static fn (array $one): int => $one['refund']->payment_id, $refunds))->get()->keyBy('id');
+        $lineKeys = array_values(array_unique(array_map(static fn (mixed $key): int => (int) $key, RefundLine::query()->whereIn('refund_id', $keys)->pluck('invoice_line_id')->all())));
+        $lines = InvoiceLine::query()->whereIn('id', $lineKeys)->get()->keyBy('id');
+        $taxes = InvoiceLineTax::query()->whereIn('invoice_line_id', $lineKeys)->get()->keyBy('id');
+        $taxed = array_flip(array_map(static fn (mixed $key): int => (int) $key, $taxes->pluck('invoice_line_id')->all()));
+        $invoices = Invoice::query()->whereIn('id', $lines->pluck('invoice_id')->all())->get()->keyBy('id');
+        $movements = [];
+        foreach ($refunds as ['refund' => $refund, 'day' => $day]) {
+            $payment = $payments->get($refund->payment_id);
+            if (! $payment instanceof Payment) {
+                continue;
+            }
+            foreach ($refundLines->get($refund->id, collect()) as $part) {
+                $line = $lines->get($part->invoice_line_id);
+                $invoice = $line instanceof InvoiceLine ? $invoices->get($line->invoice_id) : null;
+                if (! $line instanceof InvoiceLine || ! $invoice instanceof Invoice) {
+                    continue;
+                }
+                $tax = $part->invoice_line_tax_id === null ? null : $taxes->get($part->invoice_line_tax_id);
+                $movements[] = $tax instanceof InvoiceLineTax
+                    ? new LedgerMovement($day, $invoice->currency, null, $tax->name, $tax->rate_millionths, 0, $part->amount, LedgerMovementSource::Refund, $payment->payer_person_id, $payment->id, $refund->id, null, $invoice->id, $line->id, null, true, $line->words)
+                    : new LedgerMovement($day, $invoice->currency, $line->type, null, null, 0, $part->amount, LedgerMovementSource::Refund, $payment->payer_person_id, $payment->id, $refund->id, null, $invoice->id, $line->id, $line->tax_class_key, isset($taxed[$line->id]), $line->words);
+            }
+            $ofCredit = (int) ($fromCredit[$refund->id] ?? 0) + $refund->unapplied_amount;
+            if ($ofCredit > 0) {
+                $movements[] = new LedgerMovement($day, $payment->currency, null, null, null, 0, $ofCredit, LedgerMovementSource::Refund, $payment->payer_person_id, $payment->id, $refund->id, null, null, null, null, false, 'Given back of credit');
+            }
+        }
+
+        return $movements;
+    }
+
+    /**
+     * The taxes of some lines, by the line's row key, each in its order.
+     *
+     * @param  list<int>  $lineKeys  The lines' row keys.
+     * @return array<int, list<InvoiceLineTax>>
+     */
+    private function taxesOf(array $lineKeys): array
+    {
+        $taxes = [];
+        foreach (InvoiceLineTax::query()->whereIn('invoice_line_id', $lineKeys)->orderBy('position')->get() as $tax) {
+            $taxes[$tax->invoice_line_id][] = $tax;
+        }
+
+        return $taxes;
+    }
+
+    /**
+     * How each amount that moved of some lines splits between the line's price and each of its taxes, by
+     * the amount's key: `in:<allocation>` for what paid a line, `back:<credit>` for what a void of it gave
+     * back, `out:a<allocation>` and `out:c<credit>` for what a line that gives back spent or left as
+     * credit. Every row that ever moved money of each line is walked, the oldest first, so each tax's
+     * share of an amount is its share of all that has moved of the line with it, less its share of all
+     * that moved before it. Each split is of the amount's size; its sign is the caller's.
+     *
+     * @param  list<int>  $lineKeys  The lines' row keys.
+     * @param  array<int, InvoiceLine>  $lines  The lines, by row key.
+     * @param  array<int, list<InvoiceLineTax>>  $taxes  Their taxes, by the line's row key.
+     * @return array<string, array{0: int, 1: array<int, int>}> The price's part and each tax's, by the tax's row key.
+     */
+    private function splits(array $lineKeys, array $lines, array $taxes): array
+    {
+        if ($lineKeys === []) {
+            return [];
+        }
+        $history = [];
+        $add = static function (int $lineKey, string $key, \DateTimeInterface $made, int $order, int $id, int $amount) use (&$history): void {
+            $history[$lineKey][] = [$made->format('Y-m-d H:i:s.u'), $order, $id, $key, $amount];
+        };
+        foreach (PaymentAllocation::query()->whereIn('invoice_line_id', $lineKeys)->get() as $allocation) {
+            $add($allocation->invoice_line_id, "in:{$allocation->id}", $allocation->created_at, 0, $allocation->id, $allocation->amount);
+        }
+        foreach (Credit::query()->whereIn('given_back_of_line_id', $lineKeys)->get() as $credit) {
+            $add((int) $credit->given_back_of_line_id, "back:{$credit->id}", $credit->created_at, 1, $credit->id, -$credit->amount);
+        }
+        foreach (PaymentAllocation::query()->whereIn('from_line_id', $lineKeys)->get() as $allocation) {
+            $add((int) $allocation->from_line_id, "out:a{$allocation->id}", $allocation->created_at, 0, $allocation->id, $allocation->amount);
+        }
+        foreach (Credit::query()->whereIn('from_line_id', $lineKeys)->whereNull('given_back_of_line_id')->get() as $credit) {
+            $add((int) $credit->from_line_id, "out:c{$credit->id}", $credit->created_at, 1, $credit->id, $credit->amount);
+        }
+        $splits = [];
+        foreach ($history as $lineKey => $rows) {
+            $line = $lines[$lineKey] ?? null;
+            if (! $line instanceof InvoiceLine) {
+                continue;
+            }
+            $lineTaxes = $taxes[$lineKey] ?? [];
+            $total = abs($line->amount + array_sum(array_map(static fn (InvoiceLineTax $tax): int => $tax->amount, $lineTaxes)));
+            sort($rows);
+            $moved = 0;
+            foreach ($rows as [, , , $key, $amount]) {
+                $before = $moved;
+                $moved = max(0, $moved + $amount);
+                $byTax = [];
+                $price = $moved - $before;
+                foreach ($lineTaxes as $tax) {
+                    $part = $total === 0 ? 0 : RefundShares::share(min($moved, $total), abs($tax->amount), $total) - RefundShares::share(min($before, $total), abs($tax->amount), $total);
+                    $byTax[$tax->id] = $part;
+                    $price -= $part;
+                }
+                $splits[$key] = [abs($price), array_map(static fn (int $part): int => abs($part), $byTax)];
+            }
+        }
+
+        return $splits;
+    }
+}

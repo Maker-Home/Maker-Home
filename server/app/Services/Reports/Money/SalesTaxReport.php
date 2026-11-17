@@ -1,0 +1,264 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Reports\Money;
+
+use App\Contracts\Reports\ReportDefinition;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Reports\ReportColumnType;
+use App\Enums\Reports\ReportPeriodType;
+use App\Models\Pricing\TaxClass;
+use App\Services\Ledger\LedgerPeriods;
+use App\Support\Memberships\Money;
+use App\Support\Reports\ReportColumn;
+use App\Support\Reports\ReportNumber;
+use App\Support\Reports\ReportParameter;
+use App\Support\Reports\ReportQuery;
+use App\Support\Reports\ReportRowValues;
+
+/**
+ * Sales tax over a period (docs/design.md PAY-69, REP-4, REP-1, D310), in the shape the return asks for:
+ * a row for each tax class the lines keep, taxable and untaxed apart, with the sales received and the
+ * sales given back; then a row for each tax by name and rate, with the tax collected and the tax given
+ * back. The figures are those of the ledger read over the period ({@see LedgerPeriods::movements()}),
+ * the accounts of the lines' prices and of the taxes, so they are income by type's to the minor unit.
+ * A line's class and rate are the ones it was priced with (R339, R344), never the table as it stands. It
+ * needs the permission that reads the tax table, and its rows name nobody.
+ */
+final readonly class SalesTaxReport implements ReportDefinition
+{
+    /**
+     * @param  LedgerPeriods  $periods  The ledger over a period.
+     */
+    public function __construct(private LedgerPeriods $periods) {}
+
+    /**
+     * Its key.
+     */
+    #[\Override]
+    public function key(): string
+    {
+        return 'salesTax';
+    }
+
+    /**
+     * Its name.
+     */
+    #[\Override]
+    public function name(): string
+    {
+        return 'Sales tax';
+    }
+
+    /**
+     * What it shows.
+     */
+    #[\Override]
+    public function description(): string
+    {
+        return 'The sales of a period by tax class, taxable and untaxed apart, and the tax collected under each tax and rate, each with what refunds gave back of it.';
+    }
+
+    /**
+     * What its words mean.
+     *
+     * @return list<ReportNumber>
+     */
+    #[\Override]
+    public function numbers(): array
+    {
+        return [
+            new ReportNumber('Tax class', 'The class a line was priced in, as the line keeps it, named as the tax table names it; "No class" for a line priced in none.'),
+            new ReportNumber('Taxable', 'Whether the lines carry a tax. Gross sales are every class row; exempt sales are the untaxed ones.'),
+            new ReportNumber('Sales', 'The price received for the lines of the class, without their tax, counted on the day the money was received. '.MoneyReportWords::RECEIVED),
+            new ReportNumber('Sales given back', 'What refunds gave back of the price of those lines, counted on the day it went back.'),
+            new ReportNumber('Tax', 'A tax by its name and the rate the line carries, as it was priced: a new rate makes a row of its own.'),
+            new ReportNumber('Tax collected', 'What was received of the tax, split from what was paid of a line as a refund splits it, counted as sales are.'),
+            new ReportNumber('Tax given back', 'What refunds gave back of the tax, as each refund split it, counted on the day it went back: the return\'s deduction.'),
+        ];
+    }
+
+    /**
+     * It takes none.
+     *
+     * @return list<ReportParameter>
+     */
+    #[\Override]
+    public function parameters(): array
+    {
+        return [];
+    }
+
+    /**
+     * Its columns.
+     *
+     * @return list<ReportColumn>
+     */
+    #[\Override]
+    public function columns(): array
+    {
+        return [
+            new ReportColumn('taxClass', 'Tax class', ReportColumnType::Text),
+            new ReportColumn('taxable', 'Taxable', ReportColumnType::Boolean),
+            new ReportColumn('sales', 'Sales', ReportColumnType::Money, totaled: true),
+            new ReportColumn('salesGivenBack', 'Sales given back', ReportColumnType::Money, totaled: true),
+            new ReportColumn('tax', 'Tax', ReportColumnType::Text),
+            new ReportColumn('rate', 'Rate', ReportColumnType::Text),
+            new ReportColumn('taxCollected', 'Tax collected', ReportColumnType::Money, totaled: true),
+            new ReportColumn('taxGivenBack', 'Tax given back', ReportColumnType::Money, totaled: true),
+        ];
+    }
+
+    /**
+     * It is run over a period.
+     */
+    #[\Override]
+    public function period(): ReportPeriodType
+    {
+        return ReportPeriodType::Period;
+    }
+
+    /**
+     * It compares no periods.
+     */
+    #[\Override]
+    public function comparesPeriods(): bool
+    {
+        return false;
+    }
+
+    /**
+     * The permission that reads the tax table.
+     */
+    #[\Override]
+    public function permission(): Permission
+    {
+        return Permission::MoneyTaxTableView;
+    }
+
+    /**
+     * Its rows name nobody.
+     */
+    #[\Override]
+    public function holdsPersonalData(): bool
+    {
+        return false;
+    }
+
+    /**
+     * It is light.
+     */
+    #[\Override]
+    public function isHeavy(): bool
+    {
+        return false;
+    }
+
+    /**
+     * A row names nobody, so it tells nothing of a person.
+     */
+    #[\Override]
+    public function rowClass(): VisibilityClass
+    {
+        return VisibilityClass::Money;
+    }
+
+    /**
+     * A past day tells nothing more.
+     */
+    #[\Override]
+    public function pastDayClass(): ?VisibilityClass
+    {
+        return null;
+    }
+
+    /**
+     * The sales, the sales given back, the tax collected and the tax given back over the period, each
+     * currency apart.
+     *
+     * @param  ReportQuery  $query  The period.
+     * @return array<string, list<Money>>
+     */
+    #[\Override]
+    public function moneyTotals(ReportQuery $query): array
+    {
+        $sums = ['sales' => [], 'salesGivenBack' => [], 'taxCollected' => [], 'taxGivenBack' => []];
+        foreach ($this->groups($query) as $group) {
+            foreach (array_keys($sums) as $column) {
+                if ($group[$column] !== null) {
+                    $sums[$column][$group['currency']] = ($sums[$column][$group['currency']] ?? 0) + $group[$column];
+                }
+            }
+        }
+
+        return array_map(static fn (array $byCurrency): array => MoneyReportWords::totals($byCurrency), $sums);
+    }
+
+    /**
+     * The rows of the classes, in the order of their keys, the taxable before the untaxed and a line in no
+     * class last; then the rows of the taxes, by name and rate.
+     *
+     * @param  ReportQuery  $query  The period.
+     * @param  int  $limit  The most rows a run keeps.
+     * @return list<ReportRowValues>
+     */
+    #[\Override]
+    public function rows(ReportQuery $query, int $limit): array
+    {
+        $groups = $this->groups($query);
+        $names = TaxClass::query()->pluck('name', 'key')->all();
+        $rows = [];
+        foreach ($groups as $group) {
+            $money = static fn (?int $amount): ?Money => $amount === null ? null : new Money($amount, $group['currency']);
+            $rows[] = new ReportRowValues(null, [
+                'taxClass' => $group['tax'] !== null ? null : ($group['class'] === null ? 'No class' : (string) ($names[$group['class']] ?? $group['class'])),
+                'taxable' => $group['taxable'],
+                'sales' => $money($group['sales']),
+                'salesGivenBack' => $money($group['salesGivenBack']),
+                'tax' => $group['tax'],
+                'rate' => $group['rate'] === null ? null : MoneyReportWords::rate($group['rate']),
+                'taxCollected' => $money($group['taxCollected']),
+                'taxGivenBack' => $money($group['taxGivenBack']),
+            ]);
+            if (count($rows) > $limit) {
+                break;
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The movements of a period's lines grouped: their prices by currency, class and whether taxed, and
+     * their taxes by currency, name and rate, in the order the rows are shown. Credit is no sale.
+     *
+     * @param  ReportQuery  $query  The period.
+     * @return list<array{currency: string, class: ?string, taxable: ?bool, tax: ?string, rate: ?int, sales: ?int, salesGivenBack: ?int, taxCollected: ?int, taxGivenBack: ?int}>
+     */
+    private function groups(ReportQuery $query): array
+    {
+        $groups = [];
+        foreach ($this->periods->movements($query->from, $query->to) as $movement) {
+            if ($movement->isCredit()) {
+                continue;
+            }
+            if ($movement->isTax()) {
+                $key = implode("\0", ['1', $movement->currency, (string) $movement->taxName, sprintf('%010d', (int) $movement->rateMillionths)]);
+                $groups[$key] ??= ['currency' => $movement->currency, 'class' => null, 'taxable' => null, 'tax' => $movement->taxName, 'rate' => $movement->rateMillionths, 'sales' => null, 'salesGivenBack' => null, 'taxCollected' => 0, 'taxGivenBack' => 0];
+                $groups[$key]['taxCollected'] += $movement->received;
+                $groups[$key]['taxGivenBack'] += $movement->givenBack;
+
+                continue;
+            }
+            $key = implode("\0", ['0', $movement->currency, $movement->taxClassKey === null ? '1' : '0', (string) $movement->taxClassKey, $movement->lineTaxed ? '0' : '1']);
+            $groups[$key] ??= ['currency' => $movement->currency, 'class' => $movement->taxClassKey, 'taxable' => $movement->lineTaxed, 'tax' => null, 'rate' => null, 'sales' => 0, 'salesGivenBack' => 0, 'taxCollected' => null, 'taxGivenBack' => null];
+            $groups[$key]['sales'] += $movement->received;
+            $groups[$key]['salesGivenBack'] += $movement->givenBack;
+        }
+        ksort($groups, SORT_STRING);
+
+        return array_values($groups);
+    }
+}

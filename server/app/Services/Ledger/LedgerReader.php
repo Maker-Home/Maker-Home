@@ -200,18 +200,21 @@ final readonly class LedgerReader
     }
 
     /**
-     * What each line comes to now, as {@see LineFigures()} decides it.
+     * What each line comes to now, or at a moment, as {@see LineFigures()} decides it: at a moment, from
+     * the rows on file by then alone (docs/design.md REP-2), so a report for a past day reads what was
+     * owed at that day's end.
      *
      * @param  list<int>  $lineKeys  The lines' row keys.
-     * @return array<int, LineFigures> By row key, for each line asked that is on file.
+     * @param  ?\DateTimeImmutable  $at  The moment; null for now, every row on file.
+     * @return array<int, LineFigures> By row key, for each line asked that is on file, at the moment where one is given.
      */
-    public function figures(array $lineKeys): array
+    public function figures(array $lineKeys, ?\DateTimeImmutable $at = null): array
     {
         if ($lineKeys === []) {
             return [];
         }
         $figures = [];
-        foreach ($this->lineFigures($lineKeys)->get() as $row) {
+        foreach ($this->lineFigures($lineKeys, $at)->get() as $row) {
             $figures[(int) $row->id] = new LineFigures(
                 (int) $row->total,
                 (int) $row->tax,
@@ -765,12 +768,22 @@ final readonly class LedgerReader
      * Each row has `id`, `invoice_id`, `total`, `tax`, `voided`, `waived`, `paid`, `refunded`, `charged`,
      * `owed`, and `paid_in_full` and `void` as 1 or 0.
      *
+     * At a moment, each row is read only where it was made by then: the line itself, its taxes, its voids
+     * and amounts waived, what paid it, what refunds gave back of it and what voids gave back as credit.
+     *
      * @param  list<int>|QueryBuilder|null  $lineKeys  The lines to work out, by row key or as a query of
      *                                                 their keys; every line when null.
+     * @param  ?\DateTimeImmutable  $at  The moment the rows are read at; null for every row on file.
      */
-    private function lineFigures(array|QueryBuilder|null $lineKeys = null): QueryBuilder
+    private function lineFigures(array|QueryBuilder|null $lineKeys = null, ?\DateTimeImmutable $at = null): QueryBuilder
     {
-        $kept = static fn (QueryBuilder $query, string $key): QueryBuilder => $lineKeys === null ? $query : $query->whereIn($key, $lineKeys);
+        $madeBy = $at?->format('Y-m-d H:i:s.uP');
+        $kept = static function (QueryBuilder $query, string $key) use ($lineKeys, $madeBy): QueryBuilder {
+            $query = $lineKeys === null ? $query : $query->whereIn($key, $lineKeys);
+            $made = str_contains($key, '.') ? substr($key, 0, (int) strpos($key, '.')).'.created_at' : 'created_at';
+
+            return $madeBy === null ? $query : $query->where($made, '<=', $madeBy);
+        };
         $summed = fn (string $table): QueryBuilder => $kept($this->database->table($table), 'invoice_line_id')
             ->selectRaw('invoice_line_id as line_id, sum(amount) as amount')->groupBy('invoice_line_id');
         $givenBack = $kept($this->database->table('credits'), 'given_back_of_line_id')->whereNotNull('given_back_of_line_id')

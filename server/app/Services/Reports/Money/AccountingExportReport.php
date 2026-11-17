@@ -1,0 +1,266 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Reports\Money;
+
+use App\Contracts\Reports\ReportDefinition;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Reports\ReportColumnType;
+use App\Enums\Reports\ReportPeriodType;
+use App\Models\Integrations\PluginRecord;
+use App\Models\Ledger\Invoice;
+use App\Models\Ledger\Payment;
+use App\Models\Ledger\Refund;
+use App\Models\PaymentReports\Dispute;
+use App\Models\PaymentReports\RefundOrder;
+use App\Models\Payments\Charge;
+use App\Models\People\Person;
+use App\Services\Ledger\LedgerPeriods;
+use App\Support\Ledger\LedgerMovement;
+use App\Support\Memberships\Money;
+use App\Support\Reports\ReportColumn;
+use App\Support\Reports\ReportNumber;
+use App\Support\Reports\ReportParameter;
+use App\Support\Reports\ReportQuery;
+use App\Support\Reports\ReportRowValues;
+
+/**
+ * The accounting file (docs/design.md PAY-15, PAY-69, REP-1, D310): one row for each amount of a payment,
+ * a refund or a move of credit over a period, the very amounts income by type adds up
+ * ({@see LedgerPeriods::movements()}), so its rows of an account and a month add up to that row of
+ * income by type. Each names its day, its payer, how it was paid and through which payment company, the
+ * system's reference and the payment company's, its invoice, its account and its words. It names no
+ * account of the books: the treasurer maps the columns in the accounting package's own import. It needs
+ * the permission to export the accounts and names each payer, so it holds personal data.
+ */
+final readonly class AccountingExportReport implements ReportDefinition
+{
+    /**
+     * @param  LedgerPeriods  $periods  The ledger over a period.
+     */
+    public function __construct(private LedgerPeriods $periods) {}
+
+    /**
+     * Its key.
+     */
+    #[\Override]
+    public function key(): string
+    {
+        return 'accountingExport';
+    }
+
+    /**
+     * Its name.
+     */
+    #[\Override]
+    public function name(): string
+    {
+        return 'Accounting export';
+    }
+
+    /**
+     * What it shows.
+     */
+    #[\Override]
+    public function description(): string
+    {
+        return 'Every amount of every payment, refund and move of credit in a period, one row each, with its account, for the accounting package\'s import.';
+    }
+
+    /**
+     * What its words mean.
+     *
+     * @return list<ReportNumber>
+     */
+    #[\Override]
+    public function numbers(): array
+    {
+        return [
+            new ReportNumber('Day', 'The day the amount counts on: a payment\'s on the day it was received, a refund\'s on the day it went back, a move of credit on the day it was made.'),
+            new ReportNumber('Account', MoneyReportWords::ACCOUNT),
+            new ReportNumber('Amount', 'What it added to the account: received above nothing, given back or moved out below it. '.MoneyReportWords::RECEIVED.' '.MoneyReportWords::GIVEN_BACK.' The rows of an account in a month add up to its net in income by type.'),
+            new ReportNumber('Reference', 'The system\'s own reference for the payment or the refund.'),
+            new ReportNumber('Company reference', 'The payment company\'s own id for the charge or the refund, where it gave one.'),
+        ];
+    }
+
+    /**
+     * It takes none.
+     *
+     * @return list<ReportParameter>
+     */
+    #[\Override]
+    public function parameters(): array
+    {
+        return [];
+    }
+
+    /**
+     * Its columns.
+     *
+     * @return list<ReportColumn>
+     */
+    #[\Override]
+    public function columns(): array
+    {
+        return [
+            new ReportColumn('day', 'Day', ReportColumnType::Date, VisibilityClass::Money),
+            new ReportColumn('payer', 'Payer', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('method', 'Method', ReportColumnType::Text, VisibilityClass::Money),
+            new ReportColumn('company', 'Payment company', ReportColumnType::Text, VisibilityClass::Money),
+            new ReportColumn('reference', 'Reference', ReportColumnType::Text, VisibilityClass::Money),
+            new ReportColumn('companyReference', 'Company reference', ReportColumnType::Text, VisibilityClass::Money),
+            new ReportColumn('invoice', 'Invoice', ReportColumnType::Text, VisibilityClass::Money),
+            new ReportColumn('account', 'Account', ReportColumnType::Text, VisibilityClass::Money),
+            new ReportColumn('words', 'Description', ReportColumnType::Text, VisibilityClass::Money),
+            new ReportColumn('amount', 'Amount', ReportColumnType::Money, VisibilityClass::Money, true),
+        ];
+    }
+
+    /**
+     * It is run over a period.
+     */
+    #[\Override]
+    public function period(): ReportPeriodType
+    {
+        return ReportPeriodType::Period;
+    }
+
+    /**
+     * It compares no periods.
+     */
+    #[\Override]
+    public function comparesPeriods(): bool
+    {
+        return false;
+    }
+
+    /**
+     * The permission to export the accounts.
+     */
+    #[\Override]
+    public function permission(): Permission
+    {
+        return Permission::MoneyAccountingExport;
+    }
+
+    /**
+     * It names each payer.
+     */
+    #[\Override]
+    public function holdsPersonalData(): bool
+    {
+        return true;
+    }
+
+    /**
+     * It is light.
+     */
+    #[\Override]
+    public function isHeavy(): bool
+    {
+        return false;
+    }
+
+    /**
+     * A row tells what its payer paid or was given back.
+     */
+    #[\Override]
+    public function rowClass(): VisibilityClass
+    {
+        return VisibilityClass::Money;
+    }
+
+    /**
+     * A past day tells nothing beyond the class its rows already ask.
+     */
+    #[\Override]
+    public function pastDayClass(): ?VisibilityClass
+    {
+        return null;
+    }
+
+    /**
+     * What every row adds up to, each currency apart: the period's payments less its refunds.
+     *
+     * @param  ReportQuery  $query  The period.
+     * @return array<string, list<Money>>
+     */
+    #[\Override]
+    public function moneyTotals(ReportQuery $query): array
+    {
+        $byCurrency = [];
+        foreach ($this->periods->movements($query->from, $query->to) as $movement) {
+            $byCurrency[$movement->currency] = ($byCurrency[$movement->currency] ?? 0) + $movement->net();
+        }
+
+        return ['amount' => MoneyReportWords::totals($byCurrency)];
+    }
+
+    /**
+     * A row for each amount, in the order of their days and, within a day, as they were written.
+     *
+     * @param  ReportQuery  $query  The period.
+     * @param  int  $limit  The most rows a run keeps.
+     * @return list<ReportRowValues>
+     */
+    #[\Override]
+    public function rows(ReportQuery $query, int $limit): array
+    {
+        $movements = array_slice(array_values(array_filter($this->periods->movements($query->from, $query->to), static fn (LedgerMovement $movement): bool => $movement->net() !== 0)), 0, $limit + 1);
+        $people = Person::query()->whereIn('id', array_map(static fn (LedgerMovement $movement): int => $movement->payerKey, $movements))->get()->keyBy('id');
+        $payments = Payment::query()->whereIn('id', array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->paymentKey, $movements)))->get()->keyBy('id');
+        $refunds = Refund::query()->whereIn('id', array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->refundKey, $movements)))->get()->keyBy('id');
+        $invoices = Invoice::query()->whereIn('id', array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->invoiceKey, $movements)))->pluck('public_id', 'id')->all();
+        $plugins = PluginRecord::query()->whereIn('public_id', $payments->pluck('plugin')->filter()->all())->pluck('name', 'public_id')->all();
+        $charges = Charge::query()->whereIn('public_id', $payments->pluck('reference')->all())->pluck('company_reference', 'public_id')->all();
+        $orders = RefundOrder::query()->whereIn('public_id', $refunds->pluck('reference')->all())->pluck('company_reference', 'public_id')->all();
+        $disputes = Dispute::query()->whereIn('id', $refunds->pluck('dispute_id')->filter()->all())->pluck('company_reference', 'id')->all();
+        $rows = [];
+        foreach ($movements as $movement) {
+            $person = $people->get($movement->payerKey);
+            if (! $person instanceof Person) {
+                continue;
+            }
+            $payment = $movement->paymentKey === null ? null : $payments->get($movement->paymentKey);
+            $refund = $movement->refundKey === null ? null : $refunds->get($movement->refundKey);
+            $payment = $payment instanceof Payment ? $payment : null;
+            $refund = $refund instanceof Refund ? $refund : null;
+            $rows[] = new ReportRowValues($person->publicId(), [
+                'day' => $movement->day,
+                'payer' => $person->name,
+                'method' => $payment === null ? null : MoneyReportWords::method($payment->method),
+                'company' => $payment?->plugin === null ? null : ($plugins[$payment->plugin] ?? null),
+                'reference' => $refund !== null ? $refund->reference : $payment?->reference,
+                'companyReference' => self::companyReference($payment, $refund, $charges, $orders, $disputes),
+                'invoice' => $movement->invoiceKey === null ? null : ($invoices[$movement->invoiceKey] ?? null),
+                'account' => MoneyReportWords::account($movement),
+                'words' => $movement->words,
+                'amount' => new Money($movement->net(), $movement->currency),
+            ]);
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The payment company's own id for what an amount is of: for a refund, the refund's where it was
+     * ordered here, or the dispute's it answers; for a payment, the charge's.
+     *
+     * @param  ?Payment  $payment  The payment it is of; null for none.
+     * @param  ?Refund  $refund  The refund it is of; null for none.
+     * @param  array<string, ?string>  $charges  The company's id of each charge, by the charge's public id.
+     * @param  array<string, ?string>  $orders  The company's id of each refund ordered here, by the order's public id.
+     * @param  array<int, string>  $disputes  The company's id of each dispute, by row key.
+     */
+    private static function companyReference(?Payment $payment, ?Refund $refund, array $charges, array $orders, array $disputes): ?string
+    {
+        if ($refund !== null) {
+            return $orders[$refund->reference] ?? ($refund->dispute_id === null ? null : ($disputes[$refund->dispute_id] ?? null));
+        }
+
+        return $payment === null ? null : ($charges[$payment->reference] ?? null);
+    }
+}

@@ -1,0 +1,123 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Reports\Money;
+
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerPaymentMethod;
+use App\Services\Ledger\LedgerPeriods;
+use App\Support\Ledger\LedgerMovement;
+use App\Support\Memberships\Money;
+
+/**
+ * The words and sums the money reports share (docs/design.md REP-1): an account's name, a type of line,
+ * a rate and a way of paying, as a person reads them, the order of the accounts, and money added up each
+ * currency apart.
+ */
+final class MoneyReportWords
+{
+    /** The words of the definition of an account, which each report of accounts shows. */
+    public const string ACCOUNT = 'A type of line, for the price of its lines; a tax, by its name, for what was charged of it; or Credit, for money paid of no line, until it pays one.';
+
+    /** The words of the definition of what was received. */
+    public const string RECEIVED = 'What a payment paid, counted on the day it was received: what it paid of a line under the line\'s type and its taxes, split between the price and each tax as a refund splits it, and what it paid of no line as Credit. Credit spent on a line later moves from Credit to the line\'s type and taxes on the day it was spent, a line that gives back moves to the line it pays on the day it pays it, and a void that gives credit back moves it from the line to Credit on the day of the void. A move is received under the one account and taken from what was received under the other, so it adds nothing to the whole. Credit given by hand is no money received and counts nothing until it is spent.';
+
+    /** The words of the definition of what was given back. */
+    public const string GIVEN_BACK = 'What a refund gave back, counted on the day it went back: of a line\'s price under the line\'s type, of each tax under the tax, as the refund split it, and what it took back of credit, or what neither could take, as Credit.';
+
+    /** The words of the definition of a net amount. */
+    public const string NET = 'What was received less what was given back. The net of every account of a month adds up to its payments less its refunds.';
+
+    /**
+     * An account's name: the type of line, the tax's name, or Credit.
+     *
+     * @param  LedgerMovement  $movement  An amount of the account.
+     */
+    public static function account(LedgerMovement $movement): string
+    {
+        return match (true) {
+            $movement->taxName !== null => $movement->taxName,
+            $movement->type !== null => self::type($movement->type),
+            default => LedgerPeriods::CREDIT_WORDS,
+        };
+    }
+
+    /**
+     * Where an account comes in the order of the accounts: the types of line in their order, then the
+     * taxes by name, then Credit.
+     *
+     * @param  LedgerMovement  $movement  An amount of the account.
+     * @return array{0: int, 1: string}
+     */
+    public static function accountOrder(LedgerMovement $movement): array
+    {
+        if ($movement->type !== null) {
+            return [0, sprintf('%03d', (int) array_search($movement->type, InvoiceLineType::cases(), true))];
+        }
+
+        return $movement->taxName !== null ? [1, $movement->taxName] : [2, ''];
+    }
+
+    /**
+     * A type of line in words.
+     *
+     * @param  InvoiceLineType  $type  The type.
+     */
+    public static function type(InvoiceLineType $type): string
+    {
+        return match ($type) {
+            InvoiceLineType::MembershipTerm => 'Membership',
+            InvoiceLineType::ServiceTerm => 'Service',
+            InvoiceLineType::ClassSeat => 'Class seat',
+            InvoiceLineType::MaterialsFee => 'Materials fee',
+            InvoiceLineType::NoShowFee => 'No-show fee',
+            InvoiceLineType::Donation => 'Donation',
+            InvoiceLineType::Fee => 'Fee',
+            InvoiceLineType::PlanChangeCredit => 'Plan change credit',
+            InvoiceLineType::PlanChangeCharge => 'Plan change charge',
+        };
+    }
+
+    /**
+     * A way of paying in words.
+     *
+     * @param  LedgerPaymentMethod  $method  The way.
+     */
+    public static function method(LedgerPaymentMethod $method): string
+    {
+        return match ($method) {
+            LedgerPaymentMethod::Plugin => 'Online',
+            LedgerPaymentMethod::Cash => 'Cash',
+            LedgerPaymentMethod::Check => 'Check',
+            LedgerPaymentMethod::Transfer => 'Transfer',
+        };
+    }
+
+    /**
+     * A rate in millionths, as a percentage: 75000 is 7.5%.
+     *
+     * @param  int  $millionths  The rate.
+     */
+    public static function rate(int $millionths): string
+    {
+        return rtrim(rtrim(number_format($millionths / 10000, 4, '.', ''), '0'), '.').'%';
+    }
+
+    /**
+     * Amounts added up, each currency apart, in the order of the currencies.
+     *
+     * @param  array<string, int>  $byCurrency  What each currency comes to, in minor units, by currency.
+     * @return list<Money>
+     */
+    public static function totals(array $byCurrency): array
+    {
+        ksort($byCurrency);
+        $totals = [];
+        foreach ($byCurrency as $currency => $amount) {
+            $totals[] = new Money($amount, (string) $currency);
+        }
+
+        return $totals;
+    }
+}
