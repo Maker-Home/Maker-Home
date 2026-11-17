@@ -37,7 +37,7 @@ final class ExpiredItemNoticeTest extends NotificationsTestCase
         $unit = $items->unit($item, 'T-'.bin2hex(random_bytes(2)));
         $holder = $this->people->person(name: 'Sample Holder');
         $holding = $this->app->make(RecurringItemFixture::class)->brought($holder, $items->term($item, PlanTerm::Yearly), $unit, -20);
-        $hook = $this->hook(HookName::RecurringItemExpired, ['recurringItemId' => $holding->public_id, 'itemId' => $item->public_id, 'personId' => $holder->public_id]);
+        $hook = $this->hook(HookName::RecurringItemExpired, ['recurringItemId' => $holding->public_id, 'itemId' => $item->public_id, 'personId' => $holder->public_id, 'donation' => false]);
 
         $this->listen($hook);
         $this->listen($hook);

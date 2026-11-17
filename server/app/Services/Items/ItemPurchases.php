@@ -16,6 +16,7 @@ use App\Models\Items\ItemPurchase;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Payments\PaymentMethods;
 use App\Services\Purchases\Purchases;
 use App\Support\Items\ItemLineWords;
 use App\Support\Items\ItemPurchaseRefused;
@@ -47,6 +48,7 @@ final readonly class ItemPurchases
      * @param  ConnectionInterface  $database  The start's own transaction.
      * @param  Purchases  $purchases  Opens the purchase, and lets an earlier one go.
      * @param  RecurringItems  $recurringItems  The days and the cost of a price's first part.
+     * @param  PaymentMethods  $methods  Whether a buyer signed in has a saved method, which they keep.
      * @param  SettingsReader  $settings  How long it stays payable.
      * @param  MembershipDays  $days  The time now.
      * @param  LoggerInterface  $log  The log.
@@ -55,6 +57,7 @@ final readonly class ItemPurchases
         private ConnectionInterface $database,
         private Purchases $purchases,
         private RecurringItems $recurringItems,
+        private PaymentMethods $methods,
         private SettingsReader $settings,
         private MembershipDays $days,
         private LoggerInterface $log,
@@ -150,7 +153,8 @@ final readonly class ItemPurchases
             $buyer === null ? $name : null,
             $buyer === null ? $email : null,
             [$line],
-            $days !== null,
+            // A recurring price saves the card entered, but a buyer who has a saved method keeps it (R627).
+            $days !== null && ($buyer === null || $this->methods->savedFor($buyer) === null),
             $this->days->now()->modify('+'.$this->settings->integer(ItemPurchaseSettings::PURCHASE_SECONDS).' seconds'),
             ['countedFrom' => $countedFrom],
             $buyer,

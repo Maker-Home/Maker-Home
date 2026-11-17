@@ -99,6 +99,7 @@ enum RefusalCode: string
     case ItemNotFull = 'itemNotFull';
     case UnitNotHeld = 'unitNotHeld';
     case RecurringItemStillRuns = 'recurringItemStillRuns';
+    case ItemNotOffered = 'itemNotOffered';
     case SavedViewNameTaken = 'savedViewNameTaken';
     case RunTruncated = 'runTruncated';
     case NotInGoodStanding = 'notInGoodStanding';

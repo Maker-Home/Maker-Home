@@ -93,14 +93,18 @@ final readonly class DonationStopLinks
     /**
      * Whether the link of a recurring item still works for one request, as the links part asks it at an
      * exchange and at every use of its token: as {@see stands()} answers, but that the answer it first gave
-     * in a request holds for the rest of that request. So the one press that stops the donation is given
-     * its answer, which names the donor, and the link works for no request after it (SEC-32: once).
+     * in a request the API routed holds for the rest of that request. So the one press that stops the
+     * donation is given its answer, which names the donor, and the link works for no request after it
+     * (SEC-32: once). Outside a routed request, in the console or a queue worker, nothing is kept.
      *
      * @param  string  $holdingId  The recurring item's public id.
      * @param  Request  $request  The request being answered.
      */
     public function standsFor(string $holdingId, Request $request): bool
     {
+        if ($request->route() === null) {
+            return $this->stands($holdingId);
+        }
         $key = self::class.'.'.$holdingId;
         if ($request->attributes->get($key) === true) {
             return true;

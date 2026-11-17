@@ -31,6 +31,8 @@ final class PurchaseTypes
         RefusalCode::StillDependedOn,
         // A seat at an event: the event no longer takes registrations, or someone it names registered since.
         RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::AlreadyRegistered,
+        // An item: it is no longer offered at the price, or no longer to anyone.
+        RefusalCode::ItemNotOffered,
     ];
 
     /** @var array<string, \Closure(): PurchaseType> Each type's class, made when first asked, by the type's value. */

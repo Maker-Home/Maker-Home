@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Items;
 
+use App\Enums\Items\ItemPriceTerm;
 use App\Jobs\Items\AnnounceItemMoments;
 use App\Jobs\Items\SendRecurringItemNotice;
 use App\Services\Items\RecurringItemNotices;
 use App\Services\Items\RecurringItemReader;
+use App\Support\Notifications\NotificationEntry;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
@@ -57,6 +59,24 @@ final class RecurringItemMomentsTest extends RecurringItemsTestCase
         $this->assertSame([RecurringItemNotices::EXPIRED], array_values(array_filter($this->queued($holding->public_id), static fn (string $key): bool => $key !== RecurringItemNotices::UNIT_ASSIGNED)));
         $this->runNotices($holding->public_id);
         $this->assertCount(1, array_filter($this->notifier->sent, static fn (array $sent): bool => $sent['key'] === RecurringItemNotices::EXPIRED && $sent['target']->recipient->person?->id === $member->id));
+    }
+
+    public function test_a_donation_that_expires_tells_neither_its_donor_nor_an_admin(): void
+    {
+        $donor = $this->people->withSignIn();
+        $donation = $this->items->donation(once: null, monthly: 500);
+        $holding = $this->holdings->brought($donor, $this->items->term($donation, ItemPriceTerm::Monthly), null);
+        $paidThrough = (string) $this->app->make(RecurringItemReader::class)->view($holding)->facts->paidThrough;
+
+        $this->travelTo(CarbonImmutable::parse($paidThrough)->addDays(30)->setTime(12, 0));
+        $this->announce();
+
+        $this->assertSame(1, $this->hooksOfHolding('recurringItem.expired', $holding->public_id), 'The hook is still announced.');
+        $this->assertSame(1, DB::table('hook_outbox')->where('name', 'recurringItem.expired')->whereRaw("ids->>'recurringItemId' = ?", [$holding->public_id])->whereRaw("(facts->>'donation')::boolean = true")->count(), 'The hook says it is a donation\'s.');
+        $this->assertSame([], $this->queued($holding->public_id), 'The donor is sent no notice that it expired.');
+        $forAdmins = array_values(array_filter(RecurringItemNotices::entries(), static fn (NotificationEntry $entry): bool => $entry->key === RecurringItemNotices::EXPIRED_FOR_ADMINS))[0];
+        $this->assertFalse($forAdmins->isFor(['recurringItemId' => $holding->public_id, 'donation' => true]), 'No admin is told of a donation that expired.');
+        $this->assertTrue($forAdmins->isFor(['recurringItemId' => $holding->public_id, 'donation' => false]));
     }
 
     public function test_a_notice_whose_reason_no_longer_holds_tells_nobody(): void

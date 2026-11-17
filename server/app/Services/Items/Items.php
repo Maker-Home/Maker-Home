@@ -9,6 +9,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Items\ItemPriceTerm;
 use App\Models\Items\Item;
 use App\Models\Items\ItemPrice;
+use App\Models\Items\RecurringItem;
 use App\Models\Pricing\TaxClass;
 use App\Services\Pricing\TaxTable;
 use App\Support\Api\CursorPager;
@@ -261,11 +262,31 @@ final readonly class Items
 
                 continue;
             }
+            $before = $row?->price_amount;
             $row ??= new ItemPrice(['item_id' => $item->id, 'term' => $length]);
             $row->fill(['price_amount' => $price->amount, 'price_currency' => $currency, 'offered' => true]);
             if ($row->isDirty()) {
+                if ($item->donation && $row->exists && $before !== null && $row->isDirty('price_amount')) {
+                    $this->keepAmountOf($row, $before);
+                }
                 $row->save();
             }
+        }
+    }
+
+    /**
+     * Give each recurring item of a donation that stands at a price whose amount changes, and holds no
+     * amount of its own, the amount it was given at, inside the change's transaction: a donor goes on giving
+     * what they agreed to (PAY-18). Each is written through the one audit path.
+     *
+     * @param  ItemPrice  $price  The price, its row locked, before its new amount is saved.
+     * @param  int  $amount  Its amount before the change, in minor units.
+     */
+    private function keepAmountOf(ItemPrice $price, int $amount): void
+    {
+        foreach (RecurringItem::query()->where('item_price_id', $price->id)->whereNull('amount')->lockForUpdate()->orderBy('id')->get() as $holding) {
+            $holding->amount = $amount;
+            $holding->save();
         }
     }
 

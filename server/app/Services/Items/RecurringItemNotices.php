@@ -166,6 +166,8 @@ final readonly class RecurringItemNotices
             startingRoleKeys: [StartingRoles::keyOf(QueueKey::ExpiredItems->startingRole()) ?? throw new \LogicException('The role that works the queue of expired services is a starting role with a key.')],
             typedParameters: [...NoticeValues::TYPED, RoleHoldersOfEntry::PERSON => 'A person', RoleHoldersOfEntry::RECORD => 'holding named on its page'],
             namesRecord: 'recurringItemId',
+            // A donation that expires holds no unit to find empty.
+            onlyWhen: ['donation' => false],
         );
     }
 

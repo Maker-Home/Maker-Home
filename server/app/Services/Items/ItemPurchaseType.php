@@ -7,6 +7,7 @@ namespace App\Services\Items;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\Purchases\PurchaseType;
 use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Purchases\PurchaseMadeType;
 use App\Models\Items\Item;
@@ -24,8 +25,8 @@ use Psr\Log\LoggerInterface;
 
 /**
  * An item as a type of purchase (docs/design.md POR-20, PAY-18, PAY-24): what the items part answers the
- * purchases part for it, added to the registry of types from its service provider. It asks no agreement
- * and refuses nothing once opened: what was offered when the purchase was started is what it sells.
+ * purchases part for it, added to the registry of types from its service provider. It asks no agreement,
+ * and refuses payment once the item is no longer sold by purchase or its price no longer offered.
  *
  * Placing it, in the payment's own transaction, puts a visitor on record from the name and email typed,
  * with no sign-in, as a seat bought by a visitor does. A price paid once is one line whose record is the
@@ -51,14 +52,24 @@ final readonly class ItemPurchaseType implements PurchaseType
     ) {}
 
     /**
-     * Nothing: what was offered when it was started is sold.
+     * Whether the item can still be sold: it is still sold by purchase, to anyone, and its price is still
+     * offered. Asked before a checkout is begun and again in the transaction that orders the charge, so a
+     * purchase opened before the item was taken off offer is charged nothing.
      *
      * @param  PurchaseFacts  $purchase  The purchase.
+     * @return ?Refusal A refusal with code `itemNotOffered`; null where it can be sold.
      */
     #[\Override]
     public function refusalNow(PurchaseFacts $purchase): ?Refusal
     {
-        return null;
+        $record = ItemPurchase::query()->where('purchase_id', $purchase->purchase->id)->first();
+        $price = $record === null ? null : ItemPrice::query()->whereKey($record->item_price_id)->first();
+        $item = $price === null ? null : Item::query()->whereKey($price->item_id)->first();
+        if ($price !== null && $price->offered && $item !== null && ItemPurchases::sold($item)) {
+            return null;
+        }
+
+        return new Refusal(RefusalCode::ItemNotOffered, 'This is no longer offered, so nothing was charged. Start again from the Store.', 'The item is no longer sold by purchase to anyone, or the price is no longer offered.');
     }
 
     /**
@@ -107,7 +118,9 @@ final readonly class ItemPurchaseType implements PurchaseType
             return new PlacedPurchase($buyer, [0 => $buyer], LedgerInvoiceType::Checkout, [new DueItem($line->type, $item->public_id, $line->words, $line->amount)], AgreementSigningPlace::Portal, []);
         }
         $countedFrom = $purchase->typed()['countedFrom'] ?? null;
-        $holding = $this->recurringItems->startForPurchase($buyer, $price, $record->amount, $days, is_string($countedFrom) ? $countedFrom : $days->startsOn);
+        // A donation is given at the amount the purchase was priced at, whole, whatever its price says now.
+        $amount = $record->amount ?? ($item->donation ? $line->amount->amount : null);
+        $holding = $this->recurringItems->startForPurchase($buyer, $price, $amount, $days, is_string($countedFrom) ? $countedFrom : $days->startsOn);
         $this->log->info('A recurring item was made for a purchase', ['purchaseId' => $purchase->purchase->public_id, 'recurringItemId' => $holding->public_id]);
 
         return new PlacedPurchase($buyer, [0 => $buyer], LedgerInvoiceType::Checkout, [new DueItem($line->type, $holding->public_id, $line->words, $line->amount)], AgreementSigningPlace::Portal, [new PurchaseMadeItem(PurchaseMadeType::RecurringItem, $holding->public_id)]);

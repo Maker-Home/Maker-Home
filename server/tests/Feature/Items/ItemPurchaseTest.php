@@ -105,7 +105,7 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         $receipts = $this->runReceipts();
         $this->assertCount(1, $receipts, 'A donation sends its receipt alone.');
         $stop = $receipts[0]->secrets[DonationReceipts::STOP];
-        $this->assertStringStartsWith(DonationReceipts::STOP_WORDS.' '.self::FRONTEND.DonationStopLinks::PATH.'?secret=', $stop);
+        $this->assertStringStartsWith(DonationReceipts::STOP_WORDS['monthly'].' '.self::FRONTEND.DonationStopLinks::PATH.'?secret=', $stop);
         $this->assertFalse(TableText::anyHolds(['jobs'], $stop), 'The link is made in the worker, and its secret is never on the queue.');
 
         $token = $this->exchanged(rawurldecode(substr($stop, strpos($stop, 'secret=') + 7)));
@@ -151,7 +151,7 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         $receipts = $this->runReceipts();
         $this->assertCount(1, $receipts, 'A donation sends its receipt and no notice of an item taken.');
         $this->assertSame('$18.00', $receipts[0]->parameters['amount']);
-        $this->assertStringStartsWith(DonationReceipts::STOP_WORDS, $receipts[0]->secrets[DonationReceipts::STOP], 'A monthly gift\'s receipt carries the link that stops it.');
+        $this->assertStringStartsWith(DonationReceipts::STOP_WORDS['monthly'], $receipts[0]->secrets[DonationReceipts::STOP], 'A monthly gift\'s receipt carries the link that stops it.');
     }
 
     public function test_an_item_not_open_to_anyone_is_answered_as_one_that_does_not_exist(): void

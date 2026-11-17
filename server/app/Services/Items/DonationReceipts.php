@@ -6,7 +6,6 @@ namespace App\Services\Items;
 
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\SettingsReader;
-use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
@@ -34,8 +33,8 @@ use Psr\Log\LoggerInterface;
  * payer for each line of a donation paid in full, whether it was given with a saved method, through a
  * purchase where a card was entered, as a line added to another purchase, or as a month of a monthly
  * donation. Its starting words give the organization's name, the amount, what it went toward, the day, and
- * that nothing was given in return; the treasurer replaces them on the notifications page. A monthly
- * donation's receipt carries the link that stops it, made in the worker, so its secret is never in the
+ * that nothing was given in return; the treasurer replaces them on the notifications page. A recurring
+ * donation's receipt, monthly or yearly, carries the link that stops it, made in the worker, so its secret is never in the
  * queue, and carried at the end of a wording that leaves it out. It is the donation's one notice: no notice
  * of an item taken goes with it. It may not be switched off, since it is about the person's own money
  * (NTF-3), and the notifier sends nothing twice for one line. Nothing a person typed goes to an address
@@ -46,11 +45,14 @@ final readonly class DonationReceipts
     /** A donation received. */
     public const string RECEIVED = 'donation.received';
 
-    /** The name of the secret value that holds the sentence with the link that stops a monthly donation. */
+    /** The name of the secret value that holds the sentence with the link that stops a recurring donation. */
     public const string STOP = 'stop';
 
-    /** The words before the link that stops a monthly donation. */
-    public const string STOP_WORDS = 'To stop your monthly donation, open this link:';
+    /** The words before the link that stops a recurring donation, by its term. */
+    public const array STOP_WORDS = [
+        'monthly' => 'To stop your monthly donation, open this link:',
+        'yearly' => 'To stop your yearly donation, open this link:',
+    ];
 
     /** The made-up values a preview and a test send are filled with. */
     private const array SAMPLES = [
@@ -59,13 +61,13 @@ final readonly class DonationReceipts
         'amount' => '$25.00',
         'item' => 'Snacks for the space',
         'day' => 'the day it was given',
-        self::STOP => self::STOP_WORDS.' https://members.example.org'.DonationStopLinks::PATH.'?secret=sample',
+        self::STOP => self::STOP_WORDS['monthly'].' https://members.example.org'.DonationStopLinks::PATH.'?secret=sample',
     ];
 
     /**
      * @param  Notifier  $notifier  Sends it.
      * @param  LedgerReader  $ledger  What the line came to.
-     * @param  RecurringItemReader  $reader  The recurring item a monthly donation's line is for.
+     * @param  RecurringItemReader  $reader  The recurring item a recurring donation's line is for.
      * @param  DonationStopLinks  $links  Makes the link that stops it.
      * @param  SettingsReader  $settings  The organization's name.
      * @param  MembershipDays  $days  Today, the day a gift is paid.
@@ -130,7 +132,8 @@ final readonly class DonationReceipts
      * @param  string  $lineId  The line's public id.
      * @param  string  $day  The day it was paid, `Y-m-d`.
      * @return bool Whether it was handed to the notifier: false for a line gone, of another type, not paid
-     *              in full, or whose payer is gone.
+     *              in full, one for which nothing was paid, as one waived, or whose payer is gone. It states
+     *              what was paid.
      *
      * @throws \LogicException Inside a transaction, as the notifier says.
      */
@@ -140,15 +143,15 @@ final readonly class DonationReceipts
         $invoice = $line === null ? null : Invoice::query()->whereKey($line->invoice_id)->first();
         $figures = $line === null ? null : ($this->ledger->figures([$line->id])[$line->id] ?? null);
         $payer = $invoice === null ? null : Person::query()->whereKey($invoice->presentPayerKey())->first();
-        if ($line === null || $line->type !== InvoiceLineType::Donation || $invoice === null || $figures === null || ! $figures->paidInFull || $payer === null) {
-            $this->log->info('No receipt of a donation sent: the line is gone, not paid, or has no payer', ['lineId' => $lineId]);
+        if ($line === null || $line->type !== InvoiceLineType::Donation || $invoice === null || $figures === null || ! $figures->paidInFull || $figures->paid <= 0 || $payer === null) {
+            $this->log->info('No receipt of a donation sent: the line is gone, nothing was paid for it, or it has no payer', ['lineId' => $lineId]);
 
             return false;
         }
         $parameters = [
             'name' => $payer->name,
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
-            'amount' => LedgerAmounts::words(new Money($figures->total, $invoice->currency)),
+            'amount' => LedgerAmounts::words(new Money($figures->paid, $invoice->currency)),
             'item' => $line->words,
             'day' => $day,
         ];
@@ -158,8 +161,9 @@ final readonly class DonationReceipts
     }
 
     /**
-     * The sentence with the link that stops the monthly donation a line is for; empty for a gift given once,
-     * a donation that no longer runs, or where no link can be made.
+     * The sentence with the link that stops the recurring donation a line is for, monthly or yearly, in the
+     * words of its own term; empty for a gift given once, a donation that no longer runs, or where no link
+     * can be made.
      *
      * @param  InvoiceLine  $line  The line.
      */
@@ -167,16 +171,17 @@ final readonly class DonationReceipts
     {
         $holding = $this->reader->find($line->for_record);
         $price = $holding === null ? null : ItemPrice::query()->whereKey($holding->item_price_id)->first();
-        if ($holding === null || $price?->term !== ItemPriceTerm::Monthly || ! $this->links->stands($holding->public_id)) {
+        $words = $price === null ? null : (self::STOP_WORDS[$price->term->value] ?? null);
+        if ($holding === null || $words === null || ! $this->links->stands($holding->public_id)) {
             return '';
         }
         $link = $this->links->link($holding);
         if ($link === null) {
-            $this->log->warning('A monthly donation\'s receipt carries no link to stop it: no frontend address is set for it to open', ['lineId' => $line->public_id]);
+            $this->log->warning('A recurring donation\'s receipt carries no link to stop it: no frontend address is set for it to open', ['lineId' => $line->public_id]);
 
             return '';
         }
 
-        return self::STOP_WORDS.' '.$link;
+        return $words.' '.$link;
     }
 }

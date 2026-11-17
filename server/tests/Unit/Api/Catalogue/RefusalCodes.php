@@ -100,6 +100,7 @@ final class RefusalCodes
         'itemNotFull' => 409,
         'unitNotHeld' => 409,
         'recurringItemStillRuns' => 409,
+        'itemNotOffered' => 409,
         'savedViewNameTaken' => 409,
         'runTruncated' => 422,
         'notInGoodStanding' => 422,

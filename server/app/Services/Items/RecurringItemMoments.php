@@ -147,7 +147,7 @@ final readonly class RecurringItemMoments
             if ($claimed === 0) {
                 return false;
             }
-            $about = ['recurringItemId' => $view->holding->public_id, 'itemId' => $view->item->public_id, 'personId' => $view->holder->public_id, 'paidThrough' => $view->facts->paidThrough];
+            $about = ['recurringItemId' => $view->holding->public_id, 'itemId' => $view->item->public_id, 'personId' => $view->holder->public_id, 'paidThrough' => $view->facts->paidThrough, 'donation' => $view->item->donation];
             $this->hooks->announce(match ($moment) {
                 self::EXPIRING => HookName::RecurringItemExpiring,
                 self::EXPIRED => HookName::RecurringItemExpired,
@@ -156,7 +156,8 @@ final readonly class RecurringItemMoments
             if ($moment === self::EXPIRING) {
                 $this->jobs->dispatch(new SendRecurringItemNotice(RecurringItemNotices::EXPIRING, $view->holding->public_id));
             }
-            if ($moment === self::EXPIRED) {
+            // A donation that expires holds nothing to clear out, so neither its donor nor an admin is told (PAY-18).
+            if ($moment === self::EXPIRED && ! $view->item->donation) {
                 $this->jobs->dispatch(new SendRecurringItemNotice(RecurringItemNotices::EXPIRED, $view->holding->public_id));
             }
 

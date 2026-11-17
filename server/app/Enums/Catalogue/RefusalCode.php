@@ -319,6 +319,9 @@ enum RefusalCode: string
     /** The unit's holding is active or in grace, so the unit is found empty only once it has ended or expired (SVC-8). */
     case RecurringItemStillRuns = 'recurringItemStillRuns';
 
+    /** The item is no longer offered at that price, or no longer to anyone, so nothing is charged for it. Start again from the Store (POR-20). */
+    case ItemNotOffered = 'itemNotOffered';
+
     // The reports part.
 
     /** The person has a saved view of that report under that name already (REP-3). */
@@ -816,6 +819,7 @@ enum RefusalCode: string
             self::UnitHeld,
             self::UnitNotHeld,
             self::RecurringItemStillRuns,
+            self::ItemNotOffered,
             self::ItemNotFull => RefusalType::Conflict,
             self::ItemNotNumbered => RefusalType::Rule,
             // The reports part.
