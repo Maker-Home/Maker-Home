@@ -17,8 +17,8 @@ use Symfony\Component\Process\Process;
  * constructed stylesheet only where every selector begins with the id of an element inside the mount,
  * once that element is there, replaced when its text changes and dropped when it goes, or set on the
  * elements' style objects where the browser constructs no stylesheet; and the card fields take the look
- * of the page's own form field, in the dark theme and the light one, with the mount in the light color
- * scheme PayPal's frames are drawn in. Skipped where Node is not installed, as in the containers.
+ * of the page's own form field, in the dark theme and the light one, read in the page's own color scheme
+ * before the mount asks for the light one PayPal's frames are drawn in. Skipped where Node is not installed, as in the containers.
  */
 final class PayPalCheckoutScriptTest extends TestCase
 {
@@ -83,20 +83,29 @@ final class PayPalCheckoutScriptTest extends TestCase
     {
         $look = $this->ran()['look'] ?? null;
         $this->assertIsArray($look);
-        $shared = ['border-radius' => '6px', 'font-family' => '"Inter", sans-serif', 'font-size' => '14px', 'font-weight' => '400', 'line-height' => '20px', 'padding' => '8px 12px 8px 12px'];
+        $shared = ['border-radius' => '6px', 'box-shadow' => 'none', 'font-family' => '"Inter", sans-serif', 'font-size' => '14px', 'font-weight' => '400', 'line-height' => '20px', 'padding' => '8px 12px 8px 12px', 'height' => '44px'];
+        $refusedShadow = '0px 0px 0px 1px rgb(214, 57, 57)';
 
         $this->assertSame([
             'style' => [
+                'body' => ['padding' => '0'],
                 'input' => ['color' => 'rgb(220, 225, 231)', 'background' => 'rgb(26, 36, 51)', 'border' => '1px solid rgb(56, 70, 89)', ...$shared],
-                '.invalid' => ['color' => 'rgb(255, 120, 120)', 'border' => '1px solid rgb(214, 57, 57)'],
+                '::placeholder' => ['color' => 'rgb(150, 160, 175)'],
+                ':focus' => ['border' => '1px solid rgb(56, 70, 89)', 'box-shadow' => 'none'],
+                '.invalid' => ['color' => 'rgb(255, 120, 120)', 'border' => '1px solid rgb(214, 57, 57)', 'box-shadow' => $refusedShadow],
+                ':focus.invalid' => ['border' => '1px solid rgb(214, 57, 57)', 'box-shadow' => $refusedShadow],
             ],
             'colorScheme' => 'light',
             'fieldLeft' => false,
-        ], $look['dark'] ?? null, 'The dark theme.');
+        ], $look['dark'] ?? null, 'The dark theme, read in the page\'s own scheme before the mount asks for the light one.');
         $this->assertSame([
             'style' => [
+                'body' => ['padding' => '0'],
                 'input' => ['color' => 'rgb(24, 36, 51)', 'background' => 'rgb(255, 255, 255)', 'border' => '1px solid rgb(218, 223, 229)', ...$shared],
-                '.invalid' => ['color' => 'rgb(214, 57, 57)', 'border' => '1px solid rgb(214, 57, 57)'],
+                '::placeholder' => ['color' => 'rgb(110, 120, 135)'],
+                ':focus' => ['border' => '1px solid rgb(218, 223, 229)', 'box-shadow' => 'none'],
+                '.invalid' => ['color' => 'rgb(214, 57, 57)', 'border' => '1px solid rgb(214, 57, 57)', 'box-shadow' => $refusedShadow],
+                ':focus.invalid' => ['border' => '1px solid rgb(214, 57, 57)', 'box-shadow' => $refusedShadow],
             ],
             'colorScheme' => 'light',
             'fieldLeft' => false,

@@ -163,7 +163,7 @@ function page(constructed, computed) {
     };
     const window = { MutationObserver, console };
     if (computed) {
-        window.getComputedStyle = (node) => computed(node);
+        window.getComputedStyle = (node, pseudo) => computed(node, pseudo);
     }
     if (constructed) {
         window.CSSStyleSheet = CSSStyleSheet;
@@ -194,14 +194,29 @@ function loaded(source, constructed, computed) {
     return { at, paypal, mount, plugin: at.window.mhCheckoutPlugin };
 }
 
+/** Whether an element or one around it asks for the light color scheme, which is inherited. */
+function inLightScheme(node) {
+    for (let at = node; at; at = at.parentNode) {
+        if (at.style && at.style.colorScheme === 'light') {
+            return true;
+        }
+    }
+    return false;
+}
+
 /**
  * The computed style of a page in a theme: its form field's, the same field's when it is marked invalid,
- * the background of the element the mount is in, and nothing drawn by any other element.
+ * its placeholder's for a field that has a placeholder (a browser computes a placeholder's own style only
+ * then, and otherwise answers the field's), the background of the element the mount is in, and nothing
+ * drawn by any other element. As the page's kit does, a field inside an element that asks for the light
+ * color scheme takes the theme's light look, where it has one.
  */
 function themed(theme) {
-    return (node) => {
+    return (node, pseudo) => {
         if (node.tagName === 'INPUT') {
-            return { ...theme.field, ...(String(node.className).split(' ').includes('is-invalid') ? theme.invalid : {}) };
+            const look = inLightScheme(node) && theme.inLight ? theme.inLight : theme;
+            const field = { ...look.field, ...(String(node.className).split(' ').includes('is-invalid') ? look.invalid : {}) };
+            return pseudo === '::placeholder' && node.hasAttribute('placeholder') ? { color: look.placeholder } : field;
         }
 
         return { backgroundColor: node.tagName === 'BODY' ? theme.page : 'rgba(0, 0, 0, 0)' };
@@ -286,14 +301,24 @@ async function run() {
     }
 
     const field = {
-        borderTopWidth: '1px', borderTopStyle: 'solid', borderTopLeftRadius: '6px',
+        borderTopWidth: '1px', borderTopStyle: 'solid', borderTopLeftRadius: '6px', boxShadow: 'none',
         fontFamily: '"Inter", sans-serif', fontSize: '14px', fontWeight: '400', lineHeight: '20px',
-        paddingTop: '8px', paddingRight: '12px', paddingBottom: '8px', paddingLeft: '12px',
+        paddingTop: '8px', paddingRight: '12px', paddingBottom: '8px', paddingLeft: '12px', height: '44px',
+    };
+    const light = {
+        field: { ...field, color: 'rgb(24, 36, 51)', backgroundColor: 'rgb(255, 255, 255)', borderTopColor: 'rgb(218, 223, 229)' },
+        invalid: { color: 'rgb(214, 57, 57)', borderTopColor: 'rgb(214, 57, 57)', boxShadow: '0px 0px 0px 1px rgb(214, 57, 57)' },
+        placeholder: 'rgb(110, 120, 135)',
+    };
+    const dark = {
+        field: { ...field, color: 'rgb(220, 225, 231)', backgroundColor: 'rgb(26, 36, 51)', borderTopColor: 'rgb(56, 70, 89)' },
+        invalid: { color: 'rgb(255, 120, 120)', borderTopColor: 'rgb(214, 57, 57)', boxShadow: '0px 0px 0px 1px rgb(214, 57, 57)' },
+        placeholder: 'rgb(150, 160, 175)',
     };
     const themes = {
-        dark: { page: 'rgb(21, 31, 44)', field: { ...field, color: 'rgb(220, 225, 231)', backgroundColor: 'rgb(26, 36, 51)', borderTopColor: 'rgb(56, 70, 89)' }, invalid: { color: 'rgb(255, 120, 120)', borderTopColor: 'rgb(214, 57, 57)' } },
-        light: { page: 'rgb(255, 255, 255)', field: { ...field, color: 'rgb(24, 36, 51)', backgroundColor: 'rgb(255, 255, 255)', borderTopColor: 'rgb(218, 223, 229)' }, invalid: { color: 'rgb(214, 57, 57)', borderTopColor: 'rgb(214, 57, 57)' } },
-        clear: { page: 'rgb(21, 31, 44)', field: { ...field, color: 'rgb(220, 225, 231)', backgroundColor: 'rgba(0, 0, 0, 0)', borderTopColor: 'rgb(56, 70, 89)' }, invalid: {} },
+        dark: { page: 'rgb(21, 31, 44)', ...dark, inLight: light },
+        light: { page: 'rgb(255, 255, 255)', ...light },
+        clear: { page: 'rgb(21, 31, 44)', field: { ...dark.field, backgroundColor: 'rgba(0, 0, 0, 0)' }, invalid: {}, placeholder: dark.placeholder, inLight: light },
     };
     out.look = {};
     for (const [name, theme] of Object.entries(themes)) {
