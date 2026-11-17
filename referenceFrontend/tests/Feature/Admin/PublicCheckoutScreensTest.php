@@ -1,0 +1,190 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\Http\Middleware\AnswerModal;
+use App\Services\Admin\AdminFeedback;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * The admin's public checkout page (docs/design.md SEC-12, SEC-29): how public checkout stands, since when
+ * and why, with the guard's alerts a page at a time; pausing it with a reason by a form of its own that
+ * opens in a modal, the API's refusal in its words; resuming it with one press; and nothing offered to a
+ * person who may not manage it.
+ */
+final class PublicCheckoutScreensTest extends AdminScreenTestCase
+{
+    public function test_an_open_checkout_says_so_offers_a_pause_and_lists_no_alerts(): void
+    {
+        $this->signInHolding(['system.checkout.view', 'system.checkout.manage']);
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('open'));
+        $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
+
+        $page = $this->get('/admin/limits/checkout');
+
+        self::assertAdminPage($page);
+        self::assertMenuOffers($page, 'Public checkout');
+        $page->assertSeeInOrder(['Status', 'Open', 'Why', 'Payments on the public pages are taken as usual.']);
+        $page->assertDontSee('data-testid="checkoutSince"', false)->assertDontSee('data-testid="resumeForm"', false);
+        $page->assertSee('href="http://localhost/admin/limits/checkout/pause" data-mh-modal data-testid="openPauseForm"', false);
+        $page->assertSee('No alerts. No source has reached a limit.');
+        $this->assertSame(['/api/v1/checkoutState', '/api/v1/checkoutAlerts'], array_values(array_filter(
+            array_column($this->api->callsBesideTheOrganization(), 'path'),
+            static fn (string $path): bool => str_starts_with($path, '/api/v1/checkout'),
+        )));
+    }
+
+    public function test_a_pause_shows_since_when_and_why_offers_resume_and_lists_the_alerts_a_page_at_a_time(): void
+    {
+        $this->signInHolding(['system.checkout.view', 'system.checkout.manage']);
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'declines'));
+        $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([
+            self::alert('allTogether', null, null, 'pauseNumber'),
+            self::alert('address', '203.0.113.0/64', null, 'ownNumber'),
+            self::alert('emailAddress', null, null, 'ownNumber'),
+            self::alert('payer', null, A::personSummary('payer', 'Sample Payer'), 'ownNumber'),
+            self::alert('event', A::id('event'), null, 'ownNumber'),
+        ], 'nextAlerts'));
+
+        $page = $this->get('/admin/limits/checkout?cursor=thisPage');
+
+        self::assertAdminPage($page);
+        $page->assertSeeInOrder(['Paused', 'Since', '15 Jan 2030, 09:30 UTC', 'Why', 'Too many payments were declined, so it paused by itself.']);
+        $page->assertSee('data-testid="resumeForm"', false)->assertSee('>Resume checkout</button>', false)->assertDontSee('data-testid="openPauseForm"', false);
+        $page->assertSeeInOrder(['All public forms', 'Pause limit', 'IP address', '203.0.113.0/64', 'Its own limit', 'Email address', 'Not shown', 'Signed-in payer', 'Sample Payer', 'Event'], false);
+        $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'"', false)->assertSee('href="http://localhost/admin/events/'.A::id('event').'"', false);
+        $page->assertSee('cursor=nextAlerts', false)->assertDontSee('>allTogether<', false)->assertDontSee('>pauseNumber<', false);
+        $this->assertSame('thisPage', $this->api->callsTo('GET', '/api/v1/checkoutAlerts')[0]['query']['cursor']);
+    }
+
+    public function test_a_challenge_and_a_pause_by_an_admin_read_in_words(): void
+    {
+        $this->signInHolding(['system.checkout.view', 'system.checkout.manage']);
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('challenged'));
+        $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'byHand'));
+        $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
+
+        $this->get('/admin/limits/checkout')->assertOk()->assertSeeInOrder(['Challenge', 'every payment on the public pages asks a challenge first.'])->assertSee('data-testid="openPauseForm"', false);
+        $this->get('/admin/limits/checkout')->assertOk()->assertSeeInOrder(['Paused', 'An admin paused it.'])->assertSee('data-testid="resumeForm"', false);
+    }
+
+    public function test_a_person_who_may_only_look_is_offered_neither_pause_nor_resume(): void
+    {
+        $this->signInHolding(['system.checkout.view']);
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'byHand'));
+        $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('open'));
+        $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
+
+        $paused = $this->get('/admin/limits/checkout');
+        $open = $this->get('/admin/limits/checkout');
+
+        self::assertAdminPage($paused);
+        self::assertMenuLacks($paused, 'Public checkout');
+        $paused->assertSee('Paused')->assertDontSee('data-testid="resumeForm"', false)->assertDontSee('data-testid="openPauseForm"', false);
+        $open->assertOk()->assertSee('Open')->assertDontSee('data-testid="resumeForm"', false)->assertDontSee('data-testid="openPauseForm"', false);
+    }
+
+    public function test_a_person_who_may_not_see_the_alerts_is_shown_the_refusal(): void
+    {
+        $this->signInHolding([]);
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('open'));
+        $this->api->answer('GET', '/api/v1/checkoutAlerts', 403, A::refusal('permissionMissing', 'You may not see the checkout alerts.', [], 'system.checkout.view'));
+
+        $page = $this->get('/admin/limits/checkout');
+
+        self::assertAdminPage($page, 403);
+        self::assertMenuLacks($page, 'Public checkout');
+        $page->assertSee('You may not see the checkout alerts.');
+    }
+
+    public function test_pausing_sends_the_reason_and_comes_back_to_the_page_saying_so(): void
+    {
+        $this->signInHolding(['system.checkout.view', 'system.checkout.manage']);
+        $this->api->answer('PUT', '/api/v1/checkoutState/pause', 200, self::pause('Declines from many addresses at once.'));
+
+        $this->put('/admin/limits/checkout/pause', ['reason' => 'Declines from many addresses at once.'])
+            ->assertRedirect('/admin/limits/checkout')->assertSessionHas(AdminFeedback::DONE, 'Public checkout is paused. Nobody can pay on the public pages until it is resumed.');
+        $this->assertSame(['reason' => 'Declines from many addresses at once.'], $this->api->callsTo('PUT', '/api/v1/checkoutState/pause')[0]['body']);
+    }
+
+    public function test_a_refused_pause_goes_back_to_its_form_in_the_apis_words_with_the_reason_kept(): void
+    {
+        $this->signInHolding(['system.checkout.view', 'system.checkout.manage']);
+        $this->api->answer('PUT', '/api/v1/checkoutState/pause', 400, A::refusal('malformed', 'Say why checkout is paused.', ['reason' => 'Say why.']));
+
+        $refused = $this->from('/admin/limits/checkout/pause')->put('/admin/limits/checkout/pause', ['reason' => ' ']);
+
+        $this->assertBackWithRefusal($refused, '/admin/limits/checkout/pause', 'Say why checkout is paused.', 'pauseReason');
+    }
+
+    public function test_the_pause_form_in_the_modal_is_one_body_takes_a_reason_as_long_as_the_contract_allows_and_a_pause_closes_it(): void
+    {
+        $this->signInHolding(['system.checkout.view', 'system.checkout.manage']);
+        $this->api->answer('PUT', '/api/v1/checkoutState/pause', 200, self::pause('Testing'));
+        $modal = [AnswerModal::HEADER => '1'];
+
+        $form = $this->get('/admin/limits/checkout/pause', $modal)->assertOk();
+        $saved = $this->from('/admin/limits/checkout')->put('/admin/limits/checkout/pause', ['reason' => 'Testing'], $modal);
+
+        $this->assertSame(1, substr_count((string) $form->getContent(), 'data-mh-modal-body'));
+        $form->assertSee('data-mh-modal-title="Pause checkout"', false)->assertSee('>Pause checkout</button>', false)->assertSee('name="_method" value="PUT"', false);
+        $form->assertSee('name="reason" value="" required maxlength="500"', false)->assertSee('href="http://localhost/admin/limits/checkout" data-mh-modal-close>Cancel</a>', false);
+        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/limits/checkout');
+        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/checkoutState/pause'));
+    }
+
+    public function test_resuming_is_one_press_and_a_refusal_is_shown_in_the_apis_words(): void
+    {
+        $this->signInHolding(['system.checkout.view', 'system.checkout.manage']);
+        $this->api->answer('DELETE', '/api/v1/checkoutState/pause', 204);
+        $this->api->answer('DELETE', '/api/v1/checkoutState/pause', 403, A::refusal('permissionMissing', 'You may not resume public checkout.', [], 'system.checkout.manage'));
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('open'));
+        $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
+
+        $this->delete('/admin/limits/checkout/pause')->assertRedirect('/admin/limits/checkout')->assertSessionHas(AdminFeedback::DONE, 'Public checkout is resumed.');
+        $this->assertBackWithRefusal($this->from('/admin/limits/checkout')->delete('/admin/limits/checkout/pause'), '/admin/limits/checkout', 'You may not resume public checkout.');
+        $this->assertCount(2, $this->api->callsTo('DELETE', '/api/v1/checkoutState/pause'));
+    }
+
+    /**
+     * How public checkout stands, as `readCheckoutState` answers it.
+     *
+     * @param  string  $state  `open`, `challenged` or `paused`.
+     * @param  ?string  $pausedAt  When the pause that holds began; null for none.
+     * @param  ?string  $pauseCause  What made it; null for none.
+     * @return array<string, mixed>
+     */
+    private static function state(string $state, ?string $pausedAt = null, ?string $pauseCause = null): array
+    {
+        return ['state' => $state, 'challenge' => null, 'pausedAt' => $pausedAt, 'pauseCause' => $pauseCause];
+    }
+
+    /**
+     * A pause, as `pausePublicCheckout` answers it.
+     *
+     * @param  string  $reason  Why.
+     * @return array<string, mixed>
+     */
+    private static function pause(string $reason): array
+    {
+        return ['id' => A::id('pause'), 'cause' => 'byHand', 'reason' => $reason, 'pausedAt' => A::MOMENT];
+    }
+
+    /**
+     * One of the guard's alerts.
+     *
+     * @param  string  $source  What was counted.
+     * @param  ?string  $subject  The address, link or event; null for the others.
+     * @param  ?array<string, string>  $payer  The payer counted, for a payer's count.
+     * @param  string  $reached  The number it reached.
+     * @return array<string, mixed>
+     */
+    private static function alert(string $source, ?string $subject, ?array $payer, string $reached): array
+    {
+        return ['source' => $source, 'subject' => $subject, 'payer' => $payer, 'starts' => 0, 'attempts' => 7, 'declines' => 6, 'reached' => $reached, 'firstAt' => A::MOMENT, 'lastAt' => A::MOMENT];
+    }
+}
