@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 126 of 307. Partly built: 82. Not started: 99.
+In the whole section, built: 126 of 308. Partly built: 82. Not started: 100.
 
 ### Members and plans
 Built: 10 of 31.
@@ -80,7 +80,7 @@ Built: 2 of 9.
 | Guardian signature for a minor | Launch | Useful | AGR-8 | Part: the server, and where a parent registers a child; not from the portal |
 | Waiver reports and reminders | Launch | Asked | AGR-9, AGR-10 | |
 
-### Extra services (storage)
+### The Store: storage and other items
 Built: 4 of 9.
 
 | Feature | When | Why | Requirement | Built |
@@ -270,7 +270,7 @@ Built: 0 of 7.
 | Propose a brand-new course to teach | Next | Hand | EVT-19 | |
 
 ### Member portal
-Built: 10 of 17.
+Built: 10 of 18.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -291,6 +291,7 @@ Built: 10 of 17.
 | A link to the source code on every page of the website, the public pages and the admin screens included. The address it leads to is a setting | Launch | Asked | POR-17, D181 | ✓ |
 | Tool board: free, in use, out of service | Next | Useful | POR-10 | |
 | Notification list and push notifications | Next | Useful | POR-13 | |
+| A Store in the portal that lists every item, paid once or recurring, and a list named Recurring with the membership that shows every recurring item a person has: a storage tote, a monthly donation | Launch | Asked | POR-20, D307 | |
 
 ### Notifications, mailing lists and blasts
 Built: 7 of 14.
