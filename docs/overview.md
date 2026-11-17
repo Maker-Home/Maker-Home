@@ -180,7 +180,7 @@ Built: 11 of 32.
 | Let in by either the QR badge, where the reader has a camera, or the assigned access card | Launch | Asked | ACC-4 | |
 | A person can hold more than one access card at once, and each is replaced or unbound by itself | Launch | Asked | ACC-6, D195 | |
 | Today's access card system asks the member system's API: card number in, approval or not out, and nothing else | Launch | Asked | ACC-21 | |
-| Card access switched off tool by tool and retired over time, with a report of who still uses it | Launch | Asked | ACC-22 | |
+| Card access retired over time, reader by reader, with a report of who still uses it. The server has no setting for which credential a place accepts | Launch | Asked | ACC-22 | |
 | Tool sessions, set for each tool: on only for a set time, or on and off | Launch | Asked | ACC-9 | Part: the reference reader's side; the server keeps no session |
 | Out of service: a tool or an area is marked in one step, with a reason. The reader there shows it and refuses every scan | Launch | Useful | ACC-12 | ✓ |
 | Reporting a problem with a tool, from the portal or from Slack | Launch | Hand | ACC-19, SLK-8 | |
