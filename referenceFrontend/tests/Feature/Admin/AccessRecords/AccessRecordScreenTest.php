@@ -222,6 +222,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
             'tool' => $tool,
             'area' => $area,
             'hardware' => $hardware,
+            'eventRegistrationId' => null,
         ];
     }
 

@@ -62,7 +62,7 @@ final class HouseholdTest extends PortalTestCase
     {
         $this->api->answer('GET', '/api/v1/people/'.A::id($payerWord).'/account', 200, ['personId' => A::id($payerWord), 'billingDay' => null,
             'nextCharge' => ['dueOn' => self::day('+13 days'), 'lines' => [], 'tax' => S::money(0), 'total' => S::money(9000)],
-            'owed' => S::money(4500), 'overdue' => S::money(4500), 'inCredit' => S::money(0), 'savedMethod' => null, 'things' => []]);
+            'owed' => S::money(4500), 'overdue' => S::money(4500), 'inCredit' => S::money(0), 'savedMethod' => null, 'things' => [], 'legacySubscriptions' => []]);
     }
 
     /**
@@ -82,7 +82,7 @@ final class HouseholdTest extends PortalTestCase
             'state' => $state, 'priceFor' => 'member', 'price' => S::money(2000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null,
             'mayCancel' => $state !== 'canceled' && $starts !== null && ! str_starts_with($starts, '-'),
-            'mayCancelUntil' => $starts === null ? null : CarbonImmutable::now('UTC')->modify($starts)->format('Y-m-d\TH:i:s\Z'), 'guestCount' => 0,
+            'mayCancelUntil' => $starts === null ? null : CarbonImmutable::now('UTC')->modify($starts)->format('Y-m-d\TH:i:s\Z'), 'guestCount' => 0, 'passIssuedAt' => null,
         ];
     }
 
