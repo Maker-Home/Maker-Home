@@ -84,7 +84,7 @@ Built: 4 of 9.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Items with their own prices: any number, each paid once, by the month or by the year, with several amounts on one term where wanted, and numbered units where an item is limited. Each storage option is offered by the month and by the year | Launch | Asked | SVC-1, SVC-3 | Part: one price for each term |
+| Items with their own prices: any number, each paid once, by the month or by the year, with several amounts on one term where wanted, and numbered units where an item is limited. Each storage option is offered by the month and by the year | Launch | Asked | SVC-1, SVC-3 | Part: a purchase with a card entered cannot yet name one of several amounts on a term |
 | Take or end a service in the portal | Launch | Hand | SVC-2, SVC-8 | ✓ |
 | Billed through the same ledger as dues | Launch | Hand | SVC-3 | ✓ |
 | Expiry, with member and admins told | Launch | Asked | SVC-4, SVC-6 | ✓ |
@@ -290,7 +290,7 @@ Built: 11 of 18.
 | A link to the source code on every page of the website, the public pages and the admin screens included. The address it leads to is a setting | Launch | Asked | POR-17, D181 | ✓ |
 | Tool board: free, in use, out of service | Next | Useful | POR-10 | |
 | Notification list and push notifications | Next | Useful | POR-13 | |
-| A Store in the portal laid out as a shop, each item with its picture, its name and its price and a page of its own, paid once or recurring, and a list named Recurring with the membership that shows every recurring item a person has: a storage tote, a monthly donation | Launch | Asked | POR-20, D307 | Part: the admin's Store, the member's Store with Recurring, buying with a card entered, and any item sold once; items have no pictures, and the Store is drawn as lists |
+| A Store in the portal laid out as a shop, each item with its picture, its name and its price and a page of its own, paid once or recurring, and a list named Recurring with the membership that shows every recurring item a person has: a storage tote, a monthly donation | Launch | Asked | POR-20, D307 | Part: the admin's Store, the member's Store with Recurring, buying with a card entered, any item sold once, and pictures on the server; no screen shows or adds a picture, and the Store is drawn as lists |
 
 ### Notifications, mailing lists and blasts
 Built: 8 of 14.
