@@ -95,10 +95,10 @@ enum RefusalCode: string
     case OfferRanOut = 'offerRanOut';
     case UnitNumberTaken = 'unitNumberTaken';
     case UnitHeld = 'unitHeld';
-    case ServiceNotNumbered = 'serviceNotNumbered';
-    case ServiceNotFull = 'serviceNotFull';
+    case ItemNotNumbered = 'itemNotNumbered';
+    case ItemNotFull = 'itemNotFull';
     case UnitNotHeld = 'unitNotHeld';
-    case HoldingStillRuns = 'holdingStillRuns';
+    case RecurringItemStillRuns = 'recurringItemStillRuns';
     case SavedViewNameTaken = 'savedViewNameTaken';
     case RunTruncated = 'runTruncated';
     case NotInGoodStanding = 'notInGoodStanding';
@@ -121,7 +121,6 @@ enum RefusalCode: string
     case RoleHasAllPermissions = 'roleHasAllPermissions';
     case HandOverEnded = 'handOverEnded';
     case BillingDayConflict = 'billingDayConflict';
-    case TermLengthChangesOnBillingDay = 'termLengthChangesOnBillingDay';
     case SignInRefused = 'signInRefused';
     case PasswordTooShort = 'passwordTooShort';
     case LinkNotWorking = 'linkNotWorking';
@@ -134,7 +133,7 @@ enum RefusalCode: string
     case IdempotencyKeyNeeded = 'idempotencyKeyNeeded';
     case CallNotKept = 'callNotKept';
     case PluginSwitchedOff = 'pluginSwitchedOff';
-    case RoomClash = 'roomClash';
+    case AreaClash = 'areaClash';
     case EventCanceled = 'eventCanceled';
     case EventEnded = 'eventEnded';
     case EventIncomplete = 'eventIncomplete';
@@ -170,6 +169,7 @@ enum RefusalCode: string
     case PaymentDisputed = 'paymentDisputed';
     case MembershipEnded = 'membershipEnded';
     case NotRenewing = 'notRenewing';
+    case AgeBandMismatch = 'ageBandMismatch';
     case ChargeNotMatched = 'chargeNotMatched';
     case BadgeEnrollmentLimitReached = 'badgeEnrollmentLimitReached';
     case PublicKeyTaken = 'publicKeyTaken';
@@ -177,4 +177,10 @@ enum RefusalCode: string
     case RenewalMethodNotAllowed = 'renewalMethodNotAllowed';
     case NotGrantedByHand = 'notGrantedByHand';
     case CertificationInUse = 'certificationInUse';
+    case AccessCardTaken = 'accessCardTaken';
+    case SignInNotSetUp = 'signInNotSetUp';
+    case ImageNotKept = 'imageNotKept';
+    case PaidAfterEnd = 'paidAfterEnd';
+    case ChannelAlreadyAutomatic = 'channelAlreadyAutomatic';
+    case ChannelNameTaken = 'channelNameTaken';
 }
