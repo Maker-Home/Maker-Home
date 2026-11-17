@@ -14,6 +14,7 @@ use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\RegistrationReader;
+use App\Services\Registrations\Registrations;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Refusal;
@@ -26,9 +27,11 @@ use Psr\Clock\ClockInterface;
  * nonmember, Ines Sample, registered by the sample admin for a class that meets on the day the samples
  * are first loaded, from half an hour after the load for ten hours, held at a place that is no room. Its
  * access names the area the bench reader is placed at ({@see AccessBenchFixture::READER_AREA}) and opens
- * two hours before the meeting, so the pass is let in there from the load until a quarter of an hour after
- * the meeting ends, and reads "Not valid here" at any place the class does not name. She is given a pass
- * of a known text. `mh db load-samples` makes it.
+ * two hours before the meeting. That area is the outermost with a reader, so its door is an outside door:
+ * the class is set to open its outside doors without an instructor, and her address is marked proven as
+ * the press of her confirmation's button marks it. So the pass is let in there from the load until a
+ * quarter of an hour after the meeting ends, and reads "Not valid here" at any place the class does not
+ * name. She is given a pass of a known text. `mh db load-samples` makes it.
  *
  * The text is this class's constant and is in the repository, so anyone who can reach the server can use
  * it: it is development's own, and the service that issues a pass of a given text refuses in production.
@@ -68,6 +71,7 @@ final readonly class ClassPassBenchFixture
      * @param  EventFixture  $events  The class.
      * @param  EventBook  $book  Sets what the class opens.
      * @param  RegistrationFixture  $registrations  Registers her.
+     * @param  Registrations  $registrationsPart  Marks her address proven, as the press of her confirmation's button does.
      * @param  RegistrationReader  $reader  The registration the pass is for.
      * @param  ClassPasses  $passes  Issues the pass.
      * @param  EventDays  $days  The meeting's times on the organization's clock, for the lines.
@@ -85,6 +89,7 @@ final readonly class ClassPassBenchFixture
         private EventFixture $events,
         private EventBook $book,
         private RegistrationFixture $registrations,
+        private Registrations $registrationsPart,
         private RegistrationReader $reader,
         private ClassPasses $passes,
         private EventDays $days,
@@ -113,11 +118,12 @@ final readonly class ClassPassBenchFixture
             $start = $start->setTime((int) $start->format('H'), (int) $start->format('i'));
             $course = $this->courses->withTwoPrices(0, 0, 0, 8);
             $event = $this->events->event('Sample class at the bench', [$this->categories->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'At the bench'), $start, ['courseId' => $this->facts($course), 'waiverAsked' => false], self::MINUTES);
-            $set = $this->book->setAccess($event, new EventAccess([$area->id], [], self::OPENS_BEFORE_SECONDS, self::CLOSES_AFTER_SECONDS, true));
+            $set = $this->book->setAccess($event, new EventAccess([$area->id], [], self::OPENS_BEFORE_SECONDS, self::CLOSES_AFTER_SECONDS, false));
             if ($set instanceof Refusal) {
                 throw new \LogicException('The events part refused the bench class\'s access: '.$set->devMessage);
             }
             $registration = $this->registrations->byAdmin($event, $this->people->person(name: self::PERSON), $this->sampleAdmin->sampleAdmin());
+            $this->registrationsPart->markAddressConfirmed($registration);
             $this->passes->issueKnown($registration, $text);
 
             return $registration;

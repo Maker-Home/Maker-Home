@@ -22,8 +22,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * What the access part reads of registrations (docs/design.md EVT-4, EVT-33 to EVT-37, P6): a pass's
- * registration with its class's access and meetings; an address proven by the press, or a registration
- * no purchase made; a person's confirmed registrations whose widest window could hold a moment, with the
+ * registration with its class's access and meetings; an address proven by the press, or by a purchase a
+ * person signed in started, and never by an admin's act; a person's confirmed registrations whose widest window could hold a moment, with the
  * edges of that bound, and none canceled or of a canceled class; a replaced pass that is nobody's; and the
  * passes of an event with the registration of each.
  */
@@ -52,6 +52,26 @@ final class RegistrationAccessReaderTest extends EventPurchasesTestCase
         $this->assertSame([$pass->id], $reader->classPassKeysOfEvent($event->id));
         $this->assertEquals([$pass->id => $registration->publicId()], $reader->registrationIdsOf([$pass->id, 0]));
         $this->assertSame($registration->id, $this->app->make(ClassPasses::class)->registrationOf($pass->id)?->id);
+    }
+
+    public function test_a_seat_a_signed_in_person_bought_has_its_address_proven_and_one_bought_signed_out_has_not(): void
+    {
+        $event = $this->openClass(seats: 5, nonmember: 0, member: 0);
+        $person = $this->app->make(PersonFixture::class)->person();
+        [, $as] = $this->signedIn(person: $person);
+        $started = $this->buy($event, [], $as)->assertStatus(201);
+        $id = (string) $started->json('purchase.id');
+        $this->callOperation('POST', '/api/v1/purchases/'.$id.'/completion', ['secret' => (string) $started->json('secret')], [...$as, 'Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200);
+        $signedIn = $this->stored(Registration::class)->where('purchase_id', $this->purchase($id)->id)->sole();
+        $this->assertInstanceOf(Registration::class, $signedIn);
+        [, $signedOut] = $this->bought();
+        $reader = $this->app->make(AccessRegistrations::class);
+
+        $this->assertNull($signedIn->address_confirmed_at, 'No button was pressed.');
+        $this->assertTrue($reader->confirmedAround($person, $this->at(10))[0]->addressProven ?? false, 'Signed in when they bought it.');
+        $signedOutPerson = $this->stored(Person::class)->whereKey($signedOut->person_id)->sole();
+        $this->assertInstanceOf(Person::class, $signedOutPerson);
+        $this->assertFalse($reader->confirmedAround($signedOutPerson, $this->at(10))[0]->addressProven ?? true, 'Bought signed out, before the press.');
     }
 
     public function test_a_replaced_pass_is_nobodys_and_a_working_one_is_its_registrations_person(): void
@@ -90,7 +110,7 @@ final class RegistrationAccessReaderTest extends EventPurchasesTestCase
 
         $keys = static fn (array $found): array => array_map(static fn (RegistrationAccess $registration): int => $registration->registrationKey, $found);
         $this->assertSame([$held->id], $keys($reader->confirmedAround($person, $start)));
-        $this->assertTrue($reader->confirmedAround($person, $start)[0]->addressProven, 'A registration no purchase made has its address proven.');
+        $this->assertFalse($reader->confirmedAround($person, $start)[0]->addressProven, 'A registration an admin made proves nothing of the address.');
         $this->assertSame([$held->id], $keys($reader->confirmedAround($person, $start->modify("-{$most} seconds"))));
         $this->assertSame([], $keys($reader->confirmedAround($person, $start->modify('-'.($most + 1).' seconds'))));
         $this->assertSame([$held->id], $keys($reader->confirmedAround($person, $end->modify("+{$most} seconds"))));

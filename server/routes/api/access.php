@@ -37,6 +37,6 @@ Route::get('/accessRecords', [ListAccessRecords::class, '__invoke'])->middleware
 Route::get('/events/{eventId}/accessRecords', [ListEventAccessRecords::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsRegistrationViewAll),
     RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
+    CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
 ]);

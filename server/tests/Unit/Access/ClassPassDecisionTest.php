@@ -107,15 +107,22 @@ final class ClassPassDecisionTest extends TestCase
             'address' => [$this->registration(addressProven: false), $this->inner, $this->start, AccessAnswer::refused(AccessReason::AddressNotConfirmed)],
             'address at a tool' => [$this->registration(addressProven: false), $this->lathe, $this->start, AccessAnswer::allowed()],
             'a tool that waits' => [$this->registration(tools: [11 => true]), $this->lathe, $this->start, AccessAnswer::refused(AccessReason::InstructorNotPresent)],
-            'an outside door that waits' => [$this->registration(areas: [1]), $this->outside, $this->start, AccessAnswer::refused(AccessReason::InstructorNotPresent)],
-            'an outside door set to open' => [$this->registration(areas: [1], outsideWaits: false), $this->outside, $this->start, AccessAnswer::allowed()],
-            'an inner door' => [$this->registration(areas: [2], outsideWaits: true), $this->inner, $this->start, AccessAnswer::allowed()],
+            'an outside door that waits' => [$this->registration(areas: [1]), $this->outside, $this->start, AccessAnswer::refused(AccessReason::InstructorNotPresent), true],
+            'an inner area that is an outside door' => [$this->registration(areas: [2]), $this->inner, $this->start, AccessAnswer::refused(AccessReason::InstructorNotPresent), true],
+            'an outside door set to open' => [$this->registration(areas: [1], outsideWaits: false), $this->outside, $this->start, AccessAnswer::allowed(), true],
+            'an outside door and an address unproven' => [$this->registration(areas: [1], outsideWaits: false, addressProven: false), $this->outside, $this->start, AccessAnswer::refused(AccessReason::AddressNotConfirmed), true],
+            'a top area that is no outside door' => [$this->registration(areas: [1], outsideWaits: true), $this->outside, $this->start, AccessAnswer::allowed(), false],
+            'an inner door' => [$this->registration(areas: [2], outsideWaits: true), $this->inner, $this->start, AccessAnswer::allowed(), false],
+            'an area inside a named one' => [$this->registration(areas: [2]), $this->area(4, 2), $this->start, AccessAnswer::refused(AccessReason::PassNotValidHere), false],
+            'an area above a named one' => [$this->registration(areas: [2]), $this->outside, $this->start, AccessAnswer::refused(AccessReason::PassNotValidHere), false],
+            'a class naming no place, at an area' => [$this->registration(areas: [], tools: []), $this->inner, $this->start, AccessAnswer::refused(AccessReason::PassNotValidHere), false],
+            'a class naming no place, at a tool' => [$this->registration(areas: [], tools: []), $this->lathe, $this->start, AccessAnswer::refused(AccessReason::PassNotValidHere), false],
         ];
 
         foreach ($cases as $name => [$registration, $place, $at, $expected]) {
             $this->registrations->passes[self::PASS] = $registration;
 
-            $this->assertEquals($expected, $this->pass($place, $at), $name);
+            $this->assertEquals($expected, $this->pass($place, $at, $cases[$name][4] ?? false), $name);
         }
     }
 
@@ -191,6 +198,29 @@ final class ClassPassDecisionTest extends TestCase
         $this->assertSame([AccessReason::MembershipLapsed], $this->badge($this->inner, $this->start)->reasons, 'Neither a canceled seat nor a canceled class lets anyone in.');
     }
 
+    public function test_a_registration_lifts_no_suspension_no_mark_out_of_service_and_no_refusal_of_the_badge_itself(): void
+    {
+        $this->registrations->confirmed = [$this->registration()];
+        $this->standings->standing = Standing::Suspended;
+        $this->assertSame([AccessReason::Suspended], $this->badge($this->inner, $this->start)->reasons);
+
+        $this->standings->standing = Standing::Lapsed;
+        $outOfService = new AccessQuestion(new Person, $this->start, false, null, AccessCredentialType::Badge, 3, $this->inner);
+        $this->assertSame([AccessReason::OutOfService], $this->decision->decide($outOfService)->reasons);
+        foreach ([AccessReason::BadgeExpired, AccessReason::BadgeReplayed, AccessReason::EnrollmentRevoked] as $reason) {
+            $refused = new AccessQuestion(new Person, $this->start, true, $reason, AccessCredentialType::Badge, 3, $this->inner);
+            $this->assertSame([$reason], $this->decision->decide($refused)->reasons, $reason->value);
+        }
+        $this->assertSame([], $this->registrations->asked, 'None of them reads a registration.');
+        $this->assertTrue($this->badge($this->inner, $this->start)->allowed, 'The same registration allows once nothing comes before it.');
+    }
+
+    public function test_only_an_area_has_an_outside_door(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new AccessQuestion(new Person, $this->start, true, null, AccessCredentialType::Badge, 3, $this->lathe, true);
+    }
+
     public function test_a_member_in_good_standing_is_let_in_with_no_registration_asked(): void
     {
         $this->standings->standing = Standing::Grace;
@@ -206,10 +236,11 @@ final class ClassPassDecisionTest extends TestCase
      *
      * @param  Tool|Area|null  $place  Where the reader is.
      * @param  \DateTimeImmutable  $at  The moment.
+     * @param  bool  $outsideDoor  Whether the area is an outside door.
      */
-    private function pass(Tool|Area|null $place, \DateTimeImmutable $at): AccessAnswer
+    private function pass(Tool|Area|null $place, \DateTimeImmutable $at, bool $outsideDoor = false): AccessAnswer
     {
-        return $this->decision->decide(new AccessQuestion(new Person, $at, true, null, AccessCredentialType::ClassPass, self::PASS, $place));
+        return $this->decision->decide(new AccessQuestion(new Person, $at, true, null, AccessCredentialType::ClassPass, self::PASS, $place, $outsideDoor));
     }
 
     /**

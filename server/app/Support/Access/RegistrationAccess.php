@@ -25,7 +25,8 @@ final readonly class RegistrationAccess
      * @param  RegistrationState  $state  Where it stands, from its moments.
      * @param  bool  $eventCanceled  Whether its class is canceled.
      * @param  bool  $addressProven  Whether the address its confirmation went to is proven: by the press of
-     *                               the button in it, or because it was made by someone signed in.
+     *                               the button in it, or because the purchase that made it was started by
+     *                               a person signed in.
      * @param  EventAccess  $access  The places its class names, and the window around each meeting.
      * @param  list<MeetingSpan>  $meetings  The class's meetings, the first first.
      */

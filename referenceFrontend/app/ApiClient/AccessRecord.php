@@ -23,7 +23,7 @@ final readonly class AccessRecord
      * @param  ToolSummary|null  $tool  The tool the hardware that asked was located at then; null where it was at none, or the caller may not see that tool (`access.tool.view`).
      * @param  AreaSummary|null  $area  The area the hardware that asked was located at then; null where it was at none, or the caller may not see that area (`access.area.view`).
      * @param  HardwareSummary|null  $hardware  The hardware whose key asked; null where the key was made for no hardware, or the caller may not see that hardware (`access.hardware.view`).
-     * @param  string|null  $eventRegistrationId  The registration whose class pass was shown; null for every other credential.
+     * @param  string|null  $eventRegistrationId  The registration whose class pass was shown; null for every other credential, and where the caller may not see that registration.
      */
     public function __construct(
         public string $id,

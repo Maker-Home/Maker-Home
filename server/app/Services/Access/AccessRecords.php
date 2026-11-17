@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Access;
 
 use App\Contracts\Access\AccessRegistrations;
+use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\LimitedReach;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Access\AccessReason;
@@ -44,8 +45,9 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * made at no tool and no area is under no limit, so only a caller who holds the permission for every
  * entry is given it.
  *
- * An entry of a class pass names the registration the pass is for, by its id, for every caller who is
- * given the entry: the class's page lists the entries of its passes alone (EVT-37). Each other record an
+ * An entry of a class pass names the registration the pass is for, by its id, only to a caller who may
+ * see that registration: one who is given the entry's person and either is that person or may see every
+ * registration for events (`events.registration.viewAll`), and is otherwise null (EVT-37, R129). Each other record an
  * entry names is given only to a caller who may be given that record, and is otherwise null, as for none: the person to a caller who may see their name, the tool, the area and the hardware
  * each to a caller who may see it. Looking up who came in is recorded (AUD-2): one sensitive read on
  * each person a page names, but for the caller themselves, in the request's transaction.
@@ -62,6 +64,7 @@ final readonly class AccessRecords
      * @param  VisibleClassesOfMany  $visible  Whose names the caller may see.
      * @param  AuditPath  $audit  Records the reading.
      * @param  AccessRegistrations  $registrations  The registration each class pass shown is for.
+     * @param  PermissionAnswer  $permissions  Whether the caller may see every registration for events.
      */
     public function __construct(
         private CursorPager $pager,
@@ -70,6 +73,7 @@ final readonly class AccessRecords
         private VisibleClassesOfMany $visible,
         private AuditPath $audit,
         private AccessRegistrations $registrations,
+        private PermissionAnswer $permissions,
     ) {}
 
     /**
@@ -152,6 +156,7 @@ final readonly class AccessRecords
         $toolReach = $this->reach($caller, Permission::AccessToolView);
         $areaReach = $this->reach($caller, Permission::AccessAreaView);
         $hardwareReach = $this->reach($caller, Permission::AccessHardwareView);
+        $seesRegistrations = $this->permissions->forOperation($caller, Permission::EventsRegistrationViewAll) === true;
         $registrationIds = $this->registrations->registrationIdsOf(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->class_pass_id, $records), static fn (?int $key): bool => $key !== null)));
         $shown = [];
         $answers = [];
@@ -177,7 +182,7 @@ final readonly class AccessRecords
                 $tool !== null && self::reaches($toolReach, $tool->area_id) ? ToolSummary::of($tool) : null,
                 $area !== null && self::reaches($areaReach, $area->id) ? AreaSummary::of($area) : null,
                 $piece !== null && self::reaches($hardwareReach, $piece->tool_id !== null ? $piece->tool?->area_id : $piece->area_id) ? HardwareSummary::of($piece) : null,
-                $record->class_pass_id === null ? null : $registrationIds[$record->class_pass_id] ?? null,
+                $record->class_pass_id === null || $person === null || ! ($seesRegistrations || $caller->personId?->value === $person->public_id) ? null : $registrationIds[$record->class_pass_id] ?? null,
             );
         }
         foreach ($shown as $person) {

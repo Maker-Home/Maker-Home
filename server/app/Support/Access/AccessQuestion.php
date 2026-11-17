@@ -33,6 +33,8 @@ final readonly class AccessQuestion
      * @param  ?AccessCredentialType  $credentialType  The type of credential shown; null where none is named.
      * @param  ?int  $credentialKey  The row key of the credential's record, which a class pass always has; null where its type keeps none.
      * @param  Tool|Area|null  $place  Where the hardware that asked is located; null for nowhere.
+     * @param  bool  $outsideDoor  Whether the place is an area whose door is an outside door: the way
+     *                             into the outermost area that has a reader (D122, D285); false at a tool and nowhere.
      *
      * @throws \InvalidArgumentException When the reason is not one a credential gives by itself, or a class pass names no record.
      */
@@ -44,9 +46,13 @@ final readonly class AccessQuestion
         public ?AccessCredentialType $credentialType = null,
         public ?int $credentialKey = null,
         public Tool|Area|null $place = null,
+        public bool $outsideDoor = false,
     ) {
         if ($credentialRefusal !== null && ! $credentialRefusal->isOfCredential()) {
             throw new \InvalidArgumentException('A credential is refused by itself only for a reason of a credential.');
+        }
+        if ($outsideDoor && ! $place instanceof Area) {
+            throw new \InvalidArgumentException('Only an area has an outside door.');
         }
         if ($credentialType === AccessCredentialType::ClassPass && $credentialKey === null) {
             throw new \InvalidArgumentException('A class pass is asked about by its record.');

@@ -13,6 +13,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\ClassPass;
 use App\Models\Registrations\Registration;
 use App\Services\Access\AccessDecision;
+use App\Services\Access\OutsideDoors;
 use App\Services\Areas\Areas;
 use App\Support\Access\AccessQuestion;
 use Database\Fixtures\AccessBenchFixture;
@@ -53,7 +54,9 @@ final class ClassPassBenchFixtureTest extends EventPurchasesTestCase
         $this->assertNotNull($bench);
         $this->assertNotNull($classroom);
         $decision = $this->app->make(AccessDecision::class);
-        $ask = static fn (Area $place, \DateTimeImmutable $at): AccessQuestion => new AccessQuestion($person, $at, true, null, AccessCredentialType::ClassPass, $pass->id, $place);
+        $doors = $this->app->make(OutsideDoors::class);
+        $ask = static fn (Area $place, \DateTimeImmutable $at): AccessQuestion => new AccessQuestion($person, $at, true, null, AccessCredentialType::ClassPass, $pass->id, $place, $doors->isOutsideDoor($place->chain()));
+        $this->assertTrue($doors->isOutsideDoor($bench->chain()), 'The site has no reader, so the bench area\'s door is an outside door.');
         $loaded = $meeting->starts_at->toDateTimeImmutable()->modify('-30 minutes');
 
         $this->assertTrue($decision->decide($ask($bench, $loaded))->allowed, 'Let in at the bench as soon as the samples are loaded.');

@@ -40,7 +40,7 @@ final class Access
         'listEventAccessRecords' => [
             'permission' => 'events.registration.viewAll',
             'rateLimitClass' => 'admin',
-            'reauthentication' => 'none',
+            'reauthentication' => 'recent',
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => false,

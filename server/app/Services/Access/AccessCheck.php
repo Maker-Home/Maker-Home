@@ -52,7 +52,8 @@ use Psr\Log\LoggerInterface;
  * class pass, the pass, which the decider reads its registration by. The record keeps the tool or the
  * area the hardware was located at then, so a later move changes no row, and for a class pass the pass,
  * which names its registration (EVT-37). A pass refused before its window is worded with when the next
- * opens on the organization's clock.
+ * opens on the organization's clock. Whether an area is an outside door is worked out at the check,
+ * for a credential that is somebody's.
  *
  * The scanned text is a secret: it is passed as a sensitive parameter, and no record, log line, job or
  * answer holds it or anything worked out from it. The record is written in the caller's transaction, by
@@ -68,6 +69,7 @@ final readonly class AccessCheck
      * @param  ClockInterface  $clock  The moment of the check.
      * @param  LoggerInterface  $log  Where each answer is logged.
      * @param  EventDays  $days  The moment of the check on the organization's clock, for the words.
+     * @param  OutsideDoors  $outsideDoors  Whether an area the reader is located at is an outside door.
      */
     public function __construct(
         private CredentialScan $scan,
@@ -77,6 +79,7 @@ final readonly class AccessCheck
         private ClockInterface $clock,
         private LoggerInterface $log,
         private EventDays $days,
+        private OutsideDoors $outsideDoors,
     ) {}
 
     /**
@@ -103,7 +106,8 @@ final readonly class AccessCheck
         $hardware = $key instanceof IntegrationKey ? $this->hardware->ofKey($key) : null;
         $place = $hardware === null ? null : $this->hardware->locationOf($hardware);
         $chainStart = $place instanceof Tool ? ($place->area_id === null ? null : $place->area) : $place;
-        $mark = $place === null ? null : ($chainStart === null ? new AreaChain([]) : $chainStart->chain())->markAt($place);
+        $chain = $chainStart === null ? new AreaChain([]) : $chainStart->chain();
+        $mark = $place === null ? null : $chain->markAt($place);
         if ($hardware?->demonstrationAt($at) !== null) {
             $answer = AccessAnswer::refused(AccessReason::KeyInDemonstration);
         } else {
@@ -112,7 +116,8 @@ final readonly class AccessCheck
             $type = $scanned->type;
             $notice = $scanned->notice;
             $credentialKey = $scanned->credentialKey;
-            $answer = $this->decision->decide(new AccessQuestion($person, $at, $mark === null, $scanned->refusal, $type, $credentialKey, $place));
+            $outside = $place instanceof Area && $person !== null && $this->outsideDoors->isOutsideDoor($chain);
+            $answer = $this->decision->decide(new AccessQuestion($person, $at, $mark === null, $scanned->refusal, $type, $credentialKey, $place, $outside));
         }
 
         $record = new AccessRecord([

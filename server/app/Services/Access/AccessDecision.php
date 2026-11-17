@@ -38,8 +38,9 @@ use App\Support\Access\RegistrationAccess;
  * but not including, so long after it ends, else `passNotValidNow`, with when the next window opens or
  * none; at an area, the address the confirmation went to is proven, else `addressNotConfirmed` (a tool
  * asks nothing of it); and where the place waits for an instructor, an instructor is there, else
- * `instructorNotPresent`. A tool waits where the class sets it to; an outside door, an area inside no
- * other (D285), waits where the class sets its outside doors to (D122). Who is there is not recorded yet,
+ * `instructorNotPresent`. A tool waits where the class sets it to; an outside door, the way into the
+ * outermost area that has a reader (D285), waits where the class sets its outside doors to (D122), as
+ * the question says it is. Who is there is not recorded yet,
  * so a place that waits refuses every pass for now.
  *
  * For any other credential, step 4 asks the membership first: standing at the moment, worked out by
@@ -127,7 +128,7 @@ final readonly class AccessDecision
         if ($question->place instanceof Area && ! $registration->addressProven) {
             return AccessAnswer::refused(AccessReason::AddressNotConfirmed);
         }
-        if (self::waitsForInstructor($registration, $question->place)) {
+        if (self::waitsForInstructor($registration, $question)) {
             return AccessAnswer::refused(AccessReason::InstructorNotPresent);
         }
 
@@ -150,7 +151,7 @@ final readonly class AccessDecision
                 || ! self::names($registration, $question->place) || ! self::inWindow($registration, $question->at)) {
                 continue;
             }
-            if (self::waitsForInstructor($registration, $question->place)) {
+            if (self::waitsForInstructor($registration, $question)) {
                 $waits = true;
 
                 continue;
@@ -229,16 +230,18 @@ final readonly class AccessDecision
 
     /**
      * Whether the place waits for an instructor before a registration opens it: a tool the class sets so,
-     * or an outside door, an area inside no other, where the class sets its outside doors so.
+     * or an outside door where the class sets its outside doors so.
      *
      * @param  RegistrationAccess  $registration  The registration.
-     * @param  Tool|Area|null  $place  Where the reader is located.
+     * @param  AccessQuestion  $question  Where the reader is located, and whether it is an outside door.
      */
-    private static function waitsForInstructor(RegistrationAccess $registration, Tool|Area|null $place): bool
+    private static function waitsForInstructor(RegistrationAccess $registration, AccessQuestion $question): bool
     {
+        $place = $question->place;
+
         return match (true) {
             $place instanceof Tool => $registration->access->tools[$place->id] ?? false,
-            $place instanceof Area => $place->parent_id === null && $registration->access->instructorFirstAtOutsideDoors,
+            $place instanceof Area => $question->outsideDoor && $registration->access->instructorFirstAtOutsideDoors,
             default => false,
         };
     }
