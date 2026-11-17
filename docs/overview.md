@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 122 of 307. Partly built: 81. Not started: 104.
+In the whole section, built: 123 of 307. Partly built: 81. Not started: 103.
 
 ### Members and plans
 Built: 10 of 31.
@@ -330,7 +330,7 @@ Built: 4 of 9.
 | Commands typed in Slack: my standing, what can I use, coming classes | Later | Useful | SLK-8 | |
 
 ### Admin screens, queues and reports
-Built: 10 of 21.
+Built: 11 of 21.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -342,7 +342,7 @@ Built: 10 of 21.
 | Roles limited to one area, course or list, or given for a time | Launch | Asked | PRM-5, PRM-6 | Part: an area or a list, and for a time; not a course |
 | Only a system admin gives, changes or ends a role | Launch | Asked | PRM-7, D141 | ✓ |
 | Of the roles that are given levels, only the treasurer's creates or changes a membership plan, its price included | Launch | Asked | PRM-3, D175 | ✓ |
-| The System admin always has all. A person who holds the global admin permission passes every permission check, money included, and a change of the levels of a role that carries that permission is refused | Launch | Asked | PRM-3, D295 | |
+| The System admin always has all. A person who holds the global admin permission passes every permission check, money included, and a change of the levels of a role that carries that permission is refused | Launch | Asked | PRM-3, D295 | ✓ |
 | Who may do what, and which role gives it | Launch | Useful | PRM-8 | ✓ |
 | Age bands set on the same permission screen, as limits no role lifts | Launch | Asked | PRM-9, PRM-10 | ✓ |
 | Queues per role that empty by fact | Launch | Asked | QUE-1 to QUE-3 | ✓ |
