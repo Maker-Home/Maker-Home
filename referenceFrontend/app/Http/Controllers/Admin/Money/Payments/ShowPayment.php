@@ -12,16 +12,18 @@ use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Admin\Money\PaymentDisputes;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\MoneyWords;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
  * `GET /admin/payments/{paymentId}`: one payment (docs/design.md PAY-5, PAY-10, PAY-11, PAY-24, W-15,
- * W-123, readPayment): who paid, how, how much and when; the receipt, each line it paid on its invoice;
- * each refund of it, with the dispute it answers; and what of it is credit. A payment that could not be
+ * W-123, readPayment): who paid, how, how much and when; the charge that took it and the dispute of
+ * that charge; the receipt, each line it paid on its invoice; each refund of it, with the dispute it
+ * answers; each refund ordered and not yet settled, which leads to its own page; and what of it is
+ * credit. A payment that could not be
  * applied waits for the treasurer's decision, and the page offers its two ways out: refund it to the
  * card from its credit, or keep it as credit the payer can spend ({@see ReleaseCredit}). A payment made
  * through the payment company is refunded in two steps ({@see ShowRefundForm}); money given back outside
@@ -29,8 +31,7 @@ use Illuminate\Http\Response;
  * no refund, and says why (PAY-11). A payment the import brought is refunded here once its charge's id
  * at the payment company is given and matches ({@see SetCompanyReference}); until then the page asks for
  * the id, and where the server refuses one, offers to refund it at the company and record that here. It
- * makes two calls: the payment, and the first page of the open
- * disputes, for a caller who may see disputes ({@see PaymentDisputes}).
+ * makes one call: the payment, whose read names its dispute to a caller who may see disputes.
  */
 final readonly class ShowPayment
 {
@@ -42,7 +43,6 @@ final readonly class ShowPayment
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  PaymentDisputes  $disputes  The disputes that stop a refund.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  IdempotencyKeys  $keys  The key the release carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
@@ -50,7 +50,6 @@ final readonly class ShowPayment
      */
     public function __construct(
         private ApiClient $api,
-        private PaymentDisputes $disputes,
         private CurrentPerson $access,
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
@@ -69,7 +68,7 @@ final readonly class ShowPayment
         if ($payment instanceof Refusal) {
             return $this->pages->refusedPage($payment, 'readPayment', 'Payment');
         }
-        $disputes = $this->disputes->stoppingRefunds($payment);
+        $disputes = self::disputesStoppingRefunds($payment);
         $left = self::leftToGiveBack($payment);
         $mayRefund = $this->access->holds(PermissionKey::MoneyPaymentRefund);
 
@@ -94,6 +93,30 @@ final readonly class ShowPayment
     public static function leftToGiveBack(LedgerPayment $payment): Money
     {
         return new Money(max(0, $payment->amount->amount - $payment->refunded->amount), $payment->amount->currency);
+    }
+
+    /**
+     * The disputes of the payment that stop a refund of it (PAY-11): each its refunds name, which a lost
+     * dispute or a chargeback recorded by hand does, then its charge's dispute where that is open or
+     * lost. The read names the dispute only to a caller who may see disputes: for another, one not found
+     * here is refused by the API itself, in its own words.
+     *
+     * @param  LedgerPayment  $payment  The payment, as read.
+     * @return list<string> Each dispute's id, once.
+     */
+    public static function disputesStoppingRefunds(LedgerPayment $payment): array
+    {
+        $found = [];
+        foreach ($payment->refunds as $refund) {
+            if ($refund->disputeId !== null) {
+                $found[] = $refund->disputeId;
+            }
+        }
+        if ($payment->dispute !== null && MoneyWords::disputeStopsRefunds($payment->dispute->state)) {
+            $found[] = $payment->dispute->id;
+        }
+
+        return array_values(array_unique($found));
     }
 
     /**

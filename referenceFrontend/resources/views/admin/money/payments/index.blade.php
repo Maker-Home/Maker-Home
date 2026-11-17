@@ -1,11 +1,11 @@
 {{--
     The Payments page (App\Http\Controllers\Admin\Money\Payments\ListPayments, PAY-5, ADM-1): $payments is
-    a page of the API's list, the newest first, $cursor the page's cursor, $chargeNotAnId whether the box that opens a charge was given something that is not an id, and $personId the one payer the
+    a page of the API's list, the newest first, $cursor the page's cursor, and $personId the one payer the
     list is kept to, from a person's account page, or null. Each row names the payment by its reference,
     which leads to its page, its payer, the day it was received, how it was made, its amount, what its
-    refunds gave back and what of it is credit, and says where it waits for the treasurer's decision. A
-    box opens a charge by its id, as a line of the system log names a stuck one. On a phone the table is
-    a stack of blocks.
+    refunds gave back and what of it is credit, and says where it waits for the treasurer's decision. The
+    header leads to the charges and the refunds stuck at the payment company. On a phone the table is a
+    stack of blocks.
 --}}
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
@@ -16,11 +16,14 @@
 <x-layouts.admin title="Payments">
     <x-page-header title="Payments">
         Every payment received, the newest first. Open one to refund it or to see what it paid.
+        <x-slot:actions>
+            <div class="btn-list">
+                <a class="btn btn-outline-secondary" href="{{ route('admin.charges.stuck') }}" data-testid="stuckChargesLink">Stuck charges</a>
+                <a class="btn btn-outline-secondary" href="{{ route('admin.refundOrders.stuck') }}" data-testid="stuckRefundsLink">Stuck refunds</a>
+            </div>
+        </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
-    @if ($chargeNotAnId)
-        <div class="alert alert-warning" role="status" data-testid="chargeNotAnId">That is not the id of a charge. Copy it whole from where it is named, such as a line of the system log.</div>
-    @endif
     @if ($personId !== null)
         <p class="mb-3" data-testid="payerFilter">
             {{ $payer !== null ? 'Showing the payments of '.$payer.'.' : 'Showing the payments of one person.' }}
@@ -52,15 +55,5 @@
         @endif
         <x-admin.pager footer :first="$cursor !== null ? route('admin.payments.index', $kept) : null"
                        :next="$payments->nextCursor !== null ? route('admin.payments.index', [...$kept, 'cursor' => $payments->nextCursor]) : null" label="Pages of the payments" />
-    </x-card>
-    <x-card title="Open a charge" id="findChargeTitle" testid="findCharge">
-        <form method="get" action="{{ route('admin.charges.find') }}" role="search" aria-label="Open a charge by its id">
-            <label class="form-label" for="chargeId">The charge's id</label>
-            <div class="input-group">
-                <input type="text" class="form-control" id="chargeId" name="chargeId" autocomplete="off" aria-describedby="chargeIdHint">
-                <button type="submit" class="btn btn-outline-primary">Open</button>
-            </div>
-            <div class="form-hint" id="chargeIdHint">A charge that waits too long for the payment company is named by its id in the system log. Open it here to settle it manually.</div>
-        </form>
     </x-card>
 </x-layouts.admin>

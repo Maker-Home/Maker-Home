@@ -5,14 +5,15 @@
  * payment; a refund in its two steps, the order and its confirmation, and one settled by hand; money
  * given back outside the system; the credit of a payment that could not be applied kept for its payer;
  * the payment company's id for the charge of a payment the import brought;
- * and a charge, read and settled by hand.
+ * a charge, read and settled by hand; and the charges and the refunds stuck at the payment company.
  */
 
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin\Money\Payments\ConfirmRefundOrder;
-use App\Http\Controllers\Admin\Money\Payments\FindCharge;
 use App\Http\Controllers\Admin\Money\Payments\ListPayments;
+use App\Http\Controllers\Admin\Money\Payments\ListStuckCharges;
+use App\Http\Controllers\Admin\Money\Payments\ListStuckRefunds;
 use App\Http\Controllers\Admin\Money\Payments\OrderRefund;
 use App\Http\Controllers\Admin\Money\Payments\RecordOutsideRefund;
 use App\Http\Controllers\Admin\Money\Payments\ReleaseCredit;
@@ -40,11 +41,12 @@ Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(
     Route::post('/payments/{paymentId}/outsideRefunds', RecordOutsideRefund::class)->where('paymentId', $id)->name('payments.recordOutsideRefund');
     Route::post('/payments/{paymentId}/creditRelease', ReleaseCredit::class)->where('paymentId', $id)->name('payments.release');
     Route::post('/payments/{paymentId}/companyReference', SetCompanyReference::class)->where('paymentId', $id)->name('payments.companyReference');
+    Route::get('/refundOrders/stuck', ListStuckRefunds::class)->name('refundOrders.stuck');
     Route::get('/refundOrders/{refundOrderId}', ShowRefundOrder::class)->where('refundOrderId', $id)->name('refundOrders.show');
     Route::post('/refundOrders/{refundOrderId}/confirmation', ConfirmRefundOrder::class)->where('refundOrderId', $id)->name('refundOrders.confirm');
     Route::get('/refundOrders/{refundOrderId}/settle', ShowSettleRefund::class)->where('refundOrderId', $id)->name('refundOrders.settle');
     Route::post('/refundOrders/{refundOrderId}/handSettlement', SettleRefund::class)->where('refundOrderId', $id)->name('refundOrders.handSettlement');
-    Route::get('/charges', FindCharge::class)->name('charges.find');
+    Route::get('/charges/stuck', ListStuckCharges::class)->name('charges.stuck');
     Route::get('/charges/{chargeId}', ShowCharge::class)->where('chargeId', $id)->name('charges.show');
     Route::get('/charges/{chargeId}/settle', ShowSettleCharge::class)->where('chargeId', $id)->name('charges.settle');
     Route::post('/charges/{chargeId}/handSettlement', SettleCharge::class)->where('chargeId', $id)->name('charges.handSettlement');

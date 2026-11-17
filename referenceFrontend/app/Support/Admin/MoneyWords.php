@@ -216,17 +216,6 @@ final class MoneyWords
     }
 
     /**
-     * Whether a charge may be stuck, so that an admin may settle it by hand: sent, or pending, with no
-     * outcome. Whether it has waited long enough is the server's to say.
-     *
-     * @param  PaymentsChargeState|string  $state  The charge's state.
-     */
-    public static function chargeMayBeStuck(PaymentsChargeState|string $state): bool
-    {
-        return in_array($state, [PaymentsChargeState::Sending, PaymentsChargeState::Pending], true);
-    }
-
-    /**
      * Where an order to give money back stands.
      *
      * @param  PaymentReportsRefundState|string  $state  The order's state.
@@ -246,12 +235,12 @@ final class MoneyWords
     }
 
     /**
-     * Whether a refund may be stuck, so that an admin may settle it by hand: sent, or pending, with no
-     * outcome. Whether it has waited long enough is the server's to say.
+     * Whether a refund has been sent to the payment company and waits for its answer: sent, or pending.
+     * Whether it has waited too long is the server's to say, as the order's `stuck`.
      *
      * @param  PaymentReportsRefundState|string  $state  The order's state.
      */
-    public static function refundMayBeStuck(PaymentReportsRefundState|string $state): bool
+    public static function refundSent(PaymentReportsRefundState|string $state): bool
     {
         return in_array($state, [PaymentReportsRefundState::Sending, PaymentReportsRefundState::Pending], true);
     }

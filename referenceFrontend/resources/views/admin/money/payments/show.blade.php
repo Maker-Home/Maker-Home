@@ -9,8 +9,10 @@
     sure" box that names the amount and the person and carries $releaseKey. The summary stands beside the
     receipt, each line it paid on its invoice, and its refunds, each with the dispute it answers and what
     of it nothing could take, and the purchase it paid for, where it paid one: what it bought, where that
-    stands and, for one not given, why. $left is what is left to give back. A payment the import brought
-    ($asksCompanyReference) asks for its charge's id at the payment company until one is given and
+    stands and, for one not given, why. The summary leads to the charge that took it and names the
+    dispute of that charge, where the read gives one; Refunds waiting lists each refund ordered and not
+    yet settled, each leading to its own page. $left is what is left to give back. A payment the import
+    brought ($asksCompanyReference) asks for its charge's id at the payment company until one is given and
     matched, then says so and offers to change it while nothing is refunded; a refusal of the id is the
     server's sentence, with the way to refund it at the company and record that here.
 --}}
@@ -109,6 +111,12 @@
                     <dt>Paid by</dt><dd><a href="{{ route('admin.people.show', ['personId' => $payment->payer->id]) }}" data-testid="payer">{{ $payment->payer->name }}</a></dd>
                     <dt>Received</dt><dd>{{ MembershipWords::day($payment->receivedOn) }}</dd>
                     <dt>Method</dt><dd data-testid="method">{{ MoneyWords::method($payment->method) }}</dd>
+                    @if ($payment->chargeId !== null)
+                        <dt>Charge</dt><dd><a href="{{ route('admin.charges.show', ['chargeId' => $payment->chargeId]) }}" data-testid="chargeLink">The charge</a></dd>
+                    @endif
+                    @if ($payment->dispute !== null)
+                        <dt>Dispute</dt><dd><a href="{{ route('admin.disputes.show', ['disputeId' => $payment->dispute->id]) }}" data-testid="disputeOfCharge">The dispute</a> <span class="{{ MoneyWords::disputeBadge($payment->dispute->state) }}" data-testid="disputeState">{{ MoneyWords::disputeState($payment->dispute->state) }}</span></dd>
+                    @endif
                     <dt>Refunded</dt><dd data-testid="refunded">{{ MoneyWords::money($payment->refunded) }}</dd>
                     <dt>Left to refund</dt><dd data-testid="left">{{ MoneyWords::money($left) }}</dd>
                     <dt>Kept as credit</dt><dd @class(['mb-0' => $payment->note === null && ! $payment->broughtByImport && $payment->recordedByPersonId === null]) data-testid="credit">{{ MoneyWords::money($payment->leftAsCredit) }}</dd>
@@ -149,6 +157,19 @@
                 </x-table>
             @endif
         </x-card>
+        @if ($payment->openRefundOrders !== null && $payment->openRefundOrders !== [])
+            <x-card title="Refunds waiting" id="refundsWaitingTitle" flush testid="refundsWaiting">
+                <x-table label="Refunds waiting" :headings="['Ordered', 'Amount', 'Status']">
+                    @foreach ($payment->openRefundOrders as $order)
+                        <tr data-testid="refundWaitingRow">
+                            <td><a href="{{ route('admin.refundOrders.show', ['refundOrderId' => $order->id]) }}" data-testid="refundOrderLink"><x-moment :at="$order->orderedAt" /></a></td>
+                            <td data-testid="refundWaitingAmount">{{ MoneyWords::money($order->amount) }}</td>
+                            <td><span class="badge bg-warning-lt">{{ MoneyWords::refundState($order->state) }}</span></td>
+                        </tr>
+                    @endforeach
+                </x-table>
+            </x-card>
+        @endif
         <x-card title="Refunds" id="refundsTitle" flush testid="refunds">
             @if ($payment->refunds === [])
                 <x-empty testid="noRefunds">None of it has been refunded.</x-empty>

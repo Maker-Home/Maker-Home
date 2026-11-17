@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Money\Payments;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\InvoiceLineType;
-use App\ApiClient\LedgerPaidLine;
 use App\ApiClient\LedgerPayment;
 use App\ApiClient\Money;
 use App\ApiClient\Refusal;
@@ -25,10 +24,8 @@ use Illuminate\Http\Response;
  * confirmed ({@see ShowRefundOrder}). A payment waiting for the treasurer's decision paid no line, so
  * its refund is of its credit alone, and the form asks only the amount and why.
  *
- * The receipt names each line's words and invoice but not its type, so the form reads each invoice the
- * payment paid, to know which lines are a membership's dues: it makes one call for the payment and one
- * for each invoice it paid, which is one for nearly every payment. A modal shows it; it is a page of
- * its own with script off.
+ * Each line of the receipt names its type, so the form knows which are a membership's dues from the
+ * payment alone: it makes one call. A modal shows it; it is a page of its own with script off.
  */
 final readonly class ShowRefundForm
 {
@@ -60,18 +57,11 @@ final readonly class ShowRefundForm
         if ($payment instanceof Refusal) {
             return $this->pages->refusedPage($payment, 'readPayment', 'Refund');
         }
-        $dues = [];
-        if (! $payment->awaitingDecision) {
-            $dues = $this->duesLines($payment);
-            if ($dues instanceof Refusal) {
-                return $this->pages->refusedPage($dues, 'readInvoice', 'Refund');
-            }
-        }
 
         return new Response($this->views->make('admin.money.payments.refund', [
             'payment' => $payment,
             'upTo' => self::upTo($payment),
-            'dues' => $dues,
+            'dues' => $payment->awaitingDecision ? [] : self::duesLines($payment),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
         ])->render());
     }
@@ -88,27 +78,20 @@ final readonly class ShowRefundForm
     }
 
     /**
-     * The lines the payment paid that are a membership's dues, each read on its invoice.
+     * The lines the payment paid that are a membership's dues.
      *
      * @param  LedgerPayment  $payment  The payment.
-     * @return list<string>|Refusal The ids of those lines; the API's refusal of an invoice's read.
+     * @return list<string> The ids of those lines, once each.
      */
-    private function duesLines(LedgerPayment $payment): array|Refusal
+    private static function duesLines(LedgerPayment $payment): array
     {
-        $invoiceIds = array_values(array_unique(array_map(static fn (LedgerPaidLine $paid): string => $paid->invoiceId, $payment->paidLines)));
         $dues = [];
-        foreach ($invoiceIds as $invoiceId) {
-            $invoice = $this->api->readInvoice($invoiceId);
-            if ($invoice instanceof Refusal) {
-                return $invoice;
-            }
-            foreach ($invoice->lines as $line) {
-                if ($line->type === InvoiceLineType::MembershipTerm) {
-                    $dues[] = $line->id;
-                }
+        foreach ($payment->paidLines as $paid) {
+            if ($paid->type === InvoiceLineType::MembershipTerm) {
+                $dues[] = $paid->lineId;
             }
         }
 
-        return $dues;
+        return array_values(array_unique($dues));
     }
 }

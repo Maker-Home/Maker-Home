@@ -1,6 +1,6 @@
 // The admin's disputes and refunds (docs/design.md PAY-10, PAY-11, PAY-16, W-15, W-16), on a desktop and
-// at 360 pixels: the Disputes page, with the open ones as it opens and every one on its chip, and the
-// payments list, each passing the accessibility check. A refund through the payment company in its two
+// at 360 pixels: the Disputes page, with the open ones as it opens and every one on its chip, the
+// payments list, and the stuck charges and stuck refunds it leads to, each passing the accessibility check. A refund through the payment company in its two
 // steps, a payment awaiting the treasurer's decision, a dispute and a charge settled by hand each need a
 // payment the fake payment plugin took, which the stage's fixtures cannot make yet: those specs are
 // marked to be written once a fixture makes one, and the frontend's own tests hold each page meanwhile.
@@ -14,7 +14,7 @@ import { menuOffers, signInAsAdmin } from '../adminSession.js';
 const AS_ADMIN = { fixture: 'adminScreens', method: 'admin', path: '/admin/disputes' };
 
 for (const width of [null, NARROWEST]) {
-    test(`the disputes and the payments are listed${width === null ? '' : ' at 360 pixels'}`, async ({ page, request }) => {
+    test(`the disputes, the payments and what is stuck are listed${width === null ? '' : ' at 360 pixels'}`, async ({ page, request }) => {
         if (width !== null) {
             await page.setViewportSize({ width, height: 800 });
         }
@@ -31,6 +31,19 @@ for (const width of [null, NARROWEST]) {
 
         await openPage(page, '/admin/payments');
         await expect(page.getByTestId('payments')).toBeVisible();
+        await checkAccessibility(page);
+        await checkNoSidewaysScroll(page);
+
+        await page.getByTestId('stuckChargesLink').click();
+        await expect(page).toHaveURL(/\/admin\/charges\/stuck$/);
+        await expect(page.getByTestId('stuckCharges')).toBeVisible();
+        await checkAccessibility(page);
+        await checkNoSidewaysScroll(page);
+
+        await openPage(page, '/admin/payments');
+        await page.getByTestId('stuckRefundsLink').click();
+        await expect(page).toHaveURL(/\/admin\/refundOrders\/stuck$/);
+        await expect(page.getByTestId('stuckRefunds')).toBeVisible();
         await checkAccessibility(page);
         await checkNoSidewaysScroll(page);
     });

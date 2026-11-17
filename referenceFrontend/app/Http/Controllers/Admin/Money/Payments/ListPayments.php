@@ -15,8 +15,8 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/payments`: the Payments page (docs/design.md PAY-5, ADM-1, listPayments), the newest
  * first, a page of the API's list at a time. The one filter the operation takes is its payer, which a
- * person's account page sets (`personId`); a payment leads to its own page. The page also opens a charge
- * by its id, as a line of the system log names a stuck one (PAY-16). It makes one call.
+ * person's account page sets (`personId`); a payment leads to its own page. The page leads to the stuck
+ * charges and refunds ({@see ListStuckCharges}, {@see ListStuckRefunds}). It makes one call.
  */
 final readonly class ListPayments
 {
@@ -53,7 +53,6 @@ final readonly class ListPayments
             'payments' => $payments,
             'personId' => $personId,
             'cursor' => $cursor,
-            'chargeNotAnId' => FormInput::query($request, 'chargeNotAnId') !== null,
         ])->render());
     }
 }

@@ -2,8 +2,8 @@
     One charge (App\Http\Controllers\Admin\Money\Payments\ShowCharge, PAY-16): $charge as read. The header
     names its amount and whose card, with where it stands; a charge of a purchase whose buyer is not on record yet names no person, and says so with what it was for. While it waits for its outcome the page says so
     and offers to check again, a link to itself; once settled it leads to the payment it made, or says why
-    it failed. A charge sent or pending with no answer, or one a later report of the payment company
-    contradicts, offers Settle by hand ($maySettle), its form in a modal. What it pays is listed by
+    it failed. A charge stuck at the payment company says so, and it, or one a later report of the payment
+    company contradicts, offers Settle by hand ($maySettle), its form in a modal. What it pays is listed by
     invoice.
 --}}
 @use('App\ApiClient\PaymentsChargeState')
@@ -35,8 +35,8 @@
     @if (MoneyWords::chargeWaits($charge->state))
         <div class="alert alert-info" role="status" data-testid="chargeWaits">
             The payment company has not answered yet. Nothing needs charging again. <a href="{{ route('admin.charges.show', ['chargeId' => $charge->id]) }}">Check again</a>
-            @if (MoneyWords::chargeMayBeStuck($charge->state))
-                <div class="mt-1">If it waits much longer, look at the payment company's own records and settle it manually.</div>
+            @if ($charge->stuck)
+                <div class="mt-1" data-testid="stuck">It has waited longer than it should. Look at the payment company's own records, then settle it manually.</div>
             @endif
         </div>
     @elseif ($charge->state === PaymentsChargeState::Failed && $charge->failureReason !== null)

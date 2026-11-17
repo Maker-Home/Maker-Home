@@ -4,8 +4,8 @@
     each line's words and invoice, by the line's id. While it waits for its confirmation ($mayConfirm) the
     page names the amount and the person and offers Confirm the refund, an "are you sure" box whose title
     and button carry the amount and the person, with $confirmKey; until then nothing moves. Once
-    confirmed it says where the refund stands, and why it failed where it did. A refund that may be
-    stuck, or one a later report contradicts, offers Settle by hand ($maySettle), its form in a modal.
+    confirmed it says where the refund stands, and why it failed where it did. A refund stuck at the
+    payment company says so, and it, or one a later report contradicts, offers Settle by hand ($maySettle), its form in a modal.
 --}}
 @use('App\ApiClient\PaymentReportsRefundState')
 @use('App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder')
@@ -51,11 +51,11 @@
         </div>
     @elseif ($order->state === PaymentReportsRefundState::Failed && $order->failureReason !== null)
         <div class="alert alert-danger" role="status" data-testid="failure">Nothing was refunded. {{ MoneyWords::failure($order->failureReason) }}</div>
-    @elseif (MoneyWords::refundMayBeStuck($order->state) || $order->state === PaymentReportsRefundState::Ordered)
+    @elseif (MoneyWords::refundSent($order->state) || $order->state === PaymentReportsRefundState::Ordered)
         <div class="alert alert-info" role="status" data-testid="underWay">
             The payment company is giving the money back. <a href="{{ route('admin.refundOrders.show', ['refundOrderId' => $order->id]) }}">Check again</a>
-            @if (MoneyWords::refundMayBeStuck($order->state))
-                <div class="mt-1">If it waits much longer, look at the payment company's own records and settle it manually.</div>
+            @if ($order->stuck)
+                <div class="mt-1" data-testid="stuck">It has waited longer than it should. Look at the payment company's own records, then settle it manually.</div>
             @endif
         </div>
     @endif

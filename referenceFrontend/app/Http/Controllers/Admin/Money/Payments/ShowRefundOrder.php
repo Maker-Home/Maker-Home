@@ -11,7 +11,6 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Admin\MoneyWords;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -73,7 +72,7 @@ final readonly class ShowRefundOrder
             'payment' => $payment,
             'lineWords' => $words,
             'mayConfirm' => $mayRefund && $order->state === PaymentReportsRefundState::AwaitingConfirmation,
-            'maySettle' => $mayRefund && (MoneyWords::refundMayBeStuck($order->state) || $order->reportedOutcome !== null),
+            'maySettle' => $mayRefund && ($order->stuck || $order->reportedOutcome !== null),
             'confirmKey' => $this->keys->forForm($request, self::CONFIRM_FORM),
         ])->render());
     }

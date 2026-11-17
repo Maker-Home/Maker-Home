@@ -9,7 +9,6 @@ use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
-use App\Support\Admin\MoneyWords;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -17,7 +16,7 @@ use Illuminate\Http\Response;
  * `GET /admin/charges/{chargeId}`: one charge of a person's money (docs/design.md PAY-16, readCharge):
  * whose, how much, what it pays, where it stands and, once settled, the payment it made or why it failed.
  * It is the page an admin waits on after charging a saved card, and reads again until the charge
- * settles; and the page where a charge sent or pending with no answer, or one a later report of the
+ * settles; and the page where a charge stuck at the payment company, or one a later report of the
  * payment company contradicts, is settled by hand ({@see ShowSettleCharge}). It makes one call.
  */
 final readonly class ShowCharge
@@ -50,7 +49,7 @@ final readonly class ShowCharge
         return new Response($this->views->make('admin.money.payments.charge', [
             'charge' => $charge,
             'maySettle' => $this->access->holds(PermissionKey::MoneyChargeSettleByHand)
-                && (MoneyWords::chargeMayBeStuck($charge->state) || $charge->reportedOutcome !== null),
+                && ($charge->stuck || $charge->reportedOutcome !== null),
         ])->render());
     }
 }

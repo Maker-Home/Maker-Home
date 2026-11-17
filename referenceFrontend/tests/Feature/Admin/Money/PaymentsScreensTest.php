@@ -15,8 +15,8 @@ use Tests\Support\PageCells;
  * client faked: the list and one payment, every amount drawn as money; a refund in its two steps, the
  * order moving nothing and the confirmation asking a reauthentication, with the question of the
  * paid-through day for dues; a disputed payment offering no refund; a payment awaiting a decision with
- * its two ways out; money given back outside; a refund and a charge settled by hand; and the calls each
- * page makes.
+ * its two ways out; money given back outside; a refund and a charge settled by hand; the payment's
+ * charge, dispute and refunds waiting; the stuck charges and refunds; and the calls each page makes.
  */
 final class PaymentsScreensTest extends AdminScreenTestCase
 {
@@ -43,6 +43,8 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         PageCells::assertNoneHolds($page, 'USD');
         $page->assertSee('href="http://localhost/admin/payments/'.A::id('first').'"', false);
         $page->assertSee('href="http://localhost/admin/payments?cursor=nextPayments"', false);
+        $page->assertSee('href="http://localhost/admin/charges/stuck" data-testid="stuckChargesLink">Stuck charges</a>', false);
+        $page->assertSee('href="http://localhost/admin/refundOrders/stuck" data-testid="stuckRefundsLink">Stuck refunds</a>', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/disputes'), 'The list asks only for the payments.');
     }
 
@@ -74,7 +76,6 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', [
             'refunds' => [M::refund('refund', 1000)], 'refunded' => M::money(1000), 'note' => 'Check 1042.',
         ]));
-        $this->api->answer('GET', '/api/v1/disputes', 200, A::list([M::dispute('other', ['paymentId' => A::id('otherPayment')])]));
 
         $page = $this->get('/admin/payments/'.A::id('payment'));
 
@@ -89,14 +90,14 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->assertSame(['$10.00'], PageCells::of($page, 'refundAmount'));
         PageCells::assertNoneHolds($page, '5000');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/payments/'.A::id('payment')));
-        $this->assertSame(['open' => 'true', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/disputes')[0]['query'], 'The page reads the open disputes once, to find this payment\'s.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/disputes'), 'The payment\'s read names its dispute: no list is read.');
+        $page->assertDontSee('data-testid="chargeLink"', false)->assertDontSee('data-testid="disputeOfCharge"', false)->assertDontSee('Refunds waiting');
     }
 
     public function test_a_payment_with_an_open_dispute_offers_no_refund_and_says_why(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
-        $this->api->answer('GET', '/api/v1/disputes', 200, A::list([M::dispute('dispute')]));
+        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['chargeId' => A::id('charge'), 'dispute' => ['id' => A::id('dispute'), 'state' => 'opened']]));
 
         $page = $this->get('/admin/payments/'.A::id('payment'));
 
@@ -121,7 +122,6 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['awaitingDecision' => true, 'leftAsCredit' => M::money(2000), 'paidLines' => []]));
-        $this->api->answer('GET', '/api/v1/disputes', 200, A::list([]));
 
         $page = $this->get('/admin/payments/'.A::id('payment'));
 
@@ -160,7 +160,6 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['refunded' => M::money(1000)]));
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['lines' => [M::invoiceLine('line', 5000, ['type' => 'membershipTerm'])]]));
 
         $form = $this->get('/admin/payments/'.A::id('payment').'/refund');
 
@@ -168,14 +167,14 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $form->assertSeeInOrder(['Refund payment P-PAYMEN', 'Nothing is refunded yet', 'Amount to refund, in USD', 'Reason', 'Amount to refund from each line', 'Does the member\'s paid-through day move back?', 'Order the refund']);
         $form->assertSee('value="40.00"', false)->assertSee('At most $40.00');
         $form->assertSee('name="movesPaidThroughBack" value="no" checked', false)->assertDontSee('value="yes" checked', false);
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/invoices/'.A::id('invoice')), 'The form reads the invoice the payment paid, once.');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/payments/'.A::id('payment')));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/invoices/'.A::id('invoice')), 'The paid line\'s type names the dues: no invoice is read.');
     }
 
     public function test_the_refund_form_of_a_fee_asks_no_question_of_the_day(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['lines' => [M::invoiceLine('line', 5000)]]));
+        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['paidLines' => [[...M::paidLine('invoice', 'line', 5000), 'type' => 'fee']]]));
 
         $this->get('/admin/payments/'.A::id('payment').'/refund')->assertOk()->assertDontSee('paid-through day');
     }
@@ -211,7 +210,6 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
-        $this->api->fallback('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
         $form = '/admin/payments/'.A::id('payment').'/refund';
 
         $this->assertBackWithRefusal($this->post('/admin/payments/'.A::id('payment').'/refundOrders', ['amount' => 'fifty', 'reason' => 'x', 'currency' => 'USD']), $form,
@@ -284,7 +282,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     public function test_a_refund_under_way_offers_no_confirmation_and_a_stuck_or_contradicted_one_is_settled_by_hand(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order', ['state' => 'sending', 'confirmedAt' => A::MOMENT]));
+        $this->api->answer('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order', ['state' => 'sending', 'confirmedAt' => A::MOMENT, 'stuck' => true]));
         $this->api->answer('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order', ['state' => 'succeeded', 'reportedOutcome' => 'failed', 'givenBackOn' => M::DAY]));
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
 
@@ -292,7 +290,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $contradicted = $this->get('/admin/refundOrders/'.A::id('order'));
 
         $stuck->assertSee('Sent, with no answer yet')->assertSee('data-testid="settleRefund"', false)->assertDontSee('data-testid="confirmRefund"', false);
-        $stuck->assertSee('If it waits much longer, look at the payment company\'s own records and settle it manually.', false);
+        $stuck->assertSee('It has waited longer than it should. Look at the payment company\'s own records, then settle it manually.', false);
         $contradicted->assertSee('A later report from the payment company says this refund failed, which is not how it was settled here.')->assertSee('data-testid="settleRefund"', false);
     }
 
@@ -329,8 +327,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     public function test_money_given_back_outside_is_recorded_with_its_day_and_the_dispute_it_answers(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
-        $this->api->answer('GET', '/api/v1/disputes', 200, A::list([M::dispute('dispute')]));
+        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['dispute' => ['id' => A::id('dispute'), 'state' => 'lost']]));
         $form = $this->get('/admin/payments/'.A::id('payment').'/outsideRefund');
         $form->assertSeeInOrder(['Record a refund made outside', 'Amount refunded, in USD', 'At most $50.00', 'Refund date', 'Reason', 'The dispute it answers', 'None', 'The dispute of this payment']);
 
@@ -345,13 +342,13 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     public function test_a_charge_shows_where_it_stands_and_one_stuck_is_settled_by_hand_as_taken(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge', ['state' => 'pending', 'settledAt' => null, 'paymentId' => null]));
+        $this->api->answer('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge', ['state' => 'pending', 'stuck' => true, 'settledAt' => null, 'paymentId' => null]));
 
         $page = $this->get('/admin/charges/'.A::id('charge'));
 
         self::assertAdminPage($page);
         $page->assertSee('Charge of $18.00 to Sample Payer&#039;s card', false)->assertSee('Waiting for the payment company')->assertSee('Nothing needs charging again.');
-        $page->assertSee('data-testid="settleCharge"', false);
+        $page->assertSee('data-testid="settleCharge"', false)->assertSee('It has waited longer than it should.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/charges/'.A::id('charge')), 'The page reads the charge once.');
     }
 
@@ -395,14 +392,100 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $page->assertDontSee('data-testid="settleCharge"', false);
     }
 
-    public function test_the_box_that_opens_a_charge_goes_to_its_page_or_says_what_was_typed_is_not_an_id(): void
+    public function test_a_charge_or_refund_waiting_but_not_stuck_is_not_offered_to_be_settled_by_hand(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->get('/admin/charges?chargeId='.A::id('charge'))->assertRedirect('http://localhost/admin/charges/'.A::id('charge'));
-        $this->get('/admin/charges?chargeId=nope')->assertRedirect('http://localhost/admin/payments?chargeNotAnId=1');
-        $this->api->answer('GET', '/api/v1/payments', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge', ['state' => 'pending', 'settledAt' => null, 'paymentId' => null]));
+        $this->api->answer('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order', ['state' => 'pending', 'confirmedAt' => A::MOMENT]));
+        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
 
-        $this->get('/admin/payments?chargeNotAnId=1')->assertSee('That is not the id of a charge.')->assertSee('No payment yet.');
+        $charge = $this->get('/admin/charges/'.A::id('charge'));
+        $refund = $this->get('/admin/refundOrders/'.A::id('order'));
+
+        $charge->assertSee('Nothing needs charging again.')->assertDontSee('data-testid="settleCharge"', false)->assertDontSee('data-testid="stuck"', false);
+        $refund->assertSee('The payment company is giving the money back.')->assertDontSee('data-testid="settleRefund"', false)->assertDontSee('data-testid="stuck"', false);
+    }
+
+    public function test_a_payment_leads_to_its_charge_names_its_dispute_and_lists_the_refunds_waiting(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', [
+            'chargeId' => A::id('charge'),
+            'dispute' => ['id' => A::id('dispute'), 'state' => 'won'],
+            'openRefundOrders' => [
+                ['id' => A::id('waiting'), 'state' => 'awaitingConfirmation', 'amount' => M::money(1500), 'orderedAt' => A::MOMENT],
+                ['id' => A::id('sent'), 'state' => 'pending', 'amount' => M::money(500), 'orderedAt' => A::MOMENT],
+            ],
+        ]));
+
+        $page = $this->get('/admin/payments/'.A::id('payment'));
+
+        self::assertAdminPage($page);
+        $page->assertSee('href="http://localhost/admin/charges/'.A::id('charge').'" data-testid="chargeLink">The charge</a>', false);
+        $page->assertSee('href="http://localhost/admin/disputes/'.A::id('dispute').'" data-testid="disputeOfCharge">The dispute</a>', false);
+        $page->assertSee('data-testid="disputeState">Won</span>', false);
+        $page->assertSee('data-testid="refund">Refund</a>', false)->assertDontSee('data-testid="disputed"', false);
+        $page->assertSeeInOrder(['What it paid', 'Refunds waiting', 'Ordered', 'Amount', 'Status', '$15.00', 'Waiting for your confirmation', '$5.00', 'Waiting for the payment company', 'Refunds']);
+        $page->assertSee('href="http://localhost/admin/refundOrders/'.A::id('waiting').'"', false)->assertSee('href="http://localhost/admin/refundOrders/'.A::id('sent').'"', false);
+        $this->assertSame(['$15.00', '$5.00'], PageCells::of($page, 'refundWaitingAmount'));
+        PageCells::assertNoneHolds($page, 'awaitingConfirmation');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/payments/'.A::id('payment')));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/disputes'));
+    }
+
+    public function test_the_stuck_charges_are_listed_newest_first_each_leading_to_its_page(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->answer('GET', '/api/v1/charges', 200, A::list([
+            M::charge('first', ['state' => 'pending', 'stuck' => true, 'settledAt' => null, 'paymentId' => null]),
+            M::charge('second', ['state' => 'sending', 'stuck' => true, 'settledAt' => null, 'paymentId' => null, 'payer' => null, 'amount' => M::money(2500)]),
+        ], 'nextCharges'));
+        $this->api->answer('GET', '/api/v1/charges', 200, A::list([]));
+
+        $page = $this->get('/admin/charges/stuck');
+
+        self::assertAdminPage($page);
+        $page->assertSee('Stuck charges')->assertSeeInOrder(['Ordered', 'Payer', 'Amount', 'Status']);
+        $page->assertSeeInOrder(['Sample Payer', '$18.00', 'Waiting for the payment company', 'No one on record yet', '$25.00', 'Sent, with no answer yet']);
+        $this->assertSame(['$18.00', '$25.00'], PageCells::of($page, 'chargeAmount'));
+        PageCells::assertNoneHolds($page, '1800');
+        $page->assertSee('href="http://localhost/admin/charges/'.A::id('first').'" data-testid="chargeLink"', false);
+        $page->assertSee('href="http://localhost/admin/charges/stuck?cursor=nextCharges"', false);
+        $this->assertSame(['stuck' => 'true'], $this->api->callsTo('GET', '/api/v1/charges')[0]['query']);
+
+        $this->get('/admin/charges/stuck?cursor=nextCharges')->assertSee('No charge is stuck.');
+        $this->assertSame(['stuck' => 'true', 'cursor' => 'nextCharges'], $this->api->callsTo('GET', '/api/v1/charges')[1]['query']);
+    }
+
+    public function test_the_stuck_refunds_are_listed_newest_first_each_leading_to_its_page(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->answer('GET', '/api/v1/refundOrders', 200, A::list([
+            M::refundOrder('order', ['state' => 'pending', 'stuck' => true, 'confirmedAt' => A::MOMENT]),
+        ], 'nextOrders'));
+        $this->api->answer('GET', '/api/v1/refundOrders', 200, A::list([]));
+
+        $page = $this->get('/admin/refundOrders/stuck');
+
+        self::assertAdminPage($page);
+        $page->assertSee('Stuck refunds')->assertSeeInOrder(['Ordered', 'Payer', 'Amount', 'Status', 'Sample Payer', '$50.00', 'Waiting for the payment company']);
+        $this->assertSame(['$50.00'], PageCells::of($page, 'refundOrderAmount'));
+        $page->assertSee('href="http://localhost/admin/refundOrders/'.A::id('order').'" data-testid="refundOrderLink"', false);
+        $page->assertSee('href="http://localhost/admin/refundOrders/stuck?cursor=nextOrders"', false);
+        $this->assertSame(['stuck' => 'true'], $this->api->callsTo('GET', '/api/v1/refundOrders')[0]['query']);
+
+        $this->get('/admin/refundOrders/stuck')->assertSee('No refund is stuck.');
+    }
+
+    public function test_a_role_that_may_not_list_payments_is_shown_the_apis_refusal_on_both_stuck_lists(): void
+    {
+        $this->signInHolding(['money.payment.view']);
+        $refusal = A::refusal('permissionMissing', 'You may not see every payer\'s money. Ask for a role that holds the permission.', permission: 'money.payment.list');
+        $this->api->answer('GET', '/api/v1/charges', 403, $refusal);
+        $this->api->answer('GET', '/api/v1/refundOrders', 403, $refusal);
+
+        $this->get('/admin/charges/stuck')->assertSee('You may not see every payer&#039;s money.', false)->assertDontSee('No charge is stuck.');
+        $this->get('/admin/refundOrders/stuck')->assertSee('You may not see every payer&#039;s money.', false)->assertDontSee('No refund is stuck.');
     }
 
     public function test_the_queue_of_payments_with_no_member_leads_each_payment_to_its_page(): void
@@ -427,7 +510,6 @@ final class PaymentsScreensTest extends AdminScreenTestCase
             'purchase' => ['id' => A::id('purchase'), 'type' => 'eventRegistration', 'subject' => ['type' => 'event', 'id' => A::id('event'), 'name' => 'Intro to welding'],
                 'state' => 'unfulfilled', 'unfulfilledReason' => 'The last seat was taken while the card was charged.'],
         ]));
-        $this->api->answer('GET', '/api/v1/disputes', 200, A::list([]));
 
         $page = $this->get('/admin/payments/'.A::id('payment'));
 
@@ -440,7 +522,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     public function test_a_stuck_charge_with_no_person_on_it_says_so_and_what_it_was_for_and_is_settled_by_hand(): void
     {
         $this->signInHolding(self::TREASURER);
-        $charge = M::charge('charge', ['payer' => null, 'purchaseId' => A::id('purchase'), 'state' => 'sending', 'settledAt' => null, 'paymentId' => null, 'lines' => [], 'description' => 'Intro to welding']);
+        $charge = M::charge('charge', ['payer' => null, 'purchaseId' => A::id('purchase'), 'state' => 'sending', 'settledAt' => null, 'paymentId' => null, 'lines' => [], 'description' => 'Intro to welding', 'stuck' => true]);
         $this->api->answer('GET', '/api/v1/charges/'.A::id('charge'), 200, $charge);
         $this->api->answer('GET', '/api/v1/charges/'.A::id('charge'), 200, $charge);
 
@@ -470,7 +552,6 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['broughtByImport' => true, 'companyReference' => null]));
-        $this->api->answer('GET', '/api/v1/disputes', 200, A::list([]));
 
         $page = $this->get('/admin/payments/'.A::id('payment'));
 
@@ -483,7 +564,6 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['broughtByImport' => true, 'companyReference' => 'ch_sampleCharge01']));
-        $this->api->answer('GET', '/api/v1/disputes', 200, A::list([]));
 
         $page = $this->get('/admin/payments/'.A::id('payment'));
 
@@ -523,7 +603,6 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->api->answer('PUT', '/api/v1/payments/'.A::id('payment').'/companyReference', 422, A::refusal($code, $words, ['companyReference' => $words]));
         $this->post('/admin/payments/'.A::id('payment').'/companyReference', ['companyReference' => 'ch_another'])->assertRedirect('http://localhost/admin/payments/'.A::id('payment'));
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['broughtByImport' => true, 'companyReference' => null]));
-        $this->api->answer('GET', '/api/v1/disputes', 200, A::list([]));
 
         $page = $this->get('/admin/payments/'.A::id('payment'));
 

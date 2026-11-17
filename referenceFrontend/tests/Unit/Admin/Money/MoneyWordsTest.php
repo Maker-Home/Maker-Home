@@ -76,14 +76,13 @@ final class MoneyWordsTest extends TestCase
         $this->assertSame('On hold', MoneyWords::chargeState('onHold'));
     }
 
-    public function test_only_a_charge_or_refund_sent_or_pending_may_be_stuck_and_only_an_open_or_lost_dispute_stops_a_refund(): void
+    public function test_a_charge_waits_until_settled_a_refund_is_sent_while_sent_or_pending_and_only_an_open_or_lost_dispute_stops_a_refund(): void
     {
         foreach (PaymentsChargeState::cases() as $state) {
-            $this->assertSame(in_array($state, [PaymentsChargeState::Sending, PaymentsChargeState::Pending], true), MoneyWords::chargeMayBeStuck($state), $state->value);
             $this->assertSame(in_array($state, [PaymentsChargeState::Ordered, PaymentsChargeState::Sending, PaymentsChargeState::Pending], true), MoneyWords::chargeWaits($state), $state->value);
         }
         foreach (PaymentReportsRefundState::cases() as $state) {
-            $this->assertSame(in_array($state, [PaymentReportsRefundState::Sending, PaymentReportsRefundState::Pending], true), MoneyWords::refundMayBeStuck($state), $state->value);
+            $this->assertSame(in_array($state, [PaymentReportsRefundState::Sending, PaymentReportsRefundState::Pending], true), MoneyWords::refundSent($state), $state->value);
         }
         $this->assertTrue(MoneyWords::disputeStopsRefunds(PaymentDisputeState::Opened));
         $this->assertTrue(MoneyWords::disputeStopsRefunds(PaymentDisputeState::Lost));
