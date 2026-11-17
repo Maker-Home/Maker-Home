@@ -15,7 +15,7 @@
 - **Out** means deliberately not done.
 
 **Why:**
-- **Asked**: the project lead asked for it or decided it. A decision in `design.md` section 19 stands behind it.
+- **Asked**: the project lead asked for it or decided it. The Requirement column names where it is said as it now stands; where a choice between alternatives was made, a decision in `design.md` section 19 stands behind it.
 - **WA**: Wild Apricot does it today and the hackerspace would miss it.
 - **Hand**: done by hand or in a separate tool today.
 - **Useful**: not asked for by name, but it makes the rest work well.

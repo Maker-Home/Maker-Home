@@ -2197,7 +2197,7 @@ Whether a feature is built is not recorded in this section. It is the Built colu
 
 ### Decided
 
-In the order they were made.
+In the order they were made. A row here is a choice between real alternatives, a rule that runs across features, or a withdrawal or replacement of something earlier. What is asked of one feature is written into that feature's requirement and gets no row here.
 
 | # | Decision |
 |---|---|
