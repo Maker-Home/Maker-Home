@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 126 of 308. Partly built: 83. Not started: 99.
+In the whole section, built: 133 of 308. Partly built: 94. Not started: 81.
 
 ### Members and plans
 Built: 9 of 31.
@@ -42,8 +42,8 @@ Built: 9 of 31.
 | A person under 18 joins at the desk with their guardian, and not online | Launch | Useful | MEM-4, R628 | Part: the refusal online; joining at the desk is not built |
 | An admin joins a person at the desk, on a screen handed to them, where the person signs and pays by their own hand | Launch | Useful | MEM-4, ADM-10, R629 | Part: the server takes a person on record as the buyer; no hand-over and no desk screen |
 | A member from the moment of joining; access granted at the orientation walk-through | Launch | Asked | MEM-5, D44 | Part: a member at once on joining; orientation and the access it grants are not built |
-| Identity checked at orientation, and the access card bound to the member and handed over | Launch | Hand | MEM-18, ACC-18 | |
-| What is kept of an identity document is a setting: only the record that it was checked, or the image as well, encrypted and behind its own permission | Launch | Asked | MEM-18, SEC-35 | |
+| Identity checked at orientation, and the access card bound to the member and handed over | Launch | Hand | MEM-18, ACC-18 | Part: an admin records that an identity document was checked; no access card is assigned, and no screen records the check |
+| What is kept of an identity document is a setting: only the record that it was checked, or the image as well, encrypted and behind its own permission | Launch | Asked | MEM-18, SEC-35 | Part: the setting, with the record of the check alone; no image is taken yet |
 | Each person signs in with an email address of their own; a payer or a guardian acts for another person from their own sign-in, as far as the relationship on record allows, and any adult on a family account can view the whole account | Launch | Asked | MEM-20, PRM-15, D142 | Part: the server, and a guardian's pages for a child; no portal page for a family account |
 | Changing a sign-in address: by the person, proving again who they are, or by an admin who first checks a photo ID; the old address is told | Launch | Asked | MEM-21 | ✓ |
 | Standing worked out from dates, never set by hand | Launch | Useful | MEM-6 | ✓ |
@@ -76,21 +76,21 @@ Built: 2 of 9.
 | Required by default for classes, events, membership and access | Launch | Asked | AGR-4 | Part: classes, events and membership; access does not ask for the waiver |
 | Signing at registration, in the portal, on a check-in tablet or a station, from a link | Launch | Asked | AGR-5 | Part: while registering or joining, and in the portal; no tablet, station or link |
 | Checked at check-in, signed on the spot | Launch | Asked | AGR-6 | |
-| Paper waivers recorded with a scan | Launch | Hand | AGR-7 | |
+| Paper waivers recorded with a scan | Launch | Hand | AGR-7 | Part: the server; no page records one or shows its scan |
 | Guardian signature for a minor | Launch | Useful | AGR-8 | Part: the server, and where a parent registers a child; not from the portal |
 | Waiver reports and reminders | Launch | Asked | AGR-9, AGR-10 | |
 
 ### The Store: storage and other items
-Built: 4 of 9.
+Built: 5 of 9.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | Services with numbered units, each offered on one term or several, with a price for each term. Each storage option is offered by the month and by the year | Launch | Asked | SVC-1, SVC-3, D302 | ✓ |
 | Take or end a service in the portal | Launch | Hand | SVC-2, SVC-8 | ✓ |
 | Billed through the same ledger as dues | Launch | Hand | SVC-3 | ✓ |
-| Expiry, with member and admins told | Launch | Asked | SVC-4, SVC-6 | Part: the holder is told; admins are not, and the queue of expired services is not built |
-| Reports: expired with unit still held, expiring, free units | Launch | Asked | SVC-7 | Part: filters on the list of holdings, and a count of free units; no reports |
-| Waiting list for a unit | Launch | Hand | SVC-10 | |
+| Expiry, with member and admins told | Launch | Asked | SVC-4, SVC-6 | ✓ |
+| Reports: expired with unit still held, expiring, free units | Launch | Asked | SVC-7 | Part: four reports in the catalogue, each for any past day; no income by service and no waiting-list column |
+| Waiting list for a unit | Launch | Hand | SVC-10 | Part: the server offers a freed unit to the first in line for a set time; no page joins or shows a waiting list |
 | Units included with a plan or a role | Launch | Hand | SVC-11 | |
 | Look up who holds a unit | Launch | Hand | SVC-12 | ✓ |
 | A service that opens a door | Next | Useful | SVC-9 | |
@@ -111,7 +111,7 @@ Built: 13 of 26.
 | Append-only ledger of invoices, payments, refunds, credits. The database itself refuses a change to a row, but for the move that a merge of two records makes | Launch | WA | PAY-5 | ✓ |
 | A payer's billing in one place, a part of the person's page: membership, every service, method, history. It is the member's Billing, and the Billing tab of the admin's person page | Launch | Asked | PAY-32 | Part: the server, and the member's Billing page, still named Payments; the admin's is a page apart from the person's page and shows money alone |
 | One billing day for a payer, each item on its own term, and one charge and one receipt for whatever falls due together | Launch | Asked | PAY-33 | ✓ |
-| The payments board: everyone behind on anything, in one list | Launch | Asked | PAY-35 | |
+| The payments board: everyone behind on anything, in one list | Launch | Asked | PAY-35 | Part: the server lists every recovery case across people, with its filters; no page |
 | Updating payment and details in the portal, with an admin's help in person, or with a new card from the link in a failed-payment message | Launch | Asked | PAY-36, PAY-9 | Part: the portal and the link; an admin's help in person waits for the hand-over |
 | For every new payer the member system owns the schedule: it decides when a renewal is due and tells the payment company to charge the saved method. No schedule is ever made at a payment company | Launch | Asked | PAY-6, PAY-7 | ✓ |
 | A member moved from one payment company to another with the membership untouched | Launch | Asked | PAY-45 to PAY-47 | ✓ |
@@ -124,8 +124,8 @@ Built: 13 of 26.
 | Reconciliation against the payment companies' payouts | Launch | Hand | PAY-14 | Part: payouts are read daily from the payment plugins that report them; nothing compares them with the ledger |
 | Plain file export for accounting | Launch | WA | PAY-15 | |
 | Direct export to the accounting package, QuickBooks Online first | Next | Hand | PAY-15 | |
-| Discount codes | Launch | WA | PAY-17 | Part: the server and the admin's screens; no join, registration or purchase takes a code |
-| Donations taken by the member system: a donate page, buttons there for small set amounts toward a named purpose, such as snacks for the space, and a line at checkout, with receipts; register donations read in | Launch | Asked | PAY-18 | |
+| Discount codes | Launch | WA | PAY-17 | Part: the server and the admin's screens, and a purchase takes a code; no page asks for one, and a member's registration takes none |
+| Donations taken by the member system: a donate page, buttons there for small set amounts toward a named purpose, such as snacks for the space, and a line at checkout, with receipts; register donations read in | Launch | Asked | PAY-18 | Part: a donation line on a purchase, on the server; no donation of its own, no page and no receipt |
 
 ### Failed payments
 Built: 6 of 12.
@@ -138,7 +138,7 @@ Built: 6 of 12.
 | A separate follow-up for each thing on a failed charge: dues and each service have their own case, messages and link | Launch | Asked | PAY-34 | ✓ |
 | A sequence that widens: email, portal, Slack, text, the door | Launch | Asked | PAY-23 | Part: email, direct message, text and the reader; no banner in the portal |
 | One-tap link to fix it: the card entered is charged at once and becomes the saved card | Launch | Asked | PAY-24 | ✓ |
-| Handed to a person after a set time, with a queue and notes | Launch | Asked | PAY-26 | Part: a case comes to the admins, has a page of its own and is closed with a reason; no board of everyone behind, no notes and no record of contacts |
+| Handed to a person after a set time, with a queue and notes | Launch | Asked | PAY-26 | Part: the case's page and the queue, and on the server a case's notes, logged contacts, holds and reminders; no screen for those, and no extension of grace |
 | Daily summary in the admin channel | Launch | Asked | PAY-27, D150 | |
 | Come-back messages after lapse | Launch | Asked | PAY-29, D150 | ✓ |
 | A member whose membership lapsed unpaid comes back by joining again, with a new term that starts that day. What is left of the old bill is dropped, and they are not asked for the term they were shut out of | Launch | Asked | PAY-29, MEM-4, D269 | ✓ |
@@ -146,18 +146,18 @@ Built: 6 of 12.
 | A second payment method tried when the first fails | Next | Useful | PAY-20 | |
 
 ### Certifications
-Built: 0 of 13.
+Built: 2 of 13.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Certifications that tools and areas require. One certification can be attached to many tools and areas, and a certification can stand for a whole shop. A person certified on anything inside a shop may come into that shop, with no list kept for the door. The building alone marks one certification as required, the orientation, so that nothing else lets in a person who has not done it | Launch | Asked | CERT-1, CERT-2 | |
+| Certifications that tools and areas require. One certification can be attached to many tools and areas, and a certification can stand for a whole shop. A person certified on anything inside a shop may come into that shop, with no list kept for the door. The building alone marks one certification as required, the orientation, so that nothing else lets in a person who has not done it | Launch | Asked | CERT-1, CERT-2 | Part: certifications are defined and held; nothing attaches one to a tool or an area yet, and the access decision does not ask |
 | Granted by completing a class | Launch | Asked | CERT-3 | |
-| Granted by hand after a one-to-one check | Launch | Hand | CERT-4 | |
+| Granted by hand after a one-to-one check | Launch | Hand | CERT-4 | ✓ |
 | Order: this class before that one | Launch | Asked | CERT-5 | |
-| Certifications that expire: current, due for renewal, expired, lapsed | Launch | Asked | CERT-6 | |
-| Renewal by a refresher, a retake or a new grant, with the new period running from the end of the old | Launch | Asked | CERT-7 | |
+| Certifications that expire: current, due for renewal, expired, lapsed | Launch | Asked | CERT-6 | ✓ |
+| Renewal by a refresher, a retake or a new grant, with the new period running from the end of the old | Launch | Asked | CERT-7 | Part: renewal by a new grant, with the new period running from the end of the old; a refresher and a retake wait for completing a class |
 | Warning before expiry, feeding class demand | Launch | Asked | CERT-8, D150 | |
-| Revocation | Launch | Useful | CERT-9 | |
+| Revocation | Launch | Useful | CERT-9 | Part: a holding is revoked with a reason; the access decision does not ask for certifications yet |
 | "What can I use, and what would it take" for each member, in the portal | Launch | Useful | CERT-10, POR-7 | |
 | Who may teach a course | Launch | Hand | CERT-11 | |
 | Existing sign-offs brought in, from the member groups that record them in Wild Apricot today | Launch | Hand | CERT-12, MIG-21 | |
@@ -206,7 +206,7 @@ Built: 10 of 32.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 10 of 24.
+Built: 11 of 24.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -214,9 +214,9 @@ Built: 10 of 24.
 | Member registration at member prices | Launch | WA | EVT-3 | ✓ |
 | One or several instructors recorded on each class, with the right to edit its text, see its roster and run its check-in | Launch | Asked | EVT-11 | |
 | The instructor opens the room and machines for a class with their badge | Launch | Asked | EVT-32 | |
-| A fixed QR code in the confirmation of a registered person who is not a member, which grants limited access on the day: named doors and tools, inside set times. An outside door waits for an instructor of the class unless the class is set otherwise, and a door opens only once the registration's email address is proven. A registered member is given no such code: their own badge is let through the same doors and tools, in the same times | Launch | Asked | EVT-33 to EVT-37, D303 | |
+| A fixed QR code in the confirmation of a registered person who is not a member, which grants limited access on the day: named doors and tools, inside set times. An outside door waits for an instructor of the class unless the class is set otherwise, and a door opens only once the registration's email address is proven. A registered member is given no such code: their own badge is let through the same doors and tools, in the same times | Launch | Asked | EVT-33 to EVT-37, D303 | Part: the pass is issued with the confirmation, kept as a fingerprint, and sent again on request; nothing checks it at a reader, and no page shows it |
 | A door can be set to unlock by itself for a class. The admin who sets the class up chooses which door | Launch | Asked | EVT-39, D300 | |
-| A person who is not a member registers and pays with a name and an email address, typed twice, with no account to make first. Registering puts them on record, with the waiver they signed, and afterwards they sign in with a link sent to their email address, with no password | Launch | Asked | EVT-4, EVT-5, D214 | Part: built with the address asked once and a tick; typing it twice in its place is not built |
+| A person who is not a member registers and pays with a name and an email address, typed twice, with no account to make first. Registering puts them on record, with the waiver they signed, and afterwards they sign in with a link sent to their email address, with no password | Launch | Asked | EVT-4, EVT-5, D214 | ✓ |
 | A parent with no account registers a child, with themselves or alone, and is put on record as the child's guardian | Launch | Useful | EVT-4, AGE-8 | ✓ |
 | A member pays for a class with a card that is not saved, at the member's price | Launch | Useful | EVT-3, R524 | ✓ |
 | An event can let each registration bring a number of guests, who take a seat each and are not named | Launch | Asked | EVT-4, D215 | ✓ |
@@ -231,7 +231,7 @@ Built: 10 of 24.
 | Categories, online events, and events held in an area of the hackerspace: the same record that its doors and tools belong to, so a place is entered once | Launch | WA | EVT-29, D305 | Part: built on a list of rooms of its own; the areas take its place |
 | Two events cannot hold one area at the same time; an area booked for a private use | Launch | Hand | EVT-25, EVT-26, D305 | Part: built on a list of rooms of its own; the areas take its place |
 | Posted to Meetup, a Slack channel, Google Calendar and social media: by program where the place allows it, as prepared text for an admin where it does not. The Meetup listing is posted by hand | Launch | Asked | EVT-13, EVT-38 | |
-| Calendar feeds anyone can subscribe to | Launch | Asked | EVT-14 | |
+| Calendar feeds anyone can subscribe to | Launch | Asked | EVT-14 | Part: the public feed and a person's own feed at a secret address, on the server; no page shows a feed's address |
 | Calendar embedded in the hackerspace's website | Launch | WA | EVT-16 | Part: the public operations; no embed |
 | Closure: cancel, tell and refund in one action | Launch | Hand | EVT-27 | |
 
@@ -257,12 +257,12 @@ Built: 0 of 14.
 | A survey sent after a class to each person who attended, with a line to tip the instructor, and the tip passed on to the instructor | Future | Asked | D274, `design.md` section 22.7 | |
 
 ### Class requests and teachers
-Built: 0 of 7.
+Built: 1 of 7.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Ask for a class; suggest a new one | Launch | Asked | EVT-17 | |
-| Requesters told first when it is scheduled | Launch | Asked | EVT-17, D150 | |
+| Ask for a class; suggest a new one | Launch | Asked | EVT-17 | Part: the server; no page asks, and a member cannot yet open a course to ask for it |
+| Requesters told first when it is scheduled | Launch | Asked | EVT-17, D150 | ✓ |
 | Needs-a-teacher board; instructors told | Launch | Asked | EVT-18 | |
 | Offer to teach from the portal or from Slack | Launch | Asked | EVT-18, SLK-8 | |
 | Demand board: requests, expiring certifications, waitlists | Launch | Useful | EVT-20 | |
@@ -331,7 +331,7 @@ Built: 5 of 9.
 | Commands typed in Slack: my standing, what can I use, coming classes | Later | Useful | SLK-8 | |
 
 ### Admin screens, queues and reports
-Built: 11 of 21.
+Built: 13 of 21.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -348,10 +348,10 @@ Built: 11 of 21.
 | Age bands set on the same permission screen, as limits no role lifts | Launch | Asked | PRM-9, PRM-10 | ✓ |
 | Queues per role that empty by fact | Launch | Asked | QUE-1 to QUE-3 | ✓ |
 | A role's home in three bands: shortcuts, cards under "Needs Attention" only while something waits, then the numbers | Launch | Asked | QUE-1, D262 | ✓ |
-| Reports with written definitions | Launch | Asked | REP-1, D150 | Part: the server, with two reports; no screen |
-| Any report for any past date | Launch | Asked | REP-2, D150 | Part: the server; no screen |
+| Reports with written definitions | Launch | Asked | REP-1, D150 | Part: the Reports screens and the server, with few reports yet |
+| Any report for any past date | Launch | Asked | REP-2, D150 | ✓ |
 | The report catalogue, board summary first | Launch | Asked | REP-4 | Part: two reports; no board summary |
-| Reports sent on a schedule, by email or to a Slack channel | Launch | Asked | REP-5, SLK-10, D150 | Part: the server; no screen |
+| Reports sent on a schedule, by email or to a Slack channel | Launch | Asked | REP-5, SLK-10, D150 | ✓ |
 | Reports through the API | Launch | Asked | REP-6 | ✓ |
 | Hand-over: a person fills in their own details on an admin's device, on forms that start empty. It can save a payment method where none is saved, and changes neither a saved one nor the sign-in address. A person can also agree to texts there, with the number confirmed by a texted code | Launch | Asked | ADM-10, SEC-33, D232 | |
 | The same forms on the person's own phone, from a scanned code that works once and for a few minutes | Launch | Asked | ADM-11 | |
@@ -454,12 +454,12 @@ Built: 9 of 26.
 | Each member gives a card again, once, by a link that needs no sign-in | Launch | Asked | MIG-5 | Part: the request, the link and its page; no admin screen sends the requests |
 | A payment that Wild Apricot took is refunded from MakerHome, through AffiniPay, once one such refund is proven | Launch | Asked | PAY-10, MIG-11, D217, D276 | Part: built; no such refund has been proven at AffiniPay yet |
 | One biller per membership, so nobody is charged twice | Launch | Safe | MIG-14 | Part: each membership records who bills it; the switch is not built |
-| Shadow billing compared with Wild Apricot before any switch | Launch | Safe | MIG-15 | |
+| Shadow billing compared with Wild Apricot before any switch | Launch | Safe | MIG-15 | Part: a daily job records what would have been charged and a list sets it beside what Wild Apricot charged, with each difference named; no screen, and no switch |
 | Members asked for a card, then switched in groups, each watched | Launch | Safe | MIG-16, MIG-17 | Part: members are asked for a card; the switch in groups is not built |
 | A person brought over from Wild Apricot signs in with the email address on their record there. They set a password by the ordinary "forgot password" link, which is sent to that address. A person whose address is dead or shared is given a sign-in at the door, after a photo ID check | Launch | Asked | MIG-4, MEM-21, D283, D286 | ✓ |
-| Legacy PayPal subscribers keep paying as they do: the field that ties each to their subscription is named and confirmed, and is checked against the live subscriptions at PayPal, and the small program that keeps them current in Wild Apricot today is replaced in one step | Launch | Asked | MIG-33 to MIG-39 | |
+| Legacy PayPal subscribers keep paying as they do: the field that ties each to their subscription is named and confirmed, and is checked against the live subscriptions at PayPal, and the small program that keeps them current in Wild Apricot today is replaced in one step | Launch | Asked | MIG-33 to MIG-39 | Part: the import brings each subscriber's id and PayPal address as their legacy subscription; the count against PayPal's own list and the switch are not built |
 | Wild Apricot's member roll kept in step while it is still used: active at no charge, ended the day a member lapses, new members added. In production MakerHome writes these three changes to Wild Apricot itself, every hour, with a key used for nothing else, and what it could not write is a queue for the membership role. A development site never writes there | Launch | Asked | MIG-26, MIG-42, D311 | |
-| Whatever Wild Apricot taxes today stays taxed, unless the treasurer decides it should stop | Launch | Safe | MIG-40 | |
+| Whatever Wild Apricot taxes today stays taxed, unless the treasurer decides it should stop | Launch | Safe | MIG-40 | Part: a report of what Wild Apricot taxes, by line type, tax and rate; nothing carries it into the tax table |
 | No other service is left depending on Wild Apricot to sign people in | Launch | Safe | MIG-41 | |
 
 ## 2. What is not planned
