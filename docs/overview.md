@@ -125,7 +125,7 @@ Built: 13 of 26.
 | Plain file export for accounting | Launch | WA | PAY-15 | |
 | Direct export to the accounting package, QuickBooks Online first | Next | Hand | PAY-15 | |
 | Discount codes | Launch | WA | PAY-17 | Part: the server and the admin's screens; no join, registration or purchase takes a code |
-| Donations taken by the member system: a donate page, buttons there for small set amounts such as a snack or a drink, and a line at checkout, with receipts; register donations read in | Launch | Asked | PAY-18 | |
+| Donations taken by the member system: a donate page, buttons there for small set amounts toward a named purpose, such as snacks for the space, and a line at checkout, with receipts; register donations read in | Launch | Asked | PAY-18 | |
 
 ### Failed payments
 Built: 7 of 12.
