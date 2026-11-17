@@ -2143,6 +2143,8 @@ enum Permission: string
             self::AccessAreaView,
             self::AccessAreaManage,
             self::AccessOutOfServiceMark => [HoldingLimitType::Area],
+            // The access record: an area's steward reads the checks made at their area (R608).
+            self::AccessRecordView => [HoldingLimitType::Area],
             // The certifications part: an area's steward keeps the certifications managed from their area,
             // and an instructor for their own classes sees, grants and revokes what their course grants or
             // refreshes (PRM-5).

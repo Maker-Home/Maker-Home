@@ -360,6 +360,7 @@ final class OperationReauthentications
         'settleRefundByHand' => Reauthentication::Each,
         'listShadowCharges' => Reauthentication::None,
         'checkAccess' => Reauthentication::None,
+        'listAccessRecords' => Reauthentication::Recent,
         'listPrintedCodes' => Reauthentication::None,
         'makePrintedCode' => Reauthentication::Each,
         'revokePrintedCode' => Reauthentication::None,

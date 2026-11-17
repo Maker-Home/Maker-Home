@@ -1,0 +1,217 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Access;
+
+use App\Contracts\Permissions\LimitedReach;
+use App\Contracts\Permissions\VisibleClassesOfMany;
+use App\Enums\Access\AccessReason;
+use App\Enums\Catalogue\HoldingLimitType;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Http\Resources\Access\AccessRecord as AccessRecordAnswer;
+use App\Http\Resources\Access\HardwareSummary;
+use App\Http\Resources\Access\ToolSummary;
+use App\Http\Resources\Areas\AreaSummary;
+use App\Http\Resources\Roles\PersonSummary;
+use App\Models\Access\AccessRecord;
+use App\Models\Areas\Area;
+use App\Models\Hardware\Hardware;
+use App\Models\IntegrationKeys\IntegrationKey;
+use App\Models\People\Person;
+use App\Models\Tools\Tool;
+use App\Services\Areas\Areas;
+use App\Services\Audit\AuditPath;
+use App\Support\Api\Caller;
+use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Refusal;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+
+/**
+ * The reading of the access record (docs/design.md ACC-13, SEC-8, AUD-2, PRM-5, R608): a page of its
+ * entries, newest first, kept to what the caller's limits reach, and the answer for each, put together
+ * in a fixed number of statements for the whole page. It reads and never writes an entry.
+ *
+ * An entry belongs to the area of where the hardware that asked was located at that check: the area
+ * itself, or the area of the tool, as the tool stands now. A caller whose holding of the permission is
+ * limited to areas is given the entries of those areas and of every area inside them alone; an entry
+ * made at no tool and no area is under no limit, so only a caller who holds the permission for every
+ * entry is given it.
+ *
+ * Each record an entry names is given only to a caller who may be given that record, and is otherwise
+ * null, as for none: the person to a caller who may see their name, the tool, the area and the hardware
+ * each to a caller who may see it. Looking up who came in is recorded (AUD-2): one sensitive read on
+ * each person a page names, but for the caller themselves, in the request's transaction.
+ */
+final readonly class AccessRecords
+{
+    /** The area an entry belongs to, as SQL over `access_records`: the area it was made at, or its tool's area now. */
+    private const string AREA_SQL = '(CASE WHEN access_records.tool_id IS NOT NULL THEN (SELECT tools.area_id FROM tools WHERE tools.id = access_records.tool_id) ELSE access_records.area_id END)';
+
+    /**
+     * @param  CursorPager  $pager  Pages the list.
+     * @param  LimitedReach  $limits  Which areas a limited caller's holdings name.
+     * @param  Areas  $areas  The areas inside those.
+     * @param  VisibleClassesOfMany  $visible  Whose names the caller may see.
+     * @param  AuditPath  $audit  Records the reading.
+     */
+    public function __construct(
+        private CursorPager $pager,
+        private LimitedReach $limits,
+        private Areas $areas,
+        private VisibleClassesOfMany $visible,
+        private AuditPath $audit,
+    ) {}
+
+    /**
+     * The row keys of the areas a caller reaches with a permission that may be limited to areas.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     * @return ?list<int> Null where the caller holds it for every record; otherwise the areas their limits name and every area inside them.
+     */
+    public function reach(Caller $caller, Permission $permission): ?array
+    {
+        $within = $this->limits->limitedTo($caller, $permission, HoldingLimitType::Area);
+
+        return $within === null ? null : $this->areas->keysWithin($within);
+    }
+
+    /**
+     * One page of the entries, newest first.
+     *
+     * @param  PageRequest  $page  The page asked for.
+     * @param  AccessRecordFilters  $filters  Which entries are kept.
+     * @return Page<AccessRecord>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function page(PageRequest $page, AccessRecordFilters $filters): Page|Refusal
+    {
+        $query = AccessRecord::query();
+        foreach ([$filters->within, $filters->inAreas] as $keys) {
+            if ($keys !== null) {
+                $keys === [] ? $query->whereRaw('false') : $query->whereRaw(self::AREA_SQL.' IN ('.implode(', ', array_fill(0, count($keys), '?')).')', $keys);
+            }
+        }
+        if ($filters->person !== null) {
+            $query->where('person_id', $filters->person->id);
+        }
+        if ($filters->tool !== null) {
+            $query->where('tool_id', $filters->tool->id);
+        }
+        if ($filters->hardware !== null) {
+            $hardwareId = $filters->hardware->id;
+            $query->whereIn('integration_key_id', static fn (QueryBuilder $keys): QueryBuilder => $keys->select('id')->from('integration_keys')->where('hardware_id', $hardwareId));
+        }
+        if ($filters->allowed !== null) {
+            $query->where('allowed', $filters->allowed);
+        }
+        if ($filters->reason instanceof AccessReason) {
+            $query->where('reason', $filters->reason->value);
+        }
+        if ($filters->checkedAtFrom !== null) {
+            $query->where('checked_at', '>=', $filters->checkedAtFrom->format(IntegrationKey::MOMENT_FORMAT));
+        }
+        if ($filters->checkedAtBefore !== null) {
+            $query->where('checked_at', '<', $filters->checkedAtBefore->format(IntegrationKey::MOMENT_FORMAT));
+        }
+        /** @var Builder<Model> $ordered The pager takes any model's query. */
+        $ordered = $query->orderByDesc('checked_at')->orderByDesc('id');
+
+        /** @var Page<AccessRecord>|Refusal */
+        return $this->pager->page($ordered, $page);
+    }
+
+    /**
+     * The answers for some entries, in their order, and one sensitive read recorded on each person they
+     * name to the caller, but for the caller themselves.
+     *
+     * @param  list<AccessRecord>  $records  The entries, saved.
+     * @param  Caller  $caller  Who is asking.
+     * @return list<AccessRecordAnswer>
+     */
+    public function answers(array $records, Caller $caller): array
+    {
+        $people = $this->byKey(Person::query(), array_map(static fn (AccessRecord $record): ?int => $record->person_id, $records));
+        $named = $this->visible->visibleClassesOfMany($caller, array_values($people));
+        $tools = $this->byKey(Tool::query(), array_map(static fn (AccessRecord $record): ?int => $record->tool_id, $records));
+        $areas = $this->byKey(Area::query(), array_map(static fn (AccessRecord $record): ?int => $record->area_id, $records));
+        $keys = $this->byKey(IntegrationKey::query(), array_map(static fn (AccessRecord $record): ?int => $record->integration_key_id, $records));
+        $hardware = $this->byKey(Hardware::query()->with('tool'), array_map(static fn (IntegrationKey $key): ?int => $key->hardware_id, array_values($keys)));
+        $toolReach = $this->reach($caller, Permission::AccessToolView);
+        $areaReach = $this->reach($caller, Permission::AccessAreaView);
+        $hardwareReach = $this->reach($caller, Permission::AccessHardwareView);
+        $shown = [];
+        $answers = [];
+        foreach ($records as $record) {
+            $person = $record->person_id === null ? null : $people[$record->person_id] ?? null;
+            if ($person !== null && ! in_array(VisibilityClass::Name, $named[$person->public_id] ?? [], true)) {
+                $person = null;
+            }
+            if ($person !== null) {
+                $shown[$person->id] = $person;
+            }
+            $tool = $record->tool_id === null ? null : $tools[$record->tool_id] ?? null;
+            $area = $record->area_id === null ? null : $areas[$record->area_id] ?? null;
+            $key = $record->integration_key_id === null ? null : $keys[$record->integration_key_id] ?? null;
+            $piece = $key?->hardware_id === null ? null : $hardware[$key->hardware_id] ?? null;
+            $answers[] = new AccessRecordAnswer(
+                $record->publicId(),
+                $record->checked_at,
+                $record->allowed,
+                $record->reason,
+                $record->credential_type,
+                $person === null ? null : PersonSummary::of($person),
+                $tool !== null && self::reaches($toolReach, $tool->area_id) ? ToolSummary::of($tool) : null,
+                $area !== null && self::reaches($areaReach, $area->id) ? AreaSummary::of($area) : null,
+                $piece !== null && self::reaches($hardwareReach, $piece->tool_id !== null ? $piece->tool?->area_id : $piece->area_id) ? HardwareSummary::of($piece) : null,
+            );
+        }
+        foreach ($shown as $person) {
+            if ($caller->personId?->value !== $person->public_id) {
+                $this->audit->recordSensitiveRead($person);
+            }
+        }
+
+        return $answers;
+    }
+
+    /**
+     * Whether a reach takes in a record of an area.
+     *
+     * @param  ?list<int>  $reach  The areas reached, by row key; null for every record.
+     * @param  ?int  $areaId  The record's area; null for none, which only a reach of every record takes in.
+     */
+    private static function reaches(?array $reach, ?int $areaId): bool
+    {
+        return $reach === null || ($areaId !== null && in_array($areaId, $reach, true));
+    }
+
+    /**
+     * Some records by their row keys, read in one statement; a key left null is skipped.
+     *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query  The query of the records.
+     * @param  list<?int>  $keys  The row keys.
+     * @return array<int, TModel>
+     */
+    private function byKey(Builder $query, array $keys): array
+    {
+        $wanted = array_values(array_unique(array_filter($keys, static fn (?int $key): bool => $key !== null)));
+        if ($wanted === []) {
+            return [];
+        }
+        $found = [];
+        foreach ($query->whereKey($wanted)->get() as $model) {
+            $key = $model->getKey();
+            $found[is_int($key) ? $key : (int) (is_numeric($key) ? $key : 0)] = $model;
+        }
+
+        return $found;
+    }
+}

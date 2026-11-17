@@ -1,0 +1,279 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Access;
+
+use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
+use App\Http\Requests\Access\ListAccessRecordsRequest;
+use App\Models\People\Person;
+use Database\Fixtures\MembershipFixture;
+use Database\Fixtures\PersonFixture;
+use Database\Fixtures\PrintedCodeFixture;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Feature\Areas\AreasTestCase;
+
+/**
+ * Reading the access record (docs/design.md ACC-13, SEC-8, AUD-2, PRM-5, R608): every check made with
+ * start, newest first, with what it names and never what was scanned; each filter keeps the matching
+ * checks alone, and one that names nothing the caller may see keeps none; an area's steward is given the
+ * checks of their area, of every area inside it and of the tools there, and no other; the operation asks
+ * the permission and a recent reauthentication; each person a page names to another caller is recorded
+ * as read.
+ */
+final class ListAccessRecordsTest extends AreasTestCase
+{
+    public function test_an_admin_lists_every_check_newest_first_with_what_it_names_and_never_what_was_scanned(): void
+    {
+        $admin = $this->recordReader();
+        $areaId = $this->area($admin['headers']);
+        $toolId = $this->tool($admin['headers'], $areaId);
+        $atTool = $this->reader($admin['headers']);
+        $atArea = $this->reader($admin['headers']);
+        $this->locate($admin['headers'], $atTool['id'], 'tool', $toolId)->assertStatus(200);
+        $this->locate($admin['headers'], $atArea['id'], 'area', $areaId)->assertStatus(200);
+        [$person, $code] = $this->member();
+        $unknown = $this->unknownCode();
+        $this->scan($code, $atTool['key']);
+        $this->scan($unknown, $atArea['key']);
+
+        $response = $this->list('areaId='.$areaId, $admin['headers']);
+        $this->assertAnswersAsDeclared($response);
+        $items = $response->json('items');
+        $this->assertIsArray($items);
+        $this->assertCount(2, $items);
+        [$refused, $allowed] = $items;
+        $this->assertSame([false, 'credentialUnknown', null, null, null], [$refused['allowed'], $refused['reason'], $refused['credentialType'], $refused['person'], $refused['tool']]);
+        $this->assertSame([$areaId, $atArea['id']], [$refused['area']['id'], $refused['hardware']['id']]);
+        $this->assertSame([true, null, 'printedCode', $person->public_id, $person->name], [$allowed['allowed'], $allowed['reason'], $allowed['credentialType'], $allowed['person']['id'], $allowed['person']['name']]);
+        $this->assertSame([$toolId, null, $atTool['id']], [$allowed['tool']['id'], $allowed['area'], $allowed['hardware']['id']]);
+        $this->assertGreaterThanOrEqual($allowed['checkedAt'], $refused['checkedAt'], 'Newest first.');
+        $this->assertNull($response->json('nextCursor'));
+        $this->assertStringNotContainsString($code, (string) $response->getContent(), 'What was scanned is in no answer.');
+        $this->assertStringNotContainsString($unknown, (string) $response->getContent());
+
+        $first = $this->list('areaId='.$areaId.'&limit=1', $admin['headers']);
+        $this->assertSame([$refused['id']], $this->ids($first));
+        $cursor = $first->json('nextCursor');
+        $this->assertIsString($cursor);
+        $this->assertSame([$allowed['id']], $this->ids($this->list('areaId='.$areaId.'&limit=1&cursor='.urlencode($cursor), $admin['headers'])));
+    }
+
+    public function test_each_filter_keeps_the_matching_checks_alone_and_one_that_names_nothing_keeps_none(): void
+    {
+        $admin = $this->recordReader();
+        [$top, $inside] = $this->chain($admin['headers'], 2);
+        $toolId = $this->tool($admin['headers'], $inside);
+        $atTool = $this->reader($admin['headers']);
+        $atTop = $this->reader($admin['headers']);
+        $this->locate($admin['headers'], $atTool['id'], 'tool', $toolId)->assertStatus(200);
+        $this->locate($admin['headers'], $atTop['id'], 'area', $top)->assertStatus(200);
+        [$person, $code] = $this->member();
+        [, $otherCode] = $this->member();
+        $this->scan($code, $atTool['key']);
+        $this->travel(2)->minutes();
+        $this->scan($otherCode, $atTop['key']);
+        $this->travel(2)->minutes();
+        $this->scan($this->unknownCode(), $atTop['key']);
+        $whole = $this->list('areaId='.$top, $admin['headers']);
+        $all = $this->ids($whole);
+        $this->assertCount(3, $all, 'The area above takes in the tool of the area inside it.');
+        [$thirdId, $secondId, $firstId] = $all;
+        $second = (string) $whole->json('items.1.checkedAt');
+
+        $as = $admin['headers'];
+        $this->assertSame([$firstId], $this->ids($this->list('personId='.$person->public_id, $as)));
+        $this->assertSame([$firstId], $this->ids($this->list('toolId='.$toolId, $as)));
+        $this->assertSame([$firstId], $this->ids($this->list('areaId='.$inside, $as)));
+        $this->assertSame([$thirdId, $secondId], $this->ids($this->list('hardwareId='.$atTop['id'], $as)));
+        $this->assertSame([$secondId, $firstId], $this->ids($this->list('areaId='.$top.'&allowed=true', $as)));
+        $this->assertSame([$thirdId], $this->ids($this->list('areaId='.$top.'&allowed=false', $as)));
+        $this->assertSame([$thirdId], $this->ids($this->list('areaId='.$top.'&reason=credentialUnknown', $as)));
+        $this->assertSame([], $this->ids($this->list('areaId='.$top.'&reason=suspended', $as)));
+        $this->assertSame([$thirdId, $secondId], $this->ids($this->list('areaId='.$top.'&checkedAtFrom='.urlencode($second), $as)));
+        $this->assertSame([$firstId], $this->ids($this->list('areaId='.$top.'&checkedAtBefore='.urlencode($second), $as)));
+
+        foreach (['personId', 'toolId', 'areaId', 'hardwareId'] as $field) {
+            $this->assertSame([], $this->ids($this->list($field.'='.$this->ids->next()->value, $as)), $field.' that names nothing keeps nothing.');
+        }
+        $this->list('reason=', $as)->assertStatus(400);
+        $this->list('scanned='.$code, $as)->assertStatus(400);
+        $this->list('allowed=perhaps', $as)->assertStatus(400);
+    }
+
+    public function test_a_steward_lists_their_area_everything_inside_it_and_its_tools_and_nothing_else(): void
+    {
+        $admin = $this->recordReader();
+        [$building, $own, $room] = $this->chain($admin['headers'], 3);
+        $sibling = $this->area($admin['headers'], $building);
+        $roomTool = $this->tool($admin['headers'], $room);
+        $siblingTool = $this->tool($admin['headers'], $sibling);
+        $loneTool = $this->tool($admin['headers']);
+        $readers = [
+            'room tool' => $this->readerAt($admin['headers'], 'tool', $roomTool),
+            'own' => $this->readerAt($admin['headers'], 'area', $own),
+            'sibling tool' => $this->readerAt($admin['headers'], 'tool', $siblingTool),
+            'building' => $this->readerAt($admin['headers'], 'area', $building),
+            'lone tool' => $this->readerAt($admin['headers'], 'tool', $loneTool),
+            'nowhere' => $this->reader($admin['headers']),
+        ];
+        [$person, $code] = $this->member();
+        foreach ($readers as $reader) {
+            $this->scan($code, $reader['key']);
+        }
+        $steward = $this->steward($own);
+
+        $response = $this->list('', $steward['headers']);
+        $this->assertAnswersAsDeclared($response);
+        $items = $response->json('items');
+        $this->assertIsArray($items);
+        $this->assertSame([$readers['own']['id'], $readers['room tool']['id']], array_map(static fn (array $item): string => (string) $item['hardware']['id'], $items));
+        $this->assertSame([$own, $roomTool], [$items[0]['area']['id'], $items[1]['tool']['id']]);
+        $this->assertSame([null, null], [$items[0]['person'], $items[1]['person']], 'A steward who may not see names is given none.');
+
+        $this->assertSame([], $this->ids($this->list('areaId='.$sibling, $steward['headers'])), 'A filter reaches nothing the steward may not see.');
+        $this->assertSame([], $this->ids($this->list('toolId='.$loneTool, $steward['headers'])));
+        $this->assertSame([], $this->ids($this->list('hardwareId='.$readers['building']['id'], $steward['headers'])));
+        $this->assertCount(2, $this->ids($this->list('areaId='.$building, $steward['headers'])), 'The area above is no wider than the limit.');
+        $this->assertSame([], $this->ids($this->list('personId='.$person->public_id, $steward['headers'])), 'A person whose name the steward may not see is filtered as nobody.');
+        $this->assertCount(6, $this->ids($this->list('personId='.$person->public_id, $admin['headers'])));
+    }
+
+    public function test_it_asks_the_permission_and_a_recent_reauthentication_of_a_person_and_of_a_key_alike(): void
+    {
+        $admin = $this->recordReader();
+        $viewer = $this->admin([Area::Members->value => Level::Manage]);
+        $this->list('', $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.record.view');
+        $maker = $this->admin([Area::Access->value => Level::Manage, Area::System->value => Level::Manage], [Permission::ReportsPersonalDataExport]);
+        $key = $this->makeKey($maker['headers'], ['access.record.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z')]);
+
+        $this->list('', $admin['headers'])->assertStatus(200);
+        $this->reauthentications->given = false;
+        $this->list('', $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->list('', $this->withKey($key['key']))->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+    }
+
+    public function test_each_person_a_page_names_to_another_caller_is_recorded_as_read_and_the_caller_is_not(): void
+    {
+        $admin = $this->recordReader();
+        $reader = $this->reader($admin['headers']);
+        [$person, $code] = $this->member();
+        $this->scan($code, $reader['key']);
+        $this->scan($code, $reader['key']);
+        $own = $this->app->make(PrintedCodeFixture::class)->code($admin['person'])->text->text();
+        $this->scan($own, $reader['key']);
+        $before = $this->readsOf($person);
+        $ownBefore = $this->readsOf($admin['person']);
+
+        $items = $this->ids($this->list('hardwareId='.$reader['id'], $admin['headers']));
+        $this->assertCount(3, $items);
+        $this->assertSame($before + 1, $this->readsOf($person), 'One read a person, however many checks name them.');
+        $this->assertSame($ownBefore, $this->readsOf($admin['person']), 'The caller reading their own checks is not recorded.');
+        $this->list('hardwareId='.$this->ids->next()->value, $admin['headers'])->assertStatus(200);
+        $this->assertSame($before + 1, $this->readsOf($person), 'A page that names nobody records nothing.');
+    }
+
+    /**
+     * Call an operation, as the base class does, forgetting this operation's form request after it.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $uri  The path, with any query.
+     * @param  ?array<string, mixed>  $body  The JSON body; null sends none.
+     * @param  array<string, string>  $headers  Headers to send.
+     * @return TestResponse<Response>
+     */
+    #[\Override]
+    protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
+    {
+        $response = parent::callOperation($method, $uri, $body, $headers);
+        $this->app->forgetInstance(ListAccessRecordsRequest::class);
+
+        return $response;
+    }
+
+    /**
+     * An admin who manages access and may see people's names.
+     *
+     * @return array{personId: string, headers: array<string, string>, person: Person}
+     */
+    private function recordReader(): array
+    {
+        $admin = $this->admin([Area::Access->value => Level::Manage, Area::Members->value => Level::View]);
+
+        return ['personId' => $admin['personId'], 'headers' => $admin['headers'], 'person' => $admin['person']];
+    }
+
+    /**
+     * A reader added, set up and located at a tool or an area through the operations.
+     *
+     * @param  array<string, string>  $as  The admin's headers.
+     * @param  string  $type  `tool` or `area`.
+     * @param  string  $placeId  The place.
+     * @return array{id: string, key: string}
+     */
+    private function readerAt(array $as, string $type, string $placeId): array
+    {
+        $reader = $this->reader($as);
+        $this->locate($as, $reader['id'], $type, $placeId)->assertStatus(200);
+
+        return $reader;
+    }
+
+    /**
+     * A member in good standing and the text of a printed code they hold.
+     *
+     * @return array{0: Person, 1: string}
+     */
+    private function member(): array
+    {
+        $person = $this->app->make(PersonFixture::class)->person();
+        $this->app->make(MembershipFixture::class)->inGoodStanding(holder: $person);
+
+        return [$person, $this->app->make(PrintedCodeFixture::class)->code($person)->text->text()];
+    }
+
+    /**
+     * A printed code's text of a production shape that nobody holds.
+     */
+    private function unknownCode(): string
+    {
+        return 'mhc_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43);
+    }
+
+    /**
+     * Check a code with start, as a reader does.
+     *
+     * @param  string  $code  The code.
+     * @param  string  $key  The reader's key.
+     */
+    private function scan(string $code, string $key): void
+    {
+        $this->callOperation('POST', '/api/v1/access/check', ['credential' => $code, 'action' => 'start'], $this->withKey($key))->assertStatus(200);
+    }
+
+    /**
+     * A page of the access record.
+     *
+     * @param  string  $query  The query, without its question mark.
+     * @param  array<string, string>  $as  The caller's headers.
+     * @return TestResponse<Response>
+     */
+    private function list(string $query, array $as): TestResponse
+    {
+        return $this->callOperation('GET', '/api/v1/accessRecords'.($query === '' ? '' : '?'.$query), headers: $as);
+    }
+
+    /**
+     * How many sensitive reads the trail holds on a person.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function readsOf(Person $person): int
+    {
+        return DB::table('audit_entries')->where('record_public_id', $person->public_id)->where('type', 'sensitiveRead')->count();
+    }
+}

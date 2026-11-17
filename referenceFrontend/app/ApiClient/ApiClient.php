@@ -8019,6 +8019,65 @@ final readonly class ApiClient
     }
 
     /**
+     * List the access record.
+     *
+     * `GET /api/v1/accessRecords`, permission access.record.view.
+     *
+     * @param  string|null  $personId  Only the checks of this person, by their id.
+     * @param  string|null  $toolId  Only the checks made at this tool, by its id.
+     * @param  string|null  $areaId  Only the checks made at this area, at an area inside it, or at a tool of either, by its id.
+     * @param  string|null  $hardwareId  Only the checks this piece of hardware asked for, by its id.
+     * @param  bool|null  $allowed  Only the checks that allowed, or only those that refused.
+     * @param  ListAccessRecordsReason|null  $reason  Only the checks refused for this reason.
+     * @param  \DateTimeImmutable|null  $checkedAtFrom  Only the checks answered at or after this moment.
+     * @param  \DateTimeImmutable|null  $checkedAtBefore  Only the checks answered before this moment.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listAccessRecords(?string $personId = null, ?string $toolId = null, ?string $areaId = null, ?string $hardwareId = null, ?bool $allowed = null, ?ListAccessRecordsReason $reason = null, ?\DateTimeImmutable $checkedAtFrom = null, ?\DateTimeImmutable $checkedAtBefore = null, ?string $cursor = null, ?int $limit = null): AccessRecordList|Refusal
+    {
+        $query = [];
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        if ($toolId !== null) {
+            $query['toolId'] = $toolId;
+        }
+        if ($areaId !== null) {
+            $query['areaId'] = $areaId;
+        }
+        if ($hardwareId !== null) {
+            $query['hardwareId'] = $hardwareId;
+        }
+        if ($allowed !== null) {
+            $query['allowed'] = $allowed ? 'true' : 'false';
+        }
+        if ($reason !== null) {
+            $query['reason'] = $reason->value;
+        }
+        if ($checkedAtFrom !== null) {
+            $query['checkedAtFrom'] = Decode::moment($checkedAtFrom);
+        }
+        if ($checkedAtBefore !== null) {
+            $query['checkedAtBefore'] = Decode::moment($checkedAtBefore);
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/accessRecords', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccessRecordList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List a person's printed codes.
      *
      * `GET /api/v1/people/{personId}/printedCodes`, permission access.printedCode.view.

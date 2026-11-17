@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Access;
+
+use App\Enums\Access\AccessCredentialType;
+use App\Enums\Access\AccessReason;
+use App\Http\Resources\Areas\AreaSummary;
+use App\Http\Resources\Roles\PersonSummary;
+use App\Support\PublicId;
+
+/**
+ * One entry of the access record, as the API gives it (docs/design.md ACC-13, SEC-8): one access check
+ * made with start, allowed or refused, with the moment, the answer, the reason, the type of credential,
+ * and the person, the tool, the area and the hardware it names. It never holds what was scanned. Each
+ * record it names is given only to a caller who may be given that record, and is otherwise null, as for
+ * none.
+ */
+final readonly class AccessRecord
+{
+    /**
+     * @param  PublicId  $id  The entry's id.
+     * @param  \DateTimeInterface  $checkedAt  The moment the check was answered for.
+     * @param  bool  $allowed  Whether the check allowed.
+     * @param  ?AccessReason  $reason  Why it refused; null when it allowed.
+     * @param  ?AccessCredentialType  $credentialType  The type of credential shown; null where it belongs to nobody on record.
+     * @param  ?PersonSummary  $person  The person the credential belongs to; null where it belongs to nobody on record, or the caller may not see that person's name.
+     * @param  ?ToolSummary  $tool  The tool the hardware that asked was located at then; null where it was at none, or the caller may not see that tool (`access.tool.view`).
+     * @param  ?AreaSummary  $area  The area the hardware that asked was located at then; null where it was at none, or the caller may not see that area (`access.area.view`).
+     * @param  ?HardwareSummary  $hardware  The hardware whose key asked; null where the key was made for no hardware, or the caller may not see that hardware (`access.hardware.view`).
+     */
+    public function __construct(
+        public PublicId $id,
+        public \DateTimeInterface $checkedAt,
+        public bool $allowed,
+        public ?AccessReason $reason,
+        public ?AccessCredentialType $credentialType,
+        public ?PersonSummary $person,
+        public ?ToolSummary $tool,
+        public ?AreaSummary $area,
+        public ?HardwareSummary $hardware,
+    ) {}
+}

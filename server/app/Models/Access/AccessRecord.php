@@ -28,8 +28,8 @@ use Illuminate\Database\Eloquent\Model;
  * person the credential belongs to if known, its type if known, whether it was allowed, the reason and
  * the moment. It says what the server answered, never what a latch did. It never holds what was scanned,
  * nor anything worked out from it. A row is only ever added, and never changed or removed, but for a
- * merge moving the person it names (MEM-14). It is personal data: no operation reads it yet. Written
- * only through {@see AccessCheck}.
+ * merge moving the person it names (MEM-14). It is personal data, read by listAccessRecords alone.
+ * Written only through {@see AccessCheck}.
  *
  * @property int $id
  * @property string $public_id
@@ -57,7 +57,7 @@ final class AccessRecord extends Model implements AuditedRecord
 
     /**
      * Each column's audit class: nothing of the row is a secret, and who came in when is read through
-     * whoever may read the record, which no operation does yet.
+     * whoever may read the record.
      *
      * @return array<string, AuditClass>
      */

@@ -27,5 +27,15 @@ final class Access
             'idempotencyKey' => false,
             'refusals' => [],
         ],
+        'listAccessRecords' => [
+            'permission' => 'access.record.view',
+            'rateLimitClass' => 'admin',
+            'reauthentication' => 'recent',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
     ];
 }
