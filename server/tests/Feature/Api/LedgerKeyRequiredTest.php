@@ -36,7 +36,7 @@ final class LedgerKeyRequiredTest extends LedgerTestCase
 
     public function test_an_invoice_raised_twice_without_a_key_is_refused_both_times_and_with_one_raises_one(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersMembershipAssign]);
         $payer = $this->people->person();
         $body = ['personId' => $payer->public_id, 'lines' => [['type' => 'fee', 'words' => 'A fee', 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]]], 'reason' => 'A fee.'];
 

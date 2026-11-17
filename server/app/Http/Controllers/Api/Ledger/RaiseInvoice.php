@@ -8,6 +8,7 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Http\Requests\Ledger\RaiseInvoiceRequest;
 use App\Http\Resources\Ledger\LedgerInvoice;
@@ -15,6 +16,7 @@ use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PayerSight;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Payments\ChargeMatters;
 use App\Support\Api\Caller;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
@@ -29,6 +31,13 @@ use App\Support\Refusal;
  * saved method is a second act of its own. It takes an `Idempotency-Key`, so a second press raises no
  * second invoice (API-4).
  *
+ * An admin raises a line only for the matters their roles manage (D268): a general fee asks the permission
+ * that assigns a membership, a materials fee and a fee for not coming the permission that registers a person
+ * for an event, and the permission that bills an account now stands for either. Each line sent is asked
+ * before the payer is looked up or anything is priced, and one the admin may not raise refuses the whole
+ * invoice with `permissionMissing`, naming the permission, so an invoice with lines of both matters is
+ * raised only by one who may do both, and nothing is raised in part.
+ *
  * A person not on file, one merged into another, and one whose name or money the caller may not be given
  * are each `unknownReference`, in the same words and before anything is priced or written, so the answer
  * tells nobody whether the id is a person's (R129, SEC-10).
@@ -42,6 +51,7 @@ final readonly class RaiseInvoice
      * @param  PersonRecords  $people  The payer, and the admin.
      * @param  MembershipDays  $days  Today, in the organization's time zone.
      * @param  PayerSight  $sight  Whether the caller may be given the payer.
+     * @param  ChargeMatters  $matters  Whether the caller may raise lines of the matters sent.
      */
     public function __construct(
         private Ledger $ledger,
@@ -50,13 +60,17 @@ final readonly class RaiseInvoice
         private PersonRecords $people,
         private MembershipDays $days,
         private PayerSight $sight,
+        private ChargeMatters $matters,
     ) {}
 
     /**
      * Raise it.
      *
      * @param  RaiseInvoiceRequest  $request  The payer, the lines, the reason, the due day and the block.
-     * @return LedgerInvoice|Refusal A refusal with code `unknownReference` for a payer not on file or
+     * @return LedgerInvoice|Refusal A refusal with code `permissionMissing`, naming it, for a caller who
+     *                               lacks the permission of a matter a line sent belongs to;
+     *                               `secondFactorNeeded` where their roles' powers are not live;
+     *                               `unknownReference` for a payer not on file or
      *                               one the caller may not be given,
      *                               `priceUnavailable` where the lines cannot be priced now, or
      *                               `currencyRefused` for a line in another currency than the
@@ -65,6 +79,10 @@ final readonly class RaiseInvoice
     public function __invoke(RaiseInvoiceRequest $request): LedgerInvoice|Refusal
     {
         $caller = Caller::of($request);
+        $matters = $this->matters->allows($caller, array_map(static fn (array $line): InvoiceLineType => $line['type'], $request->lines()));
+        if ($matters !== true) {
+            return $matters;
+        }
         $payer = $this->people->find($request->personId());
         if ($payer === null || ! $this->sight->shows($caller, $payer->publicId())) {
             return new Refusal(RefusalCode::UnknownReference, 'That person was not found.', 'personId names no person.', ['personId' => 'No such person.']);

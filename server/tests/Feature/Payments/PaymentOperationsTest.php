@@ -57,7 +57,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
     public function test_an_admin_charges_an_invoice_for_its_payer_with_a_recent_reauthentication_and_is_named_on_the_charge(): void
     {
         $plugin = $this->fakePlugin();
-        [$admin, $as] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyPaymentView, Permission::MembersPersonView, Permission::MembersMembershipAssign]);
         $payer = $this->people->person();
         $this->savedFake($payer, $plugin);
         $invoice = $this->ledgerRows->invoice($payer, [800]);

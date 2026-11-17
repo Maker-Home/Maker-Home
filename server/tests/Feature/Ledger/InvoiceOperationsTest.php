@@ -28,7 +28,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
 
     public function test_an_admin_raises_an_invoice_by_hand_priced_through_the_quote_and_the_payer_is_told(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersMembershipAssign]);
         $payer = $this->people->person();
         $this->quotes->tax($payer->public_id, [new LineTax('Sales tax', 70000, $this->ledgerRows->money(105))]);
 
@@ -58,7 +58,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
 
     public function test_a_repeat_with_the_same_idempotency_key_raises_one_invoice(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::EventsRegistrationManage]);
         $payer = $this->people->person();
         $headers = [...$as, 'Idempotency-Key' => 'raise-'.$this->unknownId()->value];
         $body = ['personId' => $payer->public_id, 'lines' => [['type' => 'noShowFee', 'words' => 'Not coming', 'amount' => ['amount' => 1000, 'currency' => self::CURRENCY]]], 'reason' => 'Booked and not there.'];
@@ -73,7 +73,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
 
     public function test_a_raise_is_refused_without_its_reauthentication_its_permission_a_payer_a_price_or_the_currency_and_writes_nothing(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersMembershipAssign]);
         [, $plain] = $this->signedIn([Permission::MoneyInvoiceView]);
         $payer = $this->people->person();
         $line = ['type' => 'fee', 'words' => 'A fee', 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]];

@@ -8,11 +8,13 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Http\Resources\Payments\PaymentsCharge;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Payments\ChargeMatters;
 use App\Services\Payments\Charger;
 use App\Services\Payments\PaymentsReader;
 use App\Support\Api\Caller;
@@ -29,8 +31,14 @@ use Illuminate\Http\Request;
  * no reauthentication. Anyone else charges it only where they hold the permission for every record, as an
  * admin's role gives it: a household's payer never charges another person's saved method, and is
  * answered that the invoice is not found. That admin is asked for a recent reauthentication by the layer, as
- * one who reaches the invoice by a role and not as its payer, and the charge is recorded under them. Charging is for a person only: no integration key is given the permission
- * (PRM-14, R306). It is refused without an `Idempotency-Key`, and an invoice whose lines a charge not yet
+ * one who reaches the invoice by a role and not as its payer, and the charge is recorded under them. An admin
+ * charges only for the matters their roles manage (D268): each line that still owes asks the permission of
+ * its matter, a membership's, a service's, a donation's or a general fee's the permission that assigns a
+ * membership, a class's the permission that registers a person for an event, and the permission that bills
+ * an account now stands for either. A line already paid is not asked. One the admin may not charge for
+ * refuses the whole invoice with `permissionMissing`, naming the permission, and nothing is charged, so an
+ * invoice with lines of both matters is charged only by one who may do both. Charging is for a person only:
+ * no integration key is given the permission (PRM-14, R306). It is refused without an `Idempotency-Key`, and an invoice whose lines a charge not yet
  * settled is already paying is answered with that charge, so a second press charges nothing more (API-4,
  * PAY-16).
  */
@@ -42,6 +50,7 @@ final readonly class PayInvoiceWithSavedMethod
      * @param  PaymentsReader  $reader  Reads the charge back for the answer.
      * @param  PersonRecords  $people  The caller.
      * @param  PermissionAnswer  $permissions  Whether a caller who is not the payer holds the permission for every record.
+     * @param  ChargeMatters  $matters  Whether that caller may charge for the matters of the lines that still owe.
      */
     public function __construct(
         private Charger $charger,
@@ -49,6 +58,7 @@ final readonly class PayInvoiceWithSavedMethod
         private PaymentsReader $reader,
         private PersonRecords $people,
         private PermissionAnswer $permissions,
+        private ChargeMatters $matters,
     ) {}
 
     /**
@@ -58,6 +68,8 @@ final readonly class PayInvoiceWithSavedMethod
      * @param  Invoice  $invoiceId  The invoice the path named.
      * @return PaymentsCharge|Refusal A refusal with code `notFound` for a caller who is not the invoice's
      *                                payer and does not hold the permission for every record;
+     *                                `permissionMissing`, naming it, for such a caller who lacks the
+     *                                permission of a matter a line that still owes belongs to;
      *                                `secondFactorNeeded` where only their powers are not live;
      *                                `currencyRefused` for an invoice in another currency than the
      *                                organization charges in now; `nothingOwed` for an invoice nothing
@@ -82,6 +94,12 @@ final readonly class PayInvoiceWithSavedMethod
             }
         }
         $lines = array_values(array_filter($this->ledger->linesOf($invoiceId), static fn (InvoiceLine $line): bool => $line->amount > 0));
+        if ($forPayer) {
+            $matters = $this->matters->allows($caller, $this->owingTypes($lines));
+            if ($matters !== true) {
+                return $matters;
+            }
+        }
         if ($lines === []) {
             return new Refusal(RefusalCode::NothingOwed, 'Nothing is owed on this invoice, so there is nothing to pay.', 'The invoice has no line that charges anything.');
         }
@@ -98,5 +116,24 @@ final readonly class PayInvoiceWithSavedMethod
         }
 
         return PaymentsCharge::of($this->reader->chargeView($charge));
+    }
+
+    /**
+     * The types of the lines that still owe something.
+     *
+     * @param  list<InvoiceLine>  $lines  The lines that charge something.
+     * @return list<InvoiceLineType>
+     */
+    private function owingTypes(array $lines): array
+    {
+        $figures = $this->ledger->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
+        $types = [];
+        foreach ($lines as $line) {
+            if (isset($figures[$line->id]) && $figures[$line->id]->owed() > 0) {
+                $types[] = $line->type;
+            }
+        }
+
+        return $types;
     }
 }

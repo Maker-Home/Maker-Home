@@ -267,7 +267,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     public function test_raising_an_invoice_to_a_payer_the_caller_may_not_be_given_is_answered_as_for_nobody_and_nothing_is_kept(): void
     {
         $currency = $this->app->make(LedgerReader::class)->currency();
-        $as = $this->person([], [Area::Money->value => Level::Edit, Area::Members->value => Level::View]);
+        $as = $this->person([], [Area::Money->value => Level::Manage, Area::Members->value => Level::View]);
         $nameHidden = $this->people->person();
         $moneyHidden = $this->people->person();
         $hiding = $this->hiding();

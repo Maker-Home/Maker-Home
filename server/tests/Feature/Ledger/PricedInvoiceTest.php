@@ -48,7 +48,7 @@ final class PricedInvoiceTest extends LedgerTestCase
 
     public function test_an_invoice_raised_by_hand_carries_the_tax_of_its_types_class(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersMembershipAssign]);
         $payer = $this->people->person();
         $this->pricing->taxClass(['Sales tax' => 80000], [InvoiceLineType::Fee]);
 
@@ -104,7 +104,7 @@ final class PricedInvoiceTest extends LedgerTestCase
 
     public function test_an_invoice_raised_by_hand_keeps_the_class_of_each_line_when_the_type_is_later_moved(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersMembershipAssign, Permission::EventsRegistrationManage]);
         $payer = $this->people->person();
         $before = $this->pricing->taxClass(['Sales tax' => 80000], [InvoiceLineType::Fee]);
         $untaxed = $this->pricing->taxClass([], [InvoiceLineType::MaterialsFee], taxed: false);
