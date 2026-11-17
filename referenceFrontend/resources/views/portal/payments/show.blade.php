@@ -171,4 +171,5 @@
             </x-table>
         @endif
     </x-card>
+    <x-recurring from="payments" />
 </x-layouts.portal>

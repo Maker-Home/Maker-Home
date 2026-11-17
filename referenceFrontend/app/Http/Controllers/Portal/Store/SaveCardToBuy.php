@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Portal\Items;
+namespace App\Http\Controllers\Portal\Store;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CheckoutsPlugin;
@@ -14,6 +14,7 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\CheckoutStarts;
 use App\Services\Checkout\CheckoutWords;
 use App\Services\Portal\PortalPerson;
+use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -21,17 +22,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/services/{itemId}/terms/{itemPriceId}/methodSaves`: save a card, for a member with
- * none saved, before taking an item (docs/design.md POR-6, PAY-36, `savePaymentMethod`), by the path the
+ * `POST /portal/store/{itemId}/prices/{itemPriceId}/methodSaves`: save a card, for a member with none
+ * saved, before buying an item (docs/design.md POR-20, PAY-36, `savePaymentMethod`), by the path the
  * member's Payments page saves one: a checkout that charges nothing, at the plugin offered first that
- * saves a method, on the checkout page, which comes back to the page that takes the item once it is
- * done. Saving where none is saved asks no reauthentication. A refusal goes back to that page in the
- * API's words.
+ * saves a method, on the checkout page, which comes back to the page that buys the item, with the amount
+ * the giver chose, once it is done. Saving where none is saved asks no reauthentication. A refusal goes
+ * back to that page in the API's words.
  */
-final readonly class SaveCardForItem
+final readonly class SaveCardToBuy
 {
     /** The back link's words on the checkout page. */
-    public const string BACK_LABEL = 'Back to the item';
+    public const string BACK_LABEL = 'Back to the Store';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -53,26 +54,27 @@ final readonly class SaveCardForItem
     /**
      * Start the checkout that saves the card.
      *
-     * @param  Request  $request  The form, with its idempotency key.
+     * @param  Request  $request  The form, with its idempotency key and an amount the giver chose.
      * @param  string  $itemId  The item's id, from the path.
-     * @param  string  $itemPriceId  The term's id, from the path.
+     * @param  string  $itemPriceId  The price's id, from the path.
      */
     public function __invoke(Request $request, string $itemId, string $itemPriceId): RedirectResponse
     {
-        $backTo = $this->urls->route('portal.items.take', ['itemId' => $itemId, 'itemPriceId' => $itemPriceId], false);
+        $chosen = ShowBuyItem::chosenAmount(FormInput::filled($request, ShowBuyItem::AMOUNT));
+        $backTo = $this->urls->route('portal.store.buy', ['itemId' => $itemId, 'itemPriceId' => $itemPriceId] + ($chosen === null ? [] : [ShowBuyItem::AMOUNT => $chosen]), false);
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowTakeItem::FORM, $backTo);
+            return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowBuyItem::FORM, $backTo);
         }
         $plugin = $this->starts->plugin($this->api, null, true);
         if (! $plugin instanceof CheckoutsPlugin) {
-            return $this->outcome->refused($request, $plugin ?? CheckoutWords::noWayToPay(), 'listPaymentPlugins', ShowTakeItem::FORM, $backTo);
+            return $this->outcome->refused($request, $plugin ?? CheckoutWords::noWayToPay(), 'listPaymentPlugins', ShowBuyItem::FORM, $backTo);
         }
         $key = PaymentForms::keyOf($request, $this->keys);
         $redirect = $this->starts->redirectFor($plugin, $request, $key);
         $started = $this->api->savePaymentMethod($token->personId, new SavePaymentMethodRequest($plugin->id, $redirect), $key);
         if ($started instanceof Refusal) {
-            return $this->outcome->refused($request, $started, 'savePaymentMethod', ShowTakeItem::FORM, $backTo, ['personId' => $token->personId]);
+            return $this->outcome->refused($request, $started, 'savePaymentMethod', ShowBuyItem::FORM, $backTo, ['personId' => $token->personId]);
         }
 
         return new RedirectResponse($this->starts->keep($started, $redirect, $backTo, self::BACK_LABEL), 303);

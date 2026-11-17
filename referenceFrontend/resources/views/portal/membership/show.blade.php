@@ -71,4 +71,5 @@
     @if ($planPeople !== null)
         @include('portal.membership.people', ['membership' => $membership, 'planPeople' => $planPeople])
     @endif
+    <x-recurring from="membership" />
 </x-layouts.portal>

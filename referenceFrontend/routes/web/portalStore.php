@@ -1,0 +1,37 @@
+<?php
+
+/*
+ * The member's Store (docs/design.md POR-20, PAY-18, SVC-2, SVC-8, W-20): the page with what of theirs
+ * recurs and the items and donations they can buy or give; the form of a donation whose giver chooses the
+ * amount, which goes on to the page that gives it; the page that buys one at a price, with what is
+ * charged shown before the press; the press that buys it; saving a card first where none is saved, by the
+ * checkout page under /checkout (routes/web/checkout.php), which comes back to the page that buys it; the
+ * page that waits for the charge; and ending a recurring item, which the card Recurring offers on the
+ * Store, the Membership page and the Payments page. Every route passes the sign-in door.
+ * App\Providers\PortalItemsServiceProvider adds the Store to the member's menu.
+ */
+
+declare(strict_types=1);
+
+use App\Http\Controllers\Portal\Store\BuyItem;
+use App\Http\Controllers\Portal\Store\EndRecurringItem;
+use App\Http\Controllers\Portal\Store\SaveCardToBuy;
+use App\Http\Controllers\Portal\Store\ShowBuyItem;
+use App\Http\Controllers\Portal\Store\ShowGiveAmount;
+use App\Http\Controllers\Portal\Store\ShowStore;
+use App\Http\Controllers\Portal\Store\ShowStoreCharge;
+use App\Http\Middleware\RequireSignIn;
+use Illuminate\Support\Facades\Route;
+
+$id = '[A-Za-z0-9]{22}';
+$price = ['itemId' => $id, 'itemPriceId' => $id];
+
+Route::prefix('portal/store')->middleware(RequireSignIn::ALIAS)->name('portal.store')->group(function () use ($id, $price): void {
+    Route::get('/', ShowStore::class);
+    Route::get('/charges/{chargeId}', ShowStoreCharge::class)->where('chargeId', $id)->name('.charge');
+    Route::put('/recurring/{recurringItemId}/ending', EndRecurringItem::class)->where('recurringItemId', $id)->name('.end');
+    Route::get('/{itemId}/gift', ShowGiveAmount::class)->where('itemId', $id)->name('.give');
+    Route::get('/{itemId}/prices/{itemPriceId}', ShowBuyItem::class)->where($price)->name('.buy');
+    Route::post('/{itemId}/prices/{itemPriceId}/purchases', BuyItem::class)->where($price)->name('.buyIt');
+    Route::post('/{itemId}/prices/{itemPriceId}/methodSaves', SaveCardToBuy::class)->where($price)->name('.saveMethod');
+});
