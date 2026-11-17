@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Pages;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
+use App\Services\Admin\AdminFeedback;
+use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\FormInput;
+use App\Support\Api\ShownRefusal;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+
+/**
+ * `POST /admin/pages/{pageId}/files`: put a file on a page from its form (docs/design.md CNT-3, CNT-4,
+ * addPageFile), which makes the page's next version, and go back to the page. Its bytes go to the API as
+ * they came, which decides their type from them and holds them to the size a page's file may have; the
+ * frontend keeps nothing of them. The file is put at the name given, or, where none is, at its own name
+ * with each run of characters a name may not hold made one hyphen, and none left before a dot
+ * ({@see NAME}). A form with no file, or a name that cannot be a file's name, is not sent and is answered
+ * here as the API answers a malformed field. A refusal goes back to the form in the API's words, with
+ * the name put back and not the file, which cannot be.
+ */
+final readonly class AddPageFile
+{
+    /** The form's name on its page. */
+    public const string FORM = 'pageFile';
+
+    /** The field of the file. */
+    public const string FILE_FIELD = 'file';
+
+    /** The field of the name. */
+    public const string NAME_FIELD = 'name';
+
+    /** What a page file's name may be, as the operation's path declares it. */
+    public const string NAME = '/^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  UrlGenerator  $urls  The page and the form.
+     * @param  AdminFeedback  $feedback  The sentence, or the refusal for the form.
+     * @param  RefusalsForPeople  $refusals  The API's refusal, as the form shows it.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private UrlGenerator $urls,
+        private AdminFeedback $feedback,
+        private RefusalsForPeople $refusals,
+    ) {}
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The form, with the file and its name.
+     * @param  string  $pageId  The page's id, from the path.
+     */
+    public function __invoke(Request $request, string $pageId): RedirectResponse
+    {
+        $backTo = $this->urls->route('admin.pages.files.create', ['pageId' => $pageId]);
+        $file = $request->files->get(self::FILE_FIELD);
+        $bytes = $file instanceof UploadedFile && $file->isValid() ? $file->getContent() : '';
+        if (! $file instanceof UploadedFile || $bytes === '') {
+            return $this->refused($request, new ShownRefusal(RefusalCode::Malformed->value, 'Choose a file to add.', [self::FILE_FIELD => 'Choose a file.']), $backTo);
+        }
+        $name = self::nameOf(FormInput::text($request, self::NAME_FIELD), $file->getClientOriginalName());
+        if ($name === null) {
+            return $this->refused($request, new ShownRefusal(RefusalCode::Malformed->value, 'Give the file a name of letters, digits, dots, hyphens and underscores, beginning with a letter or a digit.', [self::NAME_FIELD => 'Give it a name such as rules.pdf.']), $backTo);
+        }
+        $put = $this->api->addPageFile($pageId, $name, $bytes);
+        if ($put instanceof Refusal) {
+            return $this->refused($request, $this->refusals->forPerson($put, 'addPageFile'), $backTo);
+        }
+        $this->feedback->done($put->name.' was added to the page.');
+
+        return new RedirectResponse($this->urls->route('admin.pages.show', ['pageId' => $pageId]), 303);
+    }
+
+    /**
+     * The name a file is put at.
+     *
+     * @param  string  $given  The name typed, which is used as it is where it is not empty.
+     * @param  string  $own  The file's own name, as the browser sent it.
+     * @return ?string Null where neither makes a name a page's file may have.
+     */
+    public static function nameOf(string $given, string $own): ?string
+    {
+        $given = trim($given);
+        $own = (string) preg_replace(['/[^A-Za-z0-9._-]+/', '/-+(?=\.)/'], ['-', ''], $own);
+        $name = $given !== '' ? $given : substr(ltrim($own, '._-'), 0, 120);
+
+        return preg_match(self::NAME, $name) === 1 ? $name : null;
+    }
+
+    /**
+     * Back to the form with its refusal, and the name typed put back: the file itself cannot be, and
+     * is never kept in the session.
+     *
+     * @param  Request  $request  The form.
+     * @param  ShownRefusal  $refusal  The refusal, found here or the API's.
+     * @param  string  $backTo  The form's address.
+     */
+    private function refused(Request $request, ShownRefusal $refusal, string $backTo): RedirectResponse
+    {
+        $this->feedback->refused($refusal, self::FORM);
+        $request->flashOnly([self::NAME_FIELD]);
+
+        return new RedirectResponse($backTo, 303);
+    }
+}
