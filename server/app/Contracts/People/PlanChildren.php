@@ -10,15 +10,17 @@ use App\Models\People\Person;
  * The children a payer added to a plan (docs/design.md MEM-2, D273, ACC-18): a person added in an age band
  * that ends by 18 is a child on the plan, and until they have signed in once they are given no access card
  * and come in with their parent. What binding a card refuses for them is asked here. The rule is for nobody
- * else without a sign-in, a person the move from the old system brought included.
+ * else without a sign-in, a person the move from the old system brought included. It is the answer the
+ * access cards part asks of {@see ChildrenAwaitingSignIn}.
  */
-interface PlanChildren
+interface PlanChildren extends ChildrenAwaitingSignIn
 {
     /**
      * Whether a person is a child a payer added to a plan who has never signed in.
      *
      * @param  Person  $person  The person.
      */
+    #[\Override]
     public function awaitsSignIn(Person $person): bool;
 
     /**

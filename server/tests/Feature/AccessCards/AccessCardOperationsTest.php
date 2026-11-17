@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\AccessCards;
 
 use App\Contracts\People\ChildrenAwaitingSignIn;
+use App\Contracts\People\PlanChildren;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
@@ -162,8 +163,9 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
         $this->callOperation('POST', $this->cardsOf($child), ['number' => $this->newNumber()], $admin['headers'])->assertStatus(201);
     }
 
-    public function test_until_the_people_part_answers_no_child_is_refused(): void
+    public function test_the_people_part_answers_whether_a_child_awaits_a_sign_in_and_a_person_off_any_plan_does_not(): void
     {
+        $this->assertSame($this->app->make(PlanChildren::class), $this->app->make(ChildrenAwaitingSignIn::class));
         $this->assertFalse($this->app->make(ChildrenAwaitingSignIn::class)->awaitsSignIn($this->people->person()));
     }
 

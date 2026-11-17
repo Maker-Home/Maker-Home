@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\AddressOnFile;
 use App\Contracts\People\ChatAccounts;
+use App\Contracts\People\ChildrenAwaitingSignIn;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\Households;
@@ -65,6 +66,7 @@ use App\Support\Search\SearchSources;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -96,6 +98,7 @@ final class PeopleServiceProvider extends ServiceProvider
         $this->app->singleton(Guardianships::class, GuardianshipService::class);
         $this->app->singleton(Households::class, HouseholdService::class);
         $this->app->singleton(PlanChildren::class, PlanChildService::class);
+        $this->app->bind(ChildrenAwaitingSignIn::class, static fn (Application $app): ChildrenAwaitingSignIn => $app->make(PlanChildren::class));
         $this->app->singleton(PersonAges::class, PersonAgeService::class);
         $this->app->singleton(PersonRelationships::class, PersonRelationshipReader::class);
         $this->app->singleton(PersonReferenceHolders::class);
