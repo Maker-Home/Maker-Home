@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Donations;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\ItemPriceTerm;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
@@ -29,8 +28,9 @@ use Illuminate\Http\Request;
 /**
  * `POST /donate`: a press on the Donate page (docs/design.md PAY-18, SEC-14, `startItemPurchase`), sent
  * once under the form's idempotency key. A button of a price with an amount set sends the item and the
- * price's term ({@see self::PRICE}); Give, where the giver chooses, sends the item ({@see self::CHOSEN})
- * with the amount typed for it, in whole units of the organization's one currency, and how often. A
+ * price's id ({@see self::PRICE}); Give, where the giver chooses, sends the item ({@see self::CHOSEN})
+ * with the amount typed for it, in whole units of the organization's one currency, and the id of the
+ * price, with no amount of its own, of the term chosen ({@see self::CHOSEN_PRICE}). A
  * visitor's name and email address go as typed; a person signed in sends neither and gives as
  * themselves. The purchase and its secret are kept in this browser's session ({@see PurchaseSessions}),
  * and the browser goes straight on to the checkout page, where the card is entered, which comes back to
@@ -39,7 +39,7 @@ use Illuminate\Http\Request;
  */
 final readonly class GiveDonation
 {
-    /** The button of a price with an amount set: its value is the item's id and the term, as `itemId:term`. */
+    /** The button of a price with an amount set: its value is the item's id and the price's, as `itemId:priceId`. */
     public const string PRICE = 'price';
 
     /** Give, where the giver chooses the amount: its value is the item's id. */
@@ -48,8 +48,8 @@ final readonly class GiveDonation
     /** The field of an amount typed, by the item's id: `amount[itemId]`. */
     public const string AMOUNT = 'amount';
 
-    /** The field of how often, by the item's id: `term[itemId]`. */
-    public const string TERM = 'term';
+    /** The field of how often, by the item's id, whose value is the id of that term's price: `chosenPrice[itemId]`. */
+    public const string CHOSEN_PRICE = 'chosenPrice';
 
     /** What the page says where the press cannot be read. */
     private const string NOT_SENT = 'Some of what you entered is not right.';
@@ -85,12 +85,12 @@ final readonly class GiveDonation
         if ($chosen instanceof Refusal) {
             return $this->outcome->refused($request, $chosen, 'startItemPurchase', ShowDonate::FORM, $backTo);
         }
-        [$itemId, $term, $amount] = $chosen;
+        [$itemId, $itemPriceId, $amount] = $chosen;
         $onRecord = $this->signedIn->isSignedIn();
         $email = trim(FormInput::text($request, 'email'));
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
         $started = $this->api->startItemPurchase($itemId, new StartItemPurchaseRequest(
-            term: $term,
+            itemPriceId: $itemPriceId,
             amount: $amount ?? Omitted::Field,
             name: $onRecord ? Omitted::Field : FormInput::text($request, 'name'),
             email: $onRecord ? Omitted::Field : $email,
@@ -110,21 +110,20 @@ final readonly class GiveDonation
     }
 
     /**
-     * What the press chose: the item, the term and, where the giver chose it, the amount in minor units.
+     * What the press chose: the item, the price and, where the giver chose it, the amount in minor units.
      *
      * @param  Request  $request  The form.
-     * @return array{0: string, 1: ItemPriceTerm, 2: ?int}|Refusal The choice; a refusal, in plain words, of
-     *                                                             a press that names no item, a term this
-     *                                                             client does not know, or an amount that is none.
+     * @return array{0: string, 1: string, 2: ?int}|Refusal The choice; a refusal, in plain words, of a press
+     *                                                      that names no item or no price, or an amount
+     *                                                      that is none.
      */
     private function chosen(Request $request): array|Refusal
     {
         $price = FormInput::text($request, self::PRICE);
         if ($price !== '') {
-            [$itemId, $term] = array_pad(explode(':', $price, 2), 2, '');
-            $known = ItemPriceTerm::tryFrom($term);
+            [$itemId, $itemPriceId] = array_pad(explode(':', $price, 2), 2, '');
 
-            return $itemId === '' || $known === null ? self::notSent([]) : [$itemId, $known, null];
+            return $itemId === '' || $itemPriceId === '' ? self::notSent([]) : [$itemId, $itemPriceId, null];
         }
         $itemId = FormInput::text($request, self::CHOSEN);
         if ($itemId === '') {
@@ -134,18 +133,18 @@ final readonly class GiveDonation
         if ($currency === null) {
             return PortalRefusals::unreadable();
         }
-        $terms = FormInput::group($request, self::TERM);
+        $prices = FormInput::group($request, self::CHOSEN_PRICE);
         $amounts = FormInput::group($request, self::AMOUNT);
-        $term = is_string($terms[$itemId] ?? null) ? ItemPriceTerm::tryFrom($terms[$itemId]) : null;
+        $itemPriceId = is_string($prices[$itemId] ?? null) && $prices[$itemId] !== '' ? $prices[$itemId] : null;
         $amount = is_string($amounts[$itemId] ?? null) ? MoneyAmount::minorUnits($amounts[$itemId], $currency) : null;
-        if ($term === null || $amount === null || $amount <= 0) {
+        if ($itemPriceId === null || $amount === null || $amount <= 0) {
             return self::notSent(array_filter([
                 self::AMOUNT => $amount === null || $amount <= 0 ? MoneyForms::amountFault($currency) : null,
-                self::TERM => $term === null ? 'Choose how often.' : null,
+                self::CHOSEN_PRICE => $itemPriceId === null ? 'Choose how often.' : null,
             ]));
         }
 
-        return [$itemId, $term, $amount];
+        return [$itemId, $itemPriceId, $amount];
     }
 
     /**
@@ -155,7 +154,7 @@ final readonly class GiveDonation
      */
     private static function notSent(array $faults): Refusal
     {
-        return new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT, 'The frontend could not send the gift: no item, a term it does not know, or an amount it cannot read.', $faults, null, null));
+        return new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT, 'The frontend could not send the gift: no item, no price, or an amount it cannot read.', $faults, null, null));
     }
 
     /**

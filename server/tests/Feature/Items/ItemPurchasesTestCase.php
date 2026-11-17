@@ -6,6 +6,7 @@ namespace Tests\Feature\Items;
 
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Ledger\PaidLineHandler;
+use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Requests\Purchases\SetPurchaseDonationRequest;
 use App\Http\Requests\Purchases\StartItemPurchaseRequest;
@@ -106,6 +107,17 @@ abstract class ItemPurchasesTestCase extends CheckoutsTestCase
     protected function buy(Item $item, array $body, array $headers = []): TestResponse
     {
         return $this->callOperation('POST', '/api/v1/items/'.$item->public_id.'/purchases', $body, $headers);
+    }
+
+    /**
+     * The id of an item's price of a term, as a purchase names it.
+     *
+     * @param  Item  $item  The item.
+     * @param  ItemPriceTerm  $term  The term.
+     */
+    protected function priceId(Item $item, ItemPriceTerm $term): string
+    {
+        return $this->items->term($item, $term)->public_id;
     }
 
     /**

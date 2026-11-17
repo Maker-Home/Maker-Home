@@ -121,8 +121,8 @@ final class DonateTest extends CheckoutTestCase
         $this->assertSame(['true'], [$this->api->callsTo('GET', '/api/v1/items')[0]['query']['donation'] ?? null]);
         $this->assertInOrder($html, ['Your name', 'name="name"', 'Email address', 'name="email"', 'Space fund', 'Keeps the lights on.',
             '>Give $5.00</button>', '>Give $5.00 monthly</button>', 'Charged on this day each month until you stop it.']);
-        $this->assertStringContainsString('value="'.A::id('fund').':once"', $html);
-        $this->assertStringContainsString('value="'.A::id('fund').':monthly"', $html);
+        $this->assertStringContainsString('value="'.A::id('fund').':'.A::id('fundOnce').'"', $html);
+        $this->assertStringContainsString('value="'.A::id('fund').':'.A::id('fundMonthly').'"', $html);
         $this->assertSame(1, substr_count($html, 'name="email"'), 'The address is asked once for the page.');
         $this->assertStringNotContainsString('name="amount', $html);
     }
@@ -137,6 +137,27 @@ final class DonateTest extends CheckoutTestCase
         $this->assertSame(4, substr_count($html, 'data-testid="donateGive"'));
     }
 
+    public function test_each_button_of_a_donation_with_three_one_time_amounts_buys_its_own_amount(): void
+    {
+        $this->listing([self::donation('snacks', 'Snacks for the space', [self::price('snackA', 'once', 100), self::price('snackB', 'once', 150), self::price('snackC', 'once', 200)])]);
+        $this->api->answer('POST', '/api/v1/items/'.A::id('snacks').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
+
+        $html = (string) $this->get('/donate')->assertOk()->getContent();
+        $words = ['snackA' => '$1.00', 'snackB' => '$1.50', 'snackC' => '$2.00'];
+        foreach ($words as $word => $amount) {
+            $this->assertStringContainsString('value="'.A::id('snacks').':'.A::id($word).'" data-testid="donateGive">Give '.$amount.'</button>', $html);
+        }
+        foreach (array_keys($words) as $press => $word) {
+            $this->post('/donate', ['idempotencyKey' => str_repeat((string) $press, 32), 'price' => A::id('snacks').':'.A::id($word), 'name' => 'Sample Giver', 'email' => 'giver@example.org'])
+                ->assertRedirect('/checkout/'.$this->checkoutId);
+        }
+
+        $sent = array_map(static fn (array $call): mixed => $call['body']['itemPriceId'] ?? null, $this->api->callsTo('POST', '/api/v1/items/'.A::id('snacks').'/purchases'));
+        $this->assertSame([A::id('snackA'), A::id('snackB'), A::id('snackC')], $sent);
+    }
+
     public function test_where_the_giver_chooses_with_two_terms_the_page_offers_an_amount_one_time_and_monthly_and_give(): void
     {
         $this->listing([self::donation('fund', 'Space fund', [self::price('fundOnce', 'once', null), self::price('fundMonthly', 'monthly', null)])]);
@@ -144,7 +165,9 @@ final class DonateTest extends CheckoutTestCase
         $html = (string) $this->get('/donate')->assertOk()->getContent();
 
         $this->assertInOrder($html, ['Amount', 'name="amount['.A::id('fund').']"', 'How often', 'One time', 'Monthly', '>Give</button>', 'Charged on this day each month']);
-        $this->assertSame(2, substr_count($html, 'name="term['.A::id('fund').']"'));
+        $this->assertSame(2, substr_count($html, 'name="chosenPrice['.A::id('fund').']"'));
+        $this->assertStringContainsString('value="'.A::id('fundOnce').'"', $html);
+        $this->assertStringContainsString('value="'.A::id('fundMonthly').'"', $html);
     }
 
     public function test_where_the_giver_chooses_with_one_term_the_page_draws_no_choice_and_says_nothing_of_a_month(): void
@@ -153,7 +176,7 @@ final class DonateTest extends CheckoutTestCase
 
         $html = (string) $this->get('/donate')->assertOk()->getContent();
 
-        $this->assertStringContainsString('<input type="hidden" name="term['.A::id('fund').']" value="once">', $html);
+        $this->assertStringContainsString('<input type="hidden" name="chosenPrice['.A::id('fund').']" value="'.A::id('fundOnce').'">', $html);
         $this->assertStringNotContainsString('How often', $html);
         $this->assertStringNotContainsString('Charged on this day each month', $html);
         $this->assertStringContainsString('>Give</button>', $html);
@@ -185,9 +208,9 @@ final class DonateTest extends CheckoutTestCase
         $html = (string) $this->get('/donate')->assertOk()->getContent();
         $this->assertStringNotContainsString('name="email"', $html);
         $this->assertStringNotContainsString('name="name"', $html);
-        $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'price' => A::id('fund').':monthly', 'name' => 'Never Sent'])->assertRedirect('/checkout/'.$this->checkoutId);
+        $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'price' => A::id('fund').':'.A::id('fundMonthly'), 'name' => 'Never Sent'])->assertRedirect('/checkout/'.$this->checkoutId);
 
-        $this->assertSame(['term' => 'monthly'], $this->api->callsTo('POST', '/api/v1/items/'.A::id('fund').'/purchases')[0]['body'] ?? null);
+        $this->assertSame(['itemPriceId' => A::id('fundMonthly')], $this->api->callsTo('POST', '/api/v1/items/'.A::id('fund').'/purchases')[0]['body'] ?? null);
     }
 
     public function test_the_press_of_a_set_price_starts_the_purchase_under_its_key_and_goes_to_the_checkout_page(): void
@@ -196,11 +219,11 @@ final class DonateTest extends CheckoutTestCase
         $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
         $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
 
-        $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'price' => A::id('fund').':monthly', 'name' => 'Sample Giver', 'email' => ' giver@example.org '])
+        $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'price' => A::id('fund').':'.A::id('fundMonthly'), 'name' => 'Sample Giver', 'email' => ' giver@example.org '])
             ->assertStatus(303)->assertRedirect('/checkout/'.$this->checkoutId);
 
         $start = $this->api->callsTo('POST', '/api/v1/items/'.A::id('fund').'/purchases')[0];
-        $this->assertSame(['term' => 'monthly', 'name' => 'Sample Giver', 'email' => 'giver@example.org'], $start['body']);
+        $this->assertSame(['itemPriceId' => A::id('fundMonthly'), 'name' => 'Sample Giver', 'email' => 'giver@example.org'], $start['body']);
         $this->assertSame(str_repeat('ab', 16), $start['headers']['Idempotency-Key']);
         $checkout = $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0];
         $this->assertSame(['secret' => self::PURCHASE_SECRET, 'pluginId' => $this->pluginId], CheckoutWayBack::without($checkout['body']));
@@ -210,23 +233,23 @@ final class DonateTest extends CheckoutTestCase
         $this->assertSame(self::PURCHASE_SECRET, $kept[$this->purchaseId]['secret'] ?? null);
     }
 
-    public function test_give_sends_the_amount_typed_in_minor_units_and_the_term_chosen(): void
+    public function test_give_sends_the_amount_typed_in_minor_units_and_the_price_of_the_term_chosen(): void
     {
         $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
         $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
         $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
 
         $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'chosen' => A::id('fund'), 'amount' => [A::id('fund') => '25', A::id('other') => '9'],
-            'term' => [A::id('fund') => 'monthly'], 'name' => 'Sample Giver', 'email' => 'giver@example.org'])->assertRedirect('/checkout/'.$this->checkoutId);
+            'chosenPrice' => [A::id('fund') => A::id('fundMonthly')], 'name' => 'Sample Giver', 'email' => 'giver@example.org'])->assertRedirect('/checkout/'.$this->checkoutId);
 
-        $this->assertSame(['term' => 'monthly', 'amount' => 2500, 'name' => 'Sample Giver', 'email' => 'giver@example.org'], $this->api->callsTo('POST', '/api/v1/items/'.A::id('fund').'/purchases')[0]['body'] ?? null);
+        $this->assertSame(['itemPriceId' => A::id('fundMonthly'), 'amount' => 2500, 'name' => 'Sample Giver', 'email' => 'giver@example.org'], $this->api->callsTo('POST', '/api/v1/items/'.A::id('fund').'/purchases')[0]['body'] ?? null);
     }
 
     public function test_an_amount_that_is_none_is_refused_before_anything_is_sent_with_what_was_typed_kept(): void
     {
         $this->listing([self::donation('fund', 'Space fund', [self::price('fundOnce', 'once', null)])]);
 
-        $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'chosen' => A::id('fund'), 'amount' => [A::id('fund') => 'lots'], 'term' => [A::id('fund') => 'once'],
+        $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'chosen' => A::id('fund'), 'amount' => [A::id('fund') => 'lots'], 'chosenPrice' => [A::id('fund') => A::id('fundOnce')],
             'name' => 'Sample Giver', 'email' => 'giver@example.org'])->assertRedirect('/donate');
         $html = (string) $this->get('/donate')->getContent();
 
@@ -241,7 +264,7 @@ final class DonateTest extends CheckoutTestCase
         $this->listing([self::donation('fund', 'Space fund', [self::price('fundOnce', 'once', 500)])]);
         $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 400, A::refusal('malformed', 'Check the email address.', ['email' => 'Enter an email address.']));
 
-        $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'price' => A::id('fund').':once', 'name' => 'Sample Giver', 'email' => 'not an address'])->assertRedirect('/donate');
+        $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'price' => A::id('fund').':'.A::id('fundOnce'), 'name' => 'Sample Giver', 'email' => 'not an address'])->assertRedirect('/donate');
         $html = (string) $this->get('/donate')->getContent();
 
         $this->assertStringContainsString('Check the email address.', $html);

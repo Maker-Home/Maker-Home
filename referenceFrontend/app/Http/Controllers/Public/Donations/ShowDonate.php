@@ -15,6 +15,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Services\SignIn\SignedInSession;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Portal\StoreWords;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -104,5 +105,24 @@ final readonly class ShowDonate
     public static function offersMonthly(Item $item): bool
     {
         return array_filter($item->prices, static fn (ItemPrice $price): bool => $price->offered && $price->term === ItemPriceTerm::Monthly) !== [];
+    }
+
+    /**
+     * Where the giver chooses the amount: what each offered price with no amount set says, by the price's
+     * id, in the order the API lists them, so Give sends the price of the term chosen.
+     *
+     * @param  Item  $item  The item.
+     * @return array<string, string> A price's id => "One time", "Monthly".
+     */
+    public static function chosenPrices(Item $item): array
+    {
+        $prices = [];
+        foreach ($item->prices as $price) {
+            if ($price->offered && $price->price === null) {
+                $prices[$price->id] = StoreWords::termOfPrice($price->term);
+            }
+        }
+
+        return $prices;
     }
 }

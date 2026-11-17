@@ -55,7 +55,7 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
         $taken = $this->callOperation('POST', '/api/v1/people/'.$donor->public_id.'/itemTakes', ['itemPriceId' => $monthly->public_id], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(202);
         $this->work();
         $holdingId = (string) $taken->json('recurringItem.id');
-        $body = $this->visitor(['term' => 'monthly']);
+        $body = $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Monthly)]);
         [$purchaseId, $secret] = $this->bought($donation, $body);
 
         [, $admin] = $this->signedIn([Permission::MoneyItemManage]);
@@ -80,22 +80,35 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
         $this->callOperation('PUT', '/api/v1/recurringItems/'.$holdingId.'/ending', [], $as)->assertStatus(200)->assertJsonPath('state', 'ended');
     }
 
-    public function test_a_purchase_by_a_term_with_several_prices_offered_is_refused_and_opens_nothing(): void
+    public function test_an_item_with_three_one_time_amounts_is_bought_at_each_and_a_price_taken_off_is_refused(): void
     {
         $donation = $this->items->donation(once: 100);
         [, $admin] = $this->signedIn([Permission::MoneyItemManage]);
+        $set = $this->callOperation('PATCH', '/api/v1/items/'.$donation->public_id, ['prices' => [['term' => 'once', 'price' => 100], ['term' => 'once', 'price' => 150], ['term' => 'once', 'price' => 200], ['term' => 'monthly', 'price' => null]]], $admin)->assertStatus(200);
+        $once = [];
+        foreach ((array) $set->json('prices') as $price) {
+            if (is_array($price) && $price['term'] === 'once' && $price['offered'] === true) {
+                $once[(int) $price['price']['amount']] = (string) $price['id'];
+            }
+        }
+        ksort($once);
+        $this->assertSame([100, 150, 200], array_keys($once));
+        foreach ($once as $amount => $priceId) {
+            $this->buy($donation, $this->visitor(['itemPriceId' => $priceId]))->assertStatus(201)->assertJsonPath('purchase.price.total.amount', $amount);
+        }
+        $once = array_values($once);
+
         $this->callOperation('PATCH', '/api/v1/items/'.$donation->public_id, ['prices' => [['term' => 'once', 'price' => 100], ['term' => 'once', 'price' => 150], ['term' => 'monthly', 'price' => null]]], $admin)->assertStatus(200);
         $before = DB::table('purchases')->count();
-
-        $this->buy($donation, $this->visitor(['term' => 'once']))->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['term']]]);
-        $this->assertSame($before, DB::table('purchases')->count());
-        $this->buy($donation, $this->visitor(['term' => 'monthly', 'amount' => 700]))->assertStatus(201);
+        $this->buy($donation, $this->visitor(['itemPriceId' => $once[2]]))->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['itemPriceId']]]);
+        $this->assertSame($before, DB::table('purchases')->count(), 'A price taken off opens nothing.');
+        $this->buy($donation, $this->visitor(['itemPriceId' => $once[1]]))->assertStatus(201)->assertJsonPath('purchase.price.total.amount', 150);
     }
 
     public function test_an_item_taken_off_offer_after_its_purchase_was_opened_is_charged_nothing(): void
     {
         $donation = $this->items->donation(once: 500);
-        [$purchaseId, $secret] = $this->bought($donation, $this->visitor(['term' => 'once']));
+        [$purchaseId, $secret] = $this->bought($donation, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once)]));
         DB::transaction(static function () use ($donation): void {
             $donation->offered = false;
             $donation->save();
@@ -119,7 +132,7 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
         $this->assertFalse($this->app->make(DonationReceipts::class)->send($line->public_id, $this->fixture->day(0)), 'Nothing was paid, so nothing is said received.');
         $this->assertSame([], $this->runReceipts());
 
-        [$purchaseId, $secret] = $this->bought($donation, $this->visitor(['term' => 'once', 'amount' => 1200]));
+        [$purchaseId, $secret] = $this->bought($donation, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once), 'amount' => 1200]));
         $this->payFor($purchaseId, $secret);
         $this->assertSame('$12.00', $this->runReceipts()[0]->parameters['amount']);
     }
@@ -127,7 +140,7 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
     public function test_the_stop_link_keeps_no_answer_outside_a_request(): void
     {
         $donation = $this->items->donation(once: null, monthly: 600);
-        [$purchaseId, $secret] = $this->bought($donation, $this->visitor(['term' => 'monthly']));
+        [$purchaseId, $secret] = $this->bought($donation, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Monthly)]));
         $this->payFor($purchaseId, $secret);
         $holding = $this->stored(RecurringItem::class)->where('item_id', $donation->id)->sole();
         $this->assertInstanceOf(RecurringItem::class, $holding);
@@ -149,7 +162,7 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
         $saved = $this->savedFake($buyer, $this->plugin);
         [, $as] = $this->signedIn(person: $buyer);
 
-        $started = $this->buy($donation, ['term' => 'monthly'], $as)->assertStatus(201)->assertJsonPath('purchase.savesMethod', false);
+        $started = $this->buy($donation, ['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Monthly)], $as)->assertStatus(201)->assertJsonPath('purchase.savesMethod', false);
         $this->payFor((string) $started->json('purchase.id'), (string) $started->json('secret'));
 
         $this->assertSame($saved->id, $this->app->make(PaymentMethods::class)->savedFor($buyer)?->id, 'The saved method stays.');
@@ -162,7 +175,7 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
         DB::transaction(static function () use ($yearly): void {
             (new ItemPrice(['item_id' => $yearly->id, 'term' => ItemPriceTerm::Yearly, 'price_amount' => 6000, 'price_currency' => self::CURRENCY, 'offered' => true]))->save();
         });
-        [$purchaseId, $secret] = $this->bought($yearly, $this->visitor(['term' => 'yearly']));
+        [$purchaseId, $secret] = $this->bought($yearly, $this->visitor(['itemPriceId' => $this->priceId($yearly, ItemPriceTerm::Yearly)]));
         $this->payFor($purchaseId, $secret);
         $holding = $this->stored(RecurringItem::class)->where('item_id', $yearly->id)->sole();
         $this->assertInstanceOf(RecurringItem::class, $holding);
@@ -179,7 +192,7 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
     public function test_a_payment_reported_twice_makes_one_recurring_item_and_one_saved_card(): void
     {
         $donation = $this->items->donation(once: null, monthly: 800);
-        [$purchaseId, $secret] = $this->bought($donation, $this->visitor(['term' => 'monthly']));
+        [$purchaseId, $secret] = $this->bought($donation, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Monthly)]));
         $begun = $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
         [$checkoutId, $checkoutSecret] = [(string) $begun->json('checkout.id'), (string) $begun->json('secret')];
 
@@ -214,7 +227,7 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
     public function test_an_expired_purchase_leaves_no_person_and_no_recurring_item(): void
     {
         $donation = $this->items->donation(once: null, monthly: 900);
-        $body = $this->visitor(['term' => 'monthly']);
+        $body = $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Monthly)]);
         [$purchaseId, $secret] = $this->bought($donation, $body);
 
         $this->travelTo(CarbonImmutable::now()->addSeconds(ItemPurchaseSettings::DEFAULT_PURCHASE_SECONDS + 60));
@@ -235,7 +248,7 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
      */
     private function giveMonthly(Item $donation, array $as): RecurringItem
     {
-        [$purchaseId, $secret] = $this->bought($donation, ['term' => 'monthly'], $as);
+        [$purchaseId, $secret] = $this->bought($donation, ['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Monthly)], $as);
         $this->payFor($purchaseId, $secret);
         $holding = $this->stored(RecurringItem::class)->where('item_id', $donation->id)->sole();
         $this->assertInstanceOf(RecurringItem::class, $holding);

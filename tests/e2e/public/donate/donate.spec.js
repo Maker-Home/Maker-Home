@@ -2,7 +2,8 @@
 // fields that choose the outcome. A fixture makes a donation anyone may give, at a set amount monthly. A
 // visitor opens Donate from the public menu, types their name and email address once, presses the
 // monthly button, pays at the checkout page and is thanked on the donation's own page. Donate is opened at
-// 360 pixels wide too, with the accessibility check.
+// 360 pixels wide too, with the accessibility check. A donation with three amounts given once is bought at
+// the one pressed.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { runFixture } from '../../helpers/fixtures.js';
@@ -33,4 +34,19 @@ test('a visitor gives monthly from Donate and is thanked', async ({ page, reques
 
     await expect(page.getByTestId('donationDone')).toHaveText('Thank you. Your receipt is on its way to your email.');
     expect(new URL(page.url()).pathname).toMatch(/^\/donate\/[A-Za-z0-9]{22}$/);
+});
+
+test('each button of a donation with three amounts given once buys its own amount', async ({ page, request }) => {
+    await runFixture(request, 'item', 'donation', { once: 111, moreOnce: [122, 133] });
+
+    await openPage(page, '/donate');
+    const entry = page.getByTestId('donateEntry').filter({ has: page.getByRole('button', { name: 'Give $1.22' }) }).first();
+    await expect(entry.getByRole('button', { name: 'Give $1.11' })).toBeVisible();
+    await expect(entry.getByRole('button', { name: 'Give $1.33' })).toBeVisible();
+    await page.getByLabel('Your name').fill('Sample Giver');
+    await page.getByLabel('Email address').fill(`giver.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.org`);
+    await entry.getByRole('button', { name: 'Give $1.22' }).click();
+
+    await expect(page).toHaveURL(/\/checkout\/[A-Za-z0-9]{22,64}$/);
+    await expect(page.getByTestId('checkoutAmount')).toHaveText('$1.22');
 });

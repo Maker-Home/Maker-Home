@@ -12,14 +12,14 @@ final readonly class StartItemPurchaseRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  ItemPriceTerm  $term  How the item is paid, as one of its prices offers it: once, monthly or yearly.
+     * @param  string  $itemPriceId  The price bought, one of the item's own that is offered, as the item lists it, which says whether it is paid once or how often it recurs and its amount, if it has one. A price of another item, or one not offered, is refused with unknownReference.
      * @param  int|Omitted  $amount  The amount the giver chooses for each term, a count of minor units of the organization's currency above nothing: given for a price with no amount, and only for one, or the call is refused with malformed.
      * @param  string|Omitted  $name  The buyer's name, as they would have it on record. Sent by a caller nobody signed in, and refused from one signed in.
      * @param  string|Omitted  $email  The address the receipt and every later message go to. Sent by a caller nobody signed in, and refused from one signed in.
      * @param  ReplacementForInput|Omitted  $replacementFor  The earlier purchase of this item this one replaces, sent by a caller not signed in who started it: its id and the secret it was made with. It is canceled before this one is opened, and stays open where this one is refused. Another item's purchase is refused, and a wrong secret is answered as a purchase that does not exist. Refused from a caller signed in, whose own earlier purchases of the item are replaced. Left out, no other purchase is touched.
      */
     public function __construct(
-        public ItemPriceTerm $term,
+        public string $itemPriceId,
         public int|Omitted $amount = Omitted::Field,
         public string|Omitted $name = Omitted::Field,
         public string|Omitted $email = Omitted::Field,
@@ -36,7 +36,7 @@ final readonly class StartItemPurchaseRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            term: Decode::case(ItemPriceTerm::class, Decode::asString(Decode::field($data, 'term'))),
+            itemPriceId: Decode::asString(Decode::field($data, 'itemPriceId')),
             amount: array_key_exists('amount', $data) ? (Decode::asInt($data['amount'])) : Omitted::Field,
             name: array_key_exists('name', $data) ? (Decode::asString($data['name'])) : Omitted::Field,
             email: array_key_exists('email', $data) ? (Decode::asString($data['email'])) : Omitted::Field,
@@ -52,7 +52,7 @@ final readonly class StartItemPurchaseRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['term'] = $this->term->value;
+        $fields['itemPriceId'] = $this->itemPriceId;
         if ($this->amount !== Omitted::Field) {
             $fields['amount'] = $this->amount;
         }

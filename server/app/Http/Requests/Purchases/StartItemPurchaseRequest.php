@@ -4,24 +4,23 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Purchases;
 
-use App\Enums\Items\ItemPriceTerm;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Checkouts\StartCheckoutRequest;
 use App\Http\Requests\Items\ItemFields;
+use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
 use App\Support\Purchases\PurchaseReplacement;
-use Illuminate\Validation\Rule;
 
 /**
- * The input of starting to buy an item with a card entered (docs/design.md POR-20, PAY-18): the price's
- * term, the amount the giver chooses where the price has none, and, from a caller nobody signed in, the
+ * The input of starting to buy an item with a card entered (docs/design.md POR-20, PAY-18): the price
+ * bought, the amount the giver chooses where the price has none, and, from a caller nobody signed in, the
  * name and email they type and the earlier purchase of the item this one replaces. A caller signed in
- * types neither, and buys as themselves. Whether the item is offered at the term, and whether an amount
+ * types neither, and buys as themselves. Whether the price is the item's and offered, and whether an amount
  * belongs with it, are the operation's to answer, with `unknownReference` and `malformed`.
  */
-#[Describes('How the item is paid, as one of its prices offers it: once, monthly or yearly.', field: 'term')]
+#[Describes('The price bought, one of the item\'s own that is offered, as the item lists it, which says whether it is paid once or how often it recurs and its amount, if it has one. A price of another item, or one not offered, is refused with unknownReference.', field: 'itemPriceId')]
 #[Describes('The amount the giver chooses for each term, a count of minor units of the organization\'s currency above nothing: given for a price with no amount, and only for one, or the call is refused with malformed.', field: 'amount')]
 #[Describes('The buyer\'s name, as they would have it on record. Sent by a caller nobody signed in, and refused from one signed in.', field: 'name')]
 #[Describes('The address the receipt and every later message go to. Sent by a caller nobody signed in, and refused from one signed in.', field: 'email')]
@@ -29,7 +28,7 @@ use Illuminate\Validation\Rule;
 #[Describes('The earlier purchase of this item this one replaces, sent by a caller not signed in who started it: its id and the secret it was made with. It is canceled before this one is opened, and stays open where this one is refused. Another item\'s purchase is refused, and a wrong secret is answered as a purchase that does not exist. Refused from a caller signed in, whose own earlier purchases of the item are replaced. Left out, no other purchase is touched.', field: 'replacementFor')]
 #[Describes('The earlier purchase\'s id.', field: 'replacementFor.purchaseId')]
 #[Describes('The secret the earlier purchase was made with.', field: 'replacementFor.secret')]
-#[Example(['term' => 'monthly', 'amount' => 2500, 'name' => 'Example Person', 'email' => 'person@example.org'])]
+#[Example(['itemPriceId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'amount' => 2500, 'name' => 'Example Person', 'email' => 'person@example.org'])]
 final class StartItemPurchaseRequest extends ApiRequest
 {
     /** The fields a caller signed in never sends. */
@@ -44,7 +43,7 @@ final class StartItemPurchaseRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'term' => ['required', Rule::enum(ItemPriceTerm::class)],
+            'itemPriceId' => ['required', 'string', PlanFields::ID_PATTERN],
             'amount' => ['sometimes', 'integer:strict', 'min:1', 'max:'.ItemFields::MOST_MINOR_UNITS],
             'name' => ['sometimes', 'string', 'min:1', 'max:200'],
             'email' => ['sometimes', 'string', 'email', 'max:254'],
@@ -55,11 +54,11 @@ final class StartItemPurchaseRequest extends ApiRequest
     }
 
     /**
-     * The price's term.
+     * The public id of the price bought.
      */
-    public function term(): ItemPriceTerm
+    public function itemPriceId(): string
     {
-        return ItemPriceTerm::from((string) $this->validated('term'));
+        return (string) $this->validated('itemPriceId');
     }
 
     /**

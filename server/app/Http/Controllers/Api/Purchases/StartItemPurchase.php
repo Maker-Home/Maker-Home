@@ -36,8 +36,8 @@ use App\Support\Refusal;
  *
  * A caller nobody signed in types a name and an email; a caller signed in types neither and buys as
  * themselves. An item that is not offered, that not everyone may take, or that hands out numbered units is
- * answered as an item that does not exist, so nothing of an item for members is told to a visitor. A term
- * the item is not offered at is refused `unknownReference`. The answer and its time are the same whatever
+ * answered as an item that does not exist, so nothing of an item for members is told to a visitor. A price
+ * that is not the item's, or is not offered, is refused `unknownReference`. The answer and its time are the same whatever
  * is on file: no address typed is looked up. The email typed is counted under the one count every message
  * to a typed address shares.
  *
@@ -72,11 +72,11 @@ final readonly class StartItemPurchase
     /**
      * Start it.
      *
-     * @param  StartItemPurchaseRequest  $request  The term, the amount, and who buys.
+     * @param  StartItemPurchaseRequest  $request  The price, the amount, and who buys.
      * @param  Item  $itemId  The item the path names.
      * @return PurchaseStarted|Refusal A refusal with code `notFound` for an item not bought so, or for an
      *                                 earlier purchase named with a secret not its own; `unknownReference`
-     *                                 naming `term` for a term the item is not offered at; `malformed` for
+     *                                 naming `itemPriceId` for a price not the item's or not offered; `malformed` for
      *                                 what a caller signed in types, what a caller nobody signed in leaves
      *                                 out, an amount left out or given against the price, or an earlier
      *                                 purchase of another item; `paymentUnderWay` while an earlier
@@ -116,7 +116,7 @@ final readonly class StartItemPurchase
                 return $over->refusal;
             }
         }
-        $started = $this->purchases->start($itemId, $request->term(), $request->amount(), $buyer, $name, $email, $this->callers->addressOf($request), $earlier);
+        $started = $this->purchases->start($itemId, $request->itemPriceId(), $request->amount(), $buyer, $name, $email, $this->callers->addressOf($request), $earlier);
 
         return $started instanceof Refusal ? $started : PurchaseStarted::of($started);
     }

@@ -6,7 +6,6 @@ namespace App\Services\Items;
 
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Items\ItemTakenBy;
 use App\Enums\Purchases\PurchaseSubjectType;
 use App\Enums\Purchases\PurchaseType;
@@ -80,15 +79,15 @@ final readonly class ItemPurchases
      * go; then the purchase is opened.
      *
      * @param  Item  $item  The item, which {@see sold()} answers true for.
-     * @param  ItemPriceTerm  $term  The price's term.
+     * @param  string  $itemPriceId  The public id of the price bought, as the caller sent it.
      * @param  ?int  $amount  The amount the giver chose, where the price has none; null otherwise.
      * @param  ?Person  $buyer  The buyer signed in; null for a visitor.
      * @param  ?string  $name  The name a visitor typed; null for a buyer signed in.
      * @param  ?string  $email  The email a visitor typed; null for a buyer signed in.
      * @param  string  $callerAddress  The caller's address.
      * @param  ?Purchase  $replacing  The earlier purchase of the item whose secret the caller proved; null for none.
-     * @return StartedPurchase|Refusal A refusal with code `unknownReference` naming `term` for a term the
-     *                                 item is not offered at, or offered at several prices; `malformed` naming `amount` for an amount
+     * @return StartedPurchase|Refusal A refusal with code `unknownReference` naming `itemPriceId` for a
+     *                                 price that is not this item's or is not offered; `malformed` naming `amount` for an amount
      *                                 left out where the price has none or given where it has one;
      *                                 `paymentUnderWay` while a charge for an earlier purchase let go is not
      *                                 settled; `overLimit` past the bounds on open purchases; and what the
@@ -96,16 +95,15 @@ final readonly class ItemPurchases
      *
      * @throws \LogicException For an item not sold so, or a buyer and a visitor's details both or neither.
      */
-    public function start(Item $item, ItemPriceTerm $term, ?int $amount, ?Person $buyer, ?string $name, ?string $email, string $callerAddress, ?Purchase $replacing): StartedPurchase|Refusal
+    public function start(Item $item, string $itemPriceId, ?int $amount, ?Person $buyer, ?string $name, ?string $email, string $callerAddress, ?Purchase $replacing): StartedPurchase|Refusal
     {
         if (! self::sold($item) || (($buyer === null) === ($name === null || $email === null))) {
             throw new \LogicException('An item anyone may take is bought by a buyer signed in or by a visitor\'s details, never both.');
         }
-        $prices = ItemPrice::query()->where('item_id', $item->id)->where('term', $term->value)->where('offered', true)->limit(2)->get()->all();
-        if (count($prices) !== 1) {
-            return new Refusal(RefusalCode::UnknownReference, 'This item is not offered that way.', 'The item has no offered price of that term, or several, which a term alone does not choose between.', ['term' => 'Not a way this item is offered now.']);
+        $price = ItemPrice::query()->where('item_id', $item->id)->where('public_id', $itemPriceId)->where('offered', true)->first();
+        if ($price === null) {
+            return new Refusal(RefusalCode::UnknownReference, 'This item is not offered that way.', 'itemPriceId names no price of this item that is offered now.', ['itemPriceId' => 'Not a way this item is offered now.']);
         }
-        $price = $prices[0];
         if ($price->price_amount === null && $amount === null) {
             return new Refusal(RefusalCode::Malformed, 'Give the amount you choose.', 'The price has no amount of its own, so amount is needed.', ['amount' => 'Needed for this price.']);
         }

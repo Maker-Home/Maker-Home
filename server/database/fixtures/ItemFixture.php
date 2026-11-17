@@ -87,12 +87,13 @@ final readonly class ItemFixture
      * @param  ?int  $monthly  The amount given monthly; null for the giver's choice.
      * @param  ItemTakenBy  $takenBy  Who may give it.
      * @param  bool  $offersOnce  Whether it is given once at all.
+     * @param  list<int>  $moreOnce  More amounts given once, each a price of its own after the first.
      */
-    public function donation(?int $once = null, ?int $monthly = null, ItemTakenBy $takenBy = ItemTakenBy::Anyone, bool $offersOnce = true): Item
+    public function donation(?int $once = null, ?int $monthly = null, ItemTakenBy $takenBy = ItemTakenBy::Anyone, bool $offersOnce = true, array $moreOnce = []): Item
     {
         $prices = [new ItemPriceInput(ItemPriceTerm::Monthly, $monthly)];
         if ($offersOnce) {
-            array_unshift($prices, new ItemPriceInput(ItemPriceTerm::Once, $once));
+            array_unshift($prices, new ItemPriceInput(ItemPriceTerm::Once, $once), ...array_map(static fn (int $amount): ItemPriceInput => new ItemPriceInput(ItemPriceTerm::Once, $amount), $moreOnce));
         }
 
         return $this->accepted($this->items->create(new NewItem('Sample donation '.bin2hex($this->random->bytes(4)), $prices, false, $takenBy, 1_209_600, true, 'Toward the space.', true)));

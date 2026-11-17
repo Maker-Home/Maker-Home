@@ -39,7 +39,7 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
     public function test_a_visitor_gives_once_and_one_person_one_paid_line_and_one_receipt_are_made_and_nothing_is_held(): void
     {
         $donation = $this->items->donation(once: null, monthly: null);
-        $body = $this->visitor(['term' => 'once', 'amount' => 1500]);
+        $body = $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once), 'amount' => 1500]);
         $started = $this->buy($donation, $body)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('purchase.type', 'item')->assertJsonPath('purchase.subject.type', 'item')->assertJsonPath('purchase.subject.id', $donation->public_id)
             ->assertJsonPath('purchase.savesMethod', false)->assertJsonPath('purchase.price.total.amount', 1500)->assertJsonPath('purchase.price.lines.0.type', 'donation');
@@ -76,7 +76,7 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
     public function test_a_visitor_buys_an_item_that_is_no_donation_once_and_one_paid_line_of_the_item_is_made_and_no_receipt_of_a_donation(): void
     {
         $item = $this->items->soldOnce(once: 2500, takenBy: ItemTakenBy::Anyone);
-        $body = $this->visitor(['term' => 'once']);
+        $body = $this->visitor(['itemPriceId' => $this->priceId($item, ItemPriceTerm::Once)]);
         $started = $this->buy($item, $body)->assertStatus(201)->assertJsonPath('purchase.type', 'item')->assertJsonPath('purchase.subject.id', $item->public_id)
             ->assertJsonPath('purchase.savesMethod', false)->assertJsonPath('purchase.price.total.amount', 2500)->assertJsonPath('purchase.price.lines.0.type', 'fee');
         [$purchaseId, $secret] = [(string) $started->json('purchase.id'), (string) $started->json('secret')];
@@ -100,7 +100,7 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
     public function test_a_visitor_gives_monthly_and_one_person_one_recurring_item_and_one_saved_card_are_made_and_the_link_stops_it(): void
     {
         $donation = $this->items->donation(once: 500, monthly: null);
-        $body = $this->visitor(['term' => 'monthly', 'amount' => 2500]);
+        $body = $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Monthly), 'amount' => 2500]);
         $this->buy($donation, [...$body, 'amount' => 0])->assertStatus(400);
         [$purchaseId, $secret] = $this->bought($donation, $body);
         $this->assertTrue($this->purchase($purchaseId)->saves_method, 'A recurring price saves the card entered.');
@@ -152,9 +152,9 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         $person = $this->people->withSignIn();
         [, $as] = $this->signedIn(person: $person);
 
-        $this->buy($donation, ['term' => 'once', 'name' => 'Sample Name'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->buy($donation, ['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once), 'name' => 'Sample Name'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
             ->assertJsonPath('error.fields.name', 'This is on record already, so it is not sent when signed in.');
-        [$purchaseId, $secret] = $this->bought($donation, ['term' => 'once'], $as);
+        [$purchaseId, $secret] = $this->bought($donation, ['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once)], $as);
         $this->payFor($purchaseId, $secret);
 
         $this->assertSame($person->id, $this->purchase($purchaseId)->buyer_person_id, 'No second person is made.');
@@ -189,9 +189,9 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         });
         $before = $this->stored(Purchase::class)->count();
 
-        $missing = $this->callOperation('POST', '/api/v1/items/'.$this->unknownId()->value.'/purchases', $this->visitor(['term' => 'once']))->assertStatus(404);
-        foreach ([$forMembers, $numbered, $notOffered] as $item) {
-            $answer = $this->buy($item, $this->visitor(['term' => 'once']))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $missing = $this->callOperation('POST', '/api/v1/items/'.$this->unknownId()->value.'/purchases', $this->visitor(['itemPriceId' => $this->priceId($forMembers, ItemPriceTerm::Once)]))->assertStatus(404);
+        foreach ([[$forMembers, ItemPriceTerm::Once], [$numbered, ItemPriceTerm::Yearly], [$notOffered, ItemPriceTerm::Once]] as [$item, $term]) {
+            $answer = $this->buy($item, $this->visitor(['itemPriceId' => $this->priceId($item, $term)]))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
             $this->assertSame($missing->json('error.message'), $answer->json('error.message'), 'Nothing of an item for members is told.');
         }
         $this->assertSame($before, $this->stored(Purchase::class)->count());
@@ -203,24 +203,26 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         $tote = $this->items->item(yearly: 6000, numbered: false, takenBy: ItemTakenBy::Anyone);
         $before = $this->stored(Purchase::class)->count();
 
-        $this->buy($donation, $this->visitor(['term' => 'once', 'extra' => true]))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->buy($donation, $this->visitor(['term' => 'weekly']))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['term']]]);
-        $this->buy($donation, $this->visitor())->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['term']]]);
-        $this->buy($donation, ['term' => 'once', 'name' => 'Sample Giver'])->assertStatus(400)->assertJsonPath('error.fields.email', 'This is asked of a person who is not signed in.');
-        $this->buy($donation, $this->visitor(['term' => 'once', 'email' => 'not an address']))->assertStatus(400);
-        $this->buy($donation, $this->visitor(['term' => 'once', 'amount' => 900]))->assertStatus(400)->assertJsonPath('error.fields.amount', 'Not for this price.');
-        $this->buy($donation, $this->visitor(['term' => 'monthly']))->assertStatus(400)->assertJsonPath('error.fields.amount', 'Needed for this price.');
-        $this->buy($tote, $this->visitor(['term' => 'monthly']))->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['term']]]);
-        $this->buy($donation, $this->visitor(['term' => 'once', 'replacementFor' => ['purchaseId' => $this->unknownId()->value, 'secret' => 'not-a-secret']]))->assertStatus(404);
+        $this->buy($donation, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once), 'extra' => true]))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->buy($donation, $this->visitor(['itemPriceId' => 'not an id']))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['itemPriceId']]]);
+        $this->buy($donation, $this->visitor())->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['itemPriceId']]]);
+        $this->buy($donation, $this->visitor(['term' => 'once']))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->buy($donation, ['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once), 'name' => 'Sample Giver'])->assertStatus(400)->assertJsonPath('error.fields.email', 'This is asked of a person who is not signed in.');
+        $this->buy($donation, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once), 'email' => 'not an address']))->assertStatus(400);
+        $this->buy($donation, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once), 'amount' => 900]))->assertStatus(400)->assertJsonPath('error.fields.amount', 'Not for this price.');
+        $this->buy($donation, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Monthly)]))->assertStatus(400)->assertJsonPath('error.fields.amount', 'Needed for this price.');
+        $this->buy($tote, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once)]))->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['itemPriceId']]]);
+        $this->buy($tote, $this->visitor(['itemPriceId' => $this->unknownId()->value]))->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->buy($donation, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once), 'replacementFor' => ['purchaseId' => $this->unknownId()->value, 'secret' => 'not-a-secret']]))->assertStatus(404);
         $this->assertSame($before, $this->stored(Purchase::class)->count(), 'Nothing refused opened a purchase.');
 
-        $this->bought($tote, $this->visitor(['term' => 'yearly']));
+        $this->bought($tote, $this->visitor(['itemPriceId' => $this->priceId($tote, ItemPriceTerm::Yearly)]));
     }
 
     public function test_a_repeat_with_the_same_key_answers_the_first_and_opens_one_purchase(): void
     {
         $donation = $this->items->donation(once: 500);
-        $body = $this->visitor(['term' => 'once']);
+        $body = $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once)]);
         $headers = ['Idempotency-Key' => 'give-'.$this->unknownId()->value];
         $before = $this->stored(Purchase::class)->count();
 
@@ -234,11 +236,11 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
     public function test_a_visitor_going_back_replaces_their_purchase_and_one_whose_secret_is_not_theirs_is_not_found(): void
     {
         $donation = $this->items->donation(once: 500);
-        [$firstId, $firstSecret] = $this->bought($donation, $this->visitor(['term' => 'once']));
+        [$firstId, $firstSecret] = $this->bought($donation, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once)]));
 
-        $this->buy($donation, $this->visitor(['term' => 'once', 'replacementFor' => ['purchaseId' => $firstId, 'secret' => 'not-the-secret']]))->assertStatus(404);
+        $this->buy($donation, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once), 'replacementFor' => ['purchaseId' => $firstId, 'secret' => 'not-the-secret']]))->assertStatus(404);
         $this->assertNull($this->purchase($firstId)->canceled_at);
-        $this->bought($donation, $this->visitor(['term' => 'once', 'replacementFor' => ['purchaseId' => $firstId, 'secret' => $firstSecret]]));
+        $this->bought($donation, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once), 'replacementFor' => ['purchaseId' => $firstId, 'secret' => $firstSecret]]));
         $this->assertNotNull($this->purchase($firstId)->canceled_at, 'The earlier purchase is replaced.');
     }
 
@@ -247,18 +249,18 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         $this->settings->set(RateLimitSettings::TYPED_ADDRESS_PER_TARGET, 2);
         $this->travelTo(now()->startOfMinute()->addSeconds(5));
         $donation = $this->items->donation(once: 500);
-        $body = $this->visitor(['term' => 'once']);
+        $body = $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once)]);
 
         $this->buy($donation, $body)->assertStatus(201);
         $this->buy($donation, $body)->assertStatus(201);
         $this->buy($donation, $body)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
-        $this->buy($donation, $this->visitor(['term' => 'once']))->assertStatus(201);
+        $this->buy($donation, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once)]))->assertStatus(201);
     }
 
     public function test_a_monthly_receipt_s_link_is_issued_for_a_donation_alone(): void
     {
         $tote = $this->items->item(monthly: 600, numbered: false, takenBy: ItemTakenBy::Anyone);
-        [$purchaseId, $secret] = $this->bought($tote, $this->visitor(['term' => 'yearly']));
+        [$purchaseId, $secret] = $this->bought($tote, $this->visitor(['itemPriceId' => $this->priceId($tote, ItemPriceTerm::Yearly)]));
         $this->payFor($purchaseId, $secret);
         $holding = $this->stored(RecurringItem::class)->where('item_id', $tote->id)->sole();
         $this->assertInstanceOf(RecurringItem::class, $holding);
@@ -288,7 +290,7 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
     {
         $donation = $this->items->donation(once: null, monthly: 700);
         $giver = $this->people->withSignIn();
-        [$purchaseId, $secret] = $this->bought($donation, ['term' => 'monthly'], $this->signedIn(person: $giver)[1]);
+        [$purchaseId, $secret] = $this->bought($donation, ['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Monthly)], $this->signedIn(person: $giver)[1]);
         $this->payFor($purchaseId, $secret);
         $holding = $this->stored(RecurringItem::class)->where('holder_person_id', $giver->id)->sole();
         $this->assertInstanceOf(RecurringItem::class, $holding);

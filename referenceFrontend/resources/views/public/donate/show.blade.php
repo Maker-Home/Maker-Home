@@ -2,8 +2,9 @@
     The Donate page (App\Http\Controllers\Public\Donations\ShowDonate), at the reading width: one form. For a
     visitor, "Your name" and "Email address", once for the page; a person signed in is not asked. Then the
     card Donations, drawn as the member's Store draws its own: each item's name and description, a button
-    for each price with an amount set, which sends the item and the term; where the giver chooses, the
-    amount, how often among the terms the item offers so, and Give, which sends the item. An item with a
+    for each price with an amount set, which sends the item and the price; where the giver chooses, the
+    amount, how often among the terms the item offers so, which sends that term's price, and Give, which
+    sends the item. An item with a
     monthly price says when it is charged. With no donation offered it says so in one line and offers
     nothing. A refusal of the last press is at the top, in the server's words, with what was typed put back.
     Works with script off.
@@ -40,11 +41,11 @@
                 <ul class="list-unstyled mb-0">
                     @foreach ($donations as $entry)
                         @php
-                            $chosenTerms = StoreWords::chosenTerms($entry);
+                            $chosenPrices = ShowDonate::chosenPrices($entry);
                             $amountId = 'amount-'.$entry->id;
                             $amountFault = $pressed === $entry->id ? $faults->fieldFor($form, GiveDonation::AMOUNT) : null;
                             $typed = $pressed === $entry->id ? old(GiveDonation::AMOUNT.'.'.$entry->id) : null;
-                            $termTyped = $faults->form === $form ? old(GiveDonation::TERM.'.'.$entry->id) : null;
+                            $priceTyped = $faults->form === $form ? old(GiveDonation::CHOSEN_PRICE.'.'.$entry->id) : null;
                         @endphp
                         <li @class(['mb-4' => ! $loop->last]) data-testid="donateEntry">
                             <h3 class="h4 mb-1">{{ $entry->name }}</h3>
@@ -54,11 +55,11 @@
                             @if (StoreWords::setPrices($entry) !== [])
                                 <div class="d-flex flex-wrap gap-2">
                                     @foreach (StoreWords::setPrices($entry) as $price)
-                                        <button type="submit" class="btn btn-outline-primary" name="{{ GiveDonation::PRICE }}" value="{{ $entry->id }}:{{ StoreWords::termValue($price->term) }}" data-testid="donateGive">{{ StoreWords::button($entry, $price) }}</button>
+                                        <button type="submit" class="btn btn-outline-primary" name="{{ GiveDonation::PRICE }}" value="{{ $entry->id }}:{{ $price->id }}" data-testid="donateGive">{{ StoreWords::button($entry, $price) }}</button>
                                     @endforeach
                                 </div>
                             @endif
-                            @if ($chosenTerms !== [])
+                            @if ($chosenPrices !== [])
                                 <div class="mt-2" data-testid="donateChosen">
                                     <div class="mb-2">
                                         <label class="form-label" for="{{ $amountId }}">Amount</label>
@@ -69,11 +70,11 @@
                                             <div class="invalid-feedback" id="{{ $amountId }}-error">{{ $amountFault }}</div>
                                         @endif
                                     </div>
-                                    @if (count($chosenTerms) > 1)
-                                        <x-choices class="mb-2" :name="GiveDonation::TERM.'['.$entry->id.']'" :id="'term-'.$entry->id" label="How often" :choices="$chosenTerms"
-                                                   :value="is_string($termTyped) && isset($chosenTerms[$termTyped]) ? $termTyped : array_key_first($chosenTerms)" />
+                                    @if (count($chosenPrices) > 1)
+                                        <x-choices class="mb-2" :name="GiveDonation::CHOSEN_PRICE.'['.$entry->id.']'" :id="'term-'.$entry->id" label="How often" :choices="$chosenPrices"
+                                                   :value="is_string($priceTyped) && isset($chosenPrices[$priceTyped]) ? $priceTyped : array_key_first($chosenPrices)" />
                                     @else
-                                        <input type="hidden" name="{{ GiveDonation::TERM }}[{{ $entry->id }}]" value="{{ array_key_first($chosenTerms) }}">
+                                        <input type="hidden" name="{{ GiveDonation::CHOSEN_PRICE }}[{{ $entry->id }}]" value="{{ array_key_first($chosenPrices) }}">
                                     @endif
                                     <button type="submit" class="btn btn-primary" name="{{ GiveDonation::CHOSEN }}" value="{{ $entry->id }}" data-testid="donateGiveChosen">Give</button>
                                 </div>
