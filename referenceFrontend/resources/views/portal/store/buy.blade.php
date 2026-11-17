@@ -21,7 +21,7 @@
     $press = $item->donation || StoreWords::once($price->term) || $preview === null || ! $preview->charges ? $verb : 'Buy and pay '.MembershipWords::money($preview->total);
 @endphp
 <x-layouts.portal :title="$verb" width="reading">
-    <x-page-header :title="$verb" :back="route('portal.store')" back-label="Store" />
+    <x-page-header :title="$verb" :back="route('portal.store.item', ['itemId' => $item->id])" :back-label="$item->name" />
     @if ($faults->refusalFor(ShowBuyItem::FORM) !== null)
         <x-refusal :refusal="$faults->refusalFor(ShowBuyItem::FORM)" />
     @endif

@@ -1,10 +1,10 @@
 {{--
     The Donate page (App\Http\Controllers\Public\Donations\ShowDonate), at the reading width: one form. For a
     visitor, "Your name" and "Email address", once for the page; a person signed in is not asked. Then the
-    card Donations, drawn as the member's Store draws its own: each item's name and description, a button
-    for each price with an amount set, which sends the item and the price; where the giver chooses, the
-    amount, how often among the terms the item offers so, which sends that term's price, and Give, which
-    sends the item. An item with a
+    card Donations: each item's first picture beside its name and description, a button for each price
+    with an amount set, which sends the item and the price; where the giver chooses, the amount, how often
+    among the terms the item offers so, which sends that term's price, and Give, which sends the item. An
+    item with a
     monthly price says when it is charged. With no donation offered it says so in one line and offers
     nothing. A refusal of the last press is at the top, in the server's words, with what was typed put back.
     Works with script off.
@@ -48,10 +48,18 @@
                             $priceTyped = $faults->form === $form ? old(GiveDonation::CHOSEN_PRICE.'.'.$entry->id) : null;
                         @endphp
                         <li @class(['mb-4' => ! $loop->last]) data-testid="donateEntry">
-                            <h3 class="h4 mb-1">{{ $entry->name }}</h3>
-                            @if ($entry->description !== null && $entry->description !== '')
-                                <p class="mb-2" data-testid="donateDescription">{{ $entry->description }}</p>
-                            @endif
+                            <div class="mh-donate-head">
+                                @php($picture = StoreWords::firstPicture($entry))
+                                @if ($picture !== null)
+                                    <img class="mh-donate-head__picture" src="{{ route('store.picture', ['itemId' => $entry->id, 'itemPictureId' => $picture->id]) }}" width="{{ $picture->width }}" height="{{ $picture->height }}" alt="" @if (! $loop->first) loading="lazy" @endif data-testid="donatePicture">
+                                @endif
+                                <div>
+                                    <h3 class="h4 mb-1">{{ $entry->name }}</h3>
+                                    @if ($entry->description !== null && $entry->description !== '')
+                                        <p class="mb-2" data-testid="donateDescription">{{ $entry->description }}</p>
+                                    @endif
+                                </div>
+                            </div>
                             @if (StoreWords::setPrices($entry) !== [])
                                 <div class="d-flex flex-wrap gap-2">
                                     @foreach (StoreWords::setPrices($entry) as $price)

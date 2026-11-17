@@ -1,12 +1,14 @@
 {{--
     The Store (App\Http\Controllers\Admin\Store\ListItems, SVC-1, SVC-3, SVC-7, POR-20, PAY-18): $items is a
-    page of the API's list and $cursor the page's cursor. Each row names the item, with a link to its page,
+    page of the API's list and $cursor the page's cursor. Each row names the item, with its first picture
+    small beside it, lazily fetched past the first rows, and a link to its page,
     its type, its prices with how often each is paid, how many of its units are free, and whether it is
     offered (StoreWords). $mayManage draws New item and, on each row, Edit, each opening its form in a modal.
     On a phone the table is a stack of blocks.
 --}}
 @use('App\Http\Controllers\Admin\Store\ListItems')
 @use('App\Support\Admin\StoreWords')
+@use('App\Support\Portal\StoreWords', 'PortalStoreWords')
 <x-layouts.admin :title="ListItems::TITLE">
     <x-page-header :title="ListItems::TITLE">
         @if ($mayManage)
@@ -23,7 +25,15 @@
             <x-table label="Items" :headings="[...['Name', 'Type', 'Prices', 'Units', 'Status'], ...($mayManage ? ['Edit'] : [])]" :actions="$mayManage">
                 @foreach ($items->items as $item)
                     <tr data-testid="itemRow">
-                        <td><a href="{{ route('admin.store.show', ['itemId' => $item->id]) }}" data-testid="itemName">{{ $item->name }}</a></td>
+                        <td>
+                            <span class="mh-item-name">
+                                @php($picture = PortalStoreWords::firstPicture($item))
+                                @if ($picture !== null)
+                                    <img class="mh-item-name__picture" src="{{ route('store.picture', ['itemId' => $item->id, 'itemPictureId' => $picture->id]) }}" width="{{ $picture->width }}" height="{{ $picture->height }}" alt="" @if ($loop->index >= ListItems::FIRST_ROWS) loading="lazy" @endif data-testid="itemPicture">
+                                @endif
+                                <a href="{{ route('admin.store.show', ['itemId' => $item->id]) }}" data-testid="itemName">{{ $item->name }}</a>
+                            </span>
+                        </td>
                         <td data-testid="itemType">{{ StoreWords::type($item) }}</td>
                         <td data-testid="itemPrices">{{ StoreWords::prices($item->prices) }}</td>
                         <td data-testid="itemUnits">{{ StoreWords::units($item) }}</td>

@@ -181,6 +181,17 @@ final class KitTest extends TestCase
         $this->assertSame(1, substr_count($html, 'data-testid="note"'), 'A tile with no second line draws none.');
     }
 
+    public function test_the_component_page_shows_an_item_tile_with_a_picture_and_one_without(): void
+    {
+        $html = (string) $this->get('/components/portal')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="itemTiles"', $html);
+        $this->assertMatchesRegularExpression('#<a class="mh-item-tile" href="[^"]+" data-testid="sampleItemTile1">\s*<span class="mh-item-tile__picture">\s*<img src="data:image/svg\+xml;base64,[^"]+" width="400" height="300" alt=""#', $html);
+        $this->assertMatchesRegularExpression('#data-testid="tilePrice">From \$5\.00</span>\s*<span class="mh-item-tile__units" data-testid="tileUnits">39 of 40 free</span>#', $html);
+        $this->assertMatchesRegularExpression('#data-testid="sampleItemTile2">\s*<span class="mh-item-tile__picture">\s*<span class="mh-item-tile__placeholder" data-testid="tileNoPicture"><svg aria-hidden="true"#', $html);
+        $this->assertStringContainsString('data-testid="tilePrice">Any amount</span>', $html);
+    }
+
     public function test_an_empty_state_says_its_sentence_and_offers_one_thing_to_do(): void
     {
         $view = $this->blade('<x-empty icon="calendar-event" testid="calendarEmpty">No results.<x-slot:action><a href="/events">Show everything</a></x-slot:action></x-empty>');
@@ -464,7 +475,7 @@ final class KitTest extends TestCase
         foreach (['', '/portal', '/admin'] as $face) {
             $response = $this->get('/components'.$face)->assertOk();
 
-            foreach (['componentLayouts', 'menus', 'grid', 'tiles', 'split', 'emptyStates', 'tabs', 'recordTabs', 'stackingTable', 'scrollingTable', 'filters', 'chips', 'calendars', 'sampleCalendar', 'emptyCalendar', 'filteredCalendar', 'sampleAccountMenu', 'sampleSwitchMember'] as $testId) {
+            foreach (['componentLayouts', 'menus', 'grid', 'tiles', 'itemTiles', 'split', 'emptyStates', 'tabs', 'recordTabs', 'stackingTable', 'scrollingTable', 'filters', 'chips', 'calendars', 'sampleCalendar', 'emptyCalendar', 'filteredCalendar', 'sampleAccountMenu', 'sampleSwitchMember'] as $testId) {
                 $response->assertSee('data-testid="'.$testId.'"', false);
             }
             $response->assertSee('Nothing is on the calendar yet.');

@@ -17,6 +17,7 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -24,7 +25,9 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/store/{itemId}`: one item of the Store (docs/design.md SVC-1, SVC-4, SVC-6, SVC-12, POR-20)
- * with its cards. Units, for an item with numbered units and a person who may see them: a page of its
+ * with its cards. Pictures: its pictures in order, from the item's own answer, each small with Make first
+ * and Remove, and the form that adds one, for a person who may manage items; each picture is fetched by the
+ * browser. Units, for an item with numbered units and a person who may see them: a page of its
  * units, retired ones among them (listItemUnits), each with its number, where it is, whether it is free,
  * held or retired, and who holds a held one. Recurring, for a person who may list recurring items: the
  * item's recurring items (listRecurringItems for the item, to the end of its pages), each with its person,
@@ -43,6 +46,7 @@ final readonly class ShowItem
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  A card's refusal as a person reads it.
+     * @param  IdempotencyKeys  $keys  The key the form that adds a picture sends.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -50,6 +54,7 @@ final readonly class ShowItem
         private CurrentPerson $access,
         private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
+        private IdempotencyKeys $keys,
         private Factory $views,
     ) {}
 
@@ -84,6 +89,7 @@ final readonly class ShowItem
             'waitlist' => $waitlist,
             'mayManage' => $this->access->holds(PermissionKey::MoneyItemManage),
             'mayManageUnits' => $this->access->holds(PermissionKey::MembersItemUnitManage),
+            'pictureKey' => $this->keys->forForm($request, AddItemPicture::FORM),
         ])->render());
     }
 

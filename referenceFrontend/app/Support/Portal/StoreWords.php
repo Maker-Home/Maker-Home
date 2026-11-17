@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Portal;
 
 use App\ApiClient\Item;
+use App\ApiClient\ItemPicture;
 use App\ApiClient\ItemPrice;
 use App\ApiClient\ItemPriceTerm;
 use App\ApiClient\ItemTakenBy;
@@ -19,14 +20,21 @@ use App\Support\Admin\Words;
 /**
  * The words the member's Store and its card Recurring write for what the item operations answer
  * (docs/design.md POR-20, PAY-18, SVC-1 to SVC-12): each price's button, Buy for an item and Give for a
- * donation; a price as the page that buys it shows it; how often a recurring item is charged; when it is
- * next charged; and the words of End, or Stop for a donation. A value of a list this client does not know
+ * donation; the one line of price an item's tile shows; a price as the page that buys it shows it; how
+ * often a recurring item is charged; when it is next charged; the words of End, or Stop for a donation;
+ * and which picture the Store shows for an item. A value of a list this client does not know
  * is written by {@see Words::of()}, never as the value.
  */
 final class StoreWords
 {
     /** What the Store says of an item whose every unit is held. */
     public const string NONE_FREE = 'Sold out.';
+
+    /** What an item's tile and its page say of an item whose every unit is held. */
+    public const string SOLD_OUT = 'Sold out';
+
+    /** What an item's tile says of a donation whose every price leaves the amount to the giver. */
+    public const string ANY_AMOUNT = 'Any amount';
 
     /** What the card Recurring says with nothing in it. */
     public const string NOTHING_RECURRING = 'You have nothing recurring.';
@@ -53,6 +61,43 @@ final class StoreWords
     public static function setPrices(Item $item): array
     {
         return array_values(array_filter($item->prices, static fn (ItemPrice $price): bool => $price->offered && $price->price !== null));
+    }
+
+    /**
+     * The one line of price an item's tile shows: the price where it is offered at one, `$5.00 a month`,
+     * `$25.00`; `From $1.00`, its smallest amount, where it is offered at several; `Any amount` for a
+     * donation whose every price leaves the amount to the giver; a dash where it is offered at none.
+     *
+     * @param  Item  $item  The item.
+     */
+    public static function priceLine(Item $item): string
+    {
+        $offered = array_values(array_filter($item->prices, static fn (ItemPrice $price): bool => $price->offered));
+        $set = self::setPrices($item);
+        if ($set === []) {
+            return $offered === [] ? '—' : self::ANY_AMOUNT;
+        }
+        if (count($offered) === 1) {
+            return self::price($set[0]->term, $set[0]->price);
+        }
+        $least = null;
+        foreach ($set as $price) {
+            if ($price->price !== null && ($least === null || $price->price->amount < $least->amount)) {
+                $least = $price->price;
+            }
+        }
+
+        return $least === null ? self::ANY_AMOUNT : 'From '.MembershipWords::money($least);
+    }
+
+    /**
+     * The picture the Store shows for an item: its first; null where it has none.
+     *
+     * @param  Item  $item  The item.
+     */
+    public static function firstPicture(Item $item): ?ItemPicture
+    {
+        return $item->pictures[0] ?? null;
     }
 
     /**

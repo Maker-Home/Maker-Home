@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace App\Support\Kit;
 
+use App\ApiClient\Item;
+use App\ApiClient\ItemPicture;
+use App\ApiClient\ItemPrice;
+use App\ApiClient\ItemPriceTerm;
+use App\ApiClient\ItemTakenBy;
+use App\ApiClient\Money;
+use App\ApiClient\StoredFileType;
 use App\Enums\CalendarSeats;
 use App\Enums\CalendarTone;
 use App\Services\Admin\OrganizationTime;
@@ -74,6 +81,36 @@ final readonly class ComponentSamples
             new CalendarEvent($href, 'Class', CalendarTone::Teaching, 'Laser cutter basics', $at(4, 14, 0), $at(4, 16, 30), 'Room three', 'Full', CalendarSeats::Full, '$60.00', 'members $35.00', 'Join the waitlist', false),
             new CalendarEvent($href, 'Make and take', CalendarTone::Plain, 'Cutting boards', $at(11, 13, 0), $at(11, 16, 0), 'Room two', '8 seats left', CalendarSeats::Plenty, '$55.00', 'members $40.00', 'Register', true, lacks: ['Needs a sample certification']),
         ];
+    }
+
+    /**
+     * Two sample items of the Store for the item tile: one with a picture and numbered units, offered at
+     * two prices, and a donation with none, whose giver chooses the amount.
+     *
+     * @return list<Item>
+     */
+    public function items(): array
+    {
+        $currency = $this->organization->organization()->currency ?? 'USD';
+        $at = $this->today();
+        $price = static fn (string $id, ItemPriceTerm $term, ?int $amount): ItemPrice => new ItemPrice($id, $term, $amount === null ? null : new Money($amount, $currency), true);
+
+        return [
+            new Item('sampleItemWithPicture1', 'Sample storage shelf', null, false, true, ItemTakenBy::MembersInGoodStanding, 0, null, true,
+                [$price('sampleItemPriceMonthly', ItemPriceTerm::Monthly, 500), $price('sampleItemPriceYearly1', ItemPriceTerm::Yearly, 5000)],
+                [new ItemPicture('sampleItemPicture00001', StoredFileType::Png, 0, 400, 300)], 40, 39, 0, $at, $at),
+            new Item('sampleItemNoPicture001', 'Sample fund', null, true, false, ItemTakenBy::Anyone, 0, null, true,
+                [$price('sampleItemPriceAnyOnce', ItemPriceTerm::Once, null)], [], null, null, null, $at, $at),
+        ];
+    }
+
+    /**
+     * The picture the kit draws for a sample item: a flat colour, written into the page, since a sample
+     * item has no picture at the API.
+     */
+    public function itemPicture(): string
+    {
+        return 'data:image/svg+xml;base64,'.base64_encode('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#5b7fa6"/></svg>');
     }
 
     /**

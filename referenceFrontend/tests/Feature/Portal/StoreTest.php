@@ -55,6 +55,38 @@ final class StoreTest extends CheckoutTestCase
     }
 
     /**
+     * A picture of an item, as the contract gives it.
+     *
+     * @param  string  $word  Its id's word.
+     * @return array<string, mixed>
+     */
+    private static function picture(string $word): array
+    {
+        return ['id' => A::id($word), 'type' => 'png', 'sizeBytes' => 2048, 'width' => 400, 'height' => 300];
+    }
+
+    /**
+     * Where a picture of an item is fetched from on this site.
+     *
+     * @param  string  $item  The item's id's word.
+     * @param  string  $picture  The picture's id's word.
+     */
+    private static function pictureAddress(string $item, string $picture): string
+    {
+        return url('/store/pictures/'.A::id($item).'/'.A::id($picture));
+    }
+
+    /**
+     * An item's page.
+     *
+     * @param  string  $word  The item's id's word.
+     */
+    private static function itemPage(string $word): string
+    {
+        return '/portal/store/'.A::id($word);
+    }
+
+    /**
      * An item with no numbered units.
      *
      * @param  string  $word  Its id's word.
@@ -151,7 +183,7 @@ final class StoreTest extends CheckoutTestCase
         return html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5);
     }
 
-    public function test_the_store_shows_what_recurs_and_the_items_and_donations_from_its_two_reads(): void
+    public function test_the_store_is_two_grids_of_tiles_and_then_what_recurs_from_its_two_reads(): void
     {
         $this->signInAsMember();
         $this->scriptStore([
@@ -159,49 +191,186 @@ final class StoreTest extends CheckoutTestCase
             $this->monthlyGift(),
             S::holding('gone', 'signedIn', 'Sample Member', ['item' => ['id' => A::id('locker'), 'name' => 'Old locker', 'donation' => false], 'state' => 'ended', 'unitReleasedAt' => A::MOMENT]),
         ], [
-            S::item('tote', 'Storage tote', ['description' => 'A tote on the rack.']),
+            S::item('tote', 'Storage tote', ['description' => 'A tote on the rack.', 'pictures' => [self::picture('totePic'), self::picture('totePic2')]]),
             self::unnumbered('class', 'Laser class fee', false, [self::price('classOnce', 'once', 2500)]),
-            S::item('pallet', 'Pallet space', ['freeUnits' => 0]),
+            S::item('pallet', 'Pallet space', ['freeUnits' => 0, 'units' => 40, 'pictures' => [self::picture('palletPic')]]),
             S::item('given', 'Given by admins', ['takenBy' => 'adminsAssign']),
             self::fund(),
+            self::unnumbered('jar', 'Tip jar', true, [self::price('jarOnce', 'once', null)]),
         ]);
 
         $page = $this->get('/portal/store');
+        $html = (string) $page->getContent();
 
         self::assertPortalPage($page);
         $this->assertStringContainsString('<span class="nav-link-title">Store</span>', self::barOf($page), 'The member\'s menu offers the Store.');
         $this->assertStringContainsString('href="'.url('/portal/store').'"', self::barOf($page));
-        $page->assertSeeInOrder(['Recurring', 'Item', 'Unit', 'Amount', 'Term', 'Status', 'Paid through', 'Next charge',
-            'Storage tote', '14, Rack B', '$5.00', 'Monthly', 'Active', MembershipWords::day(S::day('+16 days')), MembershipWords::day(S::day('+17 days')), 'End',
-            'Space fund', '$12.50', 'Monthly', 'Active', MembershipWords::day(S::day('+20 days')), MembershipWords::day(S::day('+21 days')), 'Stop']);
-        $page->assertDontSee('Old locker')->assertDontSee('Given by admins');
-        $page->assertSeeInOrder(['Items', 'Storage tote', 'A tote on the rack.', '3 of 10 free', 'Buy for $5.00 a month', 'Buy for $50.00 a year',
-            'Laser class fee', 'Buy for $25.00', 'Pallet space', 'Sold out.',
-            'Donations', 'Space fund', 'Keeps the lights on.', 'Give $5.00', 'Give $5.00 monthly', 'Amount', 'One time', 'Monthly', 'Give']);
-        $this->assertSame(5, substr_count((string) $page->getContent(), 'data-testid="storeBuy"'), 'An item with no free unit offers no button.');
-        $page->assertSee('href="'.url(self::totePage()).'"', false);
-        $page->assertSee('action="'.url('/portal/store/'.A::id('fund').'/gift').'"', false);
-        $page->assertSee('value="once" checked', false);
-        $this->assertStringNotContainsString('href="'.url('/portal/store').'"', (string) preg_replace('#<header.*?</header>#s', '', (string) $page->getContent()), 'The Store\'s own card Recurring does not link to the Store.');
+        $page->assertSeeInOrder(['<h2 class="mh-shop__title" id="itemsTitle">Items</h2>',
+            'href="'.url(self::itemPage('tote')).'"', 'src="'.self::pictureAddress('tote', 'totePic').'" width="400" height="300" alt=""', 'Storage tote', '>From $5.00<', '>3 of 10 free<',
+            'href="'.url(self::itemPage('class')).'"', 'data-testid="tileNoPicture"', 'Laser class fee', '>$25.00<',
+            'href="'.url(self::itemPage('pallet')).'"', 'Pallet space', '>From $5.00<', '>Sold out<',
+            '<h2 class="mh-shop__title" id="donationsTitle">Donations</h2>',
+            'href="'.url(self::itemPage('fund')).'"', 'Space fund', '>From $5.00<',
+            'href="'.url(self::itemPage('jar')).'"', 'Tip jar', '>Any amount<',
+            'Recurring', 'Storage tote', '14, Rack B', '$5.00', 'Monthly', 'Active', 'End', 'Space fund', '$12.50', 'Stop'], false);
+        $this->assertSame(5, substr_count($html, 'data-testid="itemTile"'), 'One tile for each item offered.');
+        $this->assertStringNotContainsString(A::id('totePic2'), $html, 'A tile shows the first picture alone.');
+        $this->assertSame(5, substr_count($html, '<a class="mh-item-tile" href='), 'Each tile is one link.');
+        $this->assertStringNotContainsString('loading="lazy"', $html, 'The first row fetches its pictures at once, and the second grid has none.');
+        $page->assertDontSee('Old locker')->assertDontSee('Given by admins')->assertDontSee('A tote on the rack.')->assertDontSee('data-testid="storeBuy"', false);
+        $this->assertStringNotContainsString('href="'.url('/portal/store').'"', (string) preg_replace('#<header.*?</header>#s', '', $html), 'The Store\'s own card Recurring does not link to the Store.');
         $this->assertCount(1, $this->api->callsTo('GET', $this->person().'/recurringItems'));
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/items'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/items/'.A::id('tote').'/pictures/'.A::id('totePic')), 'The browser fetches the pictures, not the page.');
         $this->assertSame([], $this->api->callsTo('GET', $this->person().'/paymentMethods'), 'The page asks nothing it does not draw.');
-        $this->assertSame(0, preg_match(self::NEVER_SHOWN, self::textOf((string) $page->getContent()), $found), 'The Store says '.($found[0] ?? '').'.');
+        $this->assertSame(0, preg_match(self::NEVER_SHOWN, self::textOf($html), $found), 'The Store says '.($found[0] ?? '').'.');
+    }
+
+    public function test_a_store_with_items_alone_draws_no_heading_for_donations_and_fetches_the_pictures_past_the_first_row_lazily(): void
+    {
+        $this->signInAsMember();
+        $items = [];
+        foreach (range(1, 6) as $n) {
+            $items[] = ['pictures' => [self::picture('item'.$n.'Pic')]] + self::unnumbered('item'.$n, 'Sample item '.$n, false, [self::price('item'.$n.'Once', 'once', 100 * $n)]);
+        }
+        $this->scriptStore([], $items);
+
+        $html = (string) $this->get('/portal/store')->assertOk()->getContent();
+
+        $this->assertStringContainsString('id="itemsTitle">Items</h2>', $html);
+        $this->assertStringNotContainsString('donationsTitle', $html);
+        $this->assertSame(2, substr_count($html, 'loading="lazy"'), 'The four tiles of the first row are fetched at once, the others lazily.');
+        $this->assertMatchesRegularExpression('#'.A::id('item5Pic').'" width="400" height="300" alt=""\s+loading="lazy"#', $html);
+    }
+
+    public function test_a_tiles_price_line_names_its_one_price_the_smallest_of_several_or_any_amount(): void
+    {
+        $this->signInAsMember();
+        $this->scriptStore([], [
+            self::unnumbered('monthly', 'Monthly shelf', false, [self::price('monthlyM', 'monthly', 500)]),
+            self::unnumbered('snacks', 'Snacks for the space', true, [self::price('snackB', 'once', 150), self::price('snackA', 'once', 100), self::price('snackAny', 'once', null)]),
+            self::unnumbered('jar', 'Tip jar', true, [self::price('jarOnce', 'once', null), self::price('jarMonthly', 'monthly', null)]),
+        ]);
+
+        $this->get('/portal/store')->assertSeeInOrder(['Monthly shelf', 'data-testid="tilePrice">$5.00 a month<', 'Snacks for the space', 'data-testid="tilePrice">From $1.00<',
+            'Tip jar', 'data-testid="tilePrice">Any amount<'], false);
+    }
+
+    public function test_an_items_page_shows_its_picture_its_words_and_a_button_for_each_price_to_the_page_that_buys_it(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage tote', ['description' => 'A tote on the rack.', 'pictures' => [self::picture('totePic')]]));
+
+        $page = $this->get(self::itemPage('tote'));
+        $html = (string) $page->getContent();
+
+        self::assertPortalPage($page);
+        $page->assertSeeInOrder(['href="'.url('/portal/store').'"', 'Store', '<h1', 'Storage tote',
+            'src="'.self::pictureAddress('tote', 'totePic').'" width="400" height="300" alt="Storage tote"', 'A tote on the rack.', '3 of 10 free',
+            'href="'.url(self::totePage()).'"', 'Buy for $5.00 a month', 'href="'.url('/portal/store/'.A::id('tote').'/prices/'.A::id('toteY')).'"', 'Buy for $50.00 a year'], false);
+        $this->assertStringNotContainsString('data-testid="itemPictureChoice"', $html, 'One picture offers no other to choose.');
+        $this->assertSame(2, substr_count($html, 'data-testid="storeBuy"'));
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/items/'.A::id('tote')), 'The page reads the item once.');
+        $this->assertSame(0, preg_match(self::NEVER_SHOWN, self::textOf($html), $found), 'The item\'s page says '.($found[0] ?? '').'.');
+    }
+
+    public function test_an_item_with_three_pictures_shows_the_one_chosen_by_its_address_and_the_others_as_links(): void
+    {
+        $this->signInAsMember();
+        $item = S::item('tote', 'Storage tote', ['pictures' => [self::picture('pic1'), self::picture('pic2'), self::picture('pic3')]]);
+        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, $item);
+        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, $item);
+        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, $item);
+
+        $first = (string) $this->get(self::itemPage('tote'))->getContent();
+        $this->assertMatchesRegularExpression('#class="mh-item-pictures__shown" src="'.preg_quote(self::pictureAddress('tote', 'pic1'), '#').'"#', $first);
+        $this->assertSame(3, substr_count($first, 'data-testid="itemPictureChoice"'));
+        $this->assertStringContainsString('href="'.url(self::itemPage('tote')).'?picture=3"', $first);
+        $this->assertStringContainsString('alt="Storage tote, picture 2"', $first);
+
+        $second = (string) $this->get(self::itemPage('tote').'?picture=2')->getContent();
+        $this->assertMatchesRegularExpression('#class="mh-item-pictures__shown" src="'.preg_quote(self::pictureAddress('tote', 'pic2'), '#').'"#', $second);
+        $this->assertMatchesRegularExpression('#mh-item-pictures__other--shown" href="'.preg_quote(url(self::itemPage('tote')), '#').'\?picture=2"\s+aria-current="true"#', $second);
+
+        $none = (string) $this->get(self::itemPage('tote').'?picture=9')->getContent();
+        $this->assertMatchesRegularExpression('#class="mh-item-pictures__shown" src="'.preg_quote(self::pictureAddress('tote', 'pic1'), '#').'"#', $none, 'A picture it does not have shows the first.');
+    }
+
+    public function test_a_donations_page_offers_give_for_each_amount_in_order_and_an_amount_the_giver_chooses(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/items/'.A::id('fund'), 200, self::fund());
+
+        $page = $this->get(self::itemPage('fund'));
+
+        $page->assertSeeInOrder(['Space fund', 'Keeps the lights on.', '>Give $5.00</a>', '>Give $5.00 monthly</a>', 'Amount', 'One time', 'Monthly', '>Give</button>'], false);
+        $page->assertSee('href="'.url('/portal/store/'.A::id('fund').'/prices/'.A::id('fundMonthly')).'"', false)
+            ->assertSee('action="'.url('/portal/store/'.A::id('fund').'/gift').'"', false)->assertSee('value="once" checked', false)
+            ->assertDontSee('data-testid="itemPictures"', false);
     }
 
     public function test_a_donation_with_several_amounts_on_one_term_draws_a_button_for_each_in_the_order_answered(): void
     {
         $this->signInAsMember();
-        $this->scriptStore([], [self::unnumbered('snacks', 'Snacks for the space', true, [self::price('snackA', 'once', 100), self::price('snackB', 'once', 150),
-            self::price('snackC', 'once', 200), self::price('snackD', 'once', 500)])]);
+        $this->api->answer('GET', '/api/v1/items/'.A::id('snacks'), 200, self::unnumbered('snacks', 'Snacks for the space', true, [self::price('snackA', 'once', 100),
+            self::price('snackB', 'once', 150), self::price('snackC', 'once', 200), self::price('snackD', 'once', 500)]));
 
-        $page = $this->get('/portal/store');
+        $page = $this->get(self::itemPage('snacks'));
 
         $page->assertSeeInOrder(['Snacks for the space', 'Give $1.00', 'Give $1.50', 'Give $2.00', 'Give $5.00']);
         $this->assertSame(4, substr_count((string) $page->getContent(), 'data-testid="storeBuy"'));
         foreach (['snackA', 'snackB', 'snackC', 'snackD'] as $word) {
             $page->assertSee('/prices/'.A::id($word), false);
         }
+    }
+
+    public function test_a_numbered_item_sold_out_says_so_on_its_page_and_offers_no_button(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/items/'.A::id('pallet'), 200, S::item('pallet', 'Pallet space', ['freeUnits' => 0]));
+
+        $this->get(self::itemPage('pallet'))->assertOk()->assertSee('data-testid="storeNoneFree">Sold out<', false)->assertDontSee('data-testid="storeBuy"', false);
+    }
+
+    public function test_an_item_the_store_does_not_offer_is_not_found_and_one_refused_shows_the_apis_words(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/items/'.A::id('given'), 200, S::item('given', 'Given by admins', ['takenBy' => 'adminsAssign']));
+        $this->api->answer('GET', '/api/v1/items/'.A::id('gone'), 404, A::refusal('notFound', 'There is no such item.'));
+
+        $this->get(self::itemPage('given'))->assertNotFound();
+        $this->get(self::itemPage('gone'))->assertNotFound()->assertSee('There is no such item.');
+    }
+
+    public function test_the_page_that_buys_leads_back_to_the_items_page(): void
+    {
+        $this->signInAsMember();
+        $this->scriptBuy(S::item('tote', 'Storage tote'), S::preview(250));
+
+        $this->get(self::totePage())->assertSee('class="mh-page-header__back" href="'.url(self::itemPage('tote')).'"', false);
+    }
+
+    public function test_a_picture_is_passed_on_to_a_member_with_its_type_and_is_not_stored(): void
+    {
+        $this->signInAsMember();
+        $path = '/api/v1/items/'.A::id('tote').'/pictures/'.A::id('totePic');
+        $this->api->answerFile('GET', $path, "\x89PNG\r\n\x1a\nsample", 'image/png', 'picture.png');
+
+        $answer = $this->get('/store/pictures/'.A::id('tote').'/'.A::id('totePic'))->assertOk();
+
+        $this->assertSame("\x89PNG\r\n\x1a\nsample", $answer->getContent());
+        $answer->assertHeader('Content-Type', 'image/png')->assertHeader('Cache-Control', 'no-store, private');
+        $this->assertCount(1, $this->api->callsTo('GET', $path));
+    }
+
+    public function test_a_picture_the_api_refuses_or_that_is_no_picture_is_not_found(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/items/'.A::id('tote').'/pictures/'.A::id('totePic'), 404, A::refusal('notFound', 'There is no such item.'));
+        $this->api->answerFile('GET', '/api/v1/items/'.A::id('tote').'/pictures/'.A::id('page'), '<html></html>', 'text/html', 'page.html');
+
+        $this->get('/store/pictures/'.A::id('tote').'/'.A::id('totePic'))->assertNotFound()->assertDontSee('There is no such item.');
+        $this->get('/store/pictures/'.A::id('tote').'/'.A::id('page'))->assertNotFound()->assertDontSee('<html></html>', false);
     }
 
     public function test_with_nothing_recurring_and_the_items_refused_the_store_says_so_and_draws_the_rest(): void
@@ -214,12 +383,13 @@ final class StoreTest extends CheckoutTestCase
             ->assertDontSee('A developer\'s message the page never shows.')->assertDontSee('data-testid="storeBuy"', false);
     }
 
-    public function test_with_nothing_offered_each_card_says_so(): void
+    public function test_with_nothing_offered_the_store_says_so_in_one_line_and_draws_no_heading(): void
     {
         $this->signInAsMember();
         $this->scriptStore([], []);
 
-        $this->get('/portal/store')->assertSeeInOrder(['You have nothing recurring.', 'Items', 'No items are offered.', 'Donations', 'No donations are offered.']);
+        $this->get('/portal/store')->assertSeeInOrder(['Nothing is offered in the Store.', 'You have nothing recurring.'])
+            ->assertDontSee('itemsTitle', false)->assertDontSee('donationsTitle', false);
     }
 
     public function test_buying_shows_the_price_the_tax_and_what_is_charged_before_the_press_and_the_card(): void
@@ -278,8 +448,9 @@ final class StoreTest extends CheckoutTestCase
         $this->get('/portal/store/charges/'.A::id('charge'))->assertRedirect('/portal/store');
 
         $this->scriptStore([], [$item]);
-        $this->get('/portal/store')->assertSeeInOrder(['Paid. Thank you.', 'You have nothing recurring.', 'Laser class fee', 'Buy for $25.00'])
-            ->assertSee($page, false);
+        $this->get('/portal/store')->assertSeeInOrder(['Paid. Thank you.', 'Laser class fee', '$25.00', 'You have nothing recurring.']);
+        $this->api->answer('GET', '/api/v1/items/'.A::id('class'), 200, $item);
+        $this->get(self::itemPage('class'))->assertSee('Buy for $25.00')->assertSee($page, false);
     }
 
     public function test_a_donation_at_a_set_amount_is_given_with_one_press(): void
@@ -324,15 +495,15 @@ final class StoreTest extends CheckoutTestCase
             ->assertRedirect('/portal/store/'.A::id('fund').'/prices/'.A::id('fundAnyOnce').'?amount=2000');
     }
 
-    public function test_an_amount_that_is_none_goes_back_to_the_store_and_says_why(): void
+    public function test_an_amount_that_is_none_goes_back_to_the_items_page_and_says_why_beside_it(): void
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/items/'.A::id('fund'), 200, self::fund());
 
-        $this->get('/portal/store/'.A::id('fund').'/gift?term=monthly&amount=lots')->assertRedirect('/portal/store');
-        $this->scriptStore([], [self::fund()]);
+        $this->get('/portal/store/'.A::id('fund').'/gift?term=monthly&amount=lots')->assertRedirect(self::itemPage('fund'));
+        $this->api->answer('GET', '/api/v1/items/'.A::id('fund'), 200, self::fund());
 
-        $this->get('/portal/store')->assertSee('Enter an amount greater than zero, such as 25.00, with at most 2 decimal places.');
+        $this->get(self::itemPage('fund'))->assertSeeInOrder(['Amount', 'aria-invalid="true"', 'Enter an amount greater than zero, such as 25.00, with at most 2 decimal places.', '>Give</button>'], false);
         $this->assertSame([], $this->api->callsTo('POST', $this->person().'/itemTakePreviews'));
     }
 
@@ -536,7 +707,7 @@ final class StoreTest extends CheckoutTestCase
     public function test_no_view_of_the_store_says_service_or_take_to_a_person(): void
     {
         $views = [...(glob(resource_path('views/portal/store/*.blade.php')) ?: []), resource_path('views/components/recurring.blade.php')];
-        $this->assertCount(4, $views);
+        $this->assertCount(5, $views);
         foreach ($views as $view) {
             $text = (string) file_get_contents($view);
             $text = (string) preg_replace(['/\{\{--.*?--\}\}/s', '/^\s*@(use|inject)\(.*\)\s*$/m'], '', $text);

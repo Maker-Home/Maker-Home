@@ -8,8 +8,13 @@
     names the person, which opens the recurring item, the unit, the amount, the term, the status and the
     paid-through day. $waitlist is the entries waiting or offered, a refusal, or null where the item has no
     waitlist. $mayManage draws Edit; $mayManageUnits draws Add a unit and each unit's Edit, each opening its
-    form in a modal. On a phone each table is a stack of blocks.
+    form in a modal. The card Pictures shows the item's pictures small, in order; where $mayManage, each with
+    Make first (but the first) and Remove behind its "are you sure", and the form Add a picture, which sends
+    $pictureKey once, with its limits under the field and a refusal of the file in the API's words. On a
+    phone each table is a stack of blocks.
 --}}
+@use('App\Http\Controllers\Admin\Store\AddItemPicture')
+@use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\ItemWords')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\StoreWords')
@@ -33,6 +38,50 @@
         <p data-testid="itemDescription">{{ $item->description }}</p>
     @endif
     <div class="d-grid gap-3">
+        <x-card title="Pictures" id="picturesTitle" testid="pictures">
+            @if ($faults->refusalFor(AddItemPicture::FORM) !== null)
+                <x-refusal :refusal="$faults->refusalFor(AddItemPicture::FORM)" />
+            @endif
+            @if ($item->pictures === [])
+                <p class="text-secondary" data-testid="noPictures">No pictures yet.</p>
+            @else
+                <ol class="mh-item-pictures__list" aria-label="Pictures in order">
+                    @foreach ($item->pictures as $picture)
+                        <li class="mh-item-pictures__entry" data-testid="pictureEntry">
+                            <img class="mh-item-pictures__small" src="{{ route('store.picture', ['itemId' => $item->id, 'itemPictureId' => $picture->id]) }}" width="{{ $picture->width }}" height="{{ $picture->height }}" alt="Picture {{ $loop->iteration }}">
+                            @if ($mayManage)
+                                <div class="d-flex flex-wrap gap-2">
+                                    @unless ($loop->first)
+                                        <form method="post" action="{{ route('admin.store.pictures.first', ['itemId' => $item->id, 'itemPictureId' => $picture->id]) }}" data-testid="makeFirst">
+                                            @csrf
+                                            @method('PUT')
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">Make first<span class="visually-hidden"> picture {{ $loop->iteration }}</span></button>
+                                        </form>
+                                    @endunless
+                                    <x-confirm-action :id="'removePicture'.$loop->iteration" testid="removePicture" label="Remove" small :title="'Remove picture '.$loop->iteration.'?'" confirm="Remove" method="delete"
+                                                      :action="route('admin.store.pictures.remove', ['itemId' => $item->id, 'itemPictureId' => $picture->id])" :level="3">
+                                        <p class="mb-0">It is no longer shown in the Store.</p>
+                                    </x-confirm-action>
+                                </div>
+                            @endif
+                        </li>
+                    @endforeach
+                </ol>
+            @endif
+            @if ($mayManage)
+                <form method="post" action="{{ route('admin.store.pictures.add', ['itemId' => $item->id]) }}" enctype="multipart/form-data" class="mt-3" data-testid="addPicture">
+                    @csrf
+                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $pictureKey }}">
+                    <label class="form-label" for="item-picture">Picture</label>
+                    <div class="d-flex flex-wrap gap-2">
+                        <input type="file" @class(['form-control', 'w-auto', 'is-invalid' => $faults->refusalFor(AddItemPicture::FORM) !== null]) id="item-picture" name="{{ AddItemPicture::FILE_FIELD }}"
+                               accept="image/jpeg,image/png,image/webp" aria-describedby="item-picture-hint" required>
+                        <button type="submit" class="btn btn-primary">Add a picture</button>
+                    </div>
+                    <div class="form-hint" id="item-picture-hint">JPEG, PNG or WebP, up to 2 MB. Shown to everyone who can see the item.</div>
+                </form>
+            @endif
+        </x-card>
         @if ($units !== null)
             <x-card title="Units" id="unitsTitle" flush testid="units">
                 @if ($units instanceof ShownRefusal)

@@ -2,17 +2,21 @@
 
 /*
  * The admin's Store (docs/design.md SVC-1 to SVC-12, POR-20): the list of items and the form that adds
- * or changes one; one item's page with its units, its recurring items and its waitlist; the form that adds
+ * or changes one; one item's page with its pictures, its units, its recurring items and its waitlist;
+ * adding a picture, making one first and removing one; the form that adds
  * or changes a unit, a unit's page, retiring it and confirming it was emptied; one recurring item and
  * ending it; and assigning a person an item, from the person's page. Every route passes the sign-in door.
  */
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\Store\AddItemPicture;
 use App\Http\Controllers\Admin\Store\AssignItem;
 use App\Http\Controllers\Admin\Store\ConfirmUnitEmpty;
 use App\Http\Controllers\Admin\Store\EndRecurringItem;
 use App\Http\Controllers\Admin\Store\ListItems;
+use App\Http\Controllers\Admin\Store\MakeItemPictureFirst;
+use App\Http\Controllers\Admin\Store\RemoveItemPicture;
 use App\Http\Controllers\Admin\Store\RetireUnit;
 use App\Http\Controllers\Admin\Store\SaveItem;
 use App\Http\Controllers\Admin\Store\SaveUnit;
@@ -43,6 +47,9 @@ Route::prefix('admin/store')->middleware(RequireSignIn::ALIAS)->name('admin.stor
     Route::patch('/{itemId}', SaveItem::class)->where('itemId', $id)->name('change');
     Route::get('/{itemId}/units/new', [ShowUnitForm::class, 'add'])->where('itemId', $id)->name('units.new');
     Route::post('/{itemId}/units', [SaveUnit::class, 'add'])->where('itemId', $id)->name('units.add');
+    Route::post('/{itemId}/pictures', AddItemPicture::class)->where('itemId', $id)->name('pictures.add');
+    Route::put('/{itemId}/pictures/{itemPictureId}/first', MakeItemPictureFirst::class)->where(['itemId' => $id, 'itemPictureId' => $id])->name('pictures.first');
+    Route::delete('/{itemId}/pictures/{itemPictureId}', RemoveItemPicture::class)->where(['itemId' => $id, 'itemPictureId' => $id])->name('pictures.remove');
 });
 
 Route::prefix('admin/people/{personId}/recurringItems')->middleware(RequireSignIn::ALIAS)->where(['personId' => $id])->name('admin.people.items.')->group(function (): void {

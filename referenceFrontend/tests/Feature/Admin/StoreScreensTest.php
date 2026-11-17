@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\MembershipWords;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\BillingAnswers as B;
@@ -37,6 +38,17 @@ final class StoreScreensTest extends AdminScreenTestCase
     {
         return S::item('fund', 'Tool fund', ['donation' => true, 'numbered' => false, 'units' => null, 'freeUnits' => null, 'waitlistLength' => null, 'takenBy' => 'anyone',
             'prices' => [['id' => A::id('fundO'), 'term' => 'once', 'price' => null, 'offered' => true], ['id' => A::id('fundM'), 'term' => 'monthly', 'price' => S::money(500), 'offered' => true]], ...$fields]);
+    }
+
+    /**
+     * A picture of an item, as the contract gives it.
+     *
+     * @param  string  $word  Its id's word.
+     * @return array<string, mixed>
+     */
+    private static function picture(string $word): array
+    {
+        return ['id' => A::id($word), 'type' => 'png', 'sizeBytes' => 2048, 'width' => 400, 'height' => 300];
     }
 
     /**
@@ -649,6 +661,143 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage tote')]));
         $this->assertBackWithRefusal($this->post('/admin/people/'.$personId.'/recurringItems', ['itemPriceId' => A::id('toteM'), 'idempotencyKey' => str_repeat('cd', 16)]),
             '/admin/people/'.$personId.'/recurringItems/new', 'Every unit of this item is taken.');
+    }
+
+    public function test_the_list_shows_each_items_first_picture_small_beside_its_name(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $this->api->answer('GET', '/api/v1/items', 200, A::list([
+            S::item('tote', 'Storage tote', ['pictures' => [self::picture('pic1'), self::picture('pic2')]]),
+            self::donation(),
+        ]));
+
+        $html = (string) $this->get('/admin/store')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<img class="mh-item-name__picture" src="'.preg_quote(url('/store/pictures/'.A::id('tote').'/'.A::id('pic1')), '#').'" width="400" height="300" alt=""\s+data-testid="itemPicture">\s*<a href="[^"]+" data-testid="itemName">Storage tote</a>#', $html);
+        $this->assertSame(1, substr_count($html, 'data-testid="itemPicture"'), 'An item with no picture shows none, and one with two shows its first.');
+        $this->assertStringNotContainsString(A::id('pic2'), $html);
+    }
+
+    public function test_an_items_page_shows_its_pictures_in_order_with_make_first_remove_and_the_form_that_adds_one(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $toteId = A::id('tote');
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote', ['pictures' => [self::picture('pic1'), self::picture('pic2'), self::picture('pic3')]]));
+
+        $page = $this->get('/admin/store/'.$toteId);
+        $html = (string) $page->getContent();
+
+        self::assertStoreWords($page);
+        $page->assertSeeInOrder(['Pictures', A::id('pic1'), 'Remove picture 1?', A::id('pic2'), 'Make first', 'Remove picture 2?', A::id('pic3'), 'Make first', 'Remove picture 3?',
+            'Picture', 'type="file"', 'accept="image/jpeg,image/png,image/webp"', 'Add a picture', 'JPEG, PNG or WebP, up to 2 MB. Shown to everyone who can see the item.'], false);
+        $this->assertSame(2, substr_count($html, 'data-testid="makeFirst"'), 'The first picture offers no Make first.');
+        $this->assertSame(3, substr_count($html, 'data-testid="removePicture"'));
+        $this->assertStringContainsString('action="'.url('/admin/store/'.$toteId.'/pictures/'.A::id('pic2').'/first').'"', $html);
+        $this->assertStringContainsString('action="'.url('/admin/store/'.$toteId.'/pictures/'.A::id('pic3')).'"', $html);
+        $this->assertStringContainsString('enctype="multipart/form-data"', $html);
+        $this->assertMatchesRegularExpression('#name="idempotencyKey" value="[0-9a-f]{32}"#', $html);
+        $this->assertStringContainsString('width="400" height="300" alt="Picture 2"', $html);
+    }
+
+    public function test_an_item_with_no_pictures_says_so_and_a_person_who_may_not_manage_items_is_offered_nothing_to_change(): void
+    {
+        $this->signInHolding(['members.itemUnit.view']);
+        $toteId = A::id('tote');
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote', ['pictures' => [self::picture('pic1'), self::picture('pic2')]]));
+        $this->api->answer('GET', '/api/v1/items/'.$toteId.'/units', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote'));
+        $this->api->answer('GET', '/api/v1/items/'.$toteId.'/units', 200, A::list([]));
+
+        $this->get('/admin/store/'.$toteId)->assertSee(A::id('pic2'), false)->assertDontSee('data-testid="makeFirst"', false)
+            ->assertDontSee('data-testid="removePicture"', false)->assertDontSee('data-testid="addPicture"', false);
+        $this->get('/admin/store/'.$toteId)->assertSeeInOrder(['Pictures', 'No pictures yet.']);
+    }
+
+    public function test_adding_a_picture_sends_its_bytes_once_with_the_key_and_goes_back_to_the_item(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $toteId = A::id('tote');
+        $key = str_repeat('ab', 16);
+        $bytes = "\x89PNG\r\n\x1a\nsample";
+        $this->api->answer('POST', '/api/v1/items/'.$toteId.'/pictures', 201, self::picture('pic1'));
+
+        $this->post('/admin/store/'.$toteId.'/pictures', ['idempotencyKey' => $key, 'picture' => UploadedFile::fake()->createWithContent('shelf.png', $bytes)])
+            ->assertRedirect('/admin/store/'.$toteId);
+
+        $sent = $this->api->callsTo('POST', '/api/v1/items/'.$toteId.'/pictures');
+        $this->assertCount(1, $sent);
+        $this->assertSame($bytes, $sent[0]['body']);
+        $this->assertSame($key, $sent[0]['headers']['Idempotency-Key']);
+        $this->assertSame('The picture was added.', session('admin.done'));
+    }
+
+    public function test_a_picture_refused_is_shown_in_the_servers_words_on_the_items_page(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $toteId = A::id('tote');
+        $this->api->answer('POST', '/api/v1/items/'.$toteId.'/pictures', 422, A::refusal('fileRefused', 'That file is not a picture we can use.'));
+        $this->api->answer('POST', '/api/v1/items/'.$toteId.'/pictures', 422, A::refusal('itemPictureLimitReached', 'An item has six pictures at most. Remove one first.'));
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote'));
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote'));
+
+        $this->assertBackWithRefusal($this->post('/admin/store/'.$toteId.'/pictures', ['idempotencyKey' => str_repeat('ab', 16), 'picture' => UploadedFile::fake()->createWithContent('a.png', 'not a picture')]),
+            '/admin/store/'.$toteId, 'That file is not a picture we can use.', 'item-picture');
+        $this->assertBackWithRefusal($this->post('/admin/store/'.$toteId.'/pictures', ['idempotencyKey' => str_repeat('cd', 16), 'picture' => UploadedFile::fake()->createWithContent('b.png', "\x89PNG\r\n\x1a\nseventh")]),
+            '/admin/store/'.$toteId, 'An item has six pictures at most. Remove one first.');
+    }
+
+    public function test_a_form_with_no_file_is_refused_and_nothing_is_sent(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $toteId = A::id('tote');
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote'));
+
+        $this->assertBackWithRefusal($this->post('/admin/store/'.$toteId.'/pictures', ['idempotencyKey' => str_repeat('ab', 16)]), '/admin/store/'.$toteId, 'Choose a picture to add.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/items/'.$toteId.'/pictures'));
+    }
+
+    public function test_make_first_sends_the_order_with_that_picture_first_and_the_others_kept(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $toteId = A::id('tote');
+        $item = S::item('tote', 'Storage tote', ['pictures' => [self::picture('pic1'), self::picture('pic2'), self::picture('pic3')]]);
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, $item);
+        $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, $item);
+
+        $this->put('/admin/store/'.$toteId.'/pictures/'.A::id('pic3').'/first')->assertRedirect('/admin/store/'.$toteId);
+
+        $this->assertSame(['pictureIds' => [A::id('pic3'), A::id('pic1'), A::id('pic2')]], $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId)[0]['body']);
+        $this->assertSame('The picture is now first.', session('admin.done'));
+    }
+
+    public function test_make_first_for_a_picture_the_item_does_not_have_is_not_found_and_a_refusal_is_shown(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $toteId = A::id('tote');
+        $item = S::item('tote', 'Storage tote', ['pictures' => [self::picture('pic1'), self::picture('pic2')]]);
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, $item);
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, $item);
+        $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 400, A::refusal('malformed', 'The pictures have changed. Try again.'));
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, $item);
+
+        $this->put('/admin/store/'.$toteId.'/pictures/'.A::id('other').'/first')->assertNotFound();
+        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId));
+        $this->assertBackWithRefusal($this->put('/admin/store/'.$toteId.'/pictures/'.A::id('pic2').'/first'), '/admin/store/'.$toteId, 'The pictures have changed. Try again.');
+    }
+
+    public function test_removing_a_picture_goes_back_to_the_item_and_a_refusal_is_shown_in_the_apis_words(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $toteId = A::id('tote');
+        $path = '/api/v1/items/'.$toteId.'/pictures/'.A::id('pic1');
+        $this->api->answer('DELETE', $path, 204);
+        $this->api->answer('DELETE', $path, 404, A::refusal('notFound', 'There is no such picture.'));
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote'));
+
+        $this->delete('/admin/store/'.$toteId.'/pictures/'.A::id('pic1'))->assertRedirect('/admin/store/'.$toteId);
+        $this->assertSame('The picture was removed.', session('admin.done'));
+        $this->assertBackWithRefusal($this->delete('/admin/store/'.$toteId.'/pictures/'.A::id('pic1')), '/admin/store/'.$toteId, 'There is no such picture.');
+        $this->assertCount(2, $this->api->callsTo('DELETE', $path));
     }
 
     public function test_the_old_addresses_are_gone(): void

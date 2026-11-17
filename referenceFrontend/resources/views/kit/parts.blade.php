@@ -2,7 +2,8 @@
     The parts the component page shows, in whichever layout or shell draws it (kit/components.blade.php,
     kit/shell.blade.php): first the kit's own Bootstrap parts, then each part of the frontend's own kit
     (resources/views/components) in each of its states, with sample words. $refusal is a refusal of the
-    type the API gives, $events a few lines of the calendar counted from $today
+    type the API gives, $events a few lines of the calendar counted from $today, $items two sample items
+    of the Store for the item tile, and $itemPicture the picture drawn for the first
     (App\Support\Kit\ComponentSamples).
 --}}
 @php
@@ -225,6 +226,16 @@
         <x-tile :href="$here" label="Lapsed" figure="11" />
         <x-tile :href="$here" label="Current" figure="128" />
     </x-tiles>
+</section>
+
+<section class="mh-kit-part" aria-labelledby="itemTilesTitle" data-testid="itemTiles">
+    <h2 class="mh-kit-part__title" id="itemTilesTitle">Item tiles</h2>
+    <p class="mh-kit-part__line">The Store's items as a shop shows them: with a picture, and without one.</p>
+    <x-grid class="mh-shop__grid">
+        @foreach ($items as $item)
+            <x-item-tile :item="$item" :href="$here" :picture-address="$itemPicture" :testid="'sampleItemTile'.$loop->iteration" />
+        @endforeach
+    </x-grid>
 </section>
 
 <section class="mh-kit-part" aria-labelledby="homeBandsTitle" data-testid="homeBands">

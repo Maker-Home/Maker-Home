@@ -1,9 +1,9 @@
 <?php
 
 /*
- * The member's Store (docs/design.md POR-20, PAY-18, SVC-2, SVC-8, W-20): the page with what of theirs
- * recurs and the items and donations they can buy or give; the form of a donation whose giver chooses the
- * amount, which goes on to the page that gives it; the page that buys one at a price, with what is
+ * The member's Store (docs/design.md POR-20, PAY-18, SVC-1, SVC-2, SVC-8, W-20): the shop's page with the
+ * items and donations they can buy or give, and what of theirs recurs; each item's own page; the form
+ * of a donation whose giver chooses the amount, which goes on to the page that gives it; the page that buys one at a price, with what is
  * charged shown before the press; the press that buys it; saving a card first where none is saved, by the
  * checkout page under /checkout (routes/web/checkout.php), which comes back to the page that buys it; the
  * page that waits for the charge; and ending a recurring item, which the card Recurring offers on the
@@ -20,6 +20,7 @@ use App\Http\Controllers\Portal\Store\ShowBuyItem;
 use App\Http\Controllers\Portal\Store\ShowGiveAmount;
 use App\Http\Controllers\Portal\Store\ShowStore;
 use App\Http\Controllers\Portal\Store\ShowStoreCharge;
+use App\Http\Controllers\Portal\Store\ShowStoreItem;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
@@ -30,6 +31,7 @@ Route::prefix('portal/store')->middleware(RequireSignIn::ALIAS)->name('portal.st
     Route::get('/', ShowStore::class);
     Route::get('/charges/{chargeId}', ShowStoreCharge::class)->where('chargeId', $id)->name('.charge');
     Route::put('/recurring/{recurringItemId}/ending', EndRecurringItem::class)->where('recurringItemId', $id)->name('.end');
+    Route::get('/{itemId}', ShowStoreItem::class)->where('itemId', $id)->name('.item');
     Route::get('/{itemId}/gift', ShowGiveAmount::class)->where('itemId', $id)->name('.give');
     Route::get('/{itemId}/prices/{itemPriceId}', ShowBuyItem::class)->where($price)->name('.buy');
     Route::post('/{itemId}/prices/{itemPriceId}/purchases', BuyItem::class)->where($price)->name('.buyIt');

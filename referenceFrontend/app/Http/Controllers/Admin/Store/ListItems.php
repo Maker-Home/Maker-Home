@@ -17,13 +17,16 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/store`: the Store (docs/design.md SVC-1, SVC-3, SVC-7, POR-20, PAY-18): a page of the API's
  * list (listItems), which gives a person who may manage items every one, those not offered among them.
- * Each item shows its name, which opens its page, its type, its prices, how many of its units are free
+ * Each item shows its first picture small and its name, which opens its page, its type, its prices, how many of its units are free
  * and whether it is offered. New item and Edit are drawn where the person may manage items. One call.
  */
 final readonly class ListItems
 {
     /** The page's title. */
     public const string TITLE = 'Store';
+
+    /** How many rows a screen shows before it is scrolled: the pictures of those after fetch lazily. */
+    public const int FIRST_ROWS = 10;
 
     /**
      * @param  ApiClient  $api  The API.

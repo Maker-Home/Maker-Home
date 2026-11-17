@@ -25,7 +25,8 @@ use Illuminate\Http\Request;
  * (`readOrganization`, never chosen), and how often, "One time" or "Monthly" (`term`). It reads the item
  * (`readItem`) for its offered price of that term with no amount set, and goes on to the page that gives
  * it ({@see ShowBuyItem}) with the amount in minor units. An amount that is none, or a term the item does
- * not offer so, goes back to the Store with the reason at the top; a refusal of the API, in its words.
+ * not offer so, goes back to the item's page ({@see ShowStoreItem}) with the reason beside the form; a
+ * refusal of the API, in its words, there too, or at the Store where the item could not be read.
  */
 final readonly class ShowGiveAmount
 {
@@ -57,13 +58,14 @@ final readonly class ShowGiveAmount
     public function __invoke(Request $request, string $itemId): RedirectResponse
     {
         $store = $this->urls->route('portal.store', [], false);
+        $back = $this->urls->route('portal.store.item', ['itemId' => $itemId], false);
         $item = $this->api->readItem($itemId);
         if ($item instanceof Refusal) {
             return $this->outcome->refused($request, $item, 'readItem', ShowStore::FORM, $store);
         }
         $currency = $this->organization->organization()?->currency;
         if ($currency === null) {
-            return $this->outcome->refused($request, PortalRefusals::unreadable(), 'readOrganization', ShowStore::FORM, $store);
+            return $this->outcome->refused($request, PortalRefusals::unreadable(), 'readOrganization', ShowStore::FORM, $back);
         }
         $term = FormInput::query($request, self::TERM);
         $priceId = null;
@@ -81,7 +83,7 @@ final readonly class ShowGiveAmount
             ]);
 
             return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT,
-                'The frontend could not send the gift: an amount it cannot read, or how often the item is not given.', $faults, null, null)), 'readItem', ShowStore::FORM, $store);
+                'The frontend could not send the gift: an amount it cannot read, or how often the item is not given.', $faults, null, null)), 'readItem', ShowStore::FORM, $back);
         }
 
         return new RedirectResponse($this->urls->route('portal.store.buy', ['itemId' => $item->id, 'itemPriceId' => $priceId, ShowBuyItem::AMOUNT => $amount], false), 303);

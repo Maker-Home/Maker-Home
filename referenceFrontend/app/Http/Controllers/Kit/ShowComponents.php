@@ -46,6 +46,8 @@ final readonly class ShowComponents
             'refusal' => $this->samples->refusal(),
             'today' => $this->samples->today(),
             'events' => $this->samples->events($this->urls->route('kit.components', [], false)),
+            'items' => $this->samples->items(),
+            'itemPicture' => $this->samples->itemPicture(),
         ]);
     }
 }
