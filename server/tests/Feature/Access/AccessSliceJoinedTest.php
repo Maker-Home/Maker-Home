@@ -56,7 +56,7 @@ final class AccessSliceJoinedTest extends AccessTestCase
     public function test_the_slice_joined_answers_as_the_readers_contract_says_and_keeps_nothing_scanned(): void
     {
         $this->assertSame(
-            [AccessCredentialType::PrintedCode, AccessCredentialType::Badge],
+            [AccessCredentialType::PrintedCode, AccessCredentialType::Badge, AccessCredentialType::ClassPass],
             $this->app->make(CredentialResolvers::class)->types(),
             'Every type of credential has its resolver in the booted application, but the access card, whose resolver is added once a reader can be told which types it reads.',
         );
