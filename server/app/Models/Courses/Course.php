@@ -24,8 +24,10 @@ use Illuminate\Database\Eloquent\Model;
  * {@see CourseAgeLine} rows, the line for each age band, which together are who can come, and whether the
  * waiver is asked. And the usual arrangements a class takes when it is made, each null where it gives
  * none: a member's price, a nonmember's price and a materials fee, each with its currency, the length of a
- * meeting and the number of seats. Null is no default and zero is free. It is retired, never deleted. A
- * course's name is data, never code. Made and changed only through {@see Courses}.
+ * meeting and the number of seats. Null is no default and zero is free. A class takes, too, what its
+ * registrations open (EVT-34), which is always given: the window around each meeting, whether an outside
+ * door waits, and the places of {@see CourseAccessArea} and {@see CourseAccessTool} rows. It is retired,
+ * never deleted. A course's name is data, never code. Made and changed only through {@see Courses}.
  *
  * @property int $id
  * @property string $public_id
@@ -42,11 +44,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property EventAudience $audience Who every class of it is for.
  * @property bool $waiver_asked Whether every class of it asks the liability waiver.
  * @property ?CarbonImmutable $retired_at When it was retired; null while it is offered.
+ * @property int $access_starts_before_seconds How long before each meeting starts a class's registrations open its places, as a usual arrangement (EVT-34).
+ * @property int $access_ends_after_seconds How long after each meeting ends they stop, as a usual arrangement.
+ * @property bool $instructor_first_at_outside_doors Whether an outside door waits for an instructor of the class, as a usual arrangement (D122).
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('courses')]
-#[Fillable(['name', 'description', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'seats', 'audience', 'waiver_asked', 'retired_at'])]
+#[Fillable(['name', 'description', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'seats', 'audience', 'waiver_asked', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors'])]
 final class Course extends Model implements AuditedRecord
 {
     use Audited;
@@ -76,6 +81,9 @@ final class Course extends Model implements AuditedRecord
             'audience' => AuditClass::Ordinary,
             'waiver_asked' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
+            'access_starts_before_seconds' => AuditClass::Ordinary,
+            'access_ends_after_seconds' => AuditClass::Ordinary,
+            'instructor_first_at_outside_doors' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -133,6 +141,9 @@ final class Course extends Model implements AuditedRecord
             'audience' => EventAudience::class,
             'waiver_asked' => 'boolean',
             'retired_at' => 'immutable_datetime',
+            'access_starts_before_seconds' => 'integer',
+            'access_ends_after_seconds' => 'integer',
+            'instructor_first_at_outside_doors' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

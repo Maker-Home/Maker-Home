@@ -5,25 +5,32 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Courses;
 
 use App\Http\Requests\Courses\CreateCourseRequest;
+use App\Http\Requests\Events\EventAccessFields;
 use App\Http\Resources\Courses\Course;
 use App\Services\Courses\CourseAnswers;
 use App\Services\Courses\Courses;
+use App\Services\EventGround\EventAccessPlaces;
+use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
  * Make a course (docs/design.md EVT-1, EVT-5, AGE-4): what every class of it will share, its name, its
  * description, the defaults it gives and its lines for the age bands. A default left out is no default,
- * and zero is free. A band given no line takes part alone.
+ * and zero is free. A band given no line takes part alone. What a class's registrations open is a usual
+ * arrangement too (EVT-34): each area and tool one the caller may see, and left out, no place, a quarter of
+ * an hour either side of each meeting, and an outside door that waits for an instructor.
  */
 final readonly class CreateCourse
 {
     /**
      * @param  Courses  $courses  The courses.
      * @param  CourseAnswers  $answers  The answer.
+     * @param  EventAccessPlaces  $places  The places a class's registrations open, each found and reached.
      */
     public function __construct(
         private Courses $courses,
         private CourseAnswers $answers,
+        private EventAccessPlaces $places,
     ) {}
 
     /**
@@ -32,11 +39,17 @@ final readonly class CreateCourse
      * @param  CreateCourseRequest  $request  The course's facts.
      * @return Course|Refusal A refusal: `currencyRefused` naming the price in another currency than the
      *                        organization's; `ageBandUnknown` naming `ageLines` for a line of an age that
-     *                        starts no band.
+     *                        starts no band; `unknownReference` naming the field of a category, an area
+     *                        or a tool not on record, retired, or an area or a tool the caller may not see.
      */
     public function __invoke(CreateCourseRequest $request): Course|Refusal
     {
-        $course = $this->courses->create($request->course());
+        $sent = $request->access();
+        $access = $sent === null ? null : $this->places->resolve(Caller::of($request), $sent, EventAccessFields::FIELD.'.');
+        if ($access instanceof Refusal) {
+            return $access;
+        }
+        $course = $this->courses->create($request->course(), $access);
 
         return $course instanceof Refusal ? $course : $this->answers->course($course);
     }

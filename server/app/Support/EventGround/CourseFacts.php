@@ -9,7 +9,7 @@ use App\Support\Memberships\Money;
 /**
  * What the events part knows of a course, what is taught (docs/design.md EVT-1, R570): its name, its
  * description and its categories, its rules, which every class of it reads from here, and the usual
- * arrangements a class of it starts from. A default left out is null, and null
+ * arrangements a class of it starts from, what its registrations open among them. A default left out is null, and null
  * is not zero: a class made from a course with no default member's price is given none. A retired course
  * stays on the events that name it and is offered to no new event.
  */
@@ -29,6 +29,7 @@ final readonly class CourseFacts
      * @param  bool  $waiverAsked  Whether every class of it asks the liability waiver.
      * @param  list<int>  $categoryKeys  The row keys of its categories, in the order they were named.
      * @param  bool  $retired  Whether the course is retired.
+     * @param  EventAccess  $access  What a class's registrations open, a usual arrangement a class takes when it is made (EVT-34, R392).
      */
     public function __construct(
         public int $key,
@@ -44,5 +45,6 @@ final readonly class CourseFacts
         public bool $waiverAsked,
         public array $categoryKeys,
         public bool $retired,
+        public EventAccess $access,
     ) {}
 }

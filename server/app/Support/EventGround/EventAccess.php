@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\EventGround;
+
+/**
+ * What a registration for an event lets its holder into (docs/design.md EVT-34, D122, D285): the areas
+ * whose readers it opens, the tools with whether each waits for an instructor, the window around each
+ * meeting, and whether an outside door waits for an instructor. One shape wherever it is stated or read: a
+ * course states it as a usual arrangement, which a class takes when it is made (R392), and an event holds
+ * its own. It is what an admin set and decides nothing: who may enter is the access decision's alone (P5).
+ * With no area and no tool, it opens nothing.
+ */
+final readonly class EventAccess
+{
+    /** The window before a meeting starts and after it ends that a new arrangement starts with, in seconds. */
+    public const int STARTING_WINDOW_SECONDS = 900;
+
+    /** The longest window before a meeting starts or after it ends, in seconds: two hours. */
+    public const int MOST_WINDOW_SECONDS = 7200;
+
+    /** The most areas, and the most tools, one arrangement names. */
+    public const int MOST_PLACES = 25;
+
+    /**
+     * @param  list<int>  $areaKeys  The row keys of the areas, each once.
+     * @param  array<int, bool>  $tools  Whether each tool waits for an instructor first, by the tool's row key.
+     * @param  int  $startsBeforeSeconds  How long before each meeting starts the window opens, 0 to {@see MOST_WINDOW_SECONDS}.
+     * @param  int  $endsAfterSeconds  How long after each meeting ends the window closes, 0 to {@see MOST_WINDOW_SECONDS}.
+     * @param  bool  $instructorFirstAtOutsideDoors  Whether an outside door waits for an instructor of the class (D122).
+     */
+    public function __construct(
+        public array $areaKeys,
+        public array $tools,
+        public int $startsBeforeSeconds,
+        public int $endsAfterSeconds,
+        public bool $instructorFirstAtOutsideDoors,
+    ) {}
+
+    /**
+     * What a new arrangement starts with: no area, no tool, a quarter of an hour either side, and an
+     * outside door that waits for an instructor.
+     */
+    public static function starting(): self
+    {
+        return new self([], [], self::STARTING_WINDOW_SECONDS, self::STARTING_WINDOW_SECONDS, true);
+    }
+
+    /**
+     * Whether two arrangements say the same, whatever order their places are in.
+     *
+     * @param  self  $other  The other arrangement.
+     */
+    public function sameAs(self $other): bool
+    {
+        $areas = $this->areaKeys;
+        $otherAreas = $other->areaKeys;
+        sort($areas);
+        sort($otherAreas);
+        $tools = $this->tools;
+        $otherTools = $other->tools;
+        ksort($tools);
+        ksort($otherTools);
+
+        return $areas === $otherAreas && $tools === $otherTools && $this->startsBeforeSeconds === $other->startsBeforeSeconds
+            && $this->endsAfterSeconds === $other->endsAfterSeconds && $this->instructorFirstAtOutsideDoors === $other->instructorFirstAtOutsideDoors;
+    }
+}

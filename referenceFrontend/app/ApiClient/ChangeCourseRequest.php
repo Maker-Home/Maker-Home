@@ -24,6 +24,7 @@ final readonly class ChangeCourseRequest
      * @param  list<string>|Omitted  $categoryIds  The categories every class of the course is listed under from now, whole, none to eight. A category not on record, or retired, is refused with unknownReference.
      * @param  bool|Omitted  $waiverAsked  Whether every class of the course asks the liability waiver.
      * @param  WhoCanComeInput|Omitted  $whoCanCome  Who can come, sent whole: who it is for, and the line for each age band. What it holds from then is what is sent.
+     * @param  EventAccessInput|Omitted  $access  What a registration lets its holder into, sent whole: the areas and tools it opens, the window around each meeting, and whether an outside door waits for an instructor. What it holds from then is what is sent. Left out, it is unchanged.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
@@ -36,6 +37,7 @@ final readonly class ChangeCourseRequest
         public array|Omitted $categoryIds = Omitted::Field,
         public bool|Omitted $waiverAsked = Omitted::Field,
         public WhoCanComeInput|Omitted $whoCanCome = Omitted::Field,
+        public EventAccessInput|Omitted $access = Omitted::Field,
     ) {}
 
     /**
@@ -58,6 +60,7 @@ final readonly class ChangeCourseRequest
             categoryIds: array_key_exists('categoryIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['categoryIds']))) : Omitted::Field,
             waiverAsked: array_key_exists('waiverAsked', $data) ? (Decode::asBool($data['waiverAsked'])) : Omitted::Field,
             whoCanCome: array_key_exists('whoCanCome', $data) ? (WhoCanComeInput::fromArray(Decode::asObject($data['whoCanCome']))) : Omitted::Field,
+            access: array_key_exists('access', $data) ? (EventAccessInput::fromArray(Decode::asObject($data['access']))) : Omitted::Field,
         );
     }
 
@@ -98,6 +101,9 @@ final readonly class ChangeCourseRequest
         }
         if ($this->whoCanCome !== Omitted::Field) {
             $fields['whoCanCome'] = $this->whoCanCome->toArray();
+        }
+        if ($this->access !== Omitted::Field) {
+            $fields['access'] = $this->access->toArray();
         }
 
         return $fields;

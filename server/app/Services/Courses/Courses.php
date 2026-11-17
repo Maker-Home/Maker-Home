@@ -9,6 +9,8 @@ use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Courses\Course;
+use App\Models\Courses\CourseAccessArea;
+use App\Models\Courses\CourseAccessTool;
 use App\Models\Courses\CourseAgeLine;
 use App\Models\Courses\CourseCategoryLink;
 use App\Services\EventGround\AgeLineCheck;
@@ -19,6 +21,7 @@ use App\Support\Courses\CourseChange;
 use App\Support\Courses\NewCourse;
 use App\Support\EventGround\AgeLines;
 use App\Support\EventGround\CourseFacts;
+use App\Support\EventGround\EventAccess;
 use App\Support\EventGround\EventCategoryFacts;
 use App\Support\EventGround\WhoCanCome;
 use App\Support\Memberships\Money;
@@ -44,7 +47,9 @@ use Psr\Clock\ClockInterface;
  * row for update, so two changes of one course take turns. A course is retired, never deleted, and a
  * retired one is still answered by {@see find()} and {@see byKeys()}, since a class made from it names it.
  * Nothing here writes an event: a class takes the course's usual arrangements when it is made, and a later
- * change of them changes no class (R392).
+ * change of them changes no class (R392). One of them is what a class's registrations open (EVT-34): a
+ * course made with none sent starts with {@see EventAccess::starting()}, and one sent replaces it whole.
+ * Its places come here found and reached by the caller; this decides nothing of who may enter.
  */
 final readonly class Courses implements CourseBook
 {
@@ -72,11 +77,12 @@ final readonly class Courses implements CourseBook
      * Make a course with its lines.
      *
      * @param  NewCourse  $course  Its facts.
+     * @param  ?EventAccess  $access  What a class's registrations open, its places found; null for what a new arrangement starts with.
      * @return Course|Refusal A refusal: `currencyRefused` naming the price that is in another currency than
      *                        the organization's; `ageBandUnknown` for a line of an age that starts no band;
      *                        `unknownReference` naming `categoryIds` for a category not on record or retired.
      */
-    public function create(NewCourse $course): Course|Refusal
+    public function create(NewCourse $course, ?EventAccess $access = null): Course|Refusal
     {
         $categoryKeys = $this->categoryKeys($course->categoryIds, []);
         if ($categoryKeys instanceof Refusal) {
@@ -91,7 +97,9 @@ final readonly class Courses implements CourseBook
             return $lines;
         }
 
-        return $this->database->transaction(function () use ($course, $lines, $categoryKeys): Course {
+        $access ??= EventAccess::starting();
+
+        return $this->database->transaction(function () use ($course, $lines, $categoryKeys, $access): Course {
             $record = new Course([
                 'name' => $course->name,
                 'description' => $course->description,
@@ -102,10 +110,12 @@ final readonly class Courses implements CourseBook
                 'seats' => $course->seats,
                 'audience' => $course->audience,
                 'waiver_asked' => $course->waiverAsked,
+                ...self::accessColumns($access),
             ]);
             $record->save();
             $this->setLines($record, $lines);
             $this->setCategories($record, $categoryKeys);
+            $this->setAccessPlaces($record, $access);
 
             return $record;
         });
@@ -116,12 +126,13 @@ final readonly class Courses implements CourseBook
      *
      * @param  Course  $course  The course, retired or not; it is given the stored values after the change.
      * @param  CourseChange  $change  What changes.
+     * @param  ?EventAccess  $access  What a class's registrations open from now, whole, its places found; null where it was not sent.
      * @return Course|Refusal A refusal: `currencyRefused` naming the price that is in another currency than
      *                        the organization's; `ageBandUnknown` for a line of an age that starts no band;
      *                        `unknownReference` naming `categoryIds` for a category not on record, or
      *                        retired and not the course's already.
      */
-    public function change(Course $course, CourseChange $change): Course|Refusal
+    public function change(Course $course, CourseChange $change, ?EventAccess $access = null): Course|Refusal
     {
         $categoryKeys = $change->categoryIds === null ? null : $this->categoryKeys($change->categoryIds, $this->categoryKeysOf([$course])[$course->id]);
         if ($categoryKeys instanceof Refusal) {
@@ -146,7 +157,7 @@ final readonly class Courses implements CourseBook
             return $lines;
         }
 
-        return $this->database->transaction(function () use ($course, $change, $prices, $lines, $categoryKeys): Course {
+        return $this->database->transaction(function () use ($course, $change, $prices, $lines, $categoryKeys, $access): Course {
             $stored = Course::query()->whereKey($course->id)->lockForUpdate()->firstOrFail();
             $columns = array_filter(['name' => $change->name, 'description' => $change->description], static fn (?string $value): bool => $value !== null);
             foreach ($prices as $stem => $price) {
@@ -164,6 +175,9 @@ final readonly class Courses implements CourseBook
             if ($change->waiverAsked !== null) {
                 $columns['waiver_asked'] = $change->waiverAsked;
             }
+            if ($access !== null) {
+                $columns = [...$columns, ...self::accessColumns($access)];
+            }
             $stored->fill($columns);
             if ($stored->isDirty()) {
                 $stored->save();
@@ -173,6 +187,9 @@ final readonly class Courses implements CourseBook
             }
             if ($categoryKeys !== null) {
                 $this->setCategories($stored, $categoryKeys);
+            }
+            if ($access !== null) {
+                $this->setAccessPlaces($stored, $access);
             }
             $course->setRawAttributes($stored->getAttributes(), true);
 
@@ -245,6 +262,38 @@ final readonly class Courses implements CourseBook
         }
 
         return array_map(static fn (array $set): AgeLines => new AgeLines($set), $lines);
+    }
+
+    /**
+     * What each course's classes' registrations open, as a usual arrangement: its places read in two
+     * statements for all the courses.
+     *
+     * @param  list<Course>  $courses  The courses.
+     * @return array<int, EventAccess> By the courses' row keys.
+     */
+    public function accessOf(array $courses): array
+    {
+        $areas = [];
+        $tools = [];
+        foreach ($courses as $course) {
+            $areas[$course->id] = [];
+            $tools[$course->id] = [];
+        }
+        if ($areas === []) {
+            return [];
+        }
+        foreach (CourseAccessArea::query()->whereIn('course_id', array_keys($areas))->orderBy('id')->get()->all() as $row) {
+            $areas[$row->course_id][] = $row->area_id;
+        }
+        foreach (CourseAccessTool::query()->whereIn('course_id', array_keys($tools))->orderBy('id')->get()->all() as $row) {
+            $tools[$row->course_id][$row->tool_id] = $row->instructor_first;
+        }
+        $access = [];
+        foreach ($courses as $course) {
+            $access[$course->id] = new EventAccess($areas[$course->id], $tools[$course->id], $course->access_starts_before_seconds, $course->access_ends_after_seconds, $course->instructor_first_at_outside_doors);
+        }
+
+        return $access;
     }
 
     /**
@@ -321,6 +370,7 @@ final readonly class Courses implements CourseBook
     {
         $lines = $this->linesOf($courses);
         $categoryKeys = $this->categoryKeysOf($courses);
+        $access = $this->accessOf($courses);
         $facts = [];
         foreach ($courses as $course) {
             $facts[$course->id] = new CourseFacts(
@@ -337,6 +387,7 @@ final readonly class Courses implements CourseBook
                 $course->waiver_asked,
                 $categoryKeys[$course->id],
                 $course->retired_at !== null,
+                $access[$course->id],
             );
         }
 
@@ -393,6 +444,62 @@ final readonly class Courses implements CourseBook
                 (new CourseCategoryLink(['course_id' => $course->id, 'event_category_id' => $key]))->save();
             }
         }
+    }
+
+    /**
+     * Set the places a course's classes' registrations open whole: each named given a row, a tool's row
+     * given whether it waits, and each other's row removed. A row that does not change is not written.
+     *
+     * @param  Course  $course  The course, saved.
+     * @param  EventAccess  $access  What they open from now.
+     */
+    private function setAccessPlaces(Course $course, EventAccess $access): void
+    {
+        $hadAreas = [];
+        foreach (CourseAccessArea::query()->where('course_id', $course->id)->lockForUpdate()->get()->all() as $row) {
+            if (! in_array($row->area_id, $access->areaKeys, true)) {
+                $row->delete();
+
+                continue;
+            }
+            $hadAreas[] = $row->area_id;
+        }
+        foreach ($access->areaKeys as $key) {
+            if (! in_array($key, $hadAreas, true)) {
+                (new CourseAccessArea(['course_id' => $course->id, 'area_id' => $key]))->save();
+            }
+        }
+        $tools = $access->tools;
+        foreach (CourseAccessTool::query()->where('course_id', $course->id)->lockForUpdate()->get()->all() as $row) {
+            if (! array_key_exists($row->tool_id, $tools)) {
+                $row->delete();
+
+                continue;
+            }
+            $row->instructor_first = $tools[$row->tool_id];
+            if ($row->isDirty()) {
+                $row->save();
+            }
+            unset($tools[$row->tool_id]);
+        }
+        foreach ($tools as $key => $instructorFirst) {
+            (new CourseAccessTool(['course_id' => $course->id, 'tool_id' => $key, 'instructor_first' => $instructorFirst]))->save();
+        }
+    }
+
+    /**
+     * The three columns of what a course's classes' registrations open.
+     *
+     * @param  EventAccess  $access  The arrangement.
+     * @return array<string, int|bool>
+     */
+    private static function accessColumns(EventAccess $access): array
+    {
+        return [
+            'access_starts_before_seconds' => $access->startsBeforeSeconds,
+            'access_ends_after_seconds' => $access->endsAfterSeconds,
+            'instructor_first_at_outside_doors' => $access->instructorFirstAtOutsideDoors,
+        ];
     }
 
     /**

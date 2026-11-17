@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Requests\Courses;
 
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Events\EventAccessFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
 use App\Support\Courses\CourseChange;
+use App\Support\EventGround\EventAccessInput;
 use Illuminate\Validation\Validator;
 
 /**
@@ -39,6 +41,16 @@ use Illuminate\Validation\Validator;
 #[Describes(WhoCanComeFields::FROM_AGE_WORDS, field: 'whoCanCome.ageLines.*.fromAge')]
 #[Describes(WhoCanComeFields::LINE_WORDS, field: 'whoCanCome.ageLines.*.line')]
 #[NamedInput(WhoCanComeFields::FIELD, WhoCanComeFields::SCHEMA)]
+#[Describes(EventAccessFields::WORDS.' Left out, it is unchanged.', field: 'access')]
+#[Describes(EventAccessFields::AREAS_WORDS, field: 'access.areaIds')]
+#[Describes(EventAccessFields::AREA_ID_WORDS, field: 'access.areaIds.*')]
+#[Describes(EventAccessFields::TOOLS_WORDS, field: 'access.tools', checkedBeyondRules: true)]
+#[Describes(EventAccessFields::TOOL_ID_WORDS, field: 'access.tools.*.toolId')]
+#[Describes(EventAccessFields::INSTRUCTOR_FIRST_WORDS, field: 'access.tools.*.instructorFirst')]
+#[Describes(EventAccessFields::STARTS_BEFORE_WORDS, field: 'access.startsBeforeSeconds')]
+#[Describes(EventAccessFields::ENDS_AFTER_WORDS, field: 'access.endsAfterSeconds')]
+#[Describes(EventAccessFields::OUTSIDE_DOORS_WORDS, field: 'access.instructorFirstAtOutsideDoors')]
+#[NamedInput(EventAccessFields::FIELD, EventAccessFields::SCHEMA)]
 final class ChangeCourseRequest extends ApiRequest
 {
     /**
@@ -53,7 +65,8 @@ final class ChangeCourseRequest extends ApiRequest
     }
 
     /**
-     * The checks the rules cannot state: a name sent is not empty, and no band is given two lines.
+     * The checks the rules cannot state: a name sent is not empty, no band is given two lines, and no tool
+     * is named twice.
      *
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
@@ -99,5 +112,13 @@ final class ChangeCourseRequest extends ApiRequest
             waiverAsked: is_bool($this->validated('waiverAsked')) ? (bool) $this->validated('waiverAsked') : null,
             categoryIds: CourseFields::categoryIds($this),
         );
+    }
+
+    /**
+     * What a class's registrations open, as sent; null where it was not sent.
+     */
+    public function access(): ?EventAccessInput
+    {
+        return EventAccessFields::input($this, true);
     }
 }

@@ -28,13 +28,16 @@ use App\Http\Resources\Calendar\CalendarToSign;
 use App\Http\Resources\Calendar\CalendarYours;
 use App\Http\Resources\Courses\WhoCanCome;
 use App\Http\Resources\Courses\WhoCanComeLine;
+use App\Http\Resources\Events\EventAccess as EventAccessAnswer;
 use App\Http\Resources\Events\ManagedEvent;
 use App\Http\Resources\Memberships\Money;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Services\EventGround\AgeLineCheck;
+use App\Services\EventGround\EventAccessPlaces;
 use App\Services\EventGround\EventTermsReader;
+use App\Support\EventGround\EventAccess;
 use App\Support\EventGround\RegistrationFact;
 use App\Support\Events\AgeWords;
 use App\Support\Events\CalendarViewer;
@@ -62,6 +65,7 @@ final readonly class EventAnswers
      * @param  EventTermsReader  $terms  Each event's terms.
      * @param  RegistrationFacts  $registrations  What each event is to the caller, as the registrations part answers it.
      * @param  EventRules  $rules  What each event is and who can come, a class's from its course.
+     * @param  EventAccessPlaces  $places  What each event's registrations open, each place by its summary.
      */
     public function __construct(
         private EventBook $book,
@@ -75,6 +79,7 @@ final readonly class EventAnswers
         private EventTermsReader $terms,
         private RegistrationFacts $registrations,
         private EventRules $rules,
+        private EventAccessPlaces $places,
     ) {}
 
     /**
@@ -206,8 +211,10 @@ final readonly class EventAnswers
         foreach ($this->book->byKeys($firstKeys) as $first) {
             $firsts[$first->id] = $first->publicId();
         }
+        $stored = $this->book->accessOf($events);
+        $access = $this->places->answers(array_map(static fn (Event $event): EventAccess => $stored[$event->id], $events));
 
-        return array_map(static fn (Event $event, CalendarEvent $answer): ManagedEvent => new ManagedEvent(
+        return array_map(static fn (Event $event, CalendarEvent $answer, EventAccessAnswer $access): ManagedEvent => new ManagedEvent(
             $answer,
             $event->state(),
             $event->private,
@@ -217,7 +224,8 @@ final readonly class EventAnswers
             $event->published_at,
             $event->first_of_run_event_id === null ? null : ($firsts[$event->first_of_run_event_id] ?? null),
             $runEnds[$event->first_of_run_event_id ?? $event->id] ?? null,
-        ), $events, $calendar);
+            $access,
+        ), $events, $calendar, $access);
     }
 
     /**

@@ -6,11 +6,13 @@ namespace App\Http\Requests\Courses;
 
 use App\Enums\Events\EventAudience;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Events\EventAccessFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\NamedInput;
 use App\Support\Courses\NewCourse;
+use App\Support\EventGround\EventAccessInput;
 use Illuminate\Validation\Validator;
 
 /**
@@ -42,6 +44,16 @@ use Illuminate\Validation\Validator;
 #[Describes(WhoCanComeFields::FROM_AGE_WORDS, field: 'whoCanCome.ageLines.*.fromAge')]
 #[Describes(WhoCanComeFields::LINE_WORDS, field: 'whoCanCome.ageLines.*.line')]
 #[NamedInput(WhoCanComeFields::FIELD, WhoCanComeFields::SCHEMA)]
+#[Describes(EventAccessFields::WORDS.' Left out, a class\'s registrations open no place, from a quarter of an hour before each meeting to a quarter of an hour after, and an outside door waits for an instructor.', field: 'access')]
+#[Describes(EventAccessFields::AREAS_WORDS, field: 'access.areaIds')]
+#[Describes(EventAccessFields::AREA_ID_WORDS, field: 'access.areaIds.*')]
+#[Describes(EventAccessFields::TOOLS_WORDS, field: 'access.tools', checkedBeyondRules: true)]
+#[Describes(EventAccessFields::TOOL_ID_WORDS, field: 'access.tools.*.toolId')]
+#[Describes(EventAccessFields::INSTRUCTOR_FIRST_WORDS, field: 'access.tools.*.instructorFirst')]
+#[Describes(EventAccessFields::STARTS_BEFORE_WORDS, field: 'access.startsBeforeSeconds')]
+#[Describes(EventAccessFields::ENDS_AFTER_WORDS, field: 'access.endsAfterSeconds')]
+#[Describes(EventAccessFields::OUTSIDE_DOORS_WORDS, field: 'access.instructorFirstAtOutsideDoors')]
+#[NamedInput(EventAccessFields::FIELD, EventAccessFields::SCHEMA)]
 #[InputDefault('description', '')]
 #[Example(['name' => 'Safety class one', 'description' => 'How to use the machine safely.', 'memberPrice' => ['amount' => 0, 'currency' => 'USD'], 'lengthSeconds' => 7200, 'seats' => 6, 'waiverAsked' => true, 'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 16, 'line' => 'withGuardian']]]])]
 final class CreateCourseRequest extends ApiRequest
@@ -58,13 +70,13 @@ final class CreateCourseRequest extends ApiRequest
     }
 
     /**
-     * The checks the rules cannot state: no band is given two lines.
+     * The checks the rules cannot state: no band is given two lines, and no tool is named twice.
      *
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(): array
     {
-        return [WhoCanComeFields::FIELD.'.ageLines' => WhoCanComeFields::after($this)];
+        return [WhoCanComeFields::FIELD.'.ageLines' => WhoCanComeFields::after($this), EventAccessFields::FIELD.'.tools' => EventAccessFields::after($this, true)];
     }
 
     /**
@@ -85,5 +97,13 @@ final class CreateCourseRequest extends ApiRequest
             waiverAsked: (bool) $this->validated('waiverAsked', InputDefault::of(self::class, 'waiverAsked')),
             categoryIds: CourseFields::categoryIds($this) ?? [],
         );
+    }
+
+    /**
+     * What a class's registrations open, as sent; null where it was not sent.
+     */
+    public function access(): ?EventAccessInput
+    {
+        return EventAccessFields::input($this, true);
     }
 }

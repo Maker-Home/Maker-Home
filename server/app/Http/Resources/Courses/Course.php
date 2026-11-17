@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Courses;
 
 use App\Http\Resources\Calendar\CalendarNamed;
+use App\Http\Resources\Events\EventAccess;
 use App\Http\Resources\Memberships\Money;
 use App\Support\PublicId;
 
@@ -29,6 +30,7 @@ final readonly class Course
      * @param  ?int  $lengthSeconds  The default length of a meeting, in seconds; null for no default.
      * @param  ?int  $seats  The default number of seats, counting the people who attend and never an
      *                       instructor; null for no default.
+     * @param  EventAccess  $access  What a class's registrations open: a usual arrangement, always given, which a class takes when it is made.
      * @param  list<CalendarNamed>  $categories  The categories every class of it is listed under, in the order they were named.
      * @param  WhoCanCome  $whoCanCome  Who can come to every class of it.
      * @param  bool  $waiverAsked  Whether every class of it asks the liability waiver.
@@ -46,6 +48,7 @@ final readonly class Course
         public ?Money $materialsFee,
         public ?int $lengthSeconds,
         public ?int $seats,
+        public EventAccess $access,
         public array $categories,
         public WhoCanCome $whoCanCome,
         public bool $waiverAsked,

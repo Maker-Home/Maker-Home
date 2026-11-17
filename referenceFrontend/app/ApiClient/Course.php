@@ -22,6 +22,7 @@ final readonly class Course
      * @param  Money|null  $materialsFee  The default materials fee; null for no default.
      * @param  int|null  $lengthSeconds  The default length of a meeting, in seconds; null for no default.
      * @param  int|null  $seats  The default number of seats, counting the people who attend and never an instructor; null for no default.
+     * @param  EventAccess  $access  What a class's registrations open: a usual arrangement, always given, which a class takes when it is made.
      * @param  list<CalendarNamed>  $categories  The categories every class of it is listed under, in the order they were named.
      * @param  WhoCanCome  $whoCanCome  Who can come to every class of it.
      * @param  bool  $waiverAsked  Whether every class of it asks the liability waiver.
@@ -38,6 +39,7 @@ final readonly class Course
         public ?Money $materialsFee,
         public ?int $lengthSeconds,
         public ?int $seats,
+        public EventAccess $access,
         public array $categories,
         public WhoCanCome $whoCanCome,
         public bool $waiverAsked,
@@ -64,6 +66,7 @@ final readonly class Course
             materialsFee: (Decode::field($data, 'materialsFee')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'materialsFee'))),
             lengthSeconds: (Decode::field($data, 'lengthSeconds')) === null ? null : Decode::asInt(Decode::field($data, 'lengthSeconds')),
             seats: (Decode::field($data, 'seats')) === null ? null : Decode::asInt(Decode::field($data, 'seats')),
+            access: EventAccess::fromArray(Decode::asObject(Decode::field($data, 'access'))),
             categories: array_map(static fn (mixed $item): CalendarNamed => CalendarNamed::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'categories'))),
             whoCanCome: WhoCanCome::fromArray(Decode::asObject(Decode::field($data, 'whoCanCome'))),
             waiverAsked: Decode::asBool(Decode::field($data, 'waiverAsked')),
@@ -89,6 +92,7 @@ final readonly class Course
         $fields['materialsFee'] = $this->materialsFee === null ? null : $this->materialsFee->toArray();
         $fields['lengthSeconds'] = $this->lengthSeconds;
         $fields['seats'] = $this->seats;
+        $fields['access'] = $this->access->toArray();
         $fields['categories'] = array_map(static fn (CalendarNamed $item): array => $item->toArray(), $this->categories);
         $fields['whoCanCome'] = $this->whoCanCome->toArray();
         $fields['waiverAsked'] = $this->waiverAsked;

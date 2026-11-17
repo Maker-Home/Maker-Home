@@ -101,6 +101,16 @@ final class Events
             'answerStatus' => 201,
             'idempotencyKeyRequired' => true,
         ],
+        'setEventAccess' => [
+            'permission' => 'events.event.manage',
+            'rateLimitClass' => 'admin',
+            'reauthentication' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['eventCanceled', 'unknownReference'],
+        ],
         'setEventMeetings' => [
             'permission' => 'events.event.manage',
             'rateLimitClass' => 'admin',

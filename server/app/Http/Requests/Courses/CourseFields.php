@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Courses;
 
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Events\EventAccessFields;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Memberships\Money;
 use Illuminate\Validation\Validator;
@@ -12,7 +13,7 @@ use Illuminate\Validation\Validator;
 /**
  * What the input of making and changing a course shares (docs/design.md EVT-1, EVT-5, AGE-4, R570): its
  * name, its description, its categories, who can come, whether the waiver is asked, its three default
- * prices and its default length and seats, with the checks the rules cannot state. A default sent as null is no default, and zero is free.
+ * prices, its default length and seats, and what a class's registrations open, with the checks the rules cannot state. A default sent as null is no default, and zero is free.
  */
 final class CourseFields
 {
@@ -72,11 +73,13 @@ final class CourseFields
             'categoryIds.*' => ['string', self::ID_PATTERN, 'distinct'],
             'waiverAsked' => ['sometimes', 'boolean:strict'],
             ...WhoCanComeFields::rules(false),
+            ...EventAccessFields::rules(true),
         ];
     }
 
     /**
-     * The checks the rules cannot state: a name sent is not empty, and no band is given two lines.
+     * The checks the rules cannot state: a name sent is not empty, no band is given two lines, and no tool
+     * is named twice.
      *
      * @param  ApiRequest  $request  The request, its input as sent.
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
@@ -92,6 +95,7 @@ final class CourseFields
                 }
             },
             WhoCanComeFields::FIELD.'.ageLines' => WhoCanComeFields::after($request),
+            EventAccessFields::FIELD.'.tools' => EventAccessFields::after($request, true),
         ];
     }
 

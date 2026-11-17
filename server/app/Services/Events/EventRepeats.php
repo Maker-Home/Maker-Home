@@ -100,8 +100,9 @@ final readonly class EventRepeats
         }
         $firstOfRun = $event->first_of_run_event_id ?? $event->id;
         $published = $event->state() === EventState::Published;
+        $access = $this->book->accessOf([$event])[$event->id];
 
-        return $this->database->transaction(function () use ($repeats, $closings, $place, $facts, $firstOfRun, $published): array|Refusal {
+        return $this->database->transaction(function () use ($repeats, $closings, $place, $facts, $firstOfRun, $published, $access): array|Refusal {
             if ($place?->roomKey !== null) {
                 $clash = $this->book->roomClash($place->roomKey, array_merge(...$repeats), null, 'pattern');
                 if ($clash !== null) {
@@ -110,8 +111,9 @@ final readonly class EventRepeats
             }
             $made = [];
             foreach ($repeats as $index => $spans) {
-                // Registration closes as long before each repeat as it closes before the event repeated.
-                $made[] = $this->book->make($facts->closingAt($closings[$index]), $place, $spans, $firstOfRun, $published);
+                // Registration closes as long before each repeat as it closes before the event repeated, and
+                // each repeat's registrations open what the event's open (R412).
+                $made[] = $this->book->make($facts->closingAt($closings[$index]), $place, $spans, $firstOfRun, $published, $access);
             }
 
             return $made;

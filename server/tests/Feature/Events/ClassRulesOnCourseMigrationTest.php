@@ -49,14 +49,16 @@ final class ClassRulesOnCourseMigrationTest extends TestCase
                     $categories[$mark] = (int) DB::table('event_categories')->insertGetId(['public_id' => $ids->next()->value, 'name' => 'Category '.$mark, 'created_at' => $now, 'updated_at' => $now]);
                 }
                 $marked = $categories;
-                $course = static function (?int $nonmember) use ($ids, $now): int {
+                // Columns a later migration added, which the rows need.
+                $access = ['access_starts_before_seconds' => 900, 'access_ends_after_seconds' => 900, 'instructor_first_at_outside_doors' => true];
+                $course = static function (?int $nonmember) use ($ids, $now, $access): int {
                     return (int) DB::table('courses')->insertGetId(['public_id' => $ids->next()->value, 'name' => 'Course '.$ids->next()->value, 'description' => 'Text.', 'member_price_amount' => 0, 'member_price_currency' => 'USD',
-                        'nonmember_price_amount' => $nonmember, 'nonmember_price_currency' => $nonmember === null ? null : 'USD', 'created_at' => $now, 'updated_at' => $now]);
+                        'nonmember_price_amount' => $nonmember, 'nonmember_price_currency' => $nonmember === null ? null : 'USD', ...$access, 'created_at' => $now, 'updated_at' => $now]);
                 };
-                $event = static function (?int $course, string $audience, bool $waiver, array $marks, int $minutesAgo, ?int $nonmember = null) use ($ids, $now, $categories): int {
+                $event = static function (?int $course, string $audience, bool $waiver, array $marks, int $minutesAgo, ?int $nonmember = null) use ($ids, $now, $categories, $access): int {
                     $at = $now->subMinutes($minutesAgo);
                     $key = (int) DB::table('events')->insertGetId(['public_id' => $ids->next()->value, 'title' => 'Event '.$ids->next()->value, 'description' => 'Its text.', 'course_id' => $course, 'audience' => $audience,
-                        'registration' => 'here', 'waiver_asked' => $waiver, 'nonmember_price_amount' => $nonmember, 'nonmember_price_currency' => $nonmember === null ? null : 'USD', 'guest_limit' => 0, 'created_at' => $at, 'updated_at' => $at]);
+                        'registration' => 'here', 'waiver_asked' => $waiver, 'nonmember_price_amount' => $nonmember, 'nonmember_price_currency' => $nonmember === null ? null : 'USD', 'guest_limit' => 0, ...$access, 'created_at' => $at, 'updated_at' => $at]);
                     foreach ($marks as $mark) {
                         DB::table('event_category_links')->insert(['public_id' => $ids->next()->value, 'event_id' => $key, 'event_category_id' => $categories[$mark], 'created_at' => $at, 'updated_at' => $at]);
                     }

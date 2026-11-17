@@ -2,8 +2,8 @@
 
 /*
  * The operations of the events tag (docs/design.md EVT-1, EVT-8, EVT-15, EVT-25, EVT-26, ADM-1): the admins
- * who run events make them, change them, give them their meetings and place, publish, cancel and repeat
- * them, and read every one, drafts and private ones included. Loaded under /api/v1 in the api group.
+ * who run events make them, change them, give them their meetings and place and what their registrations
+ * open, publish, cancel and repeat them, and read every one, drafts and private ones included. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\Events\PublishEvent;
 use App\Http\Controllers\Api\Events\ReadManagedEvent;
 use App\Http\Controllers\Api\Events\ReadManagedEventNeighbors;
 use App\Http\Controllers\Api\Events\RepeatEvent;
+use App\Http\Controllers\Api\Events\SetEventAccess;
 use App\Http\Controllers\Api\Events\SetEventMeetings;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -56,6 +57,13 @@ Route::put('/events/{eventId}/meetings', [SetEventMeetings::class, '__invoke'])-
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RoomClash, RefusalCode::EventCanceled, RefusalCode::EventEnded),
+]);
+Route::put('/events/{eventId}/access', [SetEventAccess::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsEventManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventCanceled),
 ]);
 Route::post('/events/{eventId}/publication', [PublishEvent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),

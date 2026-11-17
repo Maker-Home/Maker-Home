@@ -8786,6 +8786,26 @@ final readonly class ApiClient
     }
 
     /**
+     * Set what a registration for an event lets its holder into, called by the event's Access edit page when an admin saves it.
+     *
+     * `PUT /api/v1/events/{eventId}/access`, permission events.event.manage.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  SetEventAccessRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setEventAccess(string $eventId, SetEventAccessRequest $body): ManagedEvent|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/access', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ManagedEvent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Cancel an event, with a reason.
      *
      * `POST /api/v1/events/{eventId}/cancellation`, permission events.event.manage.

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Courses;
 
 use App\Models\Courses\Course;
+use App\Models\Courses\CourseAccessArea;
+use App\Models\Courses\CourseAccessTool;
 use App\Models\Courses\CourseAgeLine;
 use App\Models\Courses\CourseCategoryLink;
 use Illuminate\Support\Facades\DB;
@@ -20,10 +22,10 @@ use Tests\TestCase;
 final class CoursesCensusTest extends TestCase
 {
     /** The part's record tables. */
-    private const array TABLES = ['courses', 'course_age_lines'];
+    private const array TABLES = ['courses', 'course_age_lines', 'course_access_areas', 'course_access_tools'];
 
     /** The part's record models. */
-    private const array MODELS = [Course::class, CourseAgeLine::class, CourseCategoryLink::class];
+    private const array MODELS = [Course::class, CourseAgeLine::class, CourseCategoryLink::class, CourseAccessArea::class, CourseAccessTool::class];
 
     public function test_every_courses_model_declares_every_column_and_reference(): void
     {

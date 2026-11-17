@@ -8,6 +8,7 @@ use App\Contracts\EventGround\CourseBook;
 use App\Enums\Events\EventAudience;
 use App\Support\EventGround\AgeLines;
 use App\Support\EventGround\CourseFacts;
+use App\Support\EventGround\EventAccess;
 use App\Support\EventGround\WhoCanCome;
 use App\Support\Memberships\Money;
 use App\Support\PublicId;
@@ -67,6 +68,7 @@ final class FakeCourseBook implements CourseBook
             $waiverAsked,
             $categoryKeys,
             $retired,
+            EventAccess::starting(),
         );
         $this->courses[$course->key] = $course;
 

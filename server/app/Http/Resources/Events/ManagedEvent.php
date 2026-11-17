@@ -11,7 +11,8 @@ use App\Support\PublicId;
 /**
  * An event as the admins who run events read it (docs/design.md EVT-1, EVT-15, EVT-26, EVT-29, ADM-1): what
  * the calendar answers for it, and where it stands, its online link, when it was made, the first event of
- * its run and the day that run ends. A private event and a draft are read here alone.
+ * its run and the day that run ends, and what its registrations open. A private event and a draft are
+ * read here alone.
  */
 final readonly class ManagedEvent
 {
@@ -25,6 +26,7 @@ final readonly class ManagedEvent
      * @param  ?\DateTimeInterface  $publishedAt  When it was published; null for none.
      * @param  ?PublicId  $firstOfRunId  The first event of its run, for a repeat; null for any other.
      * @param  ?string  $runEndsOn  For an event of a run, the day its last event that is not canceled starts, `Y-m-d` where the organization is; null for an event of no run.
+     * @param  EventAccess  $access  What its registrations let their holders into, as an admin set it.
      */
     public function __construct(
         public CalendarEvent $event,
@@ -36,5 +38,6 @@ final readonly class ManagedEvent
         public ?\DateTimeInterface $publishedAt,
         public ?PublicId $firstOfRunId,
         public ?string $runEndsOn,
+        public EventAccess $access,
     ) {}
 }

@@ -17,6 +17,8 @@ use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
 use App\Models\Events\Event;
+use App\Models\Events\EventAccessArea;
+use App\Models\Events\EventAccessTool;
 use App\Models\Events\EventAgeLine;
 use App\Models\Events\EventCategoryLink;
 use App\Models\Events\EventMeeting;
@@ -24,6 +26,7 @@ use App\Services\EventGround\AgeLineCheck;
 use App\Support\Api\StandardRefusals;
 use App\Support\EventGround\AgeLines;
 use App\Support\EventGround\CourseFacts;
+use App\Support\EventGround\EventAccess;
 use App\Support\EventGround\EventTermsSettings;
 use App\Support\EventGround\WhoCanCome;
 use App\Support\Events\EventFacts;
@@ -56,6 +59,12 @@ use Illuminate\Database\ConnectionInterface;
  * when it is made and changes only while it is not published. Its facts are kept consistent with how a
  * person comes ({@see EventFacts::settled()}). A new event names no retired room, category or course; a
  * change keeps one the event names already.
+ *
+ * What its registrations open (EVT-34) is taken when it is made: a previous event's where one is named, else
+ * a class's course's usual arrangement, else what a new arrangement starts with, and a repeat takes its
+ * event's (R392, R412). It is then the event's own, changed only by {@see setAccess()}, and a later change
+ * on the course changes no event. Its places come here found and reached by the caller; nothing here
+ * decides who may enter.
  *
  * Every meeting of every event that is not canceled holds its room, a draft's and a private event's too. A
  * save that would overlap another event's meeting in that room is refused with `roomClash`, naming the
@@ -130,13 +139,16 @@ final readonly class EventBook
             }
         }
         $base = $from !== null ? $this->startedFrom($from) : $this->blank();
+        $access = null;
         if ($input->has('courseId') && $input->courseId !== null) {
             $course = $this->courses->find($input->courseId);
             if ($course === null || $course->retired) {
                 return self::unknown('courseId', 'No course in use has that id.');
             }
             $base = self::fromCourse($base, $course, $from === null);
+            $access = $from === null ? $course->access : null;
         }
+        $access ??= $from !== null ? $this->accessOf([$from])[$from->id] : EventAccess::starting();
         $facts = $this->applied($base, $input, null);
         if ($facts instanceof Refusal) {
             return $facts;
@@ -157,13 +169,13 @@ final readonly class EventBook
             return $spans;
         }
 
-        return $this->database->transaction(function () use ($facts, $resolvedPlace, $spans): Event|Refusal {
+        return $this->database->transaction(function () use ($facts, $resolvedPlace, $spans, $access): Event|Refusal {
             $clash = $resolvedPlace?->roomKey !== null ? $this->roomClash($resolvedPlace->roomKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), null, 'meetings') : null;
             if ($clash !== null) {
                 return $clash;
             }
 
-            return $this->make($facts, $resolvedPlace, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), null, false);
+            return $this->make($facts, $resolvedPlace, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), null, false, $access);
         });
     }
 
@@ -288,6 +300,66 @@ final readonly class EventBook
     }
 
     /**
+     * Set what an event's registrations open, whole: its areas, its tools with whether each waits for an
+     * instructor, the window around each meeting and whether an outside door waits. A setting that changes
+     * nothing writes nothing.
+     *
+     * @param  Event  $event  The event; it is given the stored values after the change.
+     * @param  EventAccess  $access  What they open from now, its places found and reached.
+     * @return Event|Refusal A refusal with code `eventCanceled` for a canceled event.
+     */
+    public function setAccess(Event $event, EventAccess $access): Event|Refusal
+    {
+        return $this->database->transaction(function () use ($event, $access): Event|Refusal {
+            $locked = self::lock($event);
+            if ($locked->canceled_at !== null) {
+                return self::canceled();
+            }
+            if (! $access->sameAs($this->accessOf([$locked])[$locked->id])) {
+                self::writeAccess($locked, $access);
+                if ($locked->isDirty()) {
+                    $locked->save();
+                }
+                $this->writeAccessPlaces($locked, $access);
+            }
+            $event->setRawAttributes($locked->getAttributes(), true);
+
+            return $event;
+        });
+    }
+
+    /**
+     * What some events' registrations open: their places read in two statements for all of them.
+     *
+     * @param  list<Event>  $events  The events.
+     * @return array<int, EventAccess> By the events' row keys.
+     */
+    public function accessOf(array $events): array
+    {
+        $areas = [];
+        $tools = [];
+        foreach ($events as $event) {
+            $areas[$event->id] = [];
+            $tools[$event->id] = [];
+        }
+        if ($areas === []) {
+            return [];
+        }
+        foreach (EventAccessArea::query()->whereIn('event_id', array_keys($areas))->orderBy('id')->get()->all() as $row) {
+            $areas[$row->event_id][] = $row->area_id;
+        }
+        foreach (EventAccessTool::query()->whereIn('event_id', array_keys($tools))->orderBy('id')->get()->all() as $row) {
+            $tools[$row->event_id][$row->tool_id] = $row->instructor_first;
+        }
+        $access = [];
+        foreach ($events as $event) {
+            $access[$event->id] = new EventAccess($areas[$event->id], $tools[$event->id], $event->access_starts_before_seconds, $event->access_ends_after_seconds, $event->instructor_first_at_outside_doors);
+        }
+
+        return $access;
+    }
+
+    /**
      * Publish an event. One published already is answered as it stands, and nothing is announced again.
      *
      * @param  Event  $event  The event; it is given the stored values after the change.
@@ -377,10 +449,11 @@ final readonly class EventBook
      * @param  list<MeetingSpan>  $spans  Its meetings.
      * @param  ?int  $firstOfRun  The row key of the first event of its run, for a repeat.
      * @param  bool  $published  Whether it is published as it is made.
+     * @param  EventAccess  $access  What its registrations open, its places found.
      *
      * @throws \LogicException When no transaction is open.
      */
-    public function make(EventFacts $facts, ?EventPlace $place, array $spans, ?int $firstOfRun, bool $published): Event
+    public function make(EventFacts $facts, ?EventPlace $place, array $spans, ?int $firstOfRun, bool $published, EventAccess $access): Event
     {
         if ($this->database->transactionLevel() === 0) {
             throw new \LogicException('An event is made inside a transaction.');
@@ -388,8 +461,10 @@ final readonly class EventBook
         $event = new Event(['first_of_run_event_id' => $firstOfRun, 'published_at' => $published ? CarbonImmutable::instance($this->days->now()) : null]);
         $this->writeFacts($event, $facts);
         self::writePlace($event, $place);
+        self::writeAccess($event, $access);
         $event->save();
         $this->writeTies($event, $facts);
+        $this->writeAccessPlaces($event, $access);
         foreach ($spans as $span) {
             (new EventMeeting(['event_id' => $event->id, 'starts_at' => CarbonImmutable::instance($span->start), 'ends_at' => CarbonImmutable::instance($span->end)]))->save();
         }
@@ -939,6 +1014,62 @@ final readonly class EventBook
     private static function writePlace(Event $event, ?EventPlace $place): void
     {
         $event->fill(['place_type' => $place?->type, 'room_id' => $place?->roomKey, 'online_link' => $place?->onlineLink, 'place_words' => $place?->words]);
+    }
+
+    /**
+     * Put the three columns of what an event's registrations open on its record, unsaved.
+     *
+     * @param  Event  $event  The event.
+     * @param  EventAccess  $access  What they open.
+     */
+    private static function writeAccess(Event $event, EventAccess $access): void
+    {
+        $event->fill([
+            'access_starts_before_seconds' => $access->startsBeforeSeconds,
+            'access_ends_after_seconds' => $access->endsAfterSeconds,
+            'instructor_first_at_outside_doors' => $access->instructorFirstAtOutsideDoors,
+        ]);
+    }
+
+    /**
+     * Write the places an event's registrations open, whole: each named given a row, a tool's row given
+     * whether it waits, and each other's row removed. A row that does not change is not written.
+     *
+     * @param  Event  $event  The event, saved.
+     * @param  EventAccess  $access  What they open from now.
+     */
+    private function writeAccessPlaces(Event $event, EventAccess $access): void
+    {
+        $hadAreas = [];
+        foreach (EventAccessArea::query()->where('event_id', $event->id)->get()->all() as $row) {
+            if (! in_array($row->area_id, $access->areaKeys, true)) {
+                $row->delete();
+
+                continue;
+            }
+            $hadAreas[] = $row->area_id;
+        }
+        foreach ($access->areaKeys as $key) {
+            if (! in_array($key, $hadAreas, true)) {
+                (new EventAccessArea(['event_id' => $event->id, 'area_id' => $key]))->save();
+            }
+        }
+        $tools = $access->tools;
+        foreach (EventAccessTool::query()->where('event_id', $event->id)->get()->all() as $row) {
+            if (! array_key_exists($row->tool_id, $tools)) {
+                $row->delete();
+
+                continue;
+            }
+            $row->instructor_first = $tools[$row->tool_id];
+            if ($row->isDirty()) {
+                $row->save();
+            }
+            unset($tools[$row->tool_id]);
+        }
+        foreach ($tools as $key => $instructorFirst) {
+            (new EventAccessTool(['event_id' => $event->id, 'tool_id' => $key, 'instructor_first' => $instructorFirst]))->save();
+        }
     }
 
     /**

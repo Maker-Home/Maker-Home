@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Events;
+
+use App\Http\Resources\Areas\AreaSummary;
+
+/**
+ * What a registration lets its holder into, as an admin set it (docs/design.md EVT-34, D122, D285): an
+ * event's own, or a course's usual arrangement, which a class takes when it is made (R392). With no area
+ * and no tool it opens nothing. What a reader then allows is the access decision's.
+ */
+final readonly class EventAccess
+{
+    /**
+     * @param  list<AreaSummary>  $areas  The areas whose readers it opens, by name, 25 at most.
+     * @param  list<EventAccessTool>  $tools  The tools it opens, by name, 25 at most.
+     * @param  int  $startsBeforeSeconds  How long before each meeting starts the window opens, in seconds, 0 to 7,200.
+     * @param  int  $endsAfterSeconds  How long after each meeting ends the window closes, in seconds, 0 to 7,200.
+     * @param  bool  $instructorFirstAtOutsideDoors  Whether an outside door, the way into an area inside no other, opens only once an instructor of the class has badged in at the building.
+     */
+    public function __construct(
+        public array $areas,
+        public array $tools,
+        public int $startsBeforeSeconds,
+        public int $endsAfterSeconds,
+        public bool $instructorFirstAtOutsideDoors,
+    ) {}
+}
