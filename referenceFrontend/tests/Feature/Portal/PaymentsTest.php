@@ -97,7 +97,7 @@ final class PaymentsTest extends CheckoutTestCase
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $this->api->answer('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'billingDay' => null,
             'nextCharge' => ['dueOn' => self::day('+20 days'), 'lines' => [['type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => 'Monthly membership', 'beforeTax' => $money(2500), 'tax' => $money(0), 'total' => $money(2500), 'termStartsOn' => null, 'termEndsOn' => null]], 'tax' => $money(0), 'total' => $money(2500)],
-            'owed' => $money(2500), 'overdue' => $money(2500), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
+            'owed' => $money(2500), 'overdue' => $money(2500), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => [], 'legacySubscriptions' => []]);
         $this->api->answer('GET', $this->person().'/invoices', 200, A::list([$this->invoice(), $this->invoice(0)]));
         $this->api->answer('GET', $this->person().'/payments', 200, A::list([]));
         $this->api->answer('GET', $this->person().'/paymentMethods', 200, A::list($withMethod ? [$this->method()] : []));
@@ -126,7 +126,7 @@ final class PaymentsTest extends CheckoutTestCase
         $this->signInAsMember([], [['endsOn' => self::day('+20 days'), 'canceledAt' => A::MOMENT] + self::membershipAnswer('good')]);
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $this->api->answer('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'billingDay' => null, 'nextCharge' => null,
-            'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
+            'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => [], 'legacySubscriptions' => []]);
         $this->api->answer('GET', $this->person().'/invoices', 200, A::list([]));
         $this->api->answer('GET', $this->person().'/payments', 200, A::list([]));
         $this->api->answer('GET', $this->person().'/paymentMethods', 200, A::list([$this->method()]));

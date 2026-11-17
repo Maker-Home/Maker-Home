@@ -6,6 +6,7 @@ namespace App\Http\Resources\Billing;
 
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Http\Resources\LegacySubscriptions\LegacySubscription;
 use App\Http\Resources\Memberships\Money;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
@@ -14,7 +15,9 @@ use App\Support\PublicId;
 /**
  * One payer's account (docs/design.md PAY-32), the same for the member and for an admin: the billing day,
  * the next charge with its lines, taxes and total, what is owed and overdue, the credit, the saved
- * method's hints, and each thing billed with its term and its last day paid for.
+ * method's hints, each thing billed with its term and its last day paid for, and each subscription a
+ * payment company runs itself that pays or paid for a membership billed to them, with where its member's
+ * move to a saved method stands (PAY-59).
  */
 final readonly class BillingAccountSummary implements PersonRecordAnswer
 {
@@ -27,6 +30,7 @@ final readonly class BillingAccountSummary implements PersonRecordAnswer
      * @param  Money  $inCredit  What they have in credit to spend, which is spent on a charge before the saved method is.
      * @param  ?BillingSavedMethodHints  $savedMethod  The hints of the saved method renewals are charged to; null where none is saved, or the caller may not see it.
      * @param  list<BillingThing>  $things  Each thing billed to them.
+     * @param  list<LegacySubscription>  $legacySubscriptions  Each subscription a payment company runs itself that pays or paid for a membership billed to them, an ended one included, the oldest first.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $personId,
@@ -37,6 +41,8 @@ final readonly class BillingAccountSummary implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $inCredit,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?BillingSavedMethodHints $savedMethod,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $things,
+        /** @var list<LegacySubscription> */
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $legacySubscriptions,
     ) {}
 
     /**

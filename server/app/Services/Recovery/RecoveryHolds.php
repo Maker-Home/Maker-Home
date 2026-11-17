@@ -116,7 +116,7 @@ final readonly class RecoveryHolds
         }
         $hold->fill(['released_by_person_id' => $admin->id, 'released_at' => $this->clock->now()]);
         $hold->save();
-        $this->sequences->start(RecoveryNotices::sequenceOf($case->type), $hold->publicId());
+        $this->sequences->start(RecoveryNotices::sequenceOf($case->type, $case->cause), $hold->publicId());
         $this->log->info('Recovery case released', ['recoveryCaseId' => $case->public_id, 'recoveryHoldId' => $hold->public_id]);
 
         return $hold;
@@ -138,7 +138,7 @@ final readonly class RecoveryHolds
         if ($hold === null || ! $this->reader->pastItsDay($hold) || ! $this->reader->standing($case)->isOpen()) {
             return false;
         }
-        $started = $this->sequences->start(RecoveryNotices::sequenceOf($case->type), $hold->publicId());
+        $started = $this->sequences->start(RecoveryNotices::sequenceOf($case->type, $case->cause), $hold->publicId());
         if ($started) {
             $this->log->info('A recovery case\'s hold passed its day, and its messages start again', ['recoveryCaseId' => $case->public_id, 'recoveryHoldId' => $hold->public_id]);
         }

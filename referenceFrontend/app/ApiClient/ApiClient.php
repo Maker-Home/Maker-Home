@@ -7998,6 +7998,204 @@ final readonly class ApiClient
     }
 
     /**
+     * Read a payment that a payment company took for a subscription it runs itself and that matched no member here.
+     *
+     * `GET /api/v1/heldPayments/{heldPaymentId}`, permission money.heldPayment.view.
+     *
+     * @param  string  $heldPaymentId  The held payment's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readHeldPayment(string $heldPaymentId): HeldPayment|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/heldPayments/{heldPaymentId}', ['{heldPaymentId}' => rawurlencode((string) $heldPaymentId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return HeldPayment::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Assign a held payment to the membership it was for.
+     *
+     * `POST /api/v1/heldPayments/{heldPaymentId}/assignments`, permission money.heldPayment.assign.
+     *
+     * @param  string  $heldPaymentId  The held payment's id.
+     * @param  AssignHeldPaymentRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function assignHeldPayment(string $heldPaymentId, AssignHeldPaymentRequest $body, ?string $idempotencyKey = null): HeldPayment|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/heldPayments/{heldPaymentId}/assignments', ['{heldPaymentId}' => rawurlencode((string) $heldPaymentId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return HeldPayment::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the subscriptions that payment companies run themselves for memberships.
+     *
+     * `GET /api/v1/legacySubscriptions`, permission money.legacySubscription.view.
+     *
+     * @param  string|null  $personId  Only the subscriptions that pay for this person.
+     * @param  LegacySubscriptionStatus|null  $status  Only the subscriptions that stand so now. Left out for every one.
+     * @param  LegacySubscriptionLinkedBy|null  $linkedBy  Only the subscriptions linked to their membership so. Left out for every one.
+     * @param  bool|null  $paymentLate  Only the subscriptions whose payment is late past the setting's days with no word from the payment company, or, with false, those whose payment is not.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listLegacySubscriptions(?string $personId = null, ?LegacySubscriptionStatus $status = null, ?LegacySubscriptionLinkedBy $linkedBy = null, ?bool $paymentLate = null, ?string $cursor = null, ?int $limit = null): LegacySubscriptionList|Refusal
+    {
+        $query = [];
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        if ($status !== null) {
+            $query['status'] = $status->value;
+        }
+        if ($linkedBy !== null) {
+            $query['linkedBy'] = $linkedBy->value;
+        }
+        if ($paymentLate !== null) {
+            $query['paymentLate'] = $paymentLate ? 'true' : 'false';
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/legacySubscriptions', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LegacySubscriptionList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Make a subscription that a payment company runs itself by hand.
+     *
+     * `POST /api/v1/legacySubscriptions`, permission money.legacySubscription.manage.
+     *
+     * @param  CreateLegacySubscriptionRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createLegacySubscription(CreateLegacySubscriptionRequest $body, ?string $idempotencyKey = null): LegacySubscription|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/legacySubscriptions', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LegacySubscription::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a subscription that a payment company runs itself for a membership.
+     *
+     * `GET /api/v1/legacySubscriptions/{legacySubscriptionId}`, permission money.legacySubscription.view.
+     *
+     * @param  string  $legacySubscriptionId  The legacy subscription's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readLegacySubscription(string $legacySubscriptionId): LegacySubscription|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/legacySubscriptions/{legacySubscriptionId}', ['{legacySubscriptionId}' => rawurlencode((string) $legacySubscriptionId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LegacySubscription::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Record that a subscription a payment company runs itself ended there, where no report of the company said so.
+     *
+     * `PUT /api/v1/legacySubscriptions/{legacySubscriptionId}/end`, permission money.legacySubscription.manage.
+     *
+     * @param  string  $legacySubscriptionId  The legacy subscription's id.
+     * @param  EndLegacySubscriptionRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function endLegacySubscription(string $legacySubscriptionId, EndLegacySubscriptionRequest $body): LegacySubscription|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/legacySubscriptions/{legacySubscriptionId}/end', ['{legacySubscriptionId}' => rawurlencode((string) $legacySubscriptionId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LegacySubscription::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Link a subscription that a payment company runs itself to another membership.
+     *
+     * `PUT /api/v1/legacySubscriptions/{legacySubscriptionId}/membership`, permission money.legacySubscription.manage.
+     *
+     * @param  string  $legacySubscriptionId  The legacy subscription's id.
+     * @param  SetLegacySubscriptionMembershipRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setLegacySubscriptionMembership(string $legacySubscriptionId, SetLegacySubscriptionMembershipRequest $body): LegacySubscription|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/legacySubscriptions/{legacySubscriptionId}/membership', ['{legacySubscriptionId}' => rawurlencode((string) $legacySubscriptionId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LegacySubscription::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List what the payment company reported of a subscription it runs itself.
+     *
+     * `GET /api/v1/legacySubscriptions/{legacySubscriptionId}/reports`, permission money.legacySubscription.view.
+     *
+     * @param  string  $legacySubscriptionId  The legacy subscription's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listLegacySubscriptionReports(string $legacySubscriptionId, ?string $cursor = null, ?int $limit = null): LegacySubscriptionReportList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/legacySubscriptions/{legacySubscriptionId}/reports', ['{legacySubscriptionId}' => rawurlencode((string) $legacySubscriptionId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LegacySubscriptionReportList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List what this system would have charged while the import source bills, beside what the source charged.
      *
      * `GET /api/v1/shadowCharges`, permission money.switch.view.

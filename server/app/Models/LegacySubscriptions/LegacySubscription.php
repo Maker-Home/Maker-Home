@@ -15,6 +15,9 @@ use App\Models\Integrations\PluginRecord;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
+use App\Services\LegacySubscriptions\HeldPayments;
+use App\Services\LegacySubscriptions\LegacySubscriptionChanges;
+use App\Services\LegacySubscriptions\LegacySubscriptionEnds;
 use App\Services\LegacySubscriptions\LegacySubscriptions;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
@@ -27,10 +30,13 @@ use Illuminate\Database\Eloquent\Model;
  * (docs/design.md section 8.8, PAY-52, PAY-53): its plugin, the company's own id for it, which is empty
  * until the first notice where the import or an admin made it without one, the payer's email address at
  * the company, the person and the membership it pays for, the amount and interval it was made with, how it
- * was linked, and when the member moved to a saved method or it ended. While it is neither, it is the mark
- * that the membership is billed elsewhere, and holds its renewal here: nothing is stored on the membership
- * (P6). Its status, and the amount and interval last seen, are worked out when asked. Written only through
- * {@see LegacySubscriptions}.
+ * was linked, and when it ended, with the day and the note an admin gave where one recorded the end. While
+ * it has not ended, it is the mark that the membership is billed elsewhere, and holds its renewal here:
+ * nothing is stored on the membership (P6). Where a member's move to a saved method stands is worked out
+ * from it and the saved method, and nothing is stored for it (PAY-59). Its status, and the amount and
+ * interval last seen, are worked out when asked. Written only through the legacy subscriptions part:
+ * {@see LegacySubscriptions}, the end of it ({@see LegacySubscriptionEnds}), an admin's change
+ * ({@see LegacySubscriptionChanges}) and a held payment assigned ({@see HeldPayments}).
  *
  * @property int $id
  * @property string $public_id
@@ -43,13 +49,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $currency
  * @property ?int $interval_months The months it was made to charge for; null where none was given.
  * @property LegacySubscriptionLinkedBy $linked_by
- * @property ?CarbonImmutable $moved_at When the member moved to a saved method here.
- * @property ?CarbonImmutable $ended_at When it ended at the payment company.
+ * @property ?CarbonImmutable $ended_at When its end was recorded: the payment company's own time of a report of it, or when an admin recorded it.
+ * @property ?string $ended_on The day, `Y-m-d`, an admin said it ended at the payment company; null where a report gave the end, or none.
+ * @property ?string $end_note The admin's note of an end they recorded; null otherwise.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('legacy_subscriptions')]
-#[Fillable(['plugin_id', 'company_reference', 'payer_email', 'person_id', 'membership_id', 'amount', 'currency', 'interval_months', 'linked_by', 'moved_at', 'ended_at'])]
+#[Fillable(['plugin_id', 'company_reference', 'payer_email', 'person_id', 'membership_id', 'amount', 'currency', 'interval_months', 'linked_by', 'ended_at', 'ended_on', 'end_note'])]
 final class LegacySubscription extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -75,8 +82,9 @@ final class LegacySubscription extends Model implements AuditedRecord, RecordOfP
             'currency' => AuditClass::Ordinary,
             'interval_months' => AuditClass::Ordinary,
             'linked_by' => AuditClass::Ordinary,
-            'moved_at' => AuditClass::Ordinary,
             'ended_at' => AuditClass::Ordinary,
+            'ended_on' => AuditClass::Ordinary,
+            'end_note' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -107,15 +115,11 @@ final class LegacySubscription extends Model implements AuditedRecord, RecordOfP
     }
 
     /**
-     * Where it stands, from its record: ended once it ended, moved once the member moved, active otherwise.
+     * Where it stands, from its record: ended once its end is recorded, active otherwise.
      */
     public function status(): LegacySubscriptionStatus
     {
-        return match (true) {
-            $this->ended_at !== null => LegacySubscriptionStatus::Ended,
-            $this->moved_at !== null => LegacySubscriptionStatus::Moved,
-            default => LegacySubscriptionStatus::Active,
-        };
+        return $this->ended_at !== null ? LegacySubscriptionStatus::Ended : LegacySubscriptionStatus::Active;
     }
 
     /**
@@ -133,7 +137,6 @@ final class LegacySubscription extends Model implements AuditedRecord, RecordOfP
             'amount' => 'integer',
             'interval_months' => 'integer',
             'linked_by' => LegacySubscriptionLinkedBy::class,
-            'moved_at' => 'immutable_datetime',
             'ended_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

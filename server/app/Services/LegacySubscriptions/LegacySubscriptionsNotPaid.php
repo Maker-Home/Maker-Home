@@ -39,7 +39,7 @@ use Psr\Log\LoggerInterface;
  * fix it at the payment company, or pay here. A thing has one open case, so a second failure of the same
  * term adds nothing. The payment company retries a skipped payment itself, and one that arrives pays the
  * line, so the case is recovered. A failure older than a payment on record, and one of a subscription that
- * moved or ended, change nothing. While the import source bills the membership, a shadow row says that a
+ * ended, change nothing. While the import source bills the membership, a shadow row says that a
  * case would have opened (MIG-37).
  *
  * Silence is news too ({@see openLate()}): a payment is expected one interval after the last, by the
@@ -115,7 +115,7 @@ final readonly class LegacySubscriptionsNotPaid
         $today = $this->days->today();
         $lateDays = $this->settings->integer(LegacySubscriptionSettings::LATE_DAYS);
         $opened = 0;
-        $keys = LegacySubscription::query()->whereNull('moved_at')->whereNull('ended_at')->whereNotNull('company_reference')->orderBy('id')->pluck('id')->all();
+        $keys = LegacySubscription::query()->whereNull('ended_at')->whereNotNull('company_reference')->orderBy('id')->pluck('id')->all();
         foreach ($keys as $key) {
             $opened += $this->database->transaction(function () use ($key, $today, $lateDays): int {
                 $found = LegacySubscription::query()->whereKey($key)->first();

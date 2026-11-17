@@ -13,6 +13,7 @@ use App\Models\Integrations\PluginRecord;
 use App\Models\Ledger\Payment;
 use App\Models\Memberships\Membership;
 use App\Models\People\WritesMoments;
+use App\Services\LegacySubscriptions\HeldPayments;
 use App\Services\LegacySubscriptions\LegacySubscriptionPayments;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
@@ -26,7 +27,8 @@ use Illuminate\Database\Eloquent\Model;
  * payment's ids at the company, the amount, when it was taken, the payer's email address there, why it is
  * held, and, once it is assigned, the membership it was given to and the ledger's payment it became, or
  * once it went back, when. It is an item of the queue of unmatched payments while it is neither. One
- * payment is held once. Written only through {@see LegacySubscriptionPayments}.
+ * payment is held once. Written only through {@see LegacySubscriptionPayments} and, when an admin assigns
+ * it, {@see HeldPayments}.
  *
  * @property int $id
  * @property string $public_id

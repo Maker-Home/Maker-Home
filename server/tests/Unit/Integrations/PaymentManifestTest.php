@@ -19,7 +19,9 @@ use Tests\Support\Integrations\TestPluginFolders;
  * A payment plugin's manifest says how its checkout is shown (docs/design.md section 8.2, PAY-2,
  * SEC-18): what it presents, its own script for fields, and the hosts a checkout page must allow by
  * directive, or, for one that sends the payer away, the hosts it sends them to. Each is read whole and
- * refused when it is not of its shape, and no other capability names any of them.
+ * refused when it is not of its shape, and no other capability names any of them. One that reports the
+ * subscriptions its company runs itself says how a payer cancels one there, by an https address and
+ * steps in words, and no other plugin says it (PAY-59, P3).
  */
 final class PaymentManifestTest extends TestCase
 {
@@ -44,6 +46,16 @@ final class PaymentManifestTest extends TestCase
         $manifest = PluginManifest::read($this->json(self::REDIRECT), 'Pay');
 
         $this->assertSame([PaymentPresentationType::Redirect, null, [], ['pay.example', '*.checkout.pay.example']], [$manifest->presents, $manifest->checkoutScript, $manifest->checkoutHosts->scriptHosts, $manifest->redirectHosts]);
+    }
+
+    public function test_a_plugin_that_reports_subscriptions_says_how_a_payer_cancels_one_and_another_says_nothing(): void
+    {
+        $reports = ['abilities' => ['reportsSubscriptions'], 'cancelUrl' => 'https://pay.example/help/cancel', 'cancelInstructions' => 'Open the automatic payments and cancel it.'];
+        $manifest = PluginManifest::read($this->json($reports), 'Pay');
+        $plain = PluginManifest::read($this->json([]), 'Pay');
+
+        $this->assertSame(['https://pay.example/help/cancel', 'Open the automatic payments and cancel it.'], [$manifest->cancelUrl, $manifest->cancelInstructions]);
+        $this->assertSame([null, null], [$plain->cancelUrl, $plain->cancelInstructions]);
     }
 
     public function test_another_capability_names_none_of_them(): void
@@ -79,6 +91,10 @@ final class PaymentManifestTest extends TestCase
             'a redirect that names no host it sends to' => [[...self::REDIRECT, 'redirectHosts' => null], 'names the hosts it sends them to'],
             'a redirect host that is an address' => [[...self::REDIRECT, 'redirectHosts' => ['https://pay.example']], 'redirect host that is not a host\'s name'],
             'fields that name a redirect host' => [['redirectHosts' => ['pay.example']], 'names no redirect host'],
+            'subscriptions with no cancel address' => [['abilities' => ['reportsSubscriptions'], 'cancelInstructions' => 'Cancel it.'], 'gives no https address'],
+            'subscriptions with a plain address' => [['abilities' => ['reportsSubscriptions'], 'cancelUrl' => 'http://pay.example/cancel', 'cancelInstructions' => 'Cancel it.'], 'gives no https address'],
+            'subscriptions with no steps' => [['abilities' => ['reportsSubscriptions'], 'cancelUrl' => 'https://pay.example/cancel'], 'has no cancelInstructions'],
+            'cancel steps with no subscriptions' => [['cancelUrl' => 'https://pay.example/cancel', 'cancelInstructions' => 'Cancel it.'], 'reports no subscriptions'],
         ];
     }
 

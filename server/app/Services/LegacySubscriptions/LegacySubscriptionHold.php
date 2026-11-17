@@ -11,7 +11,7 @@ use App\Models\Memberships\Membership;
 /**
  * A membership's renewal held while a subscription its payment company runs itself still pays for it
  * (docs/design.md PAY-52, PAY-59, MIG-14), registered under {@see RenewalHoldReason::LegacySubscription}: the
- * mark is the subscription itself, one that names the membership and is neither moved nor ended, and
+ * mark is the subscription itself, one that names the membership and has not ended, and
  * nothing is stored on the membership (P6). So the schedule raises no invoice and orders no charge for it,
  * whatever method its payer has saved. It reads and writes nothing else.
  */

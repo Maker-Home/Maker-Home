@@ -95,7 +95,7 @@ final readonly class LegacySubscriptions
             return HeldPaymentReason::MatchesNobody;
         }
         $brought = LegacySubscription::query()->where('plugin_id', $pluginKey)->where('person_id', $person->id)->where('linked_by', LegacySubscriptionLinkedBy::Import->value)
-            ->whereNull('company_reference')->whereNull('moved_at')->whereNull('ended_at')->whereRaw('lower(payer_email) = lower(?)', [$payerEmail])->orderBy('id')->lockForUpdate()->first();
+            ->whereNull('company_reference')->whereNull('ended_at')->whereRaw('lower(payer_email) = lower(?)', [$payerEmail])->orderBy('id')->lockForUpdate()->first();
         if ($brought !== null) {
             $brought->fill(['company_reference' => $companyReference, 'linked_by' => LegacySubscriptionLinkedBy::Email]);
             $brought->save();
@@ -117,7 +117,6 @@ final readonly class LegacySubscriptions
             'currency' => null,
             'interval_months' => null,
             'linked_by' => LegacySubscriptionLinkedBy::Email,
-            'moved_at' => null,
             'ended_at' => null,
         ]);
         $made->save();
@@ -173,7 +172,6 @@ final readonly class LegacySubscriptions
             'currency' => null,
             'interval_months' => null,
             'linked_by' => LegacySubscriptionLinkedBy::Import,
-            'moved_at' => null,
             'ended_at' => null,
         ]);
         $made->save();
@@ -183,7 +181,7 @@ final readonly class LegacySubscriptions
 
     /**
      * Bring a subscription the import made up to date with its source: the payer's email address follows
-     * the source's. One linked another way, moved or ended is left as it is. Must be called inside a
+     * the source's. One linked another way, or ended, is left as it is. Must be called inside a
      * transaction.
      *
      * @param  LegacySubscription  $subscription  The subscription, locked.
@@ -206,25 +204,25 @@ final readonly class LegacySubscriptions
 
     /**
      * Whether a subscription is a second one of its membership: another, made before it, still pays for the
-     * same membership, neither moved nor ended (PAY-59, MIG-14).
+     * same membership, not ended (PAY-59, MIG-14).
      *
      * @param  LegacySubscription  $subscription  The subscription.
      */
     public function isSecond(LegacySubscription $subscription): bool
     {
         return LegacySubscription::query()->where('membership_id', $subscription->membership_id)->where('id', '<', $subscription->id)
-            ->whereNull('moved_at')->whereNull('ended_at')->exists();
+            ->whereNull('ended_at')->exists();
     }
 
     /**
      * The subscription that holds a membership's renewal here: the first made of those that pay for it and
-     * are neither moved nor ended; null for none.
+     * have not ended; null for none.
      *
      * @param  Membership  $membership  The membership.
      */
     public function holding(Membership $membership): ?LegacySubscription
     {
-        return LegacySubscription::query()->where('membership_id', $membership->id)->whereNull('moved_at')->whereNull('ended_at')->orderBy('id')->first();
+        return LegacySubscription::query()->where('membership_id', $membership->id)->whereNull('ended_at')->orderBy('id')->first();
     }
 
     /**

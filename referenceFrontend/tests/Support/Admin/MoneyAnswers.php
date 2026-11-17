@@ -280,6 +280,7 @@ final class MoneyAnswers
             'inCredit' => self::money($creditCents),
             'savedMethod' => null,
             'things' => [],
+            'legacySubscriptions' => [],
         ];
     }
 }

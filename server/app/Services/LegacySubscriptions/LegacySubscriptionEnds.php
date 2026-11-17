@@ -4,19 +4,24 @@ declare(strict_types=1);
 
 namespace App\Services\LegacySubscriptions;
 
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PluginWork;
 use App\Enums\LegacySubscriptions\HeldPaymentReason;
 use App\Enums\LegacySubscriptions\LegacyShadowRowType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Recovery\RecoveryMethodRequestReason;
+use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Models\LegacySubscriptions\LegacySubscriptionReport;
 use App\Models\Memberships\Membership;
+use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
 use App\Services\Billing\MembershipDueItems;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentMethods;
 use App\Services\Recovery\MethodRequests;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Memberships\MembershipFacts;
+use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -32,6 +37,9 @@ use Psr\Log\LoggerInterface;
  *
  * An end older than a payment on record changes nothing, and a second report of an end finds it ended.
  * While the import source bills the membership, a shadow row says it would have ended (MIG-37).
+ *
+ * An admin who records an end that no report gave, on a day they name and with a note, has it acted on in
+ * the same steps ({@see endedByAdmin()}): it is the payment company's end, recorded by hand.
  */
 final readonly class LegacySubscriptionEnds
 {
@@ -81,38 +89,77 @@ final readonly class LegacySubscriptionEnds
 
             return;
         }
+        $this->end($subscription, $this->days->dayOf($kept->reported_at), ['ended_at' => $kept->reported_at], $kept->public_id);
+    }
+
+    /**
+     * Act on an end an admin records that no report gave, as a report of it is acted on: the day it ended
+     * at the payment company and the admin's note are kept beside when it was recorded. Must be called
+     * inside a transaction that holds the subscription's lock and its row.
+     *
+     * @param  LegacySubscription  $subscription  The subscription, locked.
+     * @param  string  $day  The day it ended at the payment company, `Y-m-d`, today or before.
+     * @param  string  $note  The admin's note.
+     * @return true|Refusal A refusal with code `paidAfterEnd` where a payment the company took after that
+     *                      day is on record, so it did not end then.
+     */
+    public function endedByAdmin(LegacySubscription $subscription, string $day, string $note): true|Refusal
+    {
+        if ($subscription->ended_at !== null) {
+            return true;
+        }
+        if ($this->subscriptions->paidAfter($subscription, $this->days->momentOf(MembershipFacts::addDays($day, 1)))) {
+            return new Refusal(RefusalCode::PaidAfterEnd, 'A payment the payment company took after that day is on record, so the subscription did not end then. Check the day at the payment company.', 'A payment received is reported after the day given.');
+        }
+        $this->end($subscription, $day, ['ended_at' => $this->days->now(), 'ended_on' => $day, 'end_note' => $note], null);
+
+        return true;
+    }
+
+    /**
+     * The saved method of a person the billing schedule can charge now, as the schedule judges it; null
+     * for none.
+     *
+     * @param  Person  $payer  The person.
+     */
+    public function chargeableMethodOf(Person $payer): ?PaymentMethod
+    {
+        $method = $this->methods->savedFor($payer);
+        $plugin = $method === null ? null : $this->methods->pluginOf($method);
+
+        return $plugin !== null && $plugin->fits() === true && PluginWork::Ongoing->allowedIn($plugin->state) ? $method : null;
+    }
+
+    /**
+     * Mark the subscription ended and lift its hold, then bill its membership with the saved method or
+     * ask its payer to save one; while the import source bills the membership, write a shadow row alone.
+     *
+     * @param  LegacySubscription  $subscription  The subscription, not ended.
+     * @param  string  $onDay  The day it ended at the payment company, `Y-m-d`.
+     * @param  array<string, mixed>  $end  What is written of the end.
+     * @param  ?string  $reportId  The public id of the report of it; null for an end an admin recorded.
+     */
+    private function end(LegacySubscription $subscription, string $onDay, array $end, ?string $reportId): void
+    {
         $membership = Membership::query()->whereKey($subscription->membership_id)->first() ?? throw new \LogicException('A subscription\'s membership is always on file.');
         if ($membership->billed_by !== MembershipBiller::Here) {
-            $this->shadow->write($subscription, LegacyShadowRowType::Ended, $this->days->dayOf($kept->reported_at), null, $kept->public_id);
-            $this->log->info('The end of a legacy subscription is kept in its history with a shadow row alone while the import source bills its membership', ['legacySubscriptionId' => $subscription->public_id]);
+            $this->shadow->write($subscription, LegacyShadowRowType::Ended, $onDay, null, $reportId);
+            $this->log->info('The end of a legacy subscription is kept with a shadow row alone while the import source bills its membership', ['legacySubscriptionId' => $subscription->public_id]);
 
             return;
         }
-        $subscription->fill(['ended_at' => $kept->reported_at]);
+        $subscription->fill($end);
         $subscription->save();
-        $this->log->info('A legacy subscription ended at the payment company', ['legacySubscriptionId' => $subscription->public_id]);
+        $this->log->info('A legacy subscription ended at the payment company', ['legacySubscriptionId' => $subscription->public_id, 'byAdmin' => $reportId === null]);
         if ($this->subscriptions->membershipInForce($subscription) === null || $this->subscriptions->holding($membership) !== null) {
             return;
         }
         $payer = $this->dueItems->payerOf($membership);
-        if ($this->canBeCharged($payer)) {
+        if ($this->chargeableMethodOf($payer) !== null) {
             $this->log->info('A legacy subscription\'s membership is billed here from its next term, with the saved method', ['legacySubscriptionId' => $subscription->public_id]);
 
             return;
         }
         $this->requests->start([$payer], RecoveryMethodRequestReason::LegacySubscriber, null);
-    }
-
-    /**
-     * Whether a person has a saved method the billing schedule can charge now, as the schedule judges it.
-     *
-     * @param  Person  $payer  The person.
-     */
-    private function canBeCharged(Person $payer): bool
-    {
-        $method = $this->methods->savedFor($payer);
-        $plugin = $method === null ? null : $this->methods->pluginOf($method);
-
-        return $plugin !== null && $plugin->fits() === true && PluginWork::Ongoing->allowedIn($plugin->state);
     }
 }

@@ -26,6 +26,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
+use App\Services\LegacySubscriptions\LegacySubscriptionAnswers;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentMethods;
 use App\Services\Permissions\HoldingNames;
@@ -60,6 +61,7 @@ final readonly class BillingAccounts
      * @param  PermissionAnswer  $permissions  Whether the caller may see the saved method.
      * @param  HoldingNames  $names  Whom the caller may be given.
      * @param  MembershipDays  $days  Today.
+     * @param  LegacySubscriptionAnswers  $legacySubscriptions  The subscriptions that pay or paid for its memberships.
      */
     public function __construct(
         private BillingSchedule $schedule,
@@ -73,6 +75,7 @@ final readonly class BillingAccounts
         private PermissionAnswer $permissions,
         private HoldingNames $names,
         private MembershipDays $days,
+        private LegacySubscriptionAnswers $legacySubscriptions,
     ) {}
 
     /**
@@ -110,6 +113,7 @@ final readonly class BillingAccounts
             MoneyAnswer::of($balance->inCredit),
             $hints,
             array_map(static fn (BilledThing $thing): BillingThing => BillingThing::of($thing, in_array($thing->forId, $byInvoice, true)), $things),
+            $this->legacySubscriptions->forMemberships(array_values(array_map(static fn (Membership $membership): int => $membership->id, $memberships))),
         );
     }
 

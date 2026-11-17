@@ -120,7 +120,6 @@ enum PermissionKey: string
     case MoneyDonationView = 'money.donation.view';
     case MoneyDonationStop = 'money.donation.stop';
     case MoneyLegacySubscriptionView = 'money.legacySubscription.view';
-    case MoneyLegacySubscriptionMove = 'money.legacySubscription.move';
     case MoneyLegacySubscriptionManage = 'money.legacySubscription.manage';
     case MoneyHeldPaymentView = 'money.heldPayment.view';
     case MoneyHeldPaymentAssign = 'money.heldPayment.assign';

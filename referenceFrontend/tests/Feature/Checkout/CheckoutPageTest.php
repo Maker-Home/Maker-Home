@@ -409,7 +409,7 @@ final class CheckoutPageTest extends CheckoutTestCase
     private function scriptPaymentsPage(): void
     {
         $person = '/api/v1/people/'.$this->personId;
-        $this->api->answer('GET', $person.'/account', 200, ['personId' => $this->personId, 'billingDay' => null, 'nextCharge' => null, 'owed' => ['amount' => 0, 'currency' => 'USD'], 'overdue' => ['amount' => 0, 'currency' => 'USD'], 'inCredit' => ['amount' => 0, 'currency' => 'USD'], 'savedMethod' => null, 'things' => []]);
+        $this->api->answer('GET', $person.'/account', 200, ['personId' => $this->personId, 'billingDay' => null, 'nextCharge' => null, 'owed' => ['amount' => 0, 'currency' => 'USD'], 'overdue' => ['amount' => 0, 'currency' => 'USD'], 'inCredit' => ['amount' => 0, 'currency' => 'USD'], 'savedMethod' => null, 'things' => [], 'legacySubscriptions' => []]);
         $this->api->answer('GET', $person.'/invoices', 200, A::list([]));
         $this->api->answer('GET', $person.'/payments', 200, A::list([]));
         $this->api->answer('GET', $person.'/paymentMethods', 200, A::list([]));

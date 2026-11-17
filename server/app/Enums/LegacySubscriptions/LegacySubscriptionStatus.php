@@ -13,9 +13,6 @@ enum LegacySubscriptionStatus: string
     /** The payment company still runs it, and it holds its membership's renewal here. */
     case Active = 'active';
 
-    /** The member moved to a saved method here. */
-    case Moved = 'moved';
-
     /** It ended at the payment company. */
     case Ended = 'ended';
 }

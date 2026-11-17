@@ -25,6 +25,7 @@ use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Models\Recovery\MethodRequest;
 use App\Models\Recovery\RecoveryCase;
+use App\Models\Recovery\RecoveryHold;
 use App\Services\LegacySubscriptions\LegacyShadowRows;
 use App\Services\LegacySubscriptions\LegacySubscriptionHold;
 use App\Services\LegacySubscriptions\LegacySubscriptionPayments;
@@ -33,12 +34,14 @@ use App\Services\LegacySubscriptions\LegacySubscriptionReportTaker;
 use App\Services\LegacySubscriptions\LegacySubscriptionsNotPaid;
 use App\Services\Notifications\SequenceStepSends;
 use App\Services\Recovery\RecoveryCaseService;
+use App\Services\Recovery\RecoveryHolds;
 use App\Services\Recovery\RecoveryNotices;
 use App\Services\Recovery\RecoveryReader;
 use App\Support\LegacySubscriptions\LegacySubscriptionSettings;
 use App\Support\Memberships\Money;
 use App\Support\Scheduling\SchedulableJobs;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\FakeActorContext;
@@ -147,6 +150,27 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
 
         $this->assertCount(2, $this->renewals($person), 'The payment that follows pays the line not paid.');
         $this->assertFalse($this->app->make(RecoveryReader::class)->stillOwed($case), 'The case is recovered.');
+    }
+
+    public function test_a_case_of_a_subscription_not_paid_that_is_held_and_released_resumes_its_own_sequence(): void
+    {
+        ['membership' => $membership, 'email' => $email] = $this->member();
+        $this->send($this->paymentReport('I-SUB-RESUME', 'PAY-RESUME-1', 2500, $email, $this->now()->modify('-1 hour')));
+        $this->send($this->failedReport('I-SUB-RESUME', 'TRACK-RESUME-1'));
+        $case = $this->stored(RecoveryCase::class)->where('for_record', $membership->public_id)->sole();
+        $admin = $this->payer(null);
+        $holds = $this->app->make(RecoveryHolds::class);
+
+        $released = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(function () use ($holds, $case, $admin): mixed {
+            $this->assertInstanceOf(RecoveryHold::class, $holds->hold($case, $admin, 'The member said they would pay at the company.'));
+
+            return $holds->release($case, $admin);
+        }));
+
+        $this->assertInstanceOf(RecoveryHold::class, $released);
+        $sends = $this->app->make(SequenceStepSends::class);
+        $this->assertSame(['waiting'], array_slice($sends->statesOf(RecoveryNotices::LEGACY_SUBSCRIPTION, $released->public_id), 0, 1), 'The case resumes the subscription\'s own sequence.');
+        $this->assertSame([], $sends->statesOf(RecoveryNotices::DUES, $released->public_id), 'The dues sequence does not start for it.');
     }
 
     public function test_a_failure_older_than_a_payment_on_record_changes_nothing(): void

@@ -19,6 +19,7 @@ use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
 use App\Enums\Memberships\MembershipBiller;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
+use App\Models\Ledger\Payment;
 use App\Models\LegacySubscriptions\HeldPayment;
 use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Models\Memberships\Membership;
@@ -47,7 +48,7 @@ use Psr\Log\LoggerInterface;
  * day. Less than the line owes: where the setting honors the old rate, the difference is waived first, and
  * otherwise it stays owed. More: the rest is credit. A receipt is sent where its setting says.
  *
- * A payment of a subscription the member moved off, one that ended, or a second one of a membership another
+ * A payment of a subscription that ended, or a second one of a membership another
  * still pays for, is recorded by {@see Ledger::recordAwaitingDecision()}: a credit in the treasurer's queue,
  * since a membership has one biller. So is one whose membership has no term to invoice, since a payment
  * received is never dropped. A payment that matches nobody, several people, or no membership in force, or
@@ -131,6 +132,27 @@ final readonly class LegacySubscriptionPayments
 
             return true;
         }
+        $payment = $this->recordMatched($plugin, $report, $subscription, $membership);
+
+        return $payment instanceof Refusal ? $payment : true;
+    }
+
+    /**
+     * Record a payment of a subscription matched to a membership billed here and in force, in the
+     * organization's currency: against the membership's term line, or as a credit awaiting a decision where
+     * the subscription no longer bills it. The payment a matched report records and the payment a held one
+     * an admin assigns both go this way, once, since the ledger's reference names the payment. Must be
+     * called inside a transaction.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin whose company took it, with a record.
+     * @param  SubscriptionReport  $report  The report of the payment, with its id and amount.
+     * @param  LegacySubscription  $subscription  The subscription it pays.
+     * @param  Membership  $membership  Its membership.
+     * @return Payment|Refusal The payment recorded. A refusal with code `unavailable` where the payer was
+     *                         merged into another person while it was recorded: it is tried again.
+     */
+    public function recordMatched(InstalledPlugin $plugin, SubscriptionReport $report, LegacySubscription $subscription, Membership $membership): Payment|Refusal
+    {
         $payer = $this->dueItems->payerOf($membership);
         if ($subscription->status() !== LegacySubscriptionStatus::Active || $this->subscriptions->isSecond($subscription)) {
             return $this->awaitingDecision($plugin, $report, $payer, $subscription, 'The membership is not billed by this subscription.');
@@ -139,14 +161,15 @@ final readonly class LegacySubscriptionPayments
         if ($line === null) {
             return $this->awaitingDecision($plugin, $report, $payer, $subscription, 'The membership has no term to pay.');
         }
-        $this->honorOldRate($line, $report->amount);
+        $amount = $report->amount ?? throw new \LogicException('A payment received names its amount.');
+        $this->honorOldRate($line, $amount);
         $payment = $this->ledger->recordPayment($this->newPayment($plugin, $report, $payer, [$line]));
         if ($payment instanceof Refusal) {
             return $this->refused($payment);
         }
         $this->log->info('A legacy subscription\'s payment was recorded', ['legacySubscriptionId' => $subscription->public_id, 'paymentId' => $payment->public_id, 'lineId' => $line->public_id]);
 
-        return true;
+        return $payment;
     }
 
     /**
@@ -224,7 +247,7 @@ final readonly class LegacySubscriptionPayments
      * @param  LegacySubscription  $subscription  The subscription.
      * @param  string  $why  Why, for the log.
      */
-    private function awaitingDecision(InstalledPlugin $plugin, SubscriptionReport $report, Person $payer, LegacySubscription $subscription, string $why): true|Refusal
+    private function awaitingDecision(InstalledPlugin $plugin, SubscriptionReport $report, Person $payer, LegacySubscription $subscription, string $why): Payment|Refusal
     {
         $payment = $this->ledger->recordAwaitingDecision($this->newPayment($plugin, $report, $payer, []));
         if ($payment instanceof Refusal) {
@@ -232,7 +255,7 @@ final readonly class LegacySubscriptionPayments
         }
         $this->log->info('A legacy subscription\'s payment awaits a decision', ['legacySubscriptionId' => $subscription->public_id, 'paymentId' => $payment->public_id, 'why' => $why]);
 
-        return true;
+        return $payment;
     }
 
     /**

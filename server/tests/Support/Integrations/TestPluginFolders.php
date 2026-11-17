@@ -20,6 +20,12 @@ use Tests\Support\FakeActorContext;
  */
 final class TestPluginFolders
 {
+    /** Where a test plugin that reports subscriptions says a payer cancels one. */
+    public const string CANCEL_URL = 'https://payments.example.org/help/cancel';
+
+    /** The steps a test plugin that reports subscriptions gives for it. */
+    public const string CANCEL_INSTRUCTIONS = 'Sign in at the payment company, open the automatic payments, choose this one and cancel it.';
+
     /** The folder that holds them. */
     public readonly string $root;
 
@@ -75,7 +81,12 @@ final class TestPluginFolders
     {
         $name = 'Scripted'.bin2hex(random_bytes(6));
         mkdir($this->root.'/'.$name);
-        $manifest = array_filter([...self::scriptedManifest($name), ...$changes], static fn (mixed $value): bool => $value !== null);
+        $manifest = [...self::scriptedManifest($name), ...$changes];
+        if (is_array($manifest['abilities'] ?? null) && in_array('reportsSubscriptions', $manifest['abilities'], true) && ! array_key_exists('cancelUrl', $changes) && ! array_key_exists('cancelInstructions', $changes)) {
+            // A plugin that reports subscriptions says how a payer cancels one, unless the test says otherwise.
+            $manifest = [...$manifest, 'cancelUrl' => self::CANCEL_URL, 'cancelInstructions' => self::CANCEL_INSTRUCTIONS];
+        }
+        $manifest = array_filter($manifest, static fn (mixed $value): bool => $value !== null);
         file_put_contents($this->root.'/'.$name.'/manifest.json', $raw ?? json_encode($manifest, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
 
         return $name;

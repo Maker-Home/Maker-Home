@@ -6,15 +6,22 @@ namespace App\Providers;
 
 use App\Contracts\Billing\RenewalHold;
 use App\Contracts\Capabilities\SubscriptionReports;
+use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Jobs\LegacySubscriptions\OpenLateLegacySubscriptionCases;
+use App\Services\LegacySubscriptions\HeldPaymentPathResolver;
+use App\Services\LegacySubscriptions\HeldPayments;
 use App\Services\LegacySubscriptions\HeldPaymentsQueue;
 use App\Services\LegacySubscriptions\LegacyShadowRows;
+use App\Services\LegacySubscriptions\LegacySubscriptionAnswers;
+use App\Services\LegacySubscriptions\LegacySubscriptionChanges;
 use App\Services\LegacySubscriptions\LegacySubscriptionEnds;
 use App\Services\LegacySubscriptions\LegacySubscriptionHold;
+use App\Services\LegacySubscriptions\LegacySubscriptionListing;
+use App\Services\LegacySubscriptions\LegacySubscriptionPathResolver;
 use App\Services\LegacySubscriptions\LegacySubscriptionPayments;
 use App\Services\LegacySubscriptions\LegacySubscriptionRefunds;
 use App\Services\LegacySubscriptions\LegacySubscriptionReportTaker;
@@ -22,6 +29,7 @@ use App\Services\LegacySubscriptions\LegacySubscriptions;
 use App\Services\LegacySubscriptions\LegacySubscriptionsNotPaid;
 use App\Services\LegacySubscriptions\LegacySubscriptionsReferenceHolder;
 use App\Services\Scheduling\ScheduledJobEvents;
+use App\Support\Api\PathRecords;
 use App\Support\LegacySubscriptions\LegacySubscriptionSettings;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Queues\QueueDeclarations;
@@ -40,8 +48,8 @@ use Illuminate\Support\ServiceProvider;
  * It binds its taker of subscription reports in place of the stand-in that takes none
  * ({@see SubscriptionReports}); registers the hold that keeps a membership a subscription still pays for
  * from being renewed here ({@see RenewalHoldReason::LegacySubscription}); adds the held payments to the
- * treasurer's queue of unmatched payments; declares its three settings; moves a merged person's
- * references; and schedules the daily run that follows up a payment that did not come (PAY-58).
+ * treasurer's queue of unmatched payments; declares its three settings; resolves `legacySubscriptionId` and
+ * `heldPaymentId` in a path; moves a merged person's references; and schedules the daily run that follows up a payment that did not come (PAY-58).
  */
 final class LegacySubscriptionsServiceProvider extends ServiceProvider
 {
@@ -59,11 +67,15 @@ final class LegacySubscriptionsServiceProvider extends ServiceProvider
         $this->app->singleton(LegacyShadowRows::class);
         $this->app->singleton(LegacySubscriptionReportTaker::class);
         $this->app->singleton(SubscriptionReports::class, LegacySubscriptionReportTaker::class);
+        $this->app->singleton(LegacySubscriptionAnswers::class);
+        $this->app->singleton(LegacySubscriptionChanges::class);
+        $this->app->singleton(LegacySubscriptionListing::class);
+        $this->app->singleton(HeldPayments::class);
     }
 
     /**
-     * Declare the settings, register the hold, the queue's reader and the holder of references to people,
-     * and schedule the daily run.
+     * Declare the settings, register the hold, the queue's reader, the path's records and the holder of
+     * references to people, and schedule the daily run.
      */
     public function boot(): void
     {
@@ -74,6 +86,8 @@ final class LegacySubscriptionsServiceProvider extends ServiceProvider
 
         $this->app->make(RenewalHolds::class)->add(RenewalHoldReason::LegacySubscription, fn (): RenewalHold => $this->app->make(LegacySubscriptionHold::class));
         $this->app->make(QueueDeclarations::class)->addReader(QueueKey::PaymentsWithNoMember, fn (): QueueReader => $this->app->make(HeldPaymentsQueue::class));
+        $this->app->make(PathRecords::class)->register('legacySubscriptionId', fn (): PathRecordResolver => $this->app->make(LegacySubscriptionPathResolver::class));
+        $this->app->make(PathRecords::class)->register('heldPaymentId', fn (): PathRecordResolver => $this->app->make(HeldPaymentPathResolver::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(LegacySubscriptionsReferenceHolder::class));
 
         $this->app->make(SchedulableJobs::class)->register(OpenLateLegacySubscriptionCases::class);

@@ -176,5 +176,5 @@ enum RefusalCode: string
     case CertificationHeld = 'certificationHeld';
     case RenewalMethodNotAllowed = 'renewalMethodNotAllowed';
     case NotGrantedByHand = 'notGrantedByHand';
-    case ImageNotKept = 'imageNotKept';
+    case PaidAfterEnd = 'paidAfterEnd';
 }

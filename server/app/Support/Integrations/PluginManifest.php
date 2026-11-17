@@ -9,6 +9,7 @@ use App\Contracts\Capabilities\PluginAbility;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentPresentationType;
 use App\Enums\Integrations\PluginOwnAbility;
 use App\Enums\Integrations\PluginSettingType;
@@ -44,6 +45,12 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  * A plugin that sends the payer away names no script and none of those, and names instead, in
  * `redirectHosts`, the hosts of the pages it may send the payer to, at least one: a redirect to any
  * other host is nonsense. No other capability names any of these.
+ *
+ * A payment plugin that declares it reports the subscriptions its company runs itself
+ * (`reportsSubscriptions`) also says how a payer cancels such a subscription at the company themselves,
+ * since the core names no company (docs/design.md PAY-59, P3): `cancelUrl`, the https address of the
+ * company's own page for it, and `cancelInstructions`, the steps in plain words. Reading refuses such a
+ * plugin that gives either not, or not of its shape, and any other plugin that gives either.
  *
  * A setting marked `needed`, false when it is left out, must be set before the plugin is put in use.
  *
@@ -108,6 +115,8 @@ final readonly class PluginManifest
      * @param  ?string  $devModeSetting  The key of the setting that confines it to its company's test account; null where it has none.
      * @param  bool  $devModeReadsOnly  Whether it says its dev mode is reading alone, as it is.
      * @param  ?string  $devModeCredentials  The words that say which credentials a development site is to give it; null where it has none.
+     * @param  ?string  $cancelUrl  The https address of the payment company's page where a payer cancels a subscription it runs itself; null for a plugin that reports none.
+     * @param  ?string  $cancelInstructions  The steps there, in plain words; null for a plugin that reports none.
      */
     public function __construct(
         public string $name,
@@ -131,6 +140,8 @@ final readonly class PluginManifest
         public ?string $devModeSetting = null,
         public bool $devModeReadsOnly = false,
         public ?string $devModeCredentials = null,
+        public ?string $cancelUrl = null,
+        public ?string $cancelInstructions = null,
     ) {}
 
     /**
@@ -203,13 +214,16 @@ final readonly class PluginManifest
             throw new ManifestRefused("The manifest of {$folder} says whether its dev mode only reads as something other than true or false.");
         }
 
+        $abilities = self::abilities($data['abilities'] ?? [], $capability, $webhookVersion !== null, $folder);
+        [$cancelUrl, $cancelInstructions] = self::cancelSteps($data, in_array(PaymentAbility::ReportsSubscriptions, $abilities, true), $folder);
+
         return new self(
             $name,
             self::text($data, 'version', $folder),
             $capability,
             self::text($data, 'contractVersion', $folder),
             self::text($data, 'class', $folder),
-            self::abilities($data['abilities'] ?? [], $capability, $webhookVersion !== null, $folder),
+            $abilities,
             $settings,
             $leastAuthority,
             $webhookVersion,
@@ -225,7 +239,36 @@ final readonly class PluginManifest
             $devModeSetting,
             $devModeReadsOnly,
             $devModeCredentials,
+            $cancelUrl,
+            $cancelInstructions,
         );
+    }
+
+    /**
+     * How a payer cancels at the company a subscription it runs itself, for a plugin that reports them.
+     *
+     * @param  array<array-key, mixed>  $data  The manifest.
+     * @param  bool  $reportsSubscriptions  Whether it declares it reports them.
+     * @param  string  $folder  The folder, for the message.
+     * @return array{0: ?string, 1: ?string} The address and the steps; both null for a plugin that reports none.
+     *
+     * @throws ManifestRefused When a plugin that reports them gives either not, or not of its shape, or another gives either.
+     */
+    private static function cancelSteps(array $data, bool $reportsSubscriptions, string $folder): array
+    {
+        if (! $reportsSubscriptions) {
+            if (array_key_exists('cancelUrl', $data) || array_key_exists('cancelInstructions', $data)) {
+                throw new ManifestRefused("The manifest of {$folder} says how a subscription is canceled, and it reports no subscriptions.");
+            }
+
+            return [null, null];
+        }
+        $url = $data['cancelUrl'] ?? null;
+        if (! is_string($url) || ! str_starts_with($url, 'https://') || filter_var($url, FILTER_VALIDATE_URL) === false) {
+            throw new ManifestRefused("The manifest of {$folder} reports subscriptions and gives no https address, cancelUrl, where a payer cancels one.");
+        }
+
+        return [$url, self::text($data, 'cancelInstructions', $folder)];
     }
 
     /**

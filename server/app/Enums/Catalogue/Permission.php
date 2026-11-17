@@ -782,13 +782,6 @@ enum Permission: string
     case MoneyLegacySubscriptionView = 'money.legacySubscription.view';
 
     /**
-     * Move one's own membership from a legacy subscription to a saved method.
-     *
-     * @see docs/design.md PAY-59
-     */
-    case MoneyLegacySubscriptionMove = 'money.legacySubscription.move';
-
-    /**
      * Link a legacy subscription to its member, or end it.
      *
      * @see docs/design.md PAY-52, PAY-58
@@ -1570,7 +1563,6 @@ enum Permission: string
             self::MoneyDonationStop => Area::Money,
             // The legacy subscriptions part.
             self::MoneyLegacySubscriptionView,
-            self::MoneyLegacySubscriptionMove,
             self::MoneyLegacySubscriptionManage,
             self::MoneyHeldPaymentView,
             self::MoneyHeldPaymentAssign => Area::Money,
@@ -1809,7 +1801,6 @@ enum Permission: string
             // The legacy subscriptions part.
             self::MoneyLegacySubscriptionView,
             self::MoneyHeldPaymentView => Level::View,
-            self::MoneyLegacySubscriptionMove => Level::None,
             self::MoneyLegacySubscriptionManage => Level::Manage,
             self::MoneyHeldPaymentAssign => Level::Edit,
             // The read-in part.
@@ -1971,8 +1962,7 @@ enum Permission: string
             self::MoneyDonationView,
             self::MoneyDonationStop => [Relationship::Own, Relationship::ScopeSubject],
             // The legacy subscriptions part.
-            self::MoneyLegacySubscriptionView,
-            self::MoneyLegacySubscriptionMove => [Relationship::Own, Relationship::Payer],
+            self::MoneyLegacySubscriptionView => [Relationship::Own, Relationship::Payer],
             // The notifications part.
             self::MessagesPreferenceView,
             self::MessagesPreferenceChange,
@@ -2366,7 +2356,6 @@ enum Permission: string
             self::MoneyDonationStop => false,
             // The legacy subscriptions part.
             self::MoneyLegacySubscriptionView,
-            self::MoneyLegacySubscriptionMove,
             self::MoneyLegacySubscriptionManage,
             self::MoneyHeldPaymentView,
             self::MoneyHeldPaymentAssign => false,
