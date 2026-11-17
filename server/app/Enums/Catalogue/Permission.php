@@ -1254,6 +1254,30 @@ enum Permission: string
      */
     case EventsCalendarFeedManage = 'events.calendarFeed.manage';
 
+    // The class requests part.
+
+    /**
+     * Ask for a course to be scheduled, or suggest a class that does not exist yet: one's own alone.
+     *
+     * @see docs/design.md EVT-17
+     */
+    case EventsClassRequestRequest = 'events.classRequest.request';
+
+    /**
+     * Read class requests: one's own, or every one for a role that sees events.
+     *
+     * @see docs/design.md EVT-17
+     */
+    case EventsClassRequestView = 'events.classRequest.view';
+
+    /**
+     * Change and withdraw class requests: one's own, or any for a role that runs events, which also puts a
+     * suggestion under a course and closes a request with a reason.
+     *
+     * @see docs/design.md EVT-17
+     */
+    case EventsClassRequestManage = 'events.classRequest.manage';
+
     // The search part.
 
     /**
@@ -1522,6 +1546,10 @@ enum Permission: string
             self::EventsWaitlistAccept => Area::Events,
             // The calendar feeds part.
             self::EventsCalendarFeedManage => Area::Events,
+            // The class requests part.
+            self::EventsClassRequestRequest,
+            self::EventsClassRequestView,
+            self::EventsClassRequestManage => Area::Events,
             // The search part.
             self::SystemSearchOwn,
             self::SystemSearchView,
@@ -1745,6 +1773,10 @@ enum Permission: string
             self::EventsWaitlistAccept => Level::Manage,
             // The calendar feeds part: a person's own feed alone, which no level gives.
             self::EventsCalendarFeedManage => Level::None,
+            // The class requests part: a person asks for themselves through a relationship alone.
+            self::EventsClassRequestRequest => Level::None,
+            self::EventsClassRequestView => Level::View,
+            self::EventsClassRequestManage => Level::Edit,
             // The search part.
             self::SystemSearchOwn => Level::None,
             self::SystemSearchView => Level::View,
@@ -1851,6 +1883,10 @@ enum Permission: string
             self::EventsWaitlistAccept => [Relationship::Own, Relationship::ScopeSubject],
             // The calendar feeds part: a person makes the address of their own feed.
             self::EventsCalendarFeedManage => [Relationship::Own],
+            // The class requests part: a request is its person's.
+            self::EventsClassRequestRequest,
+            self::EventsClassRequestView,
+            self::EventsClassRequestManage => [Relationship::Own],
             // The search part.
             self::SystemSearchOwn => [Relationship::Own],
             // The identity checks part: a person sees their own checks, and records none.
@@ -1944,6 +1980,8 @@ enum Permission: string
             self::EventsRegistrationView,
             self::EventsRegistrationViewAll,
             self::EventsWaitlistView => true,
+            // The class requests part: a request names its person.
+            self::EventsClassRequestView => true,
             default => false,
         };
     }
@@ -2225,6 +2263,10 @@ enum Permission: string
             self::EventsWaitlistAccept => false,
             // The calendar feeds part: the address is a credential of the person's own, so no key makes one.
             self::EventsCalendarFeedManage => true,
+            // The class requests part.
+            self::EventsClassRequestRequest,
+            self::EventsClassRequestView,
+            self::EventsClassRequestManage => false,
             // The search part: a search is one person's own, so no key searches; a key may read and order the copy.
             self::SystemSearchOwn => true,
             self::SystemSearchView,

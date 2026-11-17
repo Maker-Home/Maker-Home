@@ -9351,6 +9351,154 @@ final readonly class ApiClient
     }
 
     /**
+     * List every class request, newest first.
+     *
+     * `GET /api/v1/classRequests`, permission events.classRequest.view.
+     *
+     * @param  string|null  $courseId  Only the requests for this course, by its id, a suggestion put under it among them.
+     * @param  ClassRequestStatus|null  $status  Only the requests of this status.
+     * @param  bool|null  $suggestion  `true` for only suggestions, `false` for only asks for a course. Left out for both.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listClassRequests(?string $courseId = null, ?ClassRequestStatus $status = null, ?bool $suggestion = null, ?string $cursor = null, ?int $limit = null): ClassRequestList|Refusal
+    {
+        $query = [];
+        if ($courseId !== null) {
+            $query['courseId'] = $courseId;
+        }
+        if ($status !== null) {
+            $query['status'] = $status->value;
+        }
+        if ($suggestion !== null) {
+            $query['suggestion'] = $suggestion ? 'true' : 'false';
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/classRequests', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ClassRequestList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Change a class request.
+     *
+     * `PATCH /api/v1/classRequests/{classRequestId}`, permission events.classRequest.manage.
+     *
+     * @param  string  $classRequestId  The class request's id.
+     * @param  ChangeClassRequestRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeClassRequest(string $classRequestId, ChangeClassRequestRequest $body): ClassRequest|Refusal
+    {
+        $response = $this->transport->send('PATCH', strtr('/api/v1/classRequests/{classRequestId}', ['{classRequestId}' => rawurlencode((string) $classRequestId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ClassRequest::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Withdraw a class request.
+     *
+     * `DELETE /api/v1/classRequests/{classRequestId}`, permission events.classRequest.manage.
+     *
+     * @param  string  $classRequestId  The class request's id.
+     * @param  string|null  $reason  Why an admin closes another person's request, which that person is told. Needed from an admin, and refused from the person who asked.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function withdrawClassRequest(string $classRequestId, ?string $reason = null): ClassRequest|Refusal
+    {
+        $query = [];
+        if ($reason !== null) {
+            $query['reason'] = $reason;
+        }
+        $response = $this->transport->send('DELETE', strtr('/api/v1/classRequests/{classRequestId}', ['{classRequestId}' => rawurlencode((string) $classRequestId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ClassRequest::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List a person's class requests, newest first.
+     *
+     * `GET /api/v1/people/{personId}/classRequests`, permission events.classRequest.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $courseId  Only the requests for this course, by its id, a suggestion put under it among them.
+     * @param  ClassRequestStatus|null  $status  Only the requests of this status.
+     * @param  bool|null  $suggestion  `true` for only suggestions, `false` for only asks for a course. Left out for both.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonClassRequests(string $personId, ?string $courseId = null, ?ClassRequestStatus $status = null, ?bool $suggestion = null, ?string $cursor = null, ?int $limit = null): ClassRequestList|Refusal
+    {
+        $query = [];
+        if ($courseId !== null) {
+            $query['courseId'] = $courseId;
+        }
+        if ($status !== null) {
+            $query['status'] = $status->value;
+        }
+        if ($suggestion !== null) {
+            $query['suggestion'] = $suggestion ? 'true' : 'false';
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/classRequests', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ClassRequestList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Ask for a class.
+     *
+     * `POST /api/v1/people/{personId}/classRequests`, permission events.classRequest.request.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  RequestClassRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function requestClass(string $personId, RequestClassRequest $body, ?string $idempotencyKey = null): ClassRequest|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/classRequests', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ClassRequest::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Search every group at once.
      *
      * `GET /api/v1/searchGroups`, permission system.search.own.

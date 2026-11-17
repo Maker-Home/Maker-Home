@@ -42,6 +42,7 @@ final readonly class SampleSetLoader
      * @param  CardSamples  $cards  The paying members' saved cards.
      * @param  RegistrationSamples  $registrations  The registrations for events.
      * @param  PayoutSamples  $payouts  The development payment plugin's payouts.
+     * @param  ClassRequestSamples  $classRequests  The class requests and suggestions.
      * @param  SearchSamples  $search  The search engine of a development site, given its copy.
      */
     public function __construct(
@@ -59,9 +60,10 @@ final readonly class SampleSetLoader
         CardSamples $cards,
         RegistrationSamples $registrations,
         PayoutSamples $payouts,
+        ClassRequestSamples $classRequests,
         SearchSamples $search,
     ) {
-        $this->chapters = [$organization, $rooms, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $payouts, $search];
+        $this->chapters = [$organization, $rooms, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $payouts, $classRequests, $search];
     }
 
     /**

@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\PathRecordResolver;
+use App\Contracts\People\PersonReferenceHolder;
+use App\Listeners\ClassRequests\ReopenClassRequestsOfCanceledClass;
+use App\Listeners\ClassRequests\TellClassRequestsOfPublishedClass;
+use App\Services\ClassRequests\ClassRequestNotices;
+use App\Services\ClassRequests\ClassRequestPathResolver;
+use App\Services\ClassRequests\ClassRequestReferenceHolder;
+use App\Support\Api\PathRecords;
+use App\Support\ClassRequests\ClassRequestSettings;
+use App\Support\Hooks\HookListeners;
+use App\Support\Notifications\NotificationCatalogue;
+use App\Support\People\PersonReferenceHolders;
+use App\Support\SettingDeclarations;
+use App\Support\Settings\SettingChecks;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * Class requests (docs/design.md EVT-17): a person's ask for a course to be scheduled, or suggestion of a
+ * class that does not exist yet, and telling the people who asked first when a class of the course is
+ * published.
+ *
+ * It resolves the path parameter `classRequestId`, registers its holder of references to people for a
+ * merge, and declares the setting of who may ask, with its check, and its three notices. It listens to
+ * `event.published`, to end the course's open requests and tell each person, and to `event.canceled`, to
+ * open again the requests a canceled class ended.
+ */
+final class ClassRequestsServiceProvider extends ServiceProvider
+{
+    /**
+     * Declare the part's path parameter, holder, setting, listeners and notices.
+     */
+    public function boot(): void
+    {
+        $this->app->make(PathRecords::class)->register('classRequestId', fn (): PathRecordResolver => $this->app->make(ClassRequestPathResolver::class));
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ClassRequestReferenceHolder::class));
+        $settings = $this->app->make(SettingDeclarations::class);
+        foreach (ClassRequestSettings::declarations() as $declaration) {
+            $settings->declare($declaration);
+        }
+        $this->app->make(SettingChecks::class)->add(ClassRequestSettings::CLASS_REQUESTS_FROM, ClassRequestSettings::check());
+        $listeners = $this->app->make(HookListeners::class);
+        $listeners->listen(TellClassRequestsOfPublishedClass::HOOK, TellClassRequestsOfPublishedClass::class);
+        $listeners->listen(ReopenClassRequestsOfCanceledClass::HOOK, ReopenClassRequestsOfCanceledClass::class);
+        $catalogue = $this->app->make(NotificationCatalogue::class);
+        foreach (ClassRequestNotices::entries() as $entry) {
+            $catalogue->declare($entry);
+        }
+    }
+}

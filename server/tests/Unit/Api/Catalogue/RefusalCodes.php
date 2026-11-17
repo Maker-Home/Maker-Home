@@ -188,5 +188,8 @@ final class RefusalCodes
         // The badges part.
         'badgeEnrollmentLimitReached' => 422,
         'publicKeyTaken' => 409,
+        // The class requests part.
+        'classScheduled' => 409,
+        'alreadyRequested' => 409,
     ];
 }

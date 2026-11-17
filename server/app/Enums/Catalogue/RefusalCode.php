@@ -549,6 +549,14 @@ enum RefusalCode: string
      */
     case PaymentUnderWay = 'paymentUnderWay';
 
+    // The class requests part.
+
+    /** A class of the course is coming, so the person registers for it or joins its waitlist instead of asking (EVT-17). */
+    case ClassScheduled = 'classScheduled';
+
+    /** The person has an open request for the course already (EVT-17). */
+    case AlreadyRequested = 'alreadyRequested';
+
     // The plugins part.
 
     /**
@@ -815,6 +823,9 @@ enum RefusalCode: string
             self::RegistrationNotHere,
             self::PassNotIssued,
             self::AgeLineExcludes => RefusalType::Rule,
+            // The class requests part.
+            self::ClassScheduled,
+            self::AlreadyRequested => RefusalType::Conflict,
             // The plugins part.
             self::SettingsNeeded => RefusalType::Rule,
             // The job queue part.

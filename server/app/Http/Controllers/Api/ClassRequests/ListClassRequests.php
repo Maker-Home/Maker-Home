@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\ClassRequests;
+
+use App\Http\Requests\ClassRequests\ListClassRequestsRequest;
+use App\Http\Resources\ClassRequests\ClassRequestList;
+use App\Services\ClassRequests\ClassRequestAnswers;
+use App\Services\ClassRequests\ClassRequestReader;
+use App\Services\Courses\Courses;
+use App\Support\Refusal;
+
+/**
+ * List every class request (docs/design.md EVT-17), newest first: the admins' list of requests and
+ * suggestions, for those who run events. A course named by no course on record lists nothing.
+ */
+final readonly class ListClassRequests
+{
+    /**
+     * @param  ClassRequestReader  $reader  The requests.
+     * @param  ClassRequestAnswers  $answers  The answer for each.
+     * @param  Courses  $courses  The course a filter names.
+     */
+    public function __construct(
+        private ClassRequestReader $reader,
+        private ClassRequestAnswers $answers,
+        private Courses $courses,
+    ) {}
+
+    /**
+     * One page of the requests.
+     *
+     * @param  ListClassRequestsRequest  $request  The filters and the page.
+     * @return ClassRequestList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function __invoke(ListClassRequestsRequest $request): ClassRequestList|Refusal
+    {
+        $courseId = $request->courseId();
+        $page = $this->reader->page(null, $courseId === null ? null : ($this->courses->record($courseId)->id ?? 0), $request->status(), $request->suggestion(), $request->page());
+        if ($page instanceof Refusal) {
+            return $page;
+        }
+
+        return new ClassRequestList($this->answers->of($page->items), $page->nextCursor);
+    }
+}

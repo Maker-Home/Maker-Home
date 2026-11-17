@@ -205,6 +205,26 @@ enum HookName: string
      */
     case RegistrationWaitlistOffered = 'registration.waitlistOffered';
 
+    // The class requests part.
+
+    /**
+     * A person asked for a course to be scheduled, or suggested a class that does not exist yet. It carries
+     * the request's, the person's and the course's ids, and whether it is a suggestion (EVT-17).
+     */
+    case ClassRequestCreated = 'classRequest.created';
+
+    /**
+     * A class of the course a request asked for was published, so the request ended and its person was
+     * told. It carries the request's, the person's, the course's and the class's ids (EVT-17).
+     */
+    case ClassRequestScheduled = 'classRequest.scheduled';
+
+    /**
+     * An admin closed a class request, and its person was told why. It carries the request's, the
+     * person's and the course's ids (EVT-17).
+     */
+    case ClassRequestClosed = 'classRequest.closed';
+
     // The reports part.
 
     /**
@@ -285,6 +305,10 @@ enum HookName: string
             self::RegistrationConfirmed,
             self::RegistrationCanceled,
             self::RegistrationWaitlistOffered => HookArea::Events,
+            // The class requests part.
+            self::ClassRequestCreated,
+            self::ClassRequestScheduled,
+            self::ClassRequestClosed => HookArea::Events,
             // The reports part: what leaves the system is a matter of its security.
             self::ReportExported,
             self::ReportScheduleCreated => HookArea::SignInAndSecurity,

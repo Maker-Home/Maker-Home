@@ -38,7 +38,9 @@ final class StartingRoles
     public const string BOARD = 'Board member';
 
     /** The name of the starting role of membership, which is asked to invite a new member to chat (SLK-3). */
+    /** The name of the starting role that runs events, which is told of a class suggested (EVT-17). */
     public const string MEMBERSHIP = 'Membership';
+    public const string EVENTS = 'Events';
 
     /**
      * The starting roles the system sends notices to, by their starting names: each is never retired, so
@@ -46,7 +48,7 @@ final class StartingRoles
      *
      * @var list<string>
      */
-    public const array TOLD = [self::BOARD, self::MEMBERSHIP];
+    public const array TOLD = [self::BOARD, self::MEMBERSHIP, self::EVENTS];
 
     /**
      * The key kept with each starting role when it is made (`roles.starting_key`, R108), by the role's
@@ -58,7 +60,7 @@ final class StartingRoles
         self::BOARD => 'boardMember',
         'Membership' => 'membership',
         'Treasurer' => 'treasurer',
-        'Events' => 'events',
+        self::EVENTS => 'events',
         'Communications' => 'communications',
         'Employee' => 'frontDesk',
     ];
@@ -101,7 +103,7 @@ final class StartingRoles
                 Permission::AccessBadgeEnrollmentRevoke,
             ]),
             self::role('Treasurer', 'view', 'manage', 'view', 'none', 'none', 'none', 'view', 'none', []),
-            self::role('Events', 'view', 'edit', 'manage', 'view', 'none', 'edit', 'view', 'none', []),
+            self::role(self::EVENTS, 'view', 'edit', 'manage', 'view', 'none', 'edit', 'view', 'none', []),
             self::role('Communications', 'view', 'none', 'view', 'none', 'none', 'manage', 'view', 'none', []),
             self::role('Employee', 'edit', 'view', 'edit', 'none', 'none', 'none', 'none', 'none', [
                 Permission::MembersSignInAddressChangeForAnother,

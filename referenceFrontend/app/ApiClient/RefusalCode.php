@@ -148,6 +148,8 @@ enum RefusalCode: string
     case PassNotIssued = 'passNotIssued';
     case AgeLineExcludes = 'ageLineExcludes';
     case PaymentUnderWay = 'paymentUnderWay';
+    case ClassScheduled = 'classScheduled';
+    case AlreadyRequested = 'alreadyRequested';
     case SettingsNeeded = 'settingsNeeded';
     case NotRunnable = 'notRunnable';
     case AlreadySetUp = 'alreadySetUp';

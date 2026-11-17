@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\ClassRequests;
+
+use App\Contracts\ActorContext;
+use App\Contracts\NamedLock;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\SettingsReader;
+use App\Services\ClassRequests\ClassRequests;
+use App\Support\ClassRequests\ClassRequestAsk;
+use App\Support\Refusal;
+use App\Support\SettingDeclarations;
+use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+use Illuminate\Foundation\Application;
+use Tests\Support\FakeActorContext;
+use Tests\Support\StaticSettings;
+
+/**
+ * A process of its own in which a person asks for a class at the same moment as another, for the tests of
+ * things sent together. Started as `php -r` with the run's environment; once booted it says `ready` on a
+ * line of its own and waits at the gate, a session lock the test holds, then asks and prints `made`, or
+ * the refusal's code. An exception is left to end the process with its message, which the test reads as a
+ * failure.
+ */
+final class ConcurrentClassRequest
+{
+    /**
+     * The `php -r` code that starts one.
+     *
+     * @param  string  $personId  The public id of the person who asks.
+     * @param  ?string  $courseId  The course asked for; null for a suggestion.
+     * @param  string  $gate  The session lock to wait at.
+     */
+    public static function command(string $personId, ?string $courseId, string $gate): string
+    {
+        return 'require "vendor/autoload.php"; '
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (?string $value): string => var_export($value, true), [$personId, $courseId, $gate])).');';
+    }
+
+    /**
+     * Boot the application, wait at the gate and ask.
+     *
+     * @param  string  $personId  The person's public id.
+     * @param  ?string  $courseId  The course's public id; null for a suggestion.
+     * @param  string  $gate  The session lock to wait at.
+     *
+     * @throws \RuntimeException When the gate did not open within a minute, or the id names nobody.
+     */
+    public static function run(string $personId, ?string $courseId, string $gate): void
+    {
+        /** @var Application $app */
+        $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
+        $app->make(ConsoleKernel::class)->bootstrap();
+        $settings = [];
+        foreach ($app->make(SettingDeclarations::class)->all() as $name => $declaration) {
+            $settings[$name] = $declaration->default;
+        }
+        $app->instance(SettingsReader::class, new StaticSettings($settings));
+        $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $person = $app->make(PersonRecords::class)->find($personId) ?? throw new \RuntimeException('No such person.');
+        $requests = $app->make(ClassRequests::class);
+        $locks = $app->make(NamedLock::class);
+        fwrite(STDOUT, "ready\n");
+        fflush(STDOUT);
+        if (! $locks->takeForSession($gate, 60.0)) {
+            throw new \RuntimeException('The gate did not open.');
+        }
+        $locks->releaseSession($gate);
+        $ask = $courseId === null ? new ClassRequestAsk(null, 'Suggested at once '.bin2hex(random_bytes(3)), 'What it teaches.', [], []) : new ClassRequestAsk($courseId, null, null, [], []);
+        $answer = $requests->request($person, $ask, null);
+        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'made');
+    }
+}

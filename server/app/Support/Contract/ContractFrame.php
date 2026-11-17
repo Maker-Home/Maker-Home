@@ -280,6 +280,7 @@ TEXT;
         'calendar' => 'The published events as anyone reads them (EVT-2).',
         'calendarFeeds' => 'The events as calendar files that any calendar program subscribes to: the public feed, and a person\'s private feed of what they are registered for, at a secret address the person makes (EVT-14, API-23).',
         'registrations' => 'Registering for an event and canceling, a person\'s own registrations, and who is registered for an event (EVT-3, EVT-7, AGE-6).',
+        'classRequests' => 'Asking for a course to be scheduled or suggesting a class, a person\'s own requests and every one, and withdrawing or closing one (EVT-17).',
         // The search part.
         'search' => 'Searching across the system for what the caller may read, the results grouped by type (ADM-13).',
         // The activity part.
