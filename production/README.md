@@ -55,7 +55,7 @@ A named system admin works under their own name (OPS-31). Each has a login of th
 - git and openssl.
 - PHP's command line program, at the release `server/composer.json` requires, for `mh` alone: it loads the server's autoloader and hands every command to the server's container. It needs no database driver, and its shell must not hold `MH_ENCRYPTION_KEY`, which would make `mh` try to run the server here. It needs PHP's posix extension, by which `mh` knows the account running it: on this host it runs only as the service account, so everything it writes is that account's, and without the extension it refuses.
 - The backup drive.
-- The two host names, the server's (the API and the sign-in pages) and the frontend's (D138), with a certificate for each, and the tunnel's credential from the front's account (SEC-52, OPS-32).
+- The two host names, the server's (the API and the sign-in pages) and the frontend's (SEC-19), with a certificate for each, and the tunnel's credential from the front's account (SEC-52, OPS-32).
 
 ## The install
 
@@ -85,7 +85,7 @@ sudo touch /var/lib/makerhome/backups/.mh-backup-folder
 sudo chown makerhome:makerhome /var/lib/makerhome/backups /var/lib/makerhome/backups/.mh-backup-folder
 ```
 
-Without the drive the mount point holds no marker, and every backup is refused rather than written to the server's own disk (R85).
+Without the drive the mount point holds no marker, and every backup is refused rather than written to the server's own disk (OPS-34).
 
 ### 3. The environment and the certificates
 
@@ -248,7 +248,7 @@ The client's id is `MH_CLIENT_ID` in `frontend.env`. The command lists the clien
 
 Such a key goes on working when the admin who made it leaves, is suspended or loses the role, so that nobody is locked out of signing in. It is then reported once, in the security events queue and by an alert to the system admins, and the key's page shows it has outlived its maker: a current system admin makes a new key the same way and revokes the old one. A call of such a key from a connection address it has not called from before alerts at once. Removing the frontend's client on the admin screens revokes every key that names it.
 
-**What a true alert looks like.** The frontend calls the API from beside the server, on the stack's own private network, the one `production/compose.yml` names `frontend`, so its key has one usual place to call from. The alert says that a first-party frontend's key called from a new address, and its line in the stored log, on the log screen, carries the key's id and the address. `docker network inspect makerhome-production_frontend` shows that network's range. An address outside it is a true alert: someone else holds the key. Revoke it and give the frontend a new one, with the command above, then pick what else to do from `docs/workflows.md` W-115. An address inside it is the frontend's own container, which Docker may give another address when the container is made again, by an update or by a command in this file. As built that alerts too, and it means only that. Two things are ruled and not yet built (R452): calls from that private network count as one address and raise nothing, and the first address a key ever calls from alerts once, so that every system admin hears that a key that signs people in went into use, and from where. As built, a key's first call raises no alert.
+**What a true alert looks like.** The frontend calls the API from beside the server, on the stack's own private network, the one `production/compose.yml` names `frontend`, so its key has one usual place to call from. The alert says that a first-party frontend's key called from a new address, and its line in the stored log, on the log screen, carries the key's id and the address. `docker network inspect makerhome-production_frontend` shows that network's range. An address outside it is a true alert: someone else holds the key. Revoke it and give the frontend a new one, with the command above, then pick what else to do from `docs/workflows.md` W-115. An address inside it is the frontend's own container, which Docker may give another address when the container is made again, by an update or by a command in this file. As built that alerts too, and it means only that. Two things are ruled and not yet built (SEC-28): calls from that private network count as one address and raise nothing, and the first address a key ever calls from alerts once, so that every system admin hears that a key that signs people in went into use, and from where. As built, a key's first call raises no alert.
 
 ## Updating
 
@@ -262,7 +262,7 @@ First it checks what can be checked before anything stops, and refuses there, sa
 
 A failure after the pull leaves the door, the scheduler, the workers and the connector stopped, and says so; where the last step started some of them before it failed, it stops them again. Either go back (below), or mend the cause and run `mh update` again: a run that finds the last line unfinished and the door, the scheduler and the workers still stopped resumes that update, keeps the version it left, adds no second line, takes the backup only where the line says none was made yet (a run killed during its backup), since otherwise the first one is the one to go back to, and starts the connector at its end where the first run stopped it. A resume asks no container anything before it pulls and builds again, since the host's own `server.env` says this is production, so it works with mh-server down. Where it finds them running again, as after going back, the line is closed as abandoned, keeping its words, and the run is an update of its own, with a backup of its own; where the abandoned line says it stopped the connector, this run starts the connector at its end, and says so.
 
-An update stops where a database migration refuses to run while jobs wait under a name it changes, and the refusal says how many wait (R370). By then the workers are stopped and the code is replaced, so nothing can empty the job queue where it stands. The way out is the way back: go back to the version left, as the steps of going back say, keep the door and the scheduler stopped until its workers have emptied the job queue, and run `mh update` again. For that, in place of step 9 of going back, start the workers alone:
+An update stops where a database migration refuses to run while jobs wait under a name it changes, and the refusal says how many wait (OPS-11). By then the workers are stopped and the code is replaced, so nothing can empty the job queue where it stands. The way out is the way back: go back to the version left, as the steps of going back say, keep the door and the scheduler stopped until its workers have emptied the job queue, and run `mh update` again. For that, in place of step 9 of going back, start the workers alone:
 
 ```
 docker compose -f compose.yml -f production/compose.yml up -d --build --force-recreate mh-worker mh-webhook-worker mh-payment-worker mh-import-worker
@@ -275,18 +275,18 @@ When the second command prints 0, come forward as the end of going back says.
 
 No real host has run this system. So some changes were made with nothing built for a database that held rows in the earlier form, since no such row exists anywhere, and a host installed from this code needs none of what follows. A host that had run the code from before one of these changes would have to do this by hand, at the update that brings it.
 
-The change that keeps of an incoming call only what its receiver keeps (R350):
+The change that keeps of an incoming call only what its receiver keeps (INT-9):
 
 - The change clears every call stored before it and rewrites no row, so the earlier bodies stay in the table's pages until their rows are purged, and a job queued before the change still names its record's key in the clear. Such a host would rewrite the table, with `VACUUM FULL incoming_webhooks` as PostgreSQL's superuser, and remove the jobs for incoming calls that waited or had failed before the update.
 - That clearing has never met a stored call, and no test of its own proves it. Such a host would read its incoming calls on the admin screens after the update, and see that each earlier one shows as cleared and that none still waits.
 - The code that reads incoming calls does not run against a database that lacks their newest columns. Such a host would never start the door or a worker on the new code before the migrations are applied, which is the order `mh update` keeps: started by hand between the two, every incoming call would be answered as a fault.
 
-The change of names to the word plugin (D203):
+The change of names to the word plugin (section 4):
 
 - The address that an outside system sends its calls to changed with the names, and the earlier address answers not found. Such a host would register each plugin's address again at its outside system, as the plugin's page shows it, and set the Square plugin's `notificationUrl` to match.
 - A database that applies, in one update, both this change and the earlier migration that gave the starting system admin role the mark of a first-party frontend leaves that role without the permission to change a plugin's keys. Such a host would give the role `system.plugin.changeKeys` again, on the Roles screen.
 - The change wrote no audit entry, and an entry keeps the names it was written with (R368). On such a host a record's history is under two names, the earlier one up to the update, and is asked for under both.
-- The change emptied every kept idempotency answer (R370). On such a host a write of money whose answer was lost as the door stopped is not sent again after the update until someone has read whether it went through: sent again, it would be carried out a second time.
+- The change emptied every kept idempotency answer (OPS-11). On such a host a write of money whose answer was lost as the door stopped is not sent again after the update until someone has read whether it went through: sent again, it would be carried out a second time.
 - The change was tested on rows written for the test, and not on rows that the earlier code wrote. Such a host would open each plugin's page, its settings and its webhook deliveries after the update, and read what `mh plugins waiting` lists, before it relied on them.
 - A backup is restored, tested and its files put back by the version of the code that made it (OPS-35), and no reader is taught the names from before the word plugin. Such a host would keep that version to hand for as long as it kept a backup made before the update.
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Services\Checkout\CheckoutPageHosts;
+use App\Support\Admin\ApiDocumentationPage;
 use App\Support\SecretFields;
 use Closure;
 use Illuminate\Http\Request;
@@ -19,7 +20,8 @@ use Symfony\Component\HttpFoundation\Response;
  * so images may be those too. A form posts only to the frontend itself, the sign-in form included: the
  * browser is never sent to the server. No page may be framed. A checkout page, under `/checkout`,
  * adds the outside hosts its payment plugin names, each under its directive, to its own answer alone
- * ({@see CheckoutPageHosts}): no other page can.
+ * ({@see CheckoutPageHosts}): no other page can. The admin's API documentation page alone allows the
+ * style elements its viewer writes ({@see ApiDocumentationPage}).
  * A page's address is sent as the referrer only to the frontend itself, and the address of a link's
  * landing, whose query carries the link's secret once, is sent to nobody ({@see SecretFields::inAddress()}).
  * Every answer to a secure request tells the browser to reach the frontend over HTTPS alone for a year,
@@ -51,7 +53,7 @@ final readonly class ContentSecurityHeaders
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
-        $response->headers->set(self::HEADER, CheckoutPageHosts::for($request));
+        $response->headers->set(self::HEADER, ApiDocumentationPage::for($request) ?? CheckoutPageHosts::for($request));
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         if ($request->isSecure()) {
             $response->headers->set(self::TRANSPORT_HEADER, self::TRANSPORT_POLICY);
