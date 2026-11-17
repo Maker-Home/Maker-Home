@@ -1,13 +1,17 @@
 {{--
     Links to sibling pages, as a strip of tabs, the one shown marked aria-current="page". `tabs` maps each
-    page's route name, which takes no parameters, to what its tab says, in order; the page shown is the
-    route of this request, or `current` where a page names its tab itself. On a phone the strip scrolls
-    sideways inside itself.
+    page's route name to what its tab says, in order. `parameters` are the route parameters every tab's
+    route takes: the record's id where the tabs are the pages of one record, and none where the pages take
+    none. `flags` maps a tab's route name to a word drawn beside what the tab says as a red badge, where that
+    page needs attention; a tab with no word, or an empty one, draws none. The page shown is the route of
+    this request, or `current` where a page names its tab itself. On a phone the strip scrolls sideways
+    inside itself.
 --}}
-@props(['label', 'tabs', 'current' => null])
+@props(['label', 'tabs', 'parameters' => [], 'flags' => [], 'current' => null])
 <nav {{ $attributes->class(['mh-tabs']) }} aria-label="{{ $label }}">
     @foreach ($tabs as $tabRoute => $tabLabel)
         @php($shown = $current !== null ? $current === $tabRoute : request()->routeIs($tabRoute))
-        <a href="{{ route($tabRoute) }}" @if ($shown) aria-current="page" @endif>{{ $tabLabel }}</a>
+        @php($flag = (string) ($flags[$tabRoute] ?? ''))
+        <a href="{{ route($tabRoute, $parameters) }}" @if ($shown) aria-current="page" @endif>{{ $tabLabel }}@if ($flag !== '') <span class="badge bg-danger-lt ms-1">{{ $flag }}</span>@endif</a>
     @endforeach
 </nav>

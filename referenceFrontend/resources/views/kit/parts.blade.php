@@ -286,6 +286,11 @@
     <x-tabs label="Sample pages" :tabs="['kit.components' => 'Components', 'public.home' => 'Home', 'signIn.start' => 'Sign in']" current="kit.components" />
 </section>
 
+<section class="mh-kit-part" aria-labelledby="recordTabsTitle" data-testid="recordTabs">
+    <h2 class="mh-kit-part__title" id="recordTabsTitle">Tabs for one record</h2>
+    <x-tabs label="Sample record" :parameters="['discountCodeId' => 'sample']" :tabs="['admin.discountCodes.show' => 'Overview', 'admin.discountCodes.claims' => 'Claims']" :flags="['admin.discountCodes.claims' => 'Overdue']" current="admin.discountCodes.show" />
+</section>
+
 <section class="mh-kit-part" aria-labelledby="stackingTitle" data-testid="stackingTable">
     <h2 class="mh-kit-part__title" id="stackingTitle">A table that stacks on a phone</h2>
     <div class="card">

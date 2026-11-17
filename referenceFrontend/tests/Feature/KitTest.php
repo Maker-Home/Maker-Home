@@ -13,6 +13,7 @@ use App\Support\Calendar\CalendarMark;
 use App\Support\Calendar\CalendarQuery;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Tests\TestCase;
 
 /**
@@ -195,6 +196,39 @@ final class KitTest extends TestCase
         $this->assertStringContainsString('<nav class="mh-tabs" aria-label="Jobs pages">', $html);
         $this->assertStringContainsString('<a href="'.route('admin.jobs').'" >Schedule</a>', $html);
         $this->assertStringContainsString('<a href="'.route('admin.jobs.runs').'"  aria-current="page" >Runs</a>', $html);
+    }
+
+    public function test_tabs_for_one_record_pass_its_id_to_each_page_and_flag_the_one_that_needs_attention(): void
+    {
+        $html = (string) $this->blade(
+            '<x-tabs label="Sample record" :parameters="$parameters" :tabs="$tabs" :flags="$flags" current="admin.discountCodes.show" />',
+            [
+                'parameters' => ['discountCodeId' => 'code-1'],
+                'tabs' => ['admin.discountCodes.show' => 'Overview', 'admin.discountCodes.claims' => 'Claims', 'admin.discountCodes.edit' => 'Edit'],
+                'flags' => ['admin.discountCodes.claims' => 'Over<due>', 'admin.discountCodes.edit' => ''],
+            ],
+        );
+
+        $this->assertStringContainsString('<nav class="mh-tabs" aria-label="Sample record">', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.discountCodes.show', ['discountCodeId' => 'code-1']).'"  aria-current="page" >Overview</a>', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.discountCodes.claims', ['discountCodeId' => 'code-1']).'" >Claims <span class="badge bg-danger-lt ms-1">Over&lt;due&gt;</span></a>', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.discountCodes.edit', ['discountCodeId' => 'code-1']).'" >Edit</a>', $html);
+        $this->assertSame(1, substr_count($html, 'aria-current="page"'), 'Only the tab shown is marked.');
+        $this->assertSame(1, substr_count($html, 'class="badge'), 'A tab with an empty flag draws no badge.');
+    }
+
+    public function test_tabs_for_one_record_mark_the_tab_of_the_route_of_the_request(): void
+    {
+        $request = Request::create(route('admin.discountCodes.claims', ['discountCodeId' => 'code-1']));
+        $route = app('router')->getRoutes()->getByName('admin.discountCodes.claims');
+        $this->assertInstanceOf(Route::class, $route);
+        $request->setRouteResolver(static fn (): Route => $route);
+        $this->app->instance('request', $request);
+
+        $html = (string) $this->blade('<x-tabs label="Sample record" :parameters="[\'discountCodeId\' => \'code-1\']" :tabs="[\'admin.discountCodes.show\' => \'Overview\', \'admin.discountCodes.claims\' => \'Claims\']" />');
+
+        $this->assertStringContainsString('<a href="'.route('admin.discountCodes.show', ['discountCodeId' => 'code-1']).'" >Overview</a>', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.discountCodes.claims', ['discountCodeId' => 'code-1']).'"  aria-current="page" >Claims</a>', $html);
     }
 
     public function test_a_table_writes_each_cells_heading_so_a_phone_can_stack_it(): void
@@ -430,7 +464,7 @@ final class KitTest extends TestCase
         foreach (['', '/portal', '/admin'] as $face) {
             $response = $this->get('/components'.$face)->assertOk();
 
-            foreach (['componentLayouts', 'menus', 'grid', 'tiles', 'split', 'emptyStates', 'tabs', 'stackingTable', 'scrollingTable', 'filters', 'chips', 'calendars', 'sampleCalendar', 'emptyCalendar', 'filteredCalendar', 'sampleAccountMenu', 'sampleSwitchMember'] as $testId) {
+            foreach (['componentLayouts', 'menus', 'grid', 'tiles', 'split', 'emptyStates', 'tabs', 'recordTabs', 'stackingTable', 'scrollingTable', 'filters', 'chips', 'calendars', 'sampleCalendar', 'emptyCalendar', 'filteredCalendar', 'sampleAccountMenu', 'sampleSwitchMember'] as $testId) {
                 $response->assertSee('data-testid="'.$testId.'"', false);
             }
             $response->assertSee('Nothing is on the calendar yet.');
