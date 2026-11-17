@@ -124,7 +124,7 @@ Built: 14 of 26.
 | Plain file export for accounting | Launch | WA | PAY-15 | Part |
 | Direct export to the accounting package, QuickBooks Online first | Next | Hand | PAY-15 | |
 | Discount codes | Launch | WA | PAY-17 | Part: the server and the admin's screens, and a purchase takes a code; no page asks for one, and a member's registration takes none |
-| Donations taken by the member system: a donate page, buttons there for small set amounts toward a named purpose, such as snacks for the space, and a line at checkout, with receipts; register donations read in | Launch | Asked | PAY-18 | Part: a donation line on a purchase, on the server; no donation of its own, no page and no receipt |
+| Donations taken by the member system: a donate page, buttons there for small set amounts toward a named purpose, such as snacks for the space, and a line at checkout, with receipts; register donations read in | Launch | Asked | PAY-18 | Part: donation items given once or recurring, by a member or a visitor, the Donate page, the receipt and the link that stops one; the line at a checkout has no screen, and register donations are not read in |
 
 ### Failed payments
 Built: 8 of 12.
@@ -290,7 +290,7 @@ Built: 11 of 18.
 | A link to the source code on every page of the website, the public pages and the admin screens included. The address it leads to is a setting | Launch | Asked | POR-17, D181 | ✓ |
 | Tool board: free, in use, out of service | Next | Useful | POR-10 | |
 | Notification list and push notifications | Next | Useful | POR-13 | |
-| A Store in the portal that lists every item, paid once or recurring, and a list named Recurring with the membership that shows every recurring item a person has: a storage tote, a monthly donation | Launch | Asked | POR-20, D307 | Part: the admin's Store adds and edits items, and the member's Store lists them with Recurring; buying without an account, and the Donate page, are not built |
+| A Store in the portal that lists every item, paid once or recurring, and a list named Recurring with the membership that shows every recurring item a person has: a storage tote, a monthly donation | Launch | Asked | POR-20, D307 | Part: the admin's Store, the member's Store with Recurring, and buying with a card entered; an item that is no donation cannot be sold once yet |
 
 ### Notifications, mailing lists and blasts
 Built: 8 of 14.
