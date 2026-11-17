@@ -9,10 +9,6 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\Admin\Money\MethodRequests\ListMethodRequests;
-use App\Http\Controllers\Admin\Money\MethodRequests\SendMethodRequestReminder;
-use App\Http\Controllers\Admin\Money\MethodRequests\ShowStartMethodRequests;
-use App\Http\Controllers\Admin\Money\MethodRequests\StartMethodRequests;
 use App\Http\Controllers\Admin\Money\Recovery\AddRecoveryCaseNote;
 use App\Http\Controllers\Admin\Money\Recovery\CloseRecoveryCase;
 use App\Http\Controllers\Admin\Money\Recovery\HoldRecoveryCase;
@@ -39,8 +35,4 @@ Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(
     Route::get('/recoveryCases/{recoveryCaseId}/hold', ShowHoldRecoveryCase::class)->where('recoveryCaseId', $id)->name('recoveryCases.hold');
     Route::put('/recoveryCases/{recoveryCaseId}/hold', HoldRecoveryCase::class)->where('recoveryCaseId', $id)->name('recoveryCases.putHold');
     Route::delete('/recoveryCases/{recoveryCaseId}/hold', ReleaseRecoveryCase::class)->where('recoveryCaseId', $id)->name('recoveryCases.release');
-    Route::get('/methodRequests', ListMethodRequests::class)->name('methodRequests.index');
-    Route::get('/methodRequests/new', ShowStartMethodRequests::class)->name('methodRequests.create');
-    Route::post('/methodRequests', StartMethodRequests::class)->name('methodRequests.start');
-    Route::post('/methodRequests/{methodRequestId}/reminders', SendMethodRequestReminder::class)->where('methodRequestId', $id)->name('methodRequests.remind');
 });

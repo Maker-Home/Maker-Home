@@ -26,7 +26,7 @@ final class AdminJobsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Jobs', 'admin.jobs', self::POSITION, PermissionKey::SystemJobView))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('Jobs', 'admin.jobs', 60, PermissionKey::SystemJobView))->in(AdminMenuGroup::System));
         });
     }
 }

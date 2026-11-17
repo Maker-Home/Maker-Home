@@ -34,7 +34,7 @@ final class MembershipsAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Plans', 'admin.plans.index', self::PLANS_POSITION, PermissionKey::MembersPlanView))->in(AdminMenuGroup::People));
+            $menu->add((new AdminMenuEntry('Plans', 'admin.plans.index', 10, PermissionKey::MembersPlanView))->in(AdminMenuGroup::SetUp));
         });
     }
 

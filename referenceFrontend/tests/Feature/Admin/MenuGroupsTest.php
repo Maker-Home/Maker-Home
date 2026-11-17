@@ -26,12 +26,19 @@ final class MenuGroupsTest extends TestCase
         }
     }
 
-    public function test_the_people_group_holds_the_list_of_people_the_plans_and_the_agreements_and_no_page_for_one_act(): void
+    public function test_each_settings_group_holds_its_entries_in_the_order_an_admin_reads_them(): void
     {
-        $people = array_values(array_filter($this->app->make(AdminMenu::class)->entries(), static fn (AdminMenuEntry $entry): bool => $entry->shownIn() === AdminMenuGroup::People));
-        usort($people, static fn (AdminMenuEntry $one, AdminMenuEntry $other): int => $one->position <=> $other->position);
+        $in = fn (AdminMenuGroup $group): array => array_map(static fn (AdminMenuEntry $entry): string => $entry->label, (static function (array $entries): array {
+            usort($entries, static fn (AdminMenuEntry $one, AdminMenuEntry $other): int => $one->position <=> $other->position);
 
-        $this->assertSame(['People', 'Plans', 'Agreements'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $people), 'Memberships have no list of their own, and resetting a second factor is done on the person\'s page.');
+            return $entries;
+        })(array_values(array_filter($this->app->make(AdminMenu::class)->entries(), static fn (AdminMenuEntry $entry): bool => $entry->shownIn() === $group))));
+
+        $this->assertSame(['Plans', 'Store', 'Discount codes', 'Tax rates', 'Event categories', 'Agreements', 'Pages', 'Notifications', 'Roles', 'Needs Attention lists', 'Settings'], $in(AdminMenuGroup::SetUp), 'What the organization offers, then how it runs.');
+        $this->assertSame(['Plugins', 'API keys', 'Apps', 'API documentation', 'Webhooks', 'Jobs', 'Log', 'Backups', 'Limits and blocks', 'Search'], $in(AdminMenuGroup::System));
+        $this->assertSame(['Invoices', 'Payments', 'Disputes', 'Billing', 'Shadow billing'], $in(AdminMenuGroup::Money));
+        $this->assertSame(['Access record', 'Tools', 'Areas', 'Hardware'], $in(AdminMenuGroup::Access));
+        $this->assertSame(['Reports', 'Audit trail'], $in(AdminMenuGroup::ReportsAndRecords));
     }
 
     public function test_the_entries_of_today_stand_in_the_groups_of_the_map(): void
@@ -40,51 +47,27 @@ final class MenuGroupsTest extends TestCase
         foreach ($this->app->make(AdminMenu::class)->entries() as $entry) {
             $groups[$entry->label] = $entry->shownIn();
         }
+        $map = array_merge(
+            array_fill_keys(['Home', 'People'], AdminMenuGroup::Alone),
+            array_fill_keys(['Events', 'Courses'], AdminMenuGroup::Events),
+            array_fill_keys(['Invoices', 'Payments', 'Disputes', 'Billing', 'Shadow billing'], AdminMenuGroup::Money),
+            array_fill_keys(['Access record', 'Tools', 'Areas', 'Hardware'], AdminMenuGroup::Access),
+            array_fill_keys(['Reports', 'Audit trail'], AdminMenuGroup::ReportsAndRecords),
+            array_fill_keys(['Plans', 'Store', 'Discount codes', 'Tax rates', 'Event categories', 'Agreements', 'Pages', 'Notifications', 'Roles', 'Needs Attention lists', 'Settings'], AdminMenuGroup::SetUp),
+            array_fill_keys(['Plugins', 'API keys', 'Apps', 'API documentation', 'Webhooks', 'Jobs', 'Log', 'Backups', 'Limits and blocks', 'Search'], AdminMenuGroup::System),
+        );
+        ksort($map);
+        ksort($groups);
 
-        $this->assertSame(AdminMenuGroup::Alone, $groups['Home']);
-        $this->assertSame(AdminMenuGroup::People, $groups['People']);
-        $this->assertSame(AdminMenuGroup::People, $groups['Plans'], 'The plans stand beside the people.');
-        $this->assertSame(AdminMenuGroup::People, $groups['Agreements'], 'What people sign stands beside the people.');
-        $this->assertSame(AdminMenuGroup::MessagesAndPages, $groups['Notifications']);
-        $this->assertSame(AdminMenuGroup::MessagesAndPages, $groups['Pages'], 'The pages stand beside the notifications.');
-        $this->assertSame(AdminMenuGroup::ReportsAndRecords, $groups['Audit trail']);
-        $this->assertSame(AdminMenuGroup::ReportsAndRecords, $groups['Reports']);
-        $this->assertSame(AdminMenuGroup::SetUp, $groups['Needs attention']);
-        $this->assertSame(AdminMenuGroup::System, $groups['Plugins']);
-        $this->assertSame(AdminMenuGroup::System, $groups['API documentation'], 'The API documentation stands beside the API keys.');
-        $this->assertArrayNotHasKey('Imports', $groups, 'The imports stand on their plugin\'s page.');
-        $this->assertSame(AdminMenuGroup::System, $groups['Limits and blocks']);
-        $this->assertSame(AdminMenuGroup::System, $groups['Public checkout'], 'Pausing public checkout stands beside the limits.');
-        $this->assertSame(AdminMenuGroup::Events, $groups['Events']);
-        $this->assertArrayNotHasKey('Rooms', $groups, 'A room is an area.');
-        $this->assertSame(AdminMenuGroup::Events, $groups['Courses'], 'Courses stand with the events, and adding one is a button on their page.');
-        $this->assertArrayNotHasKey('Add a course', $groups);
-        $this->assertSame(AdminMenuGroup::Access, $groups['Hardware']);
-        $this->assertArrayNotHasKey('Shops', $groups, 'A shop is an area.');
-        foreach (['Tools', 'Areas', 'Access record'] as $label) {
-            $this->assertSame(AdminMenuGroup::Access, $groups[$label], "{$label} stand beside the hardware.");
+        $this->assertSame($map, $groups, 'Daily work first, then what the organization sets up, then what the people who run the software set up.');
+        foreach (['Add a course', 'Payments board', 'Payment method requests', 'Billing runs', 'Upcoming renewals', 'Webhook deliveries', 'Incoming webhooks', 'Public checkout', 'Imports', 'Rooms', 'Shops', 'Readers', 'Sign-in sessions'] as $label) {
+            $this->assertArrayNotHasKey($label, $groups, "{$label} is reached from a page, not from the menu.");
         }
-        $this->assertArrayNotHasKey('Readers', $groups, 'The Hardware page stands in place of the readers.');
-        $this->assertSame(AdminMenuGroup::System, $groups['Search'], 'How search stands is the system\'s.');
-        foreach (['Invoices', 'Payments', 'Disputes', 'Billing', 'Discount codes', 'Tax rates'] as $label) {
-            $this->assertSame(AdminMenuGroup::Money, $groups[$label], "{$label} stand in the money group.");
-        }
-        $this->assertSame(AdminMenuGroup::SetUp, $groups['Store'], 'The Store stands where what is offered is set up.');
-        $this->assertSame(AdminMenuGroup::BillingSwitch, $groups['Shadow billing'], 'Shadow billing stands in the group of the switch.');
-        foreach (['Payments board', 'Payment method requests', 'Billing runs', 'Upcoming renewals'] as $label) {
-            $this->assertArrayNotHasKey($label, $groups, "{$label} is reached from a page of the group, not from the menu.");
-        }
-        $this->assertCount(39, $groups, 'Today\'s entries but the person\'s own sign-in sessions, the memberships, the second factor resets and the imports.');
-        $this->assertArrayNotHasKey('Sign-in sessions', $groups, 'The person\'s own sessions are reached from the account menu.');
-        $this->assertSame(['Home'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
-            $this->app->make(AdminMenu::class)->entries(),
-            static fn (AdminMenuEntry $entry): bool => $entry->group === AdminMenuGroup::Alone,
-        ))));
     }
 
-    public function test_the_group_events_holds_the_events_the_courses_and_the_categories_in_order(): void
+    public function test_the_group_events_holds_the_events_and_the_courses_in_order(): void
     {
-        $this->assertSame(['Events', 'Courses', 'Event categories'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
+        $this->assertSame(['Events', 'Courses'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
             $this->app->make(AdminMenu::class)->entries(),
             static fn (AdminMenuEntry $entry): bool => $entry->group === AdminMenuGroup::Events,
         ))));

@@ -9,8 +9,6 @@ use App\ApiClient\DiscountCode;
 use App\ApiClient\DiscountCodeWithClaims;
 use App\ApiClient\RecoveryCaseStanding;
 use App\ApiClient\RecoveryCause;
-use App\ApiClient\RecoveryMethodRequestReason;
-use App\ApiClient\RecoveryMethodRequestState;
 use App\ApiClient\RenewalHoldReason;
 use App\ApiClient\TaxRate;
 
@@ -114,35 +112,6 @@ final class BillingWords
     public static function caseIsOpen(RecoveryCaseStanding|string $standing): bool
     {
         return in_array($standing, [RecoveryCaseStanding::Retrying, RecoveryCaseStanding::WaitingOnMember, RecoveryCaseStanding::WithAdmins], true);
-    }
-
-    /**
-     * Why a person is asked to save a payment method.
-     *
-     * @param  RecoveryMethodRequestReason|string  $reason  The reason.
-     */
-    public static function requestReason(RecoveryMethodRequestReason|string $reason): string
-    {
-        return match ($reason) {
-            RecoveryMethodRequestReason::PluginClosing => 'Their payment company is being replaced',
-            RecoveryMethodRequestReason::CardNotTakenOver => 'Their card was not moved over',
-            RecoveryMethodRequestReason::LegacySubscriber => 'They pay by an old subscription',
-            default => Words::of($reason),
-        };
-    }
-
-    /**
-     * Where a request to save a payment method stands.
-     *
-     * @param  RecoveryMethodRequestState|string  $state  The state.
-     */
-    public static function requestState(RecoveryMethodRequestState|string $state): string
-    {
-        return match ($state) {
-            RecoveryMethodRequestState::Pending => 'Waiting',
-            RecoveryMethodRequestState::Saved => 'Saved',
-            default => Words::of($state),
-        };
     }
 
     /**

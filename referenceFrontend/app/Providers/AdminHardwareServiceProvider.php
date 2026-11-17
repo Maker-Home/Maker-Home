@@ -27,7 +27,7 @@ final class AdminHardwareServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Hardware', 'admin.hardware.index', self::POSITION, PermissionKey::AccessHardwareView))->in(AdminMenuGroup::Access));
+            $menu->add((new AdminMenuEntry('Hardware', 'admin.hardware.index', 40, PermissionKey::AccessHardwareView))->in(AdminMenuGroup::Access));
         });
     }
 }

@@ -38,7 +38,6 @@ final readonly class RecordLinks
         'payment' => ['admin.payments.show', PermissionKey::MoneyPaymentView, 'The payment'],
         'dispute' => ['admin.disputes.show', PermissionKey::MoneyDisputeView, 'The dispute'],
         'recoveryCase' => ['admin.recoveryCases.show', PermissionKey::MoneyRecoveryView, 'The recovery case'],
-        'methodRequest' => ['admin.methodRequests.index', PermissionKey::MoneyRecoveryList, 'The payment method requests'],
     ];
 
     /**
@@ -46,7 +45,7 @@ final readonly class RecordLinks
      * waiting for the treasurer's decision, a dispute and a case of a failed payment are worked on their
      * own pages, and a request to save a payment method on the list of them (W-16, W-123, PAY-26, PAY-49).
      */
-    public const array OWN_PAGE = ['payment', 'dispute', 'recoveryCase', 'methodRequest'];
+    public const array OWN_PAGE = ['payment', 'dispute', 'recoveryCase'];
 
     /**
      * @param  UrlGenerator  $urls  The screens' addresses.

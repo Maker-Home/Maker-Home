@@ -19,6 +19,7 @@
 @endphp
 <x-layouts.admin title="Incoming webhooks">
     <x-page-header title="Incoming webhooks">Messages other systems sent here, such as a payment company reporting a payment, and whether each was processed.</x-page-header>
+    @include('admin.hooks.pages', ['at' => 'incoming'])
 
     @if ($filterRefusal !== null)
         <x-refusal :refusal="$filterRefusal" />

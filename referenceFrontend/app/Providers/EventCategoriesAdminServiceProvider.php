@@ -32,7 +32,7 @@ final class EventCategoriesAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Event categories', 'admin.eventCategories.index', self::CATEGORIES_POSITION, PermissionKey::EventsCategoryManage))->in(AdminMenuGroup::Events));
+            $menu->add((new AdminMenuEntry('Event categories', 'admin.eventCategories.index', 50, PermissionKey::EventsCategoryManage))->in(AdminMenuGroup::SetUp));
         });
     }
 

@@ -147,7 +147,7 @@ final class AdminMenuSectionsTest extends TestCase
         $this->assertSame(count(AdminMenuGroup::cases()) - 1, AdminMenuGroup::More->order());
         $this->assertLessThan(AdminMenuGroup::SetUp->order(), AdminMenuGroup::People->order());
         $this->assertNull(AdminMenuGroup::Alone->label());
-        $this->assertSame('Messages and pages', AdminMenuGroup::MessagesAndPages->label());
+        $this->assertSame('Reports', AdminMenuGroup::ReportsAndRecords->label());
         $this->assertSame([AdminMenuGroup::People], array_values(array_filter(AdminMenuGroup::cases(), static fn (AdminMenuGroup $group): bool => $group->opensByDefault())));
     }
 
@@ -162,7 +162,7 @@ final class AdminMenuSectionsTest extends TestCase
         $menu->add((new AdminMenuEntry('Jobs', 'admin.jobs', 80, PermissionKey::SystemJobView))->in(AdminMenuGroup::System));
         $menu->add((new AdminMenuEntry('Memberships', 'admin.memberships.index', 30, PermissionKey::MembersMembershipList))->in(AdminMenuGroup::People));
         $menu->add((new AdminMenuEntry('People', 'admin.people.index', 20, PermissionKey::MembersPersonList))->in(AdminMenuGroup::People));
-        $menu->add((new AdminMenuEntry('Notifications', 'admin.notifications', 50, PermissionKey::MessagesNotificationView))->in(AdminMenuGroup::MessagesAndPages));
+        $menu->add((new AdminMenuEntry('Notifications', 'admin.notifications', 50, PermissionKey::MessagesNotificationView))->in(AdminMenuGroup::ReportsAndRecords));
         $menu->add((new AdminMenuEntry('Plans', 'admin.plans.index', 31, PermissionKey::MembersPlanView))->in(AdminMenuGroup::SetUp));
         $menu->add((new AdminMenuEntry('Roles', 'admin.roles.index', 60, PermissionKey::SystemRoleView))->in(AdminMenuGroup::SetUp));
         $menu->add((new AdminMenuEntry('Settings', 'admin.settings', 70, PermissionKey::SystemSettingView))->in(AdminMenuGroup::SetUp));

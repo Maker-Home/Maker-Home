@@ -26,7 +26,7 @@ final class AdminLogServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Log', 'admin.log', self::POSITION, PermissionKey::SystemLogView))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('Log', 'admin.log', 70, PermissionKey::SystemLogView))->in(AdminMenuGroup::System));
         });
     }
 }

@@ -31,8 +31,8 @@ final class AdminPlacesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Tools', 'admin.tools.index', self::POSITION, PermissionKey::AccessToolView))->in(AdminMenuGroup::Access));
-            $menu->add((new AdminMenuEntry('Areas', 'admin.areas.index', self::POSITION + 1, PermissionKey::AccessAreaView))->in(AdminMenuGroup::Access));
+            $menu->add((new AdminMenuEntry('Tools', 'admin.tools.index', 20, PermissionKey::AccessToolView))->in(AdminMenuGroup::Access));
+            $menu->add((new AdminMenuEntry('Areas', 'admin.areas.index', 30, PermissionKey::AccessAreaView))->in(AdminMenuGroup::Access));
         });
     }
 

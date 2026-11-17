@@ -32,7 +32,7 @@ final class AdminInvoicesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Invoices', 'admin.invoices.index', self::POSITION, PermissionKey::MoneyInvoiceList))->in(AdminMenuGroup::Money));
+            $menu->add((new AdminMenuEntry('Invoices', 'admin.invoices.index', 10, PermissionKey::MoneyInvoiceList))->in(AdminMenuGroup::Money));
         });
     }
 

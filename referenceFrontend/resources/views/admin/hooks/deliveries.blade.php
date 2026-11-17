@@ -16,6 +16,7 @@
 @endphp
 <x-layouts.admin title="Webhook deliveries">
     <x-page-header title="Webhook deliveries">Every message sent to an outgoing webhook, and whether it arrived.</x-page-header>
+    @include('admin.hooks.pages', ['at' => 'deliveries'])
 
     @inject('access', 'App\Services\Admin\CurrentPerson')
     @if ($access->holds(\App\ApiClient\PermissionKey::SystemWebhookSubscriptionView) && $access->holds(\App\ApiClient\PermissionKey::SystemWebhookDeliveryView))

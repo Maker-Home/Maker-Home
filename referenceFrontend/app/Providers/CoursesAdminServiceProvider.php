@@ -33,7 +33,7 @@ final class CoursesAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Courses', 'admin.courses.index', self::POSITION, PermissionKey::EventsCourseView))->in(AdminMenuGroup::Events));
+            $menu->add((new AdminMenuEntry('Courses', 'admin.courses.index', 20, PermissionKey::EventsCourseView))->in(AdminMenuGroup::Events));
         });
     }
 

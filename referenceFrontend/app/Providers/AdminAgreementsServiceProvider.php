@@ -31,7 +31,7 @@ final class AdminAgreementsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Agreements', 'admin.agreements.index', self::POSITION, PermissionKey::MembersAgreementManage))->in(AdminMenuGroup::People));
+            $menu->add((new AdminMenuEntry('Agreements', 'admin.agreements.index', 60, PermissionKey::MembersAgreementManage))->in(AdminMenuGroup::SetUp));
         });
     }
 

@@ -31,8 +31,7 @@ final class AdminLimitsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Limits and blocks', 'admin.limits.index', self::POSITION, PermissionKey::SystemRateLimitView))->in(AdminMenuGroup::System));
-            $menu->add((new AdminMenuEntry('Public checkout', 'admin.limits.checkout', self::CHECKOUT_POSITION, PermissionKey::SystemCheckoutManage))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('Limits and blocks', 'admin.limits.index', 90, PermissionKey::SystemRateLimitView))->in(AdminMenuGroup::System));
         });
     }
 }

@@ -38,7 +38,7 @@ final class PeopleAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('People', 'admin.people.index', self::MENU_POSITION, PermissionKey::MembersPersonList))->in(AdminMenuGroup::People));
+            $menu->add((new AdminMenuEntry('People', 'admin.people.index', 5, PermissionKey::MembersPersonList))->in(AdminMenuGroup::Alone));
         });
         $this->callAfterResolving(HomeShortcuts::class, static function (HomeShortcuts $shortcuts): void {
             $shortcuts->add(new HomeShortcut('Find a person', 'admin.people.index', 10, PermissionKey::MembersPersonList, 'search'));

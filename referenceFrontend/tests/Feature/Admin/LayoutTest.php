@@ -87,7 +87,7 @@ final class LayoutTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         self::assertMenuGroup($page, 'Ops Settings', true);
-        self::assertMenuGroup($page, 'People', false);
+        self::assertMenuGroup($page, 'People', null);
         self::assertMenuGroup($page, 'Sys Settings', false);
         self::assertMenuEntryIn($page, 'Roles', 'Ops Settings');
         self::assertMenuEntryIn($page, 'Home', null);
@@ -103,7 +103,7 @@ final class LayoutTest extends AdminScreenTestCase
         $page = $this->get('/admin/roles/'.A::id('role'));
 
         self::assertMenuGroup($page, 'Ops Settings', true);
-        self::assertMenuGroup($page, 'People', false);
+        self::assertMenuGroup($page, 'People', null);
     }
 
     public function test_a_person_offered_few_screens_is_given_one_flat_list(): void

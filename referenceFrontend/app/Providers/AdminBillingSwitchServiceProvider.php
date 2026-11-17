@@ -28,7 +28,7 @@ final class AdminBillingSwitchServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry(ListShadowCharges::TITLE, 'admin.billingSwitch.shadowBilling', self::POSITION, PermissionKey::MoneySwitchView))->in(AdminMenuGroup::BillingSwitch));
+            $menu->add((new AdminMenuEntry(ListShadowCharges::TITLE, 'admin.billingSwitch.shadowBilling', 50, PermissionKey::MoneySwitchView))->in(AdminMenuGroup::Money));
         });
     }
 }

@@ -40,7 +40,7 @@ final class QueueSettingsTest extends AdminTestCase
 
         $page = $this->get('/admin/queues')->assertOk();
 
-        $page->assertSee('<span class="nav-link-title">Needs attention</span>', false)->assertSee('<title>Needs Attention', false);
+        $page->assertSee('<span class="nav-link-title">Needs Attention lists</span>', false)->assertSee('<title>Needs Attention', false);
         $page->assertSee('Who sees each list, and what it sends to chat')->assertDontSee('Queue settings')->assertDontSee('Who handles each queue');
         foreach (self::queueKeys() as $key) {
             if ($key !== self::UNDECLARED) {
@@ -87,7 +87,7 @@ final class QueueSettingsTest extends AdminTestCase
         $this->api->answer('GET', '/api/v1/queues/securityEvents/items', 200, self::page([]));
 
         $this->get('/admin/queues/securityEvents')->assertOk()->assertDontSee('href="http://localhost/admin/queues/securityEvents/settings"', false)
-            ->assertDontSee('<span class="nav-link-title">Needs attention</span>', false);
+            ->assertDontSee('<span class="nav-link-title">Needs Attention lists</span>', false);
     }
 
     public function test_a_queues_settings_show_its_roles_ticked_and_where_it_posts_and_are_linked_from_the_queue(): void

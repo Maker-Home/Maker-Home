@@ -32,7 +32,7 @@ final class AdminDiscountCodesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Discount codes', 'admin.discountCodes.index', self::POSITION, PermissionKey::MoneyDiscountCodeView))->in(AdminMenuGroup::Money));
+            $menu->add((new AdminMenuEntry('Discount codes', 'admin.discountCodes.index', 30, PermissionKey::MoneyDiscountCodeView))->in(AdminMenuGroup::SetUp));
         });
     }
 

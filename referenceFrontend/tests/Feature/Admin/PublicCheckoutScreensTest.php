@@ -25,7 +25,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/limits/checkout');
 
         self::assertAdminPage($page);
-        self::assertMenuOffers($page, 'Public checkout');
+        self::assertMenuLacks($page, 'Public checkout');
         $page->assertSeeInOrder(['Status', 'Open', 'Why', 'Payments on the public pages are taken as usual.']);
         $page->assertDontSee('data-testid="checkoutSince"', false)->assertDontSee('data-testid="resumeForm"', false);
         $page->assertSee('href="http://localhost/admin/limits/checkout/pause" data-mh-modal data-testid="openPauseForm"', false);

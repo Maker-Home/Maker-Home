@@ -33,7 +33,7 @@ final class AdminPaymentsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Payments', 'admin.payments.index', self::POSITION, PermissionKey::MoneyPaymentList))->in(AdminMenuGroup::Money));
+            $menu->add((new AdminMenuEntry('Payments', 'admin.payments.index', 20, PermissionKey::MoneyPaymentList))->in(AdminMenuGroup::Money));
         });
     }
 

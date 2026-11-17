@@ -31,7 +31,7 @@ final class AdminReportsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Reports', 'admin.reports.index', self::POSITION, PermissionKey::ReportsReportRun))->in(AdminMenuGroup::ReportsAndRecords));
+            $menu->add((new AdminMenuEntry('Reports', 'admin.reports.index', 10, PermissionKey::ReportsReportRun))->in(AdminMenuGroup::ReportsAndRecords));
         });
     }
 

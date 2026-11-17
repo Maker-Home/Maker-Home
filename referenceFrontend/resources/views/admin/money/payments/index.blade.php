@@ -20,7 +20,6 @@
             <div class="btn-list">
                 @if (app(\App\Services\Admin\CurrentPerson::class)->holds(\App\ApiClient\PermissionKey::MoneyRecoveryList))
                     <a class="btn btn-outline-secondary" href="{{ route('admin.recoveryCases.index') }}" data-testid="toRecoverLink">To recover</a>
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.methodRequests.index') }}" data-testid="cardRequestsLink">Card requests</a>
                 @endif
                 <a class="btn btn-outline-secondary" href="{{ route('admin.charges.stuck') }}" data-testid="stuckChargesLink">Stuck charges</a>
                 <a class="btn btn-outline-secondary" href="{{ route('admin.refundOrders.stuck') }}" data-testid="stuckRefundsLink">Stuck refunds</a>

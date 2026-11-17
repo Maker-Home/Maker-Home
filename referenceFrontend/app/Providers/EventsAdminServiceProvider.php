@@ -33,7 +33,7 @@ final class EventsAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Events', 'admin.events.index', self::POSITION, PermissionKey::EventsEventViewAll))->in(AdminMenuGroup::Events));
+            $menu->add((new AdminMenuEntry('Events', 'admin.events.index', 10, PermissionKey::EventsEventViewAll))->in(AdminMenuGroup::Events));
         });
         $this->callAfterResolving(HomeShortcuts::class, static function (HomeShortcuts $shortcuts): void {
             $shortcuts->add(new HomeShortcut('Today\'s classes', 'admin.events.index', 30, PermissionKey::EventsEventViewAll, 'calendar-event', static fn (string $today): array => ['from' => $today, 'until' => $today]));

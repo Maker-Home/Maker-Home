@@ -27,7 +27,7 @@ final class AdminNotificationsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Notifications', 'admin.notifications', self::POSITION, PermissionKey::MessagesNotificationView))->in(AdminMenuGroup::MessagesAndPages));
+            $menu->add((new AdminMenuEntry('Notifications', 'admin.notifications', 80, PermissionKey::MessagesNotificationView))->in(AdminMenuGroup::SetUp));
         });
     }
 }

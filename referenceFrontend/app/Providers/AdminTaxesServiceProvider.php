@@ -32,7 +32,7 @@ final class AdminTaxesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Tax rates', 'admin.taxes.index', self::POSITION, PermissionKey::MoneyTaxTableView))->in(AdminMenuGroup::Money));
+            $menu->add((new AdminMenuEntry('Tax rates', 'admin.taxes.index', 40, PermissionKey::MoneyTaxTableView))->in(AdminMenuGroup::SetUp));
         });
     }
 

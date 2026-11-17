@@ -16,6 +16,9 @@
     <x-page-header title="Limits">Who has made too many attempts now, and when each can try again.
         <x-slot:actions>
             <a class="btn btn-outline-secondary" href="{{ route('admin.limits.blocked') }}">Blocked IP addresses</a>
+            @if (app(\App\Services\Admin\CurrentPerson::class)->holds(\App\ApiClient\PermissionKey::SystemCheckoutManage))
+                <a class="btn btn-outline-secondary" href="{{ route('admin.limits.checkout') }}" data-testid="toPublicCheckout">Public checkout</a>
+            @endif
         </x-slot:actions>
     </x-page-header>
     <x-chips label="Show by limit type" :chips="$chips" class="mb-3" data-testid="limitFilters" />

@@ -11,6 +11,7 @@
             </x-slot:actions>
         @endif
     </x-page-header>
+    @include('admin.hooks.pages', ['at' => 'outgoing'])
 
     @inject('access', 'App\Services\Admin\CurrentPerson')
     @if ($access->holds(\App\ApiClient\PermissionKey::SystemWebhookSubscriptionView) && $access->holds(\App\ApiClient\PermissionKey::SystemWebhookDeliveryView))

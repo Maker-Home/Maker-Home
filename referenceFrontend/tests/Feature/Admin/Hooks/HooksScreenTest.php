@@ -35,9 +35,11 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $response->assertOk();
         self::assertAnAdminPage($response);
+        self::assertMenuOffers($response, 'Webhooks', true);
         foreach (['Outgoing webhooks', 'Webhook deliveries', 'Incoming webhooks'] as $entry) {
-            self::assertMenuOffers($response, $entry, true);
+            self::assertMenuOffers($response, $entry, false);
         }
+        $response->assertSee('data-testid="webhookPages"', false);
         $response->assertSeeInOrder(['https://hooks.example.org/in', 'Person created and Membership lapsed', 'No: record ids and field names only', self::shown('-90 minutes')]);
         $response->assertSee('href="http://localhost/admin/webhooks/new"', false);
         $response->assertSeeInOrder(['<nav class="mh-tabs mb-3" aria-label="Outgoing webhooks">', 'aria-current="page" >Webhooks</a>', '>Deliveries</a>'], false);
@@ -51,9 +53,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $response = $this->get('/admin/webhooks');
 
-        self::assertMenuOffers($response, 'Outgoing webhooks', true);
-        self::assertMenuOffers($response, 'Webhook deliveries', false);
-        self::assertMenuOffers($response, 'Incoming webhooks', false);
+        self::assertMenuOffers($response, 'Webhooks', true);
         $response->assertDontSee('href="http://localhost/admin/webhooks/new"', false);
     }
 
@@ -65,7 +65,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $response = $this->get('/admin/webhooks');
 
         $response->assertForbidden()->assertSee('You may not see the subscriptions.');
-        self::assertMenuOffers($response, 'Outgoing webhooks', false);
+        self::assertMenuOffers($response, 'Webhooks', false);
     }
 
     public function test_adding_a_subscription_sends_the_form_and_shows_the_signing_secret_once(): void

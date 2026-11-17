@@ -26,7 +26,7 @@ final class AdminBackupsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Backups', 'admin.backups', self::POSITION, PermissionKey::SystemBackupView))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('Backups', 'admin.backups', 80, PermissionKey::SystemBackupView))->in(AdminMenuGroup::System));
         });
     }
 }

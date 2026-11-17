@@ -26,7 +26,7 @@ final class AdminSettingsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Settings', 'admin.settings', self::POSITION, PermissionKey::SystemSettingView))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Settings', 'admin.settings', 110, PermissionKey::SystemSettingView))->in(AdminMenuGroup::SetUp));
         });
     }
 }

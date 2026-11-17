@@ -27,9 +27,7 @@ final class AdminHooksServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Outgoing webhooks', 'admin.webhooks', self::POSITION, PermissionKey::SystemWebhookSubscriptionView))->in(AdminMenuGroup::System));
-            $menu->add((new AdminMenuEntry('Webhook deliveries', 'admin.webhookDeliveries', self::POSITION + 1, PermissionKey::SystemWebhookDeliveryView))->in(AdminMenuGroup::System));
-            $menu->add((new AdminMenuEntry('Incoming webhooks', 'admin.incomingWebhooks', self::POSITION + 2, PermissionKey::SystemIncomingWebhookView))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('Webhooks', 'admin.webhooks', 50, PermissionKey::SystemWebhookSubscriptionView))->in(AdminMenuGroup::System));
         });
     }
 }

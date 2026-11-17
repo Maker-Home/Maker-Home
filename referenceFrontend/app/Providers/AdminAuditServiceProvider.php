@@ -26,7 +26,7 @@ final class AdminAuditServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Audit trail', 'admin.audit', self::POSITION, PermissionKey::SystemAuditView))->in(AdminMenuGroup::ReportsAndRecords));
+            $menu->add((new AdminMenuEntry('Audit trail', 'admin.audit', 20, PermissionKey::SystemAuditView))->in(AdminMenuGroup::ReportsAndRecords));
         });
     }
 }

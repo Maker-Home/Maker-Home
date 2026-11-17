@@ -27,7 +27,7 @@ final class AdminAccessRecordsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Access record', 'admin.accessRecords', self::POSITION, PermissionKey::AccessRecordView))->in(AdminMenuGroup::Access));
+            $menu->add((new AdminMenuEntry('Access record', 'admin.accessRecords', 10, PermissionKey::AccessRecordView))->in(AdminMenuGroup::Access));
         });
     }
 }

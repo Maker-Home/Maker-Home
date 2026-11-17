@@ -32,7 +32,7 @@ final class AdminDisputesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Disputes', 'admin.disputes.index', self::POSITION, PermissionKey::MoneyDisputeView))->in(AdminMenuGroup::Money));
+            $menu->add((new AdminMenuEntry('Disputes', 'admin.disputes.index', 30, PermissionKey::MoneyDisputeView))->in(AdminMenuGroup::Money));
         });
     }
 
