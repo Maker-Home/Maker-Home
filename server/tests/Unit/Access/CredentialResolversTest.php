@@ -165,7 +165,7 @@ final class CredentialResolversTest extends TestCase
 
         $this->assertSame($first, $this->app->make(CredentialResolvers::class));
         $this->assertSame(
-            [AccessCredentialType::PrintedCode, AccessCredentialType::Badge],
+            [AccessCredentialType::PrintedCode, AccessCredentialType::Badge, AccessCredentialType::ClassPass],
             $this->app->make(CredentialResolvers::class)->types(),
             'What the parts added at boot is kept, a type for every case but the access card, whose resolver is not added until a reader can be told which types it reads.',
         );
