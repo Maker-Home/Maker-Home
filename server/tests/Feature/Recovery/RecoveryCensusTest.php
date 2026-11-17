@@ -46,7 +46,7 @@ final class RecoveryCensusTest extends TestCase
     public function test_a_case_names_its_failed_charge_has_one_live_hold_and_is_closed_once(): void
     {
         $this->assertSame(
-            "CHECK (((cause = ANY (ARRAY['noSavedMethod'::text, 'subscriptionNotPaid'::text])) = (failed_charge_id IS NULL)))",
+            "CHECK (((cause = ANY (ARRAY['noSavedMethod'::text, 'subscriptionNotPaid'::text, 'invoiceNotPaid'::text])) = (failed_charge_id IS NULL)))",
             DB::scalar("select pg_get_constraintdef(oid) from pg_constraint where conname = 'recovery_cases_charge_when_charged'"),
         );
         $this->assertSame(

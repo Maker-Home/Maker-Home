@@ -69,6 +69,9 @@ final readonly class RecoveryNotices
     /** The sequence of a subscription the payment company runs itself, whose payment is late (PAY-58). */
     public const string LEGACY_SUBSCRIPTION = 'recovery.legacySubscription';
 
+    /** The sequence of a renewal by invoice not paid by its due day, which no charge failed (PAY-22). */
+    public const string INVOICE_NOT_PAID = 'recovery.invoiceNotPaid';
+
     /** The sequence of the come-back after a lapse (PAY-29). */
     public const string COME_BACK_SEQUENCE = 'recovery.comeBackSeries';
 
@@ -169,6 +172,11 @@ final readonly class RecoveryNotices
                 new SequenceStep(3, self::PAYMENT_PROBLEM, [Channel::Email, Channel::ChatDirectMessage]),
             ]),
             new NotificationSequence(self::LEGACY_SUBSCRIPTION, RecoveryCaseReceivers::class, $caseSteps),
+            new NotificationSequence(self::INVOICE_NOT_PAID, RecoveryCaseReceivers::class, [
+                new SequenceStep(0, self::PAYMENT_PROBLEM, [Channel::Email]),
+                new SequenceStep(3, self::PAYMENT_PROBLEM, [Channel::Email, Channel::ChatDirectMessage, Channel::Text]),
+                new SequenceStep(7, self::PAYMENT_PROBLEM, [Channel::Email, Channel::ChatDirectMessage, Channel::Text]),
+            ]),
             new NotificationSequence(self::COME_BACK_SEQUENCE, RecoveryCaseReceivers::class, [
                 new SequenceStep(0, self::COME_BACK, [Channel::Email]),
                 new SequenceStep(14, self::COME_BACK, [Channel::Email, Channel::ChatDirectMessage]),
@@ -184,8 +192,9 @@ final readonly class RecoveryNotices
 
     /**
      * The sequence a case for a thing of one type runs: a subscription's that the payment company runs
-     * itself, whatever the type, where that is why it opened (PAY-58); otherwise a service's, a donation's,
-     * or a membership's dues for any other type, since a renewal bills nothing else.
+     * itself, whatever the type, where that is why it opened (PAY-58); an unpaid invoice's, whose every step
+     * says the payment is still due since no payment was tried, where that is why (PAY-22); otherwise a
+     * service's, a donation's, or a membership's dues for any other type, since a renewal bills nothing else.
      *
      * @param  InvoiceLineType  $type  The type of the thing's lines.
      * @param  ?RecoveryCause  $cause  Why the case opened; null where the caller does not say.
@@ -194,6 +203,9 @@ final readonly class RecoveryNotices
     {
         if ($cause === RecoveryCause::SubscriptionNotPaid) {
             return self::LEGACY_SUBSCRIPTION;
+        }
+        if ($cause === RecoveryCause::InvoiceNotPaid) {
+            return self::INVOICE_NOT_PAID;
         }
 
         return match ($type) {
@@ -210,13 +222,14 @@ final readonly class RecoveryNotices
      */
     public static function carriesLink(string $sequenceKey): bool
     {
-        return in_array($sequenceKey, [self::DUES, self::SERVICE, self::DONATION, self::LEGACY_SUBSCRIPTION], true);
+        return in_array($sequenceKey, [self::DUES, self::SERVICE, self::DONATION, self::LEGACY_SUBSCRIPTION, self::INVOICE_NOT_PAID], true);
     }
 
     /**
      * What the member is asked to do, by why the payment failed (PAY-21, R183): a failure that may work
      * later is tried again; a method that will never work, and one the payer must act on, are not, and the
-     * member is told to pay another way at once.
+     * member is told to pay another way at once. A renewal by invoice that was not paid was never charged,
+     * so its member is told that nothing is charged for it and how they may pay (PAY-22).
      *
      * @param  RecoveryCause  $cause  The cause the case opened with.
      * @param  ?PaymentFailureReason  $latest  Why the latest of its charges failed, where one did.
@@ -231,6 +244,7 @@ final readonly class RecoveryNotices
             RecoveryCause::PayerMustAct => 'Your bank or card needs you to act before it can be charged, so please pay now, with the same method once you have acted, or with another one.',
             RecoveryCause::NoSavedMethod => 'There is no payment method on file, so please pay now. The method you use becomes your saved method for later payments.',
             RecoveryCause::SubscriptionNotPaid => 'Your subscription with your payment company did not pay this time, and we cannot charge it from here. Please fix it with your payment company, or pay now. The method you use becomes your saved method for later payments.',
+            RecoveryCause::InvoiceNotPaid => 'Your invoice for it has not been paid yet, and nothing is charged for it. You can pay it now, or pay an admin by cash or by check.',
         };
     }
 

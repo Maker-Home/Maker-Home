@@ -10,7 +10,8 @@ use App\Enums\Integrations\PaymentFailureReason;
  * Why a case of a failed payment is opened (docs/design.md PAY-21, PAY-22): the cause picks the response,
  * so a case is opened with one. Four are the reasons a charge fails, as the payment plugin reports
  * them; the fifth is that there was nothing to charge; the sixth, that a subscription its payment company
- * runs itself was not paid, which nothing here can charge or retry (PAY-56, PAY-58).
+ * runs itself was not paid, which nothing here can charge or retry (PAY-56, PAY-58); the seventh, that a
+ * renewal by invoice was still not paid the day after its due day, where no charge was made (PAY-22).
  */
 enum RecoveryCause: string
 {
@@ -32,6 +33,9 @@ enum RecoveryCause: string
     /** A payment of a subscription the payment company runs itself failed, was skipped or did not come. */
     case SubscriptionNotPaid = 'subscriptionNotPaid';
 
+    /** An invoice of a renewal by invoice was not paid by its due day, and nothing was charged. */
+    case InvoiceNotPaid = 'invoiceNotPaid';
+
     /**
      * The cause of a case opened for a charge that failed for a reason.
      *
@@ -52,6 +56,6 @@ enum RecoveryCause: string
      */
     public function hadCharge(): bool
     {
-        return $this !== self::NoSavedMethod && $this !== self::SubscriptionNotPaid;
+        return $this !== self::NoSavedMethod && $this !== self::SubscriptionNotPaid && $this !== self::InvoiceNotPaid;
     }
 }

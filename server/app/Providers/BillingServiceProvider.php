@@ -12,6 +12,7 @@ use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Jobs\Billing\AnnounceComingCharges;
 use App\Jobs\Billing\ChargeDueAccounts;
+use App\Jobs\Billing\OpenUnpaidInvoiceCases;
 use App\Jobs\Billing\VoidEndedTerms;
 use App\Models\Payments\Charge;
 use App\Services\Billing\BillingDays;
@@ -38,7 +39,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The billing part (docs/design.md PAY-6 to PAY-8, PAY-13, PAY-20, PAY-29, PAY-32, PAY-33, PAY-38,
+ * The billing part (docs/design.md PAY-6 to PAY-8, PAY-13, PAY-20, PAY-22, PAY-29, PAY-32, PAY-33, PAY-38,
  * PAY-43, MIG-27): each account's billing day, read and written by {@see BillingDays} alone, and the
  * billing schedule, the one decider of what is due and when ({@see BillingSchedule}). The arithmetic
  * every billing package reads, a billing day's rule, a term and proration, is pure and under
@@ -48,8 +49,9 @@ use Illuminate\Support\ServiceProvider;
  * the handler of a membership's term paid in full, the one writer of its paid span; the follow-up of a
  * renewal's charge, which opens a case for each thing on a charge that failed; the two notices ahead of
  * a renewal; its settings; the holders of references to people, so a merge moves a person's billing days
- * and run rows to the person kept (MEM-14); and its two jobs, the hourly run that bills each account due
- * and the daily one that tells what is coming.
+ * and run rows to the person kept (MEM-14); and its jobs: the hourly run that bills each account due, the
+ * hourly void of terms ended unpaid, the daily one that tells what is coming, and the daily one that opens
+ * a case for each renewal by invoice not paid after its due day (PAY-22).
  */
 final class BillingServiceProvider extends ServiceProvider
 {
@@ -100,10 +102,13 @@ final class BillingServiceProvider extends ServiceProvider
         $jobs->register(ChargeDueAccounts::class);
         $jobs->register(AnnounceComingCharges::class);
         $jobs->register(VoidEndedTerms::class);
+        $jobs->register(OpenUnpaidInvoiceCases::class);
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->job(ChargeDueAccounts::class)->name(ChargeDueAccounts::key())->hourly();
             $schedule->job(VoidEndedTerms::class)->name(VoidEndedTerms::key())->hourly();
             $schedule->job(AnnounceComingCharges::class)->name(AnnounceComingCharges::key())->daily()
+                ->timezone($this->app->make(ScheduledJobEvents::class)->organizationTimeZone());
+            $schedule->job(OpenUnpaidInvoiceCases::class)->name(OpenUnpaidInvoiceCases::key())->daily()
                 ->timezone($this->app->make(ScheduledJobEvents::class)->organizationTimeZone());
         });
     }

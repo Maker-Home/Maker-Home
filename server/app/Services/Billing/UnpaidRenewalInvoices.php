@@ -1,0 +1,165 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Billing;
+
+use App\Contracts\Ledger\ChargesUnderWay;
+use App\Contracts\NamedLock;
+use App\Contracts\Recovery\RecoveryCases;
+use App\Contracts\Recovery\RecoveryOpening;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerInvoiceType;
+use App\Enums\Payments\PaymentsChargeOrigin;
+use App\Enums\Recovery\RecoveryCause;
+use App\Models\Ledger\Invoice;
+use App\Models\Ledger\InvoiceLine;
+use App\Models\Memberships\Membership;
+use App\Models\Payments\Charge;
+use App\Models\Payments\ChargeLine;
+use App\Models\People\Person;
+use App\Models\Recovery\RecoveryCaseLine;
+use App\Services\Ledger\Ledger;
+use App\Services\Ledger\LedgerReader;
+use App\Services\Memberships\MembershipDays;
+use App\Services\Payments\PaymentMethods;
+use App\Support\Refusal;
+use Illuminate\Database\ConnectionInterface;
+use Psr\Log\LoggerInterface;
+
+/**
+ * The renewals by invoice that were not paid (docs/design.md PAY-8, PAY-13, PAY-22, MIG-27). A membership
+ * that renews by invoice has no charge that can fail: its invoice is raised on the due day, told to the
+ * payer, and nothing is charged. Where its term's line still owes something on the day after the
+ * invoice's due day, a case of a failed payment opens for it under the cause `invoiceNotPaid`, which names
+ * no charge and is never retried, so that the member is followed up like any other: the sequence with the
+ * case's link, the queue and the payments board, the final notice and what comes after a lapse.
+ *
+ * A line is followed up once: one that a case has ever held, open or closed, opens none again, and a
+ * thing has one open case, so a second term not paid joins the case already open. A line a renewal's
+ * charge was ordered for is not one of these, since the charge's own outcome opens its case; nor is one a
+ * charge on its way pays, one whose term has ended ({@see EndedTerms}), or one of an invoice an import
+ * brought. The case is recovered when the invoice is paid by any means, and has ended when the term ends
+ * unpaid, as any case is. Nothing here charges anything or asks anything of a payment company.
+ */
+final readonly class UnpaidRenewalInvoices
+{
+    /** How many lines are read at a time. */
+    private const int BATCH = 200;
+
+    /** How long a payer's turn waits for another write of their account, in seconds. */
+    private const float LOCK_WAIT_SECONDS = 10.0;
+
+    /**
+     * @param  ConnectionInterface  $database  A transaction for each line.
+     * @param  NamedLock  $locks  The payer's locks, in the order the billing run takes them.
+     * @param  LedgerReader  $reader  The membership terms' lines that still owe something.
+     * @param  RenewalsByInvoice  $byInvoice  Whether a membership renews by invoice.
+     * @param  EndedTerms  $endedTerms  Whether a line's term has ended.
+     * @param  ChargesUnderWay  $charges  Whether a charge on its way pays a line.
+     * @param  RecoveryCases  $cases  Opens each case.
+     * @param  MembershipDays  $days  Today.
+     * @param  LoggerInterface  $log  The log.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private NamedLock $locks,
+        private LedgerReader $reader,
+        private RenewalsByInvoice $byInvoice,
+        private EndedTerms $endedTerms,
+        private ChargesUnderWay $charges,
+        private RecoveryCases $cases,
+        private MembershipDays $days,
+        private LoggerInterface $log,
+    ) {}
+
+    /**
+     * Open a case for each renewal by invoice still not paid after its due day, once for each line.
+     *
+     * @return int How many lines were followed up now.
+     */
+    public function openDue(): int
+    {
+        $today = $this->days->today();
+        $opened = 0;
+        $after = 0;
+        do {
+            $batch = $this->reader->owingLinesAfter([InvoiceLineType::MembershipTerm], $after, self::BATCH);
+            foreach ($batch as $line) {
+                $after = $line->id;
+                $opened += $this->followUp($line, $today) ? 1 : 0;
+            }
+        } while (count($batch) === self::BATCH);
+
+        return $opened;
+    }
+
+    /**
+     * Open the case of one line, where it is a renewal by invoice not paid past its due day and not
+     * followed up before. Each line is taken in a transaction of its own, under its payer's locks.
+     *
+     * @param  InvoiceLine  $line  A line of a membership's term that still owes something.
+     * @param  string  $today  Today, `Y-m-d`.
+     * @return bool Whether a case took the line now.
+     */
+    private function followUp(InvoiceLine $line, string $today): bool
+    {
+        $invoice = Invoice::query()->whereKey($line->invoice_id)->first();
+        if ($invoice === null || $invoice->type !== LedgerInvoiceType::Renewal || $invoice->due_on >= $today || $this->heldByACase($line) || $this->charged($line)) {
+            return false;
+        }
+        $membership = Membership::query()->where('public_id', $line->for_record)->first();
+        if ($membership === null || ! $this->byInvoice->renewsByInvoice($membership)) {
+            return false;
+        }
+
+        return $this->database->transaction(function () use ($line, $invoice): bool {
+            $payerKey = $invoice->presentPayerKey();
+            if (! $this->locks->takeForTransaction(BillingSchedule::LOCK.$payerKey, self::LOCK_WAIT_SECONDS)
+                || ! $this->locks->takeForTransaction(PaymentMethods::personLock($payerKey), self::LOCK_WAIT_SECONDS)
+                || ! $this->locks->takeForTransaction(Ledger::payerLock($payerKey), self::LOCK_WAIT_SECONDS)) {
+                $this->log->info('A renewal by invoice not paid waits for the next run, as its payer\'s account is being written', ['lineId' => $line->public_id]);
+
+                return false;
+            }
+            if ($this->heldByACase($line) || $this->endedTerms->hasEnded($line) || $this->charges->paysAnyOf([$line])) {
+                return false;
+            }
+            $payer = Person::query()->whereKey($payerKey)->first();
+            if ($payer === null) {
+                return false;
+            }
+            $case = $this->cases->open(new RecoveryOpening(InvoiceLineType::MembershipTerm, $line->for_record, $payer->public_id, [$line->public_id], RecoveryCause::InvoiceNotPaid));
+            if ($case instanceof Refusal) {
+                $this->log->info('A renewal by invoice not paid opened no case', ['lineId' => $line->public_id, 'code' => $case->code->value]);
+
+                return false;
+            }
+            $this->log->info('A case of a renewal by invoice not paid is open', ['lineId' => $line->public_id, 'recoveryCaseId' => $case]);
+
+            return true;
+        });
+    }
+
+    /**
+     * Whether a case, open or closed, has ever held a line.
+     *
+     * @param  InvoiceLine  $line  The line.
+     */
+    private function heldByACase(InvoiceLine $line): bool
+    {
+        return RecoveryCaseLine::query()->where('invoice_line_id', $line->id)->exists();
+    }
+
+    /**
+     * Whether a renewal's charge was ordered for a line, so that its own outcome follows it up.
+     *
+     * @param  InvoiceLine  $line  The line.
+     */
+    private function charged(InvoiceLine $line): bool
+    {
+        return ChargeLine::query()->where('invoice_line_id', $line->id)
+            ->whereIn('charge_id', Charge::query()->where('origin', PaymentsChargeOrigin::Renewal->value)->select('id'))
+            ->exists();
+    }
+}
