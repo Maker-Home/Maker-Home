@@ -91,7 +91,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-51 | A class needs a teacher | Events, instructors |
 | W-52 | Proposing a new class (*Next*) | Member |
 | W-53 | Open Make Night | Visitors, admin |
-| W-54 | Booking a room for a private event | Events |
+| W-54 | Booking an area for a private event | Events |
 | W-55 | Declaring a closure | Board |
 | **Messages** | | |
 | W-56 | Sending a blast | Communications |
@@ -184,7 +184,7 @@ Steps 1 to 4 are built, on the server and on the join pages, and the last page s
 3. What else is kept is a setting. Where the hackerspace keeps the record alone, no image is taken. Where it keeps the image as well, the member photographs each document in the portal or during a hand-over (W-76), or an admin scans it. The instructor never needs to open an image.
 4. After the session the instructor marks the member as completed. The member now holds the "Orientation" certification.
 5. The instructor scans a blank access card to bind it to the member. The member is told on every channel they have that a card was bound.
-6. Access is now granted: the doors and tools, which require the orientation certification, now accept them.
+6. Access is now granted. The building marks the orientation certification as required, so its doors, and the tools and areas inside it, now accept them, each for what else it asks (CERT-2).
 7. The member installs the portal and puts the badge on their phone (W-25).
 8. The member lets themselves in with the card or the badge (W-26).
 
@@ -213,7 +213,7 @@ Adding a person to a plan is not built yet, and neither is the invitation or the
 1. The date of birth is on the record, and the age band follows from it. The account itself is like anyone else's: with an email address of their own they sign in and carry a badge.
 2. A guardian is named on the record and signs the waiver for them. The child sees who their guardians are, with each one's name and contact details. On a family account the child sees who is on it, who pays and which plan it is, and nothing more of it.
 3. The guardian acts from their own sign-in, never the child's. From it they see the child's profile, agreements and registrations, register them for an event or cancel it, and keep their contact details and emergency contact up to date. A guardian who is an adult on the same family account also views the entire account, as any adult on it does (W-4).
-4. At a reader, the answer comes from that tool's or room's own line for the member's age: let in alone, let in only when their guardian has badged in shortly before, or refused. The reader says which. A certification they have earned does not change the line.
+4. At a reader, the answer comes from that tool's or area's own line for the member's age: let in alone, let in only when their guardian has badged in shortly before, or refused. The reader says which. A certification they have earned does not change the line.
 5. Ahead of a sixteenth or eighteenth birthday, the member and their guardian are told what will change.
 6. On the birthday the new band's rules apply by themselves. At 18 the member is asked to sign the waiver for themselves, and the guardian's reach into their record ends.
 
@@ -439,19 +439,21 @@ This is built in part. A member replaces their saved method on their Payments pa
 4. The payment is recorded against the member's dues and their paid-through date moves forward.
 
 **Ends with:** the member paid up, with nobody having touched anything.
-**Goes wrong:** nobody matches, or two people share the email (the payment waits, whole, in the treasurer's queue until it is assigned); PayPal does not confirm a message (it is discarded and counted); PayPal cannot be asked, or the settings that confirm a message are missing (the message is not refused: it waits and is asked about again, and while the settings are missing PayPal is answered so that it sends the message again, INT-9, PAY-55); a message holds what reads as a card's number, in any field but the one that holds PayPal's own id for the payment (it is refused and listed, for the treasurer to record by hand, and nothing of it is kept; ruled and not yet built, PAY-55); PayPal reports a failed or skipped payment (a recovery case opens as in W-6, asking the member to fix it at PayPal or to save a card); no notification comes when one was due (the same case opens once it is some days late); the listener is down (PayPal sends again for up to four days).
+**Goes wrong:** nobody matches, or two people share the email (the payment waits, whole, in the treasurer's queue until it is assigned); PayPal does not confirm a message (it is discarded and counted); PayPal cannot be asked, or the settings that confirm a message are missing (the message is not refused: it waits and is asked about again, and while the settings are missing PayPal is answered so that it sends the message again, INT-9, PAY-55); a message holds what reads as a card's number, in any field but the one that holds PayPal's own id for the payment (it is refused and listed, for the treasurer to record by hand, and nothing of it is kept, PAY-55); PayPal reports a failed or skipped payment (a recovery case opens as in W-6, asking the member to fix it at PayPal or to save a card); no notification comes when one was due (the same case opens once it is some days late); the listener is down (PayPal sends again for up to four days).
 **Needs:** PAY-52 to PAY-58, INT-9, INT-16, QUE-3, OPS-13, SEC-26, SEC-28.
 
 ### W-102 A legacy PayPal subscriber moves to a saved card
-**Who:** a member who pays through a PayPal subscription. **Starts when:** they choose to, from the portal or from an invitation.
-1. The portal shows that they pay through PayPal, what they pay and when the next payment is expected.
-2. Signed in, they save a card in the payment company's fields. No method was saved before, so no reauthentication is asked (PAY-9). Nothing is charged: the first charge is set for the day they are paid through to.
-3. They are shown how to cancel the subscription at PayPal, with a link to the right page. If the hackerspace's PayPal account can cancel it for them, it is canceled in the same step.
-4. From then on they renew like everyone else.
+**Who:** a member who pays through a PayPal subscription. **Starts when:** they choose to, on their Payments page or from a request to save a method (PAY-49). Nothing moves them by itself, and no admin does.
+1. Their Payments page shows that they pay through PayPal, what they pay and when the next payment is expected. It shows the three steps of the move and where each stands, as an admin's view of the account does.
+2. First, they save a method: signed in, on their Payments page, in the payment company's fields, or by entering a card for anything they buy, a class, storage or a donation. No method was saved before, so no reauthentication is asked (PAY-9). Nothing is charged. The page then says that their dues can move to the saved method, and how.
+3. Second, they cancel the subscription at PayPal, by the steps and the address the page shows. Until PayPal reports the cancellation, the page says it is waiting for PayPal to confirm, the subscription goes on paying as before, and the member system does not bill the membership. PayPal's own report marks the step done, with its day (W-101). If the hackerspace's PayPal account is able to cancel a subscription itself, the page offers to do this step for the member (to confirm).
+4. Third, from that report on, the membership is billed here: its next renewal is charged to the saved method on the day after its paid-through date. From then on they renew like everyone else.
+
+Where the move stands is worked out from the saved method and the subscription's record. Nothing is stored for it, and no operation moves a member.
 
 **Ends with:** one way of paying, and it is the one the member system runs.
-**Goes wrong:** they do not cancel at PayPal and PayPal charges them again (the payment is recorded as a credit and goes to the treasurer to refund or apply, and the member is told); the saved card fails on its first charge (W-6).
-**Needs:** PAY-9, PAY-59, PAY-46, PAY-47, MIG-14.
+**Goes wrong:** they save a method and never cancel at PayPal (they stay as they are, paying through PayPal with a method on file, and are never charged twice); a PayPal payment still arrives after the cancellation was reported (it is recorded as a credit and goes to the treasurer to refund or apply, never kept silently); the saved card fails on its first charge (W-6).
+**Needs:** PAY-9, PAY-49, PAY-56, PAY-59, PAY-46, PAY-47, MIG-14.
 
 ### W-103 A sale at the Square register reaches the ledger
 **Who:** the system; the treasurer reads the result. **Starts when:** someone buys something at the store, or gives a donation there.
@@ -546,20 +548,20 @@ This is built on the admin screens: Agreements lists each agreement, and adds on
 
 ### W-26 Entering the building
 1. The member taps their access card at the door's reader, or shows the badge on their phone if the reader has a camera.
-2. The reader sends the one thing it knows, the credential it scanned, in one request. The server decides and answers true or false.
+2. The reader sends the one thing it knows, the credential it scanned, in one request. The server decides and answers true or false. Among what it asks at this door is the orientation, which the building marks as required (CERT-2).
 3. The door opens. The display greets them, with a notice if something needs their attention.
 
-**Needs:** ACC-1, ACC-2, ACC-4, ACC-8, ACC-13, ACC-21, API-11, OPS-2.
+**Needs:** ACC-1, ACC-2, ACC-4, ACC-8, ACC-13, ACC-21, CERT-2, API-11, OPS-2.
 
 ### W-27 Using a tool
-1. The member badges on at the tool's reader. The server checks the certifications the tool requires.
+1. The member badges on at the tool's reader. The server checks the certifications that the tool lists, and those that each area it is inside asks (ACC-2, CERT-2).
 2. Power comes on and a session starts.
 3. On a tool set to "on only", it switches off by itself after its set time. On a tool set to "on and off", the member badges off or presses Done, and a time limit ends it if they forget. Either way the session is recorded.
 
-A tool is a record, and a reader is located at it (W-32). What a tool requires and its sessions are phase 4. Until then a scan at a tool is answered from the person's standing and from whether the tool is in service, and opens no session: the reader holds its latch for the time in its own settings (W-116).
+A tool is a record, and a reader is located at it (W-32). The certifications a tool lists and its sessions are phase 4. Until then a scan at a tool is answered from the person's standing and from whether the tool is in service, and opens no session: the reader holds its latch for the time in its own settings (W-116).
 
 **Goes wrong:** someone else has a session (`inUse`); the tool is out of service (`outOfService`).
-**Needs:** ACC-8, ACC-9, CERT-2, ACC-12.
+**Needs:** ACC-2, ACC-8, ACC-9, CERT-2, ACC-12.
 
 ### W-28 Refused at a reader
 1. The reader shows the first reason in two short lines, which are the server's words: "Not certified / Take Laser Basics".
@@ -599,7 +601,7 @@ An area is marked and returned in the same way. The mark, the refusal and what t
 ### W-32 Putting a new reader into service
 **Who:** the shop steward of the area the tool or area is inside, or a system admin. An area at the top, such as the building with its front door, and what is in no area are a system admin's. A system admin makes each area at the top on the Areas page, and gives a shop steward a role limited to their area (W-65).
 1. Before the first hardware, a system admin sets the building's own network: the list of network ranges the hackerspace counts as its own. The list starts empty, and until it is set no hardware's key works from anywhere.
-2. The steward or the system admin sets up the tool or area on the Tools page or the Areas page, a door to the shop included: its name, the shop it belongs to, what it requires, which credentials it accepts and what it does when the network is down. A tool also names the area it stands in, and an area is marked where it is an outside door of the building.
+2. The steward or the system admin sets up the tool or area on the Tools page or the Areas page, a door to the shop included: its name, the shop it belongs to, the certifications attached to it and, for an area, which of them it marks as required (CERT-2), which credentials it accepts and what it does when the network is down. A tool also names the area it stands in, and an area is marked where it is an outside door of the building.
 3. On the Hardware page, or from the tool's or the area's own page, they add the reader, with a reauthentication (W-108): its type, its name and its location. Nothing else is chosen. A reader's shape is fixed by its type, and so is its pace, which is how often it is expected to call.
 4. The page shows a set-up code once, as text and as a QR code. It works once, and for ten minutes.
 5. They hold the code up to the reader's own scanner. The reader hands the code in and is given its key, which no person sees.
@@ -607,10 +609,10 @@ An area is marked and returned in the same way. The mark, the refusal and what t
 7. The Hardware page shows the reader as online, with when it was last seen and the version of its software. System admins see the new key in their daily summary.
 8. A test scan with an admin's badge confirms the relay acts.
 
-Building a reader is W-89. A reader is moved to another tool or area with Move on the Hardware page, and a reauthentication: its key does not change, and each earlier scan keeps the place it was made at. This is built: tools and areas are records, a reader is located at one, and a shop steward sees and adds only in their own area (`design.md` section 10.8). What a tool or an area requires, which credentials it accepts and what it does when the network is down are phase 4's.
+Building a reader is W-89. A reader is moved to another tool or area with Move on the Hardware page, and a reauthentication: its key does not change, and each earlier scan keeps the place it was made at. This is built: tools and areas are records, a reader is located at one, and a shop steward sees and adds only in their own area (`design.md` section 10.8). The certifications attached to a tool or an area, which credentials it accepts and what it does when the network is down are phase 4's.
 
 **Goes wrong:** the code is not handed in within its time, or was used already (the admin makes a new one, and the earlier one stops working); a reader that already holds a working key is shown a code (it does not use it, and says that it is already set up); a new code is asked for a reader that is set up (refused: the reader is revoked first); the reader calls from an address that is not on the building's own network (refused, and it alerts); the reader sends a type of credential it does not read, as a card's number from a reader that reads only badges (answered as a code that belongs to nobody); a steward tries to add hardware outside their own shop (refused, as for a place that does not exist); the tool or area already has eight pieces of hardware (refused: one is moved away first); the reader is not seen within its pace and ten seconds (the page shows it as offline, and it is announced and queued).
-**Needs:** ACC-7, ACC-10, ACC-11, ACC-24, ACC-29, HW-1 to HW-7, ADM-16, API-22, INT-14, PRM-5, SEC-22, SEC-28, SEC-59, SEC-60.
+**Needs:** ACC-7, ACC-10, ACC-11, ACC-24, ACC-29, CERT-2, HW-1 to HW-7, ADM-16, API-22, INT-14, PRM-5, SEC-22, SEC-28, SEC-59, SEC-60.
 
 ### W-89 An admin builds a reader for the laser cutter
 **Who:** an admin, who builds the reader, and the laser's shop steward. **Starts when:** the laser is to be opened only to people signed off on it.
@@ -693,10 +695,10 @@ Asking with no scan comes with phase 4: the first slice of access does not build
 ## Certifications
 
 ### W-34 Setting up a certification, its course and what it unlocks
-1. Create the certification: name, how long it stays valid, who may grant it by hand, and whether its expiry or revocation takes a person out of the course's Slack channel. That option starts as no.
+1. Create the certification: name, how long it stays valid, the area it is managed from or none (CERT-1), who may grant it by hand, and whether its expiry or revocation takes a person out of the course's Slack channel. That option starts as no.
 2. Create the course that grants it: description, the certifications required first, default prices, length and seats, and the certification its teacher must hold. A course may grant more than one certification. Name a Slack channel for the people who complete it, if it should have one.
 3. If it expires, name its refresher course.
-4. On each tool it unlocks, add it to the tool's requirements.
+4. Attach it to each tool and each area it is for (CERT-2). Who may come into an area follows from that, and nothing more is set for a door. On an area it can also be marked as required, as the building marks the orientation.
 5. On the course, and on each tool and area, set the line for each age band: alone, with a guardian present, or not at all. The screen shows who each choice lets in before it is saved.
 
 A course's name, description, default prices, length and seats are built with the first slice of events (W-39). What it requires, what it grants, its channel and its pay arrangement come with the rest of phase 3 (EVT-1).
@@ -735,19 +737,19 @@ A course's name, description, default prices, length and seats are built with th
 ### W-39 Scheduling a class or an event
 1. For a class, pick the course. The class follows the course's rules and shows them: its name, its text, who can come and the waiver are the course's, and are changed on the course. The course's usual prices, length and seats are filled in and can be changed for this class: they are then the class's own. For a general event, start from blank or from a previous one, which fills in what is left out, and state who can come.
 2. Set its meetings, each with a start and an end. An event with several meetings is a series, registered for as one.
-3. Set the place: a room, online, or elsewhere, which is one line of words for a place that is no room of the hackerspace. Name its categories, one or several, which the calendar filters on.
+3. Set the place: an area of the hackerspace, online, or elsewhere, which is one line of words for a place that is no area of the hackerspace. Any area that is not retired can be chosen. Whoever manages areas adds one (W-32). Name its categories, one or several, which the calendar filters on.
 4. Say who it is for, everyone or members, and how a person comes: they register here, they need no registration, or they sign up elsewhere. An event that needs no registration is a drop-in, and it is free. Elsewhere is for an event that the hackerspace lists and does not run, and its description says how to sign up.
 5. Where people register here, set a member's price, a nonmember's price and any materials fee, the number of seats, the cancellation deadline, and when registration closes. Nothing is free by default: a zero is typed. An event for members states no nonmember's price. The seats count the people who attend, and an instructor never takes one.
 6. To repeat the event, choose a pattern: every one to eight weeks, each month on the same numbered weekday, or each month on the last such weekday. One act makes the repeats, 52 at most, and each is an event of its own. A night that runs every week with no end is made a year at a time, and what an admin reads of an event says the day its run ends.
 7. Name the instructor, or instructors. Each must be approved to teach the course. From now on they can edit the text about this class (W-94), see its roster and check people in (W-95).
 8. Set how people get in: the instructor opens the room and tools (W-92), a pass with the registration (W-93), or both. For a pass, choose which doors and tools it opens, how long before the start and after the end it works, and for each tool whether an instructor has to be there first. At an outside door a pass waits until an instructor of the class has badged in at the building, unless the class is set otherwise.
-9. The system refuses a save that would clash with another event in the room, a draft's as much as a published event's, and names that event and its time. Two meetings that only touch do not clash, and one clash among the repeats refuses them all. It warns if an instructor is already teaching then.
+9. The system refuses a save that would clash with another event in the same area, a draft's as much as a published event's, and names that event and its time. Two events clash only where they name the same area. Two meetings that only touch do not clash, and one clash among the repeats refuses them all. It warns if an instructor is already teaching then.
 10. Choose where it is posted: the Meetup group, the classes channel in Slack, the hackerspace's Google calendar and social media, each starting from the default for this type of event. By default only free public events go to Meetup. A run of repeats may be prepared as one listing.
 11. Publish. Publishing asks a complete event: a meeting that has not ended, a place and, where people register here, its prices. The event appears on the calendar, in the feeds and in each place chosen. Where a place cannot be posted to by program, the text is prepared and the listing waits in the "Listings to post" queue for an admin to post by hand. People who requested this course are told first.
 
-A private use of a room is W-54. The first slice of events builds steps 1 to 6, 9 and 11 on the server, with the public calendar (`design.md` D207, section 18). It records no instructor, so it can publish a class with none on record. The cancellation deadline, the close of registration, registration itself and its money come with the slices that follow. Instructors, the ways in and the outside listings come with the rest of phase 3.
+A private use of an area is W-54. The first slice of events builds steps 1 to 6, 9 and 11 on the server, with the public calendar (`design.md` D207, section 18). It was built on a list of rooms of its own, which the areas take the place of: not built yet (`design.md` D305). It records no instructor, so it can publish a class with none on record. The cancellation deadline, the close of registration, registration itself and its money come with the slices that follow. Instructors, the ways in and the outside listings come with the rest of phase 3.
 
-**Goes wrong:** a published event should not have been published (it is never taken back to a draft: it is canceled, W-49); a room, a category or a course is no longer wanted (it is retired and never deleted: it stays on the events that name it and is offered to no new one).
+**Goes wrong:** a published event should not have been published (it is never taken back to a draft: it is canceled, W-49); an area, a category or a course is no longer wanted (it is retired and never deleted: it stays on the events that name it and is offered to no new one).
 **Needs:** EVT-1, EVT-2, EVT-3, EVT-5, EVT-6, EVT-11, EVT-12, EVT-13, EVT-14, EVT-15, EVT-17, EVT-25, EVT-28, EVT-29, EVT-32 to EVT-34, EVT-38, SLK-5, QUE-3.
 
 ### W-40 A member registers
@@ -764,15 +766,15 @@ A member with no saved card, or who wants to use another, pays for the seat as a
 
 ### W-41 A nonmember registers and pays
 1. The nonmember opens the event on the public calendar. Its page shows both prices, the member's and the nonmember's, and says which they would pay today. They choose Register.
-2. They give a name and email. Where the event asks the waiver and they have not signed it, they are offered to sign it then, on its own page, or later. Where the event asks the waiver they also give an emergency contact. A registration is one named person. A parent registers a child with themselves or alone: each child is named, takes a seat, and is signed for by the parent, who is put on record as the child's guardian. Where the event allows guests, they also say how many they bring, and each guest takes a seat.
+2. They give a name and their email address, which they type twice: the two must match, and nothing more is asked about the address before paying (EVT-4). Where the event asks the waiver and they have not signed it, they are offered to sign it then, on its own page, or later. Where the event asks the waiver they also give an emergency contact. A registration is one named person. A parent registers a child with themselves or alone: each child is named, takes a seat, and is signed for by the parent, who is put on record as the child's guardian. Where the event allows guests, they also say how many they bring, and each guest takes a seat.
 3. A seat is held while they pay in the payment company's fields: for ten minutes, as the setting starts, and for as long as a payment is still going through. Nothing of them is on record until the payment succeeds. Where nothing is owed, the registration is completed with no payment. The panel says that the seat is held and until when, lists each waiver with whom it is for, and offers to let the seat go. They pay at the checkout page and come back to the event, registered (W-122).
 4. They get a confirmation that carries three separate things: a link that manages the registration, a button that proves their email address, and a QR code. No account was needed to register, and registering has put them on record as a nonmember.
 5. They press the button, and then the one on the page it opens, since opening a link never acts by itself. Their address is now proven, and only then can the registration join a record they already have. Where no record signs in with that address, it becomes their sign-in address. Where one does, their new record is joined to it, and that record takes what they typed: a date of birth and an emergency contact where it had none, the children, and the signature on the waiver. The page names nobody, and says the same sentence either way. From now on they sign in with a link sent to that address, with no password, and see their registrations and the waiver they signed.
 6. The code checks them in on the day and, where the class is set to, is their pass through the door (W-93). They show it on their phone or printed on paper, and the confirmation is laid out so that it prints clearly. It can do nothing else: it is a different value from the link that manages the registration.
 
-**Goes wrong:** checkout is abandoned (the seat is released when the hold ends); a script is hammering the form (limits, then a challenge; W-69); they never press the button (the code still checks them in, and as a pass it opens no door; the other way in is W-92); a mail scanner opens the links before they do (nothing is used up: a link that works once is spent by the act and never by an opening, SEC-32); the class is for members (a visitor sees it on the calendar by its title, day and time, marked as for members, and cannot register, EVT-2); their address is already on file (the registration goes through all the same, nothing of that record is shown, and it joins the record once they press the button, EVT-4); two people want the last seat (one holds it, and the other is told that the event is full before anything is made); the event is canceled while the payment is going through (the registration is made and canceled, and everything is given back); one address asks for more free seats at an event than the setting allows in a day (refused past four, as the setting starts); they mistype their email address (the confirmation goes to whoever reads that mailbox, and its link shows the name of the person registered and cancels the registration, EVT-4).
+**Goes wrong:** checkout is abandoned (the seat is released when the hold ends); a script is hammering the form (limits, then a challenge; W-69); they never press the button (the code still checks them in, and as a pass it opens no door; the other way in is W-92); a mail scanner opens the links before they do (nothing is used up: a link that works once is spent by the act and never by an opening, SEC-32); the class is for members (a visitor sees it on the calendar by its title, day and time, marked as for members, and cannot register, EVT-2); their address is already on file (the registration goes through all the same, nothing of that record is shown, and it joins the record once they press the button, EVT-4); two people want the last seat (one holds it, and the other is told that the event is full before anything is made); the event is canceled while the payment is going through (the registration is made and canceled, and everything is given back); one address asks for more free seats at an event than the setting allows in a day (refused past four, as the setting starts); they mistype their email address (the form refuses two entries that differ; where the same slip is typed twice, the confirmation goes to whoever reads that mailbox, and its link shows the name of the person registered and cancels the registration, EVT-4).
 
-Steps 1 to 5 are built, as a purchase, on the server and on the reference frontend: the nonmember's side of the event's panel, and the two pages that the confirmation's links open (`design.md` EVT-4, R623, R624, R651, R652). Their browser tests are written and not run. An independent review has read them, and no real payment is taken until what it found is closed and read again (`threatReview.md` section 22). Guests are built. Not built yet: the code of step 6.
+Steps 1 to 5 are built, as a purchase, on the server and on the reference frontend: the nonmember's side of the event's panel, and the two pages that the confirmation's links open (`design.md` EVT-4, R623, R624, R651, R652). Their browser tests are written and not run. An independent review has read them, and no real payment is taken until what it found is closed and read again (`threatReview.md` section 22). Guests are built. Not built yet: the address typed twice in step 2, where the form as built asks it once, and the code of step 6.
 
 **Needs:** EVT-2, EVT-4, EVT-5, EVT-6, EVT-33, EVT-34, AGR-4, AGR-5, PAY-1, PAY-2, SEC-12 to SEC-16, SEC-32, SEC-36.
 
@@ -840,7 +842,7 @@ The other way in, the instructor opening the room and the tools, is W-92.
 1. They open the class from their teacher card or their list of classes.
 2. They change the description, what to bring and wear, the materials list or the pictures, preview it, and save.
 3. The change shows on the class's page and goes out to the outside listings. They can choose to tell the people already registered.
-4. For anything else (the price, the seats, the room, the time), they send a request to the events role from the same page.
+4. For anything else (the price, the seats, the place, the time), they send a request to the events role from the same page.
 
 **Ends with:** the class described by the person teaching it, with the change recorded under their name.
 **Needs:** EVT-11, EVT-13, PRM-5, AUD-1.
@@ -870,7 +872,7 @@ The marks, the Hand in button and what handing in grants are W-95.
 
 ### W-95 An instructor runs a class from their phone
 **Who:** an instructor of the class. **Starts when:** they arrive to teach and open the teacher card on their phone.
-1. The card shows the class: its time and room, how many are registered, how many have arrived.
+1. The card shows the class: its time and place, how many are registered, how many have arrived.
 2. They press **Start class**. The time they really started is recorded against them.
 3. The roster lists everyone registered, with two marks beside each name. As people arrive the instructor taps **showed up**, or scans the code the person shows, which is their ticket to the class: a member's badge, or a nonmember's pass, on their phone or printed on paper. The card answers each scan. For a person registered for this class it shows their name and their waiver state, and sets **showed up**. Anyone whose waiver is not signed is marked as waiting on it. The card offers a code that the person scans to sign on their own phone, or sends the link to their email address, which the instructor can replace for that message. The instructor goes on to the next person, and the person is marked the moment they sign.
 4. At the end they tap **passed** for each person who completed the class, and press **End class**. The time they stopped is recorded. Where the course gives more than one certification, they mark who earned which.
@@ -929,14 +931,14 @@ The other ways to check in, and people not on the roster, are W-45. Attendance t
 **Needs:** EVT-22, PAY-5, SEC-32.
 
 ### W-49 The hackerspace moves or cancels an event
-1. Admins change the time or room, or cancel, and give a reason each time. An instructor asks the events role for any of these (W-94).
+1. Admins change the time or the place, or cancel, and give a reason each time. An instructor asks the events role for any of these (W-94).
 2. A canceled event stays on the calendar, marked canceled with its reason, until it is over: nobody is registered for a drop-in, and the calendar is how they learn. An event that is moved after it was published keeps when it was moved and why, and the calendar shows both.
 3. Everyone registered is told. For a cancellation, refunds are made; for a move, each person can keep their seat or cancel with a refund.
 4. Outside listings and calendar feeds update. A listing that was posted by hand waits in the "Listings to post" queue to be changed by hand.
 
 Each event of a run of repeats is moved or canceled by itself. A week that is skipped is canceled, and the calendar says so. The first slice of events builds steps 1 and 2. Telling the people registered and refunding them come with registration, and the outside listings with the rest of phase 3 (EVT-8).
 
-**Goes wrong:** the move would clash with another event in the room (refused, naming that event and its time, and nothing is saved); a published event should come off the calendar, or should have been private (it is never taken back and never made private: it is canceled).
+**Goes wrong:** the move would clash with another event in the same area (refused, naming that event and its time, and nothing is saved); a published event should come off the calendar, or should have been private (it is never taken back and never made private: it is canceled).
 **Needs:** EVT-1, EVT-8, EVT-11, EVT-13, EVT-14, EVT-15, EVT-25, EVT-26, EVT-38.
 
 ### W-50 Asking for a class
@@ -972,12 +974,12 @@ The first slice of events builds step 1. Check-ins come with the rest of phase 3
 
 **Needs:** EVT-1, EVT-28, EVT-15, AGR-5, ADM-7.
 
-### W-54 Booking a room for a private event
-1. Admins create a private event in the room for the period. A private use of a room is a private event.
-2. The room is held, as by any event. Scheduling anything else there for that time is refused, and the refusal names the private event and its time (W-39).
+### W-54 Booking an area for a private event
+1. Admins create a private event in the area for the period. A private use of an area is a private event.
+2. The area is held, as by any event. Scheduling anything else there for that time is refused, and the refusal names the private event and its time (W-39).
 3. Admins see it on their own list. It is never published: no public list and no page shows it to anyone, a member included, and nothing is announced for it.
 
-Showing on the public calendar only that the room is in use is left to the rest of phase 3. The first slice of events builds the hidden half (EVT-26).
+Showing on the public calendar only that the area is in use is left to the rest of phase 3. The first slice of events builds the hidden half (EVT-26).
 
 **Goes wrong:** the booking was made as an ordinary event and published (a published event is never made private: it is canceled, W-49, and a private event is made in its place).
 **Needs:** EVT-25, EVT-26.
@@ -1177,7 +1179,7 @@ The directory is built, on the server and in the portal. Not built yet: taking t
 2. It appears in the portal for the people who may see it. A signed-out person who follows a link is asked to sign in. A person outside the audience is told why they cannot see it, in words that name the plan or the role the page is for.
 3. Each later change is kept as a version, with who made it. Putting, replacing or removing a file makes a version too, and each version lists the files the page then held.
 
-Pages and their files are built on the server, and a member reads them in the portal. No admin screen writes a page yet. The marks, the naming of the plan or the role, and what a version says of a page's files are ruled and not yet built (CNT-1, CNT-2, CNT-4).
+Pages and their files are built on the server, with the marks, the naming of the plan or the role, and what a version says of a page's files (CNT-1, CNT-2, CNT-4). A member reads them in the portal. No admin screen writes a page yet.
 
 **Goes wrong:** a file was attached that should not have been (once it is replaced or removed its bytes are not kept, and the version says so: a file is served only for the page as it stands); a member's script asks for a members' page with a personal token (refused: a personal token carries none of its person's roles, and a page for everyone needs no token).
 **Needs:** CNT-1 to CNT-4, API-18, POR-15. **Open:** question 45.
@@ -1203,7 +1205,7 @@ A screen that is refused for a missing permission says which permission was miss
 3. At every send the schedule checks its maker again: that they are on file, are not suspended, and still hold the permissions the schedule needs.
 4. Each number links to the report behind it, which can be run for any past date.
 
-The reports engine and its schedules are built on the server and have no screen yet. Four things here are ruled and not yet built: the copy of a view's parameters, the board's notice when such a schedule is made, the check of the maker at every send, and what a post to a channel leaves out (REP-5, REP-7).
+The reports engine and its schedules are built on the server and have no screen yet. Built with them: the copy of a view's parameters, the board's notice when such a schedule is made, the check of the maker at every send, and what a post to a channel leaves out (REP-5, REP-7).
 
 **Goes wrong:** the schedule's maker has left, is suspended or no longer holds a permission it needs (nothing is sent, the list of schedules shows that the schedule has outlived its maker, and each send that was due is a fault in the system faults queue, W-62).
 **Needs:** REP-1, REP-2, REP-4, REP-5, REP-7, SEC-59. **Open:** question 36.
@@ -1262,7 +1264,7 @@ When a role ends or its holder is suspended, an integration key they made with c
 **Who:** a system admin. **Starts when:** the board changes who is permitted what.
 1. They open the permission screen: roles and age bands across the top, areas down the side.
 2. For a role, they set its level in each area and tick any of the permissions that stand apart, such as opening identity documents.
-3. For the age bands, they set where the lines between them fall and each band's default for a newly added tool, room or class. The lines for one particular tool, room or class are set on that thing (W-34).
+3. For the age bands, they set where the lines between them fall and each band's default for a newly added tool, area or class. The lines for one particular tool, area or class are set on that thing (W-34).
 4. Before saving, the screen shows who is affected and what each gains or loses. They confirm with a reauthentication (W-108).
 5. The change applies at once, everywhere: screens, the API and the readers.
 
@@ -1386,7 +1388,7 @@ The caps are phase 4. The first slice of access counts the access check by the k
    - **Sign everyone out.** *Who:* a system admin with a shell on the server. No screen, no operation and no permission does it. *Action:* `mh admin sign-everyone-out --for=<person id>`, naming the system admin it is run for. On a terminal it asks to confirm. *Ends:* every sign-in session and every personal token, with every token, renewal value and one-time code issued under them. It also uses up every unused link of the sign-in pages (SEC-20). *Does not end:* any integration key, a frontend's included, any client's secret or any plugin's keys. *Undone:* it is not. Everyone signs in again, admins with their second factor, and a member makes their personal tokens again.
    - **Replace the key pair that signs tokens.** *Who:* a system admin with a shell on the server. *Action:* `mh signIn make-signing-key --replace`. *Ends:* every token and every personal token, at once, because the server checks a token against the one public key. *Does not end:* sign-in sessions, renewal values or keys. A client renews and carries on, and nobody signs in again. *Undone:* it is not. A member makes their personal tokens again.
    - **Replace the master key.** *Who:* a system admin with a shell on the server, and the roles that hold its sealed copies (OPS-30). *Action:* four steps and not yet one. `mh config generate-key` prints a new key of the next version, and a sealed copy of it is put where the old one's is kept before it is used. The new key is put in the server's environment as `MH_ENCRYPTION_KEY`, the old one is moved to `MH_ENCRYPTION_KEY_PREVIOUS`, and every server service is made again, with `--force-recreate`, because a service that is only restarted keeps the environment it was made with. `mh oneoff reencrypt-secrets <new version>` first says which master key its process holds, and refuses to go on where that is not the new version. It lists what is still kept under the old key, and `mh oneoff reencrypt-secrets <new version> --dry-run=no --for=<person id>` encrypts it again. The run encrypts again every store of encrypted values, the values the audit trail keeps apart (AUD-9) and the kept answers of idempotent calls among them. The run counts every process that can write a secret, each worker and the scheduler, and prints each one it heard from with the key it holds. The operator compares that list with the containers that are running. The run never says that a key can leave while no scheduler and no worker was heard from on the new version. When a dry run then lists nothing left under the old key and says that the retired key can leave, the old key is taken out of the environment, every server service is made again the same way, and the sealed copies are replaced. A value that names a version of the master key that the process does not hold is never removed as unreadable: `mh oneoff remove-unreadable-value` refuses it and names the version to put back, unless the operator says that key is lost and names its version. The sealed copy of the old key is kept until no kept backup was made before the run. The same steps are written with the server's configuration, where an operator finds them (SEC-64). *Ends:* every renewal value, so each client gets its tokens again through the sign-in pages (SEC-64). *Does not end:* anything the old key already opened in a copy that was taken with it. So each secret it protected is replaced where it came from as well: a plugin's keys at the outside system, a webhook's signing secret, and the key pair that signs tokens. *Undone:* it is not, and the old key is kept beside the new one until the run succeeds. The backups' key is a key of its own and is replaced the same way, through its own two variables (OPS-30).
-   - **Disable a plugin.** *Who:* a system admin, with a reauthentication (W-108). *Action:* on the admin screens, Plugins, the plugin's page, "Change the state", Off. *Ends:* everything the plugin does. The core is no longer handed it, and its address for incoming calls stops answering. *Refused:* while something still depends on it, which as built means incoming calls for it that still wait or have failed on the webhook queue, chat accounts tied at it, backups that go to it, or an import run from it that is under way (INT-15). Until those are settled it is set to History only, where it does nothing new but still takes incoming calls, and then to Off. A plugin that a setting names, as the transport that email or the alert goes by or as a queue's posting place, is refused for History only as well until the setting names another. A plugin that does not fit is refused none of this, so a broken one can always be switched off (INT-15). A failed call that nothing will settle is given up by an admin on the call's own page, so that it no longer holds the plugin (INT-15). Giving up a call that was never proven clears what was kept of it, and it cannot be replayed afterwards, which the confirm says (ruled and not yet built, INT-9). *Does not end:* the keys the plugin holds at the outside system. Those are replaced there, and the new ones entered in its settings (W-66). *Undone:* the state is set back to In use on the same screen.
+   - **Disable a plugin.** *Who:* a system admin, with a reauthentication (W-108). *Action:* on the admin screens, Plugins, the plugin's page, "Change the state", Off. *Ends:* everything the plugin does. The core is no longer handed it, and its address for incoming calls stops answering. *Refused:* while something still depends on it, which as built means incoming calls for it that still wait or have failed on the webhook queue, chat accounts tied at it, backups that go to it, or an import run from it that is under way (INT-15). Until those are settled it is set to History only, where it does nothing new but still takes incoming calls, and then to Off. A plugin that a setting names, as the transport that email or the alert goes by or as a queue's posting place, is refused for History only as well until the setting names another. A plugin that does not fit is refused none of this, so a broken one can always be switched off (INT-15). A failed call that nothing will settle is given up by an admin on the call's own page, so that it no longer holds the plugin (INT-15). Giving up a call that was never proven clears what was kept of it, and it cannot be replayed afterwards, which the confirm says (INT-9). *Does not end:* the keys the plugin holds at the outside system. Those are replaced there, and the new ones entered in its settings (W-66). *Undone:* the state is set back to In use on the same screen.
    - **Block an address range.** *Who:* a system admin, signed in as themselves. A key cannot do it, and no reauthentication is asked. *Action:* on the admin screens, Rate limits, Blocked addresses, "Block an address": one address or a range, a reason, and an end if it is to lift by itself. *Ends:* every request from that range, from then on. A range that holds the admin's own address is refused unless the box that says to block it anyway is ticked. *Does not end:* a sign-in session or a key already in the attacker's hands, which work from any other address. *Undone:* "Lift the block" on the same screen, or the block's own end.
    - **Pause public checkout.** *Who:* an admin who holds the permission to manage checkout. No reauthentication is asked, so that the response is never held up (SEC-59). *Action:* the operation `pausePublicCheckout`. It is built on the server and no screen offers it yet. It pauses the checkout of joining, of a seat at an event and of a pay link, and it leaves free registration open (W-69, SEC-12). *Ends:* every start of a checkout on a public payment form, from then on. *Does not end:* a signed-in member paying their own invoice. *Undone:* the operation `resumePublicCheckout`, which ends the pause that holds, whether an admin or the guard made it.
    - **Take the system off the internet.** *Who:* a system admin with a shell on the server. *Action:* stopping the tunnel's connector (SEC-51). In the containers as they are built the connector is the service `mh-tunnel`, and it is stopped on the host with `docker compose --profile tunnel stop mh-tunnel`. On a real host the same service is stopped as the service account, with both compose files named, as every command there is (`production/README.md`, OPS-19). *Not tried on a real host:* the production arrangement is built and has not been run on one yet. *Ends:* every request from outside the building, calls from outside systems included. *Does not end:* anything inside the building: requests on the building's own network go straight to the server, so the admin screens, doors, readers and check-in carry on. It ends no sign-in session and no key. *Undone:* the connector is started again, `docker compose --profile tunnel up -d mh-tunnel`.

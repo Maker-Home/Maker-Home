@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 127 of 307. Partly built: 81. Not started: 99.
+In the whole section, built: 126 of 307. Partly built: 82. Not started: 99.
 
 ### Members and plans
 Built: 10 of 31.
@@ -56,7 +56,7 @@ Built: 10 of 31.
 | Age bands (under 16, 16 to 17, 18 and over) worked out from date of birth; an account is the same at any age | Launch | Asked | AGE-1 to AGE-3 | ✓ |
 | A guardian on record for a person under 18, who signs the waiver for them | Launch | Asked | AGE-8, AGR-8 | Part: the guardian on record, and their signature where a parent registers a child; not from the portal |
 | A child sees who their guardians are, with each one's name and contact details. A person under 18 on a family account sees who is on it, who pays and which plan it is, and nothing more of the account | Launch | Asked | PRM-15, D186, D187 | Part: the server, and a child's guardians on the profile; no portal page for a family account |
-| Age rules set on each tool, room and class: alone, with a guardian present, or not at all | Launch | Asked | AGE-4, PRM-13 | Part: a course and an event; a tool and an area carry no age lines |
+| Age rules set on each tool, area and class: alone, with a guardian present, or not at all | Launch | Asked | AGE-4, PRM-13 | Part: a course and an event; a tool and an area carry no age lines |
 | Age and guardian presence enforced at doors, tools and registration | Launch | Asked | AGE-5, AGE-6, AGE-10 | Part: registration; doors and tools are not checked for age |
 | Rules change by themselves on a sixteenth and eighteenth birthday | Launch | Asked | AGE-7 | Part: the rules change on the day; no notice ahead of a birthday |
 | The voting roll for any date | Launch | Hand | MEM-17 | Part: standing for a past day; no list of who may vote or stand |
@@ -206,17 +206,17 @@ Built: 11 of 32.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 11 of 24.
+Built: 10 of 24.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Classes and general events on one public calendar. Its first slice is built ahead of the rest, beside membership and billing, so that the calendar on the landing page shows real events: rooms, categories, courses and events for admins, the public list of events and the page of one event | Launch | Asked | EVT-1, EVT-2, D207 | ✓ |
+| Classes and general events on one public calendar. Its first slice is built ahead of the rest, beside membership and billing, so that the calendar on the landing page shows real events: categories, courses and events for admins, the public list of events and the page of one event | Launch | Asked | EVT-1, EVT-2, D207 | ✓ |
 | Member registration at member prices | Launch | WA | EVT-3 | ✓ |
 | One or several instructors recorded on each class, with the right to edit its text, see its roster and run its check-in | Launch | Asked | EVT-11 | |
 | The instructor opens the room and machines for a class with their badge | Launch | Asked | EVT-32 | |
 | A fixed QR code in the confirmation of a registered person who is not a member, which grants limited access on the day: named doors and tools, inside set times. An outside door waits for an instructor of the class unless the class is set otherwise, and a door opens only once the registration's email address is proven. A registered member is given no such code: their own badge is let through the same doors and tools, in the same times | Launch | Asked | EVT-33 to EVT-37, D303 | |
 | A door can be set to unlock by itself for a class. The admin who sets the class up chooses which door | Launch | Asked | EVT-39, D300 | |
-| A person who is not a member registers and pays with a name and an email address, with no account to make first. Registering puts them on record, with the waiver they signed, and afterwards they sign in with a link sent to their email address, with no password | Launch | Asked | EVT-4, EVT-5, D214 | ✓ |
+| A person who is not a member registers and pays with a name and an email address, typed twice, with no account to make first. Registering puts them on record, with the waiver they signed, and afterwards they sign in with a link sent to their email address, with no password | Launch | Asked | EVT-4, EVT-5, D214 | Part: built with the address asked once and a tick; typing it twice in its place is not built |
 | A parent with no account registers a child, with themselves or alone, and is put on record as the child's guardian | Launch | Useful | EVT-4, AGE-8 | ✓ |
 | A member pays for a class with a card that is not saved, at the member's price | Launch | Useful | EVT-3, R524 | ✓ |
 | An event can let each registration bring a number of guests, who take a seat each and are not named | Launch | Asked | EVT-4, D215 | ✓ |
@@ -639,7 +639,7 @@ Not designed and not promised. Each is here so it is not forgotten, and so the d
 | A member card in the phone's wallet | A static credential only. |
 | Gift memberships and gift certificates for classes | Needs the coupon work (PAY-17). |
 | Youth programs with guardian accounts | Age bands and guardians are on record from launch (`design.md` section 7.4). |
-| Outside groups renting the classroom, with invoicing | Private events hold the room at launch (EVT-26). |
+| Outside groups renting the classroom, with invoicing | Private events hold the area at launch (EVT-26). |
 | Label printing for totes and pallets | Units and holders are known from launch. |
 | A printed or on-screen "today at the hackerspace" board | From the calendar and tool states. |
 
