@@ -88,7 +88,7 @@ final readonly class ListRecoveryCases
             $cursor,
         );
         if ($cases instanceof Refusal) {
-            return $this->pages->refusedPage($cases, 'listRecoveryCases', 'Payments board');
+            return $this->pages->refusedPage($cases, 'listRecoveryCases', 'Payments');
         }
         $mayWork = $this->access->holds(PermissionKey::MoneyRecoveryWork);
         $keys = [];

@@ -26,11 +26,12 @@
     }
     $active = count(array_diff_key($filters, ['status' => true]));
 @endphp
-<x-layouts.admin title="Payments board">
-    <x-page-header title="Payments board">
-        Everyone who is behind on a membership or a service, the oldest first.
+<x-layouts.admin title="Payments">
+    <x-page-header title="Payments">
+        Payments that failed and are still being followed up, the oldest first.
     </x-page-header>
     @include('admin.shared.done')
+    @include('admin.money.payments.filter', ['at' => 'toRecover'])
     @foreach ($reminderKeys as $caseId => $key)
         @include('admin.shared.formRefusal', ['form' => ListRecoveryCases::reminderForm($caseId)])
     @endforeach

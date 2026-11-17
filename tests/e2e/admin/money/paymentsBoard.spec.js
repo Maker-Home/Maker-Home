@@ -19,7 +19,7 @@ for (const width of [null, NARROWEST]) {
         }
         await signInAsAdmin(page, request, AS_ADMIN);
         if (width === null) {
-            await menuOffers(page, 'Payments board');
+            await menuOffers(page, 'Payments');
         }
         await expect(page.getByTestId('recoveryCases')).toBeVisible();
         await checkAccessibility(page);
