@@ -23,8 +23,8 @@ use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
  * signed notification, about a capture, is the genuine call proven at the door and named by PayPal's own
  * id for it, and forged, replayed late or changed on the way it is refused; a legacy notification, about a
  * subscription, carries no proof and is the call asked back, proven when PayPal confirms it and refused
- * when PayPal does not. Processing asks nobody and writes nothing, so a call processed twice changes
- * nothing more.
+ * when PayPal does not. Processing only reads back from PayPal what a signed notification names, and
+ * writes nothing, so a call processed twice changes nothing more.
  */
 final class PayPalReceiverTest extends WebhookReceiverConformance
 {
@@ -89,7 +89,10 @@ final class PayPalReceiverTest extends WebhookReceiverConformance
     #[\Override]
     protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
     {
-        return PayPalHarness::signed(PayPalHarness::withCardAsSent(self::event($record, $callId)), $at->modify('-3 seconds'), $at);
+        $event = self::event($record, $callId);
+        $this->harness->paypal->shows('capture', $event['resource']);
+
+        return PayPalHarness::signed(PayPalHarness::withCardAsSent($event), $at->modify('-3 seconds'), $at);
     }
 
     /**
@@ -172,14 +175,17 @@ final class PayPalReceiverTest extends WebhookReceiverConformance
     }
 
     /**
-     * What processing could have changed: what was asked of PayPal, and the plugin's own store.
+     * What processing could have changed: what was asked of PayPal that acts, which is neither a read nor
+     * the access token a first read asks for, and the plugin's own store.
      *
      * @param  WebhookReceiver  $receiver  The receiver.
      */
     #[\Override]
     protected function effects(WebhookReceiver $receiver): string
     {
-        return count($this->harness->paypal->requests()).' '.serialize($this->harness->store);
+        $acting = array_filter($this->harness->paypal->requests(), static fn (Request $request): bool => $request->method() !== 'GET' && ! str_ends_with($request->url(), '/v1/oauth2/token'));
+
+        return count($acting).' '.serialize($this->harness->store);
     }
 
     /**

@@ -118,11 +118,12 @@ final class PayPalHarness
      * @param  \DateTimeImmutable  $arrivedAt  When it arrives.
      * @param  array<string, string>  $headers  Headers to change.
      * @param  string  $webhookId  The webhook it is signed for.
+     * @param  ?string  $transmission  Its transmission's id, which the signature covers; null for one of its own.
      */
-    public static function signed(array $event, \DateTimeImmutable $sentAt, \DateTimeImmutable $arrivedAt, array $headers = [], string $webhookId = self::WEBHOOK_ID): IncomingCall
+    public static function signed(array $event, \DateTimeImmutable $sentAt, \DateTimeImmutable $arrivedAt, array $headers = [], string $webhookId = self::WEBHOOK_ID, ?string $transmission = null): IncomingCall
     {
         $body = (string) json_encode($event, JSON_UNESCAPED_SLASHES);
-        $transmission = 'b2384410-'.substr(hash('sha256', $body.$sentAt->format('U')), 0, 4).'-11ee-a1b2-'.substr(hash('sha256', $body), 0, 12);
+        $transmission ??= 'b2384410-'.substr(hash('sha256', $body.$sentAt->format('U')), 0, 4).'-11ee-a1b2-'.substr(hash('sha256', $body), 0, 12);
         $time = $sentAt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
         openssl_sign($transmission.'|'.$time.'|'.$webhookId.'|'.sprintf('%u', crc32($body)), $signature, self::signing()['key'], OPENSSL_ALGO_SHA256);
 

@@ -30,8 +30,8 @@ use Psr\Http\Message\ResponseInterface;
 
 /**
  * PayPal's REST API through PayPal's own library, `paypal/paypal-server-sdk`, and, by Laravel's HTTP
- * client, its legacy notifications' confirmation address and its signing certificates, which the library
- * does not cover. It is the one class of the plugin that calls the library: the rest of the plugin builds
+ * client, its legacy notifications' confirmation address, its signing certificates and the read of a
+ * dispute, which the library does not cover. It is the one class of the plugin that calls the library: the rest of the plugin builds
  * the library's request models and reads PayPal's answers as PayPal writes them.
  *
  * The library makes the REST calls, writes the requests and reads the answers, and chooses the address
@@ -196,6 +196,62 @@ final class PayPalApi
     public function refundCapture(PayPalSettings $settings, string $captureId, RefundRequest $refund, string $requestId): PayPalAnswer|Refusal
     {
         return $this->call($settings, 'POST /v2/payments/captures/{id}/refund', 'refundCapturedPayment', ['captureId' => $captureId, 'body' => $refund, 'paypalRequestId' => $requestId]);
+    }
+
+    /**
+     * Read a capture (Payments v2).
+     *
+     * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
+     * @param  string  $id  PayPal's id for the capture.
+     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     *
+     * @throws PluginTimedOut When PayPal cannot be reached in time.
+     * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
+     */
+    public function getCapture(PayPalSettings $settings, string $id): PayPalAnswer|Refusal
+    {
+        return $this->call($settings, 'GET /v2/payments/captures/{id}', 'getCapturedPayment', ['captureId' => $id]);
+    }
+
+    /**
+     * Read a refund (Payments v2).
+     *
+     * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
+     * @param  string  $id  PayPal's id for the refund.
+     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     *
+     * @throws PluginTimedOut When PayPal cannot be reached in time.
+     * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
+     */
+    public function getRefund(PayPalSettings $settings, string $id): PayPalAnswer|Refusal
+    {
+        return $this->call($settings, 'GET /v2/payments/refunds/{id}', 'getRefund', ['refundId' => $id]);
+    }
+
+    /**
+     * Read a dispute (Customer Disputes v1), which the library does not cover: an access token is asked for
+     * with the app's credentials through the library, and the dispute is read with it by Laravel's client,
+     * from the environment's own address.
+     *
+     * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
+     * @param  string  $id  PayPal's id for the dispute.
+     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     *
+     * @throws PluginTimedOut When PayPal cannot be reached in time.
+     * @throws PluginFailure When its answer is past the size limit.
+     */
+    public function getDispute(PayPalSettings $settings, string $id): PayPalAnswer|Refusal
+    {
+        $basic = 'Basic '.base64_encode($settings->clientId.':'.$settings->clientSecret);
+        $answer = $this->call($settings, 'the access token', 'requestToken', ['authorization' => $basic]);
+        $token = $answer instanceof PayPalAnswer && $answer->succeeded() ? ($answer->body['access_token'] ?? null) : null;
+        if (! is_string($token) || preg_match('/^[\x21-\x7E]{10,4000}$/', $token) !== 1) {
+            return $answer instanceof Refusal ? $answer : new Refusal(RefusalCode::Unavailable, 'PayPal gave no access token for the app\'s client id and secret, so nothing was sent. Check them on the plugin\'s settings, or try again later.', 'The payment company did not give the plugin an access token.');
+        }
+        $address = PayPalSettings::API[$settings->environment].'/v1/customer/disputes/'.rawurlencode($id);
+        $response = $this->send('GET /v1/customer/disputes/{id}', static fn (PendingRequest $request): Response => $request->withToken($token)->acceptJson()->get($address));
+
+        return self::answerOf($response->status(), $response->body(), 'GET /v1/customer/disputes/{id}');
     }
 
     /**
@@ -374,6 +430,8 @@ final class PayPalApi
             'getOrder' => $client->getOrdersController()->getOrder($options),
             'captureOrder' => $client->getOrdersController()->captureOrder($options),
             'refundCapturedPayment' => $client->getPaymentsController()->refundCapturedPayment($options),
+            'getCapturedPayment' => $client->getPaymentsController()->getCapturedPayment($options),
+            'getRefund' => $client->getPaymentsController()->getRefund($options),
             'createSetupToken' => $client->getVaultController()->createSetupToken($options),
             'getSetupToken' => $client->getVaultController()->getSetupToken($id),
             'createPaymentToken' => $client->getVaultController()->createPaymentToken($options),

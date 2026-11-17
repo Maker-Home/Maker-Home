@@ -200,13 +200,7 @@ final class PayPalTranslation
             throw new PluginNonsense('PayPal\'s capture keeps another reference than the charge asked about.');
         }
         $status = is_string($capture['status'] ?? null) ? $capture['status'] : '';
-        [$outcome, $reason] = match ($status) {
-            'COMPLETED', 'PARTIALLY_REFUNDED', 'REFUNDED' => [PaymentOutcome::Succeeded, null],
-            'PENDING' => [PaymentOutcome::Pending, null],
-            'DECLINED' => [PaymentOutcome::Failed, self::declineReason($capture)],
-            'FAILED' => [PaymentOutcome::Failed, PaymentFailureReason::CompanyFault],
-            default => throw new PluginNonsense('PayPal\'s capture has a status its documentation does not give.'),
-        };
+        [$outcome, $reason] = self::captureOutcome($capture);
         $details = $capture['status_details'] ?? null;
         $why = is_array($details) && is_string($details['reason'] ?? null) && preg_match('/^[A-Z_]{1,60}$/', $details['reason']) === 1 ? ' '.$details['reason'] : '';
         $code = self::processorCode($capture, 'response_code', '/^[A-Z0-9]{4}\z/');
@@ -222,6 +216,43 @@ final class PayPalTranslation
             true,
             $status.$why,
         );
+    }
+
+    /**
+     * Where a capture stands by its status, and why when it failed.
+     *
+     * @param  array<array-key, mixed>  $capture  The capture.
+     * @return array{0: PaymentOutcome, 1: ?PaymentFailureReason}
+     *
+     * @throws PluginNonsense When its status is not one PayPal documents.
+     */
+    public static function captureOutcome(array $capture): array
+    {
+        return match ($capture['status'] ?? null) {
+            'COMPLETED', 'PARTIALLY_REFUNDED', 'REFUNDED' => [PaymentOutcome::Succeeded, null],
+            'PENDING' => [PaymentOutcome::Pending, null],
+            'DECLINED' => [PaymentOutcome::Failed, self::declineReason($capture)],
+            'FAILED' => [PaymentOutcome::Failed, PaymentFailureReason::CompanyFault],
+            default => throw new PluginNonsense('PayPal\'s capture has a status its documentation does not give.'),
+        };
+    }
+
+    /**
+     * The capture a refund gives back from, by the refund's `up` link to it; null where it names none.
+     *
+     * @param  array<array-key, mixed>  $refund  The refund.
+     */
+    public static function captureOfRefund(array $refund): ?string
+    {
+        $links = $refund['links'] ?? null;
+        foreach (is_array($links) ? $links : [] as $link) {
+            if (is_array($link) && ($link['rel'] ?? null) === 'up' && is_string($link['href'] ?? null)
+                && preg_match('#/v2/payments/captures/([A-Za-z0-9-]{1,100})$#', $link['href'], $parts) === 1) {
+                return $parts[1];
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -148,6 +148,9 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     /** The fewest seconds between two errors about a legacy notification of PayPal's other environment. */
     public const int ENVIRONMENT_ERROR_EVERY_SECONDS = 3_600;
 
+    /** The start of the key in the plugin's store under which a transmission's event is kept. */
+    private const string TRANSMISSION_KEY = 'transmission:';
+
     /** The longest description PayPal shows for a purchase. */
     private const int DESCRIPTION_MAX_LENGTH = 127;
 
@@ -555,8 +558,8 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     }
 
     /**
-     * Prove a call at the door: a signed notification by its signature, named by PayPal's id for it, and
-     * one whose signature verified though its body does not read as a notification is proven about
+     * Prove a call at the door: a signed notification by its signature, named by PayPal's id for it, or
+     * by the event its transmission carried before ({@see deliveryOf()}), and one whose signature verified though its body does not read as a notification is proven about
      * itself, named by its transmission id, and processed to nothing; a legacy one is to be asked back,
      * named by the subscription it says it is about, and cannot be proven now while the settings that
      * confirm it are missing, so PayPal sends it again (R357), nor while it says it is of PayPal's other
@@ -575,15 +578,14 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
             if ($proven !== true) {
                 return $proven;
             }
+            $transmission = (string) $call->header('PAYPAL-TRANSMISSION-ID');
             $notice = SignedNotice::read($call->body);
             if (is_string($notice)) {
                 // PayPal signed it, so it is genuine: refused, it would be counted against PayPal's own address.
-                $transmission = (string) $call->header('PAYPAL-TRANSMISSION-ID');
-
-                return CallProof::proven($transmission, null, $transmission);
+                return CallProof::proven($transmission, null, $this->deliveryOf($transmission, $transmission));
             }
 
-            return CallProof::proven($notice->recordKey, null, $notice->eventId);
+            return CallProof::proven($notice->recordKey, null, $this->deliveryOf($notice->eventId, $transmission));
         }
         if (self::isLegacy($call)) {
             $notice = LegacyNotice::read($call->body);
@@ -655,12 +657,18 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
 
     /**
      * Process a proven call: answer what it reports, for the core to take. Processing changes nothing
-     * here and asks nobody, so the same call processed again answers the same. A legacy notification
-     * meant for another account than the one in the settings reports nothing.
+     * here. A legacy notification meant for another account than the one in the settings reports
+     * nothing. A signed notification reports what PayPal answers when the thing it names is read back
+     * ({@see SignedNoticeReadBack}), never what its body says.
      *
      * @param  IncomingCall  $call  The call as stored.
      * @return ProcessedCall|Refusal A refusal with code `unavailable` for a legacy notification while the
-     *                               settings that say which account it must be meant for are missing.
+     *                               settings that say which account it must be meant for are missing,
+     *                               and for a signed one while PayPal cannot be asked.
+     *
+     * @throws PluginTimedOut When PayPal cannot be reached in time to read a signed notification's thing back.
+     * @throws PluginFailure When PayPal's answer to that read is cut off past the size limit.
+     * @throws PluginNonsense When PayPal's answer to that read is not of its documented shape.
      */
     #[\Override]
     public function process(IncomingCall $call): ProcessedCall|Refusal
@@ -689,7 +697,35 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
             return new ProcessedCall('The call is not one of PayPal\'s notifications, so nothing was done.');
         }
 
-        return new ProcessedCall($notice->summary, $notice->report === null ? [] : [$notice->report]);
+        return (new SignedNoticeReadBack($this->api, $this->log))->process($notice, $this->settings(), $call->receivedAt);
+    }
+
+    /**
+     * The id a signed notification is taken once by: its event's id, unless its transmission arrived
+     * before with another event, when it is that event's id, so the door answers it as taken (INT-9,
+     * R205, R649). PayPal sends one event in one transmission; its signature covers the transmission's id
+     * and only a checksum of the body, so another event under a transmission seen before is a body
+     * rewritten to the same checksum, and an error says so. Each transmission's event is kept in the
+     * plugin's store, written inside the door's transaction, so it is kept exactly when the call is.
+     *
+     * @param  string  $eventId  The notification's event's id, or its transmission's id where its body
+     *                           does not read as a notification.
+     * @param  string  $transmission  Its transmission's id, which the signature covers.
+     */
+    private function deliveryOf(string $eventId, string $transmission): string
+    {
+        $key = self::TRANSMISSION_KEY.$transmission;
+        $before = $this->context->store->get($key);
+        if (is_string($before) && $before !== '') {
+            if ($before !== $eventId) {
+                $this->log->error('A signed PayPal notification carries another event than its transmission carried before, so its body was changed and it is taken as that one');
+            }
+
+            return $before;
+        }
+        $this->context->store->put($key, $eventId);
+
+        return $eventId;
     }
 
     /**

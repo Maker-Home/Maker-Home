@@ -321,7 +321,8 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
      * account's removal, and a legacy notification of a subscription's payment by card with no PayPal
      * account, whose receipt id PayPal writes in four groups of four digits. Each comes with the texts of
      * it that are never kept, and how many reports processing gives of what is kept. A legacy notification
-     * is kept whole, so nothing of it is left out.
+     * is kept whole, so nothing of it is left out. PayPal shows the refund when it is read back, and holds
+     * the saved account no more.
      *
      * @return list<array{0: IncomingCall, 1: list<string>, 2: int}>
      */
@@ -345,6 +346,15 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
                 'links' => [['href' => 'https://api.sandbox.paypal.com/v2/payments/captures/2GG279541U471931P', 'rel' => 'up', 'method' => 'GET']],
             ],
         ], $at->modify('-2 seconds'), $at);
+        $this->harness->paypal->shows('refund', [
+            'id' => '1JU08902781691411',
+            'amount' => ['currency_code' => 'USD', 'value' => '10.00'],
+            'status' => 'COMPLETED',
+            'custom_id' => 'ref,Ab12Cd34Ef56Gh78',
+            'create_time' => '2027-01-15T09:00:00Z',
+            'update_time' => '2027-01-15T09:00:01Z',
+            'links' => [['href' => 'https://api.sandbox.paypal.com/v2/payments/captures/2GG279541U471931P', 'rel' => 'up', 'method' => 'GET']],
+        ]);
         $removed = PayPalHarness::signed([
             'id' => 'WH-7TK12345CD789012E-3FG45678HI901234T',
             'create_time' => '2027-01-15T10:00:05.000Z',

@@ -22,9 +22,9 @@ use Plugins\PayPal\SignedNoticeProof;
 /**
  * PayPal's signed notifications (docs/design.md SEC-26, INT-9, INT-16, R102, R205): each is proven at the
  * door by PayPal's signature for the webhook in the settings, with the certificate fetched only from the
- * environment's own host and kept, named by PayPal's own id for it, and translated into a report of a
- * charge, a refund, a dispute with where it stands, or a removed account, which processing answers for
- * the core to take.
+ * environment's own host and kept, named by PayPal's own id for it, and translated, as PayPal shows the
+ * thing it names when it is read back, into a report of a charge, a refund, a dispute with where it
+ * stands, or a removed account, which processing answers for the core to take.
  */
 final class PayPalSignedNoticeTest extends TestCase
 {
@@ -48,7 +48,9 @@ final class PayPalSignedNoticeTest extends TestCase
      */
     public function test_a_capture_notification_signed_for_the_webhook_is_proven_and_handed_over_as_a_charge(): void
     {
-        $call = PayPalHarness::signed(PayPalHarness::captureEvent('WH-58D329510W468432D-8HN650336L201105X', 'PAYMENT.CAPTURE.COMPLETED', '2GG279541U471931P', 'COMPLETED', 'chk,Qm7aXz2Lp9Rt4Vb1Nc8D'), $this->now->modify('-3 seconds'), $this->now);
+        $event = PayPalHarness::captureEvent('WH-58D329510W468432D-8HN650336L201105X', 'PAYMENT.CAPTURE.COMPLETED', '2GG279541U471931P', 'COMPLETED', 'chk,Qm7aXz2Lp9Rt4Vb1Nc8D');
+        $this->harness->paypal->shows('capture', $event['resource']);
+        $call = PayPalHarness::signed($event, $this->now->modify('-3 seconds'), $this->now);
         $plugin = $this->harness->plugin();
 
         $proof = $plugin->prove($call);
@@ -189,7 +191,9 @@ final class PayPalSignedNoticeTest extends TestCase
      */
     public function test_a_signed_call_sent_as_a_form_is_kept_and_processed_as_a_signed_notification(): void
     {
-        $signed = PayPalHarness::signed(PayPalHarness::withCardAsSent(PayPalHarness::captureEvent('WH-1AB23456CD789012E-3FG45678HI901234F', 'PAYMENT.CAPTURE.COMPLETED', '2GG279541U471931P', 'COMPLETED', null)), $this->now, $this->now);
+        $event = PayPalHarness::captureEvent('WH-1AB23456CD789012E-3FG45678HI901234F', 'PAYMENT.CAPTURE.COMPLETED', '2GG279541U471931P', 'COMPLETED', null);
+        $this->harness->paypal->shows('capture', $event['resource']);
+        $signed = PayPalHarness::signed(PayPalHarness::withCardAsSent($event), $this->now, $this->now);
         $call = new IncomingCall($signed->body, 'application/x-www-form-urlencoded', $signed->headers, $this->now);
         $plugin = $this->harness->plugin();
 
@@ -297,6 +301,7 @@ final class PayPalSignedNoticeTest extends TestCase
                 ],
             ],
         ];
+        $this->harness->paypal->shows('refund', $event['resource']);
         $call = PayPalHarness::signed($event, $this->now, $this->now);
         $plugin = $this->harness->plugin();
 
@@ -314,7 +319,9 @@ final class PayPalSignedNoticeTest extends TestCase
      */
     public function test_a_denied_capture_and_a_dispute_are_each_reported_as_themselves(): void
     {
-        $denied = PayPalHarness::signed(PayPalHarness::captureEvent('WH-1AB23456CD789012E-3FG45678HI901234Q', 'PAYMENT.CAPTURE.DENIED', '2GG279541U471931P', 'DECLINED', null), $this->now, $this->now);
+        $event = PayPalHarness::captureEvent('WH-1AB23456CD789012E-3FG45678HI901234Q', 'PAYMENT.CAPTURE.DENIED', '2GG279541U471931P', 'DECLINED', null);
+        $this->harness->paypal->shows('capture', $event['resource']);
+        $denied = PayPalHarness::signed($event, $this->now, $this->now);
         $plugin = $this->harness->plugin();
 
         $charge = $plugin->process($this->stored($denied))->reports[0] ?? null;
@@ -347,6 +354,7 @@ final class PayPalSignedNoticeTest extends TestCase
             if ($codes !== null) {
                 $event['resource']['processor_response'] = [...$codes, 'avs_code' => 'G', 'cvv_code' => 'P'];
             }
+            $this->harness->paypal->shows('capture', $event['resource']);
             $call = PayPalHarness::signed($event, $this->now, $this->now);
             $kept = $plugin->keep($call);
 
@@ -416,7 +424,8 @@ final class PayPalSignedNoticeTest extends TestCase
     }
 
     /**
-     * A dispute's notification, signed, as PayPal's webhooks write it.
+     * A dispute's notification, signed, as PayPal's webhooks write it, and the dispute as PayPal shows it
+     * when it is read back.
      *
      * @param  string  $eventId  The event's id.
      * @param  string  $type  Its type.
@@ -425,21 +434,19 @@ final class PayPalSignedNoticeTest extends TestCase
      */
     private function dispute(string $eventId, string $type, string $status, ?string $outcome = null): IncomingCall
     {
-        return PayPalHarness::signed([
-            'id' => $eventId,
-            'create_time' => '2027-01-16T10:00:05.000Z',
-            'event_type' => $type,
-            'resource' => array_filter([
-                'dispute_id' => 'PP-D-27803',
-                'create_time' => '2027-01-16T10:00:00.000Z',
-                'update_time' => '2027-01-16T10:00:00.000Z',
-                'disputed_transactions' => [['seller_transaction_id' => '2GG279541U471931P']],
-                'reason' => 'MERCHANDISE_OR_SERVICE_NOT_RECEIVED',
-                'status' => $status,
-                'dispute_amount' => ['currency_code' => 'USD', 'value' => '18.00'],
-                'dispute_outcome' => $outcome === null ? null : ['outcome_code' => $outcome],
-            ], static fn (mixed $value): bool => $value !== null),
-        ], $this->now, $this->now);
+        $resource = array_filter([
+            'dispute_id' => 'PP-D-27803',
+            'create_time' => '2027-01-16T10:00:00.000Z',
+            'update_time' => '2027-01-16T10:00:00.000Z',
+            'disputed_transactions' => [['seller_transaction_id' => '2GG279541U471931P']],
+            'reason' => 'MERCHANDISE_OR_SERVICE_NOT_RECEIVED',
+            'status' => $status,
+            'dispute_amount' => ['currency_code' => 'USD', 'value' => '18.00'],
+            'dispute_outcome' => $outcome === null ? null : ['outcome_code' => $outcome],
+        ], static fn (mixed $value): bool => $value !== null);
+        $this->harness->paypal->shows('dispute', $resource);
+
+        return PayPalHarness::signed(['id' => $eventId, 'create_time' => '2027-01-16T10:00:05.000Z', 'event_type' => $type, 'resource' => $resource], $this->now, $this->now);
     }
 
     /**

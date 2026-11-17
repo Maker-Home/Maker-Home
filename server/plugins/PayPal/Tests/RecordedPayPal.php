@@ -17,15 +17,16 @@ use Plugins\PayPal\PayPalSettings;
 use Psr\Http\Message\ResponseInterface;
 
 /**
- * PayPal's sandbox as its Orders v2, Payments v2, Vault v3, OAuth and legacy notification references
+ * PayPal's sandbox as its Orders v2, Payments v2, Vault v3, Customer Disputes v1, OAuth and legacy notification references
  * document it, from recorded shapes, with a payer who can approve a checkout on PayPal's pages and a
  * company that counts what it took. PayPal's library takes no HTTP client, so the REST API answers in
  * the library's place ({@see library()}): it is handed the name of the controller's method and its
  * options, the library's request models among them, and answers with the library's own answer, or its
  * exception where no answer came or no access token was given. Each call is also kept as the request the
  * library writes for it, its body the model as the library serializes it, so a test reads it as PayPal
- * would. The legacy confirmation address and the certificate host are faked in Laravel's HTTP client,
- * which the plugin still calls them by.
+ * would. The legacy confirmation address, the certificate host and the disputes, which the library does
+ * not cover, are faked in Laravel's HTTP client, which the plugin still calls them by. A capture, a refund
+ * or a dispute a test says PayPal shows ({@see shows()}) is read as PayPal shows it, beside what its orders hold.
  *
  * Each client the library answers for gets an access token at its first call, as the library does, and
  * gets none while PayPal fails on its side or is out of reach, which the library raises alike; its own test asks for a token with the credentials it
@@ -140,6 +141,9 @@ final class RecordedPayPal
 
     /** @var array{status: string, issue?: string, code?: string, advice?: string} How the refunds of the next capture are to end. */
     private array $nextRefunds = ['status' => 'COMPLETED'];
+
+    /** @var array<string, array<string, array<string, mixed>>> The captures, refunds and disputes a test says PayPal shows, by type and id. */
+    private array $shown = [];
 
     /** @var list<string> The legacy notifications it sent, byte for byte. */
     private array $sent = [];
@@ -393,6 +397,21 @@ final class RecordedPayPal
     }
 
     /**
+     * PayPal shows a capture, a refund or a dispute, as its read answers it, beside those its orders hold.
+     *
+     * @param  string  $type  `capture`, `refund` or `dispute`.
+     * @param  array<string, mixed>  $resource  The resource, as PayPal writes it, with its id (`dispute_id` for a dispute).
+     */
+    public function shows(string $type, array $resource): void
+    {
+        $id = $resource[$type === 'dispute' ? 'dispute_id' : 'id'] ?? null;
+        if (! is_string($id)) {
+            throw new \LogicException('A resource PayPal shows has its id.');
+        }
+        $this->shown[$type][$id] = $resource;
+    }
+
+    /**
      * Send a legacy notification, as PayPal does: it is then confirmed when it comes back exactly.
      *
      * @param  string  $body  Its body.
@@ -473,6 +492,10 @@ final class RecordedPayPal
                 ? Factory::failedConnection('Could not resolve host: ipnpb.sandbox.paypal.com')($request)
                 : Factory::response('Service Unavailable', 503, ['Content-Type' => 'text/html; charset=UTF-8']);
         }
+        $disputes = PayPalSettings::API[PayPalSettings::SANDBOX].'/v1/customer/disputes/';
+        if (str_starts_with($url, $disputes)) {
+            return $this->disputeRead($request, rawurldecode(substr($url, strlen($disputes))));
+        }
         if ($url === PayPalSettings::LEGACY_CONFIRMATION[PayPalSettings::SANDBOX]) {
             return $this->confirmed($request);
         }
@@ -534,6 +557,8 @@ final class RecordedPayPal
             'getOrder' => ['GET', '/v2/checkout/orders/'.$id('id')],
             'captureOrder' => ['POST', '/v2/checkout/orders/'.$id('id').'/capture'],
             'refundCapturedPayment' => ['POST', '/v2/payments/captures/'.$id('captureId').'/refund'],
+            'getCapturedPayment' => ['GET', '/v2/payments/captures/'.$id('captureId')],
+            'getRefund' => ['GET', '/v2/payments/refunds/'.$id('refundId')],
             'createSetupToken' => ['POST', '/v3/vault/setup-tokens'],
             'getSetupToken' => ['GET', '/v3/vault/setup-tokens/'.$id('id')],
             'createPaymentToken' => ['POST', '/v3/vault/payment-tokens'],
@@ -615,6 +640,7 @@ final class RecordedPayPal
             $method === 'GET' && preg_match('#^/v2/checkout/orders/([A-Z0-9]+)$#', $path, $id) === 1 => $this->read($id[1]),
             $method === 'POST' && preg_match('#^/v2/checkout/orders/([A-Z0-9]+)/capture$#', $path, $id) === 1 => $this->captured($id[1], $request),
             $method === 'POST' && preg_match('#^/v2/payments/captures/([A-Z0-9]+)/refund$#', $path, $id) === 1 => $this->refunded($id[1], $data),
+            $method === 'GET' && preg_match('#^/v2/payments/(captures|refunds)/([A-Z0-9]+)$#', $path, $id) === 1 => $this->payment($id[1] === 'captures' ? 'capture' : 'refund', $id[2]),
             $method === 'POST' && $path === '/v3/vault/setup-tokens' => $this->createdSetup($data),
             $method === 'GET' && preg_match('#^/v3/vault/setup-tokens/([A-Z0-9]+)$#', $path, $id) === 1 => isset($this->setups[$id[1]]) ? self::json(array_diff_key($this->setups[$id[1]], ['unapprovable' => true])) : self::notFound(),
             $method === 'GET' && preg_match('#^/v3/vault/payment-tokens/([A-Za-z0-9_-]+)$#', $path, $id) === 1 => isset($this->vault[$id[1]]) ? self::json($this->paymentToken($id[1])) : self::notFound(),
@@ -1037,6 +1063,46 @@ final class RecordedPayPal
             'purchase_units' => [[...$order['unit'], ...($payments === [] ? [] : ['payments' => $payments])]],
             'links' => [['href' => PayPalSettings::API[PayPalSettings::SANDBOX].'/v2/checkout/orders/'.$id, 'rel' => 'self', 'method' => 'GET']],
         ];
+    }
+
+    /**
+     * A capture or a refund as PayPal's read shows it: one a test said it shows, or one an order holds.
+     *
+     * @param  string  $type  `capture` or `refund`.
+     * @param  string  $id  Its id.
+     */
+    private function payment(string $type, string $id): PromiseInterface
+    {
+        if (isset($this->shown[$type][$id])) {
+            return self::json($this->shown[$type][$id]);
+        }
+        foreach ($this->orders as $order) {
+            foreach ($type === 'capture' ? $order['captures'] : $order['refunds'] as $payment) {
+                if ($payment['id'] === $id) {
+                    return self::json(array_diff_key($payment, ['refunds_end' => true]));
+                }
+            }
+        }
+
+        return self::notFound();
+    }
+
+    /**
+     * A dispute as PayPal's Customer Disputes API shows it, to the access token it issued.
+     *
+     * @param  Request  $request  The request.
+     * @param  string  $id  The dispute's id.
+     */
+    private function disputeRead(Request $request, string $id): PromiseInterface
+    {
+        if ($request->method() !== 'GET' || ! $request->hasHeader('Authorization', 'Bearer '.self::ACCESS_TOKEN)) {
+            return self::json(['error' => 'invalid_token', 'error_description' => 'The token passed in was not found in the system'], 401);
+        }
+        if ($this->failing) {
+            return self::json(['name' => 'INTERNAL_SERVER_ERROR', 'message' => 'An internal server error occurred.', 'debug_id' => '90957fca61723'], 500);
+        }
+
+        return isset($this->shown['dispute'][$id]) ? self::json($this->shown['dispute'][$id]) : self::notFound();
     }
 
     /**
