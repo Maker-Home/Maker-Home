@@ -103,9 +103,11 @@ final class BillingAnswers
             'payer' => A::personSummary('payer', 'Sample Payer'),
             'type' => 'membershipTerm',
             'forId' => A::id('membership'),
+            'words' => 'Sample Plan dues',
             'cause' => 'tryAgainLater',
             'standing' => 'retrying',
             'openedAt' => A::MOMENT,
+            'dueOn' => M::DAY,
             'owed' => M::money(5000),
             'lines' => [['invoiceId' => A::id('invoice'), 'lineId' => A::id('line'), 'words' => 'Sample Plan dues', 'owed' => M::money(5000)]],
             'charges' => [['chargeId' => A::id('charge'), 'state' => 'failed', 'amount' => M::money(5000), 'orderedAt' => A::MOMENT, 'failureReason' => 'tryAgainLater']],
@@ -160,7 +162,7 @@ final class BillingAnswers
     {
         $service = [
             'id' => A::id('service'), 'name' => 'Sample Locker', 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0,
-            'offered' => true, 'terms' => [], 'units' => 4, 'freeUnits' => 2, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+            'offered' => true, 'terms' => [], 'units' => 4, 'freeUnits' => 2, 'waitlistLength' => 0, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
 
         return $taxClassKey === null ? $service : [...$service, 'taxClassKey' => $taxClassKey];
@@ -207,7 +209,7 @@ final class BillingAnswers
             'id' => A::id($word),
             'discountCodeId' => A::id('code'),
             'payerId' => A::id('payer'),
-            'orderType' => 'charge',
+            'orderType' => 'purchase',
             'orderReference' => A::id('charge'),
             'counts' => true,
             'claimedAt' => A::MOMENT,

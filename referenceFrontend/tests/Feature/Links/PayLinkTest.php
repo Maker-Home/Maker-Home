@@ -10,6 +10,7 @@ use Illuminate\Contracts\Session\Session;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\CheckoutWayBack;
 
 /**
@@ -55,8 +56,8 @@ final class PayLinkTest extends CheckoutTestCase
     {
         $line = static fn (string $invoice, string $line, int $amount): array => ['invoiceId' => A::id($invoice), 'lineId' => A::id($line), 'words' => 'Monthly membership', 'owed' => ['amount' => $amount, 'currency' => 'USD']];
 
-        return ['id' => $this->caseId, 'payer' => A::personSummary('payer', 'Name Never Shown'), 'type' => 'membershipTerm', 'forId' => A::id('membership'),
-            'cause' => 'tryAgainLater', 'standing' => $owed > 0 ? 'waitingOnMember' : 'recovered', 'openedAt' => A::MOMENT,
+        return ['id' => $this->caseId, 'payer' => A::personSummary('payer', 'Name Never Shown'), 'type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => 'Monthly membership',
+            'cause' => 'tryAgainLater', 'standing' => $owed > 0 ? 'waitingOnMember' : 'recovered', 'openedAt' => A::MOMENT, 'dueOn' => M::DAY,
             'owed' => ['amount' => $owed, 'currency' => 'USD'],
             'lines' => [$line('invoiceOne', 'lineOne', 1500), $line('invoiceOne', 'lineTwo', 500), $line('invoiceTwo', 'lineThree', 500)],
             'charges' => [], 'nextRetryOn' => null, 'held' => false, 'closedAt' => null];

@@ -11,6 +11,7 @@ use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\Request as SentRequest;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\TestCase;
 
 /**
@@ -41,7 +42,8 @@ final class PayLinkTokenTest extends TestCase
             return match (true) {
                 str_ends_with($path, '/linkExchanges') => Http::response(['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => 'payOverdue', 'recordId' => $this->caseId], 201),
                 str_ends_with($path, '/recoveryCases/'.$this->caseId) => Http::response(['id' => $this->caseId, 'payer' => A::personSummary('signedIn', 'Sample Member'), 'type' => 'membershipTerm',
-                    'forId' => A::id('membership'), 'cause' => 'tryAgainLater', 'standing' => 'waitingOnMember', 'openedAt' => A::MOMENT, 'owed' => $money,
+                    'forId' => A::id('membership'), 'words' => 'Monthly membership', 'cause' => 'tryAgainLater', 'standing' => 'waitingOnMember', 'openedAt' => A::MOMENT,
+                    'dueOn' => M::DAY, 'owed' => $money,
                     'lines' => [['invoiceId' => A::id('invoice'), 'lineId' => A::id('line'), 'words' => 'Monthly membership', 'owed' => $money]],
                     'charges' => [], 'nextRetryOn' => null, 'held' => false, 'closedAt' => null]),
                 str_ends_with($path, '/checkoutState') => Http::response(['state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]),

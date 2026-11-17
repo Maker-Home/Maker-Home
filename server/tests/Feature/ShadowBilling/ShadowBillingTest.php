@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\ShadowBilling;
 
-use App\Contracts\Billing\RenewalHold;
+use App\Contracts\NamedLock;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Imports\ImportRunState;
@@ -13,12 +13,14 @@ use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\PlanTerm;
 use App\Jobs\ShadowBilling\WorkShadowBilling;
+use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Billing\BillingSchedule;
 use App\Services\Imports\ImportEngine;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
+use App\Services\LegacySubscriptions\LegacySubscriptions;
 use App\Services\Memberships\MembershipDays;
 use App\Services\ShadowBilling\ShadowBillingReport;
 use App\Services\ShadowBilling\ShadowComparison;
@@ -140,25 +142,14 @@ final class ShadowBillingTest extends BillingTestCase
         $services = $this->app->make(ServiceFixture::class);
         $service = $services->service(monthly: 700);
         $holding = $this->app->make(ServiceHoldingFixture::class)->brought($withTote, $services->term($service, PlanTerm::Monthly), $services->unit($service), -1);
-        $this->app->make(RenewalHolds::class)->add(RenewalHoldReason::LegacySubscription, static fn (): RenewalHold => new class($heldMembership->public_id) implements RenewalHold
-        {
-            /**
-             * @param  string  $heldId  The membership held.
-             */
-            public function __construct(private readonly string $heldId) {}
+        $pluginKey = $this->plugin->recordId;
+        $this->assertNotNull($pluginKey);
+        $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(function () use ($pluginKey, $held, $heldMembership): LegacySubscription {
+            $this->assertTrue($this->app->make(NamedLock::class)->takeForTransaction(LegacySubscriptions::personLock($held->id), 0));
 
-            /**
-             * Hold the one membership.
-             *
-             * @param  Membership  $membership  The membership.
-             * @param  string  $onDay  The day.
-             */
-            #[\Override]
-            public function reason(Membership $membership, string $onDay): ?string
-            {
-                return $membership->public_id === $this->heldId ? 'A subscription at the payment company still pays for it.' : null;
-            }
-        });
+            return $this->app->make(LegacySubscriptions::class)->recordFromImport($pluginKey, $held, $heldMembership, 'sub-'.$this->ids->next()->value, null);
+        }));
+        $this->assertSame([RenewalHoldReason::LegacySubscription], $this->app->make(RenewalHolds::class)->heldFor($heldMembership, $today), 'The subscription holds the membership.');
         $this->shadow->sourceRenewal($held, $today, 2500);
 
         $this->runJob();
