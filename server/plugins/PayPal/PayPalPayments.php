@@ -582,10 +582,10 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
             $notice = SignedNotice::read($call->body);
             if (is_string($notice)) {
                 // PayPal signed it, so it is genuine: refused, it would be counted against PayPal's own address.
-                return CallProof::proven($transmission, null, $this->deliveryOf($transmission, $transmission));
+                return CallProof::proven($transmission, null, $this->deliveryOf($transmission, $transmission, $call->receivedAt));
             }
 
-            return CallProof::proven($notice->recordKey, null, $this->deliveryOf($notice->eventId, $transmission));
+            return CallProof::proven($notice->recordKey, null, $this->deliveryOf($notice->eventId, $transmission, $call->receivedAt));
         }
         if (self::isLegacy($call)) {
             $notice = LegacyNotice::read($call->body);
@@ -663,12 +663,11 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
      *
      * @param  IncomingCall  $call  The call as stored.
      * @return ProcessedCall|Refusal A refusal with code `unavailable` for a legacy notification while the
-     *                               settings that say which account it must be meant for are missing,
-     *                               and for a signed one while PayPal cannot be asked.
+     *                               settings that say which account it must be meant for are missing.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time to read a signed notification's thing back.
-     * @throws PluginFailure When PayPal's answer to that read is cut off past the size limit.
-     * @throws PluginNonsense When PayPal's answer to that read is not of its documented shape.
+     * @throws PluginFailure When that read cannot be made, so the fault is recorded for an admin to see.
+     * @throws PluginNonsense When PayPal's answer to that read is of another thing than was asked for.
      */
     #[\Override]
     public function process(IncomingCall $call): ProcessedCall|Refusal
@@ -705,27 +704,34 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
      * before with another event, when it is that event's id, so the door answers it as taken (INT-9,
      * R205, R649). PayPal sends one event in one transmission; its signature covers the transmission's id
      * and only a checksum of the body, so another event under a transmission seen before is a body
-     * rewritten to the same checksum, and an error says so. Each transmission's event is kept in the
-     * plugin's store, written inside the door's transaction, so it is kept exactly when the call is.
+     * rewritten to the same checksum, and an error says so, once for the transmission however often it
+     * comes. Each transmission's event is kept in the plugin's store with when it arrived, written inside
+     * the door's transaction, so it is kept exactly when the call is. An entry is needed for the three days
+     * a transmission's signature is taken ({@see SignedNoticeProof::WINDOW_SECONDS}), and nothing removes
+     * it after: a plugin has no scheduled work of its own and its store lists no keys, so only the core
+     * could purge it, by the time it keeps.
      *
      * @param  string  $eventId  The notification's event's id, or its transmission's id where its body
      *                           does not read as a notification.
      * @param  string  $transmission  Its transmission's id, which the signature covers.
+     * @param  \DateTimeImmutable  $arrivedAt  When the call arrived.
      */
-    private function deliveryOf(string $eventId, string $transmission): string
+    private function deliveryOf(string $eventId, string $transmission, \DateTimeImmutable $arrivedAt): string
     {
         $key = self::TRANSMISSION_KEY.$transmission;
         $before = $this->context->store->get($key);
-        if (is_string($before) && $before !== '') {
-            if ($before !== $eventId) {
-                $this->log->error('A signed PayPal notification carries another event than its transmission carried before, so its body was changed and it is taken as that one');
-            }
+        $first = is_array($before) && is_string($before['event'] ?? null) && $before['event'] !== '' ? $before['event'] : null;
+        if ($first === null) {
+            $this->context->store->put($key, ['event' => $eventId, 'at' => $arrivedAt->getTimestamp(), 'logged' => false]);
 
-            return $before;
+            return $eventId;
         }
-        $this->context->store->put($key, $eventId);
+        if ($first !== $eventId && ($before['logged'] ?? null) !== true) {
+            $this->log->error('A signed PayPal notification carries another event than its transmission carried before, so its body was changed and it is taken as that one');
+            $this->context->store->put($key, [...$before, 'logged' => true]);
+        }
 
-        return $eventId;
+        return $first;
     }
 
     /**

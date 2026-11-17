@@ -123,6 +123,14 @@ use Tests\TestCase;
  *   system's; that `recurring_payment_outstanding_payment` and
  *   `recurring_payment_outstanding_payment_failed` carry a `txn_id` and a `payment_status`; and how
  *   PayPal writes a legacy notification's `receipt_id`.
+ * - To confirm by hand, by whoever sets the plugin up, before a dispute's notification is trusted: that
+ *   the REST app's access token reads a dispute (`GET /v1/customer/disputes/{id}`) with the permissions
+ *   the manifest's least authority names, or which permission it needs beside them, which the manifest
+ *   then names (a 403 would fail every true dispute's notification as a fault); and that a dispute the
+ *   account does not have is answered 404 with `RESOURCE_NOT_FOUND`, as an order and a payment token
+ *   are, which the plugin's recorded answers assume. Both need a dispute, which a payer opens in a browser.
+ * - To confirm: whether PayPal shows a capture, a refund or a dispute as soon as it sends its notification;
+ *   one it does not show yet is reported as nothing and logged as a changed body.
  */
 #[Group('sandbox')]
 final class PayPalSandboxTest extends TestCase

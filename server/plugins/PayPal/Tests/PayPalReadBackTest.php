@@ -7,14 +7,16 @@ namespace Plugins\PayPal\Tests;
 use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\PaymentReport;
+use App\Contracts\Capabilities\PluginFailure;
+use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\ProcessedCall;
-use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
-use App\Support\Refusal;
+use Illuminate\Http\Client\Request;
 use PHPUnit\Framework\TestCase;
+use Plugins\PayPal\SignedNoticeReadBack;
 
 /**
  * A signed PayPal notification is a prompt (docs/design.md INT-16, INT-9, R649): PayPal's signature covers
@@ -33,7 +35,7 @@ final class PayPalReadBackTest extends TestCase
     private const string REFUND = '1JU08902781691411';
 
     /** The error a body PayPal does not confirm is logged with. */
-    private const string FORGED = 'A signed PayPal notification reports what PayPal does not show, so its body was changed and it reports nothing';
+    private const string FORGED = SignedNoticeReadBack::NOT_SHOWN;
 
     private PayPalHarness $harness;
 
@@ -162,25 +164,31 @@ final class PayPalReadBackTest extends TestCase
     /**
      * While PayPal cannot be asked nothing is reported and the call is not processed until it is tried again.
      */
-    public function test_while_paypal_cannot_be_asked_nothing_is_reported_and_the_call_is_not_processed_until_it_is_tried_again(): void
+    public function test_while_paypal_cannot_be_asked_the_call_faults_where_an_admin_sees_it_and_reports_once_replayed(): void
     {
         $this->harness->paypal->shows('refund', $this->refundEvent('', '10.00')['resource']);
         $stored = $this->stored(PayPalHarness::signed($this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234G', '10.00'), $this->now, $this->now));
 
-        $this->harness->paypal->unreachable = true;
-        $unreachable = $this->harness->plugin()->process($stored);
-        $this->harness->paypal->unreachable = false;
-        $this->harness->paypal->failing = true;
-        $failing = $this->harness->plugin()->process($stored);
-        $this->harness->paypal->failing = false;
+        $faults = [];
+        foreach (['unreachable', 'failing'] as $outage) {
+            $this->harness->paypal->{$outage} = true;
+            try {
+                $this->harness->plugin()->process($stored);
+                $faults[] = 'processed';
+            } catch (PluginFailure $fault) {
+                $faults[] = $fault->getMessage();
+            }
+            $this->harness->paypal->{$outage} = false;
+        }
         $again = $this->harness->plugin()->process($stored);
 
-        foreach ([$unreachable, $failing] as $answer) {
-            $this->assertInstanceOf(Refusal::class, $answer, 'Not processed: the call fails and holds its record until it is replayed.');
-            $this->assertSame(RefusalCode::Unavailable, $answer->code);
+        foreach ($faults as $fault) {
+            $this->assertStringStartsWith('A signed notification could not be read back from PayPal', $fault, 'A fault the guard records for an admin to see: the call is not parked unseen.');
+            $this->assertStringNotContainsString(self::REFUND, $fault, 'The fault carries no id.');
         }
+        $this->assertCount(2, $faults);
         $this->assertInstanceOf(ProcessedCall::class, $again);
-        $this->assertCount(1, $again->reports, 'Tried again once PayPal answers, it reports what PayPal shows.');
+        $this->assertCount(1, $again->reports, 'Replayed once PayPal answers, it reports what PayPal shows.');
         $this->assertSame([], $this->errors(), 'PayPal out of reach is never taken for a changed body.');
     }
 
@@ -220,7 +228,132 @@ final class PayPalReadBackTest extends TestCase
             $this->assertInstanceOf(CallProof::class, $proof);
             $this->assertSame([CallProofVerdict::Proven, 'WH-4RF12345CD789012E-3FG45678HI901234J'], [$proof->verdict, $proof->senderCallId], 'Named as the event its transmission carried first, so the door answers it as taken.');
         }
-        $this->assertCount(2, array_filter($this->errors(), static fn (string $message): bool => str_contains($message, 'another event than its transmission carried before')));
+        $again = $plugin->prove(PayPalHarness::signed($this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234K', '10.00'), $this->now, $this->now, [], PayPalHarness::WEBHOOK_ID, $transmission));
+        $this->assertInstanceOf(CallProof::class, $again);
+        $this->assertSame('WH-4RF12345CD789012E-3FG45678HI901234J', $again->senderCallId);
+        $this->assertCount(1, array_filter($this->errors(), static fn (string $message): bool => str_contains($message, 'another event than its transmission carried before')), 'Said once for the transmission, however often it comes.');
+        $this->assertSame(['event' => 'WH-4RF12345CD789012E-3FG45678HI901234J', 'at' => $this->now->getTimestamp(), 'logged' => true], $this->harness->store->get('transmission:'.$transmission), 'Kept with when it arrived.');
+    }
+
+    /**
+     * A saved account's read PayPal answers with an error, a refusal or a bare 404 reports no removal and faults.
+     */
+    public function test_a_saved_account_s_read_answered_otherwise_than_found_or_paypal_s_not_found_reports_no_removal_and_faults(): void
+    {
+        $cases = [
+            'failing on its side' => [500, '{"name":"INTERNAL_SERVER_ERROR","message":"An internal server error occurred."}', 'application/json'],
+            'refusing the app' => [403, '{"name":"NOT_AUTHORIZED","details":[{"issue":"PERMISSION_DENIED"}]}', 'application/json'],
+            'a 404 that is not PayPal\'s own' => [404, '<html>Not Found</html>', 'text/html'],
+        ];
+        foreach ($cases as $case => [$status, $body, $type]) {
+            $this->harness->paypal->answerNext('GET', '#^/v3/vault/payment-tokens/#', $status, $body, $type);
+            $stored = $this->stored(PayPalHarness::signed($this->removalEvent('WH-4TK12345CD789012E-'.md5($case), 'vtokSampleAccountA'), $this->now, $this->now));
+
+            try {
+                $answer = $this->harness->plugin()->process($stored);
+            } catch (PluginFailure) {
+                $answer = 'fault';
+            }
+
+            $this->assertSame('fault', $answer, "{$case}: no removal is reported, and an admin sees it.");
+        }
+        $this->assertSame([], $this->errors());
+    }
+
+    /**
+     * PayPal's answer of another thing than was asked for is the plugin's nonsense.
+     */
+    public function test_paypal_s_answer_of_another_thing_than_was_asked_for_is_nonsense(): void
+    {
+        $other = [...$this->refundEvent('', '10.00')['resource'], 'id' => '9ZZ08902781691499'];
+        $this->harness->paypal->answerNext('GET', '#^/v2/payments/refunds/#', 200, (string) json_encode($other));
+        $stored = $this->stored(PayPalHarness::signed($this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234L', '10.00'), $this->now, $this->now));
+
+        $this->expectException(PluginNonsense::class);
+        $this->harness->plugin()->process($stored);
+    }
+
+    /**
+     * A capture's or a refund's read that fails with an access token already held faults.
+     */
+    public function test_a_capture_s_or_a_refund_s_read_that_fails_with_a_token_already_held_faults(): void
+    {
+        $this->harness->paypal->shows('refund', $this->refundEvent('', '10.00')['resource']);
+        $capture = PayPalHarness::captureEvent('WH-4CP12345CD789012E-3FG45678HI901234M', 'PAYMENT.CAPTURE.COMPLETED', self::CAPTURE, 'COMPLETED', null);
+        $this->harness->paypal->shows('capture', $capture['resource']);
+        $plugin = $this->harness->plugin();
+        $first = $plugin->process($this->stored(PayPalHarness::signed($capture, $this->now, $this->now)));
+        $this->assertInstanceOf(ProcessedCall::class, $first);
+        $this->assertCount(1, $first->reports, 'The token is held now.');
+
+        $faults = 0;
+        foreach ([['GET', '#^/v2/payments/captures/#', $capture], ['GET', '#^/v2/payments/refunds/#', $this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234N', '10.00')]] as [$method, $path, $event]) {
+            $this->harness->paypal->answerNext($method, $path, 503, '{"name":"SERVICE_UNAVAILABLE","message":"Service unavailable."}');
+            try {
+                $plugin->process($this->stored(PayPalHarness::signed($event, $this->now, $this->now)));
+            } catch (PluginFailure) {
+                $faults++;
+            }
+        }
+
+        $this->assertSame(2, $faults);
+        $this->assertCount(1, array_filter($this->harness->paypal->requests(), static fn (Request $request): bool => str_ends_with($request->url(), '/v1/oauth2/token')), 'Both failed with the token already held.');
+    }
+
+    /**
+     * A dispute PayPal shows with an outcome the plugin cannot read is processed with an error and reports nothing.
+     */
+    public function test_a_dispute_paypal_shows_in_a_way_the_plugin_cannot_read_is_processed_with_an_error_and_reports_nothing(): void
+    {
+        $this->harness->paypal->shows('dispute', [...$this->disputeResource('RESOLVED'), 'dispute_outcome' => ['outcome_code' => 'NONE']]);
+        $stored = $this->stored(PayPalHarness::signed(['id' => 'WH-4DS12345CD789012E-3FG45678HI901234P', 'create_time' => '2027-01-16T10:00:05.000Z', 'event_type' => 'CUSTOMER.DISPUTE.RESOLVED', 'resource' => $this->disputeResource('OPEN')], $this->now, $this->now));
+
+        $first = $this->harness->plugin()->process($stored);
+        $again = $this->harness->plugin()->process($stored);
+
+        foreach ([$first, $again] as $processed) {
+            $this->assertInstanceOf(ProcessedCall::class, $processed, 'Processed, so a replay never fails on it again.');
+            $this->assertSame([], $processed->reports);
+        }
+        $this->assertSame([SignedNoticeReadBack::NOT_READ, SignedNoticeReadBack::NOT_READ], $this->errors());
+    }
+
+    /**
+     * A body whose id is not of PayPal's form is read for nothing and reports nothing.
+     */
+    public function test_a_body_whose_id_is_not_of_paypal_s_form_is_read_for_nothing_and_reports_nothing(): void
+    {
+        $refund = $this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234Q', '10.00');
+        $refund['resource']['id'] = '../../v1/customer/disputes/PP-D-27803';
+        $dispute = ['id' => 'WH-4DS12345CD789012E-3FG45678HI901234R', 'create_time' => '2027-01-16T10:00:05.000Z', 'event_type' => 'CUSTOMER.DISPUTE.CREATED', 'resource' => [...$this->disputeResource('OPEN'), 'disputed_transactions' => [['seller_transaction_id' => 'any record at all']]]];
+
+        foreach ([$refund, $dispute] as $event) {
+            $call = PayPalHarness::signed($event, $this->now, $this->now);
+            $proof = $this->harness->plugin()->prove($call);
+            $processed = $this->harness->plugin()->process($this->stored($call));
+
+            $this->assertInstanceOf(CallProof::class, $proof);
+            $this->assertNotSame('any record at all', $proof->recordKey, 'A forged id holds no record it chose.');
+            $this->assertInstanceOf(ProcessedCall::class, $processed);
+            $this->assertSame([], $processed->reports);
+            $this->assertStringContainsString('not of its documented shape', $processed->summary);
+        }
+        $this->assertSame([], $this->harness->paypal->requestsTo('GET', 'https://api-m.sandbox.paypal.com/v'), 'Nothing was read.');
+    }
+
+    /**
+     * Where PayPal's answer gives no moment, the report's is when the call arrived, never the body's.
+     */
+    public function test_where_paypal_s_answer_gives_no_moment_the_report_s_is_when_the_call_arrived(): void
+    {
+        $this->harness->paypal->shows('refund', array_diff_key($this->refundEvent('', '10.00')['resource'], ['create_time' => true, 'update_time' => true]));
+        $event = $this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234S', '10.00');
+        $event['resource']['update_time'] = '2030-01-01T00:00:00Z';
+
+        $report = $this->harness->plugin()->process($this->stored(PayPalHarness::signed($event, $this->now, $this->now)))->reports[0] ?? null;
+
+        $this->assertInstanceOf(PaymentReport::class, $report);
+        $this->assertSame($this->now->getTimestamp(), $report->at->getTimestamp());
     }
 
     /**

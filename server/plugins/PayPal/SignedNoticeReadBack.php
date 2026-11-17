@@ -22,19 +22,30 @@ use Psr\Log\LoggerInterface;
  *
  * A capture's notification reads the capture (`GET /v2/payments/captures/{id}`), a refund's the refund
  * (`GET /v2/payments/refunds/{id}`), a dispute's the dispute (`GET /v1/customer/disputes/{id}`): the
- * amounts, the state and the moment reported are PayPal's. A removed saved account's reads the payment
- * token (`GET /v3/vault/payment-tokens/{id}`), which PayPal answers as not found once it is deleted; the
- * moment reported is when the notification arrived, since PayPal keeps none for a token it no longer has.
+ * amounts, the state and the moment reported are PayPal's, and where PayPal's answer gives no moment it is
+ * when the call arrived, never the body's. A removed saved account's reads the payment token
+ * (`GET /v3/vault/payment-tokens/{id}`), which PayPal answers as not found once it is deleted; the moment
+ * reported is when the notification arrived, since PayPal keeps none for a token it no longer has.
  *
  * Where PayPal answers that there is no such capture, refund or dispute, or still holds the saved account,
  * nothing is reported, the call is processed, and an error is logged, which alerts an admin: the
- * notification was signed by PayPal and says what PayPal does not, so its body was rewritten. Where PayPal
- * cannot be asked, or answers otherwise, the call is refused as unavailable or throws, so it is not
- * processed: it fails and holds the calls about its record until an admin replays it, as any call that
- * fails does, and nothing of it is acted on meanwhile.
+ * notification was signed by PayPal and says what PayPal does not, so its body was rewritten. So is an
+ * answer of PayPal's of the thing asked for that its reading cannot take, such as a dispute resolved with
+ * an outcome the plugin does not map: replayed, it would be read the same way again.
+ *
+ * Where the read cannot be made (the settings are not complete, PayPal gives no access token, is out of
+ * reach, or answers with an error), the call throws a fault, which the guard records for an admin to see:
+ * the call fails and holds the calls about its record until an admin replays it, and nothing of it is
+ * acted on meanwhile. An answer of another thing than was asked for is the plugin's nonsense, a fault too.
  */
 final readonly class SignedNoticeReadBack
 {
+    /** The error a notification is logged with when what it says is not what PayPal shows. */
+    public const string NOT_SHOWN = 'A signed PayPal notification reports what PayPal does not show, so its body was changed and it reports nothing';
+
+    /** The error a notification is logged with when PayPal's answer for its thing cannot be read. */
+    public const string NOT_READ = 'PayPal answered a read of what a signed notification names in a way the plugin cannot read, so it reports nothing';
+
     /**
      * @param  PayPalApi  $api  Reads from PayPal.
      * @param  LoggerInterface  $log  The plugin's log.
@@ -50,14 +61,13 @@ final readonly class SignedNoticeReadBack
      * @param  SignedNotice  $notice  The notification, as its body reads.
      * @param  PayPalSettings  $settings  The settings.
      * @param  \DateTimeImmutable  $arrivedAt  When the call arrived.
-     * @return ProcessedCall|Refusal A refusal with code `unavailable` when PayPal cannot be asked now, or
-     *                               did not answer as its documentation gives.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
-     * @throws PluginFailure When an answer is cut off past the size limit.
-     * @throws PluginNonsense When PayPal's answer is not of its documented shape, or is not the thing asked for.
+     * @throws PluginFailure When the read cannot be made: the settings are not complete, PayPal gives no
+     *                       access token or answers with an error, or its answer is cut off past the size limit.
+     * @throws PluginNonsense When PayPal's answer is of another thing than was asked for.
      */
-    public function process(SignedNotice $notice, PayPalSettings $settings, \DateTimeImmutable $arrivedAt): ProcessedCall|Refusal
+    public function process(SignedNotice $notice, PayPalSettings $settings, \DateTimeImmutable $arrivedAt): ProcessedCall
     {
         $said = $notice->report;
         if ($said === null) {
@@ -65,20 +75,22 @@ final readonly class SignedNoticeReadBack
         }
         $refused = $settings->callRefusal();
         if ($refused !== null) {
-            return $refused;
+            throw self::unread($refused);
         }
         $read = match ($said->type) {
-            PaymentReportType::Charge => $this->read($notice, $said, $this->api->getCapture($settings, $said->companyReference), 'id', 'reading a capture'),
-            PaymentReportType::Refund => $this->read($notice, $said, $this->api->getRefund($settings, $said->companyReference), 'id', 'reading a refund'),
-            PaymentReportType::Dispute => $this->read($notice, $said, $this->api->getDispute($settings, $said->companyReference), 'dispute_id', 'reading a dispute'),
+            PaymentReportType::Charge => $this->read($notice, $said, $this->api->getCapture($settings, $said->companyReference), 'id', 'reading a capture', $arrivedAt),
+            PaymentReportType::Refund => $this->read($notice, $said, $this->api->getRefund($settings, $said->companyReference), 'id', 'reading a refund', $arrivedAt),
+            PaymentReportType::Dispute => $this->read($notice, $said, $this->api->getDispute($settings, $said->companyReference), 'dispute_id', 'reading a dispute', $arrivedAt),
             PaymentReportType::MethodRemoved => $this->removed($said, $this->api->getPaymentToken($settings, $said->companyReference), $arrivedAt),
             PaymentReportType::MethodUpdated => throw new \LogicException('A signed notification never reports a method updated.'),
         };
-        if ($read instanceof Refusal) {
-            return $read;
+        if ($read === false) {
+            $this->log->error(self::NOT_READ, ['type' => $said->type->value]);
+
+            return new ProcessedCall("PayPal's {$notice->type} notification names a {$said->type->value} PayPal shows in a way the plugin cannot read, so it reports nothing.");
         }
         if ($read === null) {
-            $this->log->error('A signed PayPal notification reports what PayPal does not show, so its body was changed and it reports nothing', ['type' => $said->type->value]);
+            $this->log->error(self::NOT_SHOWN, ['type' => $said->type->value]);
 
             return new ProcessedCall("PayPal's {$notice->type} notification names a {$said->type->value} PayPal does not show, so it reports nothing.");
         }
@@ -94,30 +106,29 @@ final readonly class SignedNoticeReadBack
      * @param  PayPalAnswer|Refusal  $answer  PayPal's answer to the read.
      * @param  string  $idField  The field of the answer that holds the thing's id.
      * @param  string  $what  What was asked, for an admin.
-     * @return PaymentReport|Refusal|null Null when PayPal shows no such thing.
+     * @param  \DateTimeImmutable  $arrivedAt  When the call arrived, for an answer that gives no moment.
+     * @return PaymentReport|false|null Null when PayPal shows no such thing; false when its answer of it
+     *                                  cannot be read as the thing's documented shape.
      *
-     * @throws PluginNonsense When the answer is not of its documented shape, or is of another thing.
+     * @throws PluginFailure When the read could not be made.
+     * @throws PluginNonsense When the answer is of another thing than was asked for.
      */
-    private function read(SignedNotice $notice, PaymentReport $said, PayPalAnswer|Refusal $answer, string $idField, string $what): PaymentReport|Refusal|null
+    private function read(SignedNotice $notice, PaymentReport $said, PayPalAnswer|Refusal $answer, string $idField, string $what, \DateTimeImmutable $arrivedAt): PaymentReport|false|null
     {
-        if ($answer instanceof Refusal) {
-            return $answer;
-        }
+        $answer = self::answered($answer, $what);
         if ($answer->notFound()) {
             return null;
-        }
-        if (! $answer->succeeded()) {
-            return $answer->unavailable($what);
         }
         if (PayPalValues::id($answer->body[$idField] ?? null) !== $said->companyReference) {
             throw new PluginNonsense("PayPal's answer to {$what} is of another one than was asked for.");
         }
-        [, $report] = SignedNotice::reportOf($notice->type, $answer->body, SignedNotice::timeOf($answer->body) ?? $said->at);
-        if ($report === null) {
-            throw new PluginNonsense("PayPal's answer to {$what} does not report it.");
+        try {
+            [, $report] = SignedNotice::reportOf($notice->type, $answer->body, SignedNotice::timeOf($answer->body) ?? $arrivedAt);
+        } catch (PluginNonsense) {
+            return false;
         }
 
-        return $report;
+        return $report ?? false;
     }
 
     /**
@@ -126,20 +137,47 @@ final readonly class SignedNoticeReadBack
      * @param  PaymentReport  $said  What the notification's body says.
      * @param  PayPalAnswer|Refusal  $answer  PayPal's answer to a read of the payment token.
      * @param  \DateTimeImmutable  $arrivedAt  When the notification arrived.
-     * @return PaymentReport|Refusal|null Null when PayPal still holds it.
+     * @return ?PaymentReport Null when PayPal still holds it.
+     *
+     * @throws PluginFailure When the read could not be made.
      */
-    private function removed(PaymentReport $said, PayPalAnswer|Refusal $answer, \DateTimeImmutable $arrivedAt): PaymentReport|Refusal|null
+    private function removed(PaymentReport $said, PayPalAnswer|Refusal $answer, \DateTimeImmutable $arrivedAt): ?PaymentReport
+    {
+        if ($answer instanceof PayPalAnswer && $answer->notFound()) {
+            return new PaymentReport(PaymentReportType::MethodRemoved, $said->companyReference, $arrivedAt);
+        }
+        self::answered($answer, 'reading a saved account');
+
+        return null;
+    }
+
+    /**
+     * PayPal's answer to a read, where it answered the read: a success, or its own not found.
+     *
+     * @param  PayPalAnswer|Refusal  $answer  The answer.
+     * @param  string  $what  What was asked, for an admin.
+     *
+     * @throws PluginFailure When the read could not be made: no access token, or any other answer.
+     */
+    private static function answered(PayPalAnswer|Refusal $answer, string $what): PayPalAnswer
     {
         if ($answer instanceof Refusal) {
-            return $answer;
+            throw self::unread($answer);
         }
-        if ($answer->succeeded()) {
-            return null;
-        }
-        if (! $answer->notFound()) {
-            return $answer->unavailable('reading a saved account');
+        if (! $answer->succeeded() && ! $answer->notFound()) {
+            throw self::unread($answer->unavailable($what));
         }
 
-        return new PaymentReport(PaymentReportType::MethodRemoved, $said->companyReference, $arrivedAt);
+        return $answer;
+    }
+
+    /**
+     * The fault of a read that could not be made, in the words of its refusal, which carry no id.
+     *
+     * @param  Refusal  $why  Why it could not be made.
+     */
+    private static function unread(Refusal $why): PluginFailure
+    {
+        return new PluginFailure('A signed notification could not be read back from PayPal, so it is not processed until it is replayed: '.$why->message);
     }
 }

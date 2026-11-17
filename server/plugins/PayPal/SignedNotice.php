@@ -58,6 +58,9 @@ final readonly class SignedNotice
         'RESOLVED_WITH_PAYOUT' => PaymentDisputeState::Won,
     ];
 
+    /** What one of PayPal's ids for a capture, a refund, a dispute or a saved account looks like. */
+    private const string ID = '/^[A-Za-z0-9-]{1,100}$/';
+
     /** The event that reports a saved account removed. */
     private const string TOKEN_DELETED = 'VAULT.PAYMENT-TOKEN.DELETED';
 
@@ -135,7 +138,7 @@ final readonly class SignedNotice
      */
     public static function reportOf(string $type, array $resource, \DateTimeImmutable $at): array
     {
-        $id = PayPalValues::id($resource['id'] ?? null);
+        $id = self::idOf($resource['id'] ?? null);
         if (in_array($type, self::CHARGE_EVENTS, true)) {
             if ($id === null) {
                 throw new PluginNonsense('A capture\'s notification names its capture.');
@@ -175,10 +178,10 @@ final readonly class SignedNotice
             )];
         }
         if (in_array($type, self::DISPUTE_EVENTS, true)) {
-            $dispute = PayPalValues::id($resource['dispute_id'] ?? null);
+            $dispute = self::idOf($resource['dispute_id'] ?? null);
             $transactions = $resource['disputed_transactions'] ?? null;
             $first = is_array($transactions) && is_array($transactions[0] ?? null) ? $transactions[0] : [];
-            $charge = PayPalValues::id($first['seller_transaction_id'] ?? null);
+            $charge = self::idOf($first['seller_transaction_id'] ?? null);
             if ($dispute === null || $charge === null) {
                 throw new PluginNonsense('A dispute\'s notification names the dispute and its charge.');
             }
@@ -215,5 +218,19 @@ final readonly class SignedNotice
         }
 
         return self::DISPUTE_OUTCOMES[$code];
+    }
+
+    /**
+     * One of PayPal's ids, as a resource gives it, where it is of PayPal's form: letters, digits and
+     * dashes, at most 100 of them. Any other value names nothing, so a body that carries one is not of its
+     * documented shape and nothing is read for it.
+     *
+     * @param  array<array-key, mixed>|scalar|null  $id  The value, as decoded.
+     */
+    private static function idOf(mixed $id): ?string
+    {
+        $id = PayPalValues::id($id);
+
+        return $id !== null && preg_match(self::ID, $id) === 1 ? $id : null;
     }
 }
