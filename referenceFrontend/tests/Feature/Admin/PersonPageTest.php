@@ -386,7 +386,7 @@ final class PersonPageTest extends AdminTestCase
         $imported->assertSeeInOrder(['Sample plan imported', self::shown('-3 hours'), 'Second plan imported', 'Not yet']);
     }
 
-    public function test_the_services_the_person_holds_are_shown_where_the_admin_may_see_them_and_none_are_read_otherwise(): void
+    public function test_what_recurs_for_the_person_is_shown_where_the_admin_may_see_it_and_none_is_read_otherwise(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersRecurringItemView, PermissionKey::MembersRecurringItemAssign);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
@@ -395,7 +395,8 @@ final class PersonPageTest extends AdminTestCase
         $page = $this->get(self::PAGE)->assertOk();
 
         $page->assertSeeInOrder(['Recurring', 'Assign item', 'Item', 'Unit', 'Status', 'Paid through', 'Next', 'Storage tote', '14, Rack B', 'Active']);
-        $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/services/new" data-mh-modal', false);
+        $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/recurringItems/new" data-mh-modal', false);
+        $page->assertSee('href="http://localhost/admin/store/recurring/'.ItemAnswers::holding('holding', 'other', 'Sample Person')['id'].'"', false);
         $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/recurringItems'));
     }
 

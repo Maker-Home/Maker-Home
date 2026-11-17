@@ -1,0 +1,51 @@
+<?php
+
+/*
+ * The admin's Store (docs/design.md SVC-1 to SVC-12, POR-20): the list of items and the form that adds
+ * or changes one; one item's page with its units, its recurring items and its waitlist; the form that adds
+ * or changes a unit, a unit's page, retiring it and confirming it was emptied; one recurring item and
+ * ending it; and assigning a person an item, from the person's page. Every route passes the sign-in door.
+ */
+
+declare(strict_types=1);
+
+use App\Http\Controllers\Admin\Store\AssignItem;
+use App\Http\Controllers\Admin\Store\ConfirmUnitEmpty;
+use App\Http\Controllers\Admin\Store\EndRecurringItem;
+use App\Http\Controllers\Admin\Store\ListItems;
+use App\Http\Controllers\Admin\Store\RetireUnit;
+use App\Http\Controllers\Admin\Store\SaveItem;
+use App\Http\Controllers\Admin\Store\SaveUnit;
+use App\Http\Controllers\Admin\Store\ShowAssignItem;
+use App\Http\Controllers\Admin\Store\ShowItem;
+use App\Http\Controllers\Admin\Store\ShowItemForm;
+use App\Http\Controllers\Admin\Store\ShowRecurringItem;
+use App\Http\Controllers\Admin\Store\ShowUnit;
+use App\Http\Controllers\Admin\Store\ShowUnitForm;
+use App\Http\Middleware\RequireSignIn;
+use Illuminate\Support\Facades\Route;
+
+$id = '[A-Za-z0-9]{22}';
+
+Route::prefix('admin/store')->middleware(RequireSignIn::ALIAS)->name('admin.store.')->group(function () use ($id): void {
+    Route::get('/', ListItems::class)->name('index');
+    Route::get('/new', ShowItemForm::class)->name('new');
+    Route::post('/', SaveItem::class)->name('add');
+    Route::get('/recurring/{recurringItemId}', ShowRecurringItem::class)->where('recurringItemId', $id)->name('recurring');
+    Route::put('/recurring/{recurringItemId}/ending', EndRecurringItem::class)->where('recurringItemId', $id)->name('recurring.end');
+    Route::get('/units/{itemUnitId}', ShowUnit::class)->where('itemUnitId', $id)->name('unit');
+    Route::get('/units/{itemUnitId}/edit', [ShowUnitForm::class, 'change'])->where('itemUnitId', $id)->name('unit.edit');
+    Route::patch('/units/{itemUnitId}', [SaveUnit::class, 'change'])->where('itemUnitId', $id)->name('unit.change');
+    Route::delete('/units/{itemUnitId}', RetireUnit::class)->where('itemUnitId', $id)->name('unit.retire');
+    Route::post('/units/{itemUnitId}/releases', ConfirmUnitEmpty::class)->where('itemUnitId', $id)->name('unit.empty');
+    Route::get('/{itemId}', ShowItem::class)->where('itemId', $id)->name('show');
+    Route::get('/{itemId}/edit', ShowItemForm::class)->where('itemId', $id)->name('edit');
+    Route::patch('/{itemId}', SaveItem::class)->where('itemId', $id)->name('change');
+    Route::get('/{itemId}/units/new', [ShowUnitForm::class, 'add'])->where('itemId', $id)->name('units.new');
+    Route::post('/{itemId}/units', [SaveUnit::class, 'add'])->where('itemId', $id)->name('units.add');
+});
+
+Route::prefix('admin/people/{personId}/recurringItems')->middleware(RequireSignIn::ALIAS)->where(['personId' => $id])->name('admin.people.items.')->group(function (): void {
+    Route::get('/new', ShowAssignItem::class)->name('create');
+    Route::post('/', AssignItem::class)->name('store');
+});

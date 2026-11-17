@@ -1,0 +1,615 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\Services\Admin\OrganizationTime;
+use App\Services\Admin\Reauthentications;
+use App\Support\Admin\MembershipWords;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Admin\BillingAnswers as B;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\ItemAnswers as S;
+
+/**
+ * The admin's Store (docs/design.md SVC-1 to SVC-12, POR-20, PAY-18, W-20 to W-24), with the client faked:
+ * the list with each item's type, prices, units and status, the form that adds and edits an item (bought
+ * once, recurring with numbered units, a donation of any amount) with its tax class, one item's page with
+ * its units, its recurring items and its waitlist, a unit's form and page with retiring it and confirming it
+ * was emptied, one recurring item with ending it or stopping a donation, assigning a person an item from
+ * their page, each refusal in the API's words, the menu entry, and the words every page keeps.
+ */
+final class StoreScreensTest extends AdminScreenTestCase
+{
+    /** Every permission of the Store's pages. */
+    private const array ALL = ['money.item.manage', 'members.itemUnit.view', 'members.itemUnit.manage', 'members.recurringItem.list', 'members.recurringItem.view',
+        'members.recurringItem.take', 'money.taxTable.view', 'money.taxTable.manage'];
+
+    /**
+     * A donation item.
+     *
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function donation(array $fields = []): array
+    {
+        return S::item('fund', 'Tool fund', ['donation' => true, 'numbered' => false, 'units' => null, 'freeUnits' => null, 'waitlistLength' => null, 'takenBy' => 'anyone',
+            'prices' => [['id' => A::id('fundO'), 'term' => 'once', 'price' => null, 'offered' => true], ['id' => A::id('fundM'), 'term' => 'monthly', 'price' => S::money(500), 'offered' => true]], ...$fields]);
+    }
+
+    /**
+     * A waitlist entry of the tote.
+     *
+     * @param  string  $word  Its id's word.
+     * @param  string  $name  Its person's name.
+     * @param  string  $state  Its state.
+     * @param  ?int  $position  Its place in line.
+     * @return array<string, mixed>
+     */
+    private static function entry(string $word, string $name, string $state, ?int $position): array
+    {
+        return ['id' => A::id($word), 'item' => ['id' => A::id('tote'), 'name' => 'Storage tote', 'donation' => false], 'person' => A::personSummary($word.'P', $name), 'state' => $state,
+            'position' => $position, 'offerExpiresAt' => null, 'createdAt' => A::MOMENT, 'endedAt' => null, 'recurringItemId' => null, 'offersMissed' => 0];
+    }
+
+    /**
+     * Assert that what the main part of a page shows a person says neither service nor take.
+     *
+     * @param  TestResponse<Response>  $page  The page.
+     */
+    private static function assertStoreWords(TestResponse $page): void
+    {
+        $content = (string) $page->getContent();
+        $start = strpos($content, '<main');
+        $end = strpos($content, '</main>');
+        self::assertIsInt($start, 'The page has its main part.');
+        self::assertIsInt($end, 'The page has its main part.');
+        $text = strip_tags(substr($content, $start, $end - $start));
+        self::assertDoesNotMatchRegularExpression('/\bservices?\b/i', $text, 'No page of the Store says service.');
+        self::assertDoesNotMatchRegularExpression('/\b(take|takes|taking|took)\b/i', $text, 'No page of the Store says take for buying.');
+    }
+
+    public function test_the_store_lists_each_item_and_donation_with_its_type_prices_units_and_status(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $this->api->answer('GET', '/api/v1/items', 200, A::list([
+            S::item('tote', 'Storage tote', ['units' => 20]),
+            self::donation(['offered' => false]),
+        ]));
+
+        $page = $this->get('/admin/store');
+
+        self::assertAdminPage($page);
+        self::assertStoreWords($page);
+        $page->assertSee('href="http://localhost/admin/store"', false);
+        $page->assertSeeInOrder(['<h1', 'Store', 'New item', 'Name', 'Type', 'Prices', 'Units', 'Status', 'Edit'], false);
+        $page->assertSeeInOrder(['Storage tote', 'data-testid="itemType" data-label="Type">Item<', '$5.00 a month, $50.00 a year', 'data-testid="itemUnits" data-label="Units">3 of 20 free<', '>Offered<'], false);
+        $page->assertSeeInOrder(['Tool fund', 'data-testid="itemType" data-label="Type">Donation<', 'Any amount one time, $5.00 a month', 'data-testid="itemUnits" data-label="Units">—<', '>Not offered<'], false);
+        $page->assertSee('href="http://localhost/admin/store/'.A::id('tote').'"', false)->assertSee('href="http://localhost/admin/store/new" data-mh-modal', false);
+        $page->assertSee('href="http://localhost/admin/store/'.A::id('fund').'/edit" data-mh-modal', false);
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/items'), 'The page makes one call.');
+    }
+
+    public function test_a_person_who_may_only_see_units_is_offered_no_new_item_and_no_edit(): void
+    {
+        $this->signInHolding(['members.itemUnit.view']);
+        $this->api->answer('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage tote')]));
+
+        $page = $this->get('/admin/store');
+
+        $page->assertSee('href="http://localhost/admin/store"', false)->assertDontSee('data-testid="addItem"', false)->assertDontSee('data-testid="editItem"', false);
+    }
+
+    public function test_a_role_without_any_of_the_store_permissions_is_shown_no_entry(): void
+    {
+        $this->signInHolding(['members.person.list']);
+        $this->api->answer('GET', '/api/v1/agreements', 200, A::list([]));
+
+        $this->get('/admin/agreements')->assertDontSee('href="http://localhost/admin/store"', false);
+    }
+
+    public function test_a_refused_list_is_shown_in_the_apis_words(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $this->api->answer('GET', '/api/v1/items', 503, A::refusal('unavailable', 'The member system is not answering. Try again in a minute.'));
+
+        $this->get('/admin/store')->assertSee('The member system is not answering. Try again in a minute.')->assertDontSee('A developer\'s message the page never shows.');
+    }
+
+    public function test_the_new_item_form_asks_every_field_in_order_and_no_currency(): void
+    {
+        $this->signInHolding(self::ALL);
+        $this->api->answer('GET', '/api/v1/taxTable', 200, B::taxTable());
+
+        $form = $this->get('/admin/store/new');
+
+        self::assertAdminPage($form);
+        self::assertStoreWords($form);
+        $form->assertSeeInOrder(['New item', 'Name', 'Description', 'This is a donation', 'Who can buy it', 'Members in good standing', 'Admins only', 'Anyone', 'Numbered units',
+            'Prices, in USD', 'One time', 'Amount', 'Any amount', 'Monthly', 'Amount', 'Yearly', 'Amount', 'Grace period, in days', 'Tax class', 'Default', 'Goods (not taxed)', 'Advised by',
+            'Offered in the Store', 'Save']);
+        $form->assertDontSee('name="currency"', false);
+        $form->assertSee('value="membersInGoodStanding" required checked', false)->assertSee('name="donation" value="0" checked', false);
+        $content = (string) $form->getContent();
+        $this->assertMatchesRegularExpression('/data-testid="price-once"\s+data-mh-shown-when="donation:1"/', $content, 'A price paid once is for a donation.');
+        $this->assertMatchesRegularExpression('/data-mh-shown-when="donation:0"\s+data-testid="numberedField"/', $content, 'A donation has no numbered units.');
+        $this->assertMatchesRegularExpression('/data-mh-shown-when="donation:0"\s+data-testid="taxClassField"/', $content, 'A donation has no tax class of its own.');
+        $this->assertSame(3, preg_match_all('/<label class="form-check"\s+data-mh-shown-when="donation:1"\s*>/', $content), 'Any amount is for a donation, at each term.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/items'), 'A new one reads no item.');
+    }
+
+    public function test_a_person_who_may_not_set_tax_classes_is_asked_none_and_the_table_is_not_read(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+
+        $this->get('/admin/store/new')->assertDontSee('Tax class')->assertDontSee('name="taxClassKey"', false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/taxTable'));
+    }
+
+    public function test_an_item_bought_once_is_sent_with_its_one_time_price(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $this->api->answer('POST', '/api/v1/items', 201, S::item('kit', 'Starter kit', ['numbered' => false, 'units' => null, 'freeUnits' => null]));
+
+        $this->post('/admin/store', ['name' => 'Starter kit', 'description' => 'Gloves and glasses.', 'donation' => '0', 'numbered' => '0', 'takenBy' => 'membersInGoodStanding',
+            'price' => ['once' => '20', 'monthly' => '', 'yearly' => ''], 'gracePeriodDays' => '0', 'offered' => '1'])->assertRedirect('/admin/store/'.A::id('kit'));
+
+        $this->assertSame(['name' => 'Starter kit', 'prices' => [['term' => 'once', 'price' => 2000]], 'numbered' => false, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0,
+            'description' => 'Gloves and glasses.', 'donation' => false, 'offered' => true], $this->api->callsTo('POST', '/api/v1/items')[0]['body']);
+        $this->assertSame('Starter kit was added.', session('admin.done'));
+    }
+
+    public function test_a_recurring_item_with_numbered_units_is_sent_and_its_tax_class_set_after(): void
+    {
+        $this->signInHolding(self::ALL);
+        $this->api->answer('POST', '/api/v1/items', 201, S::item('tote', 'Storage tote'));
+        $this->api->answer('PUT', '/api/v1/items/'.A::id('tote').'/taxClass', 200, ['itemId' => A::id('tote'), 'taxClassKey' => 'goods']);
+
+        $this->post('/admin/store', ['name' => 'Storage tote', 'description' => '', 'donation' => '0', 'numbered' => '1', 'takenBy' => 'membersInGoodStanding',
+            'price' => ['once' => '', 'monthly' => '5', 'yearly' => '50'], 'gracePeriodDays' => '14', 'taxClassKey' => 'goods', 'advisedBy' => 'The accountant', 'offered' => '1'])
+            ->assertRedirect('/admin/store/'.A::id('tote'));
+
+        $this->assertSame(['name' => 'Storage tote', 'prices' => [['term' => 'monthly', 'price' => 500], ['term' => 'yearly', 'price' => 5000]], 'numbered' => true,
+            'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 14 * 86400, 'description' => null, 'donation' => false, 'offered' => true], $this->api->callsTo('POST', '/api/v1/items')[0]['body']);
+        $this->assertSame(['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'], $this->api->callsTo('PUT', '/api/v1/items/'.A::id('tote').'/taxClass')[0]['body']);
+        $this->assertSame('Storage tote was added. Add its units next.', session('admin.done'));
+    }
+
+    public function test_a_tax_class_left_as_it_is_is_not_sent(): void
+    {
+        $this->signInHolding(self::ALL);
+        $toteId = A::id('tote');
+        $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote', ['taxClassKey' => 'goods']));
+
+        $this->patch('/admin/store/'.$toteId, ['name' => 'Storage tote', 'takenBy' => 'membersInGoodStanding', 'price' => ['monthly' => '5'], 'gracePeriodDays' => '14', 'taxClassKey' => 'goods'])
+            ->assertRedirect('/admin/store/'.$toteId);
+
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/items/'.$toteId.'/taxClass'));
+    }
+
+    public function test_a_donation_of_any_amount_is_sent_with_no_amount(): void
+    {
+        $this->signInHolding(self::ALL);
+        $this->api->answer('POST', '/api/v1/items', 201, self::donation());
+
+        $this->post('/admin/store', ['name' => 'Tool fund', 'description' => 'Toward new tools.', 'donation' => '1', 'numbered' => '0', 'takenBy' => 'anyone',
+            'price' => ['once' => '', 'monthly' => '', 'yearly' => ''], 'anyAmount' => ['once' => '1', 'monthly' => '1'], 'gracePeriodDays' => '7', 'taxClassKey' => 'goods', 'offered' => '1'])
+            ->assertRedirect('/admin/store/'.A::id('fund'));
+
+        $this->assertSame(['name' => 'Tool fund', 'prices' => [['term' => 'once', 'price' => null], ['term' => 'monthly', 'price' => null]], 'numbered' => false, 'takenBy' => 'anyone',
+            'gracePeriodSeconds' => 7 * 86400, 'description' => 'Toward new tools.', 'donation' => true, 'offered' => true], $this->api->callsTo('POST', '/api/v1/items')[0]['body']);
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/items/'.A::id('fund').'/taxClass'), 'A donation has no tax class of its own.');
+    }
+
+    public function test_what_cannot_be_sent_is_shown_on_its_field_and_nothing_is_sent(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $fields = ['name' => 'Storage tote', 'donation' => '0', 'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '14'];
+
+        $this->assertBackWithRefusal($this->post('/admin/store', [...$fields, 'price' => ['monthly' => '', 'yearly' => '']]), '/admin/store/new',
+            'Some of what you entered is not right.', 'item-price-once');
+        $this->assertBackWithRefusal($this->post('/admin/store', [...$fields, 'price' => ['monthly' => '5.001']]), '/admin/store/new',
+            'Some of what you entered is not right.', 'item-price-monthly');
+        $this->assertBackWithRefusal($this->post('/admin/store', [...$fields, 'price' => ['yearly' => '5'], 'anyAmount' => ['yearly' => '1']]), '/admin/store/new',
+            'Some of what you entered is not right.', 'item-price-yearly');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/items'));
+    }
+
+    public function test_a_refused_item_goes_back_to_its_form_in_the_apis_words(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $this->api->answer('POST', '/api/v1/items', 400, A::refusal('malformed', 'Only a donation is paid once. Offer this item by the month or by the year.', ['prices' => 'Monthly or yearly.']));
+
+        $this->assertBackWithRefusal($this->post('/admin/store', ['name' => 'Tote', 'donation' => '0', 'price' => ['once' => '5'], 'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '0']),
+            '/admin/store/new', 'Only a donation is paid once. Offer this item by the month or by the year.', 'item-price-once');
+    }
+
+    public function test_a_refused_tax_class_is_shown_on_the_form_of_the_item_added_in_the_apis_words(): void
+    {
+        $this->signInHolding(self::ALL);
+        $toteId = A::id('tote');
+        $this->api->answer('POST', '/api/v1/items', 201, S::item('tote', 'Storage tote'));
+        $this->api->answer('PUT', '/api/v1/items/'.$toteId.'/taxClass', 400, A::refusal('malformed', 'Say who advised a taxed class.', ['advisedBy' => 'Who advised it.']));
+        $this->api->fallback('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote'));
+        $this->api->fallback('GET', '/api/v1/taxTable', 200, B::taxTable(['taxed' => true]));
+
+        $this->assertBackWithRefusal($this->post('/admin/store', ['name' => 'Storage tote', 'donation' => '0', 'numbered' => '1', 'takenBy' => 'membersInGoodStanding',
+            'price' => ['monthly' => '5'], 'gracePeriodDays' => '14', 'taxClassKey' => 'goods']), '/admin/store/'.$toteId.'/edit', 'Say who advised a taxed class.', 'item-advisedBy');
+    }
+
+    public function test_an_unreadable_currency_saves_nothing(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $this->api->answer('GET', '/api/v1/organization', 503, A::refusal('unavailable', 'Not now.'));
+        $this->get('/admin/store/new')->assertSee('Prices, in USD');
+        $this->app->forgetInstance(OrganizationTime::class);
+
+        $this->assertBackWithRefusal($this->post('/admin/store', ['name' => 'Tote', 'donation' => '0', 'price' => ['monthly' => '5'], 'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '0']),
+            '/admin/store/new', 'Nothing was saved: the organization\'s currency could not be read. Try again in a minute.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/items'));
+    }
+
+    public function test_editing_an_item_starts_from_it_and_sends_every_price_left(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $toteId = A::id('tote');
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote', ['description' => 'A tote on the rack.']));
+
+        $form = $this->get('/admin/store/'.$toteId.'/edit');
+
+        self::assertAdminPage($form);
+        self::assertStoreWords($form);
+        $form->assertSee('Edit Storage tote')->assertSee('A tote on the rack.')->assertSee('value="5.00"', false)->assertSee('value="50.00"', false)->assertSee('value="14"', false);
+        $form->assertDontSee('name="numbered"', false)->assertDontSee('name="donation"', false)->assertDontSee('name="price[once]"', false)->assertDontSee('Any amount');
+        $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote'));
+        $this->patch('/admin/store/'.$toteId, ['name' => 'Storage tote', 'description' => 'A tote.', 'price' => ['monthly' => '6', 'yearly' => ''], 'takenBy' => 'adminsAssign', 'gracePeriodDays' => '7'])
+            ->assertRedirect('/admin/store/'.$toteId);
+
+        $this->assertSame(['name' => 'Storage tote', 'description' => 'A tote.', 'prices' => [['term' => 'monthly', 'price' => 600]], 'takenBy' => 'adminsAssign',
+            'gracePeriodSeconds' => 7 * 86400, 'offered' => false], $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId)[0]['body']);
+        $this->assertSame('Storage tote was saved.', session('admin.done'));
+    }
+
+    public function test_editing_a_donation_offers_any_amount_at_each_term_and_no_tax_class(): void
+    {
+        $this->signInHolding(self::ALL);
+        $this->api->answer('GET', '/api/v1/items/'.A::id('fund'), 200, self::donation());
+
+        $form = $this->get('/admin/store/'.A::id('fund').'/edit');
+
+        $form->assertSeeInOrder(['One time', 'Any amount', 'Monthly', 'value="5.00"', 'Any amount', 'Yearly', 'Any amount'], false);
+        $form->assertSee('name="anyAmount[once]" value="1" checked', false)->assertDontSee('name="anyAmount[monthly]" value="1" checked', false);
+        $form->assertDontSee('Tax class')->assertDontSee('data-mh-shown-when', false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/taxTable'));
+    }
+
+    public function test_an_items_page_shows_its_units_its_recurring_items_and_its_waitlist(): void
+    {
+        $this->signInHolding(self::ALL);
+        $toteId = A::id('tote');
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote', ['description' => 'A tote on the rack.']));
+        $this->api->answer('GET', '/api/v1/items/'.$toteId.'/units', 200, A::list([
+            S::unit('unit', 'tote', ['held' => true]),
+            S::unit('free', 'tote', ['number' => '15']),
+            S::unit('gone', 'tote', ['number' => '9', 'retiredAt' => A::MOMENT]),
+        ]));
+        $this->api->answer('GET', '/api/v1/recurringItems', 200, A::list([S::holding('old', 'past', 'Earlier Holder', ['state' => 'ended', 'unitReleasedAt' => A::MOMENT])], 'next'));
+        $this->api->answer('GET', '/api/v1/recurringItems', 200, A::list([S::holding('holding', 'member', 'Sample Member', ['term' => 'yearly', 'amount' => S::money(5000)])]));
+        $this->api->answer('GET', '/api/v1/items/'.$toteId.'/waitlistEntries', 200, A::list([
+            self::entry('first', 'First Waiting', 'waiting', 1),
+            self::entry('gone', 'Long Gone', 'left', null),
+            self::entry('second', 'Second Offered', 'offered', 2),
+        ]));
+
+        $page = $this->get('/admin/store/'.$toteId);
+
+        self::assertAdminPage($page);
+        self::assertStoreWords($page);
+        $page->assertSeeInOrder(['Storage tote', 'Item · $5.00 a month, $50.00 a year · Offered', 'Add a unit', 'Edit', 'A tote on the rack.'], false);
+        $page->assertSeeInOrder(['Units', 'data-testid="unitNumber">14<', 'Rack B', 'data-testid="unitStatus">Held<', 'data-testid="unitHolder">Sample Member<', 'data-testid="editUnit"',
+            'data-testid="unitNumber">15<', 'data-testid="unitStatus">Free<', 'data-testid="unitNumber">9<', 'data-testid="unitStatus">Deleted<'], false);
+        $page->assertSeeInOrder(['Recurring', 'Person', 'Unit', 'Amount', 'Term', 'Status', 'Paid through',
+            'Earlier Holder', 'Ended', 'Sample Member', '14, Rack B', '$50.00', 'Yearly', 'Active', MembershipWords::day(S::day('+16 days'))]);
+        $page->assertSee('href="http://localhost/admin/store/recurring/'.A::id('holding').'" data-testid="openRecurring"', false);
+        $page->assertSeeInOrder(['Waitlist', 'Position', 'Person', 'Status', 'Joined', 'First Waiting', 'Waiting', 'Second Offered', 'Offered']);
+        $page->assertDontSee('Long Gone');
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="editUnit"'), 'A retired unit is not edited.');
+        $calls = $this->api->callsTo('GET', '/api/v1/recurringItems');
+        $this->assertCount(2, $calls, 'The recurring items are read to the end of their pages.');
+        $this->assertSame(['itemId' => $toteId, 'limit' => '200'], $calls[0]['query']);
+        $this->assertSame('next', $calls[1]['query']['cursor'] ?? null);
+    }
+
+    public function test_an_items_page_draws_only_the_cards_the_person_may_see(): void
+    {
+        $this->signInHolding(['members.itemUnit.view']);
+        $toteId = A::id('tote');
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote'));
+        $this->api->answer('GET', '/api/v1/items/'.$toteId.'/units', 200, A::list([S::unit('unit', 'tote', ['held' => true])]));
+
+        $page = $this->get('/admin/store/'.$toteId);
+
+        $page->assertSee('data-testid="unitStatus">Held<', false)->assertDontSee('data-testid="unitHolder"', false)->assertDontSee('data-testid="addUnit"', false)->assertDontSee('data-testid="editUnit"', false);
+        $page->assertDontSee('data-testid="recurring"', false)->assertDontSee('data-testid="waitlist"', false)->assertDontSee('data-testid="editItem"', false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/recurringItems'));
+    }
+
+    public function test_a_donations_page_has_its_recurring_items_and_no_units_or_waitlist(): void
+    {
+        $this->signInHolding(self::ALL);
+        $this->api->answer('GET', '/api/v1/items/'.A::id('fund'), 200, self::donation());
+        $this->api->answer('GET', '/api/v1/recurringItems', 200, A::list([S::holding('gift', 'giver', 'Monthly Giver', ['item' => ['id' => A::id('fund'), 'name' => 'Tool fund', 'donation' => true], 'unit' => null])]));
+
+        $fund = $this->get('/admin/store/'.A::id('fund'));
+
+        $fund->assertSeeInOrder(['Donation · Any amount one time, $5.00 a month · Offered', 'Recurring', 'Monthly Giver', '—', '$5.00', 'Monthly']);
+        $fund->assertDontSee('data-testid="units"', false)->assertDontSee('data-testid="waitlist"', false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/items/'.A::id('fund').'/units'));
+    }
+
+    public function test_a_refused_card_is_shown_in_the_apis_words_and_the_page_still_draws(): void
+    {
+        $this->signInHolding(self::ALL);
+        $toteId = A::id('tote');
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote'));
+        $this->api->answer('GET', '/api/v1/items/'.$toteId.'/units', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/recurringItems', 503, A::refusal('unavailable', 'The recurring items cannot be read now.'));
+        $this->api->answer('GET', '/api/v1/items/'.$toteId.'/waitlistEntries', 503, A::refusal('unavailable', 'The waitlist cannot be read now.'));
+
+        $this->get('/admin/store/'.$toteId)->assertOk()->assertSeeInOrder(['Units', 'No units yet.', 'Recurring', 'The recurring items cannot be read now.', 'Waitlist', 'The waitlist cannot be read now.']);
+    }
+
+    public function test_adding_a_unit_sends_its_number_and_where_it_is_and_goes_back_to_the_item(): void
+    {
+        $this->signInHolding(['members.itemUnit.manage']);
+        $toteId = A::id('tote');
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote'));
+
+        $form = $this->get('/admin/store/'.$toteId.'/units/new');
+
+        self::assertAdminPage($form);
+        self::assertStoreWords($form);
+        $form->assertSeeInOrder(['Add a unit to Storage tote', 'Number', 'Location', 'Add the unit']);
+        $this->api->answer('POST', '/api/v1/items/'.$toteId.'/units', 201, S::unit('unit', 'tote'));
+        $this->post('/admin/store/'.$toteId.'/units', ['number' => '14', 'location' => 'Rack B'])->assertRedirect('/admin/store/'.$toteId);
+        $this->assertSame(['number' => '14', 'location' => 'Rack B'], $this->api->callsTo('POST', '/api/v1/items/'.$toteId.'/units')[0]['body']);
+        $this->assertSame('Unit 14 was added. It is free.', session('admin.done'));
+    }
+
+    public function test_a_number_another_unit_has_goes_back_to_the_form_in_the_apis_words(): void
+    {
+        $this->signInHolding(['members.itemUnit.manage']);
+        $toteId = A::id('tote');
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote'));
+        $this->api->answer('POST', '/api/v1/items/'.$toteId.'/units', 409, A::refusal('unitNumberTaken', 'Another unit of this item is numbered 14 already.', ['number' => 'In use.']));
+        $this->assertBackWithRefusal($this->post('/admin/store/'.$toteId.'/units', ['number' => '14', 'location' => 'Rack B']), '/admin/store/'.$toteId.'/units/new',
+            'Another unit of this item is numbered 14 already.', 'unit-number');
+    }
+
+    public function test_editing_a_unit_starts_from_it_and_goes_back_to_its_item(): void
+    {
+        $this->signInHolding(['members.itemUnit.manage']);
+        $unitId = A::id('unit');
+        $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, ['unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]);
+
+        $this->get('/admin/store/units/'.$unitId.'/edit')->assertSee('Edit unit 14')->assertSee('value="Rack B"', false);
+        $this->api->answer('PATCH', '/api/v1/itemUnits/'.$unitId, 200, S::unit('unit', 'tote', ['location' => 'Rack C']));
+        $this->patch('/admin/store/units/'.$unitId, ['number' => '14', 'location' => 'Rack C'])->assertRedirect('/admin/store/'.A::id('tote'));
+
+        $this->assertSame(['number' => '14', 'location' => 'Rack C'], $this->api->callsTo('PATCH', '/api/v1/itemUnits/'.$unitId)[0]['body']);
+    }
+
+    public function test_a_units_page_says_whose_it_is_and_whether_it_is_paid_and_offers_emptying_once_its_recurring_item_has_ended(): void
+    {
+        $this->signInHolding(['members.itemUnit.view', 'members.itemUnit.manage']);
+        $unitId = A::id('unit');
+        $expired = S::holding('holding', 'member', 'Sample Member', ['state' => 'expired', 'nextDueOn' => null]);
+        $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, ['unit' => S::unit('unit', 'tote', ['held' => true]), 'holding' => $expired, 'paid' => false]);
+
+        $page = $this->get('/admin/store/units/'.$unitId);
+
+        self::assertAdminPage($page);
+        self::assertStoreWords($page);
+        $page->assertSeeInOrder(['Unit 14', 'Rack B', 'data-testid="unitState">Held<', 'data-testid="unitHolder"', 'Sample Member', 'Item', 'Storage tote</a>, Expired', 'data-testid="unitPaid">No<'], false);
+        $page->assertSee('data-testid="confirmEmpty"', false)->assertDontSee('data-testid="retireUnit"', false);
+        $page->assertSee('href="http://localhost/admin/store/'.A::id('tote').'"', false);
+        $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $page->getContent(), $found));
+        $key = $found[1] ?? '';
+
+        $this->api->answer('POST', '/api/v1/itemUnits/'.$unitId.'/releases', 200, ['unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]);
+        $this->post('/admin/store/units/'.$unitId.'/releases', ['idempotencyKey' => $key])->assertRedirect('/admin/store/units/'.$unitId);
+
+        $this->assertSame($key, $this->api->callsTo('POST', '/api/v1/itemUnits/'.$unitId.'/releases')[0]['headers']['Idempotency-Key']);
+        $this->assertSame('Unit 14 is free again.', session('admin.done'));
+    }
+
+    public function test_a_unit_still_held_by_a_running_recurring_item_is_not_offered_to_empty_and_its_refusal_is_shown(): void
+    {
+        $this->signInHolding(['members.itemUnit.manage']);
+        $unitId = A::id('unit');
+        $read = ['unit' => S::unit('unit', 'tote', ['held' => true]), 'holding' => S::holding('holding', 'member', 'Sample Member'), 'paid' => true];
+        $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, $read);
+
+        $this->get('/admin/store/units/'.$unitId)->assertSee('Yes, through '.MembershipWords::day(S::day('+16 days')))->assertDontSee('data-testid="confirmEmpty"', false);
+
+        $this->api->answer('POST', '/api/v1/itemUnits/'.$unitId.'/releases', 409, A::refusal('recurringItemStillRuns', 'This unit is still assigned, so it is found empty only once that has ended or expired.'));
+        $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, $read);
+        $this->assertBackWithRefusal($this->post('/admin/store/units/'.$unitId.'/releases', ['idempotencyKey' => str_repeat('ab', 16)]), '/admin/store/units/'.$unitId,
+            'This unit is still assigned, so it is found empty only once that has ended or expired.');
+    }
+
+    public function test_retiring_a_free_unit_goes_back_to_its_item(): void
+    {
+        $this->signInHolding(['members.itemUnit.manage']);
+        $unitId = A::id('unit');
+        $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, ['unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]);
+
+        $this->get('/admin/store/units/'.$unitId)->assertSee('data-testid="retireUnit"', false)->assertSee('data-testid="unitState">Free<', false);
+        $this->api->answer('DELETE', '/api/v1/itemUnits/'.$unitId, 200, S::unit('unit', 'tote', ['retiredAt' => A::MOMENT]));
+        $this->delete('/admin/store/units/'.$unitId)->assertRedirect('/admin/store/'.A::id('tote'));
+        $this->assertSame('Unit 14 was deleted. It is not given out again.', session('admin.done'));
+    }
+
+    public function test_retiring_a_held_unit_is_refused_in_the_apis_words(): void
+    {
+        $this->signInHolding(['members.itemUnit.manage']);
+        $unitId = A::id('unit');
+        $this->api->answer('DELETE', '/api/v1/itemUnits/'.$unitId, 409, A::refusal('unitHeld', 'This unit is assigned, so it is deleted only once it is found empty.'));
+        $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, ['unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]);
+        $this->assertBackWithRefusal($this->delete('/admin/store/units/'.$unitId), '/admin/store/units/'.$unitId, 'This unit is assigned, so it is deleted only once it is found empty.');
+    }
+
+    public function test_a_recurring_item_names_whose_it_is_and_ending_it_says_until_when(): void
+    {
+        $this->signInHolding(['members.recurringItem.view', 'members.recurringItem.take']);
+        $id = A::id('holding');
+        $one = S::holding('holding', 'member', 'Sample Member', ['payer' => A::personSummary('payer', 'Paying Member'), 'assignedWithoutCharge' => true, 'assignmentReason' => 'A thank you for the open house.']);
+        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, $one);
+
+        $page = $this->get('/admin/store/recurring/'.$id);
+
+        self::assertAdminPage($page);
+        self::assertStoreWords($page);
+        $page->assertSeeInOrder(['Storage tote', 'Recurring item', 'Person', 'Sample Member', 'Paid for by', 'Paying Member', 'Amount', '$5.00', 'Term', 'Monthly', 'Unit', '14, Rack B', 'Status', 'Active',
+            'Given without charge', 'A thank you for the open house.', 'End']);
+        $page->assertSee('href="http://localhost/admin/store/'.A::id('tote').'"', false)->assertDontSee('data-testid="confirmEmpty"', false);
+        $this->api->answer('PUT', '/api/v1/recurringItems/'.$id.'/ending', 200, [...$one, 'endingAskedAt' => A::MOMENT, 'nextDueOn' => null]);
+
+        $this->put('/admin/store/recurring/'.$id.'/ending')->assertRedirect('/admin/store/recurring/'.$id);
+
+        $this->assertSame('Storage tote renews no more. It runs until '.MembershipWords::day(S::day('+16 days')).'.', session('admin.done'));
+    }
+
+    public function test_a_monthly_donation_is_stopped(): void
+    {
+        $this->signInHolding(['members.recurringItem.view', 'members.recurringItem.take']);
+        $id = A::id('gift');
+        $gift = S::holding('gift', 'giver', 'Monthly Giver', ['item' => ['id' => A::id('fund'), 'name' => 'Tool fund', 'donation' => true], 'unit' => null]);
+        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, $gift);
+
+        $page = $this->get('/admin/store/recurring/'.$id);
+
+        $page->assertSeeInOrder(['Tool fund', 'Monthly Giver', 'Stop', 'Stop Tool fund for Monthly Giver?', 'It ends now and is not charged again.']);
+        $this->api->answer('PUT', '/api/v1/recurringItems/'.$id.'/ending', 200, [...$gift, 'state' => 'ended', 'endingAskedAt' => A::MOMENT, 'nextDueOn' => null]);
+        $this->put('/admin/store/recurring/'.$id.'/ending')->assertRedirect('/admin/store/recurring/'.$id);
+        $this->assertSame('Tool fund was stopped.', session('admin.done'));
+    }
+
+    public function test_an_ended_recurring_item_whose_unit_was_not_emptied_offers_emptying_and_comes_back_to_it(): void
+    {
+        $this->signInHolding(['members.recurringItem.view', 'members.recurringItem.take', 'members.itemUnit.manage']);
+        $id = A::id('holding');
+        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member', ['state' => 'ended', 'nextDueOn' => null, 'endingAskedAt' => A::MOMENT]));
+
+        $page = $this->get('/admin/store/recurring/'.$id);
+
+        $page->assertSee('data-testid="confirmEmpty"', false)->assertDontSee('data-testid="endRecurring"', false)->assertSee('Not charged again');
+        $page->assertSee('name="fromHolding" value="'.$id.'"', false);
+        $this->api->answer('POST', '/api/v1/itemUnits/'.A::id('unit').'/releases', 200, ['unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]);
+        $this->post('/admin/store/units/'.A::id('unit').'/releases', ['idempotencyKey' => str_repeat('cd', 16), 'fromHolding' => $id])
+            ->assertRedirect('/admin/store/recurring/'.$id);
+    }
+
+    public function test_a_recurring_item_of_someone_the_admin_may_not_see_is_answered_as_one_that_does_not_exist(): void
+    {
+        $this->signInHolding(['members.recurringItem.view']);
+        $id = A::id('holding');
+        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 404, A::refusal('notFound', 'There is no such recurring item.'));
+
+        $this->get('/admin/store/recurring/'.$id)->assertSee('There is no such recurring item.');
+    }
+
+    public function test_assigning_a_person_an_item_offers_each_recurring_price_and_says_where_no_unit_is_free(): void
+    {
+        $this->signInHolding(['members.recurringItem.assign', 'members.person.view']);
+        $personId = A::id('member');
+        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
+        $this->api->answer('GET', '/api/v1/items', 200, A::list([
+            S::item('tote', 'Storage tote', ['prices' => [S::term('toteM', 'monthly', 500), S::term('toteY', 'yearly', 5000), S::term('toteO', 'once', 900)]]),
+            S::item('pallet', 'Pallet space', ['freeUnits' => 0, 'prices' => [S::term('palletY', 'yearly', 12000)]]),
+            S::item('locker', 'Retired locker', ['offered' => false]),
+        ]));
+
+        $form = $this->get('/admin/people/'.$personId.'/recurringItems/new');
+
+        self::assertAdminPage($form);
+        $form->assertSeeInOrder(['Assign item', 'For Sample Member', 'Item', 'Storage tote', '$5.00 a month', '$50.00 a year', 'Pallet space', 'Every unit of this item is taken.',
+            'Give the first payment without charge', 'Reason for assigning it without charge', 'Assign it']);
+        $form->assertDontSee('Retired locker')->assertDontSee('value="'.A::id('palletY').'"', false)->assertDontSee('value="'.A::id('toteO').'"', false);
+        $form->assertSee('value="'.A::id('toteY').'"', false);
+        $this->assertSame('false', $this->api->callsTo('GET', '/api/v1/items')[0]['query']['donation'] ?? null, 'A donation is not assigned.');
+    }
+
+    public function test_assigning_an_item_asks_the_reauthentication_and_sends_the_price_once_with_the_reason_where_it_is_free(): void
+    {
+        $this->signInHolding(['members.recurringItem.assign', 'members.person.view']);
+        $personId = A::id('member');
+        $form = '/admin/people/'.$personId.'/recurringItems/new';
+        $action = '/admin/people/'.$personId.'/recurringItems';
+        $key = str_repeat('ef', 16);
+        $reason = 'Keeps the class materials for the shop.';
+        $words = 'Assign Storage tote to Sample Member without charge.';
+        $taken = ['recurringItem' => S::holding('holding', 'member', 'Sample Member', ['assignedWithoutCharge' => true, 'assignmentReason' => $reason]), 'charge' => null];
+        $this->api->answer('POST', '/api/v1/recurringItems', 403, A::refusal('reauthenticationNeeded', 'Confirm it is you first.'));
+        $this->api->answer('POST', '/api/v1/recurringItems', 202, $taken);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['action' => $words] + A::begunReauthentication());
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
+        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
+        $this->api->answer('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage tote')]));
+
+        $first = $this->from($form)->post($action, ['itemPriceId' => A::id('toteM'), 'withoutCharge' => '1', 'reason' => $reason, 'idempotencyKey' => $key]);
+
+        $first->assertRedirect($form);
+        $begun = $this->api->callsTo('POST', '/api/v1/frontendReauthentications');
+        $this->assertCount(1, $begun, 'Assigning an item asks the reauthentication.');
+        $this->assertSame(['operationId' => 'assignItem', 'pathParameters' => []], $begun[0]['body']);
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/recurringItems'), 'Nothing is assigned before the reauthentication.');
+        $this->get($form)->assertSee('data-testid="confirmDialog"', false)->assertSee($words);
+        $dialog = session(Reauthentications::DIALOG_KEY);
+        $this->assertIsArray($dialog);
+        $this->assertSame($action, $dialog['sendTo']);
+        $this->assertStringNotContainsString($reason, (string) json_encode($dialog), 'What was typed is never in the dialog.');
+
+        $again = $this->from($form)->post($action, [Reauthentications::STATE_FIELD => $dialog['state'], Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456']);
+
+        $again->assertRedirect('/admin/people/'.$personId);
+        $calls = $this->api->callsTo('POST', '/api/v1/recurringItems');
+        $this->assertCount(2, $calls, 'The price is sent once after the reauthentication.');
+        $this->assertSame(['personId' => $personId, 'itemPriceId' => A::id('toteM'), 'withoutCharge' => true, 'reason' => $reason], $calls[1]['body']);
+        $this->assertSame($key, $calls[1]['headers']['Idempotency-Key'], 'The sending after the reauthentication carries the same key.');
+        $this->assertSame('Storage tote was assigned to Sample Member. Their unit is 14, Rack B.', session('admin.done'));
+    }
+
+    public function test_a_charged_item_assigned_sends_no_reason(): void
+    {
+        $this->signInHolding(['members.recurringItem.assign', 'members.person.view']);
+        $personId = A::id('member');
+        $this->api->answer('POST', '/api/v1/recurringItems', 202, ['recurringItem' => S::holding('holding', 'member', 'Sample Member'), 'charge' => S::charge('ordered', 'member')]);
+
+        $this->post('/admin/people/'.$personId.'/recurringItems', ['itemPriceId' => A::id('toteM'), 'reason' => 'Left over', 'idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('/admin/people/'.$personId);
+        $this->assertSame(['personId' => $personId, 'itemPriceId' => A::id('toteM'), 'withoutCharge' => false], $this->api->callsTo('POST', '/api/v1/recurringItems')[0]['body']);
+        $this->assertStringEndsWith('The saved card of the person who pays for them is being charged.', (string) session('admin.done'));
+    }
+
+    public function test_a_refused_assignment_goes_back_to_the_form_in_the_apis_words(): void
+    {
+        $this->signInHolding(['members.recurringItem.assign', 'members.person.view']);
+        $personId = A::id('member');
+        $this->api->answer('POST', '/api/v1/recurringItems', 409, A::refusal('noUnitFree', 'Every unit of this item is taken.'));
+        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
+        $this->api->answer('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage tote')]));
+        $this->assertBackWithRefusal($this->post('/admin/people/'.$personId.'/recurringItems', ['itemPriceId' => A::id('toteM'), 'idempotencyKey' => str_repeat('cd', 16)]),
+            '/admin/people/'.$personId.'/recurringItems/new', 'Every unit of this item is taken.');
+    }
+
+    public function test_the_old_addresses_are_gone(): void
+    {
+        $this->signInHolding(self::ALL);
+
+        $this->get('/admin/services')->assertNotFound();
+        $this->get('/admin/services/new')->assertNotFound();
+        $this->get('/admin/people/'.A::id('member').'/services/new')->assertNotFound();
+    }
+}

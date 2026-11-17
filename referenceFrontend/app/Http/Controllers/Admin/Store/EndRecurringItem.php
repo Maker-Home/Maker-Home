@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Admin\Items;
+namespace App\Http\Controllers\Admin\Store;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
@@ -13,19 +13,19 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/services/holdings/{recurringItemId}/ending`: end a holding (docs/design.md SVC-8,
+ * `PUT /admin/store/recurring/{recurringItemId}/ending`: end a recurring item (docs/design.md SVC-8,
  * endRecurringItem): it renews no more and runs to the end of what is paid, with nothing given back, and
- * its unit stays held until it is found empty. A holding asked to end already is answered as it is, so a
- * second press changes nothing. Back to the holding's page.
+ * its unit stays held until it is found empty; a donation stops at once. One asked to end already is answered as it is, so a
+ * second press changes nothing. Back to the recurring item's page.
  */
-final readonly class EndHolding
+final readonly class EndRecurringItem
 {
-    /** The form's name on the holding's page. */
+    /** The form's name on the recurring item's page. */
     public const string FORM = 'endHolding';
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  UrlGenerator  $urls  The holding's page.
+     * @param  UrlGenerator  $urls  The recurring item's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
@@ -38,18 +38,20 @@ final readonly class EndHolding
      * Send it.
      *
      * @param  Request  $request  The form, which carries nothing but its token.
-     * @param  string  $recurringItemId  The holding's id, from the path.
+     * @param  string  $recurringItemId  The recurring item's id, from the path.
      */
     public function __invoke(Request $request, string $recurringItemId): RedirectResponse
     {
-        $page = $this->urls->route('admin.items.holding', ['recurringItemId' => $recurringItemId]);
+        $page = $this->urls->route('admin.store.recurring', ['recurringItemId' => $recurringItemId]);
         $ended = $this->api->endRecurringItem($recurringItemId);
         if ($ended instanceof Refusal) {
             return $this->outcome->refused($request, $ended, 'endRecurringItem', self::FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, $ended->paidThrough === null
+        return $this->outcome->done($request, $page, $ended->item->donation
+            ? $ended->item->name.' was stopped.'
+            : ($ended->paidThrough === null
             ? $ended->item->name.' renews no more.'
-            : $ended->item->name.' renews no more. It runs until '.MembershipWords::day($ended->paidThrough).'.');
+            : $ended->item->name.' renews no more. It runs until '.MembershipWords::day($ended->paidThrough).'.'));
     }
 }

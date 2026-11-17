@@ -1,0 +1,117 @@
+{{--
+    One item of the Store (App\Http\Controllers\Admin\Store\ShowItem, SVC-1, SVC-4, SVC-6, SVC-12, POR-20):
+    $item is the item, with its type, its prices and its status under its name. $units is a page of its units,
+    a refusal, or null where the card is not drawn (an item with no numbered units, or a person who may not see
+    units), with $cursor the page's cursor; each row names the unit's number, which leads to the unit's page,
+    where it is, whether it is free, held or retired, and who holds a held one ($holders, by the unit's id).
+    $recurring is the item's recurring items, a refusal, or null where the person may not list them: each row
+    names the person, which opens the recurring item, the unit, the amount, the term, the status and the
+    paid-through day. $waitlist is the entries waiting or offered, a refusal, or null where the item has no
+    waitlist. $mayManage draws Edit; $mayManageUnits draws Add a unit and each unit's Edit, each opening its
+    form in a modal. On a phone each table is a stack of blocks.
+--}}
+@use('App\Support\Admin\ItemWords')
+@use('App\Support\Admin\MembershipWords')
+@use('App\Support\Admin\StoreWords')
+@use('App\Support\Api\ShownRefusal')
+<x-layouts.admin :title="$item->name">
+    <x-page-header :title="$item->name" :back="route('admin.store.index')" back-label="Store">
+        <span data-testid="itemSummary">{{ StoreWords::type($item) }} · {{ StoreWords::prices($item->prices) }} · {{ StoreWords::status($item) }}</span>
+        @if ($mayManage || ($mayManageUnits && $item->numbered))
+            <x-slot:actions>
+                @if ($mayManageUnits && $item->numbered)
+                    <a class="btn btn-outline-primary" href="{{ route('admin.store.units.new', ['itemId' => $item->id]) }}" data-mh-modal data-testid="addUnit">Add a unit</a>
+                @endif
+                @if ($mayManage)
+                    <a class="btn btn-primary" href="{{ route('admin.store.edit', ['itemId' => $item->id]) }}" data-mh-modal data-testid="editItem">Edit</a>
+                @endif
+            </x-slot:actions>
+        @endif
+    </x-page-header>
+    @include('admin.shared.done')
+    @if ($item->description !== null)
+        <p data-testid="itemDescription">{{ $item->description }}</p>
+    @endif
+    <div class="d-grid gap-3">
+        @if ($units !== null)
+            <x-card title="Units" id="unitsTitle" flush testid="units">
+                @if ($units instanceof ShownRefusal)
+                    <div class="card-body"><x-refusal :refusal="$units" /></div>
+                @elseif ($units->items === [])
+                    <x-empty testid="noUnits">No units yet.</x-empty>
+                @else
+                    <x-table label="Units" :headings="[...['Number', 'Location', 'Status', 'Assigned to'], ...($mayManageUnits ? ['Edit'] : [])]" :actions="$mayManageUnits">
+                        @foreach ($units->items as $unit)
+                            @php($holder = $holders[$unit->id] ?? null)
+                            <tr data-testid="unitRow">
+                                <td><a href="{{ route('admin.store.unit', ['itemUnitId' => $unit->id]) }}" data-testid="unitNumber">{{ $unit->number }}</a></td>
+                                <td>{{ $unit->location }}</td>
+                                <td><span @class(['badge', 'bg-success-lt' => ItemWords::unitState($unit) === 'Free', 'bg-info-lt' => ItemWords::unitState($unit) === 'Held', 'bg-secondary-lt' => ItemWords::unitState($unit) === 'Deleted']) data-testid="unitStatus">{{ ItemWords::unitState($unit) }}</span></td>
+                                <td>
+                                    @if ($holder !== null)
+                                        <a href="{{ route('admin.store.recurring', ['recurringItemId' => $holder->id]) }}" data-testid="unitHolder">{{ $holder->holder->name }}</a>
+                                        <div class="text-secondary small">{{ ItemWords::state($holder->state) }}</div>
+                                    @else
+                                        —
+                                    @endif
+                                </td>
+                                @if ($mayManageUnits)
+                                    <td>
+                                        @if ($unit->retiredAt === null)
+                                            <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.store.unit.edit', ['itemUnitId' => $unit->id]) }}" data-mh-modal data-testid="editUnit">Edit<span class="visually-hidden"> unit {{ $unit->number }}</span></a>
+                                        @endif
+                                    </td>
+                                @endif
+                            </tr>
+                        @endforeach
+                    </x-table>
+                @endif
+                @if (! $units instanceof ShownRefusal)
+                    <x-admin.pager footer :first="$cursor !== null ? route('admin.store.show', ['itemId' => $item->id]) : null" :next="$units->nextCursor !== null ? route('admin.store.show', ['itemId' => $item->id, 'cursor' => $units->nextCursor]) : null" label="Pages of the units" />
+                @endif
+            </x-card>
+        @endif
+        @if ($recurring !== null)
+            <x-card title="Recurring" id="recurringTitle" flush testid="recurring">
+                @if ($recurring instanceof ShownRefusal)
+                    <div class="card-body"><x-refusal :refusal="$recurring" /></div>
+                @elseif ($recurring === [])
+                    <x-empty testid="noRecurring">Nothing recurring yet.</x-empty>
+                @else
+                    <x-table label="Recurring" :headings="['Person', 'Unit', 'Amount', 'Term', 'Status', 'Paid through']">
+                        @foreach ($recurring as $one)
+                            <tr data-testid="recurringRow">
+                                <td><a href="{{ route('admin.store.recurring', ['recurringItemId' => $one->id]) }}" data-testid="openRecurring">{{ $one->holder->name }}</a></td>
+                                <td>{{ $one->unit !== null ? ItemWords::unit($one->unit) : '—' }}</td>
+                                <td>{{ MembershipWords::money($one->amount) }}</td>
+                                <td>{{ StoreWords::recurringTerm($one->term) }}</td>
+                                <td><span class="badge {{ ItemWords::stateBadge($one->state) }}">{{ ItemWords::state($one->state) }}</span></td>
+                                <td>{{ MembershipWords::day($one->paidThrough) }}</td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                @endif
+            </x-card>
+        @endif
+        @if ($waitlist !== null)
+            <x-card title="Waitlist" id="waitlistTitle" flush testid="waitlist">
+                @if ($waitlist instanceof ShownRefusal)
+                    <div class="card-body"><x-refusal :refusal="$waitlist" /></div>
+                @elseif ($waitlist === [])
+                    <x-empty testid="noWaitlist">Nobody is waiting.</x-empty>
+                @else
+                    <x-table label="Waitlist" :headings="['Position', 'Person', 'Status', 'Joined']">
+                        @foreach ($waitlist as $entry)
+                            <tr data-testid="waitlistRow">
+                                <td>{{ $entry->position ?? '—' }}</td>
+                                <td><a href="{{ route('admin.people.show', ['personId' => $entry->person->id]) }}">{{ $entry->person->name }}</a></td>
+                                <td>{{ StoreWords::waitlistState($entry->state) }}</td>
+                                <td><x-moment :at="$entry->createdAt" /></td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                @endif
+            </x-card>
+        @endif
+    </div>
+</x-layouts.admin>

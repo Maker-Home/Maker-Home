@@ -1,0 +1,156 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Admin;
+
+use App\ApiClient\Item;
+use App\ApiClient\ItemPrice;
+use App\ApiClient\ItemPriceTerm;
+use App\ApiClient\ItemTakenBy;
+use App\ApiClient\ItemWaitlistEntryState;
+use App\ApiClient\PlanTerm;
+
+/**
+ * The words the admin's Store writes for what the item operations answer (docs/design.md SVC-1 to
+ * SVC-12, POR-20, PAY-18): an item's type and status, each price with how often it is paid, who can buy
+ * an item, how many of its units are free, and where a waitlist entry stands. A value of a list this
+ * client does not know is written by {@see Words::of()}, never as the value.
+ */
+final class StoreWords
+{
+    /** What a page says of an item whose every unit is occupied. */
+    public const string NONE_FREE = 'Every unit of this item is taken.';
+
+    /** What a price says where the giver chooses the amount. */
+    public const string ANY_AMOUNT = 'Any amount';
+
+    /**
+     * An item's type.
+     *
+     * @param  Item  $item  The item.
+     * @return string "Donation" or "Item".
+     */
+    public static function type(Item $item): string
+    {
+        return $item->donation ? 'Donation' : 'Item';
+    }
+
+    /**
+     * Whether an item is offered in the Store.
+     *
+     * @param  Item  $item  The item.
+     * @return string "Offered" or "Not offered".
+     */
+    public static function status(Item $item): string
+    {
+        return $item->offered ? 'Offered' : 'Not offered';
+    }
+
+    /**
+     * The prices an item is offered at, joined: `$5.00 a month, $50.00 a year`.
+     *
+     * @param  list<ItemPrice>  $prices  Its prices, as the API lists them.
+     * @return string The prices offered; "No price" where none is.
+     */
+    public static function prices(array $prices): string
+    {
+        $shown = [];
+        foreach ($prices as $price) {
+            if ($price->offered) {
+                $shown[] = self::price($price);
+            }
+        }
+
+        return $shown === [] ? 'No price' : implode(', ', $shown);
+    }
+
+    /**
+     * One price as a person reads it: `$5.00 one time`, `$5.00 a month`, `Any amount a month`.
+     *
+     * @param  ItemPrice  $price  The price, as the API lists it.
+     */
+    public static function price(ItemPrice $price): string
+    {
+        $amount = $price->price === null ? self::ANY_AMOUNT : MembershipWords::money($price->price);
+
+        return $amount.match ($price->term) {
+            ItemPriceTerm::Once => ' one time',
+            ItemPriceTerm::Monthly => ' a month',
+            ItemPriceTerm::Yearly => ' a year',
+            default => ', '.Words::of($price->term),
+        };
+    }
+
+    /**
+     * How often a price is paid, as the form names it.
+     *
+     * @param  ItemPriceTerm  $term  The term.
+     * @return string "One time", "Monthly" or "Yearly".
+     */
+    public static function term(ItemPriceTerm $term): string
+    {
+        return match ($term) {
+            ItemPriceTerm::Once => 'One time',
+            ItemPriceTerm::Monthly => 'Monthly',
+            ItemPriceTerm::Yearly => 'Yearly',
+        };
+    }
+
+    /**
+     * How often a recurring item is charged.
+     *
+     * @param  PlanTerm|string  $term  As the API gives it.
+     * @return string "Monthly" or "Yearly".
+     */
+    public static function recurringTerm(PlanTerm|string $term): string
+    {
+        return match ($term) {
+            PlanTerm::Monthly => 'Monthly',
+            PlanTerm::Yearly => 'Yearly',
+            default => Words::of($term),
+        };
+    }
+
+    /**
+     * Who can buy an item.
+     *
+     * @param  ItemTakenBy|string  $takenBy  As the API gives it.
+     */
+    public static function buyer(ItemTakenBy|string $takenBy): string
+    {
+        return match ($takenBy) {
+            ItemTakenBy::MembersInGoodStanding => 'Members in good standing',
+            ItemTakenBy::AdminsAssign => 'Admins only',
+            ItemTakenBy::Anyone => 'Anyone',
+            default => Words::of($takenBy),
+        };
+    }
+
+    /**
+     * How many units of an item are free: `3 of 20 free`; a dash for an item with no numbered units.
+     *
+     * @param  Item  $item  The item.
+     */
+    public static function units(Item $item): string
+    {
+        return ItemWords::freeUnits($item) ?? '—';
+    }
+
+    /**
+     * Where a waitlist entry stands.
+     *
+     * @param  ItemWaitlistEntryState|string  $state  As the API gives it.
+     */
+    public static function waitlistState(ItemWaitlistEntryState|string $state): string
+    {
+        return match ($state) {
+            ItemWaitlistEntryState::Waiting => 'Waiting',
+            ItemWaitlistEntryState::Offered => 'Offered',
+            ItemWaitlistEntryState::Accepted => 'Accepted',
+            ItemWaitlistEntryState::Left => 'Left',
+            ItemWaitlistEntryState::Closed => 'Closed',
+            default => Words::of($state),
+        };
+    }
+}

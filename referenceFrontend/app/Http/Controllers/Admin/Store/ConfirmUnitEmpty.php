@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Admin\Items;
+namespace App\Http\Controllers\Admin\Store;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
@@ -14,23 +14,23 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/services/units/{itemUnitId}/releases`: confirm that a unit whose holding has ended or
+ * `POST /admin/store/units/{itemUnitId}/releases`: confirm that a unit whose holding has ended or
  * expired was emptied (docs/design.md SVC-8, W-22, confirmUnitEmpty), so it is free from then on. The form
  * carries the idempotency key its page drew, so a second press, or one after an unsure answer, frees it
- * once. Back to the page it was pressed on, the unit's or the holding's, which the form names; a refusal,
- * such as a holding that still runs, goes back there in the API's words.
+ * once. Back to the page it was pressed on, the unit's or the recurring item's, which the form names; a refusal,
+ * such as a recurring item that still runs, goes back there in the API's words.
  */
 final readonly class ConfirmUnitEmpty
 {
     /** The form's name on its page. */
     public const string FORM = 'unitEmpty';
 
-    /** The form's field that names the holding whose page it was pressed on; absent from the unit's page. */
+    /** The form's field that names the recurring item whose page it was pressed on; absent from the unit's page. */
     public const string FROM_HOLDING = 'fromHolding';
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  UrlGenerator  $urls  The unit's page and the holding's.
+     * @param  UrlGenerator  $urls  The unit's page and the recurring item's.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  IdempotencyKeys  $keys  A fresh key, where the form sent none.
      */
@@ -44,15 +44,15 @@ final readonly class ConfirmUnitEmpty
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with its idempotency key and the holding whose page it is on.
+     * @param  Request  $request  The form, with its idempotency key and the recurring item whose page it is on.
      * @param  string  $itemUnitId  The unit's id, from the path.
      */
     public function __invoke(Request $request, string $itemUnitId): RedirectResponse
     {
         $holdingId = FormInput::filled($request, self::FROM_HOLDING);
         $page = $holdingId !== null && preg_match('/^[A-Za-z0-9]{22}$/', $holdingId) === 1
-            ? $this->urls->route('admin.items.holding', ['recurringItemId' => $holdingId])
-            : $this->urls->route('admin.items.unit', ['itemUnitId' => $itemUnitId]);
+            ? $this->urls->route('admin.store.recurring', ['recurringItemId' => $holdingId])
+            : $this->urls->route('admin.store.unit', ['itemUnitId' => $itemUnitId]);
         $key = FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, self::FORM);
         $released = $this->api->confirmUnitEmpty($itemUnitId, $key);
         if ($released instanceof Refusal) {

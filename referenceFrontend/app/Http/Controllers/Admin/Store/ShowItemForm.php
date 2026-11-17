@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Store;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
+use App\ApiClient\Refusal;
+use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\OrganizationTime;
+use App\Services\Api\RefusalsForPeople;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /admin/store/new` and `GET /admin/store/{itemId}/edit`: the form that adds an item or edits one
+ * (docs/design.md SVC-1, SVC-3, POR-20, PAY-18): its name and description, whether it is a donation, who can
+ * buy it, whether it has numbered units, its prices, its grace in days, its tax class and whether it is
+ * offered in the Store. Whether it is a donation and whether it has numbered units are asked of a new one
+ * alone, since they never change. Every amount is in the organization's currency, read from the
+ * organization. The tax class is asked only of a person who may set it (readTaxTable for its classes), and
+ * never of a donation. An edit starts from the item as readItem gives it. The list opens it in a modal, and
+ * it is a page of its own with script off.
+ */
+final readonly class ShowItemForm
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  What the person may do.
+     * @param  OrganizationTime  $organization  The organization's currency.
+     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  RefusalsForPeople  $refusals  The tax table's refusal as a person reads it.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private CurrentPerson $access,
+        private OrganizationTime $organization,
+        private AdminAnswers $pages,
+        private RefusalsForPeople $refusals,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  ?string  $itemId  The item edited, from the path; null for a new one.
+     */
+    public function __invoke(?string $itemId = null): Response
+    {
+        $item = null;
+        if ($itemId !== null) {
+            $item = $this->api->readItem($itemId);
+            if ($item instanceof Refusal) {
+                return $this->pages->refusedPage($item, 'readItem', 'Edit item');
+            }
+        }
+        $classes = null;
+        $classesRefusal = null;
+        if ($this->access->holds(PermissionKey::MoneyTaxTableManage) && $item?->donation !== true) {
+            $table = $this->api->readTaxTable();
+            if ($table instanceof Refusal) {
+                $classesRefusal = $this->refusals->forPerson($table, 'readTaxTable');
+            } else {
+                $classes = $table->classes;
+            }
+        }
+
+        return new Response($this->views->make('admin.store.form', [
+            'item' => $item,
+            'currency' => $this->organization->organization()?->currency,
+            'classes' => $classes,
+            'classesRefusal' => $classesRefusal,
+        ])->render());
+    }
+}

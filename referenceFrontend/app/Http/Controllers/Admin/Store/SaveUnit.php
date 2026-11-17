@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Admin\Items;
+namespace App\Http\Controllers\Admin\Store;
 
 use App\ApiClient\AddItemUnitRequest;
 use App\ApiClient\ApiClient;
@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/services/{itemId}/units` and `PATCH /admin/services/units/{itemUnitId}`: add a unit
+ * `POST /admin/store/{itemId}/units` and `PATCH /admin/store/units/{itemUnitId}`: add a unit
  * to an item, free from then on, or change a unit's number or where it is (docs/design.md SVC-1,
  * addItemUnit, changeItemUnit), and go back to the item's units. A refusal, such as a number
  * another unit has, goes back to the form in the API's words, with what was typed put back.
@@ -46,10 +46,10 @@ final readonly class SaveUnit
     {
         $added = $this->api->addItemUnit($itemId, new AddItemUnitRequest(FormInput::text($request, 'number'), FormInput::text($request, 'location')));
         if ($added instanceof Refusal) {
-            return $this->outcome->refused($request, $added, 'addItemUnit', self::FORM, $this->urls->route('admin.items.units.new', ['itemId' => $itemId]));
+            return $this->outcome->refused($request, $added, 'addItemUnit', self::FORM, $this->urls->route('admin.store.units.new', ['itemId' => $itemId]));
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.items.units', ['itemId' => $itemId]), 'Unit '.$added->number.' was added. It is free.');
+        return $this->outcome->done($request, $this->urls->route('admin.store.show', ['itemId' => $itemId]), 'Unit '.$added->number.' was added. It is free.');
     }
 
     /**
@@ -62,9 +62,9 @@ final readonly class SaveUnit
     {
         $changed = $this->api->changeItemUnit($itemUnitId, new ChangeItemUnitRequest(FormInput::text($request, 'number'), FormInput::text($request, 'location')));
         if ($changed instanceof Refusal) {
-            return $this->outcome->refused($request, $changed, 'changeItemUnit', self::FORM, $this->urls->route('admin.items.unit.edit', ['itemUnitId' => $itemUnitId]));
+            return $this->outcome->refused($request, $changed, 'changeItemUnit', self::FORM, $this->urls->route('admin.store.unit.edit', ['itemUnitId' => $itemUnitId]));
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.items.units', ['itemId' => $changed->itemId]), 'Unit '.$changed->number.' was changed.');
+        return $this->outcome->done($request, $this->urls->route('admin.store.show', ['itemId' => $changed->itemId]), 'Unit '.$changed->number.' was changed.');
     }
 }

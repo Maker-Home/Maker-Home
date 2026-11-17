@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Admin\Items;
+namespace App\Http\Controllers\Admin\Store;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
@@ -15,11 +15,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/services`: the Items page (docs/design.md SVC-1, SVC-3, SVC-7): a page of the API's list
- * (listItems), which gives a person who may manage items every one, those not offered among them.
- * Each item shows its prices, who may take it, its grace, whether it is offered, and for one with
- * numbered units how many are free. Add an item and Change are drawn where the person may manage
- * items, Units where they may see units, and Who holds what where they may list holdings. One call.
+ * `GET /admin/store`: the Store (docs/design.md SVC-1, SVC-3, SVC-7, POR-20, PAY-18): a page of the API's
+ * list (listItems), which gives a person who may manage items every one, those not offered among them.
+ * Each item shows its name, which opens its page, its type, its prices, how many of its units are free
+ * and whether it is offered. New item and Edit are drawn where the person may manage items. One call.
  */
 final readonly class ListItems
 {
@@ -52,12 +51,10 @@ final readonly class ListItems
             return $this->pages->refusedPage($items, 'listItems', self::TITLE);
         }
 
-        return new Response($this->views->make('admin.items.index', [
+        return new Response($this->views->make('admin.store.index', [
             'items' => $items,
             'cursor' => $cursor,
             'mayManage' => $this->access->holds(PermissionKey::MoneyItemManage),
-            'seesUnits' => $this->access->holds(PermissionKey::MembersItemUnitView),
-            'listsHoldings' => $this->access->holds(PermissionKey::MembersRecurringItemList),
         ])->render());
     }
 }

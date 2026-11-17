@@ -1,8 +1,8 @@
 {{--
     What a person holds, on their page (App\Http\Controllers\Admin\People\ShowPerson, SVC-2, SVC-5, SVC-12):
     $holdings is the first page of listPersonRecurringItems, a refusal where it was refused, or null where the
-    admin may not see holdings, which draws nothing. Each row names the service with a link to the holding, the
-    unit, where it stands, its last paid day and what comes next. $mayGive draws Give a service, which opens
+    admin may not see holdings, which draws nothing. Each row names the item with a link to the holding, the
+    unit, where it stands, its last paid day and what comes next. $mayGive draws Assign item, which opens
     its form in a modal.
 --}}
 @use('App\Support\Admin\MembershipWords')
@@ -24,7 +24,7 @@
             <x-table label="Recurring" :headings="['Item', 'Unit', 'Status', 'Paid through', 'Next']">
                 @foreach ($holdings->items as $holding)
                     <tr data-testid="personHolding">
-                        <td><a href="{{ route('admin.items.holding', ['recurringItemId' => $holding->id]) }}">{{ $holding->item->name }}</a></td>
+                        <td><a href="{{ route('admin.store.recurring', ['recurringItemId' => $holding->id]) }}">{{ $holding->item->name }}</a></td>
                         <td>{{ $holding->unit !== null ? ItemWords::unit($holding->unit) : '—' }}</td>
                         <td><span class="badge {{ ItemWords::stateBadge($holding->state) }}">{{ ItemWords::state($holding->state) }}</span></td>
                         <td>{{ MembershipWords::day($holding->paidThrough) }}</td>

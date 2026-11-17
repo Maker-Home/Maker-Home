@@ -1,16 +1,18 @@
 {{--
-    Giving a person a service (App\Http\Controllers\Admin\Items\ShowAssignItem, SVC-2): $person is the
-    person it is for, and $items the services on offer the API gave, with $itemsRefusal where it refused.
-    Each price of each service is a choice, the term's id its value; a service with no free unit is said so and
+    Assigning a person an item (App\Http\Controllers\Admin\Store\ShowAssignItem, SVC-2): $person is the
+    person it is for, and $items the items on offer that are no donation the API gave, with $itemsRefusal where it refused.
+    Each recurring price of each item is a choice, the term's id its value; an item with no free unit is said so and
     offers none. Then whether its first term is given without charge, with the reason, or charged to the saved
     card of the person who pays for them. $idempotencyKey is the key the form sends, so a second press gives no
     second holding. It is a form's own page (<x-modal-page>): the person's page opens it in a modal, and it is
     a page of its own with script off.
 --}}
-@use('App\Http\Controllers\Admin\Items\AssignItem')
-@use('App\Http\Controllers\Admin\Items\ShowAssignItem')
+@use('App\ApiClient\ItemPriceTerm')
+@use('App\Http\Controllers\Admin\Store\AssignItem')
+@use('App\Http\Controllers\Admin\Store\ShowAssignItem')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\ItemWords')
+@use('App\Support\Admin\StoreWords')
 @php
     $form = AssignItem::FORM;
     $typed = $faults->form === $form;
@@ -33,20 +35,20 @@
                 <div class="mb-2" data-testid="assignChoice">
                     <div class="fw-bold">{{ $item->name }}</div>
                     @if (ItemWords::noneFree($item))
-                        <div class="text-secondary small" data-testid="noneFree">{{ ItemWords::NONE_FREE }}</div>
+                        <div class="text-secondary small" data-testid="noneFree">{{ StoreWords::NONE_FREE }}</div>
                     @else
                         @foreach ($item->prices as $term)
-                            @if ($term->offered)
+                            @if ($term->offered && $term->term !== ItemPriceTerm::Once)
                                 <label class="form-check">
                                     <input @class(['form-check-input', 'is-invalid' => $faults->fieldFor($form, 'itemPriceId') !== null]) type="radio" name="itemPriceId" value="{{ $term->id }}" required @checked($chosen === $term->id)>
-                                    <span class="form-check-label">{{ ItemWords::price($term) }}</span>
+                                    <span class="form-check-label">{{ StoreWords::price($term) }}</span>
                                 </label>
                             @endif
                         @endforeach
                     @endif
                 </div>
             @empty
-                <p class="text-secondary mb-0" data-testid="noItemsToGive">No item is offered now.</p>
+                <p class="text-secondary mb-0" data-testid="noItemsToGive">No items are offered.</p>
             @endforelse
             @if ($faults->fieldFor($form, 'itemPriceId') !== null)
                 <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'itemPriceId') }}</div>

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Admin\Items;
+namespace App\Http\Controllers\Admin\Store;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\AssignItemRequest;
@@ -17,13 +17,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/services`: give the person the path names an item (docs/design.md
+ * `POST /admin/people/{personId}/recurringItems`: give the person the path names an item (docs/design.md
  * SVC-2, assignItem), on the term chosen, charged to the saved card of the person who pays for them or
  * with its first term given without charge, with the reason. The API asks for a recent reauthentication, so
  * the first answer may draw the dialog that confirms it is you over the page, and its one answer sends
  * the kept form again. The form carries the idempotency key its page drew, and the sending after the
  * reauthentication carries the same, so a second press and a retry after an unsure answer each give one
- * holding (API-4). Back to the person's page, which shows the holding and its unit.
+ * holding (API-4). Back to the person's page, which shows the recurring item and its unit.
  */
 final readonly class AssignItem
 {
@@ -63,7 +63,7 @@ final readonly class AssignItem
             return $this->outcome->refused($request, $assigned, 'assignItem', self::FORM, $backTo, []);
         }
         $holding = $assigned->recurringItem ?? throw new \LogicException('An assignment answers the recurring item it made.');
-        $done = $holding->item->name.' was given to '.$holding->holder->name.'.'
+        $done = $holding->item->name.' was assigned to '.$holding->holder->name.'.'
             .($holding->unit !== null ? ' Their unit is '.ItemWords::unit($holding->unit).'.' : '')
             .($assigned->charge !== null ? ' The saved card of the person who pays for them is being charged.' : '');
 

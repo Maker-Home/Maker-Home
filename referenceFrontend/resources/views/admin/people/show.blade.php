@@ -54,7 +54,7 @@
 
         <div class="space-y">
             @include('admin.people.membershipsCard')
-            @include('admin.items.personCard', ['holdings' => $recurringItems, 'personId' => $person->id, 'mayGive' => $may['members.recurringItem.assign']])
+            @include('admin.store.personCard', ['holdings' => $recurringItems, 'personId' => $person->id, 'mayGive' => $may['members.recurringItem.assign']])
             @include('admin.people.agreementsCard', ['agreements' => $agreements, 'personId' => $person->id, 'mayRecord' => $may['members.agreement.recordPaper'], 'zone' => $zone])
 
             <x-grid>

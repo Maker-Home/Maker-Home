@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Admin\Items;
+namespace App\Http\Controllers\Admin\Store;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Item;
@@ -15,18 +15,18 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}/services/new`: the form that gives a person an item (docs/design.md
+ * `GET /admin/people/{personId}/recurringItems/new`: the form that gives a person an item (docs/design.md
  * SVC-2, assignItem): the person (readPerson), and each price of each item on offer to choose from
  * (listItems), an item with no free unit said so and not offered; then whether its first term is
  * given without charge, with the reason, or charged to the saved card of the person who pays for them.
  * Two calls. It is opened from the person's page. The form carries an idempotency key
  * ({@see IdempotencyKeys}), the one it last sent where that sending's outcome is not known, so a press
- * after an unsure answer gives no second holding.
+ * after an unsure answer gives no second recurring item.
  */
 final readonly class ShowAssignItem
 {
     /** The page's title. */
-    public const string TITLE = 'Assign an item';
+    public const string TITLE = 'Assign item';
 
     /** How many items are offered: the largest page the API gives. */
     private const int ITEMS_READ = 200;
@@ -60,7 +60,7 @@ final readonly class ShowAssignItem
         }
         $items = $this->api->listItems(donation: false, limit: self::ITEMS_READ);
 
-        return new Response($this->views->make('admin.items.assign', [
+        return new Response($this->views->make('admin.store.assign', [
             'person' => $person,
             'items' => $items instanceof Refusal ? [] : array_values(array_filter($items->items, static fn (Item $item): bool => $item->offered)),
             'itemsRefusal' => $items instanceof Refusal ? $this->refusals->forPerson($items, 'listItems') : null,

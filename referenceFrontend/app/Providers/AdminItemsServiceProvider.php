@@ -33,7 +33,7 @@ final class AdminItemsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Store', 'admin.items.index', 20,
+            $menu->add((new AdminMenuEntry('Store', 'admin.store.index', 20,
                 PermissionKey::MoneyItemManage, PermissionKey::MembersItemUnitView, PermissionKey::MembersRecurringItemList))->in(AdminMenuGroup::SetUp));
         });
     }
@@ -43,7 +43,7 @@ final class AdminItemsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        View::composer('admin.items.*', static function (BladeView $view): void {
+        View::composer('admin.store.*', static function (BladeView $view): void {
             $view->with('faults', FormFaults::fromSession(app(Session::class)));
         });
     }

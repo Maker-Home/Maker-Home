@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Admin\Items;
+namespace App\Http\Controllers\Admin\Store;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
@@ -12,7 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/services/units/{itemUnitId}`: retire a unit (docs/design.md SVC-1,
+ * `DELETE /admin/store/units/{itemUnitId}`: retire a unit (docs/design.md SVC-1,
  * retireItemUnit): it is never free again and its number may be given to another. A held unit is
  * refused in the API's words, on the unit's page. Back to the item's units.
  */
@@ -42,9 +42,9 @@ final readonly class RetireUnit
     {
         $retired = $this->api->retireItemUnit($itemUnitId);
         if ($retired instanceof Refusal) {
-            return $this->outcome->refused($request, $retired, 'retireItemUnit', self::FORM, $this->urls->route('admin.items.unit', ['itemUnitId' => $itemUnitId]));
+            return $this->outcome->refused($request, $retired, 'retireItemUnit', self::FORM, $this->urls->route('admin.store.unit', ['itemUnitId' => $itemUnitId]));
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.items.units', ['itemId' => $retired->itemId]), 'Unit '.$retired->number.' was deleted. It is not given out again.');
+        return $this->outcome->done($request, $this->urls->route('admin.store.show', ['itemId' => $retired->itemId]), 'Unit '.$retired->number.' was deleted. It is not given out again.');
     }
 }

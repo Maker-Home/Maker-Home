@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Admin\Items;
+namespace App\Http\Controllers\Admin\Store;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
@@ -11,7 +11,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/services/{itemId}/units/new` and `GET /admin/services/units/{itemUnitId}/change`: the
+ * `GET /admin/store/{itemId}/units/new` and `GET /admin/store/units/{itemUnitId}/edit`: the
  * form that adds a unit to an item or changes one (docs/design.md SVC-1, addItemUnit,
  * changeItemUnit): its number and where it is. A new one reads its item, for the title
  * (readItem); a change reads the unit (readItemUnit). One call each. The units page opens it in a
@@ -42,7 +42,7 @@ final readonly class ShowUnitForm
             return $this->pages->refusedPage($item, 'readItem', 'Add a unit');
         }
 
-        return new Response($this->views->make('admin.items.unitForm', ['itemId' => $item->id, 'itemName' => $item->name, 'unit' => null])->render());
+        return new Response($this->views->make('admin.store.unitForm', ['itemId' => $item->id, 'itemName' => $item->name, 'unit' => null])->render());
     }
 
     /**
@@ -57,6 +57,6 @@ final readonly class ShowUnitForm
             return $this->pages->refusedPage($read, 'readItemUnit', 'Edit the unit');
         }
 
-        return new Response($this->views->make('admin.items.unitForm', ['itemId' => $read->unit->itemId, 'itemName' => null, 'unit' => $read->unit])->render());
+        return new Response($this->views->make('admin.store.unitForm', ['itemId' => $read->unit->itemId, 'itemName' => null, 'unit' => $read->unit])->render());
     }
 }

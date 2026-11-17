@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Admin\Items;
+namespace App\Http\Controllers\Admin\Store;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
@@ -15,17 +15,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/services/holdings/{recurringItemId}`: one holding (docs/design.md SVC-4, SVC-8,
+ * `GET /admin/store/recurring/{recurringItemId}`: one recurring item (docs/design.md SVC-4, SVC-8,
  * readRecurringItem): who holds it and who pays, the item and how often it is charged, its unit,
  * where it stands, the day it began, its last paid day, what comes next, whether its first term was given
- * without charge and why. One call. A holding that still runs offers End, where the person may end
+ * without charge and why. One call. A recurring item that still runs offers End, where the person may end
  * holdings; one that has ended or expired with its unit not yet emptied offers "It is empty", where they
  * may manage units, with an idempotency key ({@see IdempotencyKeys}).
  */
-final readonly class ShowHolding
+final readonly class ShowRecurringItem
 {
     /** The page's title. */
-    public const string TITLE = 'Holding';
+    public const string TITLE = 'Recurring item';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -46,7 +46,7 @@ final readonly class ShowHolding
      * The page.
      *
      * @param  Request  $request  The request, with what the last sending of a form left.
-     * @param  string  $recurringItemId  The holding's id, from the path.
+     * @param  string  $recurringItemId  The recurring item's id, from the path.
      */
     public function __invoke(Request $request, string $recurringItemId): Response
     {
@@ -55,7 +55,7 @@ final readonly class ShowHolding
             return $this->pages->refusedPage($holding, 'readRecurringItem', self::TITLE);
         }
 
-        return new Response($this->views->make('admin.items.holding', [
+        return new Response($this->views->make('admin.store.recurringItem', [
             'holding' => $holding,
             'mayEnd' => $this->access->holds(PermissionKey::MembersRecurringItemTake),
             'mayEmpty' => $this->access->holds(PermissionKey::MembersItemUnitManage),

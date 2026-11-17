@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Admin\Items;
+namespace App\Http\Controllers\Admin\Store;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
@@ -15,9 +15,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/services/units/{itemUnitId}`: one unit and who holds it (docs/design.md SVC-12, W-24,
+ * `GET /admin/store/units/{itemUnitId}`: one unit and who holds it (docs/design.md SVC-12, W-24,
  * readItemUnit), what answers "whose tote is this?": its number and where it is, whether it is free,
- * held or retired, and for a held one its holder, whether it is paid through today and the holding. One
+ * held or retired, and for a held one its holder, whether it is paid through today and the recurring item. One
  * call. Where the person may manage units it offers Change, Retire for a unit nobody holds, and "It is
  * empty" for a unit whose holding has ended or expired, which carries an idempotency key
  * ({@see IdempotencyKeys}) so a second press frees it once.
@@ -55,7 +55,7 @@ final readonly class ShowUnit
             return $this->pages->refusedPage($read, 'readItemUnit', self::TITLE);
         }
 
-        return new Response($this->views->make('admin.items.unit', [
+        return new Response($this->views->make('admin.store.unit', [
             'read' => $read,
             'mayManage' => $this->access->holds(PermissionKey::MembersItemUnitManage),
             'emptyKey' => $this->keys->forForm($request, ConfirmUnitEmpty::FORM),
