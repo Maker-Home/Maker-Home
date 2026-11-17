@@ -14,6 +14,7 @@ use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\LegacySubscriptions\HeldPaymentReason;
+use App\Enums\LegacySubscriptions\LegacyShadowRowType;
 use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
 use App\Enums\Memberships\MembershipBiller;
 use App\Models\Ledger\Invoice;
@@ -53,7 +54,8 @@ use Psr\Log\LoggerInterface;
  * that is in another currency than the organization's, is held whole, an item of the same queue.
  *
  * While the import source still bills the membership, nothing is recorded here: the report stays in the
- * subscription's history alone. Every write happens in the transaction of the call that carried it.
+ * subscription's history, and a shadow row says what it would have recorded (MIG-37). Every write happens
+ * in the transaction of the call that carried it.
  */
 final readonly class LegacySubscriptionPayments
 {
@@ -68,6 +70,7 @@ final readonly class LegacySubscriptionPayments
      * @param  LedgerReader  $reader  The lines still owed, and the organization's currency.
      * @param  MembershipDays  $days  The payment company's day of a moment.
      * @param  SettingsReader  $settings  Whether an old rate is honored, and whether a receipt is sent.
+     * @param  LegacyShadowRows  $shadow  What a payment would have recorded while the import source bills.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -78,6 +81,7 @@ final readonly class LegacySubscriptionPayments
         private LedgerReader $reader,
         private MembershipDays $days,
         private SettingsReader $settings,
+        private LegacyShadowRows $shadow,
         private LoggerInterface $log,
     ) {}
 
@@ -98,12 +102,13 @@ final readonly class LegacySubscriptionPayments
      *
      * @param  InstalledPlugin  $plugin  The plugin whose call reported it, with a record.
      * @param  SubscriptionReport  $report  The report of the payment.
+     * @param  string  $reportId  The public id of the report as it is kept in the subscription's history.
      * @return true|Refusal A refusal with code `unavailable` where the payer was merged into another person
      *                      while it was recorded: the call is tried again.
      *
      * @throws \LogicException When the plugin has no record, or the report is not of a payment with an amount.
      */
-    public function received(InstalledPlugin $plugin, SubscriptionReport $report): true|Refusal
+    public function received(InstalledPlugin $plugin, SubscriptionReport $report, string $reportId): true|Refusal
     {
         if ($plugin->recordId === null || $report->paymentReference === null || $report->amount === null || $report->amount->amount <= 0) {
             throw new \LogicException('A payment received is recorded from a plugin on record, with its id and an amount above nothing.');
@@ -121,7 +126,8 @@ final readonly class LegacySubscriptionPayments
             return $this->held($plugin, $report, HeldPaymentReason::OtherCurrency);
         }
         if ($membership->billed_by !== MembershipBiller::Here) {
-            $this->log->info('A legacy subscription\'s payment is kept in its history alone while the import source bills its membership', ['legacySubscriptionId' => $subscription->public_id, 'membershipId' => $membership->public_id]);
+            $this->shadow->write($subscription, LegacyShadowRowType::PaymentRecorded, $this->days->dayOf($report->at), $report->amount, $reportId);
+            $this->log->info('A legacy subscription\'s payment is kept in its history with a shadow row alone while the import source bills its membership', ['legacySubscriptionId' => $subscription->public_id, 'membershipId' => $membership->public_id]);
 
             return true;
         }
@@ -129,7 +135,7 @@ final readonly class LegacySubscriptionPayments
         if ($subscription->status() !== LegacySubscriptionStatus::Active || $this->subscriptions->isSecond($subscription)) {
             return $this->awaitingDecision($plugin, $report, $payer, $subscription, 'The membership is not billed by this subscription.');
         }
-        $line = $this->lineToPay($membership, $payer, $subscription, $report);
+        $line = $this->termLine($membership, $payer, $subscription, $this->days->dayOf($report->at));
         if ($line === null) {
             return $this->awaitingDecision($plugin, $report, $payer, $subscription, 'The membership has no term to pay.');
         }
@@ -144,16 +150,17 @@ final readonly class LegacySubscriptionPayments
     }
 
     /**
-     * The line of the membership's terms the payment pays: the oldest raised here that is still owed on, or
-     * else the next term, invoiced now, telling nobody; null where it has no next term or that term cannot
-     * be priced or raised, each logged.
+     * The line of the membership's terms a payment of its subscription pays, or that is not paid when one
+     * fails: the oldest raised here that is still owed on, or else the next term, invoiced now, telling
+     * nobody, once for each term; null where it has no next term or that term cannot be priced or raised,
+     * each logged. Must be called inside a transaction.
      *
      * @param  Membership  $membership  The membership.
      * @param  Person  $payer  Who pays for it.
      * @param  LegacySubscription  $subscription  The subscription that pays.
-     * @param  SubscriptionReport  $report  The report of the payment.
+     * @param  string  $day  The day the term is priced and invoiced on, `Y-m-d`.
      */
-    private function lineToPay(Membership $membership, Person $payer, LegacySubscription $subscription, SubscriptionReport $report): ?InvoiceLine
+    public function termLine(Membership $membership, Person $payer, LegacySubscription $subscription, string $day): ?InvoiceLine
     {
         $open = $this->reader->openLinesFor(InvoiceLineType::MembershipTerm, $membership->public_id);
         $raisedHere = $open === [] ? [] : Invoice::query()->whereIn('id', array_map(static fn (InvoiceLine $line): int => $line->invoice_id, $open))->where('brought_by_import', false)->pluck('id')->all();
@@ -168,7 +175,6 @@ final readonly class LegacySubscriptionPayments
 
             return null;
         }
-        $day = $this->days->dayOf($report->at);
         $priced = $this->quotes->quote(new PriceRequest([$item], $day, $payer->public_id));
         if ($priced instanceof Refusal) {
             $this->log->warning('A legacy subscription\'s next term could not be priced', ['legacySubscriptionId' => $subscription->public_id, 'code' => $priced->code->value]);

@@ -135,7 +135,7 @@ final readonly class RecoveryCaseService implements RecoveryCases
         $case->save();
         $this->addLines($case, $owing);
         $this->hooks->announce(HookName::RecoveryCaseOpened, ['recoveryCaseId' => $case->public_id, 'personId' => $payer->public_id, 'type' => $opening->type->value, 'cause' => $opening->cause->value]);
-        $this->sequences->start(RecoveryNotices::sequenceOf($opening->type), $case->publicId());
+        $this->sequences->start(RecoveryNotices::sequenceOf($opening->type, $opening->cause), $case->publicId());
         $this->log->info('Recovery case opened', ['recoveryCaseId' => $case->public_id, 'type' => $opening->type->value, 'cause' => $opening->cause->value, 'lines' => count($owing)]);
 
         return $case->public_id;

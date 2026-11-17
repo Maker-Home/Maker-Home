@@ -29,7 +29,8 @@ use Psr\Log\LoggerInterface;
  * brought for the subscription (R242). That match keeps the company's id on the record, marked as linked by
  * email, so the next notice matches directly, and the audit trail has it. It records the subscription an
  * import source names for a person, linked by the import, and brings it up to date (MIG-36). It works out what a
- * subscription's history says of it now, and whether one is a second subscription of its membership.
+ * subscription's history says of it now, whether a payment on record is newer than a report, and whether
+ * one is a second subscription of its membership.
  */
 final readonly class LegacySubscriptions
 {
@@ -249,6 +250,20 @@ final readonly class LegacySubscriptions
             $interval->interval_months ?? $subscription->interval_months,
             $payment === null ? null : $this->days->dayOf($payment->reported_at),
         );
+    }
+
+    /**
+     * Whether a payment of a subscription is on record that the payment company says it took after a
+     * moment (INT-16): a failure or an end older than such a payment changes nothing.
+     *
+     * @param  LegacySubscription  $subscription  The subscription, with the company's id for it.
+     * @param  \DateTimeInterface  $at  The moment, by the payment company's own time.
+     */
+    public function paidAfter(LegacySubscription $subscription, \DateTimeInterface $at): bool
+    {
+        return $subscription->company_reference !== null && LegacySubscriptionReport::query()
+            ->where('plugin_id', $subscription->plugin_id)->where('subscription_reference', $subscription->company_reference)
+            ->where('type', SubscriptionReportType::PaymentReceived->value)->where('reported_at', '>', $at)->exists();
     }
 
     /**

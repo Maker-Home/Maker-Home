@@ -183,13 +183,19 @@ final readonly class RecoveryNotices
     }
 
     /**
-     * The sequence a case for a thing of one type runs: a service's, a donation's, or a membership's dues
-     * for any other type, since a renewal bills nothing else.
+     * The sequence a case for a thing of one type runs: a subscription's that the payment company runs
+     * itself, whatever the type, where that is why it opened (PAY-58); otherwise a service's, a donation's,
+     * or a membership's dues for any other type, since a renewal bills nothing else.
      *
      * @param  InvoiceLineType  $type  The type of the thing's lines.
+     * @param  ?RecoveryCause  $cause  Why the case opened; null where the caller does not say.
      */
-    public static function sequenceOf(InvoiceLineType $type): string
+    public static function sequenceOf(InvoiceLineType $type, ?RecoveryCause $cause = null): string
     {
+        if ($cause === RecoveryCause::SubscriptionNotPaid) {
+            return self::LEGACY_SUBSCRIPTION;
+        }
+
         return match ($type) {
             InvoiceLineType::ServiceTerm => self::SERVICE,
             InvoiceLineType::Donation => self::DONATION,
@@ -224,6 +230,7 @@ final readonly class RecoveryNotices
             RecoveryCause::NeverWorks => 'The payment method on file cannot be charged, so please pay with another one. It becomes your saved method for later payments.',
             RecoveryCause::PayerMustAct => 'Your bank or card needs you to act before it can be charged, so please pay now, with the same method once you have acted, or with another one.',
             RecoveryCause::NoSavedMethod => 'There is no payment method on file, so please pay now. The method you use becomes your saved method for later payments.',
+            RecoveryCause::SubscriptionNotPaid => 'Your subscription with your payment company did not pay this time, and we cannot charge it from here. Please fix it with your payment company, or pay now. The method you use becomes your saved method for later payments.',
         };
     }
 

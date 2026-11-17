@@ -24,8 +24,12 @@ use Psr\Log\LoggerInterface;
  * Each report is kept once in its subscription's history, by its type, the payment, the company's status
  * and the refund it names, under a lock of the subscription, so the same report twice, or two reports of
  * one subscription at once, are kept and applied one after the other and the repeat changes nothing. A
- * payment received is then recorded against its member, or held ({@see LegacySubscriptionPayments}),
- * whatever its time. Every other type of report is kept in the history and acted on by nothing yet.
+ * report is then acted on by its type (PAY-56): a payment received is recorded against its member, or
+ * held, whatever its time ({@see LegacySubscriptionPayments}), and any refund kept of it that came first is
+ * recorded then; a refund or a reversal is recorded against its payment ({@see LegacySubscriptionRefunds});
+ * a payment that failed or was skipped opens a case ({@see LegacySubscriptionsNotPaid}); an end marks the
+ * subscription ended and lifts its hold ({@see LegacySubscriptionEnds}). Anything else is kept in the
+ * history and acted on by nobody.
  */
 final readonly class LegacySubscriptionReportTaker implements SubscriptionReports
 {
@@ -36,12 +40,18 @@ final readonly class LegacySubscriptionReportTaker implements SubscriptionReport
      * @param  ConnectionInterface  $database  The transaction a report is taken in.
      * @param  NamedLock  $locks  Each subscription's lock.
      * @param  LegacySubscriptionPayments  $payments  Records a payment received.
+     * @param  LegacySubscriptionRefunds  $refunds  Records a refund or a reversal.
+     * @param  LegacySubscriptionsNotPaid  $notPaid  Acts on a payment that failed or was skipped.
+     * @param  LegacySubscriptionEnds  $ends  Acts on an end.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private ConnectionInterface $database,
         private NamedLock $locks,
         private LegacySubscriptionPayments $payments,
+        private LegacySubscriptionRefunds $refunds,
+        private LegacySubscriptionsNotPaid $notPaid,
+        private LegacySubscriptionEnds $ends,
         private LoggerInterface $log,
     ) {}
 
@@ -57,8 +67,8 @@ final readonly class LegacySubscriptionReportTaker implements SubscriptionReport
     }
 
     /**
-     * Take one report: keep it once in its subscription's history, and record a payment it reports. Taking
-     * the same report twice has no further effect.
+     * Take one report: keep it once in its subscription's history, and act on it by its type. Taking the
+     * same report twice has no further effect.
      *
      * @param  InstalledPlugin  $plugin  The plugin whose proven call carried it.
      * @param  SubscriptionReport  $report  The report.
@@ -83,14 +93,46 @@ final readonly class LegacySubscriptionReportTaker implements SubscriptionReport
             if ($this->kept($pluginKey, $report)) {
                 return true;
             }
-            $this->keep($pluginKey, $report);
-            if ($report->type === SubscriptionReportType::PaymentReceived && $report->amount !== null && $report->amount->amount > 0) {
-                return $this->payments->received($plugin, $report);
-            }
-            $this->log->info('A subscription report is kept in its history and acted on by nothing', ['pluginId' => $plugin->id->value, 'type' => $report->type->value]);
+            $kept = $this->keep($pluginKey, $report);
 
-            return true;
+            return $this->act($plugin, $report, $kept);
         });
+    }
+
+    /**
+     * Act on a report just kept, by its type.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin, with a record.
+     * @param  SubscriptionReport  $report  The report.
+     * @param  LegacySubscriptionReport  $kept  The report as kept.
+     * @return true|Refusal A refusal with code `unavailable`, as {@see record()} gives one.
+     */
+    private function act(InstalledPlugin $plugin, SubscriptionReport $report, LegacySubscriptionReport $kept): true|Refusal
+    {
+        switch ($report->type) {
+            case SubscriptionReportType::PaymentReceived:
+                if ($report->amount === null || $report->amount->amount <= 0 || $report->paymentReference === null) {
+                    break;
+                }
+                $received = $this->payments->received($plugin, $report, $kept->public_id);
+
+                return $received instanceof Refusal ? $received : $this->refunds->afterPayment($plugin, $report->subscriptionKey, $report->paymentReference);
+            case SubscriptionReportType::Refunded:
+                return $this->refunds->refunded($plugin, $kept);
+            case SubscriptionReportType::PaymentFailed:
+                $this->notPaid->failed($plugin, $kept, $report->payerAddress);
+
+                return true;
+            case SubscriptionReportType::Ended:
+                $this->ends->ended($plugin, $kept, $report->payerAddress);
+
+                return true;
+            case SubscriptionReportType::Other:
+                break;
+        }
+        $this->log->info('A subscription report is kept in its history and acted on by nobody', ['pluginId' => $plugin->id->value, 'type' => $report->type->value]);
+
+        return true;
     }
 
     /**
@@ -115,9 +157,9 @@ final readonly class LegacySubscriptionReportTaker implements SubscriptionReport
      * @param  int  $pluginKey  The plugin's row key.
      * @param  SubscriptionReport  $report  The report.
      */
-    private function keep(int $pluginKey, SubscriptionReport $report): void
+    private function keep(int $pluginKey, SubscriptionReport $report): LegacySubscriptionReport
     {
-        (new LegacySubscriptionReport([
+        $kept = new LegacySubscriptionReport([
             'plugin_id' => $pluginKey,
             'subscription_reference' => $report->subscriptionKey,
             'type' => $report->type,
@@ -128,6 +170,9 @@ final readonly class LegacySubscriptionReportTaker implements SubscriptionReport
             'currency' => $report->amount?->currency,
             'interval_months' => $report->intervalMonths,
             'reported_at' => $report->at,
-        ]))->save();
+        ]);
+        $kept->save();
+
+        return $kept;
     }
 }

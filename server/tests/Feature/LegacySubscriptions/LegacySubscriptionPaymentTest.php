@@ -11,6 +11,7 @@ use App\Enums\Integrations\SubscriptionReportType;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\LegacySubscriptions\HeldPaymentReason;
+use App\Enums\LegacySubscriptions\LegacyShadowRowType;
 use App\Enums\LegacySubscriptions\LegacySubscriptionLinkedBy;
 use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
 use App\Enums\Memberships\MembershipBiller;
@@ -24,6 +25,7 @@ use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Models\LegacySubscriptions\LegacySubscriptionReport;
 use App\Services\Ledger\LedgerNotices;
 use App\Services\Ledger\LedgerReader;
+use App\Services\LegacySubscriptions\LegacyShadowRows;
 use App\Services\LegacySubscriptions\LegacySubscriptionPayments;
 use App\Services\LegacySubscriptions\LegacySubscriptions;
 use App\Services\Memberships\MembershipDays;
@@ -47,7 +49,8 @@ use Tests\Feature\Billing\MembershipTermDays;
  * setting says, and more than owed kept as credit; a receipt only where its setting says; a payment that
  * matches nobody, or no membership in force, held whole in the queue of unmatched payments; a payment of
  * a second subscription of one membership kept as credit awaiting a decision; a membership the import
- * source bills left alone; and every other type of report kept in the history and acted on by nothing.
+ * source bills left with a shadow row alone; and a report of another type kept in the history and acted on
+ * by nobody.
  */
 final class LegacySubscriptionPaymentTest extends LegacySubscriptionsTestCase
 {
@@ -204,21 +207,19 @@ final class LegacySubscriptionPaymentTest extends LegacySubscriptionsTestCase
         $this->assertSame(1, $this->stored(LegacySubscriptionReport::class)->where('subscription_reference', 'I-SUB-SOURCE')->count());
         $this->assertSame(0, $this->stored(Payment::class)->where('reference', LegacySubscriptionPayments::reference($this->plugin, 'PAY-SOURCE'))->count());
         $this->assertCount(0, $this->renewals($person));
+        $this->assertSame([LegacyShadowRowType::PaymentRecorded], array_map(static fn (array $row): LegacyShadowRowType => $row['type'], $this->app->make(LegacyShadowRows::class)->of($this->subscription('I-SUB-SOURCE')->public_id)), 'A shadow row says what it would have recorded.');
     }
 
-    public function test_a_report_of_any_other_type_is_kept_in_the_history_and_acted_on_by_nothing(): void
+    public function test_a_report_of_another_type_is_kept_in_the_history_and_acted_on_by_nobody(): void
     {
         ['person' => $person, 'email' => $email] = $this->member();
         $this->send($this->paymentReport('I-SUB-OTHER', 'PAY-OTHER', 2500, $email));
         $now = $this->app->make(ClockInterface::class)->now();
 
-        $this->send(new SubscriptionReport(SubscriptionReportType::PaymentFailed, 'I-SUB-OTHER', $now, 'PAY-FAILED', 'Failed', new Money(2500, self::CURRENCY)));
-        $this->send(new SubscriptionReport(SubscriptionReportType::Refunded, 'I-SUB-OTHER', $now, 'PAY-OTHER', 'Refunded', new Money(2500, self::CURRENCY), refundReference: 'REFUND-OTHER'));
-        $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-OTHER', $now));
-        $this->send(new SubscriptionReport(SubscriptionReportType::Other, 'I-SUB-OTHER', $now));
+        $this->send(new SubscriptionReport(SubscriptionReportType::Other, 'I-SUB-OTHER', $now->modify('+1 hour'), companyStatus: 'subscr_modify'));
 
-        $this->assertSame(['paymentReceived', 'paymentFailed', 'refunded', 'ended', 'other'], array_map(static fn (LegacySubscriptionReport $report): string => $report->type->value, array_values($this->stored(LegacySubscriptionReport::class)->where('subscription_reference', 'I-SUB-OTHER')->orderBy('id')->get()->all())));
-        $this->assertSame(LegacySubscriptionStatus::Active, $this->subscription('I-SUB-OTHER')->status(), 'An end is not acted on yet.');
+        $this->assertSame(['paymentReceived', 'other'], array_map(static fn (LegacySubscriptionReport $report): string => $report->type->value, array_values($this->stored(LegacySubscriptionReport::class)->where('subscription_reference', 'I-SUB-OTHER')->orderBy('id')->get()->all())));
+        $this->assertSame(LegacySubscriptionStatus::Active, $this->subscription('I-SUB-OTHER')->status());
         $this->assertSame(1, $this->stored(Payment::class)->where('payer_person_id', $person->id)->where('reference', 'like', 'subscription:%')->count());
         $this->assertCount(1, $this->renewals($person));
     }

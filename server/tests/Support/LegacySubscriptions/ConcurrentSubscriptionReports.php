@@ -25,15 +25,16 @@ use Tests\Support\Integrations\FakePaymentCompany;
 use Tests\Support\StaticSettings;
 
 /**
- * A process of its own that hands the core one report of a payment received for a subscription a payment
- * company runs itself, as the worker of an incoming call does, at the same moment as others, for the tests
+ * A process of its own that hands the core one report of a payment received, or of its end, for a
+ * subscription a payment company runs itself, as the worker of an incoming call does, at the same moment as others, for the tests
  * of reports sent together. Started as `php -r` with the run's environment, the organization's currency and
  * the test's own plugin folders; once booted it says `ready` on a line of its own and waits at the gate, a
  * session lock the test holds, then takes the report inside a transaction of its own and prints `taken`, or
  * the refusal's code.
  *
  * It is given the plugin's public id, the subscription's and the payment's ids at the company, the amount
- * in minor units, the payer's email address and the moment it was taken, as seconds.
+ * in minor units, the payer's email address and the moment it was taken, as seconds, and, where it is not
+ * a payment received, the report's type, which for an end leaves the payment and the amount out.
  */
 final class ConcurrentSubscriptionReports
 {
@@ -76,8 +77,11 @@ final class ConcurrentSubscriptionReports
         $app->instance(FakePaymentCompany::class, new FakePaymentCompany);
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::job('queuedJob:workIncomingWebhooks')));
         [$pluginId, $subscriptionKey, $paymentReference, $amount, $email, $at] = $values;
+        $type = SubscriptionReportType::from($values[6] ?? SubscriptionReportType::PaymentReceived->value);
         $plugin = $app->make(PluginRegistry::class)->find($pluginId) ?? throw new \RuntimeException('No such plugin.');
-        $report = new SubscriptionReport(SubscriptionReportType::PaymentReceived, $subscriptionKey, new \DateTimeImmutable('@'.$at), $paymentReference, 'Completed', new Money((int) $amount, $currency), 1, $email);
+        $report = $type === SubscriptionReportType::Ended
+            ? new SubscriptionReport($type, $subscriptionKey, new \DateTimeImmutable('@'.$at), companyStatus: 'subscr_cancel', payerAddress: $email)
+            : new SubscriptionReport($type, $subscriptionKey, new \DateTimeImmutable('@'.$at), $paymentReference, 'Completed', new Money((int) $amount, $currency), 1, $email);
         $taker = $app->make(SubscriptionReports::class);
         $database = $app->make(ConnectionInterface::class);
         $locks = $app->make(NamedLock::class);
