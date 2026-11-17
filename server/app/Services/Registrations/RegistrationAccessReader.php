@@ -1,0 +1,158 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Registrations;
+
+use App\Contracts\Access\AccessRegistrations;
+use App\Models\Events\Event;
+use App\Models\Events\EventMeeting;
+use App\Models\People\Person;
+use App\Models\Registrations\ClassPass;
+use App\Models\Registrations\Registration;
+use App\Services\Access\AccessDecision;
+use App\Services\Events\EventBook;
+use App\Support\Access\RegistrationAccess;
+use App\Support\EventGround\EventAccess;
+use App\Support\Events\MeetingSpan;
+use App\Support\PublicId;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+
+/**
+ * The registrations as the access part reads them (docs/design.md EVT-33 to EVT-37, P5, P6): for a scan,
+ * the registration a class pass is for, or the registrations of a person whose window could hold the
+ * moment, each with its moments, its class's access and its class's meetings, read in a fixed number of
+ * statements; and for an event's access record, the passes of its registrations and the registration
+ * each pass is for. A registration's address is proven by the press of the button in its confirmation,
+ * or where it was not made by a purchase, since then it was made by someone signed in. It decides
+ * nothing, which {@see AccessDecision} does, and writes nothing.
+ */
+final readonly class RegistrationAccessReader implements AccessRegistrations
+{
+    /**
+     * @param  EventBook  $events  The events, what they open and their meetings.
+     */
+    public function __construct(private EventBook $events) {}
+
+    /**
+     * The registration a class pass is for, whatever state it is in.
+     *
+     * @param  int  $classPassKey  The pass's row key.
+     * @return ?RegistrationAccess Null where no pass has that key.
+     */
+    #[\Override]
+    public function ofClassPass(int $classPassKey): ?RegistrationAccess
+    {
+        $registration = Registration::query()
+            ->whereIn('id', static fn (QueryBuilder $passes): QueryBuilder => $passes->select('event_registration_id')->from((new ClassPass)->getTable())->where('id', $classPassKey))
+            ->first();
+
+        return $registration === null ? null : ($this->accessOf([$registration])[0] ?? null);
+    }
+
+    /**
+     * A person's registrations that are confirmed and not canceled, of classes not canceled, with a
+     * meeting whose widest window could hold a moment.
+     *
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<RegistrationAccess> The oldest registration first.
+     */
+    #[\Override]
+    public function confirmedAround(Person $person, \DateTimeImmutable $at): array
+    {
+        $utc = $at->setTimezone(new \DateTimeZone('UTC'));
+        $latestStart = $utc->modify('+'.EventAccess::MOST_WINDOW_SECONDS.' seconds')->format('Y-m-d H:i:s.uP');
+        $earliestEnd = $utc->modify('-'.EventAccess::MOST_WINDOW_SECONDS.' seconds')->format('Y-m-d H:i:s.uP');
+        $registrations = Registration::query()
+            ->where('person_id', $person->id)
+            ->whereNotNull('confirmed_at')
+            ->whereNull('canceled_at')
+            ->whereIn('event_id', static fn (QueryBuilder $events): QueryBuilder => $events->select('id')->from((new Event)->getTable())->whereNull('canceled_at'))
+            ->whereIn('event_id', static fn (QueryBuilder $meetings): QueryBuilder => $meetings->select('event_id')->from((new EventMeeting)->getTable())
+                ->where('starts_at', '<=', $latestStart)->where('ends_at', '>=', $earliestEnd))
+            ->orderBy('id')
+            ->get()->all();
+
+        return $this->accessOf(array_values($registrations));
+    }
+
+    /**
+     * The row keys of every class pass issued for a registration of an event, replaced ones among them.
+     *
+     * @param  int  $eventKey  The event's row key.
+     * @return list<int>
+     */
+    #[\Override]
+    public function classPassKeysOfEvent(int $eventKey): array
+    {
+        return array_values(array_map(static fn (mixed $key): int => (int) (is_numeric($key) ? $key : 0), ClassPass::query()
+            ->whereIn('event_registration_id', static fn (QueryBuilder $registrations): QueryBuilder => $registrations->select('id')->from((new Registration)->getTable())->where('event_id', $eventKey))
+            ->orderBy('id')->pluck('id')->all()));
+    }
+
+    /**
+     * The registration each of some class passes is for, by its id, in one read.
+     *
+     * @param  list<int>  $classPassKeys  The passes' row keys.
+     * @return array<int, PublicId> By the pass's row key; a key of no pass is left out.
+     */
+    #[\Override]
+    public function registrationIdsOf(array $classPassKeys): array
+    {
+        if ($classPassKeys === []) {
+            return [];
+        }
+        $registrations = (new Registration)->getTable();
+        $passes = (new ClassPass)->getTable();
+        $found = [];
+        foreach (ClassPass::query()->join($registrations, "{$registrations}.id", '=', "{$passes}.event_registration_id")
+            ->whereIn("{$passes}.id", array_values(array_unique($classPassKeys)))
+            ->get(["{$passes}.id as pass_key", "{$registrations}.public_id as registration_id"]) as $row) {
+            $id = PublicId::fromText((string) $row->getAttribute('registration_id'));
+            if ($id instanceof PublicId) {
+                $found[(int) $row->getAttribute('pass_key')] = $id;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Some registrations as access reads them, their events, what those open and their meetings read in
+     * a fixed number of statements for all of them.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @return list<RegistrationAccess> In the order given; one whose event is not on file is left out.
+     */
+    private function accessOf(array $registrations): array
+    {
+        if ($registrations === []) {
+            return [];
+        }
+        $events = $this->events->byKeys(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))));
+        $byKey = [];
+        foreach ($events as $event) {
+            $byKey[$event->id] = $event;
+        }
+        $access = $this->events->accessOf($events);
+        $meetings = $this->events->meetingsOf($events);
+        $answers = [];
+        foreach ($registrations as $registration) {
+            $event = $byKey[$registration->event_id] ?? null;
+            if ($event === null) {
+                continue;
+            }
+            $answers[] = new RegistrationAccess(
+                $registration->id,
+                $registration->state(),
+                $event->canceled_at !== null,
+                $registration->address_confirmed_at !== null || $registration->purchase_id === null,
+                $access[$event->id],
+                array_map(static fn (EventMeeting $meeting): MeetingSpan => new MeetingSpan($meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable()), $meetings[$event->id] ?? []),
+            );
+        }
+
+        return $answers;
+    }
+}

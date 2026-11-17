@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Access\AccessRegistrations;
+use App\Contracts\Access\CredentialResolver;
 use App\Contracts\EventGround\RegistrationFacts;
 use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\LeavingSource;
+use App\Enums\Access\AccessCredentialType;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Purchases\PurchaseType;
@@ -19,13 +22,16 @@ use App\Jobs\Registrations\OfferWaitlistSeats;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
 use App\Listeners\Registrations\TellRegistrationsOfMovedEvent;
 use App\Models\Payments\Charge;
+use App\Services\Access\CredentialResolvers;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Queues\Facts\LeavingSources;
 use App\Services\Registrations\ClassPassNotices;
+use App\Services\Registrations\ClassPassResolver;
 use App\Services\Registrations\EventPurchaseNotices;
 use App\Services\Registrations\EventPurchases;
 use App\Services\Registrations\EventPurchaseType;
 use App\Services\Registrations\LeavingRegistrations;
+use App\Services\Registrations\RegistrationAccessReader;
 use App\Services\Registrations\RegistrationChecks;
 use App\Services\Registrations\RegistrationFactsReader;
 use App\Services\Registrations\RegistrationLinks;
@@ -67,7 +73,9 @@ use Illuminate\Support\ServiceProvider;
  * event, at what price, paid how, and canceled when.
  *
  * It fulfils the seam by which the calendar asks what events are to a person ({@see RegistrationFacts})
- * with {@see RegistrationFactsReader}. It adds the registrations not canceled to the seats an event has
+ * with {@see RegistrationFactsReader}, and the seam by which the access decision reads registrations
+ * ({@see AccessRegistrations}) with {@see RegistrationAccessReader}. It adds the class pass to the types of
+ * credential, so a reader's check finds whose a pass is through the registry. It adds the registrations not canceled to the seats an event has
  * taken; registers an event's seat and its materials as things anyone may ask the price of, and the
  * handler that confirms a registration once its lines are paid, for the types `classSeat` and
  * `materialsFee`; and registers what follows a charge of the origin `eventRegistration`: a charge that
@@ -83,12 +91,13 @@ use Illuminate\Support\ServiceProvider;
 final class RegistrationsServiceProvider extends ServiceProvider
 {
     /**
-     * Fulfil the seam of what events are to a person.
+     * Fulfil the seams of what events are to a person and of what access reads of registrations.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->singleton(RegistrationFacts::class, RegistrationFactsReader::class);
+        $this->app->singleton(AccessRegistrations::class, RegistrationAccessReader::class);
     }
 
     /**
@@ -117,6 +126,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
             $this->app->make(Registrations::class)->undoFailed($charge);
         });
 
+        $this->app->make(CredentialResolvers::class)->add(AccessCredentialType::ClassPass, fn (): CredentialResolver => $this->app->make(ClassPassResolver::class));
         $this->app->make(PathRecords::class)->register('eventRegistrationId', fn (): PathRecordResolver => $this->app->make(RegistrationPathResolver::class));
         $this->app->make(PathRecords::class)->register('eventWaitlistEntryId', fn (): PathRecordResolver => $this->app->make(WaitlistPathResolver::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(WaitlistReferenceHolder::class));

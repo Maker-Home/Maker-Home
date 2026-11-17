@@ -1,0 +1,392 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Access;
+
+use App\Enums\Access\AccessCredentialType;
+use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\Level;
+use App\Enums\Events\EventPlaceType;
+use App\Http\Requests\Access\ListAccessRecordsRequest;
+use App\Http\Requests\Access\ListEventAccessRecordsRequest;
+use App\Models\Access\AccessRecord;
+use App\Models\Areas\Area as Place;
+use App\Models\Badges\BadgeEnrollment;
+use App\Models\Events\Event;
+use App\Models\Events\EventMeeting;
+use App\Models\People\Person;
+use App\Models\Registrations\ClassPass;
+use App\Models\Registrations\Registration;
+use App\Models\Tools\Tool;
+use App\Services\Badges\BadgeEnrollments;
+use App\Services\Courses\Courses;
+use App\Services\Events\EventBook;
+use App\Services\Events\EventDays;
+use App\Services\Registrations\ClassPasses;
+use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventPlaceInput;
+use App\Support\Events\EventSchedule;
+use App\Support\Events\MeetingInput;
+use App\Support\Refusal;
+use App\Support\Registrations\ClassPassText;
+use Carbon\CarbonImmutable;
+use Database\Fixtures\AccessCheckFixture;
+use Database\Fixtures\CourseFixture;
+use Database\Fixtures\EventCategoryFixture;
+use Database\Fixtures\EventFixture;
+use Database\Fixtures\PersonFixture;
+use Database\Fixtures\RegistrationFixture;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Feature\Areas\AreasTestCase;
+use Tests\Support\Badges\PhoneKey;
+use Tests\Support\MemoryLogger;
+use Tests\Support\TableText;
+
+/**
+ * The class pass checked at a reader, end to end (docs/design.md EVT-33 to EVT-37, ACC-2, ACC-4, ACC-13,
+ * SEC-10, SEC-36): a pass opens the area and the tool its class names inside the window, and reads "Not
+ * valid here" elsewhere and "Not valid yet" with when the window opens before it; each check is recorded
+ * with the pass, and the event's access record lists them with their registration; a moved class moves
+ * the window, and a canceled seat or class stops the pass with nothing revoked; a member registered for the
+ * class comes in by their own badge; the pass's text is in no record, log or answer; and any text costs
+ * the same work.
+ */
+final class ClassPassCheckTest extends AreasTestCase
+{
+    private MemoryLogger $log;
+
+    /** @var list<string> The statements the test has seen, as they were sent. */
+    private array $statements = [];
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->log = new MemoryLogger;
+        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->app->forgetInstance(BadgeEnrollments::class);
+        DB::listen(function (QueryExecuted $query): void {
+            $this->statements[] = $query->sql;
+        });
+    }
+
+    public function test_a_pass_opens_what_its_class_names_inside_its_window_and_each_check_is_on_the_events_record(): void
+    {
+        $admin = $this->admin([Area::Access->value => Level::Manage, Area::Events->value => Level::Manage, Area::Members->value => Level::View]);
+        [, $inner] = $this->chain($admin['headers'], 2);
+        $other = $this->area($admin['headers']);
+        $toolId = $this->tool($admin['headers'], $inner);
+        $atDoor = $this->readerAt($admin['headers'], 'area', $inner);
+        $atTool = $this->readerAt($admin['headers'], 'tool', $toolId);
+        $atOther = $this->readerAt($admin['headers'], 'area', $other);
+        $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
+        [$event, $registration, $text] = $this->classWithPass(new EventAccess([$this->areaKey($inner)], [$this->toolKey($toolId) => false], 900, 900, true), $start);
+        $person = $this->personOf($registration);
+        [$otherEvent] = $this->classWithPass(new EventAccess([$this->areaKey($inner)], [], 900, 900, true), $start);
+
+        $this->travelTo($start->subMinutes(20));
+        $early = $this->scan($text, $atDoor['key']);
+        $opens = $this->app->make(EventDays::class)->local($start->subMinutes(15)->toDateTimeImmutable());
+        $this->assertSame(['allowed' => false, 'reason' => 'passNotValidNow', 'line1' => 'Not valid yet', 'line2' => 'From '.$opens->format('g:i a'), 'sessionId' => '', 'seconds' => 0], $early->json());
+        $this->travelTo($start->subMinutes(15));
+        $this->assertSame([true, 'Go ahead'], [$this->scan($text, $atDoor['key'])->json('allowed'), $this->scan($text, $atTool['key'])->json('line2')], 'The window opens at its first moment, at the door and at the tool, and the pass works again.');
+        $this->assertSame(['Not valid here', 'Ask your instructor'], [$this->scan($text, $atOther['key'])->json('line1'), $this->scan($text, $atOther['key'])->json('line2')]);
+        $this->travelTo($start->addHours(2)->addMinutes(15)->subSecond());
+        $this->assertTrue($this->scan($text, $atTool['key'])->json('allowed'));
+        $this->travelTo($start->addHours(2)->addMinutes(15));
+        $this->assertSame(['Pass has ended', 'The class is over'], [$this->scan($text, $atDoor['key'])->json('line1'), $this->scan($text, $atDoor['key'])->json('line2')], 'It closes at its last moment.');
+
+        $records = $this->stored(AccessRecord::class)->where('person_id', $person->id)->orderBy('id')->get()->all();
+        $this->assertCount(8, $records);
+        $pass = $this->stored(ClassPass::class)->where('event_registration_id', $registration->id)->firstOrFail();
+        foreach ($records as $record) {
+            $this->assertSame([AccessCredentialType::ClassPass, $pass->id], [$record->credential_type, $record->class_pass_id]);
+        }
+
+        $this->travelBack();
+        $list = $this->eventRecords($event, '', $admin['headers']);
+        $this->assertSame(200, $list->getStatusCode(), (string) $list->getContent());
+        $this->assertAnswersAsDeclared($list);
+        $items = $list->json('items');
+        $this->assertIsArray($items);
+        $this->assertCount(8, $items);
+        $this->assertSame(array_reverse(array_map(static fn (AccessRecord $record): string => $record->public_id, $records)), array_column($items, 'id'), 'Newest first.');
+        $this->assertSame([$registration->public_id], array_values(array_unique(array_column($items, 'eventRegistrationId'))));
+        $this->assertSame([$person->public_id, 'classPass'], [$items[0]['person']['id'], $items[0]['credentialType']]);
+        $this->assertCount(3, $this->eventRecords($event, 'allowed=true', $admin['headers'])->json('items'));
+        $this->assertCount(5, $this->eventRecords($event, 'allowed=false', $admin['headers'])->json('items'));
+        $this->assertSame([], $this->eventRecords($otherEvent, '', $admin['headers'])->json('items'), 'Another class lists none of them.');
+        $limited = $this->eventRecords($event, 'limit=2', $admin['headers']);
+        $cursor = $limited->json('nextCursor');
+        $this->assertIsString($cursor);
+        $this->assertSame(array_column($items, 'id')[2], $this->eventRecords($event, 'limit=2&cursor='.urlencode($cursor), $admin['headers'])->json('items.0.id'));
+        $whole = $this->callOperation('GET', '/api/v1/accessRecords?personId='.$person->public_id, headers: $admin['headers'])->assertStatus(200);
+        $this->assertSame($registration->public_id, $whole->json('items.0.eventRegistrationId'), 'The access record gives the registration as well.');
+
+        $this->assertStringNotContainsString($text, (string) $list->getContent().$whole->getContent());
+        $this->assertFalse(TableText::anyHolds(['access_records', 'audit_entries', 'jobs', 'class_passes'], $text), 'The pass is in no record, audit entry or job.');
+        $this->assertStringNotContainsString($text, json_encode($this->log->entries(), JSON_THROW_ON_ERROR));
+        $this->assertSame(1, $this->stored(ClassPass::class)->where('event_registration_id', $registration->id)->count(), 'Using a pass writes nothing but the record.');
+    }
+
+    public function test_listing_an_events_record_asks_its_permission_and_refuses_a_field_it_does_not_declare(): void
+    {
+        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $start = CarbonImmutable::now()->utc()->addHours(3);
+        [$event] = $this->classWithPass(new EventAccess([], [], 900, 900, true), $start);
+
+        $this->eventRecords($event, '', $admin['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'events.registration.viewAll');
+        $viewer = $this->admin([Area::Events->value => Level::Manage]);
+        $this->eventRecords($event, 'allowed=perhaps', $viewer['headers'])->assertStatus(400);
+        $this->eventRecords($event, 'reason=suspended', $viewer['headers'])->assertStatus(400);
+        $this->callOperation('GET', '/api/v1/events/'.$this->ids->next()->value.'/accessRecords', headers: $viewer['headers'])->assertStatus(404);
+    }
+
+    public function test_a_moved_class_moves_the_window_and_a_canceled_seat_or_class_stops_the_pass(): void
+    {
+        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $door = $this->area($admin['headers'], $this->area($admin['headers']));
+        $reader = $this->readerAt($admin['headers'], 'area', $door);
+        $access = new EventAccess([$this->areaKey($door)], [], 900, 900, true);
+        $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
+        [$event, $registration, $text] = $this->classWithPass($access, $start);
+        [, $second, $secondText] = $this->classWithPass($access, $start);
+        [$canceledEvent, , $canceledText] = $this->classWithPass($access, $start);
+
+        $moved = $start->addDays(2);
+        $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->firstOrFail();
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->schedule($event, new EventSchedule([new MeetingInput($meeting->public_id, $moved->toDateTimeImmutable(), $moved->addHours(2)->toDateTimeImmutable())], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), 'Moved')));
+        $this->app->make(RegistrationFixture::class)->canceled($second, $this->personOf($second));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($canceledEvent, 'Called off'));
+
+        $this->travelTo($start);
+        $this->assertSame('passNotValidNow', $this->scan($text, $reader['key'])->json('reason'), 'The old time no longer holds.');
+        $this->assertSame(['Pass not valid', 'Seat was canceled'], [$this->scan($secondText, $reader['key'])->json('line1'), $this->scan($secondText, $reader['key'])->json('line2')]);
+        $this->assertSame(['registrationCanceled', 'Class was canceled'], [$this->scan($canceledText, $reader['key'])->json('reason'), $this->scan($canceledText, $reader['key'])->json('line2')]);
+        $this->travelTo($moved);
+        $this->assertTrue($this->scan($text, $reader['key'])->json('allowed'), 'The same pass works at the new time.');
+        $this->assertSame(1, $this->stored(ClassPass::class)->where('event_registration_id', $registration->id)->whereNull('replaced_at')->count(), 'Nothing was revoked or issued.');
+    }
+
+    public function test_an_outside_door_and_a_tool_wait_for_an_instructor_and_an_inner_door_does_not(): void
+    {
+        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $outside = $this->area($admin['headers']);
+        $inner = $this->area($admin['headers'], $outside);
+        $toolId = $this->tool($admin['headers'], $inner);
+        $atOutside = $this->readerAt($admin['headers'], 'area', $outside);
+        $atInner = $this->readerAt($admin['headers'], 'area', $inner);
+        $atTool = $this->readerAt($admin['headers'], 'tool', $toolId);
+        $start = CarbonImmutable::now()->utc()->addHours(3);
+        [, , $text] = $this->classWithPass(new EventAccess([$this->areaKey($outside), $this->areaKey($inner)], [$this->toolKey($toolId) => true], 900, 900, true), $start);
+        [, , $alone] = $this->classWithPass(new EventAccess([$this->areaKey($outside)], [$this->toolKey($toolId) => false], 900, 900, false), $start);
+
+        $this->travelTo($start);
+        $this->assertSame(['Not open yet', 'Wait for instructor'], [$this->scan($text, $atTool['key'])->json('line1'), $this->scan($text, $atTool['key'])->json('line2')]);
+        $this->assertSame('instructorNotPresent', $this->scan($text, $atOutside['key'])->json('reason'), 'The way into an area inside no other waits by the class\'s setting.');
+        $this->assertTrue($this->scan($text, $atInner['key'])->json('allowed'), 'A registration an admin made has its address proven, and an inner door waits for nobody.');
+        $this->assertSame([true, true], [$this->scan($alone, $atTool['key'])->json('allowed'), $this->scan($alone, $atOutside['key'])->json('allowed')], 'A class set to the pass alone opens both.');
+    }
+
+    public function test_a_member_registered_for_a_class_comes_in_by_their_own_badge_and_the_record_names_no_pass(): void
+    {
+        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $door = $this->area($admin['headers'], $this->area($admin['headers']));
+        $other = $this->area($admin['headers'], $this->area($admin['headers']));
+        $atDoor = $this->readerAt($admin['headers'], 'area', $door);
+        $atOther = $this->readerAt($admin['headers'], 'area', $other);
+        $start = CarbonImmutable::now()->utc()->addHours(3);
+        $member = $this->app->make(AccessCheckFixture::class)->lapsed();
+        $this->classWithPass(new EventAccess([$this->areaKey($door)], [], 900, 900, true), $start, $member);
+        $phone = PhoneKey::make();
+        $enrollment = $this->app->make(BadgeEnrollments::class)->enroll($member, $phone->publicKey(), 'Sample phone');
+        $this->assertInstanceOf(BadgeEnrollment::class, $enrollment);
+
+        $this->travelTo($start->subHour());
+        $this->assertSame('membershipLapsed', $this->scan($this->badge($phone, $member, $enrollment), $atDoor['key'])->json('reason'), 'Outside the window, the membership answers.');
+        $this->travelTo($start);
+        $allowed = $this->scan($this->badge($phone, $member, $enrollment), $atDoor['key']);
+        $this->assertSame([true, 'Go ahead'], [$allowed->json('allowed'), $allowed->json('line2')]);
+        $this->travelTo($start->addSeconds(5));
+        $this->assertSame('membershipLapsed', $this->scan($this->badge($phone, $member, $enrollment), $atOther['key'])->json('reason'));
+        $record = $this->stored(AccessRecord::class)->where('person_id', $member->id)->where('allowed', true)->firstOrFail();
+        $this->assertSame([AccessCredentialType::Badge, null], [$record->credential_type, $record->class_pass_id]);
+    }
+
+    public function test_any_text_costs_the_same_work_and_a_replaced_pass_is_nobodys(): void
+    {
+        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $door = $this->area($admin['headers'], $this->area($admin['headers']));
+        $reader = $this->readerAt($admin['headers'], 'area', $door);
+        $start = CarbonImmutable::now()->utc()->addHours(3);
+        [, $registration, $replaced] = $this->classWithPass(new EventAccess([$this->areaKey($door)], [], 900, 900, true), $start);
+        $passes = $this->app->make(ClassPasses::class);
+        $upTo = $passes->lastWorking($registration);
+        $this->assertNotNull($upTo);
+        $passes->reissue($registration, $upTo);
+        $this->travelTo($start);
+        $this->scan($this->newText(), $reader['key']);
+
+        $answers = [];
+        $counts = [];
+        $records = [];
+        foreach (['not a pass at all', $this->newText(), $replaced] as $text) {
+            $before = (int) $this->stored(AccessRecord::class)->max('id');
+            $this->statements = [];
+            $answers[] = $this->scan($text, $reader['key'])->getContent();
+            $counts[] = count($this->statements);
+            $written = $this->stored(AccessRecord::class)->where('id', '>', $before)->get()->all();
+            $this->assertCount(1, $written);
+            $records[] = array_diff_key($written[0]->getAttributes(), array_flip(['id', 'public_id', 'checked_at', 'created_at', 'updated_at']));
+        }
+
+        $this->assertSame('{"allowed":false,"reason":"credentialUnknown","line1":"Code not known","line2":"Ask for a new one","sessionId":"","seconds":0}', $answers[0]);
+        $this->assertSame([$answers[0], $answers[0]], [$answers[1], $answers[2]]);
+        $this->assertSame([$counts[0], $counts[0]], [$counts[1], $counts[2]], 'The same statements for every text.');
+        $this->assertSame([$records[0], $records[0]], [$records[1], $records[2]]);
+        $this->assertNull($records[0]['class_pass_id']);
+    }
+
+    /**
+     * Call an operation, as the base class does, forgetting the access record's form requests after it.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $uri  The path, with any query.
+     * @param  ?array<string, mixed>  $body  The JSON body; null sends none.
+     * @param  array<string, string>  $headers  Headers to send.
+     * @return TestResponse<Response>
+     */
+    #[\Override]
+    protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
+    {
+        $response = parent::callOperation($method, $uri, $body, $headers);
+        $this->app->forgetInstance(ListAccessRecordsRequest::class);
+        $this->app->forgetInstance(ListEventAccessRecordsRequest::class);
+
+        return $response;
+    }
+
+    /**
+     * A class made through the events part, named "Sample class", held elsewhere, free, with one meeting of
+     * two hours, given its access, and a person registered for it by an admin; a nonmember is given a pass
+     * of a text of this test's own.
+     *
+     * @param  EventAccess  $access  What its registrations open.
+     * @param  CarbonImmutable  $start  Its meeting's start.
+     * @param  ?Person  $person  Who is registered; a new nonmember where none is given.
+     * @return array{0: Event, 1: Registration, 2: string} The class, the registration, and the pass's text, empty for a member's.
+     */
+    private function classWithPass(EventAccess $access, CarbonImmutable $start, ?Person $person = null): array
+    {
+        $course = $this->app->make(CourseFixture::class)->withTwoPrices(0, 0, 0, 8);
+        $courseId = ($this->app->make(Courses::class)->find($course->public_id) ?? throw new \LogicException('The course is on record.'))->id;
+        $event = $this->app->make(EventFixture::class)->event('Sample class', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $start->toDateTimeImmutable(), ['courseId' => $courseId, 'waiverAsked' => false]);
+        $set = $this->app->make(EventBook::class)->setAccess($event, $access);
+        $this->assertInstanceOf(Event::class, $set);
+        $people = $this->app->make(PersonFixture::class);
+        $registration = $this->app->make(RegistrationFixture::class)->byAdmin($event, $person ?? $people->person(), $people->person());
+        if (! ClassPasses::isFor($registration)) {
+            return [$event, $registration, ''];
+        }
+        $text = ClassPassText::parse($this->newText()) ?? throw new \LogicException('The text has the shape of a pass.');
+        $this->app->make(ClassPasses::class)->issueKnown($registration, $text);
+
+        return [$event, $registration, $text->text()];
+    }
+
+    /**
+     * A pass's text of the production shape that no pass has.
+     */
+    private function newText(): string
+    {
+        return 'mhp_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43);
+    }
+
+    /**
+     * The person a registration is for.
+     *
+     * @param  Registration  $registration  The registration.
+     */
+    private function personOf(Registration $registration): Person
+    {
+        return $this->stored(Person::class)->whereKey($registration->person_id)->firstOrFail();
+    }
+
+    /**
+     * A reader added, set up and located at a tool or an area through the operations.
+     *
+     * @param  array<string, string>  $as  The admin's headers.
+     * @param  string  $type  `tool` or `area`.
+     * @param  string  $placeId  The place.
+     * @return array{id: string, key: string}
+     */
+    private function readerAt(array $as, string $type, string $placeId): array
+    {
+        $reader = $this->reader($as);
+        $this->locate($as, $reader['id'], $type, $placeId)->assertStatus(200);
+
+        return $reader;
+    }
+
+    /**
+     * The row key of an area, by its id.
+     *
+     * @param  string  $areaId  The area's id.
+     */
+    private function areaKey(string $areaId): int
+    {
+        return $this->stored(Place::class)->where('public_id', $areaId)->firstOrFail()->id;
+    }
+
+    /**
+     * The row key of a tool, by its id.
+     *
+     * @param  string  $toolId  The tool's id.
+     */
+    private function toolKey(string $toolId): int
+    {
+        return $this->stored(Tool::class)->where('public_id', $toolId)->firstOrFail()->id;
+    }
+
+    /**
+     * A fresh code of an enrolled phone.
+     *
+     * @param  PhoneKey  $phone  The phone's key.
+     * @param  Person  $person  Whose it is.
+     * @param  BadgeEnrollment  $enrollment  The phone's enrollment.
+     */
+    private function badge(PhoneKey $phone, Person $person, BadgeEnrollment $enrollment): string
+    {
+        return $phone->code($person->public_id, $enrollment->public_id, CarbonImmutable::now()->getTimestamp() - 1);
+    }
+
+    /**
+     * Check a text with start, as a reader does.
+     *
+     * @param  string  $text  What was scanned.
+     * @param  string  $key  The reader's key.
+     * @return TestResponse<Response>
+     */
+    private function scan(string $text, string $key): TestResponse
+    {
+        return $this->callOperation('POST', '/api/v1/access/check', ['credential' => $text, 'action' => 'start'], $this->withKey($key))->assertStatus(200);
+    }
+
+    /**
+     * A page of an event's access record.
+     *
+     * @param  Event  $event  The event.
+     * @param  string  $query  The query, without its question mark.
+     * @param  array<string, string>  $as  The caller's headers.
+     * @return TestResponse<Response>
+     */
+    private function eventRecords(Event $event, string $query, array $as): TestResponse
+    {
+        return $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/accessRecords'.($query === '' ? '' : '?'.$query), headers: $as);
+    }
+}

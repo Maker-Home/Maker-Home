@@ -16,6 +16,7 @@ use App\Support\Dev\DevelopmentSite;
 use App\Support\Refusal;
 use App\Support\SignInPages\SampleAdmin;
 use Database\Fixtures\AccessBenchFixture;
+use Database\Fixtures\ClassPassBenchFixture;
 use Database\Fixtures\ClassPassSampleFixture;
 use Database\Fixtures\FrontendFixture;
 use Database\Fixtures\SampleAdminFixture;
@@ -47,7 +48,8 @@ use Illuminate\Contracts\Container\Container;
  * ({@see SampleSetLoader}): the whole set on a developer's machine and the small one in a test run, so the
  * commands the tests run stay quick. It prints each chapter's count and its seconds, then the total, and
  * beside the sample admin names the six sample people who sign in, with the sample admin's password. It
- * names the sample reader's key and codes, and the sample class pass ({@see ClassPassSampleFixture}).
+ * names the sample reader's key and codes, the sample class pass ({@see ClassPassSampleFixture}) and the
+ * class pass to try at the bench reader ({@see ClassPassBenchFixture}).
  * Where the site is reached from other machines it warns, after the site's own notices, that their
  * password is known to everyone, as it is for the sample admin.
  * Where the development site is reached by an address it says so, in one line, and loads the samples all
@@ -106,6 +108,9 @@ final class LoadSamplesCommand extends DatabaseCommand
             $this->line($line);
         }
         foreach ($actors->actingAs($system, static fn (): array => $container->make(ClassPassSampleFixture::class)->sample()) as $line) {
+            $this->line($line);
+        }
+        foreach ($actors->actingAs($system, static fn (): array => $container->make(ClassPassBenchFixture::class)->sample()) as $line) {
             $this->line($line);
         }
         foreach ($site->notices() as $notice) {

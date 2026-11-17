@@ -26,6 +26,7 @@ final readonly class AccessRecordFilters
      * @param  ?AccessReason  $reason  Only entries refused for this reason; null for any.
      * @param  ?\DateTimeImmutable  $checkedAtFrom  Only entries answered at or after this moment; null for no bound.
      * @param  ?\DateTimeImmutable  $checkedAtBefore  Only entries answered before this moment; null for no bound.
+     * @param  ?list<int>  $classPasses  Only entries of these class passes, by row key; null for any.
      */
     public function __construct(
         public ?array $within,
@@ -37,5 +38,6 @@ final readonly class AccessRecordFilters
         public ?AccessReason $reason = null,
         public ?\DateTimeImmutable $checkedAtFrom = null,
         public ?\DateTimeImmutable $checkedAtBefore = null,
+        public ?array $classPasses = null,
     ) {}
 }

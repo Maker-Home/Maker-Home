@@ -44,6 +44,21 @@ enum AccessReason: string
     /** The tool or area the hardware is located at is out of service; the second line is the reason given with the mark (ACC-12). */
     case OutOfService = 'outOfService';
 
+    /** A class pass shown outside every window of its class's meetings: before the next opens, or after the last has closed (EVT-34). */
+    case PassNotValidNow = 'passNotValidNow';
+
+    /** A class pass shown at a tool or an area its class does not name (EVT-34). */
+    case PassNotValidHere = 'passNotValidHere';
+
+    /** A class pass whose registration is not confirmed, or is canceled, or whose class is canceled (EVT-35). */
+    case RegistrationCanceled = 'registrationCanceled';
+
+    /** A class pass shown at a door before the address its registration's confirmation went to was proven (EVT-4, EVT-34). */
+    case AddressNotConfirmed = 'addressNotConfirmed';
+
+    /** A place its class sets to wait for an instructor, and no instructor is there (EVT-34, D122). */
+    case InstructorNotPresent = 'instructorNotPresent';
+
     /**
      * Whether the reason is one a credential that belongs to a person gives by itself, whoever the person
      * is: the first step of ACC-2, which the one decider answers.
@@ -53,7 +68,8 @@ enum AccessReason: string
         return match ($this) {
             self::BadgeExpired, self::BadgeReplayed, self::EnrollmentRevoked => true,
             self::None, self::CredentialUnknown, self::Suspended, self::NoMembership, self::MembershipPending,
-            self::MembershipLapsed, self::KeyInDemonstration, self::OutOfService => false,
+            self::MembershipLapsed, self::KeyInDemonstration, self::OutOfService, self::PassNotValidNow, self::PassNotValidHere,
+            self::RegistrationCanceled, self::AddressNotConfirmed, self::InstructorNotPresent => false,
         };
     }
 }

@@ -65,12 +65,12 @@ final readonly class CredentialScan
             return ScannedCredential::nobody();
         }
         if ($resolved->refusal !== null) {
-            return ScannedCredential::refused($person, $resolved->type, $resolved->refusal);
+            return ScannedCredential::refused($person, $resolved->type, $resolved->refusal, $resolved->credentialKey);
         }
         $use = $this->resolvers->useOnce($resolved, $at);
 
         return $use->refusal === null
-            ? ScannedCredential::used($person, $resolved->type, $use->notice)
-            : ScannedCredential::refused($person, $resolved->type, $use->refusal);
+            ? ScannedCredential::used($person, $resolved->type, $use->notice, $resolved->credentialKey)
+            : ScannedCredential::refused($person, $resolved->type, $use->refusal, $resolved->credentialKey);
     }
 }

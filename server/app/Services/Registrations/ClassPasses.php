@@ -9,15 +9,18 @@ use App\Enums\Events\EventPriceFor;
 use App\Models\Registrations\ClassPass;
 use App\Models\Registrations\Registration;
 use App\Support\Database\RuntimeEnvironment;
+use App\Support\PublicId;
 use App\Support\Registrations\ClassPassText;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * The class passes (docs/design.md EVT-33, EVT-35, SEC-36, D303): the one place they are issued and
- * replaced, and where a registration's passes are read.
+ * replaced, and where a registration's passes, whose a scanned pass is and the registration of a pass
+ * are read.
  *
  * A pass is issued only for a registration priced as a nonmember's: a member shows their own badge. Its
  * text is made from 256 bits of the system's random source in the worker that sends the message it goes
@@ -165,6 +168,44 @@ final readonly class ClassPasses
     public function ofText(ClassPassText $text): ?ClassPass
     {
         return ClassPass::query()->where('fingerprint', $text->fingerprint())->first();
+    }
+
+    /**
+     * Whose a scanned text is as a class pass that works: the pass's row key and the public id of the
+     * person its registration is for, whatever state the registration is in (SEC-10, SEC-36). Every text
+     * costs one read by its fingerprint, whatever its shape, so a text of another shape, a pass never
+     * issued and a replaced pass are told apart by nothing.
+     *
+     * @param  string  $presented  The text as it was scanned, a secret.
+     * @return ?array{classPassKey: int, personId: PublicId} Null for any text that is no pass that works.
+     */
+    public function holderOf(#[\SensitiveParameter] string $presented): ?array
+    {
+        $registrations = (new Registration)->getTable();
+        $passes = (new ClassPass)->getTable();
+        $row = ClassPass::query()
+            ->join($registrations, "{$registrations}.id", '=', "{$passes}.event_registration_id")
+            ->join('people', 'people.id', '=', "{$registrations}.person_id")
+            ->where("{$passes}.fingerprint", hash('sha256', $presented))
+            ->whereNull("{$passes}.replaced_at")
+            ->first(["{$passes}.id as pass_key", 'people.public_id as holder_public_id']);
+        $holder = $row === null ? null : PublicId::fromText((string) $row->getAttribute('holder_public_id'));
+
+        return $row === null || ! $holder instanceof PublicId ? null : ['classPassKey' => (int) $row->getAttribute('pass_key'), 'personId' => $holder];
+    }
+
+    /**
+     * The registration a class pass is for, replaced or not and whatever state the registration is in, as
+     * the roster asks of a pass shown to it (R57).
+     *
+     * @param  int  $classPassKey  The pass's row key, as its resolver answered it.
+     * @return ?Registration Null where no pass has that key.
+     */
+    public function registrationOf(int $classPassKey): ?Registration
+    {
+        return Registration::query()
+            ->whereIn('id', static fn (QueryBuilder $passes): QueryBuilder => $passes->select('event_registration_id')->from((new ClassPass)->getTable())->where('id', $classPassKey))
+            ->first();
     }
 
     /**

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Access;
 
+use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Tools\Tool;
+use App\Services\Events\EventDays;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Access\AccessAnswer;
@@ -46,8 +48,11 @@ use Psr\Log\LoggerInterface;
  * The hardware's location is asked whether it is in service, and a place out of service refuses after a
  * suspension and before a membership is looked at (ACC-12). A place is out of service by its own mark or
  * by a mark of an area above it, its tool's area among them, and the nearest mark gives the reason the
- * reader shows (D285). The record keeps the tool or the area the
- * hardware was located at then, so a later move changes no row.
+ * reader shows (D285). The decider is asked at that place, with the type of the credential and, for a
+ * class pass, the pass, which the decider reads its registration by. The record keeps the tool or the
+ * area the hardware was located at then, so a later move changes no row, and for a class pass the pass,
+ * which names its registration (EVT-37). A pass refused before its window is worded with when the next
+ * opens on the organization's clock.
  *
  * The scanned text is a secret: it is passed as a sensitive parameter, and no record, log line, job or
  * answer holds it or anything worked out from it. The record is written in the caller's transaction, by
@@ -62,6 +67,7 @@ final readonly class AccessCheck
      * @param  HardwareService  $hardware  The hardware the key stands for, and its demonstration.
      * @param  ClockInterface  $clock  The moment of the check.
      * @param  LoggerInterface  $log  Where each answer is logged.
+     * @param  EventDays  $days  The moment of the check on the organization's clock, for the words.
      */
     public function __construct(
         private CredentialScan $scan,
@@ -70,6 +76,7 @@ final readonly class AccessCheck
         private HardwareService $hardware,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private EventDays $days,
     ) {}
 
     /**
@@ -92,6 +99,7 @@ final readonly class AccessCheck
         $person = null;
         $type = null;
         $notice = null;
+        $credentialKey = null;
         $hardware = $key instanceof IntegrationKey ? $this->hardware->ofKey($key) : null;
         $place = $hardware === null ? null : $this->hardware->locationOf($hardware);
         $chainStart = $place instanceof Tool ? ($place->area_id === null ? null : $place->area) : $place;
@@ -103,7 +111,8 @@ final readonly class AccessCheck
             $person = $scanned->person;
             $type = $scanned->type;
             $notice = $scanned->notice;
-            $answer = $this->decision->decide(new AccessQuestion($person, $at, $mark === null, $scanned->refusal));
+            $credentialKey = $scanned->credentialKey;
+            $answer = $this->decision->decide(new AccessQuestion($person, $at, $mark === null, $scanned->refusal, $type, $credentialKey, $place));
         }
 
         $record = new AccessRecord([
@@ -115,6 +124,7 @@ final readonly class AccessCheck
             'checked_at' => $at,
             'tool_id' => $place instanceof Tool ? $place->id : null,
             'area_id' => $place instanceof Area ? $place->id : null,
+            'class_pass_id' => $type === AccessCredentialType::ClassPass ? $credentialKey : null,
         ]);
         $record->save();
 
@@ -125,6 +135,6 @@ final readonly class AccessCheck
             ...($person === null ? [] : ['personId' => $person->public_id]),
         ]);
 
-        return new AccessCheckOutcome($answer, AccessWords::of($answer, $person === null ? '' : $person->name, $mark->out_of_service_reason ?? '', $notice));
+        return new AccessCheckOutcome($answer, AccessWords::of($answer, $person === null ? '' : $person->name, $mark->out_of_service_reason ?? '', $notice, $this->days->local($at)));
     }
 }

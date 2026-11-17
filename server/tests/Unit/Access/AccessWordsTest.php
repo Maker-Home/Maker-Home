@@ -11,9 +11,10 @@ use App\Support\Access\AccessWords;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The words a reader shows (docs/design.md ACC-3, ACC-8, PAY-23): each refusal's two lines word for
- * word, naming nobody; an allowed answer's first line the first name and the first letter of the last,
- * cut to fit; and no line over twenty characters, whatever the name.
+ * The words a reader shows (docs/design.md ACC-3, ACC-8, PAY-23, EVT-34): each refusal's two lines word
+ * for word, naming nobody; a class pass before its window says when the next opens on the organization's
+ * clock, and a canceled class says so; an allowed answer's first line the first name and the first letter
+ * of the last, cut to fit; and no line over twenty characters, whatever the name or the moment.
  */
 final class AccessWordsTest extends TestCase
 {
@@ -30,6 +31,11 @@ final class AccessWordsTest extends TestCase
             'membershipLapsed' => ['Dues not paid', 'Pay to use this'],
             'keyInDemonstration' => ['Demonstration only', 'Nobody is let in'],
             'outOfService' => ['Out of service', 'Ask an admin'],
+            'passNotValidNow' => ['Pass has ended', 'The class is over'],
+            'passNotValidHere' => ['Not valid here', 'Ask your instructor'],
+            'registrationCanceled' => ['Pass not valid', 'Seat was canceled'],
+            'addressNotConfirmed' => ['Email not confirmed', 'Use button in email'],
+            'instructorNotPresent' => ['Not open yet', 'Wait for instructor'],
         ];
         $this->assertSame(array_keys($expected), array_values(array_filter(array_map(static fn (AccessReason $reason): string => $reason->value, AccessReason::cases()))));
 
@@ -48,6 +54,48 @@ final class AccessWordsTest extends TestCase
 
         $this->assertSame(['Out of service', 'Blade being replaced'], [$lines->line1, $lines->line2]);
         $this->assertSame('Belt off', AccessWords::refusal(AccessReason::OutOfService, 'Belt off')->line2);
+    }
+
+    public function test_a_pass_before_its_window_says_when_it_opens_the_same_day_within_six_days_and_beyond(): void
+    {
+        $zone = new \DateTimeZone('America/New_York');
+        $now = (new \DateTimeImmutable('@0'))->setTimezone($zone)->modify('+400 days')->setTime(9, 0);
+        $wide = $now->modify('+10 days');
+        while ((int) $wide->format('j') < 10) {
+            $wide = $wide->modify('+1 day');
+        }
+        $cases = [
+            [$now->setTime(17, 45), 'From 5:45 pm'],
+            [$now->setTime(23, 59), 'From 11:59 pm'],
+            [$now->modify('+1 day')->setTime(0, 15), 'From '.$now->modify('+1 day')->format('D').' 12:15 am'],
+            [$now->modify('+6 days')->setTime(12, 45), 'From '.$now->modify('+6 days')->format('D').' 12:45 pm'],
+            [$now->modify('+7 days')->setTime(8, 5), 'From '.$now->modify('+7 days')->format('M j').' 8:05 am'],
+            [$wide->setTime(12, 45), 'From '.$wide->format('M j').' 12:45 pm'],
+        ];
+
+        foreach ($cases as [$opens, $line2]) {
+            $lines = AccessWords::of(AccessAnswer::passNotValidNow($opens->setTimezone(new \DateTimeZone('UTC'))), 'Sample Member One', '', null, $now);
+
+            $this->assertSame(['Not valid yet', $line2], [$lines->line1, $lines->line2], $line2);
+            $this->assertLessThanOrEqual(AccessWords::LONGEST, mb_strlen($lines->line2));
+        }
+        $this->assertGreaterThanOrEqual(19, mb_strlen($cases[5][1]), 'The longest a line of it can be is tried.');
+    }
+
+    public function test_a_canceled_class_and_a_canceled_seat_each_say_which(): void
+    {
+        $class = AccessWords::of(AccessAnswer::registrationCanceled(true), 'Sample Member One');
+        $seat = AccessWords::of(AccessAnswer::registrationCanceled(false), 'Sample Member One');
+
+        $this->assertSame(['Pass not valid', 'Class was canceled'], [$class->line1, $class->line2]);
+        $this->assertSame(['Pass not valid', 'Seat was canceled'], [$seat->line1, $seat->line2]);
+    }
+
+    public function test_a_next_window_is_never_worded_without_the_moment_of_the_check(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        AccessWords::of(AccessAnswer::passNotValidNow(new \DateTimeImmutable('@0')), 'Sample Member One');
     }
 
     public function test_an_allowed_answer_names_the_person_shortly_and_says_to_go_ahead_or_that_payment_is_overdue(): void

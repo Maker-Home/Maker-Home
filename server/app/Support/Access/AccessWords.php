@@ -16,7 +16,9 @@ use App\Services\Access\AccessDecision;
  * fit; its second says to go ahead, that the payment is overdue, or, at the first accepted scan of a
  * newly enrolled phone, that it is: the phone's notice comes first, since it is told once and a payment
  * overdue is told at every scan. A refusal at a place out of service
- * says so, with the reason given with the mark as its second line, cut to fit. Each line is at most
+ * says so, with the reason given with the mark as its second line, cut to fit. A class pass shown before
+ * its window says when the next opens, on the organization's clock: the time alone that day, the day of
+ * the week and the time within six days, and the month, the day and the time beyond. Each line is at most
  * {@see LONGEST} characters. It decides nothing: it words what the decider answered.
  */
 final readonly class AccessWords
@@ -37,11 +39,15 @@ final readonly class AccessWords
      * @param  string  $name  The name of the person it is about, as kept; read only when it allows.
      * @param  string  $outOfServiceReason  The reason given with the mark of the place; read only for a refusal that it is out of service.
      * @param  ?AccessNotice  $credentialNotice  What using the credential also tells, read only when it allows; null for nothing.
+     * @param  ?\DateTimeImmutable  $now  The moment of the check on the organization's clock, read only for a
+     *                                    pass refused before its next window; null where there is none.
+     *
+     * @throws \LogicException For a pass refused before its next window with no moment of the check.
      */
-    public static function of(AccessAnswer $answer, string $name, string $outOfServiceReason = '', ?AccessNotice $credentialNotice = null): AccessLines
+    public static function of(AccessAnswer $answer, string $name, string $outOfServiceReason = '', ?AccessNotice $credentialNotice = null, ?\DateTimeImmutable $now = null): AccessLines
     {
         if (! $answer->allowed) {
-            return self::refusal($answer->reason(), $outOfServiceReason);
+            return self::refusal($answer->reason(), $outOfServiceReason, $answer->opensAt, $now, $answer->eventCanceled);
         }
 
         return new AccessLines(self::shortName($name), match ($credentialNotice ?? $answer->notice) {
@@ -56,10 +62,14 @@ final readonly class AccessWords
      *
      * @param  AccessReason  $reason  The reason a reader shows.
      * @param  string  $outOfServiceReason  The reason given with the mark of the place, cut to fit a line; read only for `outOfService`.
+     * @param  ?\DateTimeImmutable  $opensAt  When a pass's next window opens, read only for `passNotValidNow`;
+     *                                        null where the last has closed.
+     * @param  ?\DateTimeImmutable  $now  The moment of the check on the organization's clock, read only with `$opensAt`.
+     * @param  bool  $eventCanceled  Whether it is the class that was canceled, read only for `registrationCanceled`.
      *
-     * @throws \LogicException For the empty reason, which no refusal has.
+     * @throws \LogicException For the empty reason, which no refusal has; and for a next window with no moment of the check.
      */
-    public static function refusal(AccessReason $reason, string $outOfServiceReason = ''): AccessLines
+    public static function refusal(AccessReason $reason, string $outOfServiceReason = '', ?\DateTimeImmutable $opensAt = null, ?\DateTimeImmutable $now = null, bool $eventCanceled = false): AccessLines
     {
         $why = mb_substr(trim($outOfServiceReason), 0, self::LONGEST);
 
@@ -74,8 +84,35 @@ final readonly class AccessWords
             AccessReason::MembershipLapsed => new AccessLines('Dues not paid', 'Pay to use this'),
             AccessReason::KeyInDemonstration => new AccessLines('Demonstration only', 'Nobody is let in'),
             AccessReason::OutOfService => new AccessLines('Out of service', $why === '' ? 'Ask an admin' : $why),
+            AccessReason::PassNotValidNow => $opensAt === null
+                ? new AccessLines('Pass has ended', 'The class is over')
+                : new AccessLines('Not valid yet', self::from($opensAt, $now ?? throw new \LogicException('The next window is worded against the moment of the check.'))),
+            AccessReason::PassNotValidHere => new AccessLines('Not valid here', 'Ask your instructor'),
+            AccessReason::RegistrationCanceled => new AccessLines('Pass not valid', $eventCanceled ? 'Class was canceled' : 'Seat was canceled'),
+            AccessReason::AddressNotConfirmed => new AccessLines('Email not confirmed', 'Use button in email'),
+            AccessReason::InstructorNotPresent => new AccessLines('Not open yet', 'Wait for instructor'),
             AccessReason::None => throw new \LogicException('A refusal always has a reason.'),
         };
+    }
+
+    /**
+     * When a window opens, on the clock of the moment of the check: `From 5:45 pm` that day, `From Sat 5:45 pm`
+     * within six days, and `From Nov 21 5:45 pm` beyond.
+     *
+     * @param  \DateTimeImmutable  $opensAt  When it opens.
+     * @param  \DateTimeImmutable  $now  The moment of the check, in the organization's time zone.
+     */
+    private static function from(\DateTimeImmutable $opensAt, \DateTimeImmutable $now): string
+    {
+        $local = $opensAt->setTimezone($now->getTimezone());
+        $utc = new \DateTimeZone('UTC');
+        $days = (int) (new \DateTimeImmutable($now->format('Y-m-d'), $utc))->diff(new \DateTimeImmutable($local->format('Y-m-d'), $utc))->format('%r%a');
+
+        return 'From '.$local->format(match (true) {
+            $days === 0 => 'g:i a',
+            $days >= 1 && $days <= 6 => 'D g:i a',
+            default => 'M j g:i a',
+        });
     }
 
     /**

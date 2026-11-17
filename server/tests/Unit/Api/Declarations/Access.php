@@ -37,5 +37,15 @@ final class Access
             'idempotencyKey' => false,
             'refusals' => [],
         ],
+        'listEventAccessRecords' => [
+            'permission' => 'events.registration.viewAll',
+            'rateLimitClass' => 'admin',
+            'reauthentication' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
     ];
 }

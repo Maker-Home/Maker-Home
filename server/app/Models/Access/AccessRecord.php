@@ -15,6 +15,7 @@ use App\Models\Concerns\KeptAsWritten;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
+use App\Models\Registrations\ClassPass;
 use App\Models\Tools\Tool;
 use App\Services\Access\AccessCheck;
 use App\Support\Audit\AuditReference;
@@ -41,11 +42,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $checked_at The moment the check was answered for.
  * @property ?int $tool_id The tool the hardware that asked was located at then; null where it was not, or nothing located asked.
  * @property ?int $area_id The area the hardware that asked was located at then; null where it was not, or nothing located asked.
+ * @property ?int $class_pass_id The class pass shown, which names its registration (EVT-37); null for every other credential.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('access_records')]
-#[Fillable(['integration_key_id', 'person_id', 'credential_type', 'allowed', 'reason', 'checked_at', 'tool_id', 'area_id'])]
+#[Fillable(['integration_key_id', 'person_id', 'credential_type', 'allowed', 'reason', 'checked_at', 'tool_id', 'area_id', 'class_pass_id'])]
 final class AccessRecord extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -74,13 +76,14 @@ final class AccessRecord extends Model implements AuditedRecord
             'checked_at' => AuditClass::Ordinary,
             'tool_id' => AuditClass::Ordinary,
             'area_id' => AuditClass::Ordinary,
+            'class_pass_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
     }
 
     /**
-     * What each reference column refers to: the key that asked, the person, and where the hardware was.
+     * What each reference column refers to: the key that asked, the person, where the hardware was, and the class pass shown.
      *
      * @return array<string, AuditReference>
      */
@@ -92,6 +95,7 @@ final class AccessRecord extends Model implements AuditedRecord
             'person_id' => AuditReference::toRecord(Person::class),
             'tool_id' => AuditReference::toRecord(Tool::class),
             'area_id' => AuditReference::toRecord(Area::class),
+            'class_pass_id' => AuditReference::toRecord(ClassPass::class),
         ];
     }
 
@@ -119,6 +123,7 @@ final class AccessRecord extends Model implements AuditedRecord
             'person_id' => 'integer',
             'tool_id' => 'integer',
             'area_id' => 'integer',
+            'class_pass_id' => 'integer',
             'credential_type' => AccessCredentialType::class,
             'allowed' => 'boolean',
             'reason' => AccessReason::class,

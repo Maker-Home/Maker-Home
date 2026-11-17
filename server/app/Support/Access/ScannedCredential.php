@@ -14,8 +14,9 @@ use App\Services\Access\CredentialScan;
  * What {@see CredentialScan} found a scanned text to be (docs/design.md ACC-4, ACC-5, SEC-10): nobody's,
  * with no person, no type and no reason; a person's credential that does not work now, with the person,
  * the type and the reason, a reason of a credential alone; or a person's credential that works and was
- * used once, with the person, the type and what an allowed answer would also tell. It holds nothing of
- * what was scanned, and it says nothing of whether the person may come in, which is the one decider's
+ * used once, with the person, the type and what an allowed answer would also tell. A person's credential
+ * also carries the row key of its record, where its type keeps one, so the decider can read what a class
+ * pass is for and the record can name the pass. It holds nothing of what was scanned, and it says nothing of whether the person may come in, which is the one decider's
  * alone (P5, ACC-1).
  */
 final readonly class ScannedCredential
@@ -25,6 +26,7 @@ final readonly class ScannedCredential
      * @param  ?AccessCredentialType  $type  The type of credential; null for nobody's.
      * @param  ?AccessReason  $refusal  Why the person's credential does not work now; null where it was used, and for nobody's.
      * @param  ?AccessNotice  $notice  What using it also tells; null for nothing, and always where it was not used.
+     * @param  ?int  $credentialKey  The row key of the credential's record; null for nobody's, and where its type keeps none.
      *
      * @throws \InvalidArgumentException When the facts do not fit together.
      */
@@ -33,8 +35,9 @@ final readonly class ScannedCredential
         public ?AccessCredentialType $type,
         public ?AccessReason $refusal,
         public ?AccessNotice $notice,
+        public ?int $credentialKey = null,
     ) {
-        if ($person === null && ($type !== null || $refusal !== null || $notice !== null)) {
+        if ($person === null && ($type !== null || $refusal !== null || $notice !== null || $credentialKey !== null)) {
             throw new \InvalidArgumentException('A text that is nobody\'s has no type, no reason and nothing to tell.');
         }
         if ($person !== null && $type === null) {
@@ -59,10 +62,11 @@ final readonly class ScannedCredential
      * @param  Person  $person  Whose it is.
      * @param  AccessCredentialType  $type  Its type.
      * @param  AccessReason  $reason  Why it does not work, a reason of a credential.
+     * @param  ?int  $credentialKey  The row key of the credential's record; null where its type keeps none.
      */
-    public static function refused(Person $person, AccessCredentialType $type, AccessReason $reason): self
+    public static function refused(Person $person, AccessCredentialType $type, AccessReason $reason, ?int $credentialKey = null): self
     {
-        return new self($person, $type, $reason, null);
+        return new self($person, $type, $reason, null, $credentialKey);
     }
 
     /**
@@ -71,9 +75,10 @@ final readonly class ScannedCredential
      * @param  Person  $person  Whose it is.
      * @param  AccessCredentialType  $type  Its type.
      * @param  ?AccessNotice  $notice  What using it also tells; null for nothing.
+     * @param  ?int  $credentialKey  The row key of the credential's record; null where its type keeps none.
      */
-    public static function used(Person $person, AccessCredentialType $type, ?AccessNotice $notice = null): self
+    public static function used(Person $person, AccessCredentialType $type, ?AccessNotice $notice = null, ?int $credentialKey = null): self
     {
-        return new self($person, $type, null, $notice);
+        return new self($person, $type, null, $notice, $credentialKey);
     }
 }

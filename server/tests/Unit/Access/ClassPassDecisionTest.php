@@ -1,0 +1,272 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Access;
+
+use App\Enums\Access\AccessCredentialType;
+use App\Enums\Access\AccessNotice;
+use App\Enums\Access\AccessReason;
+use App\Enums\EventGround\RegistrationState;
+use App\Enums\Memberships\Standing;
+use App\Models\Areas\Area;
+use App\Models\People\Person;
+use App\Models\Tools\Tool;
+use App\Services\Access\AccessDecision;
+use App\Support\Access\AccessAnswer;
+use App\Support\Access\AccessQuestion;
+use App\Support\Access\RegistrationAccess;
+use App\Support\EventGround\EventAccess;
+use App\Support\Events\MeetingSpan;
+use PHPUnit\Framework\TestCase;
+use Tests\Support\Access\ScriptedAccessRegistrations;
+use Tests\Support\Access\ScriptedStandings;
+
+/**
+ * The decider's step 4 for a class pass and for a member registered for a class (docs/design.md ACC-2,
+ * EVT-34, EVT-35, EVT-36, D122, D285, D303): each step of a pass in its order with the reason it refuses
+ * by; the window's edges, a meeting's start less the time before it and its end with the time after it,
+ * the second not included, and between two meetings; a pass that reads its own registration and never a
+ * membership; and a badge of a member whose membership refuses, let in by a registration at the same
+ * place and time, never asked for the address.
+ */
+final class ClassPassDecisionTest extends TestCase
+{
+    /** The pass's row key in every question. */
+    private const int PASS = 7;
+
+    /** The start of the class's one meeting. */
+    private \DateTimeImmutable $start;
+
+    private ScriptedStandings $standings;
+
+    private ScriptedAccessRegistrations $registrations;
+
+    private AccessDecision $decision;
+
+    private Area $inner;
+
+    private Area $outside;
+
+    private Area $elsewhere;
+
+    private Tool $lathe;
+
+    private Tool $saw;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->start = new \DateTimeImmutable('@2000000000');
+        $this->standings = new ScriptedStandings;
+        $this->registrations = new ScriptedAccessRegistrations;
+        $this->decision = new AccessDecision($this->standings, $this->registrations);
+        $this->outside = $this->area(1, null);
+        $this->inner = $this->area(2, 1);
+        $this->elsewhere = $this->area(3, 1);
+        $this->lathe = $this->tool(11);
+        $this->saw = $this->tool(12);
+    }
+
+    public function test_a_pass_is_let_in_at_a_place_its_class_names_inside_the_window_and_reads_only_its_registration(): void
+    {
+        $this->registrations->passes[self::PASS] = $this->registration();
+
+        foreach ([null, Standing::Lapsed, Standing::Ended] as $standing) {
+            $this->standings->standing = $standing;
+            $this->assertTrue($this->pass($this->inner, $this->start)->allowed);
+            $this->assertTrue($this->pass($this->lathe, $this->start)->allowed, 'A tool on the pass alone.');
+        }
+        $this->assertSame(['ofClassPass'], array_values(array_unique($this->registrations->asked)), 'A pass asks its own registration and nothing else of the person.');
+    }
+
+    public function test_a_pass_carries_nothing_of_a_membership(): void
+    {
+        $this->registrations->passes[self::PASS] = $this->registration();
+        $this->registrations->confirmed = [$this->registration(areas: [3])];
+        $this->standings->standing = Standing::Good;
+
+        $answer = $this->pass($this->elsewhere, $this->start);
+
+        $this->assertSame([AccessReason::PassNotValidHere], $answer->reasons, 'A member in good standing who shows a pass is held to the pass.');
+        $this->assertNotContains('confirmedAround', $this->registrations->asked);
+    }
+
+    public function test_each_step_of_a_pass_refuses_by_its_own_reason_in_its_order(): void
+    {
+        $early = $this->start->modify('-1 hour');
+        $cases = [
+            'canceled seat' => [$this->registration(state: RegistrationState::Canceled), $this->elsewhere, $early, AccessAnswer::registrationCanceled(false)],
+            'seat not paid' => [$this->registration(state: RegistrationState::AwaitingPayment), $this->inner, $this->start, AccessAnswer::registrationCanceled(false)],
+            'class canceled' => [$this->registration(state: RegistrationState::Canceled, eventCanceled: true), $this->elsewhere, $early, AccessAnswer::registrationCanceled(true)],
+            'not named' => [$this->registration(addressProven: false), $this->elsewhere, $early, AccessAnswer::refused(AccessReason::PassNotValidHere)],
+            'a tool not named' => [$this->registration(), $this->saw, $this->start, AccessAnswer::refused(AccessReason::PassNotValidHere)],
+            'nowhere' => [$this->registration(), null, $this->start, AccessAnswer::refused(AccessReason::PassNotValidHere)],
+            'early' => [$this->registration(addressProven: false), $this->inner, $early, AccessAnswer::passNotValidNow($this->start->modify('-900 seconds'))],
+            'address' => [$this->registration(addressProven: false), $this->inner, $this->start, AccessAnswer::refused(AccessReason::AddressNotConfirmed)],
+            'address at a tool' => [$this->registration(addressProven: false), $this->lathe, $this->start, AccessAnswer::allowed()],
+            'a tool that waits' => [$this->registration(tools: [11 => true]), $this->lathe, $this->start, AccessAnswer::refused(AccessReason::InstructorNotPresent)],
+            'an outside door that waits' => [$this->registration(areas: [1]), $this->outside, $this->start, AccessAnswer::refused(AccessReason::InstructorNotPresent)],
+            'an outside door set to open' => [$this->registration(areas: [1], outsideWaits: false), $this->outside, $this->start, AccessAnswer::allowed()],
+            'an inner door' => [$this->registration(areas: [2], outsideWaits: true), $this->inner, $this->start, AccessAnswer::allowed()],
+        ];
+
+        foreach ($cases as $name => [$registration, $place, $at, $expected]) {
+            $this->registrations->passes[self::PASS] = $registration;
+
+            $this->assertEquals($expected, $this->pass($place, $at), $name);
+        }
+    }
+
+    public function test_the_window_opens_at_its_start_and_closes_before_its_end_and_says_when_the_next_opens(): void
+    {
+        $second = $this->start->modify('+7 days');
+        $this->registrations->passes[self::PASS] = $this->registration(before: 600, after: 1200, meetings: [
+            new MeetingSpan($this->start, $this->start->modify('+2 hours')),
+            new MeetingSpan($second, $second->modify('+2 hours')),
+        ]);
+        $opens = $this->start->modify('-600 seconds');
+        $closes = $this->start->modify('+2 hours 1200 seconds');
+
+        $this->assertEquals(AccessAnswer::passNotValidNow($opens), $this->pass($this->inner, $opens->modify('-1 second')));
+        $this->assertTrue($this->pass($this->inner, $opens)->allowed, 'The window opens at its first moment.');
+        $this->assertTrue($this->pass($this->inner, $closes->modify('-1 second'))->allowed);
+        $this->assertEquals(AccessAnswer::passNotValidNow($second->modify('-600 seconds')), $this->pass($this->inner, $closes), 'It closes at its last moment, and the next meeting\'s window is said.');
+        $this->assertTrue($this->pass($this->inner, $second)->allowed);
+        $this->assertEquals(AccessAnswer::passNotValidNow(null), $this->pass($this->inner, $second->modify('+2 hours 1200 seconds')), 'After the last window none is left.');
+    }
+
+    public function test_a_moved_class_moves_its_window(): void
+    {
+        $moved = $this->start->modify('+3 days');
+        $this->registrations->passes[self::PASS] = $this->registration();
+        $this->assertTrue($this->pass($this->inner, $this->start)->allowed);
+
+        $this->registrations->passes[self::PASS] = $this->registration(meetings: [new MeetingSpan($moved, $moved->modify('+2 hours'))]);
+
+        $this->assertEquals(AccessAnswer::passNotValidNow($moved->modify('-900 seconds')), $this->pass($this->inner, $this->start));
+        $this->assertTrue($this->pass($this->inner, $moved)->allowed);
+    }
+
+    public function test_a_suspension_and_a_place_out_of_service_come_before_the_pass(): void
+    {
+        $this->registrations->passes[self::PASS] = $this->registration(state: RegistrationState::Canceled);
+        $this->standings->standing = Standing::Suspended;
+        $this->assertSame([AccessReason::Suspended], $this->pass($this->inner, $this->start)->reasons);
+
+        $this->standings->standing = null;
+        $question = new AccessQuestion(new Person, $this->start, false, null, AccessCredentialType::ClassPass, self::PASS, $this->inner);
+        $this->assertSame([AccessReason::OutOfService], $this->decision->decide($question)->reasons);
+        $this->assertSame([], $this->registrations->asked, 'Neither reads the registration.');
+    }
+
+    public function test_a_pass_no_longer_on_file_is_nobodys(): void
+    {
+        $this->assertSame([AccessReason::CredentialUnknown], $this->pass($this->inner, $this->start)->reasons);
+    }
+
+    public function test_a_class_pass_is_asked_about_by_its_record(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new AccessQuestion(new Person, $this->start, true, null, AccessCredentialType::ClassPass, null, $this->inner);
+    }
+
+    public function test_a_members_badge_is_let_in_by_a_registration_where_the_membership_refuses(): void
+    {
+        $this->standings->standing = Standing::Lapsed;
+        $this->registrations->confirmed = [$this->registration(addressProven: false)];
+
+        $this->assertTrue($this->badge($this->inner, $this->start)->allowed, 'The address is never asked of a badge.');
+        $this->assertSame([AccessReason::MembershipLapsed], $this->badge($this->elsewhere, $this->start)->reasons, 'Not named: the membership\'s reason.');
+        $this->assertSame([AccessReason::MembershipLapsed], $this->badge($this->inner, $this->start->modify('-1 hour'))->reasons, 'Outside the window: the membership\'s reason.');
+
+        $this->registrations->confirmed = [$this->registration(tools: [11 => true])];
+        $this->assertSame([AccessReason::InstructorNotPresent], $this->badge($this->lathe, $this->start)->reasons, 'A registration that waits on an instructor alone says so.');
+
+        $this->registrations->confirmed = [$this->registration(tools: [11 => true]), $this->registration(tools: [11 => false])];
+        $this->assertTrue($this->badge($this->lathe, $this->start)->allowed, 'One that holds allows.');
+
+        $this->registrations->confirmed = [$this->registration(state: RegistrationState::Canceled), $this->registration(eventCanceled: true)];
+        $this->assertSame([AccessReason::MembershipLapsed], $this->badge($this->inner, $this->start)->reasons, 'Neither a canceled seat nor a canceled class lets anyone in.');
+    }
+
+    public function test_a_member_in_good_standing_is_let_in_with_no_registration_asked(): void
+    {
+        $this->standings->standing = Standing::Grace;
+
+        $answer = $this->badge($this->elsewhere, $this->start);
+
+        $this->assertSame([true, AccessNotice::PaymentOverdue], [$answer->allowed, $answer->notice]);
+        $this->assertSame([], $this->registrations->asked);
+    }
+
+    /**
+     * Ask about the pass at a place and a moment.
+     *
+     * @param  Tool|Area|null  $place  Where the reader is.
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    private function pass(Tool|Area|null $place, \DateTimeImmutable $at): AccessAnswer
+    {
+        return $this->decision->decide(new AccessQuestion(new Person, $at, true, null, AccessCredentialType::ClassPass, self::PASS, $place));
+    }
+
+    /**
+     * Ask about a member's badge at a place and a moment.
+     *
+     * @param  Tool|Area|null  $place  Where the reader is.
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    private function badge(Tool|Area|null $place, \DateTimeImmutable $at): AccessAnswer
+    {
+        return $this->decision->decide(new AccessQuestion(new Person, $at, true, null, AccessCredentialType::Badge, 3, $place));
+    }
+
+    /**
+     * A registration as access reads it, of a class that by default names the inner area and the lathe on
+     * the pass alone, with one meeting of two hours at the start and a quarter of an hour either side.
+     *
+     * @param  list<int>  $areas  The areas named, by row key.
+     * @param  array<int, bool>  $tools  The tools named and whether each waits, by row key.
+     * @param  int  $before  The seconds before a meeting.
+     * @param  int  $after  The seconds after a meeting.
+     * @param  bool  $outsideWaits  Whether an outside door waits for an instructor.
+     * @param  ?list<MeetingSpan>  $meetings  The meetings; null for the one at the start.
+     * @param  RegistrationState  $state  Where it stands.
+     * @param  bool  $eventCanceled  Whether the class is canceled.
+     * @param  bool  $addressProven  Whether its address is proven.
+     */
+    private function registration(array $areas = [2], array $tools = [11 => false], int $before = 900, int $after = 900, bool $outsideWaits = true, ?array $meetings = null, RegistrationState $state = RegistrationState::Confirmed, bool $eventCanceled = false, bool $addressProven = true): RegistrationAccess
+    {
+        return new RegistrationAccess(1, $state, $eventCanceled, $addressProven, new EventAccess($areas, $tools, $before, $after, $outsideWaits), $meetings ?? [new MeetingSpan($this->start, $this->start->modify('+2 hours'))]);
+    }
+
+    /**
+     * An area with a row key, inside another or at the top.
+     *
+     * @param  int  $key  Its row key.
+     * @param  ?int  $parent  The area it is inside; null for the top.
+     */
+    private function area(int $key, ?int $parent): Area
+    {
+        $area = new Area;
+        $area->id = $key;
+        $area->parent_id = $parent;
+
+        return $area;
+    }
+
+    /**
+     * A tool with a row key.
+     *
+     * @param  int  $key  Its row key.
+     */
+    private function tool(int $key): Tool
+    {
+        $tool = new Tool;
+        $tool->id = $key;
+
+        return $tool;
+    }
+}

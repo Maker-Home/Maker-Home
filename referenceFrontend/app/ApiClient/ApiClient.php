@@ -8078,6 +8078,38 @@ final readonly class ApiClient
     }
 
     /**
+     * List an event's access record.
+     *
+     * `GET /api/v1/events/{eventId}/accessRecords`, permission events.registration.viewAll.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  bool|null  $allowed  Only the checks that allowed, or only those that refused.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listEventAccessRecords(string $eventId, ?bool $allowed = null, ?string $cursor = null, ?int $limit = null): AccessRecordList|Refusal
+    {
+        $query = [];
+        if ($allowed !== null) {
+            $query['allowed'] = $allowed ? 'true' : 'false';
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/accessRecords', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccessRecordList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List a person's printed codes.
      *
      * `GET /api/v1/people/{personId}/printedCodes`, permission access.printedCode.view.
