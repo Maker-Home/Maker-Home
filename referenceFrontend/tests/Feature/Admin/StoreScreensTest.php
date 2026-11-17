@@ -673,7 +673,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/store')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<img class="mh-item-name__picture" src="'.preg_quote(url('/store/pictures/'.A::id('tote').'/'.A::id('pic1')), '#').'" width="400" height="300" alt=""\s+data-testid="itemPicture">\s*<a href="[^"]+" data-testid="itemName">Storage tote</a>#', $html);
+        $this->assertMatchesRegularExpression('#<img class="mh-item-name__picture" src="'.preg_quote(url('/admin/store/'.A::id('tote').'/pictures/'.A::id('pic1')), '#').'" width="400" height="300" alt=""\s+data-testid="itemPicture">\s*<a href="[^"]+" data-testid="itemName">Storage tote</a>#', $html);
         $this->assertSame(1, substr_count($html, 'data-testid="itemPicture"'), 'An item with no picture shows none, and one with two shows its first.');
         $this->assertStringNotContainsString(A::id('pic2'), $html);
     }
@@ -697,6 +697,21 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('enctype="multipart/form-data"', $html);
         $this->assertMatchesRegularExpression('#name="idempotencyKey" value="[0-9a-f]{32}"#', $html);
         $this->assertStringContainsString('width="400" height="300" alt="Picture 2"', $html);
+    }
+
+    public function test_the_admin_reads_a_picture_at_the_admins_own_address_as_the_admin_and_it_is_not_stored(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $path = '/api/v1/items/'.A::id('tote').'/pictures/'.A::id('pic1');
+        $this->api->answerFile('GET', $path, "\x89PNG\r\n\x1a\nsample", 'image/png', 'picture.png');
+        $this->api->answer('GET', '/api/v1/items/'.A::id('tote').'/pictures/'.A::id('pic2'), 404, A::refusal('notFound', 'There is no such picture.'));
+
+        $answer = $this->get('/admin/store/'.A::id('tote').'/pictures/'.A::id('pic1'))->assertOk();
+
+        $this->assertSame("\x89PNG\r\n\x1a\nsample", $answer->getContent());
+        $answer->assertHeader('Content-Type', 'image/png')->assertHeader('Cache-Control', 'no-store, private');
+        $this->assertCount(1, $this->api->callsTo('GET', $path));
+        $this->get('/admin/store/'.A::id('tote').'/pictures/'.A::id('pic2'))->assertNotFound()->assertDontSee('There is no such picture.');
     }
 
     public function test_an_item_with_no_pictures_says_so_and_a_person_who_may_not_manage_items_is_offered_nothing_to_change(): void

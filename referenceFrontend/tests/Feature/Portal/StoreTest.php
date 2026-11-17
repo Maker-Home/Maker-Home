@@ -350,7 +350,7 @@ final class StoreTest extends CheckoutTestCase
         $this->get(self::totePage())->assertSee('class="mh-page-header__back" href="'.url(self::itemPage('tote')).'"', false);
     }
 
-    public function test_a_picture_is_passed_on_to_a_member_with_its_type_and_is_not_stored(): void
+    public function test_a_picture_is_passed_on_to_a_member_as_to_anyone_with_its_type_and_kept_for_a_year(): void
     {
         $this->signInAsMember();
         $path = '/api/v1/items/'.A::id('tote').'/pictures/'.A::id('totePic');
@@ -359,7 +359,7 @@ final class StoreTest extends CheckoutTestCase
         $answer = $this->get('/store/pictures/'.A::id('tote').'/'.A::id('totePic'))->assertOk();
 
         $this->assertSame("\x89PNG\r\n\x1a\nsample", $answer->getContent());
-        $answer->assertHeader('Content-Type', 'image/png')->assertHeader('Cache-Control', 'no-store, private');
+        $answer->assertHeader('Content-Type', 'image/png')->assertHeader('Cache-Control', 'immutable, max-age=31536000, public');
         $this->assertCount(1, $this->api->callsTo('GET', $path));
     }
 

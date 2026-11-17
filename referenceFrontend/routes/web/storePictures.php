@@ -1,9 +1,12 @@
 <?php
 
 /*
- * The pictures of the Store's items (docs/design.md SVC-1, POR-20), open to anyone: one picture, read from
- * the API as the caller this browser is, a visitor or the person signed in, and passed on. The member's
- * Store, an item's page, the Donate page and the admin's Store draw them from here.
+ * The pictures of the Store's items as anyone may see them (docs/design.md SVC-1, POR-20, SEC-62): one
+ * picture, read from the API with no person's token and passed on, to be kept for a year. The route stands
+ * outside the steps of the web group, which every file here is loaded under (bootstrap/app.php), so it
+ * starts and reads no session and no sign-in, sets no cookie, and answers a signed-in member exactly as a
+ * visitor. The member's Store, an item's page and the Donate page draw their pictures from here; the
+ * admin's Store reads its own as the admin (routes/web/adminStore.php).
  */
 
 declare(strict_types=1);
@@ -13,4 +16,5 @@ use Illuminate\Support\Facades\Route;
 
 $id = '[A-Za-z0-9]{22}';
 
-Route::get('/store/pictures/{itemId}/{itemPictureId}', ShowItemPicture::class)->where(['itemId' => $id, 'itemPictureId' => $id])->name('store.picture');
+Route::get('/store/pictures/{itemId}/{itemPictureId}', ShowItemPicture::class)->where(['itemId' => $id, 'itemPictureId' => $id])
+    ->withoutMiddleware('web')->name('store.picture');

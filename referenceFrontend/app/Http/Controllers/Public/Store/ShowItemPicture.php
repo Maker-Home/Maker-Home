@@ -4,23 +4,24 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Store;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\FileAnswer;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Portal\Pages\ShowPageFile;
-use App\Http\Middleware\MarkNoStore;
+use App\Services\Links\LinkApi;
 use App\Support\Portal\PictureData;
 use Illuminate\Http\Response;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /store/pictures/{itemId}/{itemPictureId}`: one picture of an item (docs/design.md SVC-1, POR-20,
- * `readItemPicture`), one call, made as the caller this browser is, so a visitor is given only the pictures
- * of an item anyone may see. Its bytes are given as the API gave them, with the type the server read from
- * them, as a page's file is ({@see ShowPageFile}): only a picture of a
- * type a page draws is passed on, and anything else is not found. Since a picture's bytes never change
- * under its id, it may be kept for a year and is never asked again; to a signed-in person the shell's
- * {@see MarkNoStore} says it must not be stored instead (SEC-62). Every refusal of the
- * API, an item the caller may not see among them, is not found, with nothing in the answer.
+ * `GET /store/pictures/{itemId}/{itemPictureId}`: one picture of an item, as anyone may see it
+ * (docs/design.md SVC-1, POR-20, SEC-62, `readItemPicture`). It serves nobody in particular: its route
+ * stands outside the web group's steps (routes/web/storePictures.php), so it starts and reads no session
+ * and no sign-in, and its one call carries the frontend's key and no person's token, whoever's browser
+ * asks ({@see LinkApi::client()} given no token). So it answers a signed-in member exactly as a visitor,
+ * the picture is public, and it may be kept for a year by the browser and the front alike: a picture's
+ * bytes never change under its id. Its bytes are given as the API gave them, with the type the server
+ * read from them, as a page's file is ({@see ShowPageFile}); only a picture of a type a page draws is
+ * passed on. A picture a visitor may not read, an item not offered among them, any other refusal and any
+ * other type are not found, for everyone, with nothing in the answer and nothing kept.
  */
 final readonly class ShowItemPicture
 {
@@ -28,27 +29,22 @@ final readonly class ShowItemPicture
     public const string KEPT = 'public, max-age=31536000, immutable';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  LinkApi  $api  The API, called with no person's token.
      */
-    public function __construct(private ApiClient $api) {}
+    public function __construct(private LinkApi $api) {}
 
     /**
      * The picture.
      *
      * @param  string  $itemId  The item.
      * @param  string  $itemPictureId  One of its pictures.
-     *
-     * @throws NotFoundHttpException Where the API refuses, or answers with no picture a page draws.
      */
     public function __invoke(string $itemId, string $itemPictureId): Response
     {
-        $file = $this->api->readItemPicture($itemId, $itemPictureId);
-        if ($file instanceof Refusal) {
-            throw new NotFoundHttpException;
-        }
-        $type = strtolower(trim(explode(';', $file->mediaType)[0]));
-        if (! in_array($type, PictureData::PICTURES, true) || $file->bytes === '') {
-            throw new NotFoundHttpException;
+        $file = $this->api->client(null)->readItemPicture($itemId, $itemPictureId);
+        $type = $file instanceof FileAnswer ? self::pictureType($file) : null;
+        if ($file instanceof Refusal || $type === null) {
+            return new Response('', 404, ['Cache-Control' => 'no-store']);
         }
 
         return new Response($file->bytes, 200, [
@@ -56,5 +52,18 @@ final readonly class ShowItemPicture
             'Content-Disposition' => str_starts_with(strtolower($file->disposition), 'attachment') ? $file->disposition : 'attachment',
             'Cache-Control' => self::KEPT,
         ]);
+    }
+
+    /**
+     * The type of picture the file is, as the server read it from its bytes; null where it is no picture
+     * a page draws, or holds nothing.
+     *
+     * @param  FileAnswer  $file  The file the API answered.
+     */
+    private static function pictureType(FileAnswer $file): ?string
+    {
+        $type = strtolower(trim(explode(';', $file->mediaType)[0]));
+
+        return in_array($type, PictureData::PICTURES, true) && $file->bytes !== '' ? $type : null;
     }
 }
