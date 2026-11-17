@@ -52,7 +52,8 @@ use Psr\Clock\ClockInterface;
  * - **The charge of the last press:** where the press that registered left its charge still being
  *   settled ({@see ChargeWait}), it is read once: still not settled, the side says so and checks again;
  *   settled, the side says what came of it, registered or the card not charged, and forgets it.
- * - **Who is coming:** for a guardian, themselves and the children their record names.
+ * - **Who is coming:** for a guardian, themselves and the children their record names, only where the
+ *   event takes a child (D287): at an event that takes no one under 18 nothing of children is drawn.
  *
  * Nothing is read that the side does not draw: a person registered is asked for no card, and an event
  * with nothing to pay for no quote.
@@ -170,7 +171,7 @@ final readonly class MemberSides
             $button = 'Register and pay '.$amount;
         }
 
-        return self::side(MemberSide::REGISTER, $key, $closing, $refusal, $done, method: $method, button: $button, who: $this->who(), toSign: $toSign, paid: $paid);
+        return self::side(MemberSide::REGISTER, $key, $closing, $refusal, $done, method: $method, button: $button, who: NonmemberSides::takesChildren($event) ? $this->who() : [], toSign: $toSign, paid: $paid);
     }
 
     /**

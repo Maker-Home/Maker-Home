@@ -14,23 +14,19 @@ use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\NamedInput;
 use App\Support\Events\GuestRule;
-use App\Support\People\EmergencyContact;
 use App\Support\Purchases\PurchaseReplacement;
 use App\Support\Registrations\TypedChild;
 use Illuminate\Validation\Validator;
 
 /**
  * The input of buying seats at an event (docs/design.md EVT-4, AGE-6, R419, R524). A caller nobody signed
- * in types who they are: a name, an email, and a date of birth and an emergency contact where the event
- * asks them, with each child they register along with themselves. A caller signed in types none of it,
+ * in types who they are: a name, an email, and a date of birth where the event asks it, with each child they register along with themselves. A caller signed in types none of it,
  * since it is on record, and names their children on record by id. Which of these the event asks, and
  * whether the caller may send them, is the operation's to answer.
  */
-#[NamedInput('emergencyContact', 'emergencyContactInput')]
 #[Describes('The buyer\'s name, as they would have it on record. Sent by a caller nobody signed in, and refused from one signed in.', field: 'name')]
 #[Describes('The address the confirmation and every later message go to. Sent by a caller nobody signed in, and refused from one signed in.', field: 'email')]
 #[Describes('The buyer\'s day of birth, no later than today: asked where the event says `dateOfBirthAsked`, and where children are registered, since a guardian is an adult. Refused from a caller signed in.', field: 'dateOfBirth', checkedBeyondRules: true)]
-#[Describes('Who to call in an emergency: asked where the event says `emergencyContactAsked`, and kept on each person the purchase puts on record. Refused from a caller signed in.', field: 'emergencyContact')]
 #[Describes('Whether the buyer takes a seat themselves. A parent who only registers a child sends false.', field: 'attends')]
 #[InputDefault('attends', true)]
 #[Describes('Children a caller nobody signed in registers along with themselves, each a name and a day of birth under 18 years ago, each taking a seat. Refused from a caller signed in.', field: 'children', checkedBeyondRules: true)]
@@ -58,10 +54,6 @@ final class StartEventPurchaseRequest extends ApiRequest
             'name' => ['sometimes', 'string', 'min:1', 'max:200'],
             'email' => ['sometimes', 'string', 'email', 'max:254'],
             'dateOfBirth' => ['sometimes', 'string', PlanFields::DAY_FORMAT],
-            'emergencyContact' => ['sometimes', 'array', 'min:1'],
-            'emergencyContact.name' => ['required_with:emergencyContact', 'string', 'min:1', 'max:200'],
-            'emergencyContact.phone' => ['required_with:emergencyContact', 'string', 'min:3', 'max:40'],
-            'emergencyContact.relationship' => ['sometimes', 'string', 'max:100'],
             'attends' => ['sometimes', 'boolean:strict'],
             'children' => ['sometimes', 'list', 'max:'.self::MOST_CHILDREN],
             'children.*' => ['array:name,dateOfBirth'],
@@ -136,19 +128,6 @@ final class StartEventPurchaseRequest extends ApiRequest
         $day = $this->validated('dateOfBirth');
 
         return is_string($day) ? self::day($day) : null;
-    }
-
-    /**
-     * The emergency contact; null where none was sent.
-     */
-    public function emergencyContact(): ?EmergencyContact
-    {
-        if (! $this->sent('emergencyContact')) {
-            return null;
-        }
-        $relationship = $this->validated('emergencyContact.relationship');
-
-        return new EmergencyContact((string) $this->validated('emergencyContact.name'), (string) $this->validated('emergencyContact.phone'), is_string($relationship) ? $relationship : null);
     }
 
     /**

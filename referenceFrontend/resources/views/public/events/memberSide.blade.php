@@ -4,7 +4,7 @@
     head, "Register", "As" and their name, and the price the server says they pay with "member price"
     under it; then, as $side says (App\Http\Controllers\Public\Events\MemberSide):
 
-    - to register: one form, sent once, with who is coming for a guardian, the saved card as the chosen
+    - to register: one form, sent once, with who is coming for a guardian where the event takes a child, the saved card as the chosen
       row and "Another card" under it, or "Another card" alone where none is saved (typed at the checkout
       page, which comes back here), one wide button whose words carry the amount the server quotes, and the closing line from the
       terms; where the server names the waiver as still to sign, above the button the offer to sign it
@@ -74,9 +74,6 @@
                     <x-register.waiver :href="$side->toSign" :sentence="MemberSide::TO_SIGN_WORDS" :after="MemberSide::SIGN_LATER_WORDS" data-testid="eventWaiver" />
                 @endif
                 <button type="submit" class="btn btn-primary w-100" data-testid="eventRegisterButton">{{ $side->button }}</button>
-                @if ($side->paid)
-                    <p class="mh-register__after" data-testid="eventAnotherCard">{{ MemberSide::ANOTHER_WORDS }}</p>
-                @endif
                 <p class="mh-register__after" data-testid="eventTerms">{{ $side->closing }}</p>
             </div>
         </form>

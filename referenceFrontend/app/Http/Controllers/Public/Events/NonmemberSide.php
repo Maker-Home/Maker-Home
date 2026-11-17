@@ -14,14 +14,19 @@ use App\Support\Api\ShownRefusal;
  *
  * The side is in one of these states:
  *
- * - {@see FORM}: the short form for exactly what the event asks: name and email address; the date of
- *   birth where the event asks it or children come; who is coming, where children may come, with a row
- *   for each child; the emergency contact where the event asks it; one wide button. Where the hold of an
- *   earlier press ran out, one sentence above it says so.
- * - {@see HELD}: the seats are held: until when, the email address the confirmation goes to with "Change
+ * - {@see FORM}: the short form for exactly what the event asks: name and the email address typed twice,
+ *   which must match; the date of
+ *   birth where the event asks it; how many people the buyer brings where the event takes them; one wide
+ *   button. Where the event takes a child, one line offers "Add a child", and only once it is pressed are
+ *   the buyer asked whether they attend too, their date of birth where it is not asked already, and each
+ *   child's name and date of birth, with "Remove" and "Add another child" (D287). Where the hold of an
+ *   earlier press ran out, one sentence above it says so. The press goes straight to the checkout page,
+ *   or completes the purchase where nothing is owed, unless the purchase asks an agreement that is not
+ *   signed, which the held step offers.
+ * - {@see HELD}: the seats are held, as a buyer who comes back without having paid sees them: until when, the email address the confirmation goes to with "Change
  *   it", each agreement asked with the offer to sign it now on its own page or later (never a tick), the
- *   total, and one button that pays, or finishes where there is nothing to pay, which asks the tick that
- *   the address is right; and a way to let the seats go.
+ *   total, and one button that pays, or finishes where there is nothing to pay; and a way to let the seats
+ *   go.
  * - {@see PAYING}: the hold's time is past and the purchase is still open, since its payment is still
  *   going through: so, and a link that checks again.
  * - {@see DONE}: the purchase is completed: they are registered, and an email was sent with a link to
@@ -74,6 +79,21 @@ final readonly class NonmemberSide
     /** The most children one registration brings, as the server takes them. */
     public const int MOST_CHILDREN = 8;
 
+    /** The words before the button that adds the first child. */
+    public const string CHILD_LINE = 'Bringing a child?';
+
+    /** The button that adds the first child. */
+    public const string ADD_CHILD = 'Add a child';
+
+    /** The button that adds one more child. */
+    public const string ADD_ANOTHER_CHILD = 'Add another child';
+
+    /** The button that removes a child. */
+    public const string REMOVE_CHILD = 'Remove';
+
+    /** The tick that says the buyer attends along with their children. */
+    public const string ATTENDS_TOO = 'I am coming too';
+
     /** The button that holds the seats where there is something to pay. */
     public const string CONTINUE_PAID = 'Continue to payment';
 
@@ -116,12 +136,6 @@ final readonly class NonmemberSide
     /** The button that lets the seats go. */
     public const string LET_GO_BUTTON = 'Cancel registration';
 
-    /** The field of the tick that says the email address shown is right. */
-    public const string ADDRESS_RIGHT = 'addressRight';
-
-    /** What a press without that tick is told. */
-    public const string CHECK_ADDRESS = 'Check the email address first.';
-
     /** The button that forgets a registration made, to register someone else. */
     public const string AGAIN_BUTTON = 'Register someone else';
 
@@ -136,9 +150,9 @@ final readonly class NonmemberSide
      * @param  ?string  $notice  One sentence above the form: the hold ran out; null for none.
      * @param  string  $key  The idempotency key of the side's main form.
      * @param  bool  $asksDateOfBirth  Whether the form asks the buyer's date of birth whoever comes.
-     * @param  bool  $asksEmergencyContact  Whether the form asks an emergency contact.
-     * @param  bool  $takesChildren  Whether children may come, so the form asks who is coming.
-     * @param  int  $childRows  How many rows the form draws for children.
+     * @param  bool  $takesChildren  Whether children may come, so the form offers to add one.
+     * @param  int  $childRows  How many rows the form draws for children: none until "Add a child" is pressed.
+     * @param  bool  $attends  Whether the tick that the buyer attends too is ticked, where children are added.
      * @param  bool  $paid  Whether there is something to pay.
      * @param  ?string  $purchaseId  The purchase held; null in the form.
      * @param  int  $seats  How many seats are held.
@@ -156,9 +170,9 @@ final readonly class NonmemberSide
         public ?string $notice = null,
         public string $key = '',
         public bool $asksDateOfBirth = false,
-        public bool $asksEmergencyContact = false,
         public bool $takesChildren = false,
-        public int $childRows = 1,
+        public int $childRows = 0,
+        public bool $attends = true,
         public bool $paid = false,
         public ?string $purchaseId = null,
         public int $seats = 0,

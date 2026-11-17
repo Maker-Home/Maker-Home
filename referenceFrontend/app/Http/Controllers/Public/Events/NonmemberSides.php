@@ -28,10 +28,10 @@ use Psr\Clock\ClockInterface;
  * the event as readEvent answered it and, where this browser holds seats at the event
  * ({@see HeldPurchases}), from the purchase as readPurchase answers it. Every fact is the server's:
  *
- * - **The form:** what the event asks of a person who registers without signing in, `dateOfBirthAsked`
- *   and `emergencyContactAsked`, and whether children may come, which its age lines say: some band under
- *   18 that may come at all. The date of birth is asked of a parent who brings children too, since a
- *   guardian is an adult.
+ * - **The form:** what the event asks of a person who registers without signing in, `dateOfBirthAsked`,
+ *   and whether children may come, which its age lines say: some band under 18 that may come at all.
+ *   Nothing of a child is drawn until "Add a child" is pressed; the date of birth is then asked of the
+ *   parent too, since a guardian is an adult.
  * - **The held seats:** how many, until when (`expiresAt`, in the organization's time), each agreement
  *   the purchase asks, for whom and whether it is signed, and the total it was priced at.
  * - **How it stands:** an open purchase whose time is past is one whose payment is still going through; a
@@ -143,9 +143,9 @@ final readonly class NonmemberSides
             NonmemberSide::FORM, $closing, $refusal, $done, $notice,
             key: $this->keys->forForm($request, NonmemberSide::START_FORM),
             asksDateOfBirth: $event->dateOfBirthAsked === true,
-            asksEmergencyContact: $event->emergencyContactAsked === true,
             takesChildren: self::takesChildren($event),
-            childRows: self::childRows($request),
+            childRows: self::takesChildren($event) ? self::childRows($request) : 0,
+            attends: self::attends($request),
             paid: self::paid($event),
         );
     }
@@ -224,8 +224,8 @@ final readonly class NonmemberSides
     }
 
     /**
-     * How many rows for children the form draws: what the last press asked, from one to the most a
-     * registration brings.
+     * How many rows for children the form draws: what the last press asked, from none to the most a
+     * registration brings. None until "Add a child" is pressed.
      *
      * @param  Request  $request  The page's request, whose old input carries the rows asked.
      */
@@ -233,7 +233,23 @@ final readonly class NonmemberSides
     {
         $asked = $request->old(StartEventPurchase::ROWS_FIELD);
 
-        return max(1, min(NonmemberSide::MOST_CHILDREN, is_numeric($asked) ? (int) $asked : 1));
+        return max(0, min(NonmemberSide::MOST_CHILDREN, is_numeric($asked) ? (int) $asked : 0));
+    }
+
+    /**
+     * Whether the tick that the buyer attends too is ticked: as the last press left it where it drew
+     * children, and ticked otherwise.
+     *
+     * @param  Request  $request  The page's request, whose old input carries the last press.
+     */
+    private static function attends(Request $request): bool
+    {
+        $rows = $request->old(StartEventPurchase::ROWS_FIELD);
+        if (! is_numeric($rows) || (int) $rows < 1) {
+            return true;
+        }
+
+        return $request->old(StartEventPurchase::ATTENDS_FIELD) === '1';
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Enums\EventGround\AgeLine;
 use App\Models\Events\Event;
 use App\Models\Ledger\Invoice;
 use App\Models\Payments\PaymentMethod;
+use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\Registration;
@@ -34,7 +35,7 @@ final class EventPurchaseOperationsTest extends EventPurchasesTestCase
         $this->buy($event, ['email' => 'buyer@example.org'])->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.name', 'Your name is needed.');
         $this->buy($event, $this->nonmember())->assertStatus(400)->assertJsonPath('error.code', 'malformed')
             ->assertJsonPath('error.fields.dateOfBirth', 'This event depends on age, so your date of birth is needed.')
-            ->assertJsonPath('error.fields.emergencyContact', 'This event asks for someone to call in an emergency.');
+            ->assertJsonMissingPath('error.fields.emergencyContact');
         $this->buy($event, $this->nonmember(['childIds' => [$member->public_id]]))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->buy($event, ['name' => 'Sample Name'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
             ->assertJsonPath('error.fields.name', 'This is on record already, so it is not sent when signed in.');
@@ -91,15 +92,34 @@ final class EventPurchaseOperationsTest extends EventPurchasesTestCase
         $this->assertSame(0, $this->runConfirmations($id), 'The confirmation of a buyer typed is not sent.');
     }
 
-    public function test_the_event_s_read_says_whether_it_asks_a_date_of_birth_and_an_emergency_contact(): void
+    public function test_the_event_s_read_says_whether_it_asks_a_date_of_birth_and_asks_no_emergency_contact(): void
     {
         $plain = $this->openClass();
         $asking = $this->openClass(waiverAsked: true, lines: [['fromAge' => 0, 'line' => AgeLine::NotAtAll]]);
 
         $this->callOperation('GET', '/api/v1/events/'.$plain->public_id)->assertStatus(200)
-            ->assertJsonPath('dateOfBirthAsked', false)->assertJsonPath('emergencyContactAsked', false);
+            ->assertJsonPath('dateOfBirthAsked', false)->assertJsonMissingPath('emergencyContactAsked');
         $this->callOperation('GET', '/api/v1/events/'.$asking->public_id)->assertStatus(200)
-            ->assertJsonPath('dateOfBirthAsked', true)->assertJsonPath('emergencyContactAsked', true);
+            ->assertJsonPath('dateOfBirthAsked', true)->assertJsonPath('waiverAsked', true)->assertJsonMissingPath('emergencyContactAsked');
+    }
+
+    public function test_an_emergency_contact_is_refused_and_a_class_that_asks_the_waiver_opens_with_a_name_and_an_email_alone(): void
+    {
+        $event = $this->openClass(waiverAsked: true);
+
+        $this->buy($event, $this->nonmember(['emergencyContact' => ['name' => 'Sample Contact', 'phone' => '555-0100']]))
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->assertSame(0, $this->stored(EventPurchase::class)->where('event_id', $event->id)->count(), 'Nothing refused opened a purchase.');
+
+        $body = $this->nonmember();
+        $this->assertSame(['name', 'email'], array_keys($body), 'A name and an email, and nothing else.');
+        $started = $this->buy($event, $body)->assertStatus(201);
+        $id = (string) $started->json('purchase.id');
+        $this->pay($id, (string) $started->json('secret'));
+
+        $buyer = $this->stored(Person::class)->whereKey($this->purchase($id)->buyer_person_id)->sole();
+        $this->assertSame($body['name'], $buyer->name);
+        $this->assertNull($buyer->emergencyContact(), 'The person it makes holds no emergency contact.');
     }
 
     public function test_a_purchase_whose_event_was_canceled_before_it_is_paid_is_refused_before_any_money_moves(): void
@@ -117,7 +137,7 @@ final class EventPurchaseOperationsTest extends EventPurchasesTestCase
     {
         $event = $this->openClass(waiverAsked: true, lines: [['fromAge' => 0, 'line' => AgeLine::NotAtAll], ['fromAge' => 16, 'line' => AgeLine::Alone]]);
         $born = $this->app->make(PersonAges::class)->today()->modify('-16 years')->format('Y-m-d');
-        $body = $this->nonmember(['dateOfBirth' => $born, 'emergencyContact' => ['name' => 'Sample Contact', 'phone' => '555-0100']]);
+        $body = $this->nonmember(['dateOfBirth' => $born]);
 
         $started = $this->buy($event, $body)->assertStatus(201)
             ->assertJsonPath('purchase.agreements.0.agreementKey', $this->waiver->key)->assertJsonPath('purchase.agreements.0.attendee', 0)
@@ -136,7 +156,7 @@ final class EventPurchaseOperationsTest extends EventPurchasesTestCase
     public function test_an_adult_buyer_s_waiver_is_theirs_to_sign(): void
     {
         $event = $this->openClass(waiverAsked: true);
-        $body = $this->nonmember(['emergencyContact' => ['name' => 'Sample Contact', 'phone' => '555-0100']]);
+        $body = $this->nonmember();
 
         $this->buy($event, $body)->assertStatus(201)->assertJsonPath('purchase.agreements.0.attendee', 0)->assertJsonPath('purchase.agreements.0.guardianSigns', false);
     }

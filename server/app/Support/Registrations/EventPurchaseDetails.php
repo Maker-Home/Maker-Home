@@ -6,7 +6,6 @@ namespace App\Support\Registrations;
 
 use App\Enums\Events\EventPriceFor;
 use App\Support\Memberships\Money;
-use App\Support\People\EmergencyContact;
 
 /**
  * What a purchase of seats keeps of its own until it is completed (docs/design.md EVT-4, AGE-6, R419):
@@ -21,7 +20,6 @@ final readonly class EventPurchaseDetails
     /**
      * @param  bool  $attends  Whether the buyer takes a seat.
      * @param  ?\DateTimeImmutable  $dateOfBirth  The buyer's day of birth typed; null for none.
-     * @param  ?EmergencyContact  $emergencyContact  The emergency contact typed; null for none.
      * @param  list<TypedChild>  $typedChildren  The children typed.
      * @param  list<string>  $childIds  The public ids of the children on record a buyer signed in named.
      * @param  array<int, EventPriceFor>  $priceFor  How each attendee's seat was priced, by attendee.
@@ -32,7 +30,6 @@ final readonly class EventPurchaseDetails
     public function __construct(
         public bool $attends,
         public ?\DateTimeImmutable $dateOfBirth,
-        public ?EmergencyContact $emergencyContact,
         public array $typedChildren,
         public array $childIds,
         public array $priceFor,
@@ -61,7 +58,6 @@ final readonly class EventPurchaseDetails
         return [
             'attends' => $this->attends,
             'dateOfBirth' => $this->dateOfBirth?->format('Y-m-d'),
-            'emergencyContact' => $this->emergencyContact === null ? null : ['name' => $this->emergencyContact->name, 'phone' => $this->emergencyContact->phone, 'relationship' => $this->emergencyContact->relationship],
             'children' => array_map(static fn (TypedChild $child): array => ['name' => $child->name, 'dateOfBirth' => $child->dateOfBirth->format('Y-m-d')], $this->typedChildren),
             'childIds' => $this->childIds,
             'seats' => array_map(fn (int $attendee): array => ['attendee' => $attendee, 'priceFor' => $this->priceFor[$attendee]->value, 'amount' => $this->prices[$attendee]->amount, 'currency' => $this->prices[$attendee]->currency], $this->seated()),
@@ -71,7 +67,8 @@ final readonly class EventPurchaseDetails
     }
 
     /**
-     * The details as the purchases part kept them.
+     * The details as the purchases part kept them. An emergency contact kept by a purchase opened before
+     * the sign-up stopped asking one is ignored.
      *
      * @param  array<string, mixed>  $kept  What {@see toArray()} gave.
      *
@@ -79,7 +76,6 @@ final readonly class EventPurchaseDetails
      */
     public static function fromArray(array $kept): self
     {
-        $contact = $kept['emergencyContact'] ?? null;
         $children = [];
         foreach (self::listOf($kept, 'children') as $child) {
             $children[] = new TypedChild(self::text($child, 'name'), self::day(self::text($child, 'dateOfBirth')));
@@ -95,7 +91,6 @@ final readonly class EventPurchaseDetails
         return new self(
             ($kept['attends'] ?? null) === true,
             is_string($kept['dateOfBirth'] ?? null) ? self::day($kept['dateOfBirth']) : null,
-            is_array($contact) ? new EmergencyContact(self::text($contact, 'name'), self::text($contact, 'phone'), is_string($contact['relationship'] ?? null) ? $contact['relationship'] : null) : null,
             $children,
             array_values(array_filter(is_array($kept['childIds'] ?? null) ? $kept['childIds'] : [], 'is_string')),
             $priceFor,

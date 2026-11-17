@@ -76,7 +76,6 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         $born = $this->app->make(PersonAges::class)->today();
         $typed = [
             'dateOfBirth' => $born->modify('-40 years')->format('Y-m-d'),
-            'emergencyContact' => ['name' => 'Sample Contact', 'phone' => '555-0100'],
             'children' => [['name' => 'Sample Child', 'dateOfBirth' => $born->modify('-10 years')->format('Y-m-d')]],
         ];
         $stranger = $this->buy($event, $this->nonmember($typed))->assertStatus(201);
@@ -114,11 +113,10 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         $this->assertEquals($holder->date_of_birth, $kept->date_of_birth, 'No date of birth is written into the record on file.');
         $this->assertNotSame($body['dateOfBirth'], (string) $kept->date_of_birth);
         $this->assertSame($holder->emergency_contact_name, $kept->emergency_contact_name, 'Nor an emergency contact.');
-        $this->assertNotSame('Sample Contact', $kept->emergency_contact_name);
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $holder->id)->count(), 'Nor a signature.');
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('guardian_person_id', $holder->id)->count(), 'Nor a signature as a guardian.');
         $this->assertFalse($this->app->make(Agreements::class)->isCurrent($kept, $this->waiver, $this->at(10)), 'The record on file is not current in the waiver.');
-        $this->assertSame('Sample Contact', $buyer->emergency_contact_name, 'What was typed stays on the record the purchase made.');
+        $this->assertSame($body['dateOfBirth'], (string) $buyer->date_of_birth, 'What was typed stays on the record the purchase made.');
 
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$own->public_id, headers: $manage)->assertStatus(200)->assertJsonPath('person.id', $holder->public_id);
         $this->callOperation('POST', '/api/v1/eventRegistrations/'.$own->public_id.'/cancellation', [], [...$manage, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])

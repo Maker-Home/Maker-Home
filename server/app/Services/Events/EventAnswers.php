@@ -184,7 +184,6 @@ final readonly class EventAnswers
                 asks: $this->asks($set),
                 waiverAsked: $set->waiverAsked,
                 dateOfBirthAsked: $this->ageLines->asksAge($set->whoCanCome->ageLines),
-                emergencyContactAsked: $set->waiverAsked,
                 over: $this->book->isOver($own),
                 move: $event->moved_at === null || $event->move_reason === null ? null : new CalendarMove($event->moved_at, $event->move_reason),
                 terms: $this->termsAnswer($event, $own),

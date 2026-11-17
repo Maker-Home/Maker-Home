@@ -152,10 +152,9 @@ final class NonmemberPurchaseTest extends EventPurchasesTestCase
         $born = $this->app->make(PersonAges::class)->today();
         $body = $this->nonmember([
             'dateOfBirth' => $born->modify('-40 years')->format('Y-m-d'),
-            'emergencyContact' => ['name' => 'Sample Contact', 'phone' => '555-0100'],
             'children' => [['name' => 'Sample Child', 'dateOfBirth' => $born->modify('-10 years')->format('Y-m-d')]],
         ]);
-        $this->buy($event, $this->nonmember(['dateOfBirth' => $born->modify('-40 years')->format('Y-m-d'), 'emergencyContact' => ['name' => 'Sample Contact', 'phone' => '555-0100'], 'children' => [['name' => 'Sample Child', 'dateOfBirth' => $born->modify('-10 years')->format('Y-m-d')]], 'attends' => false]))
+        $this->buy($event, $this->nonmember(['dateOfBirth' => $born->modify('-40 years')->format('Y-m-d'), 'children' => [['name' => 'Sample Child', 'dateOfBirth' => $born->modify('-10 years')->format('Y-m-d')]], 'attends' => false]))
             ->assertStatus(422)->assertJsonPath('error.code', 'guardianNeeded');
 
         $started = $this->buy($event, $body)->assertStatus(201)->assertJsonPath('purchase.quantity', 2)
@@ -184,8 +183,8 @@ final class NonmemberPurchaseTest extends EventPurchasesTestCase
         $this->assertSame(1, $this->stored(AgreementSignature::class)->where('person_id', $parent->id)->count(), 'The parent signed for themselves.');
         $signed = $this->stored(AgreementSignature::class)->where('person_id', $child->id)->sole();
         $this->assertSame($parent->id, $signed->guardian_person_id, 'The parent signed for the child as their guardian.');
-        $this->assertSame('Sample Contact', $child->emergency_contact_name, 'The child carries the emergency contact.');
-        $this->assertSame('Sample Contact', $parent->emergency_contact_name, 'So does the parent.');
+        $this->assertNull($child->emergencyContact(), 'A class sign-up asks no emergency contact, so the child holds none.');
+        $this->assertNull($parent->emergencyContact(), 'Nor does the parent.');
     }
 
     public function test_a_free_event_is_completed_with_no_checkout_and_no_invoice_and_a_fifth_free_seat_from_one_address_is_refused(): void

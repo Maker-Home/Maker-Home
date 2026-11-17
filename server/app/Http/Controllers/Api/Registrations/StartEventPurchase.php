@@ -36,8 +36,8 @@ use App\Support\Registrations\EventPurchaseAsk;
  * person, no registration and no invoice: paying the purchase at a checkout, or completing it where there
  * is nothing to pay, does that, with the purchase's own operations.
  *
- * A caller nobody signed in types a name, an email, and the date of birth and the emergency contact where
- * the event asks them, and may register children along with themselves, each a name and a date of birth;
+ * A caller nobody signed in types a name, an email, and the date of birth where the event asks it, and
+ * may register children along with themselves, each a name and a date of birth;
  * a parent who only registers a child says they do not attend. A caller signed in types none of that and
  * names their children on record. The checks of registering run in their order, asked of the people as
  * typed, and the first that refuses says what is missing. Each seat is priced at the member's price for a
@@ -105,7 +105,7 @@ final readonly class StartEventPurchase
         $signedIn = $caller->signedInPersonId();
         $buyer = $signedIn === null ? null : $this->people->find($signedIn->value);
         if ($buyer !== null) {
-            $sent = array_values(array_filter(['name', 'email', 'dateOfBirth', 'emergencyContact', 'children', 'replacementFor'], $request->sent(...)));
+            $sent = array_values(array_filter(['name', 'email', 'dateOfBirth', 'children', 'replacementFor'], $request->sent(...)));
             if ($sent !== []) {
                 return StandardRefusals::malformed(array_fill_keys($sent, 'This is on record already, so it is not sent when signed in.'), 'A signed-in caller sends neither who they are nor children typed: they are on record.');
             }
@@ -140,7 +140,6 @@ final readonly class StartEventPurchase
             $buyer === null ? $request->name() : null,
             $buyer === null ? $email : null,
             $request->dateOfBirth(),
-            $request->emergencyContact(),
             $request->children(),
             AddressFacts::of($request)->callerAddress(),
             $request->guestCount(),

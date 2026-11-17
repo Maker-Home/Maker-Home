@@ -1,7 +1,7 @@
 // Paying for a seat at a class with a card that is not saved (docs/design.md EVT-4, EVT-6, D222, R524),
-// on the events the publicEventScreens fixture makes. A visitor holds a seat, presses Pay, types the
-// card in the payment plugin's test fields on the checkout page, which waits for the charge, and is sent
-// back to the event's page, which says they are registered and what the email holds. A decline offers
+// on the events the publicEventScreens fixture makes. A visitor presses "Continue to payment", which holds
+// the seat and lands on the checkout page with nothing between, types the card in the payment plugin's
+// test fields there, where the page waits for the charge, and is sent back to the event's page, which says they are registered and what the email holds. A decline offers
 // another try at the checkout page, and its way back finds the seat still held with Pay again. A member
 // signed in with no saved card pays the member's price by the same path. The checkout page is a page of
 // its own, so the press leaves the panel's window over the calendar, and the way back opens the event.
@@ -32,7 +32,7 @@ function ownAddress() {
 }
 
 /**
- * Hold a seat as a visitor and press Pay, landing on the checkout page.
+ * Hold a seat as a visitor, landing on the checkout page.
  *
  * @param {import('@playwright/test').Page} page The page.
  * @param {string} path The event's path.
@@ -41,10 +41,10 @@ async function holdAndGoToPay(page, path) {
     await openPage(page, path);
     const side = page.getByTestId('eventRegisterNonmember');
     await side.getByLabel('Your name').fill('Sample Visitor');
-    await side.getByLabel('Email address').fill(ownAddress());
+    const address = ownAddress();
+    await side.getByLabel('Email', { exact: true }).fill(address);
+    await side.getByLabel('Confirm email', { exact: true }).fill(address);
     await side.getByTestId('eventPurchaseButton').click();
-    await side.getByTestId('eventPurchaseAddressRight').first().check();
-    await side.getByTestId('eventPurchasePayButton').click();
     await expect(page).toHaveURL(/\/checkout\/[A-Za-z0-9]{22}$/);
     await expect(page.getByLabel('Test outcome')).toBeVisible();
 }

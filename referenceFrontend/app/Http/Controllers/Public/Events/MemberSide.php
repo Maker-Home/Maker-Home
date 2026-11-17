@@ -15,7 +15,7 @@ use App\Support\Api\ShownRefusal;
  *
  * The side is in one of these states:
  *
- * - {@see REGISTER}: the person may register: who is coming where they are a guardian, the saved card as
+ * - {@see REGISTER}: the person may register: who is coming where they are a guardian and the event takes a child, the saved card as
  *   the chosen row and another card under it, or another card alone where none is saved, and one button whose words carry the amount ("Register and pay $160"), or "Register"
  *   where there is nothing to pay. Where the server names the waiver as still to sign, the side says so
  *   and offers to sign it now, on its own page, or to register and sign it later; the button is the same.
@@ -65,9 +65,6 @@ final readonly class MemberSide
 
     /** The choice of paying with a card typed at the checkout. */
     public const string ANOTHER = 'another';
-
-    /** What the side says under the button where the card is typed at the checkout. */
-    public const string ANOTHER_WORDS = 'With another card, you type it on the next page. Your saved card stays as it is.';
 
     /** What the side says where the waiver is still to sign. */
     public const string TO_SIGN_WORDS = 'You have not signed the liability waiver yet.';

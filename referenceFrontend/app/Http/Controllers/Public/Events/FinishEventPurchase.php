@@ -29,14 +29,12 @@ final readonly class FinishEventPurchase
      * @param  HeldPurchases  $held  The purchase's secret.
      * @param  FormOutcome  $outcome  Back to the event's page.
      * @param  UrlGenerator  $urls  The event's page.
-     * @param  HeldAddressCheck  $address  The tick that the address shown is right.
      */
     public function __construct(
         private ApiClient $api,
         private HeldPurchases $held,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
-        private HeldAddressCheck $address,
     ) {}
 
     /**
@@ -51,9 +49,6 @@ final readonly class FinishEventPurchase
         $backTo = $this->urls->route('events.event', ['eventId' => $eventId]);
         $secret = $this->held->secretOf($eventId, $purchaseId);
         if ($secret === null) {
-            return new RedirectResponse($backTo, 303);
-        }
-        if (! $this->address->passes($request, $eventId)) {
             return new RedirectResponse($backTo, 303);
         }
         $completed = $this->api->completePurchase($purchaseId, new CompletePurchaseRequest($secret), FormInput::text($request, IdempotencyKeys::FIELD));

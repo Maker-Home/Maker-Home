@@ -10,23 +10,19 @@ use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
-use App\Support\Contract\NamedInput;
 use App\Support\Events\GuestRule;
-use App\Support\People\EmergencyContact;
 use App\Support\Registrations\TypedChild;
 use Illuminate\Validation\Validator;
 
 /**
  * The input of taking a seat offered to a place on an event's waitlist (docs/design.md EVT-31, EVT-4), as
  * buying seats takes it: for a place of a person, whether they attend and their children on record; for a
- * place made without signing in, a name, and a date of birth and an emergency contact where the event asks
- * them, with each child registered along. The address is the place's own, so no email is sent. Which of
+ * place made without signing in, a name, and a date of birth where the event asks it, with each child
+ * registered along. The address is the place's own, so no email is sent. Which of
  * these the event asks, and whether the caller may send them, is the operation's to answer.
  */
-#[NamedInput('emergencyContact', 'emergencyContactInput')]
 #[Describes('The buyer\'s name, as they would have it on record. Sent for a place made without signing in, and refused for a person\'s.', field: 'name')]
 #[Describes('The buyer\'s day of birth, no later than today: asked where the event says `dateOfBirthAsked`, and where children are registered, since a guardian is an adult. Refused for a person\'s place.', field: 'dateOfBirth', checkedBeyondRules: true)]
-#[Describes('Who to call in an emergency: asked where the event says `emergencyContactAsked`, and kept on each person the purchase puts on record. Refused for a person\'s place.', field: 'emergencyContact')]
 #[Describes('Whether the buyer takes a seat themselves. A parent who only registers a child sends false.', field: 'attends')]
 #[InputDefault('attends', true)]
 #[Describes('Children a place made without signing in registers along with themselves, each a name and a day of birth under 18 years ago, each taking a seat. Refused for a person\'s place.', field: 'children', checkedBeyondRules: true)]
@@ -49,10 +45,6 @@ final class AcceptWaitlistOfferRequest extends ApiRequest
         return [
             'name' => ['sometimes', 'string', 'min:1', 'max:200'],
             'dateOfBirth' => ['sometimes', 'string', PlanFields::DAY_FORMAT],
-            'emergencyContact' => ['sometimes', 'array', 'min:1'],
-            'emergencyContact.name' => ['required_with:emergencyContact', 'string', 'min:1', 'max:200'],
-            'emergencyContact.phone' => ['required_with:emergencyContact', 'string', 'min:3', 'max:40'],
-            'emergencyContact.relationship' => ['sometimes', 'string', 'max:100'],
             'attends' => ['sometimes', 'boolean:strict'],
             'children' => ['sometimes', 'list', 'max:'.self::MOST_CHILDREN],
             'children.*' => ['array:name,dateOfBirth'],
@@ -114,19 +106,6 @@ final class AcceptWaitlistOfferRequest extends ApiRequest
         $day = $this->validated('dateOfBirth');
 
         return is_string($day) ? self::day($day) : null;
-    }
-
-    /**
-     * The emergency contact; null where none was sent.
-     */
-    public function emergencyContact(): ?EmergencyContact
-    {
-        if (! $this->sent('emergencyContact')) {
-            return null;
-        }
-        $relationship = $this->validated('emergencyContact.relationship');
-
-        return new EmergencyContact((string) $this->validated('emergencyContact.name'), (string) $this->validated('emergencyContact.phone'), is_string($relationship) ? $relationship : null);
     }
 
     /**

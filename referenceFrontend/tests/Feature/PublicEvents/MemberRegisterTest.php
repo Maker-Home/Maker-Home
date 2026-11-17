@@ -71,7 +71,8 @@ final class MemberRegisterTest extends PortalTestCase
 
         $this->assertInOrder($side, ['Register', '$160.00', 'member price', 'mh-choices--stacked', 'value="saved" checked', 'Visa ending 4242', 'Register and pay $160.00', 'Cancel up to two days before for a full refund.']);
         $this->assertSame(['type' => 'classSeat', 'thingId' => $this->eventId], $this->api->callsTo('POST', '/api/v1/priceQuotes')[0]['body']);
-        $this->assertInOrder($side, ['value="saved" checked', 'Visa ending 4242', 'value="another"', 'Another card', 'Register and pay $160.00', MemberSide::ANOTHER_WORDS]);
+        $this->assertInOrder($side, ['value="saved" checked', 'Visa ending 4242', 'value="another"', 'Another card', 'Register and pay $160.00']);
+        $this->assertStringNotContainsString('next page', $side, 'Nothing under the button about another card.');
     }
 
     public function test_a_materials_fee_is_quoted_too_and_the_button_carries_both_totals(): void
@@ -124,7 +125,7 @@ final class MemberRegisterTest extends PortalTestCase
 
         $side = $this->side();
 
-        $this->assertInOrder($side, ['value="another" checked', 'Another card', 'Register and pay $160.00', MemberSide::ANOTHER_WORDS]);
+        $this->assertInOrder($side, ['value="another" checked', 'Another card', 'Register and pay $160.00']);
         $this->assertStringNotContainsString('value="saved"', $side);
     }
 
@@ -442,6 +443,20 @@ final class MemberRegisterTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/people/'.$child['id'].'/eventRegistrations', 201, self::made('confirmed'));
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('23', 16), 'whoAsked' => '1', 'who' => [$child['id'], $other['id'], A::id('stranger')]])->assertStatus(303);
         $this->assertSame(['eventId' => $this->eventId, 'childIds' => [$other['id']]], $this->api->callsTo('POST', '/api/v1/people/'.$child['id'].'/eventRegistrations')[0]['body'], 'Nobody but the person and their children is sent.');
+    }
+
+    public function test_at_a_class_that_takes_no_one_under_18_a_guardian_is_shown_nothing_of_children_and_registers_themselves(): void
+    {
+        $this->signInAsMember(['guardianOf' => [A::personSummary('child', 'Sample Child')]]);
+        $this->scriptEvent(['ageLines' => [['fromAge' => 0, 'untilAge' => 18, 'line' => 'notAtAll'], ['fromAge' => 18, 'untilAge' => null, 'line' => 'alone']]]);
+
+        $side = $this->side();
+
+        $this->assertStringContainsString('data-testid="eventRegisterButton"', $side);
+        foreach (['Attendees', 'Sample Child', 'name="who[]"', 'whoAsked', 'type="checkbox"'] as $absent) {
+            $this->assertStringNotContainsString($absent, $side, 'Nothing of children: '.$absent);
+        }
+        $this->assertStringNotContainsString('child', strtolower(strip_tags($side)));
     }
 
     public function test_with_nobody_ticked_nothing_is_sent_and_the_panel_asks_who_is_coming(): void

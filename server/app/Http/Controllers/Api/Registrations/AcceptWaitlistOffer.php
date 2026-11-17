@@ -56,7 +56,7 @@ final readonly class AcceptWaitlistOffer
         $event = $this->reader->eventOf($entry);
         $buyer = $this->reader->personOf($entry);
         if ($buyer !== null) {
-            $sent = array_values(array_filter(['name', 'dateOfBirth', 'emergencyContact', 'children'], $request->sent(...)));
+            $sent = array_values(array_filter(['name', 'dateOfBirth', 'children'], $request->sent(...)));
             if ($sent !== []) {
                 return StandardRefusals::malformed(array_fill_keys($sent, 'This is on record already, so it is not sent.'), 'A person\'s place sends neither who they are nor children typed: they are on record.');
             }
@@ -80,7 +80,6 @@ final readonly class AcceptWaitlistOffer
             $buyer === null ? $request->name() : null,
             $buyer === null ? $entry->address : null,
             $request->dateOfBirth(),
-            $request->emergencyContact(),
             $request->children(),
             AddressFacts::of($request)->callerAddress(),
             $request->guestCount(),

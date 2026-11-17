@@ -20,11 +20,13 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CheckoutWayBack;
 
 /**
- * The nonmember's side of an event's panel (docs/design.md EVT-4, EVT-6, D214, D243), for a visitor, with
- * the client faked: the form for exactly what the event asks, the date of birth, children and the
- * emergency contact each only where asked; the press that holds the seats, sending what was typed and
- * nothing else, for the buyer, the buyer and their children or the children alone, a row added with
- * nothing sent; each refusal drawn in the server's words with what was typed put back; the held step,
+ * The nonmember's side of an event's panel (docs/design.md EVT-4, EVT-6, D214, D243, D287), for a visitor,
+ * with the client faked: the form for exactly what the event asks, the date of birth only where asked,
+ * nothing of children at an event that takes no one under 18 and, where it takes a child, one line until
+ * "Add a child" is pressed, and never an emergency contact; the press that holds the seats, sending what
+ * was typed and nothing else, for the buyer, the buyer and their children or the children alone, a row
+ * added or removed with nothing sent, and going straight to the checkout page, or completing where nothing
+ * is owed; each refusal drawn in the server's words with what was typed put back; the held step,
  * with until when, each agreement for whom, offered now on its own page or later and never as a tick,
  * one that must be signed holding the button back, paying at the checkout page, which comes back to the
  * event, with a refusal of the start drawn on the step, finishing where it is free, and letting the seat go;
@@ -57,35 +59,61 @@ final class NonmemberRegisterTest extends PortalTestCase
         $side = $this->side();
 
         $this->assertInOrder($side, ['<h2 class="mh-register__title" id="eventNonmemberTitle">'.e(NonmemberSide::TITLE).'</h2>', NonmemberSide::LINE, '$35.00',
-            'name="idempotencyKey" value="', 'name="name"', 'name="email"', '>'.NonmemberSide::CONTINUE_PAID.'</button>', NonmemberSide::AFTER_PAID]);
+            'name="idempotencyKey" value="', 'name="name"', '>Email</label>', 'name="email"', '>Confirm email</label>', 'name="emailConfirmation"', '>'.NonmemberSide::CONTINUE_PAID.'</button>', NonmemberSide::AFTER_PAID]);
         preg_match_all('#<input\b[^>]*\bname="([^"]+)"#', $side, $fields);
-        $this->assertSame(['_token', 'idempotencyKey', 'name', 'email'], $fields[1], 'Nothing the event does not ask.');
+        $this->assertSame(['_token', 'idempotencyKey', 'name', 'email', 'emailConfirmation'], $fields[1], 'Nothing the event does not ask.');
         $this->assertStringNotContainsString('type="checkbox"', $side);
+        $this->assertStringNotContainsString('child', strtolower(strip_tags($side)), 'Not a word about children at a class that takes no one under 18.');
+        $this->assertStringNotContainsString('Your confirmation goes here.', $side, 'The email address has no hint.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/purchases/'.$this->purchaseId), 'No seats held, nothing read.');
     }
 
-    public function test_an_event_that_asks_a_date_of_birth_and_an_emergency_contact_and_takes_children_asks_each(): void
+    public function test_an_event_that_takes_a_child_draws_one_line_and_add_a_child_draws_the_childs_fields_and_never_an_emergency_contact(): void
     {
-        $this->scriptEvent(['dateOfBirthAsked' => true, 'emergencyContactAsked' => true]);
+        $this->scriptEvent(['dateOfBirthAsked' => true]);
 
         $side = $this->side();
 
-        $this->assertInOrder($side, ['name="name"', 'name="email"', 'Attendees', 'value="me" checked', 'Just me', 'Me and my children', 'Only my children',
-            'name="dateOfBirth"', 'Children attending', 'name="childRows" value="1"', 'name="children[0][name]"', 'name="children[0][dateOfBirth]"',
-            'Emergency contact', 'name="emergencyContact[name]"', 'name="emergencyContact[phone]"', 'name="emergencyContact[relationship]"',
-            NonmemberSide::CONTINUE_PAID, 'name="addChild"', 'Add another child']);
-        $this->assertStringContainsString('data-mh-shown-when="who:meAndChildren children" data-testid="eventChildren"', $side);
-        $this->assertStringContainsString('/assets/formFits.js?v=', $side);
+        $this->assertInOrder($side, ['name="name"', 'name="email"', 'name="dateOfBirth"', 'name="childRows" value="0"', '>'.NonmemberSide::CONTINUE_PAID.'</button>', NonmemberSide::AFTER_PAID,
+            'data-testid="eventChildLine"', NonmemberSide::CHILD_LINE, 'name="addChild" value="1"', '>'.NonmemberSide::ADD_CHILD.'</button>']);
+        foreach (['Child\'s name', 'children[0]', 'type="checkbox"', NonmemberSide::ATTENDS_TOO, 'Emergency contact', 'emergencyContact', 'formFits.js'] as $absent) {
+            $this->assertStringNotContainsString($absent, $side, 'Nothing of a child before "Add a child": '.$absent);
+        }
+
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'emailConfirmation' => 'parent@example.org', 'dateOfBirth' => '1980-04-02', 'childRows' => '0', 'addChild' => '1'])->assertStatus(303);
+        $side = $this->side();
+
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases'), 'Adding a child sends nothing.');
+        $this->assertInOrder($side, ['class="visually-hidden" tabindex="-1" aria-hidden="true">'.NonmemberSide::CONTINUE_PAID.'</button>', 'value="Sample Parent"', 'value="1980-04-02"', 'name="childRows" value="1"',
+            'Children attending', 'name="attends" value="1" checked', NonmemberSide::ATTENDS_TOO, 'Child\'s name', 'name="children[0][name]"', 'Child\'s date of birth', 'name="children[0][dateOfBirth]"',
+            'name="removeChild" value="0"', '>'.NonmemberSide::REMOVE_CHILD.'</button>', '>'.NonmemberSide::ADD_ANOTHER_CHILD.'</button>', 'data-testid="eventPurchaseButton"']);
+        $this->assertSame(1, substr_count($side, 'name="dateOfBirth"'), 'The date of birth asked already is not asked again.');
+        $this->assertStringNotContainsString(NonmemberSide::CHILD_LINE, $side);
+        $this->assertStringNotContainsString('Emergency contact', $side);
     }
 
-    public function test_where_children_may_come_and_no_date_of_birth_is_asked_a_parent_is_asked_theirs_only_with_children(): void
+    public function test_where_no_date_of_birth_is_asked_a_parent_is_asked_theirs_only_once_a_child_is_added_and_remove_takes_the_row_away(): void
     {
         $this->scriptEvent();
 
+        $this->assertStringNotContainsString('name="dateOfBirth"', $this->side());
+
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'emailConfirmation' => 'parent@example.org', 'childRows' => '0', 'addChild' => '1'])->assertStatus(303);
+        $this->assertInOrder($this->side(), [NonmemberSide::ATTENDS_TOO, 'Your date of birth', 'name="dateOfBirth"', 'name="children[0][name]"']);
+
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'emailConfirmation' => 'parent@example.org', 'dateOfBirth' => '1980-04-02', 'childRows' => '2',
+            'children' => [['name' => 'First Child', 'dateOfBirth' => '2014-01-01'], ['name' => 'Second Child', 'dateOfBirth' => '2016-01-01']], 'removeChild' => '0'])->assertStatus(303);
         $side = $this->side();
 
-        $this->assertStringContainsString('data-mh-shown-when="who:meAndChildren children" data-testid="eventParentBirth"', $side);
-        $this->assertStringNotContainsString('Emergency contact', $side);
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases'), 'Removing a child sends nothing.');
+        $this->assertInOrder($side, ['name="childRows" value="1"', 'name="children[0][name]"', 'value="Second Child"', 'value="2016-01-01"']);
+        $this->assertStringNotContainsString('First Child', $side);
+        $this->assertStringNotContainsString('name="attends" value="1" checked', $side, 'The tick stays as it was sent: not ticked.');
+
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'emailConfirmation' => 'parent@example.org', 'childRows' => '1', 'children' => [['name' => '', 'dateOfBirth' => '']], 'removeChild' => '0'])->assertStatus(303);
+        $side = $this->side();
+        $this->assertInOrder($side, ['name="childRows" value="0"', NonmemberSide::CHILD_LINE, NonmemberSide::ADD_CHILD]);
+        $this->assertStringNotContainsString('name="dateOfBirth"', $side);
     }
 
     public function test_a_free_event_says_register_and_that_the_confirmation_comes_by_email(): void
@@ -104,13 +132,13 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started(['agreements' => [self::agreement(0)], 'price' => self::price(0)]));
         $key = $this->keyOf($this->side());
 
-        $this->post($this->path().'/purchases', ['idempotencyKey' => $key, 'name' => 'Sample Visitor', 'email' => ' visitor@example.org ', 'who' => 'me', 'childRows' => '1', 'children' => [['name' => '', 'dateOfBirth' => '']]])
+        $this->post($this->path().'/purchases', ['idempotencyKey' => $key, 'name' => 'Sample Visitor', 'email' => ' visitor@example.org ', 'emailConfirmation' => ' visitor@example.org ', 'childRows' => '0'])
             ->assertStatus(303)->assertRedirect('http://localhost'.$this->path());
 
         $call = $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases')[0];
         $this->assertSame(['name' => 'Sample Visitor', 'email' => 'visitor@example.org'], $call['body'], 'Only what was typed; the buyer comes, which the server takes as so.');
         $this->assertSame($key, $call['headers']['Idempotency-Key'] ?? null);
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion'), 'Not completed: it asks an agreement.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion'), 'Not completed: it asks an agreement, which the held step offers before paying.');
 
         $this->scriptPurchase(['agreements' => [self::agreement(0)], 'price' => self::price(0)]);
         $html = (string) $this->get($this->path())->assertOk()->getContent();
@@ -121,8 +149,8 @@ final class NonmemberRegisterTest extends PortalTestCase
             NonmemberSide::TO_SIGN_WORDS, 'Liability waiver, for you',
             'href="/events/'.$this->eventId.'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiver/versions/3/attendees/0" data-mh-modal="">Sign it now</a>',
             e(NonmemberSide::SIGN_LATER_WORDS), NonmemberSide::FINISH, NonmemberSide::LET_GO_BUTTON]);
-        $this->assertInOrder($side, [e('We will send your confirmation to visitor@example.org. It is the only way to reach this registration.'), '>Change it</button>', 'name="'.NonmemberSide::ADDRESS_RIGHT.'"', 'This address is right', NonmemberSide::FINISH]);
-        $this->assertSame(1, substr_count($side, 'type="checkbox"'), 'The one tick is the address\'s: an agreement is never a tick.');
+        $this->assertInOrder($side, [e('We will send your confirmation to visitor@example.org. It is the only way to reach this registration.'), '>Change it</button>', NonmemberSide::FINISH]);
+        $this->assertStringNotContainsString('type="checkbox"', $side, 'No tick: not for the address, and an agreement is never a tick.');
         $this->assertStringNotContainsString(self::SECRET, $html, 'The secret is never in a page.');
         $this->assertSame(self::SECRET, $this->app->make(HeldPurchases::class)->secretOf($this->eventId, $this->purchaseId), 'It is kept on the frontend\'s own server.');
         $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('GET', '/api/v1/purchases/'.$this->purchaseId)[0]['query']);
@@ -135,7 +163,8 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->scriptPurchase();
         $side = $this->side();
         $this->assertInOrder($side, [NonmemberSide::HELD_TITLE, '$35.00', 'action="http://localhost/events/'.$this->eventId.'/purchases/'.$this->purchaseId.'/checkouts"',
-            'name="idempotencyKey"', '>Pay $35.00</button>', 'You type your card on the next page.', NonmemberSide::LET_GO_BUTTON]);
+            'name="idempotencyKey"', '>Pay $35.00</button>', NonmemberSide::LET_GO_BUTTON]);
+        $this->assertStringNotContainsString('next page', $side);
         $checkoutId = A::id('checkout');
         $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
         $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted($checkoutId));
@@ -150,6 +179,45 @@ final class NonmemberRegisterTest extends PortalTestCase
 
         $this->scriptPurchase(['state' => 'completed', 'checkoutId' => $checkoutId]);
         $this->assertInOrder($this->side(), [NonmemberSide::DONE_TITLE, NonmemberSide::DONE_WORDS]);
+    }
+
+    public function test_continue_to_payment_lands_on_the_checkout_page_with_nothing_between_and_coming_back_unpaid_draws_the_held_step_with_pay(): void
+    {
+        $this->scriptEvent();
+        $key = $this->keyOf($this->side());
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started());
+        $checkoutId = $this->scriptCheckout();
+
+        $this->post($this->path().'/purchases', ['idempotencyKey' => $key, 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org'])
+            ->assertStatus(303)->assertRedirect('/checkout/'.$checkoutId);
+
+        $this->assertSame(['name' => 'Sample Visitor', 'email' => 'visitor@example.org'], $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases')[0]['body']);
+        $call = $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0];
+        $this->assertSame(['secret' => self::SECRET, 'pluginId' => A::id('plugin')], CheckoutWayBack::without($call['body']));
+        $checkoutKey = $call['headers']['Idempotency-Key'] ?? '';
+        $this->assertMatchesRegularExpression('#^[0-9a-f]{32}$#', $checkoutKey);
+        $this->assertNotSame($key, $checkoutKey, 'The checkout has a key of its own, made from the form\'s.');
+        $kept = $this->app->make(Session::class)->get(CheckoutSessions::SESSION)[$checkoutId] ?? [];
+        $this->assertSame(['/events/'.$this->eventId, PayForEventPurchase::BACK_LABEL], [$kept['backTo'] ?? null, $kept['backLabel'] ?? null], 'The checkout page comes back to the event.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion'));
+
+        $this->scriptPurchase(['checkoutId' => $checkoutId]);
+        $side = $this->side();
+        $this->assertInOrder($side, [NonmemberSide::HELD_TITLE, '$35.00', '>Pay $35.00</button>', NonmemberSide::LET_GO_BUTTON]);
+        $this->assertStringNotContainsString('name="email"', $side, 'Not the form again.');
+    }
+
+    public function test_a_refused_start_of_the_checkout_after_the_press_draws_the_held_step_in_the_servers_words(): void
+    {
+        $this->scriptEvent();
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started());
+        $this->scriptPurchase();
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
+        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 409, A::refusal('paymentUnderWay', 'A payment for this is going through already.'));
+
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org'])->assertRedirect('http://localhost'.$this->path());
+
+        $this->assertInOrder($this->side(), [NonmemberSide::HELD_TITLE, 'A payment for this is going through already.', '>Pay $35.00</button>']);
     }
 
     public function test_back_from_a_payment_dropped_or_turned_back_the_seat_is_still_held_and_pay_is_offered_again(): void
@@ -187,9 +255,10 @@ final class NonmemberRegisterTest extends PortalTestCase
     {
         $this->scriptEvent();
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started(['quantity' => 2]));
+        $this->scriptCheckout();
 
-        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'dateOfBirth' => '1980-04-02',
-            'who' => 'meAndChildren', 'childRows' => '2', 'children' => [['name' => 'Sample Child', 'dateOfBirth' => '2015-06-01'], ['name' => '', 'dateOfBirth' => '']]])->assertStatus(303);
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'emailConfirmation' => 'parent@example.org', 'dateOfBirth' => '1980-04-02',
+            'attends' => '1', 'childRows' => '2', 'children' => [['name' => 'Sample Child', 'dateOfBirth' => '2015-06-01'], ['name' => '', 'dateOfBirth' => '']]])->assertStatus(303);
 
         $this->assertSame(['name' => 'Sample Parent', 'email' => 'parent@example.org', 'dateOfBirth' => '1980-04-02', 'children' => [['name' => 'Sample Child', 'dateOfBirth' => '2015-06-01']]],
             $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases')[0]['body']);
@@ -199,39 +268,42 @@ final class NonmemberRegisterTest extends PortalTestCase
     {
         $this->scriptEvent();
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started());
+        $this->scriptCheckout();
 
-        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'dateOfBirth' => '1980-04-02',
-            'who' => 'children', 'children' => [['name' => 'Sample Child', 'dateOfBirth' => '2015-06-01']]])->assertStatus(303);
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'emailConfirmation' => 'parent@example.org', 'dateOfBirth' => '1980-04-02',
+            'childRows' => '1', 'children' => [['name' => 'Sample Child', 'dateOfBirth' => '2015-06-01']]])->assertStatus(303);
 
         $body = $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases')[0]['body'];
         $this->assertIsArray($body);
-        $this->assertFalse($body['attends']);
+        $this->assertFalse($body['attends'], 'The tick "I am coming too" was not sent.');
+        $this->assertArrayNotHasKey('guestCount', $body, 'A buyer who does not attend brings nobody.');
         $this->assertSame([['name' => 'Sample Child', 'dateOfBirth' => '2015-06-01']], $body['children']);
     }
 
-    public function test_children_chosen_and_none_named_is_refused_on_the_side_and_nothing_is_sent(): void
+    public function test_a_buyer_who_does_not_attend_and_names_no_child_is_refused_on_the_side_and_nothing_is_sent(): void
     {
         $this->scriptEvent();
 
-        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'who' => 'children'])->assertStatus(303);
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'emailConfirmation' => 'parent@example.org', 'childRows' => '1', 'children' => [['name' => '', 'dateOfBirth' => '']]])->assertStatus(303);
         $side = $this->side();
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases'));
         $this->assertStringContainsString(StartEventPurchase::NO_CHILD, $side);
         $this->assertStringContainsString('value="Sample Parent"', $side, 'What was typed is put back.');
-        $this->assertStringContainsString('value="children" checked', $side);
+        $this->assertStringContainsString('name="children[0][name]"', $side, 'The child\'s row is drawn again.');
+        $this->assertStringNotContainsString('name="attends" value="1" checked', $side);
     }
 
     public function test_add_another_child_draws_one_more_row_with_what_was_typed_and_sends_nothing(): void
     {
         $this->scriptEvent();
 
-        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'who' => 'meAndChildren',
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'emailConfirmation' => 'parent@example.org', 'attends' => '1',
             'childRows' => '1', 'children' => [['name' => 'Sample Child', 'dateOfBirth' => '2015-06-01']], 'addChild' => '1'])->assertStatus(303);
         $side = $this->side();
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases'));
-        $this->assertInOrder($side, ['value="Sample Parent"', 'name="childRows" value="2"', 'Child 1: name', 'value="Sample Child"', 'value="2015-06-01"', 'Child 2: name', 'name="children[1][name]" value=""']);
+        $this->assertInOrder($side, ['value="Sample Parent"', 'name="childRows" value="2"', 'name="attends" value="1" checked', 'Child 1: name', 'value="Sample Child"', 'value="2015-06-01"', 'Child 2: name', 'name="children[1][name]" value=""']);
     }
 
     public function test_a_refusal_is_drawn_in_the_servers_words_with_the_field_marked_and_what_was_typed_put_back(): void
@@ -239,7 +311,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->scriptEvent();
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 400, A::refusal('malformed', 'Some of what was sent is not right.', ['email' => 'Give an email address that can receive mail.']));
 
-        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'not an address', 'who' => 'me'])->assertStatus(303);
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'not an address', 'emailConfirmation' => 'not an address'])->assertStatus(303);
         $side = $this->side();
 
         $this->assertInOrder($side, ['data-testid="eventNonmemberRefused"', 'Some of what was sent is not right.', 'value="Sample Visitor"', 'class="form-control is-invalid" id="startPurchase-email" name="email"', 'value="not an address"', 'Give an email address that can receive mail.']);
@@ -251,7 +323,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->scriptEvent();
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 409, A::refusal('eventFull', 'This event is full.'));
 
-        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org'])->assertStatus(303);
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org'])->assertStatus(303);
 
         $this->assertStringContainsString('This event is full.', $this->side());
     }
@@ -266,29 +338,71 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertStringNotContainsString('guest', strtolower(strip_tags($side)), 'A nonmember\'s side never says guest.');
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started(['price' => self::price(0), 'quantity' => 3]));
         $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion', 200, $this->purchase(['state' => 'completed', 'price' => self::price(0)]));
-        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'guestCount' => '2'])->assertStatus(303);
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org', 'guestCount' => '2'])->assertStatus(303);
 
         $this->assertSame(2, $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases')[0]['body']['guestCount'] ?? null);
     }
 
-    public function test_a_free_event_with_nothing_to_sign_passes_the_held_step_with_the_address_shown_back_and_is_finished_only_once_it_is_ticked(): void
+    public function test_a_free_event_with_nothing_to_sign_is_completed_by_the_press_with_nothing_between(): void
     {
         $this->scriptEvent(['prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started(['price' => self::price(0)]));
         $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion', 200, $this->purchase(['state' => 'completed', 'price' => self::price(0)]));
 
-        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org'])->assertStatus(303);
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org'])->assertStatus(303)->assertRedirect('http://localhost'.$this->path());
 
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion'), 'Never completed at once.');
+        $call = $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion')[0];
+        $this->assertSame(['secret' => self::SECRET], $call['body']);
+        $this->assertNotSame(str_repeat('a', 32), $call['headers']['Idempotency-Key'] ?? null, 'Completing has a key of its own, made from the form\'s.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts'), 'Nothing to pay, no checkout.');
+        $this->scriptPurchase(['state' => 'completed', 'price' => self::price(0)]);
+        $this->assertInOrder($this->side(), [NonmemberSide::DONE_TITLE, 'Open the email we sent to visitor@example.org.']);
+    }
+
+    public function test_a_held_seat_with_an_address_typed_asks_no_tick_and_finishes_or_pays_at_the_press(): void
+    {
+        $this->scriptEvent(['prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
+        $this->withSession([HeldPurchases::SESSION => [$this->eventId => ['purchaseId' => $this->purchaseId, 'secret' => self::SECRET, 'children' => 0, 'email' => 'visitor@example.org']]]);
         $this->scriptPurchase(['price' => self::price(0)]);
-        $this->assertInOrder($this->side(), [NonmemberSide::HELD_TITLE, e('We will send your confirmation to visitor@example.org.'), 'This address is right', NonmemberSide::FINISH]);
+        $side = $this->side();
+        $this->assertInOrder($side, [NonmemberSide::HELD_TITLE, e('We will send your confirmation to visitor@example.org.'), NonmemberSide::FINISH]);
+        $this->assertStringNotContainsString('This address is right', $side);
+        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion', 200, $this->purchase(['state' => 'completed', 'price' => self::price(0)]));
 
         $this->post($this->path().'/purchases/'.$this->purchaseId.'/completion', ['idempotencyKey' => str_repeat('c', 32)])->assertStatus(303);
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion'), 'A press without the tick sends nothing.');
-        $this->assertInOrder($this->side(), [NonmemberSide::CHECK_ADDRESS, NonmemberSide::FINISH]);
 
-        $this->post($this->path().'/purchases/'.$this->purchaseId.'/completion', ['idempotencyKey' => str_repeat('c', 32), NonmemberSide::ADDRESS_RIGHT => '1'])->assertStatus(303);
-        $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion')[0]['body']);
+        $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion')[0]['body'], 'Only the secret: the call takes nothing for a tick.');
+    }
+
+    public function test_two_email_addresses_that_differ_are_refused_in_place_and_nothing_is_sent(): void
+    {
+        $this->scriptEvent();
+
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visiter@example.org'])
+            ->assertStatus(303)->assertRedirect('http://localhost'.$this->path());
+        $side = $this->side();
+
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases'), 'Nothing is sent to the server.');
+        $this->assertInOrder($side, ['data-testid="eventNonmemberRefused"', StartEventPurchase::EMAILS_DIFFER, 'value="Sample Visitor"', 'value="visitor@example.org"',
+            'class="form-control is-invalid" id="startPurchase-emailConfirmation" name="emailConfirmation"', 'value="visiter@example.org"', StartEventPurchase::EMAILS_DIFFER]);
+        $this->assertNull($this->app->make(HeldPurchases::class)->find($this->eventId), 'Nothing is held.');
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org'])->assertStatus(303);
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases'), 'A confirmation left out does not match either.');
+    }
+
+    public function test_two_email_addresses_that_match_after_trimming_and_the_domains_case_go_on_to_payment(): void
+    {
+        $this->scriptEvent();
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started());
+        $checkoutId = $this->scriptCheckout();
+
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => ' Visitor@Example.org', 'emailConfirmation' => 'Visitor@example.ORG '])
+            ->assertStatus(303)->assertRedirect('/checkout/'.$checkoutId);
+
+        $this->assertSame(['name' => 'Sample Visitor', 'email' => 'Visitor@Example.org'], $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases')[0]['body'], 'The address is sent once, as typed first, and the confirmation never.');
+
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('b', 32), 'name' => 'Sample Visitor', 'email' => 'Visitor@example.org', 'emailConfirmation' => 'visitor@example.org'])->assertStatus(303);
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases'), 'The part before the @ is compared as typed.');
     }
 
     public function test_a_registration_made_is_said_again_on_a_reload_for_a_while_and_register_someone_else_forgets_it_with_its_checkouts(): void
@@ -336,16 +450,15 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertStringContainsString('value="visitor@example.org"', $this->side(), 'The address is put back to be corrected.');
     }
 
-    public function test_a_paid_hold_with_an_address_typed_starts_no_checkout_without_the_tick(): void
+    public function test_pay_on_a_held_seat_with_an_address_typed_starts_the_checkout_with_no_tick(): void
     {
         $this->scriptEvent();
         $this->withSession([HeldPurchases::SESSION => [$this->eventId => ['purchaseId' => $this->purchaseId, 'secret' => self::SECRET, 'children' => 0, 'email' => 'visitor@example.org']]]);
-        $this->scriptPurchase();
+        $checkoutId = $this->scriptCheckout();
 
-        $this->post($this->path().'/purchases/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => str_repeat('d', 32)])->assertStatus(303)->assertRedirect('/events/'.$this->eventId);
+        $this->post($this->path().'/purchases/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => str_repeat('d', 32)])->assertStatus(303)->assertRedirect('/checkout/'.$checkoutId);
 
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts'), 'No checkout is started.');
-        $this->assertStringContainsString(NonmemberSide::CHECK_ADDRESS, $this->side());
+        $this->assertSame(['secret' => self::SECRET, 'pluginId' => A::id('plugin')], CheckoutWayBack::without($this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0]['body']));
     }
 
     public function test_a_press_while_this_browser_keeps_a_purchase_for_the_event_sends_it_as_the_one_replaced(): void
@@ -353,8 +466,9 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->scriptEvent();
         $this->hold(0);
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started());
+        $this->scriptCheckout();
 
-        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org'])->assertStatus(303);
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org'])->assertStatus(303);
 
         $this->assertSame(['purchaseId' => $this->purchaseId, 'secret' => self::SECRET], $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases')[0]['body']['replacementFor'] ?? null);
     }
@@ -544,7 +658,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     {
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
         $this->api->fallback('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, [
-            'dateOfBirthAsked' => false, 'emergencyContactAsked' => false, ...$fields,
+            'dateOfBirthAsked' => false, ...$fields,
         ]));
     }
 
@@ -566,6 +680,22 @@ final class NonmemberRegisterTest extends PortalTestCase
     private function scriptPurchase(array $fields = []): void
     {
         $this->api->fallback('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase($fields));
+    }
+
+    /**
+     * Script the checkout of the held purchase as the press starts it: the purchase read, the payment
+     * plugin and the checkout started.
+     *
+     * @return string The checkout's id.
+     */
+    private function scriptCheckout(): string
+    {
+        $checkoutId = A::id('checkout');
+        $this->scriptPurchase();
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
+        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted($checkoutId));
+
+        return $checkoutId;
     }
 
     /**

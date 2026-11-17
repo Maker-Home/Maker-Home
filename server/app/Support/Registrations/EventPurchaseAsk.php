@@ -8,7 +8,6 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\EventWaitlistEntry;
-use App\Support\People\EmergencyContact;
 
 /**
  * A call to buy seats at an event (docs/design.md EVT-4, R524): the event; the buyer signed in and the
@@ -26,7 +25,6 @@ final readonly class EventPurchaseAsk
      * @param  ?string  $name  The name a buyer nobody signed in typed.
      * @param  ?string  $email  The email a buyer nobody signed in typed.
      * @param  ?\DateTimeImmutable  $dateOfBirth  The day of birth they typed; null for none.
-     * @param  ?EmergencyContact  $emergencyContact  The emergency contact they typed; null for none.
      * @param  list<TypedChild>  $typedChildren  The children they typed.
      * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
      * @param  int  $guestCount  How many guests the buyer brings, 0 to 8.
@@ -41,7 +39,6 @@ final readonly class EventPurchaseAsk
         public ?string $name,
         public ?string $email,
         public ?\DateTimeImmutable $dateOfBirth,
-        public ?EmergencyContact $emergencyContact,
         public array $typedChildren,
         public string $callerAddress,
         public int $guestCount = 0,

@@ -464,9 +464,6 @@ final readonly class EventPurchases
         if ($ask->dateOfBirth === null && (($ask->attends && $this->ageLines->asksAge($rules->whoCanCome->ageLines)) || $ask->typedChildren !== [])) {
             $missing['dateOfBirth'] = $ask->typedChildren !== [] ? 'Your date of birth is needed, as the guardian of the children you register.' : 'This event depends on age, so your date of birth is needed.';
         }
-        if ($ask->emergencyContact === null && $rules->waiverAsked) {
-            $missing['emergencyContact'] = 'This event asks for someone to call in an emergency.';
-        }
         if ($missing !== []) {
             return StandardRefusals::malformed($missing, 'A field the event asks of a buyer nobody signed in was not sent, or one only a signed-in caller sends was.');
         }
@@ -535,7 +532,6 @@ final readonly class EventPurchases
         return new EventPurchaseDetails(
             $ask->attends,
             $ask->buyer === null ? $ask->dateOfBirth : null,
-            $ask->buyer === null ? $ask->emergencyContact : null,
             $ask->buyer === null ? $ask->typedChildren : [],
             array_map(static fn (Person $child): string => $child->public_id, $ask->children),
             $priceFor,

@@ -77,7 +77,7 @@ final readonly class NonmemberRegisterScreensFixture
         $course = $this->facts($this->courses->withTwoPrices(0, 0, 0, 8));
         $event = $this->events->event('Free class for anyone', [$this->categories->category()], EventFixture::room($this->rooms->room()), $start, ['courseId' => $course->id, 'waiverAsked' => false]);
         $email = 'visitor-'.bin2hex($this->random->bytes(4)).'@example.org';
-        $started = $this->purchases->start(new EventPurchaseAsk($event, null, true, [], 'Sample Visitor', $email, null, null, [], self::CALLER_ADDRESS));
+        $started = $this->purchases->start(new EventPurchaseAsk($event, null, true, [], 'Sample Visitor', $email, null, [], self::CALLER_ADDRESS));
         if ($started instanceof Refusal) {
             throw new \LogicException("The sample seat was refused: {$started->devMessage}");
         }

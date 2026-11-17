@@ -6,7 +6,6 @@ namespace Tests\Unit\Registrations;
 
 use App\Enums\Events\EventPriceFor;
 use App\Support\Memberships\Money;
-use App\Support\People\EmergencyContact;
 use App\Support\Registrations\EventPurchaseDetails;
 use App\Support\Registrations\TypedAttendee;
 use App\Support\Registrations\TypedChild;
@@ -24,7 +23,6 @@ final class EventPurchaseDetailsTest extends TestCase
         $details = new EventPurchaseDetails(
             false,
             $born,
-            new EmergencyContact('Sample Contact', '555-0100', 'friend'),
             [new TypedChild('Sample Child', $born->modify('+20 years')), new TypedChild('Another Child', $born->modify('+24 years'))],
             [],
             [1 => EventPriceFor::Nonmember, 2 => EventPriceFor::Nonmember],
@@ -37,12 +35,23 @@ final class EventPurchaseDetailsTest extends TestCase
         $this->assertFalse($read->attends);
         $this->assertSame($born->format('Y-m-d'), $read->dateOfBirth?->format('Y-m-d'));
         $this->assertSame($born->modify('+24 years')->format('Y-m-d'), $read->typedChildren[1]->dateOfBirth->format('Y-m-d'));
-        $this->assertSame('friend', $read->emergencyContact?->relationship);
         $this->assertSame(['Sample Child', 'Another Child'], array_map(static fn (TypedChild $child): string => $child->name, $read->typedChildren));
         $this->assertSame([1, 2], $read->seated(), 'A buyer who does not attend takes no seat.');
         $this->assertSame(1500, $read->prices[2]->amount);
         $this->assertSame(EventPriceFor::Nonmember, $read->priceFor[1]);
         $this->assertSame([1, 1, 2, 2], $read->lineAttendees);
+    }
+
+    public function test_an_emergency_contact_kept_by_a_purchase_opened_before_is_ignored(): void
+    {
+        $kept = (new EventPurchaseDetails(true, null, [], [], [0 => EventPriceFor::Nonmember], [0 => new Money(3000, 'USD')], [0]))->toArray();
+        $this->assertArrayNotHasKey('emergencyContact', $kept, 'No emergency contact is kept.');
+
+        $read = EventPurchaseDetails::fromArray([...$kept, 'emergencyContact' => ['name' => 'Sample Contact', 'phone' => '555-0100', 'relationship' => 'friend']]);
+
+        $this->assertSame([0], $read->seated(), 'The purchase reads as it would without it.');
+        $this->assertSame(3000, $read->prices[0]->amount);
+        $this->assertArrayNotHasKey('emergencyContact', $read->toArray());
     }
 
     public function test_a_shape_that_is_not_its_own_is_refused(): void

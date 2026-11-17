@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Events;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\EmergencyContactInput;
+use App\ApiClient\CompletePurchaseRequest;
 use App\ApiClient\Omitted;
+use App\ApiClient\Purchase;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
@@ -22,35 +23,30 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /events/{eventId}/purchases`: a visitor presses the button on the nonmember's side of an event's
- * panel (docs/design.md EVT-4, EVT-6, D214, `startEventPurchase`), which holds their seats. It sends
- * exactly what the form asked, as typed: the name and the email address; the date of birth where it was
- * typed; who is coming, the buyer, the buyer and their children, or the children alone; each child's name
- * and date of birth; and the emergency contact where it was typed. The server checks every rule and
- * prices the seats; nothing of a person is made until the purchase is completed.
+ * panel (docs/design.md EVT-4, EVT-6, D214, D287, `startEventPurchase`), which holds their seats. It sends
+ * exactly what the form asked, as typed: the name and the email address, once it was typed the same way
+ * twice, which is checked here and never sent; the date of birth where it was
+ * typed; how many people the buyer brings; and, where children were added, each child's name and date of
+ * birth and whether the buyer attends too. The server checks every rule and prices the seats; nothing of a
+ * person is made until the purchase is completed.
  *
  * Where this browser still keeps a purchase for the event, it is sent as the one this replaces, with its
  * secret, so the server lets it go and its seats are not counted against the new one. The purchase and its
- * secret are kept in this browser's session for the event ({@see HeldPurchases}), and the browser goes
- * back to the event's page, which draws the held step: it is never completed at once, so the address typed
- * is shown back before anything is sent to it. A refusal goes back to the page in the server's words,
- * with what was typed put back.
+ * secret are kept in this browser's session for the event ({@see HeldPurchases}). The browser then goes
+ * straight on: to the checkout page, as a member's "Another card" does, where there is something to pay,
+ * or back to the event's page with the purchase completed where nothing is owed. Where the purchase asks an
+ * agreement that is not signed, it goes back to the event's page, whose held step offers it, since the
+ * waiver is still offered before paying. A refusal of the start goes back to the page in the server's
+ * words, with what was typed put back; a refusal of the checkout or of completing it is drawn on the held
+ * step.
  *
- * "Add another child" sends the same form with one more row asked: nothing is sent to the server, and the
- * form is drawn again with what was typed and the row.
+ * "Add a child", "Add another child" and "Remove" send the same form with one row more or one row less:
+ * nothing is sent to the server, and the form is drawn again with what was typed.
  */
 final readonly class StartEventPurchase
 {
-    /** The field of the form that says who is coming. */
-    public const string WHO_FIELD = 'who';
-
-    /** The buyer comes alone. */
-    public const string ME = 'me';
-
-    /** The buyer comes with their children. */
-    public const string ME_AND_CHILDREN = 'meAndChildren';
-
-    /** Only the buyer's children come. */
-    public const string CHILDREN = 'children';
+    /** The field of the tick that says the buyer attends along with their children. */
+    public const string ATTENDS_FIELD = 'attends';
 
     /** The field of the form that says how many rows for children it drew. */
     public const string ROWS_FIELD = 'childRows';
@@ -58,7 +54,16 @@ final readonly class StartEventPurchase
     /** The button that asks one more row for a child. */
     public const string MORE_FIELD = 'addChild';
 
-    /** What the side says where children are coming and none is named. */
+    /** The button that removes a child's row, whose value is the row's place. */
+    public const string REMOVE_FIELD = 'removeChild';
+
+    /** The field of the email address typed a second time. */
+    public const string CONFIRM_EMAIL_FIELD = 'emailConfirmation';
+
+    /** What the side says where the two email addresses typed differ. */
+    public const string EMAILS_DIFFER = 'The two email addresses do not match.';
+
+    /** What the side says where the buyer does not attend and no child is named. */
     public const string NO_CHILD = 'Give the name and date of birth of each child attending.';
 
     /**
@@ -66,16 +71,18 @@ final readonly class StartEventPurchase
      * @param  HeldPurchases  $held  Where the purchase is kept.
      * @param  FormOutcome  $outcome  Back to the event's page.
      * @param  UrlGenerator  $urls  The event's page.
+     * @param  PayForEventPurchase  $pay  The checkout of the seats held.
      */
     public function __construct(
         private ApiClient $api,
         private HeldPurchases $held,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
+        private PayForEventPurchase $pay,
     ) {}
 
     /**
-     * Hold the seats.
+     * Hold the seats, and go on to pay.
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event's id, from the path.
@@ -83,34 +90,91 @@ final readonly class StartEventPurchase
     public function __invoke(Request $request, string $eventId): RedirectResponse
     {
         $backTo = $this->urls->route('events.event', ['eventId' => $eventId]);
-        if (FormInput::sent($request, self::MORE_FIELD) !== null) {
-            $rows = max(1, (int) FormInput::text($request, self::ROWS_FIELD));
-            $request->merge([self::ROWS_FIELD => (string) min(NonmemberSide::MOST_CHILDREN, $rows + 1)]);
-            $request->flashExcept(['_token', IdempotencyKeys::FIELD]);
-
-            return new RedirectResponse($backTo, 303);
+        $rows = max(0, min(NonmemberSide::MOST_CHILDREN, (int) FormInput::text($request, self::ROWS_FIELD)));
+        if (FormInput::sent($request, self::MORE_FIELD) !== null || FormInput::sent($request, self::REMOVE_FIELD) !== null) {
+            return $this->redraw($request, $rows, $backTo);
         }
-        $who = FormInput::text($request, self::WHO_FIELD);
-        $children = in_array($who, [self::ME_AND_CHILDREN, self::CHILDREN], true) ? self::children($request) : [];
-        if ($children === [] && in_array($who, [self::ME_AND_CHILDREN, self::CHILDREN], true)) {
+        $children = $rows > 0 ? self::children($request) : [];
+        $attends = $rows === 0 || FormInput::ticked($request, self::ATTENDS_FIELD);
+        if ($children === [] && ! $attends) {
             return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NO_CHILD, 'No child was named.', ['children.0.name' => self::NO_CHILD], null, null)), 'startEventPurchase', NonmemberSide::START_FORM, $backTo);
         }
         $email = trim(FormInput::text($request, 'email'));
+        if (self::comparable($email) !== self::comparable(FormInput::text($request, self::CONFIRM_EMAIL_FIELD))) {
+            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::EMAILS_DIFFER, 'The email address and its confirmation differ.', [self::CONFIRM_EMAIL_FIELD => self::EMAILS_DIFFER], null, null)), 'startEventPurchase', NonmemberSide::START_FORM, $backTo);
+        }
         $earlier = $this->held->find($eventId);
+        $key = FormInput::text($request, IdempotencyKeys::FIELD);
         $started = $this->api->startEventPurchase($eventId, new StartEventPurchaseRequest(
             name: FormInput::text($request, 'name'),
             email: $email,
             dateOfBirth: FormInput::filled($request, 'dateOfBirth') ?? Omitted::Field,
-            emergencyContact: self::emergencyContact($request),
-            attends: $who === self::CHILDREN ? false : Omitted::Field,
+            attends: $attends ? Omitted::Field : false,
             children: $children === [] ? Omitted::Field : $children,
-            guestCount: $who === self::CHILDREN ? Omitted::Field : Guests::chosen($request),
+            guestCount: $attends ? Guests::chosen($request) : Omitted::Field,
             replacementFor: $earlier === null ? Omitted::Field : new ReplacementForInput($earlier['purchaseId'], $earlier['secret']),
-        ), FormInput::text($request, IdempotencyKeys::FIELD));
+        ), $key);
         if ($started instanceof Refusal) {
             return $this->outcome->refused($request, $started, 'startEventPurchase', NonmemberSide::START_FORM, $backTo);
         }
         $this->held->keep($eventId, $started->purchase->id, $started->secret, count($children), $email);
+
+        return $this->goOn($request, $eventId, $started->purchase, $started->secret, $key, $backTo);
+    }
+
+    /**
+     * Straight on from the seats held: back to the held step where an agreement is not signed, else to
+     * the checkout page where there is something to pay, else the purchase completed. Each call carries
+     * a key of its own made from the form's, so a press sent again starts one checkout or completes once.
+     *
+     * @param  Request  $request  The press.
+     * @param  string  $eventId  The event.
+     * @param  Purchase  $purchase  The purchase opened.
+     * @param  string  $secret  Its secret.
+     * @param  string  $key  The form's idempotency key.
+     * @param  string  $backTo  The event's page.
+     */
+    private function goOn(Request $request, string $eventId, Purchase $purchase, #[\SensitiveParameter] string $secret, string $key, string $backTo): RedirectResponse
+    {
+        foreach ($purchase->agreements as $agreement) {
+            if (! $agreement->signed) {
+                return new RedirectResponse($backTo, 303);
+            }
+        }
+        if ($purchase->price->total->amount > 0) {
+            $started = $this->pay->pay($request, $purchase->id, $secret, $this->urls->route('events.event', ['eventId' => $eventId], false), self::keyFor($key, 'checkout'));
+
+            return is_string($started)
+                ? new RedirectResponse($started, 303)
+                : $this->outcome->refused($request, $started, 'startPurchaseCheckout', NonmemberSide::HELD_FORM, $backTo);
+        }
+        $completed = $this->api->completePurchase($purchase->id, new CompletePurchaseRequest($secret), self::keyFor($key, 'completion'));
+        if ($completed instanceof Refusal) {
+            return $this->outcome->refused($request, $completed, 'completePurchase', NonmemberSide::HELD_FORM, $backTo);
+        }
+
+        return new RedirectResponse($backTo, 303);
+    }
+
+    /**
+     * The form drawn again with one row for a child more, or the row named left out, and nothing sent.
+     * The first child added ticks that the buyer attends too.
+     *
+     * @param  Request  $request  The press.
+     * @param  int  $rows  How many rows the form drew.
+     * @param  string  $backTo  The event's page.
+     */
+    private function redraw(Request $request, int $rows, string $backTo): RedirectResponse
+    {
+        $removed = FormInput::sent($request, self::REMOVE_FIELD);
+        if ($removed !== null) {
+            $children = FormInput::group($request, 'children');
+            unset($children[(int) $removed]);
+            $request->merge(['children' => array_values($children), self::ROWS_FIELD => (string) max(0, $rows - 1)]);
+        } else {
+            $request->merge([self::ROWS_FIELD => (string) min(NonmemberSide::MOST_CHILDREN, $rows + 1), ...($rows === 0 ? [self::ATTENDS_FIELD => '1'] : [])]);
+        }
+        $request->flashExcept(['_token', IdempotencyKeys::FIELD, self::MORE_FIELD, self::REMOVE_FIELD]);
 
         return new RedirectResponse($backTo, 303);
     }
@@ -136,20 +200,27 @@ final readonly class StartEventPurchase
     }
 
     /**
-     * The emergency contact as typed; left out where nothing of it was.
+     * An email address as two typings of it are compared: trimmed, with the part after the last @ in
+     * lower case, since a domain is the same in any case and the part before it may not be.
      *
-     * @param  Request  $request  The form.
+     * @param  string  $typed  The address as typed.
      */
-    private static function emergencyContact(Request $request): EmergencyContactInput|Omitted
+    private static function comparable(string $typed): string
     {
-        $contact = FormInput::group($request, 'emergencyContact');
-        $name = is_string($contact['name'] ?? null) ? $contact['name'] : '';
-        $phone = is_string($contact['phone'] ?? null) ? $contact['phone'] : '';
-        $relationship = is_string($contact['relationship'] ?? null) ? trim($contact['relationship']) : '';
-        if (trim($name) === '' && trim($phone) === '') {
-            return Omitted::Field;
-        }
+        $typed = trim($typed);
+        $at = strrpos($typed, '@');
 
-        return new EmergencyContactInput($name, $phone, $relationship === '' ? Omitted::Field : $relationship);
+        return $at === false ? $typed : substr($typed, 0, $at).strtolower(substr($typed, $at));
+    }
+
+    /**
+     * A key for a call that follows the form's press, made from the form's own key.
+     *
+     * @param  string  $key  The form's idempotency key.
+     * @param  string  $call  Which call follows.
+     */
+    private static function keyFor(string $key, string $call): string
+    {
+        return substr(hash('sha256', $key.$call), 0, 32);
     }
 }

@@ -3,7 +3,8 @@
 // pixels; for a visitor the two sides stand side by side on a wide screen and one above the other at 360
 // pixels, each with its price, the nonmember's form on one and the sign-in on the other; a sign-in from the member's side comes back to the event, which then shows the member's side
 // alone; an event nobody registers for and one whose sign-up is elsewhere each say so on one line; an
-// event for members draws its title, when it is, the server's sentence and the sign-in; a draft and a private booking are not
+// event for members draws its title, when it is, the server's sentence, and the plans with the way to join beside the
+// sign-in; a draft and a private booking are not
 // found. Opened from a line of the calendar it is the modal over the calendar, showing its own address,
 // and Back closes it. With script off it is the box at the top of its own page.
 //
@@ -156,7 +157,7 @@ test('a series says from its first day and names each meeting\'s day, and a canc
     await expect(page.getByTestId('eventRegister')).toHaveCount(0);
 });
 
-test('an event for members draws its title, when it is, the server\'s sentence and the sign-in, and a draft and a private booking are not found', async ({ page, request }) => {
+test('an event for members draws its title, when it is, the server\'s sentence, the way to join beside the sign-in, and a draft and a private booking are not found', async ({ page, request }) => {
     const events = await makeEvents(request);
 
     expect((await page.goto(pathOf(events.forMembers))).status()).toBe(200);
@@ -165,7 +166,9 @@ test('an event for members draws its title, when it is, the server\'s sentence a
     await expect(page.getByTestId('eventFacts')).not.toContainText('Seats');
     await expect(page.getByTestId('eventPanelNotice')).toHaveText('This is for members.');
     await expect(page.getByTestId('eventRegisterMember').getByLabel('Password')).toBeVisible();
-    await expect(page.getByTestId('eventRegisterNonmember')).toHaveCount(0);
+    const join = page.getByTestId('eventRegisterNonmember');
+    await expect(join.getByRole('heading', { name: 'Not a member yet?', level: 2 })).toBeVisible();
+    await expect(join.getByTestId('eventJoinButton')).toHaveAttribute('href', '/join');
     await checkAccessibility(page);
 
     for (const hidden of [events.draft, events.privateBooking]) {

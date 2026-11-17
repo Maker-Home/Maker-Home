@@ -39,9 +39,8 @@ use Psr\Log\LoggerInterface;
  * may have registered meanwhile. It asks the waiver, not required, of each attendee who would not be
  * current: the buyer signs for themselves, and for each child as their guardian. Placing it makes the buyer
  * where none is on record, a new person every time, with the name, the email as the address their messages
- * go to (not confirmed), the date of birth and the emergency contact typed, and no sign-in; each child
- * typed, with their name and date of birth, the buyer as their guardian and the same emergency contact;
- * and a registration for each attendee, registered by the buyer, at the price the purchase gave. The
+ * go to (not confirmed), the date of birth typed, and no sign-in; each child typed, with their name and
+ * date of birth and the buyer as their guardian; and a registration for each attendee, registered by the buyer, at the price the purchase gave. The
  * payment confirms each, or placing does where nothing is paid. Once it is placed, a registration whose
  * event was canceled meanwhile is canceled with everything given back, and otherwise the buyer is told.
  */
@@ -164,11 +163,10 @@ final readonly class EventPurchaseType implements PurchaseType
             (string) $purchase->details?->name,
             $details->dateOfBirth,
             $purchase->details?->email,
-            emergencyContact: $details->emergencyContact,
         ));
         $people = [0 => $buyer];
         foreach ($details->typedChildren as $place => $child) {
-            $made = $this->people->create(new NewPerson($child->name, $child->dateOfBirth, emergencyContact: $details->emergencyContact));
+            $made = $this->people->create(new NewPerson($child->name, $child->dateOfBirth));
             $tied = $this->guardians->add($buyer, $made);
             if ($tied instanceof Refusal) {
                 throw new \LogicException("A child of a purchase could not be tied to its buyer: {$tied->code->value}.");

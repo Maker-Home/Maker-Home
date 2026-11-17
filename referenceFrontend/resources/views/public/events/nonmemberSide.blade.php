@@ -3,17 +3,21 @@
     member? Register here" and never "guest" (docs/design.md D214), with the nonmember's price on the
     right; then, as $side says (App\Http\Controllers\Public\Events\NonmemberSide):
 
-    - the form, for exactly what the event asks: name and email address; the date of birth where the
-      event asks it, and of a parent who brings children; who is coming, where children may come, with a
-      row for each child and a button that adds one more; the emergency contact where the event asks it;
-      one wide button, "Continue to payment" or "Register" where there is nothing to pay, and one small
-      line after. Script hides what the choice of who is coming does not fit (assets/formFits.js); with
-      script off every field shows. Where an earlier hold ran out, one sentence above the form says so;
-    - the held seats: the title says the seat is held, with until when under it, and the total on the
+    - the form, for exactly what the event asks: name, the email address typed twice, "Email" and
+      "Confirm email", which must match; the date of birth where the
+      event asks it; how many people they bring where the event takes them; one wide button, "Continue
+      to payment" or "Register" where there is nothing to pay, and one small line after. Where the event
+      takes a child, one line, "Bringing a child?" with "Add a child", and nothing more of children until
+      it is pressed (D287); then, above the button, the tick "I am coming too", the parent's date of birth
+      where it is not asked already, each child's name and date of birth with "Remove", and "Add another
+      child", up to eight. Each of those presses draws the form again on the server, so it needs no
+      script; a hidden copy of the main button comes first, so the Enter key presses it and never
+      "Remove". Where an earlier hold ran out, one sentence above the form says so;
+    - the held seats, for a buyer who comes back without having paid: the title says the seat is held, with until when under it, and the total on the
       right; the email address the confirmation goes to, with "Change it"; each agreement asked, for whom, signed or with "Sign it now", or, for a buyer under 18, that a
       parent or guardian signs it and comes with them, with no button; "Sign it now" opens its own page in the
       panel's window (never a tick), and that it can be signed later; then "Pay" with the amount, or
-      "Finish registering" where there is nothing to pay, each with the tick "This address is right"; and
+      "Finish registering" where there is nothing to pay; and
       "Let my seat go";
     - the payment still going through, or the seats that cannot be read now: so, with a link that checks
       again, which assets/checkAgain.js presses by itself after a few seconds;
@@ -28,11 +32,6 @@
 @use('App\Http\Controllers\Public\Events\StartEventPurchase')
 @use('App\Http\Controllers\Public\Events\MemberSide')
 @use('App\Support\Admin\IdempotencyKeys')
-@php
-    $withChildren = StartEventPurchase::ME_AND_CHILDREN.' '.StartEventPurchase::CHILDREN;
-    $who = old(StartEventPurchase::WHO_FIELD);
-    $who = is_string($who) ? $who : StartEventPurchase::ME;
-@endphp
 <x-register.side id="eventNonmemberTitle" :title="$side->title()" :line="match ($side->state) { NonmemberSide::FORM => NonmemberSide::LINE, NonmemberSide::HELD => $side->heldUntil, default => null }"
                  :price="$side->state === NonmemberSide::HELD ? $side->total : ($side->state === NonmemberSide::FORM ? $panel->nonmemberPrice : null)" level="2">
     @if ($side->done !== null)
@@ -47,56 +46,55 @@
     @if ($side->state === NonmemberSide::FORM)
         <form method="post" action="{{ route('events.purchase', ['eventId' => $event->id]) }}" id="{{ NonmemberSide::START_FORM }}" data-testid="eventPurchaseForm">
             @csrf
+            @if ($side->childRows > 0)
+                <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">{{ $side->paid ? NonmemberSide::CONTINUE_PAID : NonmemberSide::CONTINUE_FREE }}</button>
+            @endif
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
             @include('public.events.purchaseField', ['field' => 'name', 'name' => 'name', 'label' => 'Your name', 'autocomplete' => 'name'])
-            @include('public.events.purchaseField', ['field' => 'email', 'name' => 'email', 'label' => 'Email address', 'type' => 'email', 'autocomplete' => 'email', 'hint' => 'Your confirmation goes here.'])
-            @if ($side->takesChildren)
-                <x-choices :name="StartEventPurchase::WHO_FIELD" id="eventWhoComing" label="Attendees" :value="$who" data-testid="eventWhoComing"
-                           :choices="[StartEventPurchase::ME => 'Just me', StartEventPurchase::ME_AND_CHILDREN => 'Me and my children', StartEventPurchase::CHILDREN => 'Only my children']" />
-            @endif
+            @include('public.events.purchaseField', ['field' => 'email', 'name' => 'email', 'label' => 'Email', 'type' => 'email', 'autocomplete' => 'email'])
+            @include('public.events.purchaseField', ['field' => StartEventPurchase::CONFIRM_EMAIL_FIELD, 'name' => StartEventPurchase::CONFIRM_EMAIL_FIELD, 'label' => 'Confirm email', 'type' => 'email', 'autocomplete' => 'email'])
             @if ($side->asksDateOfBirth)
                 @include('public.events.purchaseField', ['field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Your date of birth', 'type' => 'date', 'autocomplete' => 'bday'])
-            @elseif ($side->takesChildren)
-                <div data-mh-shown-when="{{ StartEventPurchase::WHO_FIELD }}:{{ $withChildren }}" data-testid="eventParentBirth">
-                    @include('public.events.purchaseField', ['field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Your date of birth', 'type' => 'date', 'autocomplete' => 'bday', 'hint' => 'Asked only where you bring children.'])
-                </div>
-            @endif
-            @if ($side->takesChildren)
-                <fieldset class="mb-3" data-mh-shown-when="{{ StartEventPurchase::WHO_FIELD }}:{{ $withChildren }}" data-testid="eventChildren">
-                    <legend class="form-label">Children attending</legend>
-                    <input type="hidden" name="{{ StartEventPurchase::ROWS_FIELD }}" value="{{ $side->childRows }}">
-                    @for ($row = 0; $row < $side->childRows; $row++)
-                        <div data-testid="eventChild">
-                            @include('public.events.purchaseField', ['field' => 'children.'.$row.'.name', 'name' => 'children['.$row.'][name]', 'label' => $side->childRows > 1 ? 'Child '.($row + 1).': name' : 'Child\'s name'])
-                            @include('public.events.purchaseField', ['field' => 'children.'.$row.'.dateOfBirth', 'name' => 'children['.$row.'][dateOfBirth]', 'label' => $side->childRows > 1 ? 'Child '.($row + 1).': date of birth' : 'Child\'s date of birth', 'type' => 'date'])
-                        </div>
-                    @endfor
-                </fieldset>
-            @endif
-            @if ($side->asksEmergencyContact)
-                <fieldset class="mb-3" data-testid="eventEmergencyContact">
-                    <legend class="form-label">Emergency contact</legend>
-                    <p class="form-hint">Who to call if something happens at the class.</p>
-                    @include('public.events.purchaseField', ['field' => 'emergencyContact.name', 'name' => 'emergencyContact[name]', 'label' => 'Their name'])
-                    @include('public.events.purchaseField', ['field' => 'emergencyContact.phone', 'name' => 'emergencyContact[phone]', 'label' => 'Their phone number', 'type' => 'tel'])
-                    @include('public.events.purchaseField', ['field' => 'emergencyContact.relationship', 'name' => 'emergencyContact[relationship]', 'label' => 'How they know you (optional)'])
-                </fieldset>
             @endif
             @if (($event->guestLimit ?? 0) > 0)
                 @include('public.events.guestsField', ['limit' => $event->guestLimit, 'id' => 'eventPurchaseGuestCount'])
             @endif
+            @if ($side->takesChildren)
+                <input type="hidden" name="{{ StartEventPurchase::ROWS_FIELD }}" value="{{ $side->childRows }}">
+            @endif
+            @if ($side->takesChildren && $side->childRows > 0)
+                <fieldset class="mb-3" data-testid="eventChildren">
+                    <legend class="form-label">Children attending</legend>
+                    <label class="form-check mb-3" data-testid="eventAttendsToo">
+                        <input class="form-check-input" type="checkbox" name="{{ StartEventPurchase::ATTENDS_FIELD }}" value="1" @checked($side->attends)>
+                        <span class="form-check-label">{{ NonmemberSide::ATTENDS_TOO }}</span>
+                    </label>
+                    @unless ($side->asksDateOfBirth)
+                        @include('public.events.purchaseField', ['field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Your date of birth', 'type' => 'date', 'autocomplete' => 'bday'])
+                    @endunless
+                    @for ($row = 0; $row < $side->childRows; $row++)
+                        <div data-testid="eventChild">
+                            @include('public.events.purchaseField', ['field' => 'children.'.$row.'.name', 'name' => 'children['.$row.'][name]', 'label' => $side->childRows > 1 ? 'Child '.($row + 1).': name' : 'Child\'s name'])
+                            @include('public.events.purchaseField', ['field' => 'children.'.$row.'.dateOfBirth', 'name' => 'children['.$row.'][dateOfBirth]', 'label' => $side->childRows > 1 ? 'Child '.($row + 1).': date of birth' : 'Child\'s date of birth', 'type' => 'date'])
+                            <p class="mb-3">
+                                <button type="submit" class="btn btn-link p-0 align-baseline" name="{{ StartEventPurchase::REMOVE_FIELD }}" value="{{ $row }}" aria-label="{{ NonmemberSide::REMOVE_CHILD }} {{ $side->childRows > 1 ? 'child '.($row + 1) : 'the child' }}" data-testid="eventRemoveChild">{{ NonmemberSide::REMOVE_CHILD }}</button>
+                            </p>
+                        </div>
+                    @endfor
+                    @if ($side->childRows < NonmemberSide::MOST_CHILDREN)
+                        <button type="submit" class="btn btn-sm mh-btn--soft" name="{{ StartEventPurchase::MORE_FIELD }}" value="1" data-testid="eventAddAnotherChild">{{ NonmemberSide::ADD_ANOTHER_CHILD }}</button>
+                    @endif
+                </fieldset>
+            @endif
             <button type="submit" class="btn btn-primary w-100" data-testid="eventPurchaseButton">{{ $side->paid ? NonmemberSide::CONTINUE_PAID : NonmemberSide::CONTINUE_FREE }}</button>
             <p class="mh-register__after" data-testid="eventPurchaseAfter">{{ $side->paid ? NonmemberSide::AFTER_PAID : NonmemberSide::AFTER_FREE }}</p>
-            @if ($side->takesChildren && $side->childRows < NonmemberSide::MOST_CHILDREN)
-                <p class="mh-register__after" data-mh-shown-when="{{ StartEventPurchase::WHO_FIELD }}:{{ $withChildren }}">
-                    Bringing another child?
-                    <button type="submit" class="btn btn-link p-0 align-baseline" name="{{ StartEventPurchase::MORE_FIELD }}" value="1" data-testid="eventAddChild">Add another child</button>
+            @if ($side->takesChildren && $side->childRows === 0)
+                <p class="mh-register__after" data-testid="eventChildLine">
+                    {{ NonmemberSide::CHILD_LINE }}
+                    <button type="submit" class="btn btn-link p-0 align-baseline" name="{{ StartEventPurchase::MORE_FIELD }}" value="1" data-testid="eventAddChild">{{ NonmemberSide::ADD_CHILD }}</button>
                 </p>
             @endif
         </form>
-        @if ($side->takesChildren)
-            <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
-        @endif
     @elseif ($side->state === NonmemberSide::HELD)
         @if ($side->addressWords() !== null)
             <div class="mb-3" data-testid="eventPurchaseAddress">
@@ -139,25 +137,12 @@
                 <form method="post" action="{{ route('events.purchaseCheckout', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-testid="eventPurchasePay">
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
-                    @if ($side->addressWords() !== null)
-                        <label class="form-check mb-3" data-testid="eventPurchaseAddressRight">
-                            <input class="form-check-input" type="checkbox" name="{{ NonmemberSide::ADDRESS_RIGHT }}" value="1">
-                            <span class="form-check-label">This address is right</span>
-                        </label>
-                    @endif
                     <button type="submit" class="btn btn-primary w-100" data-testid="eventPurchasePayButton">Pay {{ $side->total }}</button>
-                    <p class="mh-register__after">You type your card on the next page.</p>
                 </form>
             @else
                 <form method="post" action="{{ route('events.purchaseCompletion', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-testid="eventPurchaseFinish">
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
-                    @if ($side->addressWords() !== null)
-                        <label class="form-check mb-3" data-testid="eventPurchaseAddressRight">
-                            <input class="form-check-input" type="checkbox" name="{{ NonmemberSide::ADDRESS_RIGHT }}" value="1">
-                            <span class="form-check-label">This address is right</span>
-                        </label>
-                    @endif
                     <button type="submit" class="btn btn-primary w-100" data-testid="eventPurchaseFinishButton">{{ NonmemberSide::FINISH }}</button>
                 </form>
             @endif

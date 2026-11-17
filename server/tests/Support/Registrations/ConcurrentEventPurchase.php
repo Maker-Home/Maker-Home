@@ -75,7 +75,7 @@ final class ConcurrentEventPurchase
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $answer = $purchases->start(new EventPurchaseAsk($event, null, true, [], 'Sample Buyer', $email, null, null, [], $address));
+        $answer = $purchases->start(new EventPurchaseAsk($event, null, true, [], 'Sample Buyer', $email, null, [], $address));
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'held');
     }
 }

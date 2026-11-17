@@ -23,8 +23,7 @@ use Illuminate\Http\Request;
  * browser to the checkout page, where the card is typed and the charge is waited for. Once it is paid the
  * checkout page sends the browser back to the event's page, which says they are registered; where the
  * payment is dropped or turned back, its way back leads there too, and the seats stay held until their
- * time is up. Where the buyer typed an address, a press without the tick that it is right is refused before
- * any call. A refusal of the start goes back to the panel in the server's words. Where this browser holds
+ * time is up. A refusal of the start goes back to the panel in the server's words. Where this browser holds
  * no such purchase for the event, it goes back to the event's page.
  */
 final readonly class PayForEventPurchase
@@ -38,7 +37,6 @@ final readonly class PayForEventPurchase
      * @param  PurchaseCheckouts  $checkouts  The start of its checkout.
      * @param  FormOutcome  $outcome  Back to the event's page with a refusal.
      * @param  UrlGenerator  $urls  The event's page.
-     * @param  HeldAddressCheck  $address  The tick that the address shown is right.
      */
     public function __construct(
         private ApiClient $api,
@@ -46,7 +44,6 @@ final readonly class PayForEventPurchase
         private PurchaseCheckouts $checkouts,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
-        private HeldAddressCheck $address,
     ) {}
 
     /**
@@ -61,9 +58,6 @@ final readonly class PayForEventPurchase
         $backTo = $this->urls->route('events.event', ['eventId' => $eventId], false);
         $secret = $this->held->secretOf($eventId, $purchaseId);
         if ($secret === null) {
-            return new RedirectResponse($backTo, 303);
-        }
-        if (! $this->address->passes($request, $eventId)) {
             return new RedirectResponse($backTo, 303);
         }
         $form = FormInput::text($request, 'side') === MemberSide::REGISTER_FORM ? MemberSide::REGISTER_FORM : NonmemberSide::HELD_FORM;

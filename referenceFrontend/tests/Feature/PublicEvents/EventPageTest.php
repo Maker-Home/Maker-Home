@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\PublicEvents;
 
 use App\Http\Controllers\Public\Events\EventPanel;
+use App\Http\Controllers\Public\Events\JoinSide;
 use App\Http\Controllers\Public\Events\MemberSide;
 use App\Http\Controllers\Public\Events\NonmemberSide;
 use Carbon\CarbonImmutable;
@@ -22,7 +23,8 @@ use Tests\Support\CalendarAnswers as C;
  * for a person signed in one side with the price the server says they pay; one line in place of the sides
  * for an event nobody registers for and for one whose sign-up is elsewhere; the facts, what it asks, a
  * move and a canceling; an event for members answered in its short form, with its title, when it is, the
- * server's sentence and, for a visitor, the sign-in, and nothing else of it; a
+ * server's sentence and, for a visitor, the two sides, the plans joined online with the way to joining
+ * and the sign-in, and for a person signed in outside its audience the plans alone, and nothing else of it; a
  * draft, a private event and an unknown id as the not-found page. Each stands by itself with script off.
  * The nonmember's side in each of its states is NonmemberRegisterTest.
  */
@@ -49,7 +51,7 @@ final class EventPageTest extends PortalTestCase
             'When', 'Location', 'Room one', 'Seats', '8 of 8 left', 'Materials', '$15.00',
             'href="#eventRegisterMember" data-testid="eventPanelJump">I am a member: sign in</a>',
             'data-testid="eventRegisterNonmember"', NonmemberSide::TITLE, NonmemberSide::LINE, '$35.00',
-            'action="http://localhost/events/'.$this->eventId.'/purchases"', 'Your name', 'Email address', NonmemberSide::CONTINUE_PAID, NonmemberSide::AFTER_PAID,
+            'action="http://localhost/events/'.$this->eventId.'/purchases"', 'Your name', '>Email</label>', '>Confirm email</label>', NonmemberSide::CONTINUE_PAID, NonmemberSide::AFTER_PAID,
             'data-testid="eventRegisterRule"', 'id="eventRegisterMember"', 'I am a member', 'Members pay the member price.', '$20.00',
             'Email address', 'Password', 'Sign in', 'Send me a sign-in link', 'Forgot your password?',
             'data-testid="eventPanelFoot">Cancel up to a day before for a full refund.',
@@ -227,9 +229,10 @@ final class EventPageTest extends PortalTestCase
         $this->assertStringNotContainsString('mh-modal__sides', $panel);
     }
 
-    public function test_an_event_for_members_answered_short_to_a_visitor_draws_its_title_when_it_is_the_servers_sentence_and_the_sign_in(): void
+    public function test_an_event_for_members_answered_short_to_a_visitor_draws_two_sides_the_plans_with_the_way_to_join_and_the_sign_in(): void
     {
         $this->scriptMembersEvent();
+        $this->scriptPlans();
 
         $response = $this->get($this->path());
         $html = self::assertPublicEventPage($response);
@@ -241,35 +244,54 @@ final class EventPageTest extends PortalTestCase
             '<h1 class="mh-modal__heading" id="eventPanelTitle">Members night</h1>',
             'data-testid="eventFacts"', 'When', '6:30 pm to 9:00 pm',
             'data-testid="eventPanelNotice">This is for members.</p>',
-            'I am a member', 'Email address', 'Password', 'Sign in', 'Send me a sign-in link',
+            'data-testid="eventRegisterNonmember"', JoinSide::TITLE, JoinSide::LINE, 'Sample monthly plan', '$50.00 a month', 'Sample yearly plan', '$500.00 a year',
+            'href="/join" data-testid="eventJoinButton">'.JoinSide::BUTTON.'</a>',
+            'data-testid="eventRegisterRule"',
+            'data-testid="eventRegisterMember"', 'I am a member', 'Email address', 'Password', 'Sign in', 'Send me a sign-in link', 'Forgot your password?',
         ]);
         $this->assertStringContainsString('name="returnTo" value="'.$this->path().'"', $panel, 'The sign-in comes back to this event.');
-        foreach (['Location', 'Seats', NonmemberSide::TITLE, 'mh-register__rule', '$', '>Join', 'href="/join'] as $absent) {
+        foreach (['Location', 'Seats', NonmemberSide::TITLE, 'Sample approved plan', 'Sample desk plan'] as $absent) {
             $this->assertStringNotContainsString($absent, $panel);
         }
         $this->assertNothingToRegisterWith($panel);
     }
 
+    public function test_an_event_for_members_whose_plans_cannot_be_read_still_leads_to_the_join_page(): void
+    {
+        $this->scriptMembersEvent();
+        $this->api->answer('GET', '/api/v1/plans', 503, A::refusal('unavailable', 'This is not available just now.'));
+
+        $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
+
+        $this->assertSeeInOrder($panel, [JoinSide::TITLE, JoinSide::BUTTON, 'I am a member']);
+        $this->assertStringNotContainsString('data-testid="eventJoinPlans"', $panel);
+    }
+
     public function test_an_event_for_members_answered_short_and_canceled_says_so_before_who_it_is_for(): void
     {
         $this->scriptMembersEvent(['canceledAt' => CarbonImmutable::now('UTC')->format('Y-m-d\TH:i:s\Z'), 'reason' => 'The room is flooded.']);
+        $this->scriptPlans();
 
         $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
 
         $this->assertStringContainsString('data-testid="eventPanelNotice">Canceled: The room is flooded. This is for members.</p>', $panel);
     }
 
-    public function test_an_event_for_members_answered_short_to_a_person_signed_in_outside_its_audience_draws_the_sentence_and_no_form(): void
+    public function test_an_event_for_members_answered_short_to_a_person_signed_in_outside_its_audience_draws_the_sentence_and_the_plans_alone(): void
     {
         $this->signInAsMember();
         $this->scriptMembersEvent();
+        $this->scriptPlans();
 
         $response = $this->get($this->path());
         self::assertPortalPage($response);
         $panel = self::part((string) $response->getContent(), 'eventPanel');
 
-        $this->assertSeeInOrder($panel, ['Members night', 'When', 'This is for members.']);
+        $this->assertSeeInOrder($panel, ['Members night', 'When', 'This is for members.', JoinSide::TITLE, 'Sample monthly plan', '$50.00 a month', JoinSide::BUTTON]);
         $this->assertStringNotContainsString('<form', $panel);
+        foreach (['I am a member', 'Password', 'mh-register__rule', 'eventRegisterNonmember'] as $absent) {
+            $this->assertStringNotContainsString($absent, $panel, 'The left side alone: '.$absent);
+        }
     }
 
     public function test_a_draft_a_private_event_and_an_unknown_id_are_the_not_found_page_alike(): void
@@ -402,6 +424,22 @@ final class EventPageTest extends PortalTestCase
             ...($cancellation === null ? [] : ['cancellation' => $cancellation]),
             'forWhom' => 'This is for members.',
         ]);
+    }
+
+    /**
+     * Script listPlans: two plans joined online, one that needs an admin's approval and one the public
+     * cannot buy.
+     */
+    private function scriptPlans(): void
+    {
+        $plan = static fn (string $word, string $name, int $amount, string $term, array $fields = []): array => ['id' => A::id($word), 'name' => $name, 'price' => C::money($amount), 'term' => $term,
+            'peopleCovered' => 1, 'gracePeriodSeconds' => 864000, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields];
+        $this->api->answer('GET', '/api/v1/plans', 200, A::list([
+            $plan('monthlyPlan', 'Sample monthly plan', 5000, 'monthly'),
+            $plan('approvedPlan', 'Sample approved plan', 9000, 'monthly', ['needsApproval' => true]),
+            $plan('deskPlan', 'Sample desk plan', 7000, 'monthly', ['publicCanBuy' => false]),
+            $plan('yearlyPlan', 'Sample yearly plan', 50000, 'yearly'),
+        ]));
     }
 
     /**

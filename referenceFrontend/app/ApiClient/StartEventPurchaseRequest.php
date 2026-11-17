@@ -15,7 +15,6 @@ final readonly class StartEventPurchaseRequest
      * @param  string|Omitted  $name  The buyer's name, as they would have it on record. Sent by a caller nobody signed in, and refused from one signed in.
      * @param  string|Omitted  $email  The address the confirmation and every later message go to. Sent by a caller nobody signed in, and refused from one signed in.
      * @param  string|Omitted  $dateOfBirth  The buyer's day of birth, no later than today: asked where the event says `dateOfBirthAsked`, and where children are registered, since a guardian is an adult. Refused from a caller signed in.
-     * @param  EmergencyContactInput|Omitted  $emergencyContact  Who to call in an emergency: asked where the event says `emergencyContactAsked`, and kept on each person the purchase puts on record. Refused from a caller signed in.
      * @param  bool|Omitted  $attends  Whether the buyer takes a seat themselves. A parent who only registers a child sends false.
      * @param  list<StartEventPurchaseRequestChildren>|Omitted  $children  Children a caller nobody signed in registers along with themselves, each a name and a day of birth under 18 years ago, each taking a seat. Refused from a caller signed in.
      * @param  list<string>|Omitted  $childIds  Children on record a signed-in caller is the guardian of, registered along with them, each taking a seat. Refused from a caller nobody signed in.
@@ -26,7 +25,6 @@ final readonly class StartEventPurchaseRequest
         public string|Omitted $name = Omitted::Field,
         public string|Omitted $email = Omitted::Field,
         public string|Omitted $dateOfBirth = Omitted::Field,
-        public EmergencyContactInput|Omitted $emergencyContact = Omitted::Field,
         public bool|Omitted $attends = Omitted::Field,
         public array|Omitted $children = Omitted::Field,
         public array|Omitted $childIds = Omitted::Field,
@@ -47,7 +45,6 @@ final readonly class StartEventPurchaseRequest
             name: array_key_exists('name', $data) ? (Decode::asString($data['name'])) : Omitted::Field,
             email: array_key_exists('email', $data) ? (Decode::asString($data['email'])) : Omitted::Field,
             dateOfBirth: array_key_exists('dateOfBirth', $data) ? (Decode::asString($data['dateOfBirth'])) : Omitted::Field,
-            emergencyContact: array_key_exists('emergencyContact', $data) ? (EmergencyContactInput::fromArray(Decode::asObject($data['emergencyContact']))) : Omitted::Field,
             attends: array_key_exists('attends', $data) ? (Decode::asBool($data['attends'])) : Omitted::Field,
             children: array_key_exists('children', $data) ? (array_map(static fn (mixed $item): StartEventPurchaseRequestChildren => StartEventPurchaseRequestChildren::fromArray(Decode::asObject($item)), Decode::asList($data['children']))) : Omitted::Field,
             childIds: array_key_exists('childIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['childIds']))) : Omitted::Field,
@@ -72,9 +69,6 @@ final readonly class StartEventPurchaseRequest
         }
         if ($this->dateOfBirth !== Omitted::Field) {
             $fields['dateOfBirth'] = $this->dateOfBirth;
-        }
-        if ($this->emergencyContact !== Omitted::Field) {
-            $fields['emergencyContact'] = $this->emergencyContact->toArray();
         }
         if ($this->attends !== Omitted::Field) {
             $fields['attends'] = $this->attends;
