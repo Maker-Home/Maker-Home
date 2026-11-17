@@ -2,7 +2,7 @@
 
 **This directory is a test. It is not part of the member system, nothing depends on it, and it is deleted once its findings are written into `docs/design.md` section 16.**
 
-Getting data out of Wild Apricot is well understood. This test answers what the documentation cannot: what is in this particular account. Its findings shape the importer (MIG-2), the comparison every import run must produce (MIG-3), and the matching of saved cards to members (MIG-13).
+Getting data out of Wild Apricot is well understood. This test answers what the documentation cannot: what is in this particular account. Its findings shape the importer (MIG-2) and the comparison every import run must produce (MIG-3).
 
 ## What it answers
 

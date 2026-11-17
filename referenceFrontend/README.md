@@ -1,6 +1,6 @@
 # referenceFrontend
 
-The reference frontend: the public pages, the member's pages and the admin pages. It is a Laravel app of its own, with Blade templates and the Tabler kit, which is built on Bootstrap (`docs/design.md` section 5.4, D168). It uses the published API and nothing else (P2), and shares no code with the API server (D161). It has no database.
+The reference frontend: the public pages, the member's pages and the admin pages. It is a Laravel app of its own, with Blade templates and the Tabler kit, which is built on Bootstrap (`docs/design.md` section 5.4). It uses the published API and nothing else (P2), and shares no code with the API server (D161). It has no database.
 
 ## Running it
 
@@ -18,7 +18,7 @@ It runs in the development containers (`dev/README.md`), at <https://frontend.lo
 - **One shell, three areas.** Every page stands on one page shell with one header: the organization's name, the area's menu, and on the right Sign in, or the switch and the account menu. The public pages have one entry, Classes and events. The member's menu runs along the top, and the person's own things, their profile, their sign-in and security, and signing out, are in the account menu under their name. The admin menu runs down the side in groups, such as People, Set up, Connections and System, with the group that holds the page open.
 - **A screen adds its own menu entry,** in its own service provider, and names its group there. Nobody edits a layout or a list. An entry the API does not offer the person is left out. The switch between Member and Admin is drawn only for a person the API says has something in the admin area.
 - **It works on a phone and with script switched off.** On a phone the menu is a sheet that a button opens. A form opened from a link marked `data-mh-modal` is shown in a box over the page it was pressed on, and with script off it is a page of its own, as it always was.
-- **A person signs in on the frontend's own form** (D199), and the browser never visits the server. A sign-in lands on the member's home unless a page asked for it. Confirming it is you is one dialog, drawn over the page the person is on (D200).
+- **A person signs in on the frontend's own form** (D199), and the browser never visits the server. A sign-in lands on the member's home unless a page asked for it. Confirming it is you is one dialog, drawn over the page the person is on (SEC-59).
 - **The kit has pages of its own,** in the local and testing environments only. `/components`, `/components/portal` and `/components/admin` show every part the pages use, in each area's layout. `/components/shell/public`, `/components/shell/member` and `/components/shell/admin` show the shell itself with sample words, and `/components/modal` is a sample form to try the box with. They need no sign-in, and they are the pages the browser tests hold to the project's needs.
 
 ## Where things are
