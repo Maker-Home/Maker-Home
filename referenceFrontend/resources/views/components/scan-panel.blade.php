@@ -1,0 +1,30 @@
+{{--
+    The scan panel at the top of the roster: one wide main button, "Scan a code", that opens the
+    camera's view in place under it, and a line under that for the last answer. The view is the slot,
+    drawn `hidden` until the panel is `open`; the button says whether it is open, and names the view it
+    opens. The answer is the server's own sentence (`answer`) in one of three tones (`tone`,
+    App\Enums\ScanTone): accepted, a warning or a refusal, each with its colour, its icon and its word
+    read aloud first, so the colour is never the only sign. The line is a live region, there before any
+    answer, so each new answer is read out; it stays as it is for the next person. `id` names the view;
+    `testid` names the panel, its button, its view and its answer for the tests.
+
+    The panel holds no script and reads no code: the page that uses it brings the camera and what reads
+    the code.
+
+        <x-scan-panel id="scan" :open="true" answer="Sample Person is checked in." :tone="\App\Enums\ScanTone::Accepted">
+            The camera's view
+        </x-scan-panel>
+
+    Classes: .mh-scan, .mh-scan__button, .mh-scan__view, .mh-scan__answer, .mh-scan__answer--accepted,
+    .mh-scan__answer--warning, .mh-scan__answer--refused, .mh-scan__word.
+--}}
+@props(['id' => 'scan', 'open' => false, 'answer' => null, 'tone' => null, 'testid' => 'scanPanel'])
+@php
+    $shown = $answer !== null && $answer !== '' && $tone instanceof \App\Enums\ScanTone;
+    $toneClass = $shown ? 'mh-scan__answer--'.$tone->value : null;
+@endphp
+<div {{ $attributes->class(['mh-scan']) }} data-testid="{{ $testid }}">
+    <button type="button" class="btn btn-primary w-100 mh-scan__button" aria-controls="{{ $id }}View" aria-expanded="{{ $open ? 'true' : 'false' }}" data-testid="{{ $testid }}Button"><x-icon name="qrcode" /> Scan a code</button>
+    <div class="mh-scan__view" id="{{ $id }}View" data-testid="{{ $testid }}View" @if (! $open) hidden @endif>{{ $slot }}</div>
+    <p class="{{ $toneClass === null ? 'mh-scan__answer' : 'mh-scan__answer '.$toneClass }}" role="status" data-testid="{{ $testid }}Answer">@if ($shown)<x-icon :name="$tone->icon()" /> <span class="mh-scan__word visually-hidden">{{ $tone->word() }}:</span> {{ $answer }}@endif</p>
+</div>

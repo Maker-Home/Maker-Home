@@ -358,3 +358,9 @@
 @include('kit.registerParts')
 
 @include('kit.sketchParts')
+
+<section class="mh-kit-part" aria-labelledby="rosterLinkTitle" data-testid="rosterPartsLink">
+    <h2 class="mh-kit-part__title" id="rosterLinkTitle">The roster</h2>
+    <p class="mh-kit-part__line">The scan panel and the roster's row, drawn on a page of their own in the member's layout.</p>
+    <a class="btn btn-outline-primary" href="{{ route('kit.roster') }}">Roster parts</a>
+</section>

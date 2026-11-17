@@ -10,6 +10,7 @@ use App\Enums\CalendarTone;
 use App\Enums\CalendarView;
 use App\Enums\PageArea;
 use App\Enums\PageWidth;
+use App\Enums\ScanTone;
 use PHPUnit\Framework\TestCase;
 
 final class KitEnumsTest extends TestCase
@@ -46,5 +47,15 @@ final class KitEnumsTest extends TestCase
         $this->assertSame($tones, array_unique($tones));
         $this->assertSame('mh-seats mh-seats--full', CalendarSeats::Full->classes());
         $this->assertSame('badge bg-warning-lt', CalendarTone::Lacking->classes());
+    }
+
+    public function test_each_tone_of_a_scans_answer_has_its_own_icon_and_its_own_word(): void
+    {
+        $this->assertSame(['accepted', 'warning', 'refused'], array_map(static fn (ScanTone $tone): string => $tone->value, ScanTone::cases()));
+        $this->assertSame(['circle-check', 'alert-triangle', 'circle-x'], array_map(static fn (ScanTone $tone): string => $tone->icon(), ScanTone::cases()));
+        $this->assertSame(['Accepted', 'Warning', 'Not accepted'], array_map(static fn (ScanTone $tone): string => $tone->word(), ScanTone::cases()));
+        foreach (ScanTone::cases() as $tone) {
+            $this->assertFileExists(dirname(__DIR__, 3).'/resources/icons/'.$tone->icon().'.svg');
+        }
     }
 }

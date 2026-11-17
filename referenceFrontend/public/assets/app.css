@@ -2846,3 +2846,211 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     color: var(--mh-muted);
     font-size: 0.9rem;
 }
+
+/* ---------- The roster: the scan panel and a person's row ---------- */
+
+/*
+ * The scan panel: one wide main button, the camera's view under it in place, and the last answer under
+ * that, in the colours of the seats' dots, green, amber or red, each with its own icon. The answer's line
+ * is there before any answer, as a live region, and takes no room while it is empty.
+ */
+.mh-scan {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.btn.mh-scan__button {
+    gap: 0.5rem;
+    min-height: 3.25rem;
+    font-size: 1.05rem;
+}
+
+.mh-scan__button svg {
+    width: 1.4rem;
+    height: 1.4rem;
+}
+
+.mh-scan__view {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 4 / 3;
+    max-height: 60svh;
+    overflow: hidden;
+    border-radius: var(--mh-radius);
+    background: #171717;
+    color: #e5e5e5;
+}
+
+.mh-scan__view[hidden] {
+    display: none;
+}
+
+.mh-scan__view video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.mh-scan__stand-in {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+}
+
+.mh-scan__stand-in svg {
+    width: 3rem;
+    height: 3rem;
+}
+
+.mh-scan__answer {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--mh-line);
+    border-radius: var(--mh-radius-control);
+    font-weight: 600;
+}
+
+.mh-scan__answer:empty {
+    padding: 0;
+    border: 0;
+}
+
+.mh-scan__answer svg {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.1rem;
+}
+
+.mh-scan__answer--accepted {
+    border-color: color-mix(in oklab, var(--tblr-success) 45%, transparent);
+    background: color-mix(in oklab, var(--tblr-success) 12%, transparent);
+    color: var(--tblr-success);
+}
+
+.mh-scan__answer--warning {
+    border-color: color-mix(in oklab, var(--tblr-warning) 45%, transparent);
+    background: color-mix(in oklab, var(--tblr-warning) 12%, transparent);
+    color: var(--tblr-warning);
+}
+
+.mh-scan__answer--refused {
+    border-color: color-mix(in oklab, var(--tblr-danger) 45%, transparent);
+    background: color-mix(in oklab, var(--tblr-danger) 12%, transparent);
+    color: var(--tblr-danger);
+}
+
+/*
+ * The roster: a list of rows, a line between each. A row is the name with its line under it and the
+ * state on the right, then its two buttons side by side under them, each 2.75rem high in every area; from
+ * 36rem the buttons stand on the right of the same line.
+ */
+.mh-roster {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: var(--tblr-bg-surface);
+    border: 1px solid var(--mh-line);
+    border-radius: var(--mh-radius);
+}
+
+.mh-roster__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.6rem 1rem;
+    padding: 0.85rem 1rem;
+}
+
+.mh-roster__row + .mh-roster__row {
+    border-top: 1px solid var(--mh-line);
+}
+
+.mh-roster__who {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+.mh-roster__name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.mh-roster__line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.75rem;
+    color: var(--mh-muted);
+    font-size: 0.875rem;
+}
+
+.mh-roster__waiver,
+.mh-roster__mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.mh-roster__waiver {
+    color: var(--tblr-warning);
+    font-weight: 600;
+}
+
+.mh-roster__waiver svg,
+.mh-roster__mark svg {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+}
+
+.mh-roster__state {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.15rem;
+    margin: 0;
+    color: var(--mh-muted);
+    font-size: 0.875rem;
+    text-align: right;
+}
+
+.mh-roster__mark--in,
+.mh-roster__mark--done {
+    color: var(--tblr-success);
+    font-weight: 600;
+}
+
+.mh-roster__actions {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+}
+
+.mh-roster__form {
+    margin: 0;
+}
+
+.mh-roster__form .btn {
+    min-height: var(--mh-control);
+}
+
+@media (min-width: 36rem) {
+    .mh-roster__row {
+        grid-template-columns: minmax(0, 1fr) auto 18rem;
+        align-items: center;
+    }
+
+    .mh-roster__actions {
+        grid-column: auto;
+    }
+}
