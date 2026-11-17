@@ -31,9 +31,9 @@ final class ItemsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/services');
 
         self::assertAdminPage($page);
-        self::assertMenuOffers($page, 'Services');
-        $page->assertSeeInOrder(['Name', 'Price', 'Who takes it', 'Grace period', 'Units', 'Offered']);
-        $page->assertSeeInOrder(['Storage tote', '$5.00 a month, or $50.00 a year', 'Members take it themselves', '14 days', 'data-testid="itemFree" data-label="Units">3 of 10 free<', 'data-testid="itemOffered" data-label="Offered">Yes<', 'Edit', 'Units'], false);
+        self::assertMenuOffers($page, 'Store');
+        $page->assertSeeInOrder(['Name', 'Price', 'Who can buy it', 'Grace period', 'Units', 'Offered']);
+        $page->assertSeeInOrder(['Storage tote', '$5.00 a month, or $50.00 a year', 'Members buy it themselves', '14 days', 'data-testid="itemFree" data-label="Units">3 of 10 free<', 'data-testid="itemOffered" data-label="Offered">Yes<', 'Edit', 'Units'], false);
         $page->assertSeeInOrder(['Pallet space', '$120.00 a year', 'Only an admin assigns it', 'data-testid="itemFree" data-label="Units">Not numbered<', 'data-testid="itemOffered" data-label="Offered">No<'], false);
         $page->assertDontSee('$15.00 a month');
         $page->assertSee('href="http://localhost/admin/services/new" data-mh-modal', false)->assertSee('href="http://localhost/admin/services/holdings"', false);
@@ -48,7 +48,7 @@ final class ItemsScreensTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/services');
 
-        self::assertMenuOffers($page, 'Services');
+        self::assertMenuOffers($page, 'Store');
         $page->assertSee('data-testid="itemUnits"', false);
         foreach (['addItem', 'changeItem', 'whoHoldsWhat'] as $testid) {
             $page->assertDontSee('data-testid="'.$testid.'"', false);
@@ -63,7 +63,7 @@ final class ItemsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/agreements');
 
         self::assertMenuOffers($page, 'Home');
-        self::assertMenuLacks($page, 'Services');
+        self::assertMenuLacks($page, 'Store');
     }
 
     public function test_a_refused_list_is_shown_in_the_apis_words(): void
@@ -81,7 +81,7 @@ final class ItemsScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/services/new');
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Add a service', 'Name', 'Price by the month', 'Price by the year', 'Currency', 'Who takes it', 'Grace period, in days', 'It hands out numbered units', 'It can be taken now', 'Add the service']);
+        $form->assertSeeInOrder(['New item', 'Name', 'Price by the month', 'Price by the year', 'Who can buy it', 'Grace period, in days', 'It hands out numbered units', 'Offered in the Store', 'Add the item']);
         $form->assertSee('value="membersInGoodStanding" required checked', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/items'), 'A new one asks nothing.');
         $this->api->answer('POST', '/api/v1/items', 201, S::item('tote', 'Storage tote'));
@@ -286,7 +286,7 @@ final class ItemsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/services/holdings?itemId='.$toteId.'&state=active');
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Who holds what', 'Assigned to', 'Service', 'Unit', 'Status', 'Paid through', 'Next']);
+        $page->assertSeeInOrder(['Who holds what', 'Assigned to', 'Item', 'Unit', 'Status', 'Paid through', 'Next']);
         $page->assertSeeInOrder(['Sample Member', 'Storage tote', '14, Rack B', 'Active', MembershipWords::day(S::day('+16 days')), 'Next charged on '.MembershipWords::day(S::day('+17 days'))]);
         $page->assertSeeInOrder(['Other Member', 'Payment late', 'Ends after '.MembershipWords::day(S::day('+16 days'))]);
         $page->assertSee('<option value="'.$toteId.'" selected>', false)->assertSee('<option value="active" selected>', false);
@@ -352,7 +352,7 @@ final class ItemsScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/people/'.$personId.'/services/new');
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Assign a service', 'For Sample Member', 'Storage tote', '$5.00 a month', '$50.00 a year', 'Pallet space', 'Every unit of this service is taken.',
+        $form->assertSeeInOrder(['Assign an item', 'For Sample Member', 'Storage tote', '$5.00 a month', '$50.00 a year', 'Pallet space', 'Every unit of this item is taken.',
             'Give the first payment without charge', 'Reason for assigning it without charge', 'Assign it']);
         $form->assertDontSee('Retired service')->assertDontSee('value="'.A::id('palletY').'"', false);
         $form->assertSee('value="'.A::id('toteY').'"', false);
@@ -413,10 +413,10 @@ final class ItemsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.recurringItem.assign', 'members.person.view']);
         $personId = A::id('member');
-        $this->api->answer('POST', '/api/v1/recurringItems', 409, A::refusal('noUnitFree', 'Every unit of this service is taken.'));
+        $this->api->answer('POST', '/api/v1/recurringItems', 409, A::refusal('noUnitFree', 'Every unit of this item is taken.'));
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
         $this->api->answer('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage tote')]));
         $this->assertBackWithRefusal($this->post('/admin/people/'.$personId.'/services', ['itemPriceId' => A::id('toteM'), 'idempotencyKey' => str_repeat('cd', 16)]),
-            '/admin/people/'.$personId.'/services/new', 'Every unit of this service is taken.');
+            '/admin/people/'.$personId.'/services/new', 'Every unit of this item is taken.');
     }
 }

@@ -28,7 +28,7 @@ final class AdminPluginsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Plugins', 'admin.plugins', self::POSITION, PermissionKey::SystemPluginView, PermissionKey::SystemImportView))->in(AdminMenuGroup::Connections));
+            $menu->add((new AdminMenuEntry('Plugins', 'admin.plugins', self::POSITION, PermissionKey::SystemPluginView, PermissionKey::SystemImportView))->in(AdminMenuGroup::System));
         });
     }
 }

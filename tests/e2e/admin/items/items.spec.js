@@ -20,7 +20,7 @@ const AS_ADMIN = { fixture: 'adminScreens', method: 'admin', path: '/admin/servi
 const AS_VIEWER = { fixture: 'adminHardwareScreens', method: 'viewer', path: '/admin/tools' };
 
 /**
- * Add a service with numbered units through the modal over the Services page, and one unit to it.
+ * New item with numbered units through the modal over the Services page, and one unit to it.
  *
  * @param {import('@playwright/test').Page} page The page, on the Services page.
  * @param {string} name The service's name.
@@ -31,7 +31,7 @@ async function addItemWithAUnit(page, name, number) {
     const modal = page.getByTestId('modalDialog');
     await page.getByTestId('addItem').click();
     await expect(modal).toBeVisible();
-    await expect(modal.getByLabel('Members take it themselves')).toBeChecked();
+    await expect(modal.getByLabel('Members buy it themselves')).toBeChecked();
     await checkAccessibility(page);
     await modal.getByLabel('Name').fill(name);
     await modal.getByLabel('Price by the month').fill('5.00');

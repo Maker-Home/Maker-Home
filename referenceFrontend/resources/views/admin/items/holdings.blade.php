@@ -13,15 +13,15 @@
     $active = ($filters['itemId'] !== '' ? 1 : 0) + ($filters['state'] !== '' ? 1 : 0);
 @endphp
 <x-layouts.admin :title="ListHoldings::TITLE">
-    <x-page-header :title="ListHoldings::TITLE" :back="route('admin.items.index')" back-label="Services">
-        Each service a person has, where it stands today and what it is charged next.
+    <x-page-header :title="ListHoldings::TITLE" :back="route('admin.items.index')" back-label="Store">
+        Each recurring item a person has, where it stands today and what it is charged next.
     </x-page-header>
     @include('admin.shared.done')
     <x-filters :action="route('admin.items.holdings')" id="holdingFilters" :active="$active" label="Find holdings">
         <div>
-            <label class="form-label" for="filterItem">Service</label>
+            <label class="form-label" for="filterItem">Item</label>
             <select class="form-select" id="filterItem" name="itemId">
-                <option value="">All services</option>
+                <option value="">All items</option>
                 @foreach ($items as $item)
                     <option value="{{ $item->id }}" @selected($filters['itemId'] === $item->id)>{{ $item->name }}</option>
                 @endforeach
@@ -41,9 +41,9 @@
         @if ($refused !== null)
             <div class="card-body"><x-refusal :refusal="$refused" /></div>
         @elseif ($holdings->items === [])
-            <x-empty testid="noHoldings">{{ $active > 0 ? 'Nobody has a service that fits.' : 'Nobody has a service yet.' }}</x-empty>
+            <x-empty testid="noHoldings">{{ $active > 0 ? 'Nobody has a recurring item that fits.' : 'Nobody has a recurring item yet.' }}</x-empty>
         @else
-            <x-table label="Holdings" :headings="['Assigned to', 'Service', 'Unit', 'Status', 'Paid through', 'Next']">
+            <x-table label="Holdings" :headings="['Assigned to', 'Item', 'Unit', 'Status', 'Paid through', 'Next']">
                 @foreach ($holdings->items as $holding)
                     <tr data-testid="holdingRow">
                         <td><a href="{{ route('admin.people.show', ['personId' => $holding->holder->id]) }}">{{ $holding->holder->name }}</a></td>

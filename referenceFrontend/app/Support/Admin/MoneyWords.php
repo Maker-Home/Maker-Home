@@ -161,7 +161,7 @@ final class MoneyWords
     {
         return match ($type) {
             InvoiceLineType::MembershipTerm => 'Membership dues',
-            InvoiceLineType::ItemTerm => 'Extra service',
+            InvoiceLineType::ItemTerm => 'Recurring item',
             InvoiceLineType::ClassSeat => 'Class seat',
             InvoiceLineType::MaterialsFee => 'Materials fee',
             InvoiceLineType::NoShowFee => 'No-show fee',

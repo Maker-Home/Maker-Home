@@ -189,8 +189,8 @@ final class PersonPageTest extends AdminTestCase
                 self::chatPoint(),
             ],
             ...self::included(['messages' => self::page([
-                ['id' => 'MessageMessageMessag01', 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'sent', 'test' => true],
-                ['id' => 'MessageMessageMessag02', 'notificationKey' => 'membership.renewed', 'channel' => 'chatDirectMessage', 'sentAt' => self::at('-3 days'), 'state' => 'failed', 'test' => false],
+                ['id' => 'MessageMessageMessag01', 'blast' => null, 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'sent', 'test' => true],
+                ['id' => 'MessageMessageMessag02', 'blast' => null, 'notificationKey' => 'membership.renewed', 'channel' => 'chatDirectMessage', 'sentAt' => self::at('-3 days'), 'state' => 'failed', 'test' => false],
             ], 'pageTwo')]),
         ]));
 
@@ -214,7 +214,7 @@ final class PersonPageTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MessagesRecordView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::included(['messages' => self::page([])])));
-        $this->api->answer('GET', self::PERSON.'/messages', 200, self::page([['id' => 'MessageMessageMessag01', 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'sent', 'test' => false]]));
+        $this->api->answer('GET', self::PERSON.'/messages', 200, self::page([['id' => 'MessageMessageMessag01', 'blast' => null, 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'sent', 'test' => false]]));
 
         $this->get(self::MESSAGES.'?messagesCursor=pageTwo')->assertOk()->assertSee('Membership lapsed')->assertSee('href="http://localhost'.self::MESSAGES.'"', false);
 
@@ -394,7 +394,7 @@ final class PersonPageTest extends AdminTestCase
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        $page->assertSeeInOrder(['Services', 'Assign a service', 'Service', 'Unit', 'Status', 'Paid through', 'Next', 'Storage tote', '14, Rack B', 'Active']);
+        $page->assertSeeInOrder(['Recurring', 'Assign item', 'Item', 'Unit', 'Status', 'Paid through', 'Next', 'Storage tote', '14, Rack B', 'Active']);
         $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/services/new" data-mh-modal', false);
         $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/recurringItems'));
     }

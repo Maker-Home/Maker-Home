@@ -50,8 +50,8 @@ final class MenuGroupsTest extends TestCase
         $this->assertSame(AdminMenuGroup::ReportsAndRecords, $groups['Audit trail']);
         $this->assertSame(AdminMenuGroup::ReportsAndRecords, $groups['Reports']);
         $this->assertSame(AdminMenuGroup::SetUp, $groups['Needs attention']);
-        $this->assertSame(AdminMenuGroup::Connections, $groups['Plugins']);
-        $this->assertSame(AdminMenuGroup::Connections, $groups['API documentation'], 'The API documentation stands beside the API keys.');
+        $this->assertSame(AdminMenuGroup::System, $groups['Plugins']);
+        $this->assertSame(AdminMenuGroup::System, $groups['API documentation'], 'The API documentation stands beside the API keys.');
         $this->assertArrayNotHasKey('Imports', $groups, 'The imports stand on their plugin\'s page.');
         $this->assertSame(AdminMenuGroup::System, $groups['Limits and blocks']);
         $this->assertSame(AdminMenuGroup::System, $groups['Public checkout'], 'Pausing public checkout stands beside the limits.');
@@ -69,7 +69,7 @@ final class MenuGroupsTest extends TestCase
         foreach (['Invoices', 'Payments', 'Disputes', 'Payments board', 'Billing runs', 'Upcoming renewals', 'Discount codes', 'Tax rates', 'Payment method requests'] as $label) {
             $this->assertSame(AdminMenuGroup::Money, $groups[$label], "{$label} stand in the money group.");
         }
-        $this->assertSame(AdminMenuGroup::SetUp, $groups['Services'], 'The services stand where what is offered is set up.');
+        $this->assertSame(AdminMenuGroup::SetUp, $groups['Store'], 'The Store stands where what is offered is set up.');
         $this->assertSame(AdminMenuGroup::BillingSwitch, $groups['Shadow billing'], 'Shadow billing stands in the group of the switch.');
         $this->assertCount(43, $groups, 'Today\'s entries but the person\'s own sign-in sessions, the memberships, the second factor resets and the imports.');
         $this->assertArrayNotHasKey('Sign-in sessions', $groups, 'The person\'s own sessions are reached from the account menu.');

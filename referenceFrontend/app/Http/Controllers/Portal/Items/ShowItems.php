@@ -31,7 +31,7 @@ use Illuminate\Http\Response;
 final readonly class ShowItems
 {
     /** The page's title. */
-    public const string TITLE = 'Services';
+    public const string TITLE = 'Store';
 
     /** The name of the forms that end a holding, for a refusal shown at the top. */
     public const string FORM = 'items';

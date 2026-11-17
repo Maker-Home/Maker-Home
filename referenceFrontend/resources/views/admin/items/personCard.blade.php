@@ -11,17 +11,17 @@
 @if ($holdings !== null)
     <section class="card" aria-labelledby="recurringItemsTitle" data-testid="recurringItems">
         <div class="card-header">
-            <h2 class="card-title" id="recurringItemsTitle">Services</h2>
+            <h2 class="card-title" id="recurringItemsTitle">Recurring</h2>
             @if ($mayGive)
-                <div class="card-actions"><a class="btn btn-outline-primary" href="{{ route('admin.people.items.create', ['personId' => $personId]) }}" data-mh-modal data-testid="giveItem">Assign a service</a></div>
+                <div class="card-actions"><a class="btn btn-outline-primary" href="{{ route('admin.people.items.create', ['personId' => $personId]) }}" data-mh-modal data-testid="giveItem">Assign item</a></div>
             @endif
         </div>
         @if ($holdings instanceof ShownRefusal)
             <div class="card-body"><x-refusal :refusal="$holdings" /></div>
         @elseif ($holdings->items === [])
-            <x-empty testid="noRecurringItems">No service, now or before.</x-empty>
+            <x-empty testid="noRecurringItems">Nothing recurring, now or before.</x-empty>
         @else
-            <x-table label="Services" :headings="['Service', 'Unit', 'Status', 'Paid through', 'Next']">
+            <x-table label="Recurring" :headings="['Item', 'Unit', 'Status', 'Paid through', 'Next']">
                 @foreach ($holdings->items as $holding)
                     <tr data-testid="personHolding">
                         <td><a href="{{ route('admin.items.holding', ['recurringItemId' => $holding->id]) }}">{{ $holding->itemName }}</a></td>

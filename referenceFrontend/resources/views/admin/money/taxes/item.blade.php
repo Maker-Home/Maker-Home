@@ -16,7 +16,7 @@
         <div class="mb-3">
             <label class="form-label" for="itemClass-taxClassKey">Class</label>
             <select class="form-select" id="itemClass-taxClassKey" name="taxClassKey">
-                <option value="" @selected($chosen === '')>As extra services</option>
+                <option value="" @selected($chosen === '')>As recurring items</option>
                 @foreach ($classes as $class)
                     <option value="{{ $class->key }}" @selected($chosen === $class->key)>{{ $class->name }}{{ $class->taxed ? '' : ' (not taxed)' }}</option>
                 @endforeach

@@ -48,7 +48,7 @@ final class ApiDocumentationScreenTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/apiDocumentation');
 
-        self::assertMenuEntryIn($page, 'API documentation', 'Connections');
+        self::assertMenuEntryIn($page, 'API documentation', 'Sys Settings');
         $page->assertSeeInOrder(['<span class="nav-link-title">API keys</span>', '<span class="nav-link-title">API documentation</span>'], false);
     }
 

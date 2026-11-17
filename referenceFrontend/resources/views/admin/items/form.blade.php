@@ -12,9 +12,10 @@
 @use('App\Http\Controllers\Admin\Items\ItemInput')
 @use('App\Support\Admin\MoneyAmount')
 @use('App\Support\Admin\ItemWords')
+@inject('organization', 'App\Services\Admin\OrganizationTime')
 @php
     $form = SaveItem::FORM;
-    $title = $item === null ? 'Add a service' : 'Edit '.$item->name;
+    $title = $item === null ? 'New item' : 'Edit '.$item->name;
     $typed = $faults->form === $form;
     $prices = [];
     $currency = '';
@@ -24,6 +25,8 @@
             $currency = $term->price->currency;
         }
     }
+    // The currency is the organization's, set once in Settings: an item's own stands where it has prices already.
+    $currency = $currency !== '' ? $currency : ($organization->organization()?->currency ?? '');
     $takenBy = $item === null ? ItemTakenBy::MembersInGoodStanding->value : ($item->takenBy instanceof \BackedEnum ? $item->takenBy->value : $item->takenBy);
     $takenBy = $typed ? old('takenBy', $takenBy) : $takenBy;
     $offered = $typed ? old('offered') === '1' : ($item?->offered ?? true);
@@ -32,10 +35,10 @@
     $priceLabels = [PlanTerm::Monthly->value => 'Price by the month', PlanTerm::Yearly->value => 'Price by the year'];
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="service" testid="itemForm" :save="$item === null ? 'Add the service' : 'Save the changes'" :method="$item === null ? 'post' : 'patch'"
+    <x-modal-page :title="$title" id="service" testid="itemForm" :save="$item === null ? 'Add the item' : 'Save the changes'" :method="$item === null ? 'post' : 'patch'"
                   :back="route('admin.items.index')" :action="$item === null ? route('admin.items.add') : route('admin.items.change', ['itemId' => $item->id])"
                   :refusal="$faults->refusalFor($form)">
-        <x-slot:line>{{ $item === null ? 'Members see its name and its prices before they take it.' : 'Whether it hands out numbered units never changes.' }}</x-slot:line>
+        <x-slot:line>{{ $item === null ? 'Members see its name and its prices before they buy it.' : 'Whether it hands out numbered units never changes.' }}</x-slot:line>
         @include('admin.shared.field', ['form' => $form, 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'value' => $item?->name, 'hint' => 'As members read it, such as Storage tote.'])
         <div class="row g-3">
             @foreach ($priceLabels as $term => $label)
@@ -44,9 +47,13 @@
                 </div>
             @endforeach
         </div>
-        @include('admin.shared.field', ['form' => $form, 'field' => 'currency', 'name' => 'currency', 'label' => 'Currency', 'required' => true, 'autocomplete' => 'off', 'value' => $currency, 'hint' => 'Three letters, such as USD.'])
+        @if ($currency !== '')
+            <input type="hidden" name="currency" value="{{ $currency }}">
+        @else
+            @include('admin.shared.field', ['form' => $form, 'field' => 'currency', 'name' => 'currency', 'label' => 'Currency', 'required' => true, 'autocomplete' => 'off', 'value' => $currency, 'hint' => 'Three letters, such as USD.'])
+        @endif
         <fieldset class="mb-3">
-            <legend class="form-label required">Who takes it</legend>
+            <legend class="form-label required">Who can buy it</legend>
             @foreach (ItemTakenBy::cases() as $case)
                 <label class="form-check">
                     <input @class(['form-check-input', 'is-invalid' => $faults->fieldFor($form, 'takenBy') !== null]) type="radio" name="takenBy" value="{{ $case->value }}" required @checked($takenBy === $case->value)>
@@ -69,7 +76,7 @@
         @endif
         <label class="form-check">
             <input class="form-check-input" type="checkbox" name="offered" value="1" @checked($offered)>
-            <span class="form-check-label">It can be taken now</span>
+            <span class="form-check-label">Offered in the Store</span>
         </label>
     </x-modal-page>
 </x-layouts.admin>

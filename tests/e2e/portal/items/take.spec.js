@@ -37,7 +37,7 @@ test('a member with no saved card is sent to save one and brought back to take a
     await checkNoSidewaysScroll(page);
     await checkAccessibility(page);
 
-    await offered.getByRole('link', { name: 'Take it for $5.00 a month' }).click();
+    await offered.getByRole('link', { name: 'Buy for $5.00 a month' }).click();
     await expect(page.getByTestId('takePrice')).toHaveText('$5.00 a month');
     await expect(page.getByTestId('takeTotal')).toHaveText(/^\$\d+\.\d\d$/);
     await expect(page.getByTestId('takeNoCard')).toBeVisible();
@@ -47,7 +47,7 @@ test('a member with no saved card is sent to save one and brought back to take a
 
     await page.getByTestId('takeSaveCardForm').getByRole('button', { name: 'Save a card' }).click();
     await expect(page).toHaveURL(/\/checkout\/[A-Za-z0-9]{22,64}$/);
-    await page.getByRole('link', { name: 'Back to the service' }).first().click();
+    await page.getByRole('link', { name: 'Back to the item' }).first().click();
     await expect(page).toHaveURL(new RegExp(`${takePage}$`));
     await expect(page.getByTestId('takePrice')).toHaveText('$5.00 a month');
 });

@@ -31,7 +31,7 @@ use Illuminate\Http\Request;
 final readonly class SaveCardForItem
 {
     /** The back link's words on the checkout page. */
-    public const string BACK_LABEL = 'Back to the service';
+    public const string BACK_LABEL = 'Back to the item';
 
     /**
      * @param  ApiClient  $api  The API.

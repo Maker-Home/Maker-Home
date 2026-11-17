@@ -36,7 +36,7 @@ final class TaxScreensTest extends AdminScreenTestCase
         self::assertMenuOffers($page, 'Tax rates');
         $page->assertSee('Nothing is taxed now.');
         $page->assertSeeInOrder(['Goods', 'Not taxed', 'Edit', 'Add a rate', 'State sales tax', '6%', 'In force', 'State sales tax', '7.5%', 'Starts later']);
-        $page->assertSeeInOrder(['Types of invoice line', 'Membership dues', 'Not taxed', 'Materials fee', 'Goods', 'Services', 'Sample Locker', 'Goods']);
+        $page->assertSeeInOrder(['Types of invoice line', 'Membership dues', 'Not taxed', 'Materials fee', 'Goods', 'Items', 'Sample Locker', 'Goods']);
         $page->assertSee('data-testid="addClass"', false)->assertSee('href="http://localhost/admin/taxes/lineTypes/materialsFee/edit"', false);
     }
 
@@ -48,7 +48,7 @@ final class TaxScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/taxes');
 
         $page->assertSee('Tax is charged now on the lines of: Goods.')->assertSee('Set on the advice of The accountant.');
-        $page->assertSee('Which class each service is in is shown to a person who may manage services.');
+        $page->assertSee('Which class each item is in is shown to a person who may manage items.');
         $page->assertDontSee('data-testid="editClass"', false)->assertDontSee('data-testid="addClass"', false);
         $this->assertCount(0, $this->api->callsTo('GET', '/api/v1/items'));
     }
@@ -149,12 +149,12 @@ final class TaxScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/items/'.A::id('item'), 200, B::item());
         $this->api->answer('PUT', '/api/v1/items/'.A::id('item').'/taxClass', 200, ['itemId' => A::id('item'), 'taxClassKey' => 'goods']);
 
-        $form = $this->get('/admin/taxes/services/'.A::id('item').'/edit');
+        $form = $this->get('/admin/taxes/items/'.A::id('item').'/edit');
         self::assertAdminPage($form);
-        $form->assertSee('Tax class of Sample Locker')->assertSee('<option value="" selected>As extra services</option>', false);
+        $form->assertSee('Tax class of Sample Locker')->assertSee('<option value="" selected>As recurring items</option>', false);
 
-        $this->post('/admin/taxes/services/'.A::id('item'), ['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'])->assertRedirect('http://localhost/admin/taxes');
+        $this->post('/admin/taxes/items/'.A::id('item'), ['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'])->assertRedirect('http://localhost/admin/taxes');
         $this->assertSame(['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'], $this->api->callsTo('PUT', '/api/v1/items/'.A::id('item').'/taxClass')[0]['body']);
-        $this->assertSame('The service\'s lines are set apart in their own class.', session('admin.done'));
+        $this->assertSame('The item\'s lines are set apart in their own class.', session('admin.done'));
     }
 }

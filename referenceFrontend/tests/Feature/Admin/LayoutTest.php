@@ -86,10 +86,10 @@ final class LayoutTest extends AdminScreenTestCase
         $page = $this->get('/admin/roles');
 
         self::assertAdminPage($page);
-        self::assertMenuGroup($page, 'Set up', true);
+        self::assertMenuGroup($page, 'Ops Settings', true);
         self::assertMenuGroup($page, 'People', false);
-        self::assertMenuGroup($page, 'System', false);
-        self::assertMenuEntryIn($page, 'Roles', 'Set up');
+        self::assertMenuGroup($page, 'Sys Settings', false);
+        self::assertMenuEntryIn($page, 'Roles', 'Ops Settings');
         self::assertMenuEntryIn($page, 'Home', null);
         $this->assertMatchesRegularExpression('/<a class="nav-link" href="http:\/\/localhost\/admin\/roles"\s+aria-current="page"\s*><span class="nav-link-title">Roles<\/span><\/a>/', (string) $page->getContent());
         $this->assertSame(1, preg_match_all('/<a class="nav-link"[^>]*aria-current="page"/', (string) $page->getContent()), 'One entry of the menu is the page shown.');
@@ -102,7 +102,7 @@ final class LayoutTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/roles/'.A::id('role'));
 
-        self::assertMenuGroup($page, 'Set up', true);
+        self::assertMenuGroup($page, 'Ops Settings', true);
         self::assertMenuGroup($page, 'People', false);
     }
 

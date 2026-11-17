@@ -17,7 +17,7 @@
     $route = ['itemId' => $item->id, 'itemPriceId' => $term->id];
 @endphp
 <x-layouts.portal :title="ShowTakeItem::TITLE" width="reading">
-    <x-page-header :title="ShowTakeItem::TITLE" :back="route('portal.items')" back-label="Services" />
+    <x-page-header :title="ShowTakeItem::TITLE" :back="route('portal.items')" back-label="Store" />
     @if ($faults->refusalFor(ShowTakeItem::FORM) !== null)
         <x-refusal :refusal="$faults->refusalFor(ShowTakeItem::FORM)" />
     @endif
@@ -43,7 +43,7 @@
                 <form method="post" action="{{ route('portal.items.takeIt', $route) }}" data-testid="takeForm">
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $takeKey }}">
-                    <button type="submit" class="btn btn-primary w-100">Take it</button>
+                    <button type="submit" class="btn btn-primary w-100">Buy</button>
                 </form>
             @elseif ($methodsRefused !== null)
                 <x-refusal :refusal="$methodsRefused" />
@@ -51,11 +51,11 @@
                 <form method="post" action="{{ route('portal.items.takeIt', $route) }}" data-testid="takeForm">
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $takeKey }}">
-                    <button type="submit" class="btn btn-primary w-100">Take it and pay {{ MembershipWords::money($preview->total) }}</button>
+                    <button type="submit" class="btn btn-primary w-100">Buy and pay {{ MembershipWords::money($preview->total) }}</button>
                 </form>
                 <p class="text-secondary small mt-2 mb-0" data-testid="takeCard">Charged to your {{ PaymentWords::method($method->type, $method->brand, $method->lastFour) }}.</p>
             @else
-                <p data-testid="takeNoCard">You have no saved card. Save one first, and you come back here to take it.</p>
+                <p data-testid="takeNoCard">You have no saved card. Save one first, and you come back here to buy it.</p>
                 <form method="post" action="{{ route('portal.items.saveMethod', $route) }}" data-testid="takeSaveCardForm">
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $takeKey }}">

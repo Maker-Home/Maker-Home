@@ -21,8 +21,8 @@ final class AdminMenuSectionsTest extends TestCase
             [null, ['Home']],
             ['People', ['People', 'Memberships']],
             [null, ['Notifications']],
-            ['Set up', ['Plans', 'Roles', 'Settings']],
-            ['System', ['Jobs', 'Log']],
+            ['Ops Settings', ['Plans', 'Roles', 'Settings']],
+            ['Sys Settings', ['Jobs', 'Log']],
             ['More', ['Later screen', 'Other later screen']],
         ], self::shape($sections));
     }
@@ -38,8 +38,8 @@ final class AdminMenuSectionsTest extends TestCase
         }
 
         $this->assertSame([
-            ['Set up', ['Plans', 'Queues', 'Roles', 'Settings']],
-            ['System', ['Jobs', 'Log', 'Backups', 'Rate limits', 'Imports']],
+            ['Ops Settings', ['Plans', 'Queues', 'Roles', 'Settings']],
+            ['Sys Settings', ['Jobs', 'Log', 'Backups', 'Rate limits', 'Imports']],
         ], self::shape($menu->sectionsFor(self::everything(), null)));
     }
 
@@ -47,15 +47,15 @@ final class AdminMenuSectionsTest extends TestCase
     {
         $sections = self::longMenu()->sectionsFor(self::everything(), 'admin.roles.index');
 
-        $this->assertSame(['Set up'], self::open($sections));
+        $this->assertSame(['Ops Settings'], self::open($sections));
     }
 
     public function test_a_page_under_an_entry_opens_its_group(): void
     {
         $menu = self::longMenu();
 
-        $this->assertSame(['System'], self::open($menu->sectionsFor(self::everything(), 'admin.jobs.show')));
-        $this->assertSame(['Set up'], self::open($menu->sectionsFor(self::everything(), 'admin.roles.show')));
+        $this->assertSame(['Sys Settings'], self::open($menu->sectionsFor(self::everything(), 'admin.jobs.show')));
+        $this->assertSame(['Ops Settings'], self::open($menu->sectionsFor(self::everything(), 'admin.roles.show')));
         $this->assertSame(['People'], self::open($menu->sectionsFor(self::everything(), 'admin.people.memberships.create')));
     }
 

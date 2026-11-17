@@ -8,8 +8,8 @@
 --}}
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\ItemWords')
-<x-layouts.admin title="Services">
-    <x-page-header title="Services">
+<x-layouts.admin title="Store">
+    <x-page-header title="Store">
         What members pay for beside their membership, such as storage. Each is charged on the member's billing day, with their membership.
         @if ($mayManage || $listsHoldings)
             <x-slot:actions>
@@ -17,17 +17,17 @@
                     <a class="btn btn-outline-primary" href="{{ route('admin.items.holdings') }}" data-testid="whoHoldsWhat">Who holds what</a>
                 @endif
                 @if ($mayManage)
-                    <a class="btn btn-primary" href="{{ route('admin.items.new') }}" data-mh-modal data-testid="addItem">Add a service</a>
+                    <a class="btn btn-primary" href="{{ route('admin.items.new') }}" data-mh-modal data-testid="addItem">New item</a>
                 @endif
             </x-slot:actions>
         @endif
     </x-page-header>
     @include('admin.shared.done')
-    <x-card title="Services" id="itemsTitle" flush testid="services">
+    <x-card title="Items" id="itemsTitle" flush testid="services">
         @if ($items->items === [])
-            <x-empty testid="noItems">No service yet. Members have nothing to take beside their membership.</x-empty>
+            <x-empty testid="noItems">No item yet. Members have nothing to buy beside their membership.</x-empty>
         @else
-            <x-table label="Services" :headings="[...['Name', 'Price', 'Who takes it', 'Grace period', 'Units', 'Offered'], ...($mayManage || $seesUnits ? ['Actions'] : [])]" :actions="$mayManage || $seesUnits">
+            <x-table label="Items" :headings="[...['Name', 'Price', 'Who can buy it', 'Grace period', 'Units', 'Offered'], ...($mayManage || $seesUnits ? ['Actions'] : [])]" :actions="$mayManage || $seesUnits">
                 @foreach ($items->items as $item)
                     <tr data-testid="itemRow">
                         <td>{{ $item->name }}</td>

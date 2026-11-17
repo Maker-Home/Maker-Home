@@ -26,7 +26,7 @@ final class PortalItemsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(PortalMenu::class, static function (PortalMenu $menu): void {
-            $menu->add(new PortalMenuEntry('Services', 'portal.items', self::PORTAL_POSITION));
+            $menu->add(new PortalMenuEntry('Store', 'portal.items', self::PORTAL_POSITION));
         });
     }
 }
