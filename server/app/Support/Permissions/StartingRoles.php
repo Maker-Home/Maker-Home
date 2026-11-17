@@ -37,13 +37,16 @@ final class StartingRoles
     /** The name of the starting role of the board, which is told of the actions D127 names. */
     public const string BOARD = 'Board member';
 
+    /** The name of the starting role of membership, which is asked to invite a new member to chat (SLK-3). */
+    public const string MEMBERSHIP = 'Membership';
+
     /**
      * The starting roles the system sends notices to, by their starting names: each is never retired, so
      * no change of roles can silence what they are told (R211). Its holdings may all end.
      *
      * @var list<string>
      */
-    public const array TOLD = [self::BOARD];
+    public const array TOLD = [self::BOARD, self::MEMBERSHIP];
 
     /**
      * The key kept with each starting role when it is made (`roles.starting_key`, R108), by the role's

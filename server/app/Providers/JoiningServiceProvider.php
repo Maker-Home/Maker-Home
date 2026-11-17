@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Enums\Purchases\PurchaseType;
+use App\Listeners\Joining\InviteToChatAtJoining;
 use App\Services\Joining\JoiningNotices;
 use App\Services\Joining\MembershipPurchaseType;
+use App\Support\Hooks\HookListeners;
 use App\Support\Joining\JoiningSettings;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Purchases\PurchaseTypes;
@@ -18,13 +20,14 @@ use Illuminate\Support\ServiceProvider;
  * The joining part (docs/design.md MEM-4, MEM-5, D224): a membership as a type of purchase, for a visitor
  * with no record and for a person on record who joins as themselves.
  *
- * It adds the membership's class to the registry of purchase types, and declares its settings and the two
- * notices a membership's start sends.
+ * It adds the membership's class to the registry of purchase types, declares its settings and the notices
+ * a membership's start sends, and listens for a membership's start to invite the new member to chat
+ * (SLK-3).
  */
 final class JoiningServiceProvider extends ServiceProvider
 {
     /**
-     * Add the type, and declare the settings and the notices.
+     * Add the type, declare the settings and the notices, and listen for a membership's start.
      */
     public function boot(): void
     {
@@ -39,5 +42,7 @@ final class JoiningServiceProvider extends ServiceProvider
         foreach (JoiningNotices::entries() as $entry) {
             $catalogue->declare($entry);
         }
+
+        $this->app->make(HookListeners::class)->listen(InviteToChatAtJoining::HOOK, InviteToChatAtJoining::class);
     }
 }
