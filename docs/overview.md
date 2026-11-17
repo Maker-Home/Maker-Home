@@ -25,10 +25,10 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 129 of 308. Partly built: 80. Not started: 99.
+In the whole section, built: 127 of 308. Partly built: 82. Not started: 99.
 
 ### Members and plans
-Built: 10 of 31.
+Built: 9 of 31.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -49,8 +49,8 @@ Built: 10 of 31.
 | Standing worked out from dates, never set by hand | Launch | Useful | MEM-6 | ✓ |
 | A member moves up to a dearer plan or from monthly to yearly, and cancels, from the portal. A move down is an admin's | Launch | WA | MEM-7, MEM-9 | Part: cancel; changing plan is not built |
 | Suspend a person at once | Launch | Hand | MEM-10 | ✓ |
-| Sponsored and volunteer memberships | Launch | WA | MEM-11 | ✓ |
-| An admin ends a membership, paid or assigned, at once or from a later last day, with a reason that only admins read. Ending moves no money: a refund is an act of its own | Launch | Useful | MEM-9, MEM-11 | ✓ |
+| An admin assigns a membership: sponsored, without charge, or to be paid, which the person pays by invoice | Launch | Asked | MEM-11, D309 | Part: a membership assigned without charge, in three types; the one sponsored type and a membership to be paid are not built |
+| An admin ends a membership, paid or sponsored, at once or from a later last day, with a reason that only admins read. Ending moves no money: a refund is an act of its own | Launch | Useful | MEM-9, MEM-11 | ✓ |
 | Duplicate warning and merge | Launch | WA | MEM-14 | ✓ |
 | What a departing member still holds | Launch | Hand | MEM-19 | Part: the Leaving queue lists who has left and still holds a unit, a registration, a printed code or a phone; the queue's page shows no count of what is held |
 | Age bands (under 16, 16 to 17, 18 and over) worked out from date of birth; an account is the same at any age | Launch | Asked | AGE-1 to AGE-3 | ✓ |
@@ -165,7 +165,7 @@ Built: 0 of 13.
 | Regular use counts as a refresher | Later | Useful | question 24 | |
 
 ### Access to tools and areas
-Built: 11 of 32.
+Built: 10 of 32.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -187,7 +187,7 @@ Built: 11 of 32.
 | Hardware is one thing with types: a reader, a check-in tablet, a station, a who's-here screen. Each piece is a record, and nothing is built for readers alone | Launch | Asked | HW-1, HW-2, D249, D38 | Part: the record and its types, with the reader as the only type so far |
 | A piece of hardware's key has the fixed shape of its type: for a reader, a reader's own work for what it is located at, and nothing else | Launch | Safe | ACC-24, HW-2 | ✓ |
 | A shop steward sets up the tools and the areas inside their own area, and adds and revokes the hardware there; a system admin does the same for an area at the top and for what is in no area | Launch | Asked | ACC-7, ACC-29, HW-3, HW-6, D284 | ✓ |
-| Tools and areas are records, each with its page. An area is the one record for a place that access is controlled to. Areas nest: an area sits inside another or inside none, and one inside none is a building or a site. A tool belongs to an area. Hardware is located at a tool or an area, and moving it never changes its key | Launch | Asked | ACC-29, HW-5, D256, D284, D285 | ✓ |
+| Tools and areas are records, each with its page. An area is the one record for a place that access is controlled to. Areas nest: an area sits inside another or inside none, and one inside none is a building or a site. A tool belongs to an area. Hardware is located at a tool or an area, and moving it never changes its key. Retiring an area asks where what is inside it moves | Launch | Asked | ACC-29, HW-5, D256, D284, D285 | Part: the records and their pages; retiring an area does not yet ask where what is inside it moves |
 | A piece of hardware's key is made for it by the system, as it is added and set up with a code that works once. Nobody registers an app or makes a key by hand for hardware | Launch | Asked | HW-3, HW-4, D250 | ✓ |
 | One Hardware page for all of it, with the status of each piece seen: online or offline, and when it was last seen. A tool's page and an area's page show the hardware located there | Launch | Asked | ADM-16, D249 | ✓ |
 | Hardware talks with the server by plain requests alone. Its heartbeat is a call made every so often, and each answer carries what the server wants of it | Launch | Asked | HW-7, D260 | ✓ |

@@ -25,7 +25,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-10 | Withdrawn: a membership cannot be paused | |
 | W-11 | Canceling and leaving | Member, admins |
 | W-12 | A lapsed member comes back | Former member |
-| W-13 | Admins assign a membership without charge | Admins |
+| W-13 | Admins assign a membership | Admins |
 | W-124 | An admin ends a membership | Admins |
 | W-14 | Suspending and reinstating a person | Board |
 | W-15 | Recording an outside payment, and refunding | Treasurer |
@@ -327,16 +327,22 @@ A term of a membership that has lapsed is no longer payable: coming back is a ne
 
 **Needs:** PAY-24, PAY-29, MEM-4, MEM-6, CERT-6, SEC-32, MIG-42.
 
-### W-13 Admins assign a membership without charge
-**Who:** admins with the permission. **Starts when:** the board grants a sponsored or volunteer membership.
-1. Admins pick the person and the plan, give the reason and an end date if there is one.
-2. The membership starts without an invoice. The other start conditions still apply.
-3. To end one before its end date, or one assigned by mistake, an admin who may assign ends it and gives the reason (W-124). A wrong one is ended and assigned again (MEM-11).
+### W-13 Admins assign a membership
+**Who:** admins with the permission. **Starts when:** the board grants a sponsored membership, or a person is to be made a member and pay for it themselves.
+1. The admin picks the person and the plan, which can be one that the public cannot buy, and chooses how it is paid: sponsored, or paid by the member.
+2. Sponsored: they give the reason, and an end date if there is one. The membership starts that day without an invoice, and does not renew.
+3. Paid by the member: an invoice for the first term is raised that day, for a term that begins that day, to whoever pays for the person. Nothing is charged, and the payer is told.
+4. The payer signs in and pays it on their Payments page, by card, which they can save for renewals (W-122), or an admin records cash or a check (W-15). Until then the membership is **pending**, with no access and no member prices. Once it is paid, standing is **good**, and the membership renews like any other (W-5).
+5. A person who has never signed in is sent the link that sets up their sign-in.
+6. To end one before its end date, or one assigned by mistake, an admin who may assign ends it and gives the reason (W-124). A wrong one is ended and assigned again (MEM-11).
 
-**Needs:** MEM-11, MEM-5.
+A sponsored membership (step 2) and ending one (step 6) are built. Not built yet: the choice of step 1, steps 3 to 5, and the refusal of a person whom a membership already covers (`design.md` MEM-11).
+
+**Goes wrong:** a membership that is pending, good or in grace already covers the person (refused); the household is larger than the family plan covers (refused); an agreement is not yet signed (the membership is pending until it is); the first term is still unpaid when the plan's grace period has run from its first day (it can no longer be paid, and what is left of its bill is voided; the membership stays pending until an admin ends it, W-124, or the person cancels it, W-11).
+**Needs:** MEM-11, MEM-3, MEM-4, MEM-5, MEM-6, PAY-7, PAY-12, PAY-13, PAY-25, PAY-33, API-13.
 
 ### W-124 An admin ends a membership
-**Who:** an admin who may assign memberships. **Starts when:** a membership has to stop: an assigned one before its end date or one assigned by mistake, or a paid one that the hackerspace ends.
+**Who:** an admin who may assign memberships. **Starts when:** a membership has to stop: a sponsored one before its end date, one assigned by mistake, or a paid one that the hackerspace ends.
 1. The admin opens the membership's page and chooses End membership. It is offered for any membership that has not ended and that the import source is not in charge of.
 2. They give the reason, which only admins read, and a last day where it is not to end at once. An end only moves earlier: a last day after the end that the membership already has is refused.
 3. They reauthenticate (W-108). The membership ends after its last day, and its end is announced once.
@@ -749,8 +755,8 @@ A course's name, description, default prices, length and seats are built with th
 
 A private use of an area is W-54. The first slice of events builds steps 1 to 6, 9 and 11 on the server, with the public calendar (`design.md` D207, section 18). It was built on a list of rooms of its own, which the areas take the place of: not built yet (`design.md` D305). It records no instructor, so it can publish a class with none on record. The cancellation deadline, the close of registration, registration itself and its money come with the slices that follow. Instructors, the ways in and the outside listings come with the rest of phase 3.
 
-**Goes wrong:** a published event should not have been published (it is never taken back to a draft: it is canceled, W-49); an area, a category or a course is no longer wanted (it is retired and never deleted: it stays on the events that name it and is offered to no new one).
-**Needs:** EVT-1, EVT-2, EVT-3, EVT-5, EVT-6, EVT-11, EVT-12, EVT-13, EVT-14, EVT-15, EVT-17, EVT-25, EVT-28, EVT-29, EVT-32 to EVT-34, EVT-38, SLK-5, QUE-3.
+**Goes wrong:** a published event should not have been published (it is never taken back to a draft: it is canceled, W-49); an area, a category or a course is no longer wanted (it is retired and never deleted: it stays on the events that name it and is offered to no new one); the area to retire has areas, tools or hardware inside it (retiring asks which area takes them, and they move in the same act: not built yet, ACC-29).
+**Needs:** EVT-1, EVT-2, EVT-3, EVT-5, EVT-6, EVT-11, EVT-12, EVT-13, EVT-14, EVT-15, EVT-17, EVT-25, EVT-28, EVT-29, EVT-32 to EVT-34, EVT-38, ACC-29, SLK-5, QUE-3.
 
 ### W-40 A member registers
 1. The member opens the event in the portal. The page shows the event's prices and says which of them they pay: the member's.
