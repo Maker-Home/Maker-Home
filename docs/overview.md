@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 146 of 305. Partly built: 90. Not started: 69.
+In the whole section, built: 147 of 305. Partly built: 89. Not started: 69.
 
 ### Members and plans
 Built: 15 of 30.
@@ -269,7 +269,7 @@ Built: 1 of 7.
 | Propose a brand-new course to teach | Next | Hand | EVT-19 | |
 
 ### Member portal
-Built: 11 of 18.
+Built: 12 of 18.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -290,7 +290,7 @@ Built: 11 of 18.
 | A link to the source code on every page of the website, the public pages and the admin screens included. The address it leads to is a setting | Launch | Asked | POR-17, D181 | ✓ |
 | Tool board: free, in use, out of service | Next | Useful | POR-10 | |
 | Notification list and push notifications | Next | Useful | POR-13 | |
-| A Store in the portal laid out as a shop, each item with its picture, its name and its price and a page of its own, paid once or recurring, and a list named Recurring with the membership that shows every recurring item a person has: a storage tote, a monthly donation | Launch | Asked | POR-20, D307 | Part: the admin's Store, the member's Store with Recurring, buying with a card entered, any item sold once, and pictures on the server; no screen shows or adds a picture, and the Store is drawn as lists |
+| A Store in the portal laid out as a shop, each item with its picture, its name and its price and a page of its own, paid once or recurring, and a list named Recurring with the membership that shows every recurring item a person has: a storage tote, a monthly donation | Launch | Asked | POR-20, D307 | ✓ |
 
 ### Notifications, mailing lists and blasts
 Built: 8 of 14.
