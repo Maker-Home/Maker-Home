@@ -8178,6 +8178,74 @@ final readonly class ApiClient
     }
 
     /**
+     * List a person's access cards.
+     *
+     * `GET /api/v1/people/{personId}/accessCards`, permission access.accessCard.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listAccessCards(string $personId, ?string $cursor = null, ?int $limit = null): AccessCardList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/accessCards', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccessCardList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Assign an access card to a person, or replace one of theirs with it.
+     *
+     * `POST /api/v1/people/{personId}/accessCards`, permission access.accessCard.assign.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  AssignAccessCardRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function assignAccessCard(string $personId, #[\SensitiveParameter] AssignAccessCardRequest $body): AccessCard|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/accessCards', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccessCard::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Unassign an access card.
+     *
+     * `DELETE /api/v1/people/{personId}/accessCards/{accessCardId}`, permission access.accessCard.unassign.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $accessCardId  The access card's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function unassignAccessCard(string $personId, string $accessCardId): AccessCard|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/accessCards/{accessCardId}', ['{personId}' => rawurlencode((string) $personId), '{accessCardId}' => rawurlencode((string) $accessCardId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccessCard::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List a person's phones enrolled for the badge.
      *
      * `GET /api/v1/people/{personId}/badgeEnrollments`, permission access.badgeEnrollment.view.

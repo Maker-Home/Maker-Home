@@ -22,8 +22,8 @@ use Tests\Unit\Api\Catalogue\AccessPermissions;
  */
 final class AccessPermissionsTest extends TestCase
 {
-    /** The thirteen keys, by their values. */
-    private const array KEYS = ['access.check.start', 'access.printedCode.view', 'access.printedCode.manage', 'access.badgeEnrollment.enroll', 'access.badgeEnrollment.view', 'access.badgeEnrollment.revoke', 'access.hardware.view', 'access.hardware.manage', 'access.tool.view', 'access.tool.manage', 'access.area.view', 'access.area.manage', 'access.outOfService.mark', 'access.record.view'];
+    /** The keys, by their values. */
+    private const array KEYS = ['access.check.start', 'access.printedCode.view', 'access.printedCode.manage', 'access.badgeEnrollment.enroll', 'access.badgeEnrollment.view', 'access.badgeEnrollment.revoke', 'access.accessCard.view', 'access.accessCard.assign', 'access.accessCard.unassign', 'access.hardware.view', 'access.hardware.manage', 'access.tool.view', 'access.tool.manage', 'access.area.view', 'access.area.manage', 'access.outOfService.mark', 'access.record.view'];
 
     public function test_each_key_has_its_area_level_and_marks_and_its_row(): void
     {
@@ -83,6 +83,13 @@ final class AccessPermissionsTest extends TestCase
             }
             $this->assertContains($key, $given, $key);
         }
+    }
+
+    public function test_assigning_and_unassigning_a_card_stand_apart_for_a_person_only_and_a_person_sees_and_unassigns_their_own(): void
+    {
+        $this->assertSame([null, [], true], [Permission::AccessAccessCardAssign->level(), Permission::AccessAccessCardAssign->relationships(), Permission::AccessAccessCardAssign->personOnly()]);
+        $this->assertSame([null, [Relationship::Own], true], [Permission::AccessAccessCardUnassign->level(), Permission::AccessAccessCardUnassign->relationships(), Permission::AccessAccessCardUnassign->personOnly()]);
+        $this->assertSame([Level::View, [Relationship::Own], true, false], [Permission::AccessAccessCardView->level(), Permission::AccessAccessCardView->relationships(), Permission::AccessAccessCardView->readsPersonalData(), Permission::AccessAccessCardView->personOnly()]);
     }
 
     public function test_enrolling_a_phone_is_ones_own_alone_and_listing_and_revoking_are_also_a_roles(): void

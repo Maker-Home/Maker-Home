@@ -40,6 +40,8 @@ enum HookName: string
     case IntegrationKeyRevoked = 'integrationKey.revoked';
     case IntegrationKeyReplaced = 'integrationKey.replaced';
     case BadgeEnrollmentCreated = 'badgeEnrollment.created';
+    case AccessCardAssigned = 'accessCard.assigned';
+    case AccessCardUnassigned = 'accessCard.unassigned';
     case WebhookSubscriptionChanged = 'webhookSubscription.changed';
     case AgreementSigned = 'agreement.signed';
     case AgreementVersionPublished = 'agreement.versionPublished';

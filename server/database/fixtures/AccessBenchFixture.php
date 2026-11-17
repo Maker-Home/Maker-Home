@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Fixtures;
 
 use App\Contracts\Memberships\Memberships;
+use App\Contracts\People\PersonRecords;
 use App\Contracts\People\Suspensions;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HardwareType;
@@ -13,12 +14,15 @@ use App\Models\Areas\Area;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
+use App\Services\AccessCards\AccessCards;
 use App\Services\Areas\Areas;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Memberships\MembershipDays;
 use App\Services\PrintedCodes\PrintedCodes;
 use App\Services\Tools\Tools;
+use App\Support\AccessCards\AccessCardNumber;
+use App\Support\Database\RuntimeEnvironment;
 use App\Support\Hardware\Screen;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\IntegrationKeys\KeyText;
@@ -29,12 +33,14 @@ use App\Support\PrintedCodes\PrintedCodeText;
 use App\Support\Refusal;
 use Database\Fixtures\Samples\SampleSetWords;
 use Illuminate\Database\ConnectionInterface;
+use Psr\Clock\ClockInterface;
 
 /**
  * The samples a reader on a bench needs (docs/design.md ACC-4, ACC-8, D209, D38): a reader, which is
  * hardware with a key of a known text, and one sample person in each standing the check answers for a
- * person, each with one printed code of a known text, and one more code that is revoked. `mh db
- * load-samples` makes them.
+ * person, each with one printed code of a known text, and one more code that is revoked, and each with
+ * one access card of a known number ({@see CARDS}). `mh db load-samples` makes them. No reader reads a
+ * card yet, so the cards are there for when one does.
  *
  * The reader is named Sample reader, added by the sample admin ({@see SampleAdminFixture}), and its key
  * holds the reader's shape, `access.check.start`, and is not marked as expected to call, so a machine with
@@ -81,6 +87,22 @@ final readonly class AccessBenchFixture
 
     /** A code of the member in good standing that was revoked, which works for nobody. */
     public const string REVOKED = 'mhc_devSampleRevokedCodeForDevelopmentOnly00000';
+
+    /**
+     * The number of each sample person's access card, by the code of the same person: development's own
+     * numbers, in the repository, which only a development environment assigns.
+     */
+    public const array CARDS = [
+        self::GOOD_STANDING => '0000510001',
+        self::IN_GRACE => '0000510002',
+        self::SUSPENDED => '0000510003',
+        self::NO_MEMBERSHIP => '0000510004',
+        self::NOT_JOINED_YET => '0000510005',
+        self::LAPSED => '0000510006',
+    ];
+
+    /** The name every sample card is given. */
+    public const string CARD_NAME = 'Sample card';
 
     /** Each sample person's code, with their name and their standing in words, in the order they are made. */
     public const array PEOPLE = [
@@ -156,6 +178,10 @@ final readonly class AccessBenchFixture
      * @param  SettingFixture  $setting  Sets the building's network.
      * @param  Areas  $areas  Makes the sample areas.
      * @param  Tools  $tools  Makes the sample tools.
+     * @param  AccessCards  $cards  Assigns the sample cards.
+     * @param  PersonRecords  $records  Finds the person a sample code is of.
+     * @param  ClockInterface  $clock  The moment a sample code is looked up at.
+     * @param  RuntimeEnvironment  $environment  Where this runs, since production assigns no sample card.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -172,6 +198,10 @@ final readonly class AccessBenchFixture
         private SettingFixture $setting,
         private Areas $areas,
         private Tools $tools,
+        private AccessCards $cards,
+        private PersonRecords $records,
+        private ClockInterface $clock,
+        private RuntimeEnvironment $environment,
     ) {}
 
     /**
@@ -206,9 +236,33 @@ final readonly class AccessBenchFixture
                     $this->codes->revoke($this->codes->makeKnown($person, self::LABEL, self::code(self::REVOKED))->code);
                 }
             }
+            $this->cards();
         });
 
         return $this->lines();
+    }
+
+    /**
+     * Assign each sample person their card where it is not assigned yet, a person found by their code, so
+     * a set loaded before the cards gains them.
+     *
+     * @throws \LogicException In production, where no card of a number in the repository is assigned, or
+     *                         when a sample is refused.
+     */
+    private function cards(): void
+    {
+        if ($this->environment->isProduction()) {
+            throw new \LogicException('The sample access cards are assigned only in development and in a test run.');
+        }
+        foreach (self::CARDS as $code => $text) {
+            $number = self::accepted(AccessCardNumber::parse($text));
+            if ($this->cards->assignedOf($number) !== null) {
+                continue;
+            }
+            $holder = self::accepted($this->codes->holderAt($code, $this->clock->now()));
+            $person = self::accepted($this->records->find($holder->value));
+            self::accepted($this->cards->assign($person, $number, self::CARD_NAME, null));
+        }
     }
 
     /**
@@ -317,8 +371,8 @@ final readonly class AccessBenchFixture
     }
 
     /**
-     * What the command prints: the key, each code with its label and its person, where the reader is
-     * placed, and the warning.
+     * What the command prints: the key, each code with its label and its person, each card's number with
+     * its person, where the reader is placed, and the warning.
      *
      * @return list<string>
      */
@@ -329,11 +383,14 @@ final readonly class AccessBenchFixture
             $lines[] = self::LABEL." for {$name}, {$standing}: {$code}";
         }
         $lines[] = self::LABEL.' for '.self::PEOPLE[self::GOOD_STANDING][0].', revoked, so it works for nobody: '.self::REVOKED;
+        foreach (self::CARDS as $code => $number) {
+            $lines[] = self::CARD_NAME.' for '.self::PEOPLE[$code][0].": {$number}";
+        }
         $key = $this->keys->liveKeyOf(self::KEY);
         $reader = $key === null ? null : $this->hardware->ofKey($key);
         $place = $reader === null ? null : $this->hardware->locationOf($reader);
         $lines[] = $place === null ? 'The sample reader is placed nowhere.' : 'The sample reader is placed at '.$place->name.($place instanceof Area && $place->parent_id === null ? ', the way into the building.' : '.');
-        $lines[] = 'Anyone who can reach this server can use this key and these codes, since their texts are in the repository.';
+        $lines[] = 'Anyone who can reach this server can use this key, these codes and these cards, since they are in the repository.';
 
         return $lines;
     }

@@ -1084,6 +1084,32 @@ enum Permission: string
      */
     case AccessBadgeEnrollmentRevoke = 'access.badgeEnrollment.revoke';
 
+    // The access cards part.
+
+    /**
+     * List a person's access cards, the unassigned ones included, but never a card's number: a person
+     * their own, and a role for anyone.
+     *
+     * @see docs/design.md ACC-6, ACC-18
+     */
+    case AccessAccessCardView = 'access.accessCard.view';
+
+    /**
+     * Assign an access card to a person, and replace one in the same step. It stands apart from the levels
+     * and is for a person only, as making a way in is.
+     *
+     * @see docs/design.md ACC-6, ACC-18, PRM-3, PRM-14
+     */
+    case AccessAccessCardAssign = 'access.accessCard.assign';
+
+    /**
+     * Unassign an access card: a person their own lost card, and a role for anyone. It stands apart from
+     * the levels and is for a person only.
+     *
+     * @see docs/design.md ACC-6, ACC-18, PRM-14
+     */
+    case AccessAccessCardUnassign = 'access.accessCard.unassign';
+
     // The hardware part.
 
     /**
@@ -1578,6 +1604,9 @@ enum Permission: string
             self::AccessBadgeEnrollmentEnroll,
             self::AccessBadgeEnrollmentView,
             self::AccessBadgeEnrollmentRevoke => Area::Access,
+            self::AccessAccessCardView,
+            self::AccessAccessCardAssign,
+            self::AccessAccessCardUnassign => Area::Access,
             // The hardware part.
             self::AccessHardwareView,
             self::AccessHardwareManage => Area::Access,
@@ -1813,6 +1842,10 @@ enum Permission: string
             self::AccessBadgeEnrollmentEnroll => Level::None,
             self::AccessBadgeEnrollmentView => Level::View,
             self::AccessBadgeEnrollmentRevoke => null,
+            // The access cards part: assigning and unassigning stand apart from the levels.
+            self::AccessAccessCardView => Level::View,
+            self::AccessAccessCardAssign,
+            self::AccessAccessCardUnassign => null,
             // The hardware part.
             self::AccessHardwareView => Level::View,
             self::AccessHardwareManage => Level::Manage,
@@ -1938,6 +1971,10 @@ enum Permission: string
             self::AccessBadgeEnrollmentEnroll,
             self::AccessBadgeEnrollmentView,
             self::AccessBadgeEnrollmentRevoke => [Relationship::Own],
+            // The access cards part: a person sees and unassigns their own, and assigns none to themselves.
+            self::AccessAccessCardView,
+            self::AccessAccessCardUnassign => [Relationship::Own],
+            self::AccessAccessCardAssign => [],
             // The hardware part: hardware is the organization's, and nobody's own.
             self::AccessHardwareView,
             self::AccessHardwareManage => [],
@@ -2050,6 +2087,10 @@ enum Permission: string
             self::AccessBadgeEnrollmentView => true,
             self::AccessBadgeEnrollmentEnroll,
             self::AccessBadgeEnrollmentRevoke => false,
+            // The access cards part: listing reads whose cards they are.
+            self::AccessAccessCardView => true,
+            self::AccessAccessCardAssign,
+            self::AccessAccessCardUnassign => false,
             // The hardware part: a piece's answer names who added it, and nothing else of a person.
             self::AccessHardwareView,
             self::AccessHardwareManage => false,
@@ -2134,6 +2175,10 @@ enum Permission: string
             self::AccessBadgeEnrollmentEnroll,
             self::AccessBadgeEnrollmentView,
             self::AccessBadgeEnrollmentRevoke => [],
+            // The access cards part.
+            self::AccessAccessCardView,
+            self::AccessAccessCardAssign,
+            self::AccessAccessCardUnassign => [],
             // The hardware part: an area's steward keeps the hardware of their area (D126, D284).
             self::AccessHardwareView,
             self::AccessHardwareManage => [HoldingLimitType::Area],
@@ -2348,6 +2393,11 @@ enum Permission: string
             self::AccessBadgeEnrollmentEnroll,
             self::AccessBadgeEnrollmentRevoke => true,
             self::AccessBadgeEnrollmentView => false,
+            // The access cards part: assigning or unassigning a card changes who may come in, so neither is
+            // for a key.
+            self::AccessAccessCardAssign,
+            self::AccessAccessCardUnassign => true,
+            self::AccessAccessCardView => false,
             // The hardware part: making a way for hardware to get a key is not for a key.
             self::AccessHardwareManage => true,
             self::AccessHardwareView => false,

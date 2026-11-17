@@ -1,0 +1,143 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\AccessCards;
+
+use App\Contracts\Includes\RecordInclude;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Reauthentication;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\People\PersonInclude;
+use App\Http\Resources\AccessCards\AccessCard;
+use App\Models\AccessCards\AccessCard as AccessCardRecord;
+use App\Models\People\Person;
+use App\Support\Api\Caller;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Refusal;
+
+/**
+ * A person's access cards as an include of their read (docs/design.md API-25, R577, ACC-6): the first page
+ * of the list of their cards, newest first, unassigned ones included, fifty to a page, which is the list's
+ * own default page. listAccessCards goes on from it. Both build their page here, so a page and its cursor
+ * are the same wherever they are read. Never a card's number.
+ */
+final readonly class AccessCardsInclude implements RecordInclude
+{
+    /**
+     * @param  AccessCards  $cards  The cards.
+     */
+    public function __construct(private AccessCards $cards) {}
+
+    /**
+     * One page of the person's cards, newest first.
+     *
+     * @param  Person  $person  The person.
+     * @param  PageRequest  $page  The page asked for.
+     * @return Page<AccessCard>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function page(Person $person, PageRequest $page): Page|Refusal
+    {
+        $cards = $this->cards->page($person, $page);
+        if ($cards instanceof Refusal) {
+            return $cards;
+        }
+        $owner = $person->publicId();
+
+        return new Page(array_map(static fn (AccessCardRecord $card): AccessCard => AccessCard::of($card, $owner), $cards->items), $cards->nextCursor);
+    }
+
+    /**
+     * Its name: accessCards.
+     */
+    #[\Override]
+    public function name(): PersonInclude
+    {
+        return PersonInclude::AccessCards;
+    }
+
+    /**
+     * The list's own permission.
+     */
+    #[\Override]
+    public function permission(): Permission
+    {
+        return Permission::AccessAccessCardView;
+    }
+
+    /**
+     * It asks no reauthentication.
+     */
+    #[\Override]
+    public function reauthentication(): Reauthentication
+    {
+        return Reauthentication::None;
+    }
+
+    /**
+     * The list's own scopes.
+     *
+     * @return non-empty-list<TokenScope>
+     */
+    #[\Override]
+    public function scopes(): array
+    {
+        return [TokenScope::Everything];
+    }
+
+    /**
+     * One statement reads the page: the cards, one more than the size.
+     */
+    #[\Override]
+    public function statements(): int
+    {
+        return 1;
+    }
+
+    /**
+     * The list that goes on from its cursor.
+     */
+    #[\Override]
+    public function continuedBy(): string
+    {
+        return 'listAccessCards';
+    }
+
+    /**
+     * Fifty, the list's own default page.
+     */
+    #[\Override]
+    public function size(): int
+    {
+        return PageRequest::DEFAULT_LIMIT;
+    }
+
+    /**
+     * None: it is a list.
+     */
+    #[\Override]
+    public function resource(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * The first page of the person's cards.
+     *
+     * @param  object  $record  The person, a {@see Person}.
+     * @param  Caller  $caller  Who is calling.
+     * @return Page<AccessCard>|Refusal
+     *
+     * @throws \LogicException When the record is not a person.
+     */
+    #[\Override]
+    public function give(object $record, Caller $caller): Page|Refusal
+    {
+        if (! $record instanceof Person) {
+            throw new \LogicException('The access cards are an include of a person.');
+        }
+
+        return $this->page($record, new PageRequest(null, PageRequest::DEFAULT_LIMIT));
+    }
+}

@@ -17,9 +17,11 @@ use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Purchases\PurchaseType;
 use App\Enums\SettingType;
+use App\Models\AccessCards\AccessCard;
 use App\Models\Files\StoredFile;
 use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
+use App\Services\AccessCards\AccessCards;
 use App\Services\Api\IdempotencyKeyStore;
 use App\Services\Files\StoredFiles;
 use App\Services\Hooks\WebhookSubscriptions;
@@ -28,6 +30,7 @@ use App\Services\Integrations\PluginStores;
 use App\Services\Payments\PaymentMethods;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\Settings\SettingsStore;
+use App\Support\AccessCards\AccessCardNumber;
 use App\Support\Api\IdempotencyClaim;
 use App\Support\Files\FilePurpose;
 use App\Support\Files\FilePurposes;
@@ -145,6 +148,9 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
                 $checkouts = $this->app->make(CheckoutFixture::class);
                 $saving = $checkouts->methodCheckout($owner, $payments, CheckoutMethodSaving::Replace);
                 $checkouts->completed($saving, ['checkout' => FakePaymentPlugin::checkoutId($saving->view->checkout->charge_reference), 'testOutcome' => 'succeeded']);
+                $number = AccessCardNumber::parse('census'.bin2hex(random_bytes(8)));
+                $this->assertNotNull($number);
+                $this->assertInstanceOf(AccessCard::class, $this->app->make(AccessCards::class)->assign($owner, $number, 'Census card', null));
             });
             $types = new PurchaseTypes;
             $types->add(PurchaseType::EventRegistration, static fn (): TestPurchaseType => new TestPurchaseType);
@@ -156,7 +162,7 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
             $this->assertInstanceOf(FactorSetUp::class, $factors->setUpAuthenticator($person, 'Phone', $secret, (new Google2FA)->getCurrentOtp($secret)));
         });
         $names = array_map(static fn (ReencryptableStore $store): string => $store->name(), $this->app->make(ReencryptableStores::class)->all());
-        $this->assertSame(['Settings', 'Token signing key pair', 'Kept idempotent answers', 'Audit trail kept-apart values', 'Checkout entries waiting', 'Stored file keys', 'Outgoing webhook signing secrets', 'Kept incoming calls', 'Incoming call record digest key', 'Plugin secrets', 'Saved payment method tokens', 'Purchase details waiting', 'Authenticator app secrets'], $names, 'A store added is filled here too.');
+        $this->assertSame(['Settings', 'Token signing key pair', 'Access card numbers', 'Kept idempotent answers', 'Audit trail kept-apart values', 'Checkout entries waiting', 'Stored file keys', 'Outgoing webhook signing secrets', 'Kept incoming calls', 'Incoming call record digest key', 'Plugin secrets', 'Saved payment method tokens', 'Purchase details waiting', 'Authenticator app secrets'], $names, 'A store added is filled here too.');
     }
 
     /**

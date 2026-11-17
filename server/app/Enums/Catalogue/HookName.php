@@ -101,6 +101,12 @@ enum HookName: string
     /** A phone was enrolled for a person's badge. It carries the person's id and the enrollment's (ACC-26, NTF-9). */
     case BadgeEnrollmentCreated = 'badgeEnrollment.created';
 
+    /** An access card was assigned to a person. It carries the person's id and the card's, and never its number (ACC-18, NTF-9). */
+    case AccessCardAssigned = 'accessCard.assigned';
+
+    /** An access card stopped being a person's: unassigned by itself, or replaced. It carries the person's id and the card's, and never its number (ACC-6, ACC-18, NTF-9). */
+    case AccessCardUnassigned = 'accessCard.unassigned';
+
     /** An outgoing webhook subscription was added, changed or removed (INT-8, R143, R219). */
     case WebhookSubscriptionChanged = 'webhookSubscription.changed';
 
@@ -289,7 +295,9 @@ enum HookName: string
             self::IntegrationKeyCreated,
             self::IntegrationKeyRevoked,
             self::IntegrationKeyReplaced,
-            self::BadgeEnrollmentCreated => HookArea::SignInAndSecurity,
+            self::BadgeEnrollmentCreated,
+            self::AccessCardAssigned,
+            self::AccessCardUnassigned => HookArea::SignInAndSecurity,
             // The agreements part.
             self::AgreementSigned,
             self::AgreementVersionPublished => HookArea::People,

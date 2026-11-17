@@ -41,6 +41,8 @@ final class Hooks
         'integrationKey.revoked' => 'signInAndSecurity',
         'integrationKey.replaced' => 'signInAndSecurity',
         'badgeEnrollment.created' => 'signInAndSecurity',
+        'accessCard.assigned' => 'signInAndSecurity',
+        'accessCard.unassigned' => 'signInAndSecurity',
         'webhookSubscription.changed' => 'integrations',
         'agreement.signed' => 'people',
         'agreement.versionPublished' => 'people',

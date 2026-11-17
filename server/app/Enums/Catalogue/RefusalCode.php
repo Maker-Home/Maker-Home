@@ -678,6 +678,14 @@ enum RefusalCode: string
     /** This certification is not granted by hand: it is granted by completing the course that grants it (CERT-1, CERT-4). */
     case NotGrantedByHand = 'notGrantedByHand';
 
+    // The access cards part.
+
+    /** That card is assigned to someone already, so it is not assigned again. Unassign it first, or use another card (ACC-18). */
+    case AccessCardTaken = 'accessCardTaken';
+
+    /** The person has not set up their own way to sign in, so they are given no card yet: they come in with their parent (D273). */
+    case SignInNotSetUp = 'signInNotSetUp';
+
     /**
      * The type of refusal this code is, so one code always leaves with one status.
      */
@@ -885,6 +893,9 @@ enum RefusalCode: string
             self::CertificationHeld => RefusalType::Conflict,
             self::RenewalMethodNotAllowed,
             self::NotGrantedByHand => RefusalType::Rule,
+            // The access cards part.
+            self::AccessCardTaken => RefusalType::Conflict,
+            self::SignInNotSetUp => RefusalType::Rule,
         };
     }
 }

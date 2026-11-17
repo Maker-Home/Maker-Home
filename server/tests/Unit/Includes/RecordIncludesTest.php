@@ -84,11 +84,11 @@ final class RecordIncludesTest extends TestCase
         $this->assertCount(1, $object->of('listPeople'), 'An object with its resource and no size is made.');
     }
 
-    public function test_the_application_adds_a_persons_three_includes(): void
+    public function test_the_application_adds_a_persons_four_includes(): void
     {
         $includes = $this->app->make(RecordIncludes::class);
 
-        $this->assertSame(['messages', 'agreements', 'identityChecks'], array_map(static fn (RecordInclude $include): string => (string) $include->name()->value, $includes->of('readPerson')));
+        $this->assertSame(['messages', 'agreements', 'identityChecks', 'accessCards'], array_map(static fn (RecordInclude $include): string => (string) $include->name()->value, $includes->of('readPerson')));
     }
 
     /**

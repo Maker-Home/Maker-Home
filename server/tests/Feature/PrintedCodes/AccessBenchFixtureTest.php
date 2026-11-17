@@ -68,7 +68,7 @@ final class AccessBenchFixtureTest extends PrintedCodesTestCase
                 $this->assertSame(1, substr_count($output, AccessBenchFixture::LABEL." for {$name}, {$standing}: {$code}"));
             }
             $this->assertSame(1, substr_count($output, AccessBenchFixture::REVOKED));
-            $this->assertSame(1, substr_count($output, 'Anyone who can reach this server can use this key and these codes, since their texts are in the repository.'));
+            $this->assertSame(1, substr_count($output, 'Anyone who can reach this server can use this key, these codes and these cards, since they are in the repository.'));
         }
     }
 

@@ -8,6 +8,7 @@ use App\Contracts\Includes\RecordInclude;
 use App\Enums\Catalogue\Permission;
 use App\Enums\People\PersonInclude;
 use App\Enums\Recovery\RecoveryCaseInclude;
+use App\Services\AccessCards\AccessCardsInclude;
 use App\Services\Agreements\PersonAgreementsInclude;
 use App\Services\Contract\ContractFiles;
 use App\Services\Contract\ContractGenerator;
@@ -39,12 +40,13 @@ final class IncludesContractTest extends TestCase
         $schemas = $contract['components']['schemas'] ?? [];
         $this->assertIsArray($schemas);
 
-        $this->assertSame(['messages', 'agreements', 'identityChecks'], array_keys($includable), 'In the order of the enum.');
+        $this->assertSame(['messages', 'agreements', 'identityChecks', 'accessCards'], array_keys($includable), 'In the order of the enum.');
         $this->assertSame(['type' => 'list', 'permission' => 'messages.record.view', 'reauthentication' => 'none', 'scopes' => ['everything', 'personalToken'], 'statements' => 1, 'size' => 10, 'continuedBy' => 'listPersonMessages'], $includable['messages']);
         $this->assertSame([
             'messages' => ['$ref' => '#/components/schemas/messageRecordList'],
             'agreements' => ['$ref' => '#/components/schemas/personAgreementList'],
             'identityChecks' => ['$ref' => '#/components/schemas/identityCheckList'],
+            'accessCards' => ['$ref' => '#/components/schemas/accessCardList'],
         ], $schemas['personIncluded']['properties'] ?? null, 'Each is its list\'s own answer.');
         $this->assertArrayNotHasKey('required', $schemas['personIncluded']);
         $person = $schemas['person'];
@@ -64,6 +66,7 @@ final class IncludesContractTest extends TestCase
         $includes->add(PersonInclude::Messages, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Messages, Permission::MessagesRecordView, static fn (): object => new SampleIncludedObject('A note.'), continuedBy: null, size: null, resource: SampleIncludedObject::class));
         $includes->add(PersonInclude::Agreements, fn (): RecordInclude => $this->app->make(PersonAgreementsInclude::class));
         $includes->add(PersonInclude::IdentityChecks, fn (): RecordInclude => $this->app->make(PersonIdentityChecksInclude::class));
+        $includes->add(PersonInclude::AccessCards, fn (): RecordInclude => $this->app->make(AccessCardsInclude::class));
         $this->addCaseIncludes($includes);
         $this->app->instance(RecordIncludes::class, $includes);
 
@@ -86,6 +89,7 @@ final class IncludesContractTest extends TestCase
         $this->assertSame([
             'readPerson: the include agreements of App\Enums\People\PersonInclude is added by no part',
             'readPerson: the include identityChecks of App\Enums\People\PersonInclude is added by no part',
+            'readPerson: the include accessCards of App\Enums\People\PersonInclude is added by no part',
             'readPerson: the include messages is continued by listNothingAtAll, which is not among the operations written',
         ], array_values(array_filter($this->problems($includes), static fn (string $problem): bool => str_starts_with($problem, 'readPerson: '))));
         $this->assertNotSame([], array_filter($this->problems($includes), static fn (string $problem): bool => str_ends_with($problem, ': the include messages of readPerson is continued by listNothingAtAll, which is no operation that answers a body')), 'The person\'s schema of its includes cannot be written either.');

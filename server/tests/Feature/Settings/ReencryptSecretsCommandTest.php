@@ -77,6 +77,8 @@ final class ReencryptSecretsCommandTest extends TestCase
 {
     /** Every file that encrypts under the keyring, with the store that encrypts what it keeps again; null for one that keeps nothing. */
     private const array ENCRYPTING = [
+        'app/Services/AccessCards/AccessCardNumbers.php' => 'Access card numbers',
+        'app/Services/AccessCards/AccessCards.php' => 'Access card numbers',
         'app/Services/Api/IdempotencyKeyStore.php' => 'Kept idempotent answers',
         'app/Services/Api/IdempotentAnswerSecrets.php' => 'Kept idempotent answers',
         'app/Services/Audit/AuditChainWriter.php' => 'Audit trail kept-apart values',
@@ -667,6 +669,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->assertSame([
             'Settings',
             'Token signing key pair',
+            'Access card numbers',
             'Kept idempotent answers',
             'Audit trail kept-apart values',
             'Checkout entries waiting',
