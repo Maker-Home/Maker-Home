@@ -1,26 +1,62 @@
 {{--
     One case of a failed payment (App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase, PAY-21 to
-    PAY-26, R647): $case as read, and $daysOpen the whole days since it opened. The header names the payer,
-    with where the case stands; an open case offers Close ($mayClose), its form in a modal. The summary
-    gives the payer, what it is for, what it owes, the days since it opened, why the charge failed, whether
-    its messages are held, the next retry and when it was closed. Then each line it is about, with its
-    invoice, and each charge that tried to pay them, the oldest first, with where it stands and why it
-    failed. What was sent and whether the case's link was opened are not given yet, which the page says.
+    PAY-26, PAY-35, R647, R172): $case as read, $today the organization's day. The header names the payer,
+    with where the case stands; an open case offers, where $mayAct, Log a contact and Hold, each a form in
+    a modal, Send a reminder (where $reminderKey, so not while held) or Release, each an "are you sure"
+    box, and Close. The summary gives the payer, what it is for, what it owes, the days overdue from the
+    day it was due, why the charge failed, its hold, the next step, the next retry and when it was closed.
+    $messages and $notes are the includes as given, a later page of one, a ShownRefusal where that page
+    was refused, or null where the caller may not see them, which draws no card. The messages say when,
+    the channel, the notification and its status, then whether the case's link was opened. The notes say
+    who wrote each and when, and Contact where it is one; their words are plain text. Where $noteKey, the
+    notes' card holds the form that adds one. Then each line the case is about, with its invoice, and
+    each charge that tried to pay them.
 --}}
 @use('App\ApiClient\InvoiceLineType')
+@use('App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase')
 @use('App\Support\Admin\BillingWords')
+@use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
+@use('App\Support\Admin\RecoveryWords')
+@use('App\Support\Api\ShownRefusal')
+@php
+    $noteForm = ShowRecoveryCase::NOTE_FORM;
+    $open = BillingWords::caseIsOpen($case->standing);
+@endphp
 <x-layouts.admin :title="'Recovery case: '.$case->payer->name">
     <x-page-header :title="'Recovery case: '.$case->payer->name" :back="route('admin.accounts.show', ['personId' => $case->payer->id])" :back-label="$case->payer->name.'\'s account'">
         <span class="{{ BillingWords::caseBadge($case->standing) }}" data-testid="caseStanding">{{ BillingWords::caseStanding($case->standing) }}</span>
-        @if ($mayClose)
+        @if ($case->hold !== null)
+            <span class="badge bg-info-lt" data-testid="onHold">On hold</span>
+        @endif
+        @if ($mayAct)
             <x-slot:actions>
+                <a class="btn btn-outline-primary" href="{{ route('admin.recoveryCases.contact', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-testid="logContact">Log a contact</a>
+                @if ($reminderKey !== null)
+                    <x-confirm-action id="sendReminder" testid="sendReminder" label="Send a reminder" tone="primary"
+                                      :title="'Send '.$case->payer->name.' a reminder?'" confirm="Send the reminder"
+                                      :action="route('admin.recoveryCases.remind', ['recoveryCaseId' => $case->id])">
+                        <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $reminderKey }}"></x-slot:fields>
+                        <p class="text-secondary">They get the payment problem notice again, with a new link to pay {{ MoneyWords::money($case->owed) }}.</p>
+                    </x-confirm-action>
+                @endif
+                @if ($case->hold === null)
+                    <a class="btn btn-outline-secondary" href="{{ route('admin.recoveryCases.hold', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-testid="holdCase">Hold</a>
+                @else
+                    <x-confirm-action id="releaseHold" testid="releaseHold" label="Release" tone="primary" method="delete"
+                                      title="Release the hold?" confirm="Release the hold"
+                                      :action="route('admin.recoveryCases.release', ['recoveryCaseId' => $case->id])">
+                        <p class="text-secondary">The messages start again from the first, and the payment may be retried again.</p>
+                    </x-confirm-action>
+                @endif
                 <a class="btn btn-outline-danger" href="{{ route('admin.recoveryCases.close', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-testid="closeCase">Close</a>
             </x-slot:actions>
         @endif
     </x-page-header>
     @include('admin.shared.done')
+    @include('admin.shared.formRefusal', ['form' => ShowRecoveryCase::REMINDER_FORM])
+    @include('admin.shared.formRefusal', ['form' => ShowRecoveryCase::RELEASE_FORM])
     <x-split>
         <x-slot:side>
             <x-card title="Summary" id="summaryTitle" testid="summary">
@@ -29,31 +65,121 @@
                     <dt>For</dt>
                     <dd data-testid="caseFor">
                         @if ($case->type === InvoiceLineType::MembershipTerm)
-                            <a href="{{ route('admin.memberships.show', ['membershipId' => $case->forId]) }}">{{ MoneyWords::lineType($case->type) }}</a>
+                            <a href="{{ route('admin.memberships.show', ['membershipId' => $case->forId]) }}">{{ $case->words }}</a>
                         @else
-                            {{ MoneyWords::lineType($case->type) }}
+                            {{ $case->words }}
                         @endif
                     </dd>
                     <dt>Owed</dt><dd data-testid="caseOwed">{{ MoneyWords::money($case->owed) }}</dd>
-                    <dt>Days overdue</dt><dd data-testid="daysOpen">{{ $daysOpen }}, since <x-moment :at="$case->openedAt" /></dd>
+                    <dt>Days overdue</dt><dd data-testid="daysOverdue">{{ RecoveryWords::daysOverdue($case->dueOn, $today) }}, due {{ MembershipWords::day($case->dueOn) }}</dd>
+                    <dt>Opened</dt><dd data-testid="openedAt"><x-moment :at="$case->openedAt" /></dd>
                     <dt>Reason</dt><dd data-testid="caseCause">{{ BillingWords::cause($case->cause) }}</dd>
-                    <dt>Messages</dt><dd data-testid="caseHeld">{{ $case->held ? 'On hold, for a hardship' : 'Sent as set' }}</dd>
+                    <dt>Hold</dt>
+                    <dd data-testid="caseHold">
+                        @if ($case->hold !== null)
+                            {{ $case->hold->reason }}
+                            <div class="text-secondary small">
+                                @if ($case->hold->expectedPaymentOn !== null)
+                                    Payment expected {{ MembershipWords::day($case->hold->expectedPaymentOn) }}.
+                                @endif
+                                Held <x-moment :at="$case->hold->heldAt" />@if ($case->hold->heldBy !== null) by {{ $case->hold->heldBy->name }}@endif.
+                            </div>
+                        @elseif ($case->held)
+                            On hold
+                        @else
+                            None
+                        @endif
+                    </dd>
+                    <dt>Next step</dt><dd data-testid="nextStep">{{ $open ? RecoveryWords::nextStep($case->nextStep) : 'None' }}</dd>
                     <dt>Next retry</dt><dd @class(['mb-0' => $case->closedAt === null]) data-testid="nextRetry">{{ MembershipWords::day($case->nextRetryOn, 'None to come') }}</dd>
                     @if ($case->closedAt !== null)
                         <dt>Closed</dt><dd class="mb-0" data-testid="closedAt"><x-moment :at="$case->closedAt" /></dd>
                     @endif
                 </dl>
             </x-card>
-            <x-card title="Messages" id="messagesTitle" testid="caseMessages">
-                <p class="text-secondary mb-0">What was sent to the payer, and whether they opened the case's link, is not shown here yet.</p>
-            </x-card>
         </x-slot:side>
+        @if ($messages !== null)
+            <x-card title="Messages" id="messagesTitle" flush testid="caseMessages">
+                @if ($messages instanceof ShownRefusal)
+                    <div class="card-body"><x-refusal :refusal="$messages" /></div>
+                @else
+                    @if ($messages->items === [])
+                        <x-empty testid="noMessages">No message was sent.</x-empty>
+                    @else
+                        <x-table label="Messages" :headings="['When', 'Channel', 'Message', 'Status']">
+                            @foreach ($messages->items as $message)
+                                <tr data-testid="caseMessage">
+                                    <td>@if ($message->sentAt !== null)<x-moment :at="$message->sentAt" />@else Not yet @endif</td>
+                                    <td>{{ RecoveryWords::channel($message->channel) }}</td>
+                                    <td>{{ RecoveryWords::notification($message->notificationKey) }}</td>
+                                    <td>{{ RecoveryWords::messageState($message->state) }}</td>
+                                </tr>
+                            @endforeach
+                        </x-table>
+                    @endif
+                    <div class="card-body" data-testid="linkOpened">
+                        @if ($case->linkOpenedAt !== null)
+                            Link opened <x-moment :at="$case->linkOpenedAt" />
+                        @else
+                            Link not opened
+                        @endif
+                    </div>
+                    <x-admin.pager footer :first="$cursors['messages'] !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'messages', null)) : null"
+                                   :next="$messages->nextCursor !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'messages', $messages->nextCursor)) : null" label="Pages of the messages" />
+                @endif
+            </x-card>
+        @endif
+        @if ($notes !== null)
+            <x-card title="Notes" id="notesTitle" flush testid="caseNotes">
+                @if ($notes instanceof ShownRefusal)
+                    <div class="card-body"><x-refusal :refusal="$notes" /></div>
+                @else
+                    @if ($notes->items === [])
+                        <x-empty testid="noNotes">No note was written.</x-empty>
+                    @else
+                        <ul class="list-group list-group-flush">
+                            @foreach ($notes->items as $note)
+                                <li class="list-group-item" data-testid="caseNote">
+                                    <div class="text-secondary small">
+                                        {{ $note->writtenBy?->name ?? 'An admin' }}, <x-moment :at="$note->writtenAt" />
+                                        @if ($note->contact)
+                                            <span class="badge bg-success-lt" data-testid="noteContact">Contact</span>
+                                        @endif
+                                    </div>
+                                    <p class="mb-0">@foreach (preg_split('/\R/', $note->words) ?: [] as $line){{ $line }}@if (! $loop->last)<br>@endif @endforeach</p>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                    <x-admin.pager footer :first="$cursors['notes'] !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'notes', null)) : null"
+                                   :next="$notes->nextCursor !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'notes', $notes->nextCursor)) : null" label="Pages of the notes" />
+                    @if ($noteKey !== null)
+                        <div class="card-body">
+                            @include('admin.shared.formRefusal', ['form' => $noteForm])
+                            <form method="post" action="{{ route('admin.recoveryCases.notes', ['recoveryCaseId' => $case->id]) }}" data-testid="noteForm">
+                                @csrf
+                                <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $noteKey }}">
+                                <input type="hidden" name="form" value="{{ $noteForm }}">
+                                @include('admin.shared.field', ['form' => $noteForm, 'field' => 'words', 'name' => 'words', 'label' => 'Note', 'type' => 'textarea', 'required' => true, 'value' => '', 'hint' => 'For the admins. The payer is not shown it.'])
+                                <div class="mb-3">
+                                    <label class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="contact" value="1" @checked($faults->form === $noteForm && old('contact') === '1')>
+                                        <span class="form-check-label">I contacted the payer</span>
+                                    </label>
+                                </div>
+                                <button type="submit" class="btn btn-primary" data-testid="addNote">Add note</button>
+                            </form>
+                        </div>
+                    @endif
+                @endif
+            </x-card>
+        @endif
         <x-card title="What it owes" id="linesTitle" flush testid="caseLines">
-            @if ($case->lines === [])
+            @if (($case->lines ?? []) === [])
                 <x-empty testid="noLines">No line is owed on.</x-empty>
             @else
                 <x-table label="What it owes" :headings="['Line', 'Invoice', 'Owed']">
-                    @foreach ($case->lines as $line)
+                    @foreach ($case->lines ?? [] as $line)
                         <tr data-testid="caseLine">
                             <td>{{ $line->words }}</td>
                             <td><a href="{{ route('admin.invoices.show', ['invoiceId' => $line->invoiceId]) }}" data-testid="caseInvoice">The invoice</a></td>
@@ -64,11 +190,11 @@
             @endif
         </x-card>
         <x-card title="Charges and retries" id="chargesTitle" flush testid="caseCharges">
-            @if ($case->charges === [])
+            @if (($case->charges ?? []) === [])
                 <x-empty testid="noCharges">Nothing was charged: the payer has no saved payment method.</x-empty>
             @else
                 <x-table label="Charges and retries" :headings="['Ordered', 'Amount', 'Status', 'Why it failed']">
-                    @foreach ($case->charges as $charge)
+                    @foreach ($case->charges ?? [] as $charge)
                         <tr data-testid="caseCharge">
                             <td><a href="{{ route('admin.charges.show', ['chargeId' => $charge->chargeId]) }}"><x-moment :at="$charge->orderedAt" /></a></td>
                             <td>{{ MoneyWords::money($charge->amount) }}</td>

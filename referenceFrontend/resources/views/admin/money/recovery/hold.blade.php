@@ -1,0 +1,19 @@
+{{--
+    The form that holds a case of a failed payment (App\Http\Controllers\Admin\Money\Recovery\ShowHoldRecoveryCase,
+    PAY-26): $case as read. It asks why, and for a promise to
+    pay the day the payment is expected, and says what a hold does. It is a form's own page
+    (<x-modal-page>), sent as PUT.
+--}}
+@use('App\Http\Controllers\Admin\Money\Recovery\ShowHoldRecoveryCase')
+@php
+    $form = ShowHoldRecoveryCase::FORM;
+    $title = 'Hold the case of '.$case->payer->name;
+@endphp
+<x-layouts.admin :title="$title" width="reading">
+    <x-modal-page :title="$title" id="holdCase" testid="holdCaseForm" save="Hold the case" method="put" :back="route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id])"
+                  :action="route('admin.recoveryCases.putHold', ['recoveryCaseId' => $case->id])" :refusal="$faults->refusalFor($form)">
+        <x-slot:line>While it is on hold no message is sent and no retry is made. A hold with a day ends after that day, and the messages start again from the first.</x-slot:line>
+        @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => '', 'hint' => 'A hardship, or what the payer promised. For the admins; the payer is not shown it.'])
+        @include('admin.shared.field', ['form' => $form, 'field' => 'expectedPaymentOn', 'name' => 'expectedPaymentOn', 'label' => 'Expected payment date', 'type' => 'date', 'value' => '', 'hint' => 'For a promise to pay. Leave it empty for a hardship.'])
+    </x-modal-page>
+</x-layouts.admin>

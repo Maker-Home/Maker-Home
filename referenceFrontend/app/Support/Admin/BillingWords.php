@@ -83,10 +83,10 @@ final class BillingWords
     {
         return match ($standing) {
             RecoveryCaseStanding::Retrying => 'Retrying',
-            RecoveryCaseStanding::WaitingOnMember => 'Waiting on the member',
+            RecoveryCaseStanding::WaitingOnMember => 'Waiting on member',
             RecoveryCaseStanding::WithAdmins => 'With admins',
             RecoveryCaseStanding::Recovered => 'Recovered',
-            RecoveryCaseStanding::Ended => 'Closed',
+            RecoveryCaseStanding::Ended => 'Ended',
             default => Words::of($standing),
         };
     }

@@ -1,0 +1,28 @@
+{{--
+    The form that logs a personal contact with a case's payer (App\Http\Controllers\Admin\Money\Recovery\ShowLogContact,
+    PAY-26, PAY-35): $case as read, $key the form's idempotency key, and $toBoard where it was opened from
+    the payments board, which it then goes back to. It asks what was said, kept as a note that records a
+    contact, and says the case then leaves the queue of payments to recover. It is a form's own page
+    (<x-modal-page>).
+--}}
+@use('App\Http\Controllers\Admin\Money\Recovery\CaseForms')
+@use('App\Http\Controllers\Admin\Money\Recovery\ShowLogContact')
+@use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\Admin\MoneyWords')
+@php
+    $form = ShowLogContact::FORM;
+    $title = 'Log a contact with '.$case->payer->name;
+@endphp
+<x-layouts.admin :title="$title" width="reading">
+    <x-modal-page :title="$title" id="logContact" testid="logContactForm" save="Log the contact"
+                  :back="$toBoard ? route('admin.recoveryCases.index') : route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id])"
+                  :action="route('admin.recoveryCases.notes', ['recoveryCaseId' => $case->id])" :refusal="$faults->refusalFor($form)">
+        <x-slot:line>{{ $case->words }}, {{ MoneyWords::money($case->owed) }} owed. Once a contact is logged the case leaves the queue of payments to recover.</x-slot:line>
+        <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
+        <input type="hidden" name="form" value="{{ $form }}">
+        @if ($toBoard)
+            <input type="hidden" name="{{ CaseForms::RETURN }}" value="{{ CaseForms::BOARD }}">
+        @endif
+        @include('admin.shared.field', ['form' => $form, 'field' => 'words', 'name' => 'words', 'label' => 'Note', 'type' => 'textarea', 'required' => true, 'value' => '', 'hint' => 'What was said, or how the payer was reached. For the admins; the payer is not shown it.'])
+    </x-modal-page>
+</x-layouts.admin>

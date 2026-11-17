@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Money\Recovery;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Refusal;
+use App\Services\Admin\FormOutcome;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `DELETE /admin/recoveryCases/{recoveryCaseId}/hold`: release the hold on a case of a failed payment
+ * (docs/design.md PAY-26, releaseRecoveryCase): its messages start again from the first and the payment
+ * may be retried again. Back on the case's page, where a refusal is drawn in the API's words.
+ */
+final readonly class ReleaseRecoveryCase
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  UrlGenerator  $urls  The case's page.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private UrlGenerator $urls,
+        private FormOutcome $outcome,
+    ) {}
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The press.
+     * @param  string  $recoveryCaseId  The case's id, from the path.
+     */
+    public function __invoke(Request $request, string $recoveryCaseId): RedirectResponse
+    {
+        $backTo = $this->urls->route('admin.recoveryCases.show', ['recoveryCaseId' => $recoveryCaseId]);
+        $released = $this->api->releaseRecoveryCase($recoveryCaseId);
+        if ($released instanceof Refusal) {
+            return $this->outcome->refused($request, $released, 'releaseRecoveryCase', ShowRecoveryCase::RELEASE_FORM, $backTo);
+        }
+
+        return $this->outcome->done($request, $backTo, 'The hold is released. The messages start again from the first.');
+    }
+}

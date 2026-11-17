@@ -57,9 +57,9 @@ final class RecoveryScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('Recovery case: Sample Payer')->assertSee('Retrying');
-        $page->assertSeeInOrder(['Owed', '$50.00', 'Days overdue', '5,', 'Reason', 'Declined for now; it may work later', 'Messages', 'On hold, for a hardship', 'Next retry', '18 Jan 2030']);
+        $page->assertSeeInOrder(['Owed', '$50.00', 'Days overdue', '12, due 8 Jan 2030', 'Reason', 'Declined for now; it may work later', 'Hold', 'On hold', 'Next retry', '18 Jan 2030']);
         $page->assertSeeInOrder(['What it owes', 'Sample Plan dues', 'The invoice', '$50.00', 'Charges and retries', '$50.00', 'Failed', 'The card was declined for now. It may work later.']);
-        $page->assertSee('is not shown here yet.')->assertSee('data-testid="closeCase"', false);
+        $page->assertSee('data-testid="closeCase"', false);
         $page->assertSee('href="http://localhost/admin/memberships/'.A::id('membership').'"', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/recoveryCases/'.A::id('case')));
     }

@@ -64,11 +64,11 @@ final class MenuGroupsTest extends TestCase
         }
         $this->assertArrayNotHasKey('Readers', $groups, 'The Hardware page stands in place of the readers.');
         $this->assertSame(AdminMenuGroup::System, $groups['Search'], 'How search stands is the system\'s.');
-        foreach (['Invoices', 'Payments', 'Disputes', 'Billing runs', 'Upcoming renewals', 'Discount codes', 'Tax rates', 'Payment method requests'] as $label) {
+        foreach (['Invoices', 'Payments', 'Disputes', 'Payments board', 'Billing runs', 'Upcoming renewals', 'Discount codes', 'Tax rates', 'Payment method requests'] as $label) {
             $this->assertSame(AdminMenuGroup::Money, $groups[$label], "{$label} stand in the money group.");
         }
         $this->assertSame(AdminMenuGroup::SetUp, $groups['Services'], 'The services stand where what is offered is set up.');
-        $this->assertCount(39, $groups, 'Today\'s entries but the person\'s own sign-in sessions, the memberships, the second factor resets and the imports.');
+        $this->assertCount(40, $groups, 'Today\'s entries but the person\'s own sign-in sessions, the memberships, the second factor resets and the imports.');
         $this->assertArrayNotHasKey('Sign-in sessions', $groups, 'The person\'s own sessions are reached from the account menu.');
         $this->assertSame(['Home'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
             $this->app->make(AdminMenu::class)->entries(),
