@@ -25,22 +25,22 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 144 of 305. Partly built: 91. Not started: 70.
+In the whole section, built: 146 of 305. Partly built: 89. Not started: 70.
 
 ### Members and plans
-Built: 14 of 30.
+Built: 15 of 30.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | One record per person, member or nonmember, with full history | Launch | WA | MEM-1 | ✓ |
 | Plans with price, term, people covered and what they include | Launch | WA | MEM-3 | Part: price, term, people covered and grace period; what a plan includes is not built |
-| Family plans: several people, one payer, each with their own sign-in, card and vote. The payer's own membership starts at once, and the payer adds each other person: a child is on the plan at once, and another adult once they accept an invitation | Launch | WA | MEM-2 | Part: households and a plan's limit of people; the payer adding people and the invitation are not built |
+| Family plans: several people, one payer, each with their own sign-in, card and vote. The payer's own membership starts at once, and the payer adds each other person: a child is on the plan at once, and another adult once they accept an invitation | Launch | WA | MEM-2 | ✓ |
 | A person who pays for a membership of their own and takes a place on another payer's plan has their own membership ended, and is asked whether what is left of what they paid is refunded or kept as a credit | Launch | Asked | MEM-2 | |
 | A child on a plan who has not set up their own way to sign in is given no access card, and comes in with their parent, by the parent's card | Launch | Asked | MEM-2, ACC-18 | Part: assigning a card is refused for such a child; a reader does not yet recognize a card |
 | Joining online with payment and agreements. A visitor types their email address twice. Each agreement is signed on a page of its own, and nothing of the person is made until the payment succeeds | Launch | WA | MEM-4, PAY-24 | ✓ |
 | A person who starts to join with an email address that is already on file is told that an account exists, and signs in before paying, so no second record is made | Launch | Asked | MEM-4 | ✓ |
 | A person under 18 joins at the desk with their guardian, and not online | Launch | Useful | MEM-4 | Part: the refusal online; joining at the desk is not built |
-| A member from the moment of joining; access granted at the orientation walk-through | Launch | Asked | MEM-5 | Part: a member at once on joining; orientation and the access it grants are not built |
+| A member from the moment of joining; access granted at the orientation walk-through | Launch | Asked | MEM-5 | Part: a member at once on joining; the access decision asks the orientation's certification where the building requires it; no screen sets what a tool or an area requires |
 | Identity checked at orientation, and the access card bound to the member and handed over | Launch | Hand | MEM-18, ACC-18 | Part: an admin records that an identity document was checked; no access card is assigned, and no screen records the check |
 | What is kept of an identity document is a setting: only the record that it was checked, or the image as well, encrypted and behind its own permission | Launch | Asked | MEM-18, SEC-35 | Part: the server keeps the record, or the image as well, encrypted under a key of its own, with every opening recorded and the person told; no screen adds or opens an image |
 | Each person signs in with an email address of their own; a payer or a guardian acts for another person from their own sign-in, as far as the relationship on record allows, and any adult on a family account can view the whole account | Launch | Asked | MEM-20, PRM-15 | ✓ |
@@ -145,18 +145,18 @@ Built: 8 of 12.
 | A second payment method tried when the first fails | Next | Useful | PAY-20 | |
 
 ### Certifications
-Built: 2 of 13.
+Built: 3 of 13.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Certifications that tools and areas require. One certification can be attached to many tools and areas, and a certification can stand for a whole shop. A person certified on anything inside a shop may come into that shop, with no list kept for the door. The building alone marks one certification as required, the orientation, so that nothing else lets in a person who has not done it | Launch | Asked | CERT-1, CERT-2 | Part: certifications are defined and held; nothing attaches one to a tool or an area yet, and the access decision does not ask |
+| Certifications that tools and areas require. One certification can be attached to many tools and areas, and a certification can stand for a whole shop. A person certified on anything inside a shop may come into that shop, with no list kept for the door. The building alone marks one certification as required, the orientation, so that nothing else lets in a person who has not done it | Launch | Asked | CERT-1, CERT-2 | Part: the server: certifications are defined, held and attached to tools and areas, the building's required one among them, and the access decision asks them; no screen sets what a tool or an area requires |
 | Granted by completing a class | Launch | Asked | CERT-3 | |
 | Granted by hand after a one-to-one check | Launch | Hand | CERT-4 | ✓ |
 | Order: this class before that one | Launch | Asked | CERT-5 | |
 | Certifications that expire: current, due for renewal, expired, lapsed | Launch | Asked | CERT-6 | ✓ |
 | Renewal by a refresher, a retake or a new grant, with the new period running from the end of the old | Launch | Asked | CERT-7 | Part: renewal by a new grant, with the new period running from the end of the old; a refresher and a retake wait for completing a class |
 | Warning before expiry, feeding class demand | Launch | Asked | CERT-8 | Part: a holder is told when renewal opens, 14 days before the end and once expired, with the refresher course and its next class; expiring holders are not yet counted as class requests |
-| Revocation | Launch | Useful | CERT-9 | Part: a holding is revoked with a reason; the access decision does not ask for certifications yet |
+| Revocation | Launch | Useful | CERT-9 | ✓ |
 | "What can I use, and what would it take" for each member, in the portal | Launch | Useful | CERT-10, POR-7 | |
 | Who may teach a course | Launch | Hand | CERT-11 | |
 | Existing sign-offs brought in, from the member groups that record them in Wild Apricot today | Launch | Hand | CERT-12, MIG-21 | Part: the import brings the member groups and grants the certifications a map says each stands for; the grant to members in good standing at the move is not built |
@@ -168,7 +168,7 @@ Built: 10 of 32.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| One decision used by every reader, screen and integration | Launch | Asked | ACC-1, ACC-2 | Part: the one decider with its first steps; certifications, the waiver, age and sessions are not checked |
+| One decision used by every reader, screen and integration | Launch | Asked | ACC-1, ACC-2 | Part: the one decider checks standing, suspension, out of service, a class's registration and certifications; the waiver, age and sessions are not checked |
 | A refusal always gives a reason and a way forward | Launch | Useful | ACC-3 | Part: for the reasons built so far |
 | A simple access check that a small reader can call: one request with a scanned credential, true or false back | Launch | Asked | ACC-7, ACC-8, API-11 | ✓ |
 | The reference reader: a program for a small computer, a Raspberry Pi, that scans a code, asks the access check and switches a latch. A screen, lights and a buzzer are each optional | Launch | Asked | ACC-23, ACC-8 | ✓ |

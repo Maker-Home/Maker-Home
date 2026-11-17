@@ -210,13 +210,13 @@ final class ClassPassDecisionTest extends TestCase
         $this->assertSame([AccessReason::Suspended], $this->badge($this->inner, $this->start)->reasons);
 
         $this->standings->standing = Standing::Lapsed;
-        $outOfService = new AccessQuestion(new Person, $this->start, false, null, AccessCredentialType::Badge, 3, $this->inner);
-        $this->assertSame([AccessReason::OutOfService], $this->decision->decide($outOfService)->reasons);
         foreach ([AccessReason::BadgeExpired, AccessReason::BadgeReplayed, AccessReason::EnrollmentRevoked] as $reason) {
             $refused = new AccessQuestion(new Person, $this->start, true, $reason, AccessCredentialType::Badge, 3, $this->inner);
             $this->assertSame([$reason], $this->decision->decide($refused)->reasons, $reason->value);
         }
-        $this->assertSame([], $this->registrations->asked, 'None of them reads a registration.');
+        $this->assertSame([], $this->registrations->asked, 'A suspension and a refusal of the badge itself read no registration.');
+        $outOfService = new AccessQuestion(new Person, $this->start, false, null, AccessCredentialType::Badge, 3, $this->inner);
+        $this->assertSame([AccessReason::OutOfService], $this->decision->decide($outOfService)->reasons, 'Out of service is the one reason given: every reason is gathered from there on, and the registration answers for the membership\'s.');
         $this->assertTrue($this->badge($this->inner, $this->start)->allowed, 'The same registration allows once nothing comes before it.');
     }
 
