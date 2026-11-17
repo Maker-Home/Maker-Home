@@ -10,24 +10,24 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Events\ConcurrentMeetings;
 
 /**
- * Two events given meetings in one room at overlapping times, sent at once (docs/design.md EVT-25, R228):
- * each call runs in a process of its own, released together from a gate, so the two truly meet on the real
- * lock of the room and the real commit. One is saved; the other waits for it, sees it and is refused with
- * `roomClash`, and saves nothing.
+ * Two events given meetings in one area at overlapping times, sent at once (docs/design.md EVT-25, R228,
+ * R396): each call runs in a process of its own, released together from a gate, so the two truly meet on
+ * the real lock of the area's row and the real commit. One is saved; the other waits for it, sees it and
+ * is refused with `areaClash`, and saves nothing.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class MeetingsAtOnceTest extends EventsTestCase
 {
-    public function test_two_events_given_one_room_at_once_save_one(): void
+    public function test_two_events_given_one_area_at_once_save_one(): void
     {
         [, $as] = $this->admin();
-        $room = $this->ground->room();
+        $area = $this->ground->area();
         $category = $this->ground->category();
         $first = $this->events->event('First', [$category], self::elsewhere(), $this->at(9), publish: false);
         $second = $this->events->event('Second', [$category], self::elsewhere(), $this->at(9), publish: false);
-        $body = ['meetings' => [['startsAt' => self::iso($this->at(5, 18)), 'endsAt' => self::iso($this->at(5, 21))]], 'place' => ['type' => 'room', 'roomId' => $room->id]];
+        $body = ['meetings' => [['startsAt' => self::iso($this->at(5, 18)), 'endsAt' => self::iso($this->at(5, 21))]], 'place' => ['type' => 'area', 'areaId' => $area->id]];
 
         $answers = $this->sendTogether([$first->public_id, $second->public_id], $body, $as);
 
@@ -36,11 +36,11 @@ final class MeetingsAtOnceTest extends EventsTestCase
         $this->assertSame([200, 409], $statuses);
         foreach ($answers as [$status, $answer]) {
             if ($status === 409) {
-                $this->assertSame('roomClash', $answer['error']['code'] ?? null);
+                $this->assertSame('areaClash', $answer['error']['code'] ?? null);
             }
         }
-        $inRoom = DB::table('events')->whereIn('id', [$first->id, $second->id])->where('room_id', $room->key)->count();
-        $this->assertSame(1, $inRoom, 'One event holds the room.');
+        $inArea = DB::table('events')->whereIn('id', [$first->id, $second->id])->where('area_id', $area->key)->count();
+        $this->assertSame(1, $inArea, 'One event holds the area.');
         $this->assertSame(1, $this->stored(EventMeeting::class)->whereIn('event_id', [$first->id, $second->id])->where('starts_at', $this->at(5, 18)->format('Y-m-d H:i:s.uP'))->count());
     }
 

@@ -48,17 +48,17 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
         [, $nonmember] = $this->signedIn();
         $title = $this->word();
         $about = $this->word();
-        $room = $this->ground->room('Soldering bench');
-        $event = $this->event("Social {$title}", ['audience' => EventAudience::Members, 'registration' => EventRegistration::None, 'description' => "Bring a {$about} along."], EventFixture::room($room));
+        $area = $this->ground->area('Soldering bench');
+        $event = $this->event("Social {$title}", ['audience' => EventAudience::Members, 'registration' => EventRegistration::None, 'description' => "Bring a {$about} along."], EventFixture::area($area));
         $this->drain();
 
         $whole = $this->lines(SearchGroup::Events, $about, $member)->assertStatus(200);
         $short = $this->lines(SearchGroup::Events, $title, $nonmember)->assertStatus(200);
 
         $this->assertSame([$event->public_id], array_column((array) $whole->json('items'), 'id'));
-        $this->assertStringContainsString($room->name, (string) $whole->json('items.0.detail.text'), 'A member is shown the place.');
+        $this->assertStringContainsString($area->name, (string) $whole->json('items.0.detail.text'), 'A member is shown the place.');
         $this->assertSame([$event->public_id], array_column((array) $short->json('items'), 'id'));
-        $this->assertStringNotContainsString($room->name, (string) $short->json('items.0.detail.text'), 'The short form gives no place.');
+        $this->assertStringNotContainsString($area->name, (string) $short->json('items.0.detail.text'), 'The short form gives no place.');
         $this->assertSame(['text' => "Social {$title}", 'marks' => [['start' => 7, 'length' => mb_strlen($title)]]], $short->json('items.0.title'));
         $this->assertFindsNothing($about, $nonmember, SearchGroup::Events);
         $this->assertFindsNothing('soldering bench', $nonmember, SearchGroup::Events);
@@ -91,23 +91,23 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
         $this->assertSame($expected, $past, 'Both are past for an admin, and they are the only lines.');
     }
 
-    public function test_a_change_through_the_api_and_a_change_of_its_room_leave_the_document_a_rebuild_would(): void
+    public function test_a_change_through_the_api_and_a_change_of_its_area_leave_the_document_a_rebuild_would(): void
     {
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::EventsRoomManage]);
-        $room = $this->ground->room();
+        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::AccessAreaManage]);
+        $area = $this->ground->area();
         $category = $this->ground->category();
         $title = "Welding {$this->word()}";
 
-        $made = $this->callOperation('POST', '/api/v1/events', ['title' => $title, 'categoryIds' => [$category->id], 'place' => ['type' => 'room', 'roomId' => $room->id], 'meetings' => [['startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 21))]]], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        $made = $this->callOperation('POST', '/api/v1/events', ['title' => $title, 'categoryIds' => [$category->id], 'place' => ['type' => 'area', 'areaId' => $area->id], 'meetings' => [['startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 21))]]], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
         $id = (string) $made->json('event.id');
         $this->drain();
         $this->assertHeldAsRebuilt(SearchGroup::Events, $id);
         $this->assertSame($title, $this->held(SearchGroup::Events, $id)?->fields['title'] ?? null);
         $renamed = "Bay {$this->word()}";
-        $this->callOperation('PATCH', '/api/v1/rooms/'.$room->id, ['name' => $renamed], $admin)->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/areas/'.$area->id, ['name' => $renamed], $admin)->assertStatus(200);
         $this->drain();
 
-        $this->assertContains($renamed, (array) ($this->held(SearchGroup::Events, $id)?->fields['about'] ?? []), 'The event follows its room.');
+        $this->assertContains($renamed, (array) ($this->held(SearchGroup::Events, $id)?->fields['about'] ?? []), 'The event follows its area.');
         $this->assertHeldAsRebuilt(SearchGroup::Events, $id);
     }
 

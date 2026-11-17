@@ -22,7 +22,7 @@ final class CalendarFileWriterTest extends TestCase
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('America/New_York')))->setTime(18, 30);
         $utc = static fn (string $change): string => $starts->modify($change)->setTimezone(new \DateTimeZone('UTC'))->format('Ymd\THis\Z');
         $file = CalendarFileWriter::write('Sample feed', [
-            new CalendarFeedEntry('sampleEventId-1', 'Open night', $starts, $starts->modify('+2 hours'), false, $starts->modify('-1 day'), 'Room one', 'https://frontend.example.org/events/sampleEventId'),
+            new CalendarFeedEntry('sampleEventId-1', 'Open night', $starts, $starts->modify('+2 hours'), false, $starts->modify('-1 day'), 'Area one', 'https://frontend.example.org/events/sampleEventId'),
             new CalendarFeedEntry('sampleEventId-2', 'Open night', $starts->modify('+7 days'), $starts->modify('+7 days 2 hours'), true, $starts->modify('-1 day')),
         ]);
 
@@ -39,7 +39,7 @@ final class CalendarFileWriterTest extends TestCase
             'DTEND:'.$utc('+2 hours'),
             'SUMMARY:Open night',
             'STATUS:CONFIRMED',
-            'LOCATION:Room one',
+            'LOCATION:Area one',
             'URL:https://frontend.example.org/events/sampleEventId',
             'END:VEVENT',
             'BEGIN:VEVENT',

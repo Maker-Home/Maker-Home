@@ -12,7 +12,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * What the browser specs of the admins' event screens build on (docs/codingStandards.md, Browser tests;
- * docs/design.md W-39, W-54, EVT-15): a room, a category and a course with two prices, which the spec
+ * docs/design.md W-39, W-54, EVT-15): an area, a category and a course with two prices, which the spec
  * schedules a class of through the screens, and a published open night that nobody registers for, which
  * the spec repeats weekly through the screens. Each is made through the services an operation calls,
  * with every time taken from the clock, and every name carries a random tail through the fixtures it
@@ -27,7 +27,7 @@ final readonly class AdminEventsScreensFixture
     private const int OPEN_NIGHT_MINUTES = 180;
 
     /**
-     * @param  RoomFixture  $rooms  The rooms.
+     * @param  AreaFixture  $areas  The areas.
      * @param  EventCategoryFixture  $categories  The categories.
      * @param  CourseFixture  $courses  The courses.
      * @param  EventFixture  $events  The events.
@@ -35,7 +35,7 @@ final readonly class AdminEventsScreensFixture
      * @param  ClockInterface  $clock  Now.
      */
     public function __construct(
-        private RoomFixture $rooms,
+        private AreaFixture $areas,
         private EventCategoryFixture $categories,
         private CourseFixture $courses,
         private EventFixture $events,
@@ -44,42 +44,42 @@ final readonly class AdminEventsScreensFixture
     ) {}
 
     /**
-     * A room, a category and a course with a member's and a nonmember's price, each as its public id and
+     * An area, a category and a course with a member's and a nonmember's price, each as its public id and
      * its name, which a spec picks on the event form.
      *
-     * @return array{room: array{publicId: string, name: string}, category: array{publicId: string, name: string}, course: array{publicId: string, name: string}}
+     * @return array{area: array{publicId: string, name: string}, category: array{publicId: string, name: string}, course: array{publicId: string, name: string}}
      */
     public function ground(): array
     {
-        $room = $this->rooms->room();
+        $area = $this->areas->area();
         $category = $this->categories->category();
         $course = $this->courses->withTwoPrices();
 
         return [
-            'room' => ['publicId' => $room->id, 'name' => $room->name],
+            'area' => ['publicId' => $area->id, 'name' => $area->name],
             'category' => ['publicId' => $category->id, 'name' => $category->name],
             'course' => self::named($course),
         ];
     }
 
     /**
-     * A published open night that nobody registers for, for everyone and free, in a room of its own, meeting
+     * A published open night that nobody registers for, for everyone and free, in an area of its own, meeting
      * once, two days from now on the hour; a spec repeats it.
      *
-     * @return array{event: Event, title: string, room: string, categoryId: string}
+     * @return array{event: Event, title: string, area: string, categoryId: string}
      *
      * @throws \LogicException When the events part refuses it.
      */
     public function openNight(): array
     {
-        $room = $this->rooms->room();
+        $area = $this->areas->area();
         $title = 'Open night '.bin2hex($this->random->bytes(4));
         $now = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone(new \DateTimeZone('UTC'));
         $start = $now->modify(self::OPEN_NIGHT_AHEAD)->setTime((int) $now->format('H'), 0);
         $category = $this->categories->category();
-        $event = $this->events->event($title, [$category], EventFixture::room($room), $start, ['registration' => EventRegistration::None], self::OPEN_NIGHT_MINUTES);
+        $event = $this->events->event($title, [$category], EventFixture::area($area), $start, ['registration' => EventRegistration::None], self::OPEN_NIGHT_MINUTES);
 
-        return ['event' => $event, 'title' => $title, 'room' => $room->name, 'categoryId' => $category->id];
+        return ['event' => $event, 'title' => $title, 'area' => $area->name, 'categoryId' => $category->id];
     }
 
     /**

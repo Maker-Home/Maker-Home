@@ -15,15 +15,15 @@ use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 
 /**
- * What the browser specs of the admin screens for rooms and event categories build with
- * (docs/codingStandards.md, Browser tests), through the production services as an operation would: an
- * admin who signs in with a password and an authenticator app and holds a role of their own at manage in
- * events and nothing elsewhere, and one whose role is at view in events, who reads the rooms and changes
- * none. The rooms and categories a spec works on it makes through the screens, under names of its own.
+ * What the browser specs of the admin screens for event categories build with (docs/codingStandards.md,
+ * Browser tests), through the production services as an operation would: an admin who signs in with a
+ * password and an authenticator app and holds a role of their own at manage in events and nothing
+ * elsewhere, and one whose role is at view in events. The categories a spec works on it makes through the
+ * screens, under names of its own.
  *
  * The caller sets who is acting, as with {@see PersonFixture}.
  */
-final readonly class AdminRoomsScreensFixture
+final readonly class AdminEventCategoriesScreensFixture
 {
     /**
      * @param  SignInPagesFixture  $signIns  Makes a person who signs in with a password.
@@ -39,7 +39,7 @@ final readonly class AdminRoomsScreensFixture
     ) {}
 
     /**
-     * An admin who keeps the rooms and the categories: a role of their own at manage in events.
+     * An admin who keeps the categories: a role of their own at manage in events.
      *
      * @param  string  $password  Their password, long enough for any account.
      * @return array{person: Person, address: string, role: Role, authenticatorSecret: string, recoveryCodes: list<string>}
@@ -52,7 +52,7 @@ final readonly class AdminRoomsScreensFixture
     }
 
     /**
-     * An admin who only reads the rooms: a role of their own at view in events.
+     * An admin who only reads events: a role of their own at view in events.
      *
      * @param  string  $password  Their password, long enough for any account.
      * @return array{person: Person, address: string, role: Role, authenticatorSecret: string, recoveryCodes: list<string>}
@@ -81,7 +81,7 @@ final readonly class AdminRoomsScreensFixture
         foreach (Area::cases() as $area) {
             $levels[$area->value] = $area === Area::Events ? $level : Level::None;
         }
-        $role = $this->roles->create(new RoleDefinition('Rooms screens '.$level->value.' '.$signIn['person']->public_id, new AreaLevels($levels), []));
+        $role = $this->roles->create(new RoleDefinition('Event categories screens '.$level->value.' '.$signIn['person']->public_id, new AreaLevels($levels), []));
         if ($this->grants->give($signIn['person'], $role, null, null) instanceof Refusal) {
             throw new \LogicException('A new role is given to a new person.');
         }

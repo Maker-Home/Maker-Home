@@ -273,7 +273,6 @@ TEXT;
         'tools' => 'The tools that access is controlled to, each in one area or in none, and taking one out of service (ACC-29, ACC-12, D284).',
         'areas' => 'The places that access is controlled to, each inside another area or at the top, where it is a building or a site, and taking one out of service with everything inside it (ACC-29, ACC-12, D284, D285).',
         // The events part.
-        'rooms' => 'The rooms events happen in (EVT-25).',
         'eventCategories' => 'The organization\'s own categories of event (EVT-29).',
         'courses' => 'The reusable definitions of classes (EVT-1).',
         'events' => 'Scheduling, publishing, moving, canceling and repeating events, for admins (EVT-1, EVT-8, EVT-15).',

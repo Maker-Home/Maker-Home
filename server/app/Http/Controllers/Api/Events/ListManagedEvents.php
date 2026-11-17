@@ -14,7 +14,7 @@ use App\Support\Refusal;
 
 /**
  * List every event, drafts and private ones included (docs/design.md ADM-1, EVT-26): by its first meeting,
- * those with none last, filtered by state, audience, a span of days, category, course and room.
+ * those with none last, filtered by state, audience, a span of days, category, course and area.
  */
 final readonly class ListManagedEvents
 {

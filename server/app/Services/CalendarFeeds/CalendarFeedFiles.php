@@ -188,7 +188,7 @@ final readonly class CalendarFeedFiles
     }
 
     /**
-     * Where an event answered whole is, in words: its room's name, the words of a place elsewhere, or
+     * Where an event answered whole is, in words: its area's name, the words of a place elsewhere, or
      * that it is online, whose link a feed never holds; null for none.
      *
      * @param  CalendarEvent  $answer  The event, answered whole.
@@ -201,7 +201,7 @@ final readonly class CalendarFeedFiles
         }
 
         return match ($place->type) {
-            EventPlaceType::Room => $place->room?->name,
+            EventPlaceType::Area => $place->area?->name,
             EventPlaceType::Elsewhere => $place->words,
             EventPlaceType::Online => self::ONLINE,
         };

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
+use App\Contracts\EventGround\AreaBook;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\EventCategoryBook;
-use App\Contracts\EventGround\RoomBook;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
@@ -50,7 +50,7 @@ final readonly class EventLists
      * @param  EventDays  $days  The organization's days.
      * @param  EventCategoryBook  $categories  A category asked for by its id.
      * @param  CourseBook  $courses  A course asked for by its id.
-     * @param  RoomBook  $rooms  A room asked for by its id.
+     * @param  AreaBook  $areas  An area asked for by its id.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -59,7 +59,7 @@ final readonly class EventLists
         private EventDays $days,
         private EventCategoryBook $categories,
         private CourseBook $courses,
-        private RoomBook $rooms,
+        private AreaBook $areas,
     ) {}
 
     /**
@@ -187,7 +187,7 @@ final readonly class EventLists
 
     /**
      * The query of every event a filter of the admins' list keeps, private ones included, joined to its
-     * meetings; null where the filter names a category, a course or a room that is not on file, so that
+     * meetings; null where the filter names a category, a course or an area that is not on file, so that
      * nothing is kept.
      *
      * @param  ManagedFilter  $filter  The filters.
@@ -235,12 +235,12 @@ final readonly class EventLists
             }
             $inner->where('events.course_id', $course->key);
         }
-        if ($filter->roomId !== null) {
-            $room = $this->rooms->find($filter->roomId);
-            if ($room === null) {
+        if ($filter->areaId !== null) {
+            $area = $this->areas->find($filter->areaId);
+            if ($area === null) {
                 return null;
             }
-            $inner->where('events.place_type', EventPlaceType::Room->value)->where('events.room_id', $room->key);
+            $inner->where('events.place_type', EventPlaceType::Area->value)->where('events.area_id', $area->key);
         }
 
         return $inner;

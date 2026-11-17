@@ -79,7 +79,7 @@ final class RegistrationRacesTest extends RegistrationsTestCase
             sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember', 'waiverAsked', 'guestLimit'],
             title: 'Sample open night', categoryIds: [$this->category->id], audience: EventAudience::Everyone, seats: 3,
             memberPrice: $this->money(0), nonmemberPrice: $this->money(0), waiverAsked: false, ageLines: [], guestLimit: 2,
-        ), null, EventFixture::room($this->ground->room()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
+        ), null, EventFixture::area($this->ground->area()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
         $this->assertInstanceOf(Event::class, $event);
         $this->assertInstanceOf(Event::class, $book->publish($event));
         $first = $this->member();

@@ -35,7 +35,7 @@ final readonly class CalendarEvent
      * @param  \DateTimeImmutable  $starts  When the meeting the line stands for starts, in the organization's
      *                                      time zone.
      * @param  \DateTimeImmutable  $ends  When that meeting ends, in the organization's time zone.
-     * @param  string  $place  Where it is: a room's name, "Online", or the words of a place elsewhere;
+     * @param  string  $place  Where it is: an area's name, "Online", or the words of a place elsewhere;
      *                         empty where the server names none.
      * @param  ?string  $seatsWords  How its seats stand in words: "5 seats left", "Full", "No sign-up
      *                               needed"; null where there is nothing to say, as for no limit.
@@ -88,7 +88,7 @@ final readonly class CalendarEvent
     }
 
     /**
-     * When and where, as the line's one row under the title: "6:30 pm to 9:00 pm · Room one".
+     * When and where, as the line's one row under the title: "6:30 pm to 9:00 pm · Area one".
      */
     public function whenAndWhere(): string
     {

@@ -10,7 +10,6 @@ use App\Http\Requests\Events\CreateEventRequest;
 use App\Services\Courses\CoursesSearchSource;
 use App\Services\Events\EventsSearchSource;
 use App\Services\People\PeopleSearchSource;
-use App\Services\Rooms\RoomsSearchSource;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchSources;
 use Database\Fixtures\EventFixture;
@@ -22,7 +21,7 @@ use Tests\Support\Events\SetUpForEvents;
 
 /**
  * The base of the tests of the parts' own search sources (docs/design.md ADM-13, D212): the search part's
- * base, with the real sources of people, events, courses and rooms in place of the test's own, over real
+ * base, with the real sources of people, events and courses in place of the test's own, over real
  * records, real readers and the real permission function. Every change a test makes pushes the job that
  * keeps the fake engine's copy current, which the test drains; the words searched are made for each test,
  * so what other tests left in the records is never found.
@@ -60,7 +59,6 @@ abstract class RealSourcesTestCase extends SearchTestCase
         $this->sources->add(SearchGroup::People, static fn (): SearchSource => $people);
         $this->sources->add(SearchGroup::Events, fn (): SearchSource => $this->app->make(EventsSearchSource::class));
         $this->sources->add(SearchGroup::Courses, fn (): SearchSource => $this->app->make(CoursesSearchSource::class));
-        $this->sources->add(SearchGroup::Rooms, fn (): SearchSource => $this->app->make(RoomsSearchSource::class));
         $this->app->instance(SearchSources::class, $this->sources);
         $this->listenAfresh();
     }

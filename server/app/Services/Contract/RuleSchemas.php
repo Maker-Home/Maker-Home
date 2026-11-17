@@ -551,7 +551,7 @@ final readonly class RuleSchemas
      *
      * @param  array{rules: list<mixed>, children: array<string, mixed>}  $node  The field.
      * @param  class-string<ApiRequest>  $request  The form request, whose names it may carry, and for an error.
-     * @param  string  $path  The field's key as the rules write it, such as `place.room` or `labels.*`.
+     * @param  string  $path  The field's key as the rules write it, such as `place.areaId` or `labels.*`.
      * @param  SchemaRegistry  $registry  Where named schemas go.
      * @param  bool  $parentPresent  Whether the field's parent is surely there whenever the field is checked.
      * @return array{schema: array<string, mixed>, required: bool, requiredInParent: bool, distinct: bool, plainBoolean: bool}

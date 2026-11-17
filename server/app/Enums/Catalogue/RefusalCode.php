@@ -488,10 +488,10 @@ enum RefusalCode: string
     // The events part.
 
     /**
-     * The room is held at that time by another event that is not canceled, a draft's or a private one's
-     * included. The message names that event and its time, and nothing was saved (EVT-25).
+     * The area is held at that time by another event that is not canceled, a draft's or a private one's
+     * included. The message names that event and its time, and nothing was saved (EVT-25, R396).
      */
-    case RoomClash = 'roomClash';
+    case AreaClash = 'areaClash';
 
     /** The event is canceled, so it is changed, moved, published or repeated no more (EVT-8). */
     case EventCanceled = 'eventCanceled';
@@ -828,7 +828,7 @@ enum RefusalCode: string
             self::CallNotKept,
             self::PluginSwitchedOff => RefusalType::Conflict,
             // The events part.
-            self::RoomClash,
+            self::AreaClash,
             self::EventCanceled,
             self::EventEnded => RefusalType::Conflict,
             self::EventIncomplete,

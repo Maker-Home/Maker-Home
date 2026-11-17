@@ -30,7 +30,7 @@ trait ManagedEventListFields
             'until' => ['sometimes', 'string', EventFields::DAY_FORMAT],
             'categoryId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             'courseId' => ['sometimes', 'string', EventFields::ID_PATTERN],
-            'roomId' => ['sometimes', 'string', EventFields::ID_PATTERN],
+            'areaId' => ['sometimes', 'string', EventFields::ID_PATTERN],
         ];
     }
 
@@ -68,7 +68,7 @@ trait ManagedEventListFields
             until: $text('until'),
             categoryId: $text('categoryId'),
             courseId: $text('courseId'),
-            roomId: $text('roomId'),
+            areaId: $text('areaId'),
         );
     }
 }

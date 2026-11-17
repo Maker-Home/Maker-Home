@@ -48,7 +48,7 @@ final class EventPageTest extends PortalTestCase
             'badge bg-primary-lt">Sample category</span>',
             '<h1 class="mh-modal__heading" id="eventPanelTitle">Sample class</h1>',
             '<p>Three hours at the bench.</p>', '<p>Bring closed shoes.</p>',
-            'When', 'Location', 'Room one', 'Seats', '8 of 8 left', 'Materials', '$15.00',
+            'When', 'Location', 'Area one', 'Seats', '8 of 8 left', 'Materials', '$15.00',
             'href="#eventRegisterMember" data-testid="eventPanelJump">I am a member: sign in</a>',
             'data-testid="eventRegisterNonmember"', NonmemberSide::TITLE, NonmemberSide::LINE, '$35.00',
             'action="http://localhost/events/'.$this->eventId.'/purchases"', 'Your name', '>Email</label>', '>Confirm email</label>', NonmemberSide::CONTINUE_PAID, NonmemberSide::AFTER_PAID,
@@ -133,7 +133,7 @@ final class EventPageTest extends PortalTestCase
     {
         $this->scriptEvent([
             'type' => 'generalEvent', 'course' => null,
-            'place' => ['type' => 'elsewhere', 'room' => null, 'words' => 'The <b>parking</b> lot'],
+            'place' => ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'The <b>parking</b> lot'],
             'registration' => 'elsewhere', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false],
             'prices' => ['member' => null, 'nonmember' => null, 'materialsFee' => null],
         ]);
@@ -150,7 +150,7 @@ final class EventPageTest extends PortalTestCase
 
     public function test_an_online_event_says_online_and_a_class_with_no_limit_has_no_seats_fact(): void
     {
-        $this->scriptEvent(['place' => ['type' => 'online', 'room' => null, 'words' => null], 'seats' => ['limit' => null, 'left' => null, 'standing' => 'noLimit', 'waitlistOpen' => false]]);
+        $this->scriptEvent(['place' => ['type' => 'online', 'area' => null, 'address' => null, 'words' => null], 'seats' => ['limit' => null, 'left' => null, 'standing' => 'noLimit', 'waitlistOpen' => false]]);
 
         $facts = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
 
@@ -386,7 +386,7 @@ final class EventPageTest extends PortalTestCase
             'course' => ['id' => A::id('course'), 'name' => 'Sample course'],
             'categories' => [['id' => A::id('category'), 'name' => 'Sample category']],
             'audience' => 'everyone',
-            'place' => ['type' => 'room', 'room' => ['id' => A::id('room'), 'name' => 'Room one'], 'words' => null],
+            'place' => ['type' => 'area', 'area' => ['id' => A::id('area'), 'name' => 'Area one'], 'address' => null, 'words' => null],
             'meetings' => [self::meeting($starts, $starts->addHours(3))],
             'registration' => 'here',
             'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false],

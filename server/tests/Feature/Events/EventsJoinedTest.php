@@ -10,23 +10,38 @@ use App\Models\Memberships\Membership;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
+use App\Support\People\PostalAddress;
+use Database\Fixtures\AreaFixture;
 
 /**
  * The first slice of events end to end, on the parts joined (docs/design.md EVT-1, EVT-2, EVT-25,
- * EVT-26, EVT-28, EVT-29): an admin who holds the starting role Events makes a room, a category and a
- * course, and a class of the course in the room, all through the API, and publishes it; the public
- * calendar answers it with the names of the room and the category and the course's defaults; the room
- * then refuses a clash, and once retired is offered to no new event and still named on the class. An
- * event for members is shown to a member alone, an open night repeated weekly is on the calendar each
- * week, and a private event holds its room and is answered to nobody.
+ * EVT-26, EVT-28, EVT-29, D305): an admin who holds the starting role Events is refused making an area,
+ * which whoever manages areas makes; the events admin makes a category and a course, and a class of the
+ * course held in the area, all through the API, and publishes it; the public calendar answers it with the
+ * names of the area and the category, the address the area takes from the building it is inside, and the
+ * course's defaults; the area then refuses a clash, and once retired is offered to no new event and still
+ * named on the class. An event for members is shown to a member alone, an open night repeated weekly is on
+ * the calendar each week, and a private event holds its area and is answered to nobody.
  */
 final class EventsJoinedTest extends EventsTestCase
 {
-    public function test_an_events_admin_makes_a_room_a_category_a_course_and_a_class_of_it_that_the_public_calendar_answers(): void
+    /** Makes the areas, as whoever manages areas would. */
+    private AreaFixture $areaFixture;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->areaFixture = $this->app->make(AreaFixture::class);
+    }
+
+    public function test_an_events_admin_names_an_area_makes_a_category_a_course_and_a_class_of_it_that_the_public_calendar_answers(): void
     {
         $as = $this->eventsAdmin();
         $currency = $this->money(0)->currency;
-        $room = $this->callOperation('POST', '/api/v1/rooms', ['name' => 'Room one'], $this->making($as))->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/areas', ['name' => 'Area one'], $this->making($as))->assertStatus(403);
+        $building = $this->areaFixture->area('Building', address: new PostalAddress(['1 Sample Street'], 'Sample City', 'FL', '33600', 'US'));
+        $area = $this->areaFixture->area('Area one', $building);
         $category = $this->callOperation('POST', '/api/v1/eventCategories', ['name' => 'Sample category'], $this->making($as))->assertStatus(201);
         $course = $this->callOperation('POST', '/api/v1/courses', [
             'name' => 'Make and take class',
@@ -37,12 +52,12 @@ final class EventsJoinedTest extends EventsTestCase
             'seats' => 8,
             'categoryIds' => [(string) $category->json('id')],
         ], $this->making($as))->assertStatus(201);
-        $roomId = (string) $room->json('id');
+        $areaId = $area->id;
         $categoryId = (string) $category->json('id');
 
         $made = $this->callOperation('POST', '/api/v1/events', [
             'courseId' => $course->json('id'),
-            'place' => ['type' => 'room', 'roomId' => $roomId],
+            'place' => ['type' => 'area', 'areaId' => $areaId],
             'meetings' => [['startsAt' => self::iso($this->at(3))]],
         ], $this->making($as))->assertStatus(201);
         $eventId = (string) $made->json('event.id');
@@ -55,7 +70,8 @@ final class EventsJoinedTest extends EventsTestCase
             $this->assertSame('class', $answer['type']);
             $this->assertSame(['id' => $course->json('id'), 'name' => 'Make and take class'], $answer['course']);
             $this->assertSame([['id' => $categoryId, 'name' => 'Sample category']], $answer['categories']);
-            $this->assertSame(['id' => $roomId, 'name' => 'Room one'], $answer['place']['room']);
+            $this->assertSame(['id' => $areaId, 'name' => $area->name], $answer['place']['area']);
+            $this->assertSame(['lines' => ['1 Sample Street'], 'city' => 'Sample City', 'region' => 'FL', 'postalCode' => '33600', 'country' => 'US'], $answer['place']['address'], 'The area takes the building\'s address.');
             $this->assertSame([2000, 3500, 1500], [$answer['prices']['member']['amount'], $answer['prices']['nonmember']['amount'], $answer['prices']['materialsFee']['amount']]);
             $this->assertSame(['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false], $answer['seats']);
             $this->assertSame(self::iso($this->at(3, 20)), $answer['meetings'][0]['endsAt'], 'The meeting takes the course\'s length.');
@@ -64,17 +80,17 @@ final class EventsJoinedTest extends EventsTestCase
         $this->callOperation('POST', '/api/v1/events', [
             'title' => 'Another class',
             'categoryIds' => [$categoryId],
-            'place' => ['type' => 'room', 'roomId' => $roomId],
+            'place' => ['type' => 'area', 'areaId' => $areaId],
             'meetings' => [['startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 21))]],
-        ], $this->making($as))->assertStatus(409)->assertJsonPath('error.code', 'roomClash');
+        ], $this->making($as))->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
 
-        $this->callOperation('DELETE', "/api/v1/rooms/{$roomId}", headers: $as)->assertStatus(200);
+        $this->areaFixture->retire($area);
         $this->callOperation('POST', '/api/v1/events', [
-            'title' => 'In a retired room',
+            'title' => 'In a retired area',
             'categoryIds' => [$categoryId],
-            'place' => ['type' => 'room', 'roomId' => $roomId],
+            'place' => ['type' => 'area', 'areaId' => $areaId],
         ], $this->making($as))->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('GET', "/api/v1/events/{$eventId}")->assertStatus(200)->assertJsonPath('place.room.name', 'Room one');
+        $this->callOperation('GET', "/api/v1/events/{$eventId}")->assertStatus(200)->assertJsonPath('place.area.name', $area->name);
     }
 
     public function test_an_event_for_members_is_shown_to_a_member_alone_and_an_open_night_repeated_weekly_is_on_the_calendar_each_week(): void
@@ -116,26 +132,26 @@ final class EventsJoinedTest extends EventsTestCase
         $this->assertNotContains($social, $justCome, 'The filter is asked by a visitor, who is not in the audience.');
     }
 
-    public function test_a_private_event_holds_its_room_against_a_class_and_is_answered_to_no_visitor_and_no_member(): void
+    public function test_a_private_event_holds_its_area_against_a_class_and_is_answered_to_no_visitor_and_no_member(): void
     {
         $as = $this->eventsAdmin();
-        $roomId = (string) $this->callOperation('POST', '/api/v1/rooms', ['name' => 'Room two'], $this->making($as))->assertStatus(201)->json('id');
+        $areaId = $this->areaFixture->area('Area two')->id;
         $categoryId = (string) $this->callOperation('POST', '/api/v1/eventCategories', ['name' => 'Sample category'], $this->making($as))->assertStatus(201)->json('id');
         $private = (string) $this->callOperation('POST', '/api/v1/events', [
             'title' => 'Private booking',
             'categoryIds' => [$categoryId],
             'private' => true,
             'registration' => 'none',
-            'place' => ['type' => 'room', 'roomId' => $roomId],
+            'place' => ['type' => 'area', 'areaId' => $areaId],
             'meetings' => [['startsAt' => self::iso($this->at(5)), 'endsAt' => self::iso($this->at(5, 21))]],
         ], $this->making($as))->assertStatus(201)->assertJsonPath('state', 'private')->json('event.id');
 
         $this->callOperation('POST', '/api/v1/events', [
             'title' => 'A class at that time',
             'categoryIds' => [$categoryId],
-            'place' => ['type' => 'room', 'roomId' => $roomId],
+            'place' => ['type' => 'area', 'areaId' => $areaId],
             'meetings' => [['startsAt' => self::iso($this->at(5, 19)), 'endsAt' => self::iso($this->at(5, 20))]],
-        ], $this->making($as))->assertStatus(409)->assertJsonPath('error.code', 'roomClash');
+        ], $this->making($as))->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
 
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         foreach ([[], $member] as $headers) {

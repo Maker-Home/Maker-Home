@@ -269,7 +269,7 @@ final class MemberRegisterTest extends PortalTestCase
 
         $this->assertStringContainsString('data-testid="eventYoursMark">You are registered</span>', self::part($html, 'eventPanel'), 'The mark says it, as the kit\'s sample panel does.');
         $this->assertSame(1, substr_count(self::part($html, 'eventPanel'), 'You are registered'), 'The panel says it once, in its mark.');
-        $this->assertInOrder($side, ['<h2 class="mh-register__title" id="eventYoursTitle">Your registration</h2>', 'data-testid="eventRegisteredWhen"', 'Room one',
+        $this->assertInOrder($side, ['<h2 class="mh-register__title" id="eventYoursTitle">Your registration</h2>', 'data-testid="eventRegisteredWhen"', 'Area one',
             '<summary class="btn btn-outline-danger">Cancel my registration</summary>', 'Cancel your registration?',
             'action="http://localhost/events/'.$this->eventId.'/registrations/'.$this->registrationId.'/cancellation"', 'name="idempotencyKey"',
             'Your seat is released, and everything you paid is refunded to your card.', 'Keep my registration', 'Cancel my registration</button>']);

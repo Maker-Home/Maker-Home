@@ -95,10 +95,10 @@ final class AdminSearchTest extends AdminScreenTestCase
 
     public function test_every_admin_page_holds_the_box_which_sends_its_words_to_the_results_page_and_a_phone_its_link(): void
     {
-        $this->signInHolding(['events.room.view']);
-        $this->api->answer('GET', '/api/v1/rooms', 200, A::list([]));
+        $this->signInHolding(['events.course.view']);
+        $this->api->answer('GET', '/api/v1/eventCategories', 200, A::list([]));
 
-        $page = $this->get('/admin/rooms');
+        $page = $this->get('/admin/eventCategories');
 
         self::assertAdminPage($page);
         $page->assertSee('<form class="mh-search d-none d-md-block position-relative" role="search" aria-label="Search" method="get" action="http://localhost/admin/search" data-mh-search data-testid="searchBox">', false);
@@ -110,10 +110,10 @@ final class AdminSearchTest extends AdminScreenTestCase
 
     public function test_the_box_stands_after_the_brand_before_the_space_and_the_phones_magnifier_apart_before_the_account_menu(): void
     {
-        $this->signInHolding(['events.room.view']);
-        $this->api->answer('GET', '/api/v1/rooms', 200, A::list([]));
+        $this->signInHolding(['events.course.view']);
+        $this->api->answer('GET', '/api/v1/eventCategories', 200, A::list([]));
 
-        $content = (string) $this->get('/admin/rooms')->getContent();
+        $content = (string) $this->get('/admin/eventCategories')->getContent();
 
         $at = static fn (string $text): int|false => strpos($content, $text);
         $this->assertNotFalse($at('data-testid="organizationName"'));
@@ -135,7 +135,7 @@ final class AdminSearchTest extends AdminScreenTestCase
             self::group('events', $lines('event', 5)),
             self::group('invoices', $lines('invoice', 5), 'invoicesNext'),
             self::group('plans', $lines('plan', 4)),
-            self::group('rooms', $lines('room', 3)),
+            self::group('payments', $lines('payment', 3)),
         ]));
 
         $page = $this->get('/admin/search?search=sample');
@@ -158,7 +158,7 @@ final class AdminSearchTest extends AdminScreenTestCase
             'Events' => [5, null],
             'Invoices' => [5, 'See all invoices'],
             'Plans' => [3, 'See all plans'],
-            'Rooms' => [3, null],
+            'Payments' => [3, null],
         ], $drawn, 'More lines than are drawn, or a further page, is shown as See all, the group\'s last line.');
         $page->assertSee('href="http://localhost/admin/search/people?search=sample" data-mh-search-result data-testid="searchSeeAll"', false);
         $page->assertDontSee('Sample person 9')->assertDontSee('Sample plan 4');
@@ -350,14 +350,14 @@ final class AdminSearchTest extends AdminScreenTestCase
         $this->signInHolding(['money.invoice.list']);
         $this->api->answer('GET', self::GROUPS, 200, self::found([
             self::group('invoices', [self::line('bill', 'Sample Payer', detail: '$25.00 owed')]),
-            self::group('rooms', [self::line('room', 'Main room')]),
+            self::group('pages', [self::line('page', 'Sample page')]),
         ]));
 
         $page = $this->get('/admin/search?search=sample');
 
         self::assertAdminPage($page);
         $page->assertSee('<div class="list-group-item mh-search__line" data-testid="searchResult" >', false);
-        $page->assertDontSee(A::id('bill'))->assertDontSee(A::id('room'));
+        $page->assertDontSee(A::id('bill'))->assertDontSee(A::id('page'));
     }
 
     public function test_each_piece_of_a_title_is_escaped_and_a_mark_past_the_text_draws_nothing_wrong(): void
@@ -376,7 +376,7 @@ final class AdminSearchTest extends AdminScreenTestCase
 
     public function test_go_to_offers_only_the_entries_the_persons_menu_offers(): void
     {
-        $this->signInHolding(['events.room.view']);
+        $this->signInHolding(['events.course.view']);
         $this->api->answer('GET', self::GROUPS, 200, self::found([]));
 
         $page = $this->get('/admin/search?search=plans');
@@ -384,12 +384,12 @@ final class AdminSearchTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertDontSee('data-testid="searchGoTo"', false)->assertSee(self::NOTHING);
 
-        $this->signInHolding(['events.room.view']);
+        $this->signInHolding(['events.course.view']);
         $this->api->answer('GET', self::GROUPS, 200, self::found([]));
-        $rooms = $this->get('/admin/search?search=roo');
+        $courses = $this->get('/admin/search?search=all+cour');
 
-        $this->assertSame(['Events › Rooms'], self::texts($rooms, '[data-testid="goToLine"]'));
-        $rooms->assertDontSee(self::NOTHING);
+        $this->assertSame(['Courses › All courses'], self::texts($courses, '[data-testid="goToLine"]'));
+        $courses->assertDontSee(self::NOTHING);
     }
 
     public function test_one_search_asks_the_server_once_beside_the_two_calls_of_the_frame(): void

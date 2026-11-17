@@ -24,8 +24,8 @@ use Illuminate\Http\Response;
  * Picking a course fills nothing here: what is left empty is sent as no value, and the server fills it
  * from the course. `?course=` chooses a course, as Schedule a class on a course's page does. `?from=` starts the form from a previous event, which the server fills what is left
  * empty from (decision 24 of the events plan); the form then names that event and chooses nothing for
- * the person. `?hold=1` is Hold a room: the same form, with private chosen and a room as its place, for a
- * private use of a room that holds it and that only admins see (decision 25). The rooms, categories and
+ * the person. `?hold=1` is Book an area: the same form, with private chosen and an area as its place, for a
+ * private use of an area that holds it and that only admins see (decision 25). The areas, categories and
  * courses offered are those the API answers now. The form carries an idempotency key, so a second press
  * makes no second event.
  */
@@ -33,7 +33,7 @@ final readonly class ShowNewEvent
 {
     /**
      * @param  ApiClient  $api  The API, which names the event it starts from.
-     * @param  EventChoices  $choices  The rooms, categories and courses to choose from.
+     * @param  EventChoices  $choices  The areas, categories and courses to choose from.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  Factory  $views  Blade.
@@ -67,7 +67,7 @@ final readonly class ShowNewEvent
             'from' => $from,
             'course' => $from === null ? FormInput::query($request, 'course') : null,
             'hold' => $hold,
-            'rooms' => $this->choices->rooms(),
+            'areas' => $this->choices->areas(),
             'categories' => $this->choices->categories(),
             'courses' => $this->choices->courses(),
             'idempotencyKey' => $this->keys->forForm($request, CreateEvent::FORM),

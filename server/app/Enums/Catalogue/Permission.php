@@ -1142,20 +1142,6 @@ enum Permission: string
     // The events part.
 
     /**
-     * Read the rooms events are held in.
-     *
-     * @see docs/design.md EVT-25
-     */
-    case EventsRoomView = 'events.room.view';
-
-    /**
-     * Add, rename and retire a room events are held in.
-     *
-     * @see docs/design.md EVT-25
-     */
-    case EventsRoomManage = 'events.room.manage';
-
-    /**
      * Add, rename and retire the organization's own categories of event.
      *
      * @see docs/design.md EVT-29
@@ -1184,7 +1170,7 @@ enum Permission: string
     case EventsEventViewAll = 'events.event.viewAll';
 
     /**
-     * Schedule, change, publish, move, cancel and repeat an event, and book a room for a private use.
+     * Schedule, change, publish, move, cancel and repeat an event, and book an area for a private use.
      *
      * @see docs/design.md EVT-1, EVT-8, EVT-15, EVT-25, EVT-26
      */
@@ -1602,8 +1588,6 @@ enum Permission: string
             self::AccessAreaManage,
             self::AccessOutOfServiceMark => Area::Access,
             // The events part.
-            self::EventsRoomView,
-            self::EventsRoomManage,
             self::EventsCategoryManage,
             self::EventsCourseView,
             self::EventsCourseManage,
@@ -1839,10 +1823,8 @@ enum Permission: string
             self::AccessToolManage,
             self::AccessAreaManage => Level::Manage,
             // The events part.
-            self::EventsRoomView,
             self::EventsCourseView,
             self::EventsEventViewAll => Level::View,
-            self::EventsRoomManage,
             self::EventsCategoryManage,
             self::EventsCourseManage,
             self::EventsEventManage => Level::Manage,
@@ -2374,8 +2356,6 @@ enum Permission: string
             self::AccessAreaManage,
             self::AccessOutOfServiceMark => false,
             // The events part.
-            self::EventsRoomView,
-            self::EventsRoomManage,
             self::EventsCategoryManage,
             self::EventsCourseView,
             self::EventsCourseManage,

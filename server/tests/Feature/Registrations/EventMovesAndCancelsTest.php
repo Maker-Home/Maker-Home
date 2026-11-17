@@ -74,15 +74,15 @@ final class EventMovesAndCancelsTest extends RegistrationsTestCase
     {
         $member = $this->member();
         $other = $this->member();
-        $event = $this->events->membersClass($this->ground->room(), $this->category, $this->ground->membersCourse($this->money(2500), 4), CarbonImmutable::now()->addHours(30)->startOfHour()->toDateTimeImmutable());
+        $event = $this->events->membersClass($this->ground->area(), $this->category, $this->ground->membersCourse($this->money(2500), 4), CarbonImmutable::now()->addHours(30)->startOfHour()->toDateTimeImmutable());
         $registration = $this->registrations->registered($event, $member)->registrations[0];
         $kept = $this->registrations->registered($event, $other)->registrations[0];
         $this->work();
         $newStart = CarbonImmutable::now()->addHours(10)->startOfHour()->toDateTimeImmutable();
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
         $book = $this->app->make(EventBook::class);
-        $room = $this->ground->room();
-        $moved = $book->schedule($event, new EventSchedule([new MeetingInput($meeting->public_id, $newStart, $newStart->modify('+2 hours'))], new EventPlaceInput(EventPlaceType::Room, roomId: $room->id), 'The room is being painted'));
+        $area = $this->ground->area();
+        $moved = $book->schedule($event, new EventSchedule([new MeetingInput($meeting->public_id, $newStart, $newStart->modify('+2 hours'))], new EventPlaceInput(EventPlaceType::Area, areaId: $area->id), 'The room is being painted'));
         $this->assertInstanceOf(Event::class, $moved);
         $hook = $this->hook(HookName::EventChanged, $event, ['meetings', 'place'], null);
         $listener = $this->app->make(TellRegistrationsOfMovedEvent::class);
@@ -96,7 +96,7 @@ final class EventMovesAndCancelsTest extends RegistrationsTestCase
         $this->assertIsArray($sent);
         $this->assertSame(RegistrationNotices::CHANGED.'.'.$kept->public_id.'.'.$hook->hookId->value, $sent['origin']);
         $this->assertSame('The room is being painted', $sent['target']->parameters['reason']);
-        $this->assertSame($room->name, $sent['target']->parameters['where']);
+        $this->assertSame($area->name, $sent['target']->parameters['where']);
 
         $canceled = $this->registrations->canceled($registration, $member);
 

@@ -11,9 +11,9 @@ use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
+use App\Support\EventGround\AreaFacts;
 use App\Support\EventGround\CourseFacts;
 use App\Support\EventGround\EventCategoryFacts;
-use App\Support\EventGround\RoomFacts;
 
 /**
  * What one load of the sample set knows as it goes: its size and its moments, and what each chapter
@@ -21,8 +21,8 @@ use App\Support\EventGround\RoomFacts;
  */
 final class SampleContext
 {
-    /** @var array<string, RoomFacts> The rooms in use, by their keys. */
-    public array $rooms = [];
+    /** @var array<string, AreaFacts> The areas events are held in, by their keys. */
+    public array $areas = [];
 
     /** @var array<string, EventCategoryFacts> The categories, by their keys. */
     public array $categories = [];

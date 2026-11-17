@@ -132,7 +132,7 @@ final readonly class RegistrationSamples implements SampleChapter
     {
         $word = '.'.SampleSetWords::REGISTRANT_WORD.'@';
         $found = [];
-        $listed = RoomSamples::every(fn (PageRequest $page): Page|Refusal => $this->listing->page(new PersonFilter([$word], true), $page));
+        $listed = AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->listing->page(new PersonFilter([$word], true), $page));
         $byKey = [];
         foreach ($listed as $person) {
             $byKey[$person->id] = $person;

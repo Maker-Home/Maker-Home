@@ -107,7 +107,7 @@ final class EventFields
         return [
             'place' => [$required ? 'required' : 'sometimes', 'array', 'min:1'],
             'place.type' => [$required ? 'required' : 'required_with:place', Rule::enum(EventPlaceType::class)],
-            'place.roomId' => ['sometimes', 'string', self::ID_PATTERN],
+            'place.areaId' => ['sometimes', 'string', self::ID_PATTERN],
             'place.onlineLink' => ['sometimes', 'string', 'url', 'max:2000'],
             'place.words' => ['sometimes', 'string', 'min:1', 'max:'.PageText::TITLE_MAX, PlainPageText::title()],
         ];
@@ -152,12 +152,12 @@ final class EventFields
                 }
                 $type = EventPlaceType::tryFrom($place['type']);
                 $wanted = match ($type) {
-                    EventPlaceType::Room => 'roomId',
+                    EventPlaceType::Area => 'areaId',
                     EventPlaceType::Online => 'onlineLink',
                     EventPlaceType::Elsewhere => 'words',
                     null => null,
                 };
-                $given = array_values(array_intersect(['roomId', 'onlineLink', 'words'], array_keys($place)));
+                $given = array_values(array_intersect(['areaId', 'onlineLink', 'words'], array_keys($place)));
                 if ($wanted !== null && $given !== [$wanted]) {
                     $validator->errors()->add('place', "A place of this type is sent with {$wanted} and nothing else.");
                 }
@@ -241,7 +241,7 @@ final class EventFields
         }
         $text = static fn (string $name): ?string => is_string($place[$name] ?? null) ? $place[$name] : null;
 
-        return new EventPlaceInput(EventPlaceType::from((string) $place['type']), $text('roomId'), $text('onlineLink'), $text('words'));
+        return new EventPlaceInput(EventPlaceType::from((string) $place['type']), $text('areaId'), $text('onlineLink'), $text('words'));
     }
 
     /**

@@ -5,7 +5,7 @@
     categories as boxes that can each be ticked, who can come (<x-who-can-come>) and the waiver. A class
     states none of those, since they are its course's: on a class's form they are drawn read only, from the
     course, with a link to the course where they are changed ($class, the class as the API answered it).
-    Then what is the event's own: whether it is a private use of a room, its registration (required here,
+    Then what is the event's own: whether it is a private use of an area, its registration (required here,
     not needed, or on another site, each a radio button with a short line where it needs one), and, where
     people register here, its prices, its seats and the guests each person may bring; and a note for this
     one event. A field left empty is
@@ -155,11 +155,11 @@
 
 @if ($privateOffered)
     <div class="mb-3">
-        <x-choices name="private" id="{{ $form }}-private" label="A private use of a room" :value="$now('private')" :choices="['0' => 'No', '1' => 'Yes']" />
+        <x-choices name="private" id="{{ $form }}-private" label="A private use of an area" :value="$now('private')" :choices="['0' => 'No', '1' => 'Yes']" />
         @if ($fault('private') !== null)
             <div class="invalid-feedback d-block">{{ $fault('private') }}</div>
         @endif
-        <div class="form-hint">A private event books its room and only admins see it: it is on no calendar and is never published.</div>
+        <div class="form-hint">A private event books its area and only admins see it: it is on no calendar and is never published.</div>
     </div>
 @endif
 

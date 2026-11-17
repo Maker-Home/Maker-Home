@@ -34,7 +34,7 @@ final class RegistrationChecksTest extends RegistrationsTestCase
     public function test_a_change_to_a_courses_rule_holds_for_its_classes_at_once_and_a_registration_made_before_it_stands(): void
     {
         $course = $this->ground->membersCourse($this->money(0), seats: 5);
-        $class = $this->events->membersClass($this->ground->room(), $this->category, $course, $this->at(10));
+        $class = $this->events->membersClass($this->ground->area(), $this->category, $course, $this->at(10));
         $before = $this->registrations->registered($class, $this->member())->registrations[0];
         $record = $this->app->make(Courses::class)->record($course->id);
         $this->assertNotNull($record);
@@ -141,7 +141,7 @@ final class RegistrationChecksTest extends RegistrationsTestCase
     public function test_the_checks_refuse_in_their_order_and_nobody_registers_twice(): void
     {
         $member = $this->member();
-        $dropIn = $this->events->event('Open night', [$this->category], EventFixture::room($this->ground->room()), $this->at(5), ['registration' => EventRegistration::None]);
+        $dropIn = $this->events->event('Open night', [$this->category], EventFixture::area($this->ground->area()), $this->at(5), ['registration' => EventRegistration::None]);
         $event = $this->membersClass();
 
         $this->assertSame('registrationNotHere', $this->codeOf($this->registrations->attempt($dropIn, $member)));

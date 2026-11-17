@@ -9,7 +9,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Loads the sample set of a development site, styled after the organization itself (docs/codingStandards.md,
- * Containers): its rooms, courses and a calendar of events, its plans, its people with a year of money
+ * Containers): the areas its events are held in, its courses and a calendar of events, its plans, its people with a year of money
  * behind them, and the rest an admin keeps, through the services as every fixture writes, as whoever the
  * caller sets as acting.
  *
@@ -32,7 +32,7 @@ final readonly class SampleSetLoader
      * @param  ClockInterface  $clock  The real now, as the load begins.
      * @param  SampleClock  $sampleClock  Moves the clock through the walk.
      * @param  OrganizationSamples  $organization  The organization's settings.
-     * @param  RoomSamples  $rooms  The rooms and categories.
+     * @param  AreaSamples  $areas  The areas events are held in, and the categories.
      * @param  CourseSamples  $courses  The courses.
      * @param  EventSamples  $events  The events.
      * @param  PlanSamples  $plans  The plans.
@@ -53,7 +53,7 @@ final readonly class SampleSetLoader
         private ClockInterface $clock,
         private SampleClock $sampleClock,
         OrganizationSamples $organization,
-        RoomSamples $rooms,
+        AreaSamples $areas,
         CourseSamples $courses,
         EventSamples $events,
         PlanSamples $plans,
@@ -69,7 +69,7 @@ final readonly class SampleSetLoader
         CertificationSamples $certifications,
         SearchSamples $search,
     ) {
-        $this->chapters = [$organization, $rooms, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $payouts, $classRequests, $shadowBilling, $recovery, $certifications, $search];
+        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $payouts, $classRequests, $shadowBilling, $recovery, $certifications, $search];
     }
 
     /**

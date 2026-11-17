@@ -149,7 +149,7 @@ final class PayoutSamples implements SampleChapter
     private function weeks(): array
     {
         $weeks = [];
-        $payments = RoomSamples::every(fn (PageRequest $page): mixed => $this->ledger->payments(null, $page));
+        $payments = AreaSamples::every(fn (PageRequest $page): mixed => $this->ledger->payments(null, $page));
         foreach ($payments as $payment) {
             if ($payment->method !== LedgerPaymentMethod::Plugin) {
                 continue;

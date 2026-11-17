@@ -8752,94 +8752,6 @@ final readonly class ApiClient
     }
 
     /**
-     * List the rooms events are held in.
-     *
-     * `GET /api/v1/rooms`, permission events.room.view.
-     *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listRooms(?string $cursor = null, ?int $limit = null): RoomList|Refusal
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', '/api/v1/rooms', $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return RoomList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Make a room events are held in.
-     *
-     * `POST /api/v1/rooms`, permission events.room.manage.
-     *
-     * @param  CreateRoomRequest  $body  What the operation takes.
-     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function createRoom(CreateRoomRequest $body, string $idempotencyKey): Room|Refusal
-    {
-        $headers = [];
-        $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', '/api/v1/rooms', [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Room::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Rename a room.
-     *
-     * `PATCH /api/v1/rooms/{roomId}`, permission events.room.manage.
-     *
-     * @param  string  $roomId  The room's id.
-     * @param  ChangeRoomRequest  $body  What the operation takes.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function changeRoom(string $roomId, ChangeRoomRequest $body): Room|Refusal
-    {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/rooms/{roomId}', ['{roomId}' => rawurlencode((string) $roomId)]), [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Room::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Retire a room.
-     *
-     * `DELETE /api/v1/rooms/{roomId}`, permission events.room.manage.
-     *
-     * @param  string  $roomId  The room's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function retireRoom(string $roomId): Room|Refusal
-    {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/rooms/{roomId}', ['{roomId}' => rawurlencode((string) $roomId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Room::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * List the categories of event.
      *
      * `GET /api/v1/eventCategories`, public.
@@ -9277,13 +9189,13 @@ final readonly class ApiClient
      * @param  string|null  $until  Only events with a meeting that starts on this day or earlier, where the organization is; not before from.
      * @param  string|null  $categoryId  Only events that name this category.
      * @param  string|null  $courseId  Only classes of this course.
-     * @param  string|null  $roomId  Only events in this room.
+     * @param  string|null  $areaId  Only events held in this area.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listManagedEvents(?EventState $state = null, ?EventAudience $audience = null, ?string $from = null, ?string $until = null, ?string $categoryId = null, ?string $courseId = null, ?string $roomId = null, ?string $cursor = null, ?int $limit = null): ManagedEventList|Refusal
+    public function listManagedEvents(?EventState $state = null, ?EventAudience $audience = null, ?string $from = null, ?string $until = null, ?string $categoryId = null, ?string $courseId = null, ?string $areaId = null, ?string $cursor = null, ?int $limit = null): ManagedEventList|Refusal
     {
         $query = [];
         if ($state !== null) {
@@ -9304,8 +9216,8 @@ final readonly class ApiClient
         if ($courseId !== null) {
             $query['courseId'] = $courseId;
         }
-        if ($roomId !== null) {
-            $query['roomId'] = $roomId;
+        if ($areaId !== null) {
+            $query['areaId'] = $areaId;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -9352,11 +9264,11 @@ final readonly class ApiClient
      * @param  string|null  $until  Only events with a meeting that starts on this day or earlier, where the organization is; not before from.
      * @param  string|null  $categoryId  Only events that name this category.
      * @param  string|null  $courseId  Only classes of this course.
-     * @param  string|null  $roomId  Only events in this room.
+     * @param  string|null  $areaId  Only events held in this area.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readManagedEventNeighbors(string $eventId, ?EventState $state = null, ?EventAudience $audience = null, ?string $from = null, ?string $until = null, ?string $categoryId = null, ?string $courseId = null, ?string $roomId = null): ListNeighbors|Refusal
+    public function readManagedEventNeighbors(string $eventId, ?EventState $state = null, ?EventAudience $audience = null, ?string $from = null, ?string $until = null, ?string $categoryId = null, ?string $courseId = null, ?string $areaId = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($state !== null) {
@@ -9377,8 +9289,8 @@ final readonly class ApiClient
         if ($courseId !== null) {
             $query['courseId'] = $courseId;
         }
-        if ($roomId !== null) {
-            $query['roomId'] = $roomId;
+        if ($areaId !== null) {
+            $query['areaId'] = $areaId;
         }
         $response = $this->transport->send('GET', strtr('/api/v1/managedEvents/{eventId}/neighbors', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
         if (! $response->successful()) {

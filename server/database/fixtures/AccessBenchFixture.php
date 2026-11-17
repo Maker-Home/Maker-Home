@@ -110,7 +110,7 @@ final readonly class AccessBenchFixture
     public const string SITE = SampleSetWords::SITE;
 
     /** The sample building, inside the site, where the bench reader is placed. */
-    public const string READER_AREA = 'Main building';
+    public const string READER_AREA = SampleSetWords::BUILDING;
 
     /**
      * The sample areas inside the building, each with the areas inside it and each of those with its
@@ -225,10 +225,10 @@ final readonly class AccessBenchFixture
         $building = self::accepted($this->areas->create(self::READER_AREA, $site, null));
         foreach (self::PLACES as $areaName => $inside) {
             $area = self::accepted($this->areas->create($areaName, $building, null));
-            foreach ($inside as $roomName => $tools) {
-                $room = self::accepted($this->areas->create($roomName, $area, null));
+            foreach ($inside as $innerName => $tools) {
+                $inner = self::accepted($this->areas->create($innerName, $area, null));
                 foreach ($tools as $toolName) {
-                    $this->tools->create($toolName, $room);
+                    $this->tools->create($toolName, $inner);
                 }
             }
         }

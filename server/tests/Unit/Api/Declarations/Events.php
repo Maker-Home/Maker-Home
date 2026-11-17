@@ -45,7 +45,7 @@ final class Events
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => true,
-            'refusals' => ['ageBandUnknown', 'currencyRefused', 'guestsNotAllowed', 'roomClash', 'setOnTheCourse', 'unknownReference'],
+            'refusals' => ['ageBandUnknown', 'areaClash', 'currencyRefused', 'guestsNotAllowed', 'setOnTheCourse', 'unknownReference'],
             'answerStatus' => 201,
             'idempotencyKeyRequired' => true,
         ],
@@ -97,7 +97,7 @@ final class Events
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => true,
-            'refusals' => ['eventCanceled', 'eventIncomplete', 'roomClash', 'unknownReference'],
+            'refusals' => ['areaClash', 'eventCanceled', 'eventIncomplete', 'unknownReference'],
             'answerStatus' => 201,
             'idempotencyKeyRequired' => true,
         ],
@@ -119,7 +119,7 @@ final class Events
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['eventCanceled', 'eventEnded', 'roomClash', 'unknownReference'],
+            'refusals' => ['areaClash', 'eventCanceled', 'eventEnded', 'unknownReference'],
         ],
     ];
 }

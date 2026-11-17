@@ -158,7 +158,7 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
     {
         $course = $this->ground->membersCourse($this->money($price), $seats);
 
-        return $this->events->membersClass($this->ground->room(), $this->category, $course, $this->at($days));
+        return $this->events->membersClass($this->ground->area(), $this->category, $course, $this->at($days));
     }
 
     /**
@@ -172,7 +172,7 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
     {
         $course = $this->ground->twoPriceCourse($this->money($member), $this->money($nonmember), $this->money($materials));
 
-        return $this->events->twoPriceClass($this->ground->room(), $this->category, $course, $this->at(10));
+        return $this->events->twoPriceClass($this->ground->area(), $this->category, $course, $this->at(10));
     }
 
     /**
@@ -196,7 +196,7 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
             waiverAsked: $waiverAsked,
             ageLines: $lines,
         );
-        $event = $book->create($input, null, EventFixture::room($this->ground->room()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
+        $event = $book->create($input, null, EventFixture::area($this->ground->area()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
         $this->assertInstanceOf(Event::class, $event);
         $published = $book->publish($event);
         $this->assertInstanceOf(Event::class, $published);

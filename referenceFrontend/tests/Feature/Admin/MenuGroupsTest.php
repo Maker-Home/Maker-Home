@@ -54,7 +54,7 @@ final class MenuGroupsTest extends TestCase
         $this->assertArrayNotHasKey('Imports', $groups, 'The imports stand on their plugin\'s page.');
         $this->assertSame(AdminMenuGroup::System, $groups['Limits and blocks']);
         $this->assertSame(AdminMenuGroup::Events, $groups['Events']);
-        $this->assertSame(AdminMenuGroup::Events, $groups['Rooms']);
+        $this->assertArrayNotHasKey('Rooms', $groups, 'A room is an area.');
         $this->assertSame(AdminMenuGroup::Courses, $groups['All courses']);
         $this->assertSame(AdminMenuGroup::Courses, $groups['Add a course']);
         $this->assertSame(AdminMenuGroup::Access, $groups['Hardware']);
@@ -68,7 +68,7 @@ final class MenuGroupsTest extends TestCase
             $this->assertSame(AdminMenuGroup::Money, $groups[$label], "{$label} stand in the money group.");
         }
         $this->assertSame(AdminMenuGroup::SetUp, $groups['Services'], 'The services stand where what is offered is set up.');
-        $this->assertCount(39, $groups, 'Today\'s entries but the person\'s own sign-in sessions, the memberships, the second factor resets and the imports.');
+        $this->assertCount(38, $groups, 'Today\'s entries but the person\'s own sign-in sessions, the memberships, the second factor resets and the imports.');
         $this->assertArrayNotHasKey('Sign-in sessions', $groups, 'The person\'s own sessions are reached from the account menu.');
         $this->assertSame(['Home'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
             $this->app->make(AdminMenu::class)->entries(),
@@ -76,14 +76,14 @@ final class MenuGroupsTest extends TestCase
         ))));
     }
 
-    public function test_the_group_events_holds_its_three_entries_in_order_and_courses_is_a_group_of_its_own_after_it(): void
+    public function test_the_group_events_holds_its_two_entries_in_order_and_courses_is_a_group_of_its_own_after_it(): void
     {
         $this->assertSame(AdminMenuGroup::Events->order() + 1, AdminMenuGroup::Courses->order());
         $this->assertSame(['All courses', 'Add a course'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
             $this->app->make(AdminMenu::class)->entries(),
             static fn (AdminMenuEntry $entry): bool => $entry->group === AdminMenuGroup::Courses,
         ))));
-        $this->assertSame(['Events', 'Rooms', 'Event categories'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
+        $this->assertSame(['Events', 'Event categories'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
             $this->app->make(AdminMenu::class)->entries(),
             static fn (AdminMenuEntry $entry): bool => $entry->group === AdminMenuGroup::Events,
         ))));

@@ -26,7 +26,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The public ids of a general event\'s categories, one to eight, each in use. Left out, they are the previous event\'s; a general event with none is refused. A class is never sent them: it is listed under its course\'s.', field: 'categoryIds')]
 #[Describes('The course a class teaches; null for a general event. A class takes what is left out of its usual arrangements from its course, the prices, the length of a meeting and the seats, which are then the event\'s own. Its name, text, categories, who can come and the waiver are read from the course.', field: 'courseId')]
 #[Describes('A previous event to start from: its course, prices, seats, place, terms, how a person comes and whether it is private fill what is left out, and for a general event its title, text, categories, who can come and the waiver. Its meetings and its note are not taken.', field: 'fromEventId')]
-#[Describes('Whether it is a private use of a room: it holds its room, is seen by admins alone and is never published. Left out, it is not.', field: 'private')]
+#[Describes('Whether it is a private use of an area: it holds its area, is seen by admins alone and is never published. Left out, it is not.', field: 'private')]
 #[Describes('A word for this one event, as plain text, shown with it; null or left out for none.', field: 'note')]
 #[Describes(WhoCanComeFields::WORDS, field: 'whoCanCome')]
 #[Describes(WhoCanComeFields::AUDIENCE_WORDS, field: 'whoCanCome.audience')]
@@ -51,15 +51,15 @@ use Illuminate\Validation\Validator;
 #[Describes('The share of what was paid given back to a person who cancels after that and before it starts, in whole percent. Left out, it is the previous event\'s, else the setting eventRefundAfterDeadline.', field: 'refundPercentAfter')]
 #[Describes('When registration closes, where before the first meeting starts; null, or left out, for when it starts. A moment after the start is read as the start.', field: 'registrationClosesAt')]
 #[Describes('How many guests one registration may bring, 0 to 8. Left out, it is the previous event\'s, or 0. Taken only by an event registered for here, with nothing to pay, no waiver and every age alone.', field: 'guestLimit')]
-#[Describes('Where it is: a room by its id, online with its link, or elsewhere in words, with that one fact. Left out, it is the previous event\'s, or none yet.', field: 'place', checkedBeyondRules: true)]
+#[Describes('Where it is: an area by its id, online with its link, or elsewhere in words, with that one fact. Left out, it is the previous event\'s, or none yet.', field: 'place', checkedBeyondRules: true)]
 #[Describes('Which of the three.', field: 'place.type')]
-#[Describes('The room, in use, for a room.', field: 'place.roomId')]
+#[Describes('The area, not retired, for an area.', field: 'place.areaId')]
 #[Describes('The link, for an online event, given to admins alone.', field: 'place.onlineLink')]
 #[Describes('Where it is, one line, for a place elsewhere.', field: 'place.words')]
-#[Describes('Its meetings, none overlapping another; each holds its room, and one at a time the room is held is refused with roomClash.', field: 'meetings', checkedBeyondRules: true)]
+#[Describes('Its meetings, none overlapping another; each holds its area, and one at a time the area is held is refused with areaClash.', field: 'meetings', checkedBeyondRules: true)]
 #[Describes('The meeting\'s start.', field: 'meetings.*.startsAt')]
 #[Describes('Its end, after its start. Left out, it is the start and the event\'s length.', field: 'meetings.*.endsAt')]
-#[Example(['title' => 'Open evening', 'categoryIds' => ['Kq7mZx2NvR9tLb4WpY8sHd'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'seats' => 6, 'prices' => ['member' => ['amount' => 0, 'currency' => 'USD']], 'place' => ['type' => 'room', 'roomId' => 'Rm4tLb9WpY8sHdKq7mZx2N']])]
+#[Example(['title' => 'Open evening', 'categoryIds' => ['Kq7mZx2NvR9tLb4WpY8sHd'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'seats' => 6, 'prices' => ['member' => ['amount' => 0, 'currency' => 'USD']], 'place' => ['type' => 'area', 'areaId' => 'Ar4tLb9WpY8sHdKq7mZx2N']])]
 final class CreateEventRequest extends ApiRequest
 {
     /**

@@ -33,7 +33,7 @@ final class RegistrationsTest extends PortalTestCase
 
         $this->assertInOrder($html, [
             '<h1 class="page-title">My registrations</h1>',
-            'Upcoming', 'Coming class', 'Room one', 'Registered', 'Cancel my registration',
+            'Upcoming', 'Coming class', 'Area one', 'Registered', 'Cancel my registration',
             'action="http://localhost/portal/registrations/'.A::id('coming').'/cancellation"', 'name="idempotencyKey" value="',
             'Your seat is released, and everything you paid is refunded to your card.',
             'Paid class', MemberSide::PAYING_WORDS,

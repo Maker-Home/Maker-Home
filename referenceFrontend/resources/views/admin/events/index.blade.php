@@ -2,7 +2,7 @@
     The list of events (App\Http\Controllers\Admin\Events\ListEvents, ADM-1, W-39, W-54): $events is a page
     of listManagedEvents, drafts and private ones among them, by first meeting; $state and $categoryId the
     filters in force, and $from and $until the days it is kept to (null for none), each a row of chips that are links; $categories the categories offered, with
-    $categoriesRefusal where the API refused them. New event and Hold a room open their form in a modal,
+    $categoriesRefusal where the API refused them. New event and Book an area open their form in a modal,
     offered where $mayManage says the API lets the person manage events. A table that stacks on a phone.
 --}}
 @use('App\ApiClient\EventState')
@@ -24,11 +24,11 @@
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header title="Events">
-        Every event, drafts and private uses of a room among them, by when each first meets.
+        Every event, drafts and private uses of an area among them, by when each first meets.
         @if ($mayManage)
             <x-slot:actions>
                 <a class="btn btn-primary" href="{{ route('admin.events.new') }}" data-mh-modal>New event</a>
-                <a class="btn btn-outline-secondary" href="{{ route('admin.events.new', ['hold' => '1']) }}" data-mh-modal>Book a room</a>
+                <a class="btn btn-outline-secondary" href="{{ route('admin.events.new', ['hold' => '1']) }}" data-mh-modal>Book an area</a>
             </x-slot:actions>
         @endif
     </x-page-header>

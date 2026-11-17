@@ -237,7 +237,7 @@ final readonly class CertificationSamples implements SampleChapter
         $names = array_column(self::CERTIFICATIONS, 0);
 
         return array_values(array_filter(
-            RoomSamples::every(fn (PageRequest $page): Page|Refusal => $this->certifications->page($page, null)),
+            AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->certifications->page($page, null)),
             static fn (Certification $certification): bool => in_array($certification->name, $names, true),
         ));
     }

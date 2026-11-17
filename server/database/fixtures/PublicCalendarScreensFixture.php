@@ -27,7 +27,7 @@ use Psr\Clock\ClockInterface;
  * class for members with four seats, a class with two prices and a materials fee, a free public meetup
  * every other week, a members' social, two work days, an online class and a private booking. With it: a
  * second class for members with six seats and a price, a class of four meetings a week apart, a night
- * that was canceled, and a fair elsewhere whose sign-up is elsewhere. Rooms, categories and courses are
+ * that was canceled, and a fair elsewhere whose sign-up is elsewhere. Areas, categories and courses are
  * new for each call, with a random tail on every name, so what one spec makes never meets another's, and
  * nothing clashes with what another made. A category no event names gives a calendar that matches
  * nothing. The caller sets who is acting.
@@ -41,7 +41,7 @@ final readonly class PublicCalendarScreensFixture
     public const string ELSEWHERE = 'At a hall across town';
 
     /**
-     * @param  RoomFixture  $rooms  The rooms.
+     * @param  AreaFixture  $areas  The areas.
      * @param  EventCategoryFixture  $categories  The categories.
      * @param  CourseFixture  $courses  The courses.
      * @param  CourseBook  $courseBook  A course's facts, as the events part reads them.
@@ -51,7 +51,7 @@ final readonly class PublicCalendarScreensFixture
      * @param  ClockInterface  $clock  Today.
      */
     public function __construct(
-        private RoomFixture $rooms,
+        private AreaFixture $areas,
         private EventCategoryFixture $categories,
         private CourseFixture $courses,
         private CourseBook $courseBook,
@@ -72,13 +72,13 @@ final readonly class PublicCalendarScreensFixture
     public function calendar(): array
     {
         $from = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone(new \DateTimeZone('UTC'))->setTime(0, 0);
-        $room = $this->rooms->room('Room one');
-        $classroom = $this->rooms->room('Room two');
+        $area = $this->areas->area('Area one');
+        $classroom = $this->areas->area('Area two');
         $category = $this->categories->category('Sample category');
         $other = $this->categories->category('Another category');
         $twoPrices = $this->facts($this->courses->withTwoPrices());
-        $mix = $this->events->todaysMix($room, $classroom, $category, $this->facts($this->courses->forMembers(4)), $twoPrices, $from);
-        $canceled = $this->events->event('Canceled night', [$other], EventFixture::room($room), $from->modify('+9 days 18 hours'), ['registration' => EventRegistration::None]);
+        $mix = $this->events->todaysMix($area, $classroom, $category, $this->facts($this->courses->forMembers(4)), $twoPrices, $from);
+        $canceled = $this->events->event('Canceled night', [$other], EventFixture::area($area), $from->modify('+9 days 18 hours'), ['registration' => EventRegistration::None]);
         $canceled = $this->book->cancel($canceled, self::CANCEL_REASON);
         if ($canceled instanceof Refusal) {
             throw new \LogicException("The canceled night was refused: {$canceled->devMessage}");
@@ -88,8 +88,8 @@ final readonly class PublicCalendarScreensFixture
             'category' => ['id' => $category->id, 'name' => $category->name],
             'otherCategory' => ['id' => $other->id, 'name' => $other->name],
             ...$mix,
-            'pricedMembersClass' => $this->events->event('Safety class two', [$category], EventFixture::room($classroom), $from->modify('+10 days 18 hours'), ['courseId' => $this->facts($this->courses->forMembers(6, 1000))->id, 'audience' => EventAudience::Members]),
-            'fourMeetings' => $this->events->event('Class of four meetings', [$category, $other], EventFixture::room($classroom), $from->modify('+8 days 18 hours'), ['courseId' => $twoPrices->id], 150, 4),
+            'pricedMembersClass' => $this->events->event('Safety class two', [$category], EventFixture::area($classroom), $from->modify('+10 days 18 hours'), ['courseId' => $this->facts($this->courses->forMembers(6, 1000))->id, 'audience' => EventAudience::Members]),
+            'fourMeetings' => $this->events->event('Class of four meetings', [$category, $other], EventFixture::area($classroom), $from->modify('+8 days 18 hours'), ['courseId' => $twoPrices->id], 150, 4),
             'canceledNight' => $canceled,
             'fairElsewhere' => $this->events->event('Fair elsewhere', [$other], new EventPlaceInput(EventPlaceType::Elsewhere, words: self::ELSEWHERE), $from->modify('+11 days 10 hours'), ['registration' => EventRegistration::Elsewhere]),
         ];

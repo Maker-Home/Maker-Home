@@ -17,7 +17,7 @@ enum SearchGroup: string implements CatalogueEntryInPath
     /** People, by name, and by email address or phone number for a caller who sees those of everyone. */
     case People = 'people';
 
-    /** Events, by title, description and the names of their course, room and categories. */
+    /** Events, by title, description and the names of their course, area and categories. */
     case Events = 'events';
 
     /** Courses, by name and description. */
@@ -34,9 +34,6 @@ enum SearchGroup: string implements CatalogueEntryInPath
 
     /** Plans, by name. */
     case Plans = 'plans';
-
-    /** Rooms, by name. */
-    case Rooms = 'rooms';
 
     /** Roles, by name. */
     case Roles = 'roles';

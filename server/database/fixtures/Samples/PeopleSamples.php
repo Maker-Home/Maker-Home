@@ -128,7 +128,7 @@ final readonly class PeopleSamples implements SampleChapter
     public function start(SampleContext $context): int
     {
         $found = [];
-        $people = RoomSamples::every(fn (PageRequest $page): Page|Refusal => $this->listing->page(new PersonFilter([self::ADDRESS_WORD], true), $page));
+        $people = AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->listing->page(new PersonFilter([self::ADDRESS_WORD], true), $page));
         foreach ($this->people->emailsOf($people) as $key => $point) {
             $found[strtolower($point->value)] = $key;
         }
@@ -144,7 +144,7 @@ final readonly class PeopleSamples implements SampleChapter
                 $context->newPeople[$sample->number] = true;
             }
         }
-        foreach (RoomSamples::every(fn (PageRequest $page): Page|Refusal => $this->roles->page($page)) as $role) {
+        foreach (AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->roles->page($page)) as $role) {
             if ($role->starting_key !== null) {
                 $context->roles[$role->starting_key] = $role;
             }

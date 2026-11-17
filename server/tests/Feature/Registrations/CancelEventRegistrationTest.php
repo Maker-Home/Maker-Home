@@ -118,6 +118,6 @@ final class CancelEventRegistrationTest extends RegistrationsTestCase
     {
         $course = $this->ground->membersCourse($this->money($price), 4);
 
-        return $this->events->membersClass($this->ground->room(), $this->category, $course, CarbonImmutable::now()->addHours($hours)->startOfHour()->toDateTimeImmutable());
+        return $this->events->membersClass($this->ground->area(), $this->category, $course, CarbonImmutable::now()->addHours($hours)->startOfHour()->toDateTimeImmutable());
     }
 }

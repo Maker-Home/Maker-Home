@@ -28,8 +28,6 @@ final class EventsCatalogueTest extends TestCase
 {
     /** @var array<string, Level> Each key of the events area, with its level. */
     private const array KEYS = [
-        'events.room.view' => Level::View,
-        'events.room.manage' => Level::Manage,
         'events.category.manage' => Level::Manage,
         'events.course.view' => Level::View,
         'events.course.manage' => Level::Manage,
@@ -40,7 +38,7 @@ final class EventsCatalogueTest extends TestCase
 
     /** @var array<string, int> Each refusal code the slice adds, with its status. */
     private const array REFUSALS = [
-        'roomClash' => 409,
+        'areaClash' => 409,
         'eventCanceled' => 409,
         'eventEnded' => 409,
         'eventIncomplete' => 422,
@@ -49,7 +47,7 @@ final class EventsCatalogueTest extends TestCase
     ];
 
     /** @var list<string> The tags the slice adds, in the contract's order. */
-    private const array TAGS = ['rooms', 'eventCategories', 'courses', 'events', 'calendar'];
+    private const array TAGS = ['eventCategories', 'courses', 'events', 'calendar'];
 
     public function test_every_events_key_is_in_its_area_at_its_level_with_its_row_and_no_mark(): void
     {
@@ -77,7 +75,7 @@ final class EventsCatalogueTest extends TestCase
             }
         }
         $this->assertSame(
-            [Permission::EventsRoomView, Permission::EventsCourseView, Permission::EventsEventViewAll],
+            [Permission::EventsCourseView, Permission::EventsEventViewAll],
             array_values(array_filter(LevelPermissions::includedBy(Area::Events, Level::View), static fn (Permission $permission): bool => isset(self::KEYS[$permission->value]))),
         );
     }

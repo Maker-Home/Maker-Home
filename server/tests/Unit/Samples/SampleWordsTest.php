@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Samples;
 
+use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\Samples\SampleSetWords;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The organization's words stay in one place ({@see SampleSetWords}): its name, and each room's, course's
- * and event's title, stand in no file of the server's code, its tests outside the sample set's own
+ * The organization's words stay in one place ({@see SampleSetWords}): its name, the name of each area
+ * events are held in that the access bench does not make, and each course's and event's title, stand in no file of the server's code, its tests outside the sample set's own
  * folders, its fixtures outside the sample set's folder, the reference frontend or the browser tests.
  */
 final class SampleWordsTest extends TestCase
@@ -27,7 +28,7 @@ final class SampleWordsTest extends TestCase
     public function test_the_organizations_words_stand_in_no_other_file(): void
     {
         $root = dirname(__DIR__, 4);
-        $words = [SampleSetWords::ORGANIZATION['name'], SampleSetWords::RETIRED_ROOM, ...array_values(SampleSetWords::ROOMS), ...array_column(SampleSetWords::COURSES, 0), ...array_column(SampleSetWords::EVENTS, 'title')];
+        $words = [SampleSetWords::ORGANIZATION['name'], SampleSetWords::RETIRED_AREA, ...array_values(array_diff(SampleSetWords::EVENT_AREAS, [SampleSetWords::BUILDING, ...array_keys(AccessBenchFixture::PLACES)])), ...array_column(SampleSetWords::COURSES, 0), ...array_column(SampleSetWords::EVENTS, 'title')];
         $home = (string) file_get_contents($root.'/server/database/fixtures/Samples/SampleSetWords.php');
         foreach ($words as $word) {
             $this->assertStringContainsString($word, $home, 'The search looks for the words as the data class writes them.');

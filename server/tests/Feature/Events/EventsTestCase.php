@@ -32,7 +32,7 @@ use Tests\Support\Events\SetUpForEvents;
 /**
  * The base of the events part's integration and operation tests, on the memberships part's base: a person
  * acting, hooks recorded, every setting at its default as values a test can change, real callers and the
- * real permission function over real roles, standing and sets of people. The rooms, categories and
+ * real permission function over real roles, standing and sets of people. The areas, categories and
  * courses an event names are made through {@see SetUpForEvents} alone.
  */
 abstract class EventsTestCase extends MembershipsTestCase
@@ -175,7 +175,7 @@ abstract class EventsTestCase extends MembershipsTestCase
     }
 
     /**
-     * A place elsewhere, which holds no room.
+     * A place elsewhere, which holds no area.
      */
     protected static function elsewhere(): EventPlaceInput
     {

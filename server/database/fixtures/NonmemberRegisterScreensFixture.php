@@ -23,7 +23,7 @@ use Psr\Clock\ClockInterface;
  * (docs/codingStandards.md, Browser tests; docs/design.md EVT-4, EVT-7, SEC-32): a registration a
  * nonmember made by buying a seat, with the two links its confirmation carries.
  *
- * Every call makes a room, a category, a course, an event and an address of its own, so what one spec
+ * Every call makes an area, a category, a course, an event and an address of its own, so what one spec
  * makes never meets what another made. Each is made through the parts' own services, the purchase as the
  * panel opens it and completed with nothing to pay as its press completes it. The caller sets who is
  * acting, as with {@see EventFixture}.
@@ -34,7 +34,7 @@ final readonly class NonmemberRegisterScreensFixture
     private const string CALLER_ADDRESS = '198.51.100.20';
 
     /**
-     * @param  RoomFixture  $rooms  The room.
+     * @param  AreaFixture  $areas  The area.
      * @param  EventCategoryFixture  $categories  The category.
      * @param  CourseFixture  $courses  The course's shape.
      * @param  Courses  $coursesPart  Answers a course's facts.
@@ -48,7 +48,7 @@ final readonly class NonmemberRegisterScreensFixture
      * @param  ClockInterface  $clock  Now, from which the event is placed.
      */
     public function __construct(
-        private RoomFixture $rooms,
+        private AreaFixture $areas,
         private EventCategoryFixture $categories,
         private CourseFixture $courses,
         private Courses $coursesPart,
@@ -75,7 +75,7 @@ final readonly class NonmemberRegisterScreensFixture
     {
         $start = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone(new \DateTimeZone('UTC'))->setTime(18, 0)->modify('+3 days');
         $course = $this->facts($this->courses->withTwoPrices(0, 0, 0, 8));
-        $event = $this->events->event('Free class for anyone', [$this->categories->category()], EventFixture::room($this->rooms->room()), $start, ['courseId' => $course->id, 'waiverAsked' => false]);
+        $event = $this->events->event('Free class for anyone', [$this->categories->category()], EventFixture::area($this->areas->area()), $start, ['courseId' => $course->id, 'waiverAsked' => false]);
         $email = 'visitor-'.bin2hex($this->random->bytes(4)).'@example.org';
         $started = $this->purchases->start(new EventPurchaseAsk($event, null, true, [], 'Sample Visitor', $email, null, [], self::CALLER_ADDRESS));
         if ($started instanceof Refusal) {

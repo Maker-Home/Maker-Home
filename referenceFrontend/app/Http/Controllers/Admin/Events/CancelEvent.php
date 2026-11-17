@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/events/{eventId}/cancellation`: cancel an event, with the reason people will read
- * (cancelEvent, docs/design.md EVT-8; decision 17 of the events plan). It frees its room; a published
+ * (cancelEvent, docs/design.md EVT-8; decision 17 of the events plan). It frees its area; a published
  * one stays on the calendar, marked canceled with the reason, until it is over. The box carries an
  * idempotency key, so a second press cancels once.
  */

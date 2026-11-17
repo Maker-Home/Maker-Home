@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /admin/events`: make an event (createEvent, docs/design.md W-39, W-54), a draft or a private one,
  * from the form as {@see EventInput} reads it, and go on to its page, where what the server filled from
- * the course or from the event it started from is shown. A refusal, a room another event holds then
+ * the course or from the event it started from is shown. A refusal, an area another event holds then
  * among them, comes back to the form in the server's words. The form carries the idempotency key its page
  * drew, so a second press, or a press again after an answer whose outcome is not known, makes no second
  * event (API-4).

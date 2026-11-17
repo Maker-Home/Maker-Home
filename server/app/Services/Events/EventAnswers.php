@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
+use App\Contracts\EventGround\AreaBook;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\EventGround\RegistrationFacts;
-use App\Contracts\EventGround\RoomBook;
 use App\Enums\Events\EventAskType;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
 use App\Enums\Events\EventType;
+use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Calendar\CalendarAsk;
 use App\Http\Resources\Calendar\CalendarCancellation;
 use App\Http\Resources\Calendar\CalendarEvent;
@@ -31,12 +32,14 @@ use App\Http\Resources\Courses\WhoCanComeLine;
 use App\Http\Resources\Events\EventAccess as EventAccessAnswer;
 use App\Http\Resources\Events\ManagedEvent;
 use App\Http\Resources\Memberships\Money;
+use App\Http\Resources\People\PostalAddress;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Services\EventGround\AgeLineCheck;
 use App\Services\EventGround\EventAccessPlaces;
 use App\Services\EventGround\EventTermsReader;
+use App\Support\EventGround\AreaFacts;
 use App\Support\EventGround\EventAccess;
 use App\Support\EventGround\RegistrationFact;
 use App\Support\Events\AgeWords;
@@ -48,7 +51,7 @@ use Illuminate\Database\ConnectionInterface;
 
 /**
  * The answers of the tags events and calendar (docs/design.md EVT-1, EVT-2, EVT-6, EVT-12, EVT-29), built
- * in one place from the records and what the rooms, categories and courses parts answer. The calendar's
+ * in one place from the records and what the areas, categories and courses parts answer. The calendar's
  * answer names no person and never carries an online link; the admins' adds them to it.
  */
 final readonly class EventAnswers
@@ -58,7 +61,7 @@ final readonly class EventAnswers
      * @param  EventSeats  $seats  How the seats stand.
      * @param  AgeLineCheck  $ageLines  A line for every band.
      * @param  EventDays  $days  The day a meeting starts on, and whether an event is over.
-     * @param  RoomBook  $rooms  The rooms' names.
+     * @param  AreaBook  $areas  The areas' names and addresses.
      * @param  EventCategoryBook  $categories  The categories' names.
      * @param  CourseBook  $courses  The courses' names.
      * @param  ConnectionInterface  $database  Reads the last meeting of each run.
@@ -72,7 +75,7 @@ final readonly class EventAnswers
         private EventSeats $seats,
         private AgeLineCheck $ageLines,
         private EventDays $days,
-        private RoomBook $rooms,
+        private AreaBook $areas,
         private EventCategoryBook $categories,
         private CourseBook $courses,
         private ConnectionInterface $database,
@@ -139,16 +142,16 @@ final readonly class EventAnswers
         $meetings = $this->book->meetingsOf($events);
         $rules = $this->rules->of($events);
         $seats = $this->seats->of($events);
-        $rooms = $this->rooms->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->room_id, $events), static fn (?int $key): bool => $key !== null))));
+        $areas = $this->areas->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->area_id, $events), static fn (?int $key): bool => $key !== null))));
         $courses = $this->courses->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null))));
         $categories = $this->categories->byKeys(array_values(array_unique(array_merge([], ...array_values(array_map(static fn (EventRuleSet $set): array => $set->categoryKeys, $rules))))));
         $yours = $caller === null ? [] : $this->registrations->forPerson($caller, $events);
 
-        return array_map(function (Event $event) use ($meetings, $rules, $seats, $rooms, $courses, $categories, $viewer, $yours): CalendarEvent {
+        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours): CalendarEvent {
             $own = $meetings[$event->id] ?? [];
             $set = $rules[$event->id];
             $course = $event->course_id === null ? null : ($courses[$event->course_id] ?? null);
-            $room = $event->room_id === null ? null : ($rooms[$event->room_id] ?? null);
+            $area = $event->area_id === null ? null : ($areas[$event->area_id] ?? null);
             $named = [];
             foreach ($set->categoryKeys as $key) {
                 if (isset($categories[$key])) {
@@ -169,9 +172,9 @@ final readonly class EventAnswers
                 categories: $named,
                 place: match ($event->place_type) {
                     null => null,
-                    EventPlaceType::Room => new CalendarPlace(EventPlaceType::Room, $room === null ? null : new CalendarNamed($room->id, $room->name), null),
-                    EventPlaceType::Online => new CalendarPlace(EventPlaceType::Online, null, null),
-                    EventPlaceType::Elsewhere => new CalendarPlace(EventPlaceType::Elsewhere, null, $event->place_words),
+                    EventPlaceType::Area => new CalendarPlace(EventPlaceType::Area, self::summary($area), PostalAddress::of($area?->address), null),
+                    EventPlaceType::Online => new CalendarPlace(EventPlaceType::Online, null, null, null),
+                    EventPlaceType::Elsewhere => new CalendarPlace(EventPlaceType::Elsewhere, null, null, $event->place_words),
                 },
                 registration: $event->registration,
                 seats: $seats[$event->id]->withWaitlist($this->takesRegistrations($event, $own)),
@@ -236,6 +239,21 @@ final readonly class EventAnswers
     private function whoCanCome(EventRuleSet $set): WhoCanCome
     {
         return new WhoCanCome($set->whoCanCome->audience, array_map(static fn (array $band): WhoCanComeLine => WhoCanComeLine::of($band['band'], $band['line']), $this->ageLines->forEveryBand($set->whoCanCome->ageLines)));
+    }
+
+    /**
+     * The summary of the area an event is held in; null for none.
+     *
+     * @param  ?AreaFacts  $area  The area; null where the event names none.
+     */
+    private static function summary(?AreaFacts $area): ?AreaSummary
+    {
+        if ($area === null) {
+            return null;
+        }
+        $id = PublicId::fromText($area->id);
+
+        return $id instanceof PublicId ? new AreaSummary($id, $area->name) : null;
     }
 
     /**

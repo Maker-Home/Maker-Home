@@ -20,7 +20,7 @@ use App\Support\Agreements\AgreementsSettings;
 use App\Support\Agreements\NewAgreement;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
-use Database\Fixtures\Samples\RoomSamples;
+use Database\Fixtures\Samples\AreaSamples;
 use Database\Fixtures\Samples\SampleClock;
 use Illuminate\Database\ConnectionInterface;
 
@@ -84,7 +84,7 @@ final readonly class JoiningScreensFixture
             $this->settingFixture->set(AgreementsSettings::HOLD_MEMBERSHIPS_FROM, $this->days->today());
         }
         $made = $this->agreementMadeYesterday();
-        foreach (RoomSamples::every($this->agreementBook->page(...)) as $other) {
+        foreach (AreaSamples::every($this->agreementBook->page(...)) as $other) {
             if ($other->id !== $made->id && $other->holds_memberships_from !== null) {
                 $this->agreementBook->change($other, new AgreementChange(holdsMemberships: false));
             }

@@ -129,7 +129,7 @@ final class RegistrationLinksTest extends PortalTestCase
         $page = $this->get('/registrations/'.$this->registrationId);
 
         $page->assertOk()->assertHeader('Cache-Control', 'no-store, private');
-        $page->assertSeeInOrder([ShowManagedRegistration::TITLE, 'Sample class', 'You are registered.', 'Attendees', 'Sample Visitor', 'When and where', '2:00 pm to 4:00 pm · Room one',
+        $page->assertSeeInOrder([ShowManagedRegistration::TITLE, 'Sample class', 'You are registered.', 'Attendees', 'Sample Visitor', 'When and where', '2:00 pm to 4:00 pm · Area one',
             'Price', '$35.00', 'Cancel my registration</summary>', 'Cancel your registration?', 'action="http://localhost/registrations/'.$this->registrationId.'/cancellation"', 'name="idempotencyKey"',
             'Your seat is released, and everything you paid is refunded to your card.', 'Keep my registration'], false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId));

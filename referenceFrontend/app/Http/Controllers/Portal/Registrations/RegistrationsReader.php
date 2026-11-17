@@ -149,7 +149,7 @@ final readonly class RegistrationsReader
     }
 
     /**
-     * Where it is: its room's name, online, or the words of a place elsewhere.
+     * Where it is: its area's name, online, or the words of a place elsewhere.
      *
      * @param  CalendarEvent  $event  The event.
      */
@@ -159,7 +159,7 @@ final readonly class RegistrationsReader
 
         return match (true) {
             $place === null => null,
-            $place->type === EventPlaceType::Room => $place->room?->name,
+            $place->type === EventPlaceType::Area => $place->area?->name,
             $place->type === EventPlaceType::Online => 'Online',
             default => $place->words,
         };

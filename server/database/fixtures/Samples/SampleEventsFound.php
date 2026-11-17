@@ -39,7 +39,7 @@ final readonly class SampleEventsFound
     {
         $events = [];
         foreach ($categories as $category) {
-            foreach (RoomSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->managed(new ManagedFilter(categoryId: $category->id), $page)) as $event) {
+            foreach (AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->managed(new ManagedFilter(categoryId: $category->id), $page)) as $event) {
                 $events[$event->id] = $event;
             }
         }

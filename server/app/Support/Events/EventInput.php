@@ -37,7 +37,7 @@ final readonly class EventInput
      * @param  ?Money  $materialsFee  The materials fee.
      * @param  ?bool  $waiverAsked  Whether it asks the liability waiver.
      * @param  ?list<array{fromAge: int, line: AgeLine}>  $ageLines  A line for each band named, sent in who can come.
-     * @param  ?bool  $private  Whether it is a private use of a room.
+     * @param  ?bool  $private  Whether it is a private use of an area.
      * @param  ?string  $note  A word for this one event; null, sent, for none.
      * @param  ?int  $guestLimit  How many guests one registration may bring, 0 to 8.
      * @param  ?int  $cancelHoursBefore  The hours before its first meeting until which a cancel gives back everything.

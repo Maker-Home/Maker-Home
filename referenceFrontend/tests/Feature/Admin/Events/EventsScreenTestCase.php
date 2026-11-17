@@ -23,8 +23,8 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     /** The event most tests read. */
     protected const string EVENT = 'EventEventEventEvent01';
 
-    /** A room. */
-    protected const string ROOM = 'RoomRoomRoomRoomRoom01';
+    /** An area. */
+    protected const string AREA = 'AreaAreaAreaAreaArea01';
 
     /** A category. */
     protected const string CATEGORY = 'CategoryCategoryCate01';
@@ -77,8 +77,8 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     }
 
     /**
-     * An event as readManagedEvent answers it: by default a draft class for everyone of a course, in a
-     * room, with one meeting two days from now, where people register here, with both prices.
+     * An event as readManagedEvent answers it: by default a draft class for everyone of a course, in an
+     * area, with one meeting two days from now, where people register here, with both prices.
      *
      * @param  array<string, mixed>  $managed  Fields of the managed answer to put in place of the defaults.
      * @param  array<string, mixed>  $event  Fields of its calendar part to put in place of the defaults.
@@ -120,7 +120,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
             'course' => ['id' => self::COURSE, 'name' => 'Sample course'],
             'categories' => [['id' => self::CATEGORY, 'name' => 'Sample category']],
             'audience' => 'everyone',
-            'place' => ['type' => 'room', 'room' => ['id' => self::ROOM, 'name' => 'Room one'], 'words' => null],
+            'place' => ['type' => 'area', 'area' => ['id' => self::AREA, 'name' => 'Area one'], 'address' => null, 'words' => null],
             'meetings' => [['id' => self::MEETING, 'startsAt' => $starts, 'endsAt' => $ends, 'day' => substr($starts, 0, 10)]],
             'registration' => 'here',
             'seats' => ['limit' => 6, 'left' => 6, 'standing' => 'many', 'waitlistOpen' => false],
@@ -139,15 +139,20 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     }
 
     /**
-     * A room as listRooms answers it.
+     * An area as listAreas answers it.
      *
      * @param  string  $id  Its id.
      * @param  string  $name  Its name.
+     * @param  ?string  $retiredAt  When it was retired; null for not.
      * @return array<string, mixed>
      */
-    protected static function room(string $id, string $name): array
+    protected static function area(string $id, string $name, ?string $retiredAt = null): array
     {
-        return ['id' => $id, 'name' => $name, 'retiredAt' => null, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days')];
+        return [
+            'id' => $id, 'name' => $name, 'parent' => null, 'address' => null, 'addressInheritedFrom' => null,
+            'inService' => true, 'outOfServiceReason' => null, 'outOfServiceSince' => null, 'outOfServiceInheritedFrom' => null,
+            'retiredAt' => $retiredAt, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days'),
+        ];
     }
 
     /**
@@ -169,11 +174,11 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     }
 
     /**
-     * Script the three lists a form chooses from: one room, one category and one course each.
+     * Script the three lists a form chooses from: one area, one category and one course each.
      */
     protected function scriptChoices(): void
     {
-        $this->api->fallback('GET', '/api/v1/rooms', 200, A::list([self::room(self::ROOM, 'Room one')]));
+        $this->api->fallback('GET', '/api/v1/areas', 200, A::list([self::area(self::AREA, 'Area one')]));
         $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'name' => 'Sample category']]));
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([self::course(self::COURSE, 'Sample course')]));
     }

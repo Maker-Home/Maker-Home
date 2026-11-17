@@ -364,7 +364,7 @@ final readonly class EventSamples implements SampleChapter
     }
 
     /**
-     * Where a row's events are: a room, online, or a place elsewhere.
+     * Where a row's events are: an area, online, or a place elsewhere.
      *
      * @param  SampleContext  $context  The load.
      * @param  array<string, mixed>  $facts  The row.
@@ -374,7 +374,7 @@ final readonly class EventSamples implements SampleChapter
         return match (true) {
             isset($facts['online']) => new EventPlaceInput(EventPlaceType::Online, onlineLink: (string) $facts['online']),
             isset($facts['elsewhere']) => new EventPlaceInput(EventPlaceType::Elsewhere, words: (string) $facts['elsewhere']),
-            default => new EventPlaceInput(EventPlaceType::Room, roomId: $context->rooms[(string) $facts['room']]->id),
+            default => new EventPlaceInput(EventPlaceType::Area, areaId: $context->areas[(string) $facts['area']]->id),
         };
     }
 

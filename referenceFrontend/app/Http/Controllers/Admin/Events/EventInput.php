@@ -417,15 +417,15 @@ final readonly class EventInput
     }
 
     /**
-     * The one fact of a place that its type takes: the room, the link or the words, as typed.
+     * The one fact of a place that its type takes: the area, the link or the words, as typed.
      *
      * @param  EventPlaceType  $type  The type chosen.
-     * @return array{roomId: string|Omitted, onlineLink: string|Omitted, words: string|Omitted}
+     * @return array{areaId: string|Omitted, onlineLink: string|Omitted, words: string|Omitted}
      */
     private function placeFacts(EventPlaceType $type): array
     {
         return [
-            'roomId' => $type === EventPlaceType::Room ? $this->text('place.roomId') : Omitted::Field,
+            'areaId' => $type === EventPlaceType::Area ? $this->text('place.areaId') : Omitted::Field,
             'onlineLink' => $type === EventPlaceType::Online ? $this->text('place.onlineLink') : Omitted::Field,
             'words' => $type === EventPlaceType::Elsewhere ? $this->text('place.words') : Omitted::Field,
         ];

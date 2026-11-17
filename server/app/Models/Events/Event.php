@@ -10,11 +10,11 @@ use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
+use App\Models\Areas\Area;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Courses\Course;
 use App\Models\People\WritesMoments;
-use App\Models\Rooms\Room;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventRules;
 use App\Support\Audit\AuditReference;
@@ -41,10 +41,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $description A general event's plain text; null for a class.
  * @property ?int $course_id The row key of the course it teaches; null for a general event.
  * @property ?EventAudience $audience Who a general event is for; null for a class.
- * @property bool $private Whether it is a private use of a room, which holds the room, only the admins see, and is never published.
+ * @property bool $private Whether it is a private use of an area, which holds the area, only the admins see, and is never published.
  * @property ?string $note A word for this one event, plain text; null for none.
  * @property ?EventPlaceType $place_type Null while a draft has no place.
- * @property ?int $room_id The row key of its room, for a place that is a room.
+ * @property ?int $area_id The row key of the area it is held in, for a place that is an area.
  * @property ?string $online_link The link of an online event, answered to admins alone.
  * @property ?string $place_words The words of a place elsewhere.
  * @property EventRegistration $registration
@@ -74,7 +74,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('events')]
-#[Fillable(['title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'room_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors'])]
+#[Fillable(['title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'area_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors'])]
 final class Event extends Model implements AuditedRecord
 {
     use Audited;
@@ -90,7 +90,7 @@ final class Event extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'room_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'area_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -98,7 +98,7 @@ final class Event extends Model implements AuditedRecord
     }
 
     /**
-     * What each reference column refers to: the course it teaches, the room it holds and the first event of
+     * What each reference column refers to: the course it teaches, the area it holds and the first event of
      * its run.
      *
      * @return array<string, AuditReference>
@@ -108,7 +108,7 @@ final class Event extends Model implements AuditedRecord
     {
         return [
             'course_id' => AuditReference::toRecord(Course::class),
-            'room_id' => AuditReference::toRecord(Room::class),
+            'area_id' => AuditReference::toRecord(Area::class),
             'first_of_run_event_id' => AuditReference::toRecord(self::class),
         ];
     }
@@ -164,7 +164,7 @@ final class Event extends Model implements AuditedRecord
             'audience' => EventAudience::class,
             'private' => 'boolean',
             'place_type' => EventPlaceType::class,
-            'room_id' => 'integer',
+            'area_id' => 'integer',
             'registration' => EventRegistration::class,
             'seat_limit' => 'integer',
             'member_price_amount' => 'integer',

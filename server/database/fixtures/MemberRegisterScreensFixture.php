@@ -38,7 +38,7 @@ use Psr\Clock\ClockInterface;
  * in with a password and, where the development payment plugin is on the machine, as it is on the browser
  * stage, a saved card it gave through a checkout that charges nothing.
  *
- * Every call makes rooms, a category, courses and a waiver of its own, so what one spec makes never meets
+ * Every call makes areas, a category, courses and a waiver of its own, so what one spec makes never meets
  * what another made. The setting that names the waiver is the one thing every call changes for all: the
  * stage's specs run one at a time. The caller sets who is acting, as with {@see EventFixture}.
  */
@@ -48,7 +48,7 @@ final readonly class MemberRegisterScreensFixture
     private const string PLUGIN = 'SamplePayments';
 
     /**
-     * @param  RoomFixture  $rooms  The rooms.
+     * @param  AreaFixture  $areas  The areas.
      * @param  EventCategoryFixture  $categories  The categories.
      * @param  CourseFixture  $courses  The courses' shapes.
      * @param  Courses  $coursesPart  Answers a course's facts.
@@ -65,7 +65,7 @@ final readonly class MemberRegisterScreensFixture
      * @param  ClockInterface  $clock  Now, from which every event is placed.
      */
     public function __construct(
-        private RoomFixture $rooms,
+        private AreaFixture $areas,
         private EventCategoryFixture $categories,
         private CourseFixture $courses,
         private Courses $coursesPart,
@@ -93,8 +93,8 @@ final readonly class MemberRegisterScreensFixture
      */
     public function events(): array
     {
-        $room = $this->rooms->room('Room one');
-        $other = $this->rooms->room('Room two');
+        $area = $this->areas->area('Area one');
+        $other = $this->areas->area('Area two');
         $category = $this->categories->category('Sample category');
         $day = fn (int $days, int $hour): \DateTimeImmutable => \DateTimeImmutable::createFromInterface($this->clock->now())
             ->setTimezone(new \DateTimeZone('UTC'))->setTime($hour, 0)->modify("+{$days} days");
@@ -106,12 +106,12 @@ final readonly class MemberRegisterScreensFixture
         $free = $this->facts($this->courses->withTwoPrices(0, 4000, 0, 8));
         $priced = $this->facts($this->courses->withTwoPrices(16000, 22000, 0, 8));
         $one = $this->facts($this->courses->withTwoPrices(0, 0, 0, 1));
-        $full = $this->events->event('Class of one seat', [$category], EventFixture::room($other), $day(3, 18), ['courseId' => $one->id, 'waiverAsked' => false]);
+        $full = $this->events->event('Class of one seat', [$category], EventFixture::area($other), $day(3, 18), ['courseId' => $one->id, 'waiverAsked' => false]);
         $this->registrations->registered($full, $this->signIns->withoutPassword()['person']);
 
         return [
-            'freeClass' => $this->events->event('Free sample class', [$category], EventFixture::room($room), $day(1, 18), ['courseId' => $free->id, 'waiverAsked' => false]),
-            'pricedClass' => $this->events->event('Priced sample class', [$category], EventFixture::room($other), $day(2, 18), ['courseId' => $priced->id, 'waiverAsked' => true]),
+            'freeClass' => $this->events->event('Free sample class', [$category], EventFixture::area($area), $day(1, 18), ['courseId' => $free->id, 'waiverAsked' => false]),
+            'pricedClass' => $this->events->event('Priced sample class', [$category], EventFixture::area($other), $day(2, 18), ['courseId' => $priced->id, 'waiverAsked' => true]),
             'fullClass' => $full,
             'waiver' => $waiver,
         ];

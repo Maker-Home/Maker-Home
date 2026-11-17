@@ -14,7 +14,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Cancel an event, with a reason (docs/design.md EVT-8): it frees its room, a published one stays on the
+ * Cancel an event, with a reason (docs/design.md EVT-8): it frees its area, a published one stays on the
  * calendar, marked canceled with the reason, until it is over, and `event.canceled` is announced for a
  * published one. No notice is sent: nobody is registered yet. One canceled already is answered as it
  * stands.

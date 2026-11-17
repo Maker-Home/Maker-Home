@@ -25,7 +25,7 @@ final class ReadManagedEventNeighborsTest extends EventsTestCase
         [, $as] = $this->signedIn([Permission::EventsEventViewAll]);
         $category = $this->ground->category();
         foreach ([['Later', 3], ['Soonest', 1], ['Same one', 2], ['Same two', 2]] as [$title, $days]) {
-            $this->events->event($title, [$category], EventFixture::room($this->ground->room()), $this->at($days), self::FREE);
+            $this->events->event($title, [$category], EventFixture::area($this->ground->area()), $this->at($days), self::FREE);
         }
         $query = 'categoryId='.$category->id;
         $listed = $this->listedIds('/api/v1/managedEvents?'.$query, $as);
@@ -45,10 +45,10 @@ final class ReadManagedEventNeighborsTest extends EventsTestCase
     {
         [, $as] = $this->signedIn([Permission::EventsEventViewAll]);
         $category = $this->ground->category();
-        $room = EventFixture::room($this->ground->room());
-        $first = $this->events->event('First', [$category], $room, $this->at(1), self::FREE);
+        $area = EventFixture::area($this->ground->area());
+        $first = $this->events->event('First', [$category], $area, $this->at(1), self::FREE);
         $draft = $this->events->event('Draft', [$category], null, $this->at(2), publish: false);
-        $last = $this->events->event('Last', [$category], $room, $this->at(3), self::FREE);
+        $last = $this->events->event('Last', [$category], $area, $this->at(3), self::FREE);
 
         $left = $this->callOperation('GET', "/api/v1/managedEvents/{$draft->public_id}/neighbors?categoryId={$category->id}&state=published", headers: $as)->assertStatus(200);
         $nowhere = $this->callOperation('GET', "/api/v1/managedEvents/{$first->public_id}/neighbors?categoryId=".$this->unknownId()->value, headers: $as)->assertStatus(200);

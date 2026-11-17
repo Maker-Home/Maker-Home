@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /admin/events/{eventId}/repeats`: repeat an event as one act (repeatEvent, docs/design.md
  * EVT-15), from the step that said how many events it makes. Each repeat is an event of its own, in the
- * state of the one repeated, at the same time of day where the organization is; one room another event
+ * state of the one repeated, at the same time of day where the organization is; one area another event
  * holds then makes none of them, and the server's words name that event. The event's page then shows the
  * day its run ends. The idempotency key the step drew makes a second press make one set.
  */

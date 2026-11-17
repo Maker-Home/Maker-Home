@@ -38,7 +38,7 @@ final class CalendarTest extends EventsTestCase
     public function test_on_todays_mix_a_visitor_sees_the_open_nights_and_the_classes_for_everyone_and_nothing_for_members_or_private(): void
     {
         $category = $this->ground->category();
-        $mix = $this->events->todaysMix($this->ground->room(), $this->ground->room('Room two'), $category, $this->ground->membersCourse($this->money(0), seats: 4), $this->ground->twoPriceCourse($this->money(1500), $this->money(3000), $this->money(500)), $this->at(0, 0));
+        $mix = $this->events->todaysMix($this->ground->area(), $this->ground->area('Area two'), $category, $this->ground->membersCourse($this->money(0), seats: 4), $this->ground->twoPriceCourse($this->money(1500), $this->money(3000), $this->money(500)), $this->at(0, 0));
 
         $listed = $this->listed($this->span($category->id));
 
@@ -58,10 +58,10 @@ final class CalendarTest extends EventsTestCase
 
     public function test_a_member_in_good_standing_or_in_grace_sees_the_events_for_members_and_pays_the_members_price(): void
     {
-        $room = $this->ground->room();
+        $area = $this->ground->area();
         $category = $this->ground->category();
         $course = $this->ground->membersCourse($this->money(1000), seats: 4);
-        $class = $this->events->membersClass($room, $category, $course, $this->at(3));
+        $class = $this->events->membersClass($area, $category, $course, $this->at(3));
         [, $good] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         [, $grace] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGrace());
 
@@ -75,9 +75,9 @@ final class CalendarTest extends EventsTestCase
 
     public function test_an_event_for_members_is_answered_to_anyone_else_by_its_title_audience_and_meetings_alone_and_by_its_id_with_who_it_is_for(): void
     {
-        $room = $this->ground->room();
+        $area = $this->ground->area();
         $category = $this->ground->category();
-        $social = $this->events->membersSocial($room, $category, $this->at(3));
+        $social = $this->events->membersSocial($area, $category, $this->at(3));
         [, $lapsed] = $this->memberSignedIn(fn (): Membership => $this->fixture->lapsed());
         [, $nobody] = $this->signedIn();
         [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail());
@@ -109,7 +109,7 @@ final class CalendarTest extends EventsTestCase
     public function test_an_event_for_members_canceled_is_marked_canceled_in_its_short_form(): void
     {
         $category = $this->ground->category();
-        $social = $this->events->membersSocial($this->ground->room(), $category, $this->at(3));
+        $social = $this->events->membersSocial($this->ground->area(), $category, $this->at(3));
         [, $admin] = $this->admin();
         $this->callOperation('POST', '/api/v1/events/'.$social->public_id.'/cancellation', ['reason' => 'The room is flooded.'], $admin)->assertStatus(200);
 
@@ -121,10 +121,10 @@ final class CalendarTest extends EventsTestCase
 
     public function test_a_draft_and_a_private_event_are_on_no_list_and_not_found_by_their_ids_for_anyone(): void
     {
-        $room = $this->ground->room();
+        $area = $this->ground->area();
         $category = $this->ground->category();
-        $draft = $this->events->event('Draft', [$category], EventFixture::room($room), $this->at(2), ['registration' => EventRegistration::None], publish: false);
-        $private = $this->events->privateBooking($room, $category, $this->at(3));
+        $draft = $this->events->event('Draft', [$category], EventFixture::area($area), $this->at(2), ['registration' => EventRegistration::None], publish: false);
+        $private = $this->events->privateBooking($area, $category, $this->at(3));
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
 
         foreach ([[], $member, $this->key()] as $caller) {
@@ -156,10 +156,10 @@ final class CalendarTest extends EventsTestCase
 
     public function test_with_nothing_registered_seats_left_are_the_limit_and_a_counter_lowers_them_never_below_none(): void
     {
-        $room = $this->ground->room();
+        $area = $this->ground->area();
         $category = $this->ground->category();
         $course = $this->ground->twoPriceCourse($this->money(100), $this->money(200), $this->money(0));
-        $class = $this->events->twoPriceClass($room, $category, $course, $this->at(3));
+        $class = $this->events->twoPriceClass($area, $category, $course, $this->at(3));
         $path = '/api/v1/events/'.$class->public_id;
 
         $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 12, 'standing' => 'many', 'waitlistOpen' => false]);

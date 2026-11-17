@@ -15,7 +15,7 @@ namespace Database\Fixtures\Samples;
  * the day are planned. Each meeting is at its time of day where the organization is, across a change of
  * the clocks.
  *
- * Two events that would meet in one room at once, before or after a move, are a clash. The event of the
+ * Two events that would meet in one area at once, before or after a move, are a clash. The event of the
  * rarer row is shifted a week, unless its row is one run of repeats; a clash that remains stops the plan,
  * naming both titles.
  */
@@ -35,7 +35,7 @@ final readonly class EventPlan
      * @param  array<string, array<string, mixed>>  $rows  The rows, as {@see SampleSetWords::EVENTS} gives them.
      * @return array<string, list<PlannedEvent>> By row.
      *
-     * @throws \LogicException When two events clash in a room after the rarer was shifted.
+     * @throws \LogicException When two events clash in an area after the rarer was shifted.
      */
     public function plan(string $today, int $weeksBack, int $weeksAhead, array $rows = SampleSetWords::EVENTS): array
     {
@@ -160,7 +160,7 @@ final readonly class EventPlan
             [$first, $second] = $clash;
             $rarer = count($planned[$first->row]) <= count($planned[$second->row]) ? $first : $second;
             if (($rows[$rarer->row]['run'] ?? false) === true || $round > 10) {
-                throw new \LogicException('Two sample events meet in one room: '.$rows[$first->row]['title'].' and '.$rows[$second->row]['title'].'.');
+                throw new \LogicException('Two sample events meet in one area: '.$rows[$first->row]['title'].' and '.$rows[$second->row]['title'].'.');
             }
             $planned[$rarer->row] = array_map(static fn (PlannedEvent $event): PlannedEvent => $event === $rarer ? $event->shifted(1) : $event, $planned[$rarer->row]);
         }
@@ -168,7 +168,7 @@ final readonly class EventPlan
     }
 
     /**
-     * The first two events that meet in one room at once, before or after a move; null for none.
+     * The first two events that meet in one area at once, before or after a move; null for none.
      *
      * @param  array<string, list<PlannedEvent>>  $planned  The events by row.
      * @param  array<string, array<string, mixed>>  $rows  The rows.
@@ -178,13 +178,13 @@ final readonly class EventPlan
     {
         $held = [];
         foreach ($planned as $key => $events) {
-            $room = $rows[$key]['room'] ?? null;
-            if (! is_string($room)) {
+            $area = $rows[$key]['area'] ?? null;
+            if (! is_string($area)) {
                 continue;
             }
             foreach ($events as $event) {
                 foreach ([...$event->meetings, ...($event->movedMeetings ?? [])] as $span) {
-                    $held[$room][] = [$span[0], $span[1], $event];
+                    $held[$area][] = [$span[0], $span[1], $event];
                 }
             }
         }

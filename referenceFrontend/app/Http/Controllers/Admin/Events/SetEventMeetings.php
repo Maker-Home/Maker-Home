@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
  * `PUT /admin/events/{eventId}/meetings`: give an event its meetings and its place, or move a published
  * one with its reason (setEventMeetings, docs/design.md EVT-15, EVT-8, EVT-25). Each time typed is read
  * where the organization is and sent as a moment in UTC ({@see EventInput}); a time the clocks skip is
- * refused on its field before anything is sent. A room another event holds then is refused by the
+ * refused on its field before anything is sent. An area another event holds then is refused by the
  * server in words that name that event and its time, which the form then shows.
  */
 final readonly class SetEventMeetings

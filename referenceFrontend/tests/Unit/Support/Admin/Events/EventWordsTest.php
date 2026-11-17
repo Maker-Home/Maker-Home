@@ -25,11 +25,11 @@ final class EventWordsTest extends TestCase
         $this->assertSame('A general event', EventWords::type($general));
     }
 
-    public function test_a_place_is_its_rooms_name_online_or_its_own_words(): void
+    public function test_a_place_is_its_areas_name_online_or_its_own_words(): void
     {
-        $this->assertSame('Room one', EventWords::place(CalendarPlace::fromArray(['type' => 'room', 'room' => ['id' => 'RoomRoomRoomRoomRoom01', 'name' => 'Room one'], 'words' => null])));
-        $this->assertSame('Online', EventWords::place(CalendarPlace::fromArray(['type' => 'online', 'room' => null, 'words' => null])));
-        $this->assertSame('The fair grounds', EventWords::place(CalendarPlace::fromArray(['type' => 'elsewhere', 'room' => null, 'words' => 'The fair grounds'])));
+        $this->assertSame('Area one', EventWords::place(CalendarPlace::fromArray(['type' => 'area', 'area' => ['id' => 'AreaAreaAreaAreaArea01', 'name' => 'Area one'], 'address' => null, 'words' => null])));
+        $this->assertSame('Online', EventWords::place(CalendarPlace::fromArray(['type' => 'online', 'area' => null, 'address' => null, 'words' => null])));
+        $this->assertSame('The fair grounds', EventWords::place(CalendarPlace::fromArray(['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'The fair grounds'])));
         $this->assertSame('No location yet', EventWords::place(null));
     }
 

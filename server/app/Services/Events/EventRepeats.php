@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
+use App\Contracts\EventGround\AreaBook;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\EventCategoryBook;
-use App\Contracts\EventGround\RoomBook;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventRepeatPattern;
 use App\Enums\Events\EventState;
@@ -25,7 +25,7 @@ use Illuminate\Database\ConnectionInterface;
  *
  * Three patterns: every one to eight weeks; each month on the same numbered weekday as the first meeting,
  * such as the second Saturday, which a fifth weekday cannot be; and each month on the last such weekday.
- * Every repeat's meetings hold the event's room, and one clash, with another event or among the repeats,
+ * Every repeat's meetings hold the event's area, and one clash, with another event or among the repeats,
  * makes none of them.
  */
 final readonly class EventRepeats
@@ -40,7 +40,7 @@ final readonly class EventRepeats
      * @param  ConnectionInterface  $database  The transaction the repeats are made in.
      * @param  EventBook  $book  The events.
      * @param  EventDays  $days  The organization's calendar.
-     * @param  RoomBook  $rooms  Whether the room is retired.
+     * @param  AreaBook  $areas  Whether the area is retired.
      * @param  EventCategoryBook  $categories  Whether a category is retired.
      * @param  CourseBook  $courses  Whether the course is retired.
      */
@@ -48,7 +48,7 @@ final readonly class EventRepeats
         private ConnectionInterface $database,
         private EventBook $book,
         private EventDays $days,
-        private RoomBook $rooms,
+        private AreaBook $areas,
         private EventCategoryBook $categories,
         private CourseBook $courses,
     ) {}
@@ -62,9 +62,9 @@ final readonly class EventRepeats
      * @param  int  $times  How many repeats, from 1 to 52.
      * @return list<Event>|Refusal The events made, in order; a refusal: `eventCanceled`; `eventIncomplete`
      *                             naming `meetings` for an event with no meeting to repeat;
-     *                             `unknownReference` for a room, a category or a course retired since;
+     *                             `unknownReference` for an area, a category or a course retired since;
      *                             `malformed` naming `pattern` for a fifth weekday repeated as the same
-     *                             one; `roomClash` naming `pattern`.
+     *                             one; `areaClash` naming `pattern`.
      */
     public function repeat(Event $event, EventRepeatPattern $pattern, int $weeks, int $times): array|Refusal
     {
@@ -85,8 +85,8 @@ final readonly class EventRepeats
             return EventBook::unknown('courseId', 'The event\'s course is deleted.');
         }
         $place = EventBook::storedPlace($event);
-        if ($place?->roomKey !== null && ($this->rooms->byKeys([$place->roomKey])[$place->roomKey] ?? null)?->retired !== false) {
-            return EventBook::unknown('place.roomId', 'The event\'s room is deleted: give it another place first.');
+        if ($place?->areaKey !== null && ($this->areas->byKeys([$place->areaKey])[$place->areaKey] ?? null)?->retired !== false) {
+            return EventBook::unknown('place.areaId', 'The event\'s area is retired: give it another place first.');
         }
         $shifts = $this->shifts($this->days->local($meetings[0]->starts_at), $pattern, $weeks, $times);
         if ($shifts instanceof Refusal) {
@@ -103,8 +103,8 @@ final readonly class EventRepeats
         $access = $this->book->accessOf([$event])[$event->id];
 
         return $this->database->transaction(function () use ($repeats, $closings, $place, $facts, $firstOfRun, $published, $access): array|Refusal {
-            if ($place?->roomKey !== null) {
-                $clash = $this->book->roomClash($place->roomKey, array_merge(...$repeats), null, 'pattern');
+            if ($place?->areaKey !== null) {
+                $clash = $this->book->areaClash($place->areaKey, array_merge(...$repeats), null, 'pattern');
                 if ($clash !== null) {
                     return $clash;
                 }

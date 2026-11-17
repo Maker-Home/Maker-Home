@@ -17,7 +17,7 @@ use App\Support\Contract\Describes;
 #[Describes('Only events with a meeting that starts on this day or earlier, where the organization is; not before from.', field: 'until', checkedBeyondRules: true)]
 #[Describes('Only events that name this category.', field: 'categoryId')]
 #[Describes('Only classes of this course.', field: 'courseId')]
-#[Describes('Only events in this room.', field: 'roomId')]
+#[Describes('Only events held in this area.', field: 'areaId')]
 final class ReadManagedEventNeighborsRequest extends ApiRequest
 {
     use ManagedEventListFields;

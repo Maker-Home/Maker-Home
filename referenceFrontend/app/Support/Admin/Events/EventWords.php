@@ -109,7 +109,7 @@ final class EventWords
     }
 
     /**
-     * Where an event is: the room's name, online, or the words of a place elsewhere.
+     * Where an event is: the area's name, online, or the words of a place elsewhere.
      *
      * @param  ?CalendarPlace  $place  Its place, as the API answered it; null for none yet.
      */
@@ -120,7 +120,7 @@ final class EventWords
         }
 
         return match ($place->type) {
-            EventPlaceType::Room => $place->room->name ?? 'A room',
+            EventPlaceType::Area => $place->area->name ?? 'An area',
             EventPlaceType::Online => 'Online',
             EventPlaceType::Elsewhere => $place->words ?? 'Elsewhere',
             default => Words::of($place->type),

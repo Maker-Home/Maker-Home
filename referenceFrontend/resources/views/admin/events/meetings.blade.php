@@ -5,7 +5,7 @@
     published event the reason for the move, which people read on the calendar. Each time is drawn and
     typed where the organization is, through App\Services\Admin\OrganizationTime, and each row carries the
     moment it was drawn with, so a time sent back as drawn keeps its moment where the clocks repeat an
-    hour. $managed is the event as readManagedEvent answered it, $event its calendar part, $rooms what the
+    hour. $managed is the event as readManagedEvent answered it, $event its calendar part, $areas what the
     API gave or a ShownRefusal. It is a form's own page (<x-modal-page>).
 --}}
 @use('App\ApiClient\EventState')
@@ -30,7 +30,7 @@
     $place = $event->place;
     $values = [
         'place.type' => $place === null ? '' : ($place->type instanceof \BackedEnum ? $place->type->value : $place->type),
-        'place.roomId' => $place?->room?->id ?? '',
+        'place.areaId' => $place?->area?->id ?? '',
         'place.onlineLink' => $managed->onlineLink ?? '',
         'place.words' => $place?->words ?? '',
     ];
@@ -88,7 +88,7 @@
                 <div class="invalid-feedback d-block">{{ $fault('meetings') }}</div>
             @endif
         </fieldset>
-        @include('admin.events.place', ['form' => $form, 'values' => $values, 'rooms' => $rooms, 'keptRoom' => $place?->room, 'leftLabel' => null])
+        @include('admin.events.place', ['form' => $form, 'values' => $values, 'areas' => $areas, 'keptArea' => $place?->area, 'leftLabel' => null])
         @if ($isMove)
             @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'hint' => 'People read it on the calendar, beside the event.'])
         @endif

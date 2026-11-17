@@ -13,7 +13,7 @@ use Tests\Support\Admin\ContractAnswers as A;
  */
 final class EventPagesTest extends EventsScreenTestCase
 {
-    public function test_the_list_shows_every_event_with_its_state_and_offers_new_event_and_hold_a_room_to_who_may_manage(): void
+    public function test_the_list_shows_every_event_with_its_state_and_offers_new_event_and_book_an_area_to_who_may_manage(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
         $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([
@@ -25,7 +25,7 @@ final class EventPagesTest extends EventsScreenTestCase
         $page = $this->get('/admin/events');
 
         self::assertAdminPage($page);
-        $page->assertSee('Safety class one')->assertSee('A class of Sample course')->assertSee('Draft')->assertSee('Room one');
+        $page->assertSee('Safety class one')->assertSee('A class of Sample course')->assertSee('Draft')->assertSee('Area one');
         $page->assertSee('Held for a meeting')->assertSee('Private: only admins see it')->assertSee('Not needed: just show up')->assertDontSee('How a person comes')->assertDontSee('People just come');
         $page->assertSee('Its run ends on '.(new \DateTimeImmutable(substr(self::at('+60 days'), 0, 10)))->format('l j F Y'));
         $page->assertSee(self::shown(self::at('+2 days')));
@@ -162,8 +162,8 @@ final class EventPagesTest extends EventsScreenTestCase
     public function test_an_online_event_shows_its_link_and_a_place_elsewhere_its_words_as_plain_text(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['onlineLink' => 'https://meet.example.org/class'], ['place' => ['type' => 'online', 'room' => null, 'words' => null]]));
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed([], ['place' => ['type' => 'elsewhere', 'room' => null, 'words' => 'The <b>fair</b> grounds']]));
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['onlineLink' => 'https://meet.example.org/class'], ['place' => ['type' => 'online', 'area' => null, 'address' => null, 'words' => null]]));
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed([], ['place' => ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'The <b>fair</b> grounds']]));
 
         $online = $this->get('/admin/events/'.self::EVENT)->assertOk();
         $elsewhere = $this->get('/admin/events/'.self::EVENT)->assertOk();
@@ -182,7 +182,7 @@ final class EventPagesTest extends EventsScreenTestCase
 
     public function test_the_menu_offers_events_only_to_who_may_see_every_event(): void
     {
-        $this->holding(PermissionKey::EventsRoomView);
+        $this->holding(PermissionKey::EventsCourseView);
         $this->api->answer('GET', '/api/v1/managedEvents', 403, A::refusal('permissionMissing', 'You may not see every event.', [], 'events.event.viewAll'));
 
         $page = $this->get('/admin/events')->assertForbidden()->assertSee('You may not see every event.');

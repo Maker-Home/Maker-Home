@@ -17,7 +17,7 @@ final class CalendarAnswers
     public const string MOMENT = 'Y-m-d\TH:i:s\Z';
 
     /**
-     * One event as listEvents answers it: by default a class for everyone of one meeting, in a room, that
+     * One event as listEvents answers it: by default a class for everyone of one meeting, in an area, that
      * a person registers for here, with both prices and seats to spare, read by a visitor.
      *
      * @param  string  $word  The word its id is made from.
@@ -49,7 +49,7 @@ final class CalendarAnswers
             'course' => ['id' => A::id('course'), 'name' => 'Sample course'],
             'categories' => [self::category('category', 'Sample category')],
             'audience' => 'everyone',
-            'place' => ['type' => 'room', 'room' => ['id' => A::id('room'), 'name' => 'Room one'], 'words' => null],
+            'place' => ['type' => 'area', 'area' => ['id' => A::id('area'), 'name' => 'Area one'], 'address' => null, 'words' => null],
             'meetings' => $times,
             'registration' => 'here',
             'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false],

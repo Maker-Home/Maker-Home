@@ -53,7 +53,7 @@ final class CalendarPagesTest extends PortalTestCase
         return [
             C::dropIn('openNight', 'Open night', self::at(1, 19)),
             C::event('twoPrices', 'Make and take one', self::at(2), ['prices' => ['member' => C::money(2000), 'nonmember' => C::money(3500), 'materialsFee' => C::money(1500)], 'seats' => ['limit' => 3, 'left' => 3, 'standing' => 'few', 'waitlistOpen' => false], 'asks' => [['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'waiver', 'words' => 'You sign the liability waiver first.']]]),
-            C::event('online', 'Online class one', self::at(2, 12), ['place' => ['type' => 'online', 'room' => null, 'words' => null]]),
+            C::event('online', 'Online class one', self::at(2, 12), ['place' => ['type' => 'online', 'area' => null, 'address' => null, 'words' => null]]),
             C::dropIn('meetup', 'Meetup one', self::at(3), ['categories' => [C::category('other', 'Another category')]]),
             C::event('fourMeetings', 'Class of four meetings', self::at(4), ['categories' => [C::category('category', 'Sample category'), C::category('other', 'Another category')]], 4),
             C::dropIn('canceled', 'Canceled night', self::at(5), ['cancellation' => ['canceledAt' => self::at(-1)->format(C::MOMENT), 'reason' => 'A sample reason.']]),
@@ -61,7 +61,7 @@ final class CalendarPagesTest extends PortalTestCase
                 'type' => 'generalEvent',
                 'course' => null,
                 'registration' => 'elsewhere',
-                'place' => ['type' => 'elsewhere', 'room' => null, 'words' => 'At a hall across town'],
+                'place' => ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'At a hall across town'],
                 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false],
                 'prices' => ['member' => null, 'nonmember' => null, 'materialsFee' => null],
             ]),
@@ -117,8 +117,8 @@ final class CalendarPagesTest extends PortalTestCase
 
         $response->assertOk();
         $response->assertSeeInOrder(['Everything', 'Classes', 'Sample category', 'Another category', 'No sign-up needed', 'Free']);
-        $response->assertSeeInOrder(['Drop-in', 'Open night', '7:00 pm to 9:00 pm · Room one', 'Free', 'No sign-up needed', 'Details']);
-        $response->assertSeeInOrder(['Sample category', 'Make and take one', '6:00 pm to 8:00 pm · Room one', 'Ages 16 and up', '$35', 'members $20', '3 seats left', 'Details']);
+        $response->assertSeeInOrder(['Drop-in', 'Open night', '7:00 pm to 9:00 pm · Area one', 'Free', 'No sign-up needed', 'Details']);
+        $response->assertSeeInOrder(['Sample category', 'Make and take one', '6:00 pm to 8:00 pm · Area one', 'Ages 16 and up', '$35', 'members $20', '3 seats left', 'Details']);
         $response->assertDontSee('You sign the liability waiver first.');
         $response->assertSeeInOrder(['Online class one', '12:00 pm to 2:00 pm · Online']);
         $response->assertSeeInOrder(['Drop-in', 'Another category', 'Meetup one', 'No sign-up needed']);

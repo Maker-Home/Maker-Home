@@ -7,7 +7,7 @@ namespace App\Support\Events;
 /**
  * A span of time something holds (docs/design.md EVT-25, section 22.2): from its start up to, but not
  * including, its end, both moments, and what holds it, by a number the caller chose. It knows nothing of
- * rooms, so anything held for a time can be checked with {@see Spans}.
+ * areas, so anything held for a time can be checked with {@see Spans}.
  */
 final readonly class MeetingSpan
 {

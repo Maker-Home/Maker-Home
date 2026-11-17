@@ -14,16 +14,16 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/events/{eventId}/meetings`: the one form for an event's times and place (setEventMeetings,
  * docs/design.md EVT-15, EVT-8, EVT-29): each meeting it has, which can be moved or removed, a few empty
- * rows for more, its place as a room, online or a line of words for somewhere else, and for a published
+ * rows for more, its place as an area, online or a line of words for somewhere else, and for a published
  * event the reason for the move, which people read on the calendar. Each time is shown and typed where
- * the organization is ({@see App\Services\Admin\OrganizationTime}). The rooms offered are those in use
- * now, and the room the event holds already even when it was retired since.
+ * the organization is ({@see App\Services\Admin\OrganizationTime}). The areas offered are those in use
+ * now, and the area the event holds already even when it was retired since.
  */
 final readonly class ShowEventMeetings
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  EventChoices  $choices  The rooms to choose from.
+     * @param  EventChoices  $choices  The areas to choose from.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
@@ -49,7 +49,7 @@ final readonly class ShowEventMeetings
         return new Response($this->views->make('admin.events.meetings', [
             'managed' => $event,
             'event' => $event->event,
-            'rooms' => $this->choices->rooms(),
+            'areas' => $this->choices->areas(),
             'newRows' => EventInput::NEW_ROWS,
         ])->render());
     }

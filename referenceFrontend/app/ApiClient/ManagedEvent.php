@@ -16,7 +16,7 @@ final readonly class ManagedEvent
      *
      * @param  CalendarEvent  $event  The event as the calendar answers it.
      * @param  EventState|string  $state  Where it stands, worked out from its moments.
-     * @param  bool  $private  Whether it is a private use of a room, canceled or not.
+     * @param  bool  $private  Whether it is a private use of an area, canceled or not.
      * @param  string|null  $onlineLink  The link of an online event; null for any other.
      * @param  int|null  $lengthSeconds  How long a meeting of it lasts where its end is not given; null for none.
      * @param  \DateTimeImmutable  $createdAt  When it was made.

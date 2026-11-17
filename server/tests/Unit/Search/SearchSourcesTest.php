@@ -42,7 +42,7 @@ final class SearchSourcesTest extends TestCase
     public function test_the_groups_are_in_the_fixed_order_a_result_lists_them(): void
     {
         $this->assertSame(
-            ['people', 'events', 'courses', 'invoices', 'payments', 'pages', 'plans', 'rooms', 'roles', 'integrationKeys', 'clients', 'plugins'],
+            ['people', 'events', 'courses', 'invoices', 'payments', 'pages', 'plans', 'roles', 'integrationKeys', 'clients', 'plugins'],
             array_map(static fn (SearchGroup $group): string => $group->value, SearchGroup::cases()),
         );
     }
@@ -50,18 +50,18 @@ final class SearchSourcesTest extends TestCase
     public function test_a_group_added_twice_is_refused(): void
     {
         $sources = new SearchSources;
-        $sources->add(SearchGroup::Rooms, static fn (): SearchSource => new SampleSearchSource(SearchGroup::Rooms));
+        $sources->add(SearchGroup::Roles, static fn (): SearchSource => new SampleSearchSource(SearchGroup::Roles));
 
         $this->expectException(\LogicException::class);
-        $sources->add(SearchGroup::Rooms, static fn (): SearchSource => new SampleSearchSource(SearchGroup::Rooms));
+        $sources->add(SearchGroup::Roles, static fn (): SearchSource => new SampleSearchSource(SearchGroup::Roles));
     }
 
     public function test_a_source_that_answers_another_group_is_refused(): void
     {
         $sources = new SearchSources;
-        $sources->add(SearchGroup::Rooms, static fn (): SearchSource => new SampleSearchSource(SearchGroup::Plans));
+        $sources->add(SearchGroup::Roles, static fn (): SearchSource => new SampleSearchSource(SearchGroup::Plans));
 
         $this->expectException(\LogicException::class);
-        $sources->source(SearchGroup::Rooms);
+        $sources->source(SearchGroup::Roles);
     }
 }

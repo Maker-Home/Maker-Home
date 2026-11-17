@@ -16,7 +16,7 @@ final readonly class CreateEventRequest
      * @param  string|Omitted  $description  What a general event is, as plain text, every line's end kept as a line feed. Left out, it is the previous event's, else empty. A class is never sent it.
      * @param  list<string>|Omitted  $categoryIds  The public ids of a general event's categories, one to eight, each in use. Left out, they are the previous event's; a general event with none is refused. A class is never sent them: it is listed under its course's.
      * @param  string|null|Omitted  $courseId  The course a class teaches; null for a general event. A class takes what is left out of its usual arrangements from its course, the prices, the length of a meeting and the seats, which are then the event's own. Its name, text, categories, who can come and the waiver are read from the course.
-     * @param  bool|Omitted  $private  Whether it is a private use of a room: it holds its room, is seen by admins alone and is never published. Left out, it is not.
+     * @param  bool|Omitted  $private  Whether it is a private use of an area: it holds its area, is seen by admins alone and is never published. Left out, it is not.
      * @param  string|null|Omitted  $note  A word for this one event, as plain text, shown with it; null or left out for none.
      * @param  EventRegistration|Omitted  $registration  How a person comes. With none it is free: its prices are zero and it has no seat limit. With elsewhere it states no price and no limit here. Left out, people register here.
      * @param  int|null|Omitted  $seats  How many people may attend, an instructor never among them; null for no limit.
@@ -28,8 +28,8 @@ final readonly class CreateEventRequest
      * @param  \DateTimeImmutable|null|Omitted  $registrationClosesAt  When registration closes, where before the first meeting starts; null, or left out, for when it starts. A moment after the start is read as the start.
      * @param  int|Omitted  $guestLimit  How many guests one registration may bring, 0 to 8. Left out, it is the previous event's, or 0. Taken only by an event registered for here, with nothing to pay, no waiver and every age alone.
      * @param  string|Omitted  $fromEventId  A previous event to start from: its course, prices, seats, place, terms, how a person comes and whether it is private fill what is left out, and for a general event its title, text, categories, who can come and the waiver. Its meetings and its note are not taken.
-     * @param  CreateEventRequestPlace|Omitted  $place  Where it is: a room by its id, online with its link, or elsewhere in words, with that one fact. Left out, it is the previous event's, or none yet.
-     * @param  list<CreateEventRequestMeetings>|Omitted  $meetings  Its meetings, none overlapping another; each holds its room, and one at a time the room is held is refused with roomClash.
+     * @param  CreateEventRequestPlace|Omitted  $place  Where it is: an area by its id, online with its link, or elsewhere in words, with that one fact. Left out, it is the previous event's, or none yet.
+     * @param  list<CreateEventRequestMeetings>|Omitted  $meetings  Its meetings, none overlapping another; each holds its area, and one at a time the area is held is refused with areaClash.
      */
     public function __construct(
         public string|Omitted $title = Omitted::Field,

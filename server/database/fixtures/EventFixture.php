@@ -15,9 +15,9 @@ use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventRepeats;
 use App\Support\Courses\CourseChange;
+use App\Support\EventGround\AreaFacts;
 use App\Support\EventGround\CourseFacts;
 use App\Support\EventGround\EventCategoryFacts;
-use App\Support\EventGround\RoomFacts;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\MeetingInput;
@@ -31,9 +31,9 @@ use App\Support\System\SystemSettings;
  * event the organization runs has a method of its own, under a placeholder name: a weekly open night that
  * nobody registers for, a class for members with few seats and no nonmember's price, a class with two
  * prices and a materials fee, a free public meetup every other week, a members' social, a monthly work
- * day, an online class and a private booking of a room, and {@see todaysMix()} makes all of them.
+ * day, an online class and a private booking of an area, and {@see todaysMix()} makes all of them.
  *
- * The rooms, categories and courses an event names are another part's: the caller makes them and passes
+ * The areas, categories and courses an event names are another part's: the caller makes them and passes
  * their facts. The caller sets who is acting, and the clock.
  */
 final readonly class EventFixture
@@ -106,18 +106,18 @@ final readonly class EventFixture
     }
 
     /**
-     * The weekly open night, the open house (survey 1.3): for everyone, nobody registers, free, in its room,
+     * The weekly open night, the open house (survey 1.3): for everyone, nobody registers, free, in its area,
      * repeated weekly.
      *
-     * @param  RoomFacts  $room  Its room.
+     * @param  AreaFacts  $area  Its area.
      * @param  EventCategoryFacts  $category  Its category.
      * @param  \DateTimeImmutable  $start  The first night's start.
      * @param  int  $weeks  How many nights, the first among them.
      * @return list<Event> The nights, the first first.
      */
-    public function openNights(RoomFacts $room, EventCategoryFacts $category, \DateTimeImmutable $start, int $weeks = 4): array
+    public function openNights(AreaFacts $area, EventCategoryFacts $category, \DateTimeImmutable $start, int $weeks = 4): array
     {
-        $first = $this->event('Open night', [$category], self::room($room), $start, ['registration' => EventRegistration::None, 'description' => 'Come and see the space. Tours are given through the evening.'], 180);
+        $first = $this->event('Open night', [$category], self::area($area), $start, ['registration' => EventRegistration::None, 'description' => 'Come and see the space. Tours are given through the evening.'], 180);
 
         return [$first, ...$this->repeated($first, EventRepeatPattern::EveryWeeks, 1, $weeks - 1)];
     }
@@ -126,41 +126,41 @@ final readonly class EventFixture
      * A class for members that gives a sign-off (survey 1.1): its course's seats and member's price, no
      * nonmember's price, the waiver asked.
      *
-     * @param  RoomFacts  $room  Its room.
+     * @param  AreaFacts  $area  Its area.
      * @param  EventCategoryFacts  $category  Its category.
      * @param  CourseFacts  $course  Its course.
      * @param  \DateTimeImmutable  $start  Its start.
      */
-    public function membersClass(RoomFacts $room, EventCategoryFacts $category, CourseFacts $course, \DateTimeImmutable $start): Event
+    public function membersClass(AreaFacts $area, EventCategoryFacts $category, CourseFacts $course, \DateTimeImmutable $start): Event
     {
-        return $this->event('Safety class one', [$category], self::room($room), $start, ['courseId' => $course->id, 'audience' => EventAudience::Members]);
+        return $this->event('Safety class one', [$category], self::area($area), $start, ['courseId' => $course->id, 'audience' => EventAudience::Members]);
     }
 
     /**
      * A class with two prices and a materials fee (survey 1.2), for everyone.
      *
-     * @param  RoomFacts  $room  Its room.
+     * @param  AreaFacts  $area  Its area.
      * @param  EventCategoryFacts  $category  Its category.
      * @param  CourseFacts  $course  Its course, which gives both prices.
      * @param  \DateTimeImmutable  $start  Its start.
      */
-    public function twoPriceClass(RoomFacts $room, EventCategoryFacts $category, CourseFacts $course, \DateTimeImmutable $start): Event
+    public function twoPriceClass(AreaFacts $area, EventCategoryFacts $category, CourseFacts $course, \DateTimeImmutable $start): Event
     {
-        return $this->event('Make and take one', [$category], self::room($room), $start, ['courseId' => $course->id]);
+        return $this->event('Make and take one', [$category], self::area($area), $start, ['courseId' => $course->id]);
     }
 
     /**
      * A free public meetup every other week (survey 1.4): for everyone, nobody registers.
      *
-     * @param  RoomFacts  $room  Its room.
+     * @param  AreaFacts  $area  Its area.
      * @param  EventCategoryFacts  $category  Its category.
      * @param  \DateTimeImmutable  $start  The first meetup's start.
      * @param  int  $times  How many meetups, the first among them.
      * @return list<Event>
      */
-    public function publicMeetups(RoomFacts $room, EventCategoryFacts $category, \DateTimeImmutable $start, int $times = 2): array
+    public function publicMeetups(AreaFacts $area, EventCategoryFacts $category, \DateTimeImmutable $start, int $times = 2): array
     {
-        $first = $this->event('Meetup one', [$category], self::room($room), $start, ['registration' => EventRegistration::None]);
+        $first = $this->event('Meetup one', [$category], self::area($area), $start, ['registration' => EventRegistration::None]);
 
         return [$first, ...$this->repeated($first, EventRepeatPattern::EveryWeeks, 2, $times - 1)];
     }
@@ -168,27 +168,27 @@ final readonly class EventFixture
     /**
      * A members' social (survey 1.5): for members, nobody registers.
      *
-     * @param  RoomFacts  $room  Its room.
+     * @param  AreaFacts  $area  Its area.
      * @param  EventCategoryFacts  $category  Its category.
      * @param  \DateTimeImmutable  $start  Its start.
      */
-    public function membersSocial(RoomFacts $room, EventCategoryFacts $category, \DateTimeImmutable $start): Event
+    public function membersSocial(AreaFacts $area, EventCategoryFacts $category, \DateTimeImmutable $start): Event
     {
-        return $this->event('Members social', [$category], self::room($room), $start, ['audience' => EventAudience::Members, 'registration' => EventRegistration::None]);
+        return $this->event('Members social', [$category], self::area($area), $start, ['audience' => EventAudience::Members, 'registration' => EventRegistration::None]);
     }
 
     /**
      * The monthly work day (survey 1.6): for members, nobody registers, each month on the same weekday.
      *
-     * @param  RoomFacts  $room  Its room.
+     * @param  AreaFacts  $area  Its area.
      * @param  EventCategoryFacts  $category  Its category.
      * @param  \DateTimeImmutable  $start  The first work day's start.
      * @param  int  $months  How many work days, the first among them.
      * @return list<Event>
      */
-    public function workDays(RoomFacts $room, EventCategoryFacts $category, \DateTimeImmutable $start, int $months = 2): array
+    public function workDays(AreaFacts $area, EventCategoryFacts $category, \DateTimeImmutable $start, int $months = 2): array
     {
-        $first = $this->event('Work day', [$category], self::room($room), $start, ['audience' => EventAudience::Members, 'registration' => EventRegistration::None], 240);
+        $first = $this->event('Work day', [$category], self::area($area), $start, ['audience' => EventAudience::Members, 'registration' => EventRegistration::None], 240);
 
         return [$first, ...$this->repeated($first, EventRepeatPattern::MonthlyLastWeekday, 1, $months - 1)];
     }
@@ -206,16 +206,16 @@ final readonly class EventFixture
     }
 
     /**
-     * A private booking of a room (survey 1.8; decision 25 of the plan): it holds the room and is never
+     * A private booking of an area (survey 1.8; decision 25 of the plan): it holds the area and is never
      * published.
      *
-     * @param  RoomFacts  $room  The room.
+     * @param  AreaFacts  $area  The area.
      * @param  EventCategoryFacts  $category  Its category.
      * @param  \DateTimeImmutable  $start  Its start.
      */
-    public function privateBooking(RoomFacts $room, EventCategoryFacts $category, \DateTimeImmutable $start): Event
+    public function privateBooking(AreaFacts $area, EventCategoryFacts $category, \DateTimeImmutable $start): Event
     {
-        return $this->event('Private booking', [$category], self::room($room), $start, ['private' => true, 'registration' => EventRegistration::None], 180, publish: false);
+        return $this->event('Private booking', [$category], self::area($area), $start, ['private' => true, 'registration' => EventRegistration::None], 180, publish: false);
     }
 
     /**
@@ -223,25 +223,25 @@ final readonly class EventFixture
      * weeks, a class for members, a class with two prices, two public meetups, a members' social, two work
      * days, an online class and a private booking, each at a time of its own so none clashes.
      *
-     * @param  RoomFacts  $room  The main room.
-     * @param  RoomFacts  $classroom  A second room, for the classes.
+     * @param  AreaFacts  $area  The main area.
+     * @param  AreaFacts  $classroom  A second area, for the classes.
      * @param  EventCategoryFacts  $category  The category every event names.
      * @param  CourseFacts  $membersCourse  A course for members, with a member's price alone.
      * @param  CourseFacts  $twoPriceCourse  A course with two prices and a materials fee.
      * @param  \DateTimeImmutable  $from  The first day's midnight in UTC; every event is after it.
      * @return array{openNights: list<Event>, membersClass: Event, twoPriceClass: Event, meetups: list<Event>, membersSocial: Event, workDays: list<Event>, onlineClass: Event, privateBooking: Event}
      */
-    public function todaysMix(RoomFacts $room, RoomFacts $classroom, EventCategoryFacts $category, CourseFacts $membersCourse, CourseFacts $twoPriceCourse, \DateTimeImmutable $from): array
+    public function todaysMix(AreaFacts $area, AreaFacts $classroom, EventCategoryFacts $category, CourseFacts $membersCourse, CourseFacts $twoPriceCourse, \DateTimeImmutable $from): array
     {
         return [
-            'openNights' => $this->openNights($room, $category, $from->modify('+1 day 18 hours')),
+            'openNights' => $this->openNights($area, $category, $from->modify('+1 day 18 hours')),
             'membersClass' => $this->membersClass($classroom, $category, $membersCourse, $from->modify('+2 days 18 hours')),
             'twoPriceClass' => $this->twoPriceClass($classroom, $category, $twoPriceCourse, $from->modify('+3 days 18 hours')),
-            'meetups' => $this->publicMeetups($room, $category, $from->modify('+4 days 18 hours')),
-            'membersSocial' => $this->membersSocial($room, $category, $from->modify('+5 days 18 hours')),
-            'workDays' => $this->workDays($room, $category, $from->modify('+6 days 10 hours')),
+            'meetups' => $this->publicMeetups($area, $category, $from->modify('+4 days 18 hours')),
+            'membersSocial' => $this->membersSocial($area, $category, $from->modify('+5 days 18 hours')),
+            'workDays' => $this->workDays($area, $category, $from->modify('+6 days 10 hours')),
             'onlineClass' => $this->onlineClass($category, $twoPriceCourse, $from->modify('+2 days 12 hours')),
-            'privateBooking' => $this->privateBooking($room, $category, $from->modify('+3 days 12 hours')),
+            'privateBooking' => $this->privateBooking($area, $category, $from->modify('+3 days 12 hours')),
         ];
     }
 
@@ -256,13 +256,13 @@ final readonly class EventFixture
     }
 
     /**
-     * A place in a room.
+     * A place in an area.
      *
-     * @param  RoomFacts  $room  The room.
+     * @param  AreaFacts  $area  The area.
      */
-    public static function room(RoomFacts $room): EventPlaceInput
+    public static function area(AreaFacts $area): EventPlaceInput
     {
-        return new EventPlaceInput(EventPlaceType::Room, roomId: $room->id);
+        return new EventPlaceInput(EventPlaceType::Area, areaId: $area->id);
     }
 
     /**

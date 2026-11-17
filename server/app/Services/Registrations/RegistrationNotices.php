@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\EventGround\RoomBook;
+use App\Contracts\EventGround\AreaBook;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Events\EventPlaceType;
@@ -61,7 +61,7 @@ final readonly class RegistrationNotices
      * @param  Notifier  $notifier  Sends them.
      * @param  RegistrationReader  $reader  The registration as it stands when the notice is sent.
      * @param  EventBook  $events  Its event's meetings.
-     * @param  RoomBook  $rooms  Its event's room.
+     * @param  AreaBook  $areas  Its event's area.
      * @param  EventDays  $days  The organization's time of a meeting.
      * @param  SettingsReader  $settings  The organization's name.
      * @param  Registrations  $registrations  The refund a cancel ordered.
@@ -71,7 +71,7 @@ final readonly class RegistrationNotices
         private Notifier $notifier,
         private RegistrationReader $reader,
         private EventBook $events,
-        private RoomBook $rooms,
+        private AreaBook $areas,
         private EventDays $days,
         private SettingsReader $settings,
         private Registrations $registrations,
@@ -181,7 +181,7 @@ final readonly class RegistrationNotices
     }
 
     /**
-     * Where an event is, in words: its room's name, an online event's link, or the words of a place
+     * Where an event is, in words: its area's name, an online event's link, or the words of a place
      * elsewhere.
      *
      * @param  Event  $event  The event.
@@ -189,7 +189,7 @@ final readonly class RegistrationNotices
     private function where(Event $event): string
     {
         return match ($event->place_type) {
-            EventPlaceType::Room => $event->room_id === null ? 'a room still to be set' : ($this->rooms->byKeys([$event->room_id])[$event->room_id]->name ?? 'a room still to be set'),
+            EventPlaceType::Area => $event->area_id === null ? 'a place still to be set' : ($this->areas->byKeys([$event->area_id])[$event->area_id]->name ?? 'a place still to be set'),
             EventPlaceType::Online => $event->online_link === null ? 'online, by a link still to be sent' : 'online, at '.$event->online_link,
             EventPlaceType::Elsewhere => $event->place_words ?? 'a place still to be set',
             null => 'a place still to be set',

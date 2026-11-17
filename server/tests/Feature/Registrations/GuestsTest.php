@@ -47,7 +47,7 @@ final class GuestsTest extends EventPurchasesTestCase
             'waiverAsked' => $this->input(2, waiverAsked: true),
             'whoCanCome.ageLines' => $this->input(2, ageLines: [['fromAge' => 0, 'line' => AgeLine::WithGuardian]]),
         ] as $field => $input) {
-            $made = $book->create($input, null, EventFixture::room($this->ground->room()), [$this->meeting()]);
+            $made = $book->create($input, null, EventFixture::area($this->ground->area()), [$this->meeting()]);
             $this->assertInstanceOf(Refusal::class, $made, $field);
             $this->assertSame('guestsNotAllowed', $made->code->value);
             $this->assertArrayHasKey($field, $made->fields);
@@ -77,7 +77,7 @@ final class GuestsTest extends EventPurchasesTestCase
         $course = $this->freeCourse();
         $facts = $this->app->make(Courses::class)->find($course->public_id);
         $this->assertNotNull($facts);
-        $class = $this->app->make(EventBook::class)->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: 2), null, EventFixture::room($this->ground->room()), [$this->meeting()]);
+        $class = $this->app->make(EventBook::class)->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: 2), null, EventFixture::area($this->ground->area()), [$this->meeting()]);
         $this->assertInstanceOf(Event::class, $class);
         $published = $this->app->make(EventBook::class)->publish($class);
         $this->assertInstanceOf(Event::class, $published);
@@ -184,7 +184,7 @@ final class GuestsTest extends EventPurchasesTestCase
     private function guestEvent(int $guestLimit, int $seats = 10): Event
     {
         $book = $this->app->make(EventBook::class);
-        $event = $book->create($this->input($guestLimit, $seats), null, EventFixture::room($this->ground->room()), [$this->meeting()]);
+        $event = $book->create($this->input($guestLimit, $seats), null, EventFixture::area($this->ground->area()), [$this->meeting()]);
         $this->assertInstanceOf(Event::class, $event);
         $published = $book->publish($event);
         $this->assertInstanceOf(Event::class, $published);

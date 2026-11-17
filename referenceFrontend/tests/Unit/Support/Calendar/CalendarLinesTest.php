@@ -74,7 +74,7 @@ final class CalendarLinesTest extends TestCase
         $this->assertSame('Sample category', $line->type);
         $this->assertSame(CalendarTone::Teaching, $line->typeTone);
         $this->assertSame('A priced class', $line->title);
-        $this->assertSame('6:30 pm to 8:30 pm · Room one', $line->whenAndWhere());
+        $this->assertSame('6:30 pm to 8:30 pm · Area one', $line->whenAndWhere());
         $this->assertSame('$35.00', $line->price);
         $this->assertSame('members $20.00', $line->otherPrice);
         $this->assertSame('8 seats left', $line->seatsWords);
@@ -156,7 +156,7 @@ final class CalendarLinesTest extends TestCase
             'type' => 'generalEvent',
             'course' => null,
             'registration' => 'elsewhere',
-            'place' => ['type' => 'elsewhere', 'room' => null, 'words' => 'At a hall across town'],
+            'place' => ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'At a hall across town'],
             'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false],
             'prices' => ['member' => null, 'nonmember' => null, 'materialsFee' => null],
         ]));
@@ -170,7 +170,7 @@ final class CalendarLinesTest extends TestCase
 
     public function test_an_online_event_is_online_and_one_with_no_place_says_when_alone(): void
     {
-        $online = self::line(C::event('online', 'Online class', self::at(1), ['place' => ['type' => 'online', 'room' => null, 'words' => null]]));
+        $online = self::line(C::event('online', 'Online class', self::at(1), ['place' => ['type' => 'online', 'area' => null, 'address' => null, 'words' => null]]));
         $nowhere = self::line(C::event('nowhere', 'A class', self::at(1), ['place' => null]));
 
         $this->assertSame('Online', $online->place);

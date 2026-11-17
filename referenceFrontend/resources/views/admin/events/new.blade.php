@@ -6,8 +6,8 @@
 
     $from is the event it starts from, as readManagedEvent answered it, or null: the form then names it,
     carries its id, and chooses nothing, so what is left empty is the server's to fill from it; started
-    from a class, it draws the course's facts read only. $hold is Hold a room: private and a room are
-    chosen. $course is the course Schedule a class chose on a course's page, or null. $rooms, $categories and $courses are what the API gave, or
+    from a class, it draws the course's facts read only. $hold is Book an area: private and an area are
+    chosen. $course is the course Schedule a class chose on a course's page, or null. $areas, $categories and $courses are what the API gave, or
     a ShownRefusal each; $idempotencyKey is the key the form sends, so a second press makes no second event.
 --}}
 @use('App\ApiClient\EventPlaceType')
@@ -18,13 +18,13 @@
 @inject('organization', 'App\Services\Admin\OrganizationTime')
 @php
     $form = CreateEvent::FORM;
-    $title = $from !== null ? 'Duplicate the event' : ($hold ? 'Book a room' : 'New event');
+    $title = $from !== null ? 'Duplicate the event' : ($hold ? 'Book an area' : 'New event');
     $values = $from !== null ? [] : [
         'courseId' => $course ?? EventInput::NO_COURSE,
         'private' => $hold ? '1' : '0',
         'registration' => $hold ? EventRegistration::None->value : EventRegistration::Here->value,
         'waiverAsked' => '1',
-        'place.type' => $hold ? EventPlaceType::Room->value : '',
+        'place.type' => $hold ? EventPlaceType::Area->value : '',
     ];
     $fromLabel = $from !== null ? 'Left unchosen, it is as in the event it starts from.' : null;
 @endphp
@@ -32,7 +32,7 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page :title="$title" id="newEvent" testid="eventForm" :save="$hold ? 'Book the room' : 'Create the event'"
+    <x-modal-page :title="$title" id="newEvent" testid="eventForm" :save="$hold ? 'Book the area' : 'Create the event'"
                   :back="$from !== null ? route('admin.events.show', ['eventId' => $from->event->id]) : route('admin.events.index')"
                   :action="route('admin.events.create')"
                   :refusal="$faults->refusalFor($form)">
@@ -40,7 +40,7 @@
             @if ($from !== null)
                 Starting from {{ $from->event->title }}: what you leave empty is taken from it, all but its meetings.
             @elseif ($hold)
-                A private use of a room. It books the room, so no other event can have it then, and only admins see it.
+                A private use of an area. It books the area, so no other event can have it then, and only admins see it.
             @else
                 It is created as a draft, which nobody else sees until it is published.
             @endif
@@ -59,7 +59,7 @@
             'type' => $from !== null && $from->event->course !== null ? EventInput::CLASS_TYPE : '',
             'privateOffered' => true, 'fromLabel' => $fromLabel, 'currency' => $organization->organization()?->currency,
         ])
-        @include('admin.events.place', ['form' => $form, 'values' => $values, 'rooms' => $rooms, 'keptRoom' => null, 'leftLabel' => $from !== null ? 'As in the event it starts from' : 'Not yet'])
+        @include('admin.events.place', ['form' => $form, 'values' => $values, 'areas' => $areas, 'keptArea' => null, 'leftLabel' => $from !== null ? 'As in the event it starts from' : 'Not yet'])
         <fieldset class="mb-3">
             <legend class="form-label">The first meeting</legend>
             <p class="form-hint mt-0">Typed where the organization is. More meetings, and repeats, are added from the event's page once it is created.</p>

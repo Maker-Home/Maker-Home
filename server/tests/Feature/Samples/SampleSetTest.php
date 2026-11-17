@@ -36,9 +36,9 @@ use App\Support\Registrations\RegistrationSettings;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\CallerFixture;
+use Database\Fixtures\Samples\AreaSamples;
 use Database\Fixtures\Samples\EventPlan;
 use Database\Fixtures\Samples\OrganizationSamples;
-use Database\Fixtures\Samples\RoomSamples;
 use Database\Fixtures\Samples\SamplePerson;
 use Database\Fixtures\Samples\SampleRoster;
 use Database\Fixtures\Samples\SampleSetWords;
@@ -61,7 +61,7 @@ use Tests\ApiTestCase;
  * classes with two prices, and nothing for members, no private booking and no draft; the sample member
  * sees the members' classes at the member's price; an admin's list holds past, moved, canceled, draft and
  * private events. The standings are the ones the set says, worked out by the server. No two events meet in
- * one room, every address is under example.org, and every number is in the range kept for fiction.
+ * one area, every address is under example.org, and every number is in the range kept for fiction.
  */
 final class SampleSetTest extends ApiTestCase
 {
@@ -98,10 +98,15 @@ final class SampleSetTest extends ApiTestCase
         $this->assertStringContainsString('The sample set loaded in', $output);
         $this->assertStringContainsString('Ada Sample (ada.sample@example.org)', $output);
         $this->assertStringContainsString('sign in with the password '.SamplePerson::SIGN_IN_PASSWORD.'.', $output);
-        foreach ([...array_values(SampleSetWords::ROOMS), ...array_values(SampleSetWords::CATEGORIES)] as $name) {
-            $this->assertTrue(DB::table('rooms')->where('name', $name)->exists() || DB::table('event_categories')->where('name', $name)->exists(), $name);
+        foreach ([...array_values(SampleSetWords::EVENT_AREAS), ...array_values(SampleSetWords::CATEGORIES)] as $name) {
+            $this->assertTrue(DB::table('areas')->where('name', $name)->whereNull('retired_at')->exists() || DB::table('event_categories')->where('name', $name)->exists(), $name);
         }
-        $this->assertSame(1, DB::table('rooms')->where('name', SampleSetWords::RETIRED_ROOM)->whereNotNull('retired_at')->count());
+        $this->assertSame(1, DB::table('areas')->where('name', SampleSetWords::RETIRED_AREA)->whereNotNull('retired_at')->count());
+        $building = DB::table('areas')->where('name', SampleSetWords::BUILDING)->value('id');
+        foreach (SampleSetWords::EVENT_AREAS as $name) {
+            $this->assertTrue($name === SampleSetWords::BUILDING || DB::table('areas')->where('name', $name)->value('parent_id') === $building, "{$name} is inside the building.");
+        }
+        $this->assertSame(0, DB::table('events')->where('place_type', 'area')->whereNull('area_id')->count());
         $this->assertSame(count(SampleSetWords::COURSES), DB::table('courses')->whereIn('name', array_column(SampleSetWords::COURSES, 0))->count());
         $this->assertSame(count(SampleSetWords::PLANS), DB::table('plans')->whereIn('name', array_column(SampleSetWords::PLANS, 0))->count());
         foreach (SampleSetWords::PLANS as [$name, , , , $description]) {
@@ -156,7 +161,7 @@ final class SampleSetTest extends ApiTestCase
         $after = $this->counts();
         $changed = array_keys(array_filter($after, static fn (int $count, string $table): bool => $count !== ($before[$table] ?? 0), ARRAY_FILTER_USE_BOTH));
         $this->assertGreaterThan($before['events'], $after['events'], 'The events of the new week are added.');
-        foreach (['people', 'contact_points', 'memberships', 'households', 'rooms', 'event_categories', 'courses', 'plans', 'agreements', 'agreement_signatures', 'pages', 'services', 'service_units', 'discount_codes', 'saved_views', 'role_grants', 'printed_codes', 'settings', 'suspensions'] as $table) {
+        foreach (['people', 'contact_points', 'memberships', 'households', 'areas', 'event_categories', 'courses', 'plans', 'agreements', 'agreement_signatures', 'pages', 'services', 'service_units', 'discount_codes', 'saved_views', 'role_grants', 'printed_codes', 'settings', 'suspensions'] as $table) {
             $this->assertNotContains($table, $changed, "A load a week on changes no {$table}.");
         }
     }
@@ -371,7 +376,7 @@ final class SampleSetTest extends ApiTestCase
     public function test_an_admin_sees_past_moved_canceled_draft_and_private_events(): void
     {
         $role = null;
-        foreach (RoomSamples::every(fn (PageRequest $page): Page|Refusal => $this->app->make(RoleService::class)->page($page)) as $found) {
+        foreach (AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->app->make(RoleService::class)->page($page)) as $found) {
             if ($found->starting_key === 'events') {
                 $role = $found;
             }
@@ -428,23 +433,23 @@ final class SampleSetTest extends ApiTestCase
         }
     }
 
-    public function test_no_two_events_meet_in_one_room(): void
+    public function test_no_two_events_meet_in_one_area(): void
     {
         $book = $this->app->make(EventBook::class);
-        $byRoom = [];
+        $byArea = [];
         foreach ($this->managed(null) as $event) {
-            if ($event->room_id !== null && $event->canceled_at === null) {
+            if ($event->area_id !== null && $event->canceled_at === null) {
                 foreach ($book->meetingsOf([$event])[$event->id] ?? [] as $meeting) {
-                    $byRoom[$event->room_id][] = [$meeting->starts_at->getTimestamp(), $meeting->ends_at->getTimestamp(), $event->id];
+                    $byArea[$event->area_id][] = [$meeting->starts_at->getTimestamp(), $meeting->ends_at->getTimestamp(), $event->id];
                 }
             }
         }
 
-        $this->assertNotEmpty($byRoom);
-        foreach ($byRoom as $spans) {
+        $this->assertNotEmpty($byArea);
+        foreach ($byArea as $spans) {
             usort($spans, static fn (array $one, array $other): int => $one[0] <=> $other[0]);
             for ($index = 1; $index < count($spans); $index++) {
-                $this->assertGreaterThanOrEqual($spans[$index - 1][1], $spans[$index][0], 'No two events meet in one room.');
+                $this->assertGreaterThanOrEqual($spans[$index - 1][1], $spans[$index][0], 'No two events meet in one area.');
             }
         }
         $this->assertNull(EventPlan::firstClash((new EventPlan(new \DateTimeZone('UTC')))->plan('2026-11-14', 4, 4), SampleSetWords::EVENTS));
@@ -536,7 +541,7 @@ final class SampleSetTest extends ApiTestCase
         $events = [];
         foreach (SampleSetWords::CATEGORIES as $name) {
             $category = DB::table('event_categories')->where('name', $name)->whereNull('retired_at')->value('public_id');
-            foreach (RoomSamples::every(fn (PageRequest $page): Page|Refusal => $lists->managed(new ManagedFilter(state: $state, categoryId: (string) $category), $page)) as $event) {
+            foreach (AreaSamples::every(fn (PageRequest $page): Page|Refusal => $lists->managed(new ManagedFilter(state: $state, categoryId: (string) $category), $page)) as $event) {
                 $events[$event->id] = $event;
             }
         }

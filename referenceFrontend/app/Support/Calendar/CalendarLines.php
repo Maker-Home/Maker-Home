@@ -173,7 +173,7 @@ final class CalendarLines
     }
 
     /**
-     * Where it is, as plain words: the room's name, "Online", or the words of a place elsewhere.
+     * Where it is, as plain words: the area's name, "Online", or the words of a place elsewhere.
      *
      * @param  Answer  $event  The event.
      * @return string Empty where the server names no place.
@@ -181,7 +181,7 @@ final class CalendarLines
     private static function place(Answer $event): string
     {
         return match ($event->place?->type) {
-            EventPlaceType::Room => $event->place->room === null ? '' : $event->place->room->name,
+            EventPlaceType::Area => $event->place->area === null ? '' : $event->place->area->name,
             EventPlaceType::Online => 'Online',
             EventPlaceType::Elsewhere => $event->place->words ?? '',
             default => '',

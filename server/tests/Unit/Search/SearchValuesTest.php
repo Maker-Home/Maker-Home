@@ -40,8 +40,8 @@ final class SearchValuesTest extends TestCase
     {
         $fields = [SearchField::searchedText('name'), SearchField::condition('retired', SearchFieldType::Boolean)];
 
-        $this->assertSame((new SearchCollection('rooms', $fields))->fieldsDigest(), (new SearchCollection('rooms', $fields))->fieldsDigest());
-        $this->assertNotSame((new SearchCollection('rooms', $fields))->fieldsDigest(), (new SearchCollection('rooms', [SearchField::searchedText('name', false), $fields[1]]))->fieldsDigest());
+        $this->assertSame((new SearchCollection('areas', $fields))->fieldsDigest(), (new SearchCollection('areas', $fields))->fieldsDigest());
+        $this->assertNotSame((new SearchCollection('areas', $fields))->fieldsDigest(), (new SearchCollection('areas', [SearchField::searchedText('name', false), $fields[1]]))->fieldsDigest());
     }
 
     /**
@@ -51,26 +51,26 @@ final class SearchValuesTest extends TestCase
      */
     public static function refusedDeclarations(): array
     {
-        $collection = static fn (): SearchCollection => new SearchCollection('rooms', [SearchField::searchedText('name'), SearchField::condition('retired', SearchFieldType::Boolean), SearchField::condition('floor', SearchFieldType::Integer)]);
+        $collection = static fn (): SearchCollection => new SearchCollection('areas', [SearchField::searchedText('name'), SearchField::condition('retired', SearchFieldType::Boolean), SearchField::condition('floor', SearchFieldType::Integer)]);
 
         return [
-            'a field name not in lowerCamelCase' => [static fn (): SearchField => SearchField::searchedText('Room name')],
+            'a field name not in lowerCamelCase' => [static fn (): SearchField => SearchField::searchedText('Area name')],
             'a whole number searched' => [static fn (): SearchField => new SearchField('floor', SearchFieldType::Integer, true, false, false)],
             'a mistake forgiven in a field not searched' => [static fn (): SearchField => new SearchField('code', SearchFieldType::Text, false, true, true)],
             'a field for nothing' => [static fn (): SearchField => new SearchField('code', SearchFieldType::Text, false, false, false)],
-            'a collection with no field' => [static fn (): SearchCollection => new SearchCollection('rooms', [])],
-            'a field named twice' => [static fn (): SearchCollection => new SearchCollection('rooms', [SearchField::searchedText('name'), SearchField::searchedText('name')])],
-            'a field named id' => [static fn (): SearchCollection => new SearchCollection('rooms', [SearchField::searchedText('id')])],
+            'a collection with no field' => [static fn (): SearchCollection => new SearchCollection('areas', [])],
+            'a field named twice' => [static fn (): SearchCollection => new SearchCollection('areas', [SearchField::searchedText('name'), SearchField::searchedText('name')])],
+            'a field named id' => [static fn (): SearchCollection => new SearchCollection('areas', [SearchField::searchedText('id')])],
             'a document id that is not plain' => [static fn (): SearchDocument => new SearchDocument('a b', [])],
             'one of with no value' => [static fn (): SearchCondition => SearchCondition::oneOf('floor', [])],
             'no words' => [static fn (): SearchAsk => new SearchAsk($collection(), '  ', [new SearchWeight('name')], [], 5)],
             'too many words' => [static fn (): SearchAsk => new SearchAsk($collection(), str_repeat('a', SearchAsk::WORDS_MAX_LENGTH + 1), [new SearchWeight('name')], [], 5)],
-            'no field matched' => [static fn (): SearchAsk => new SearchAsk($collection(), 'room', [], [], 5)],
-            'a field matched that is not searched' => [static fn (): SearchAsk => new SearchAsk($collection(), 'room', [new SearchWeight('retired')], [], 5)],
-            'a condition on a field that is no condition' => [static fn (): SearchAsk => new SearchAsk($collection(), 'room', [new SearchWeight('name')], [SearchCondition::equals('name', 'x')], 5)],
-            'a condition of another type' => [static fn (): SearchAsk => new SearchAsk($collection(), 'room', [new SearchWeight('name')], [SearchCondition::equals('retired', 'no')], 5)],
-            'a limit past the most' => [static fn (): SearchAsk => new SearchAsk($collection(), 'room', [new SearchWeight('name')], [], SearchAsk::MOST_LIMIT + 1)],
-            'an offset past the deepest' => [static fn (): SearchAsk => new SearchAsk($collection(), 'room', [new SearchWeight('name')], [], 5, SearchAsk::MOST_OFFSET + 1)],
+            'no field matched' => [static fn (): SearchAsk => new SearchAsk($collection(), 'area', [], [], 5)],
+            'a field matched that is not searched' => [static fn (): SearchAsk => new SearchAsk($collection(), 'area', [new SearchWeight('retired')], [], 5)],
+            'a condition on a field that is no condition' => [static fn (): SearchAsk => new SearchAsk($collection(), 'area', [new SearchWeight('name')], [SearchCondition::equals('name', 'x')], 5)],
+            'a condition of another type' => [static fn (): SearchAsk => new SearchAsk($collection(), 'area', [new SearchWeight('name')], [SearchCondition::equals('retired', 'no')], 5)],
+            'a limit past the most' => [static fn (): SearchAsk => new SearchAsk($collection(), 'area', [new SearchWeight('name')], [], SearchAsk::MOST_LIMIT + 1)],
+            'an offset past the deepest' => [static fn (): SearchAsk => new SearchAsk($collection(), 'area', [new SearchWeight('name')], [], 5, SearchAsk::MOST_OFFSET + 1)],
             'a weight of nothing' => [static fn (): SearchWeight => new SearchWeight('name', 0)],
         ];
     }

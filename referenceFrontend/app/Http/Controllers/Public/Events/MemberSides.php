@@ -271,7 +271,7 @@ final readonly class MemberSides
 
     /**
      * When and where, for a person registered, from the panel's own facts: "Wed 18 November · 6:30 pm to
-     * 9:00 pm · Room one".
+     * 9:00 pm · Area one".
      *
      * @param  EventPanel  $panel  The panel's words.
      */

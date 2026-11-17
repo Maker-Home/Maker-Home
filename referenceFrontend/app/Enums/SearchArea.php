@@ -111,7 +111,7 @@ enum SearchArea: string
             SearchGroup::IntegrationKeys => ['admin.keys.show', ['integrationKeyId' => $id]],
             SearchGroup::Clients => ['admin.clients.show', ['clientId' => $id]],
             SearchGroup::Plugins => ['admin.plugins.show', ['pluginId' => $id]],
-            SearchGroup::Invoices, SearchGroup::Payments, SearchGroup::Pages, SearchGroup::Rooms => null,
+            SearchGroup::Invoices, SearchGroup::Payments, SearchGroup::Pages => null,
         };
     }
 }

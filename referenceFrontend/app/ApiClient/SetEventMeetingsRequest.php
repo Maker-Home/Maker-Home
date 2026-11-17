@@ -13,7 +13,7 @@ final readonly class SetEventMeetingsRequest
      * The fields, as the contract names them.
      *
      * @param  list<SetEventMeetingsRequestMeetings>  $meetings  Every meeting the event has from now, none overlapping another. One sent with the id of a meeting it has moves that one; one with none is new; one it has that is not sent is removed.
-     * @param  SetEventMeetingsRequestPlace  $place  Where it is: a room by its id, online with its link, or elsewhere in words, with that one fact.
+     * @param  SetEventMeetingsRequestPlace  $place  Where it is: an area by its id, online with its link, or elsewhere in words, with that one fact.
      * @param  string|Omitted  $reason  Why it moved, as people will read it on the calendar. A published event gives one.
      */
     public function __construct(

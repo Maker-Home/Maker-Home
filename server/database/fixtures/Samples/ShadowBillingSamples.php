@@ -189,7 +189,7 @@ final readonly class ShadowBillingSamples implements SampleChapter
     private function alreadyMade(): bool
     {
         $email = strtolower(array_key_first(self::PROFILES).'.'.SampleSetWords::FAMILY_NAME).'@'.SampleSetWords::EMAIL_DOMAIN;
-        $people = RoomSamples::every(fn (PageRequest $page): Page|Refusal => $this->listing->page(new PersonFilter([self::ADDRESS_WORD], true), $page));
+        $people = AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->listing->page(new PersonFilter([self::ADDRESS_WORD], true), $page));
         foreach ($this->people->emailsOf($people) as $point) {
             if (strtolower($point->value) === $email) {
                 return true;

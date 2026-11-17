@@ -54,7 +54,7 @@
                     <x-slot:fields>
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $cancelKey }}">
                     </x-slot:fields>
-                    <p>It frees its room. A published event stays on the calendar, marked canceled with your reason, until it is over. This cannot be undone.</p>
+                    <p>It frees its area. A published event stays on the calendar, marked canceled with your reason, until it is over. This cannot be undone.</p>
                     @include('admin.shared.field', ['form' => ShowEvent::CANCEL_FORM, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'hint' => 'People read it on the calendar.'])
                 </x-confirm-action>
             @endif

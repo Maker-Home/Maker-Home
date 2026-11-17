@@ -7,17 +7,17 @@ namespace Tests\Support\Events;
 use App\Models\Courses\Course;
 use App\Services\Courses\Courses;
 use App\Support\Courses\CourseChange;
+use App\Support\EventGround\AreaFacts;
 use App\Support\EventGround\CourseFacts;
 use App\Support\EventGround\EventCategoryFacts;
-use App\Support\EventGround\RoomFacts;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
+use Database\Fixtures\AreaFixture;
 use Database\Fixtures\CourseFixture;
 use Database\Fixtures\EventCategoryFixture;
-use Database\Fixtures\RoomFixture;
 
 /**
- * The one way the events part's tests make the rooms, categories and courses events name (section 3.3 of
+ * The one way the events part's tests make the areas, categories and courses events name (section 3.3 of
  * the events plan): those are other parts' records, so this stands between the tests and those parts, and
  * makes each through that part's own fixture and service, as an operation would. Every name has a random
  * tail, so a test reads a name from the facts it was given and never types one.
@@ -25,27 +25,27 @@ use Database\Fixtures\RoomFixture;
 final readonly class SetUpForEvents
 {
     /**
-     * @param  RoomFixture  $rooms  The rooms.
+     * @param  AreaFixture  $areas  The areas.
      * @param  EventCategoryFixture  $categories  The categories.
      * @param  CourseFixture  $courseFixture  The courses' shapes.
      * @param  Courses  $courses  The courses part, which answers a course's facts and changes one.
      */
     public function __construct(
-        private RoomFixture $rooms,
+        private AreaFixture $areas,
         private EventCategoryFixture $categories,
         private CourseFixture $courseFixture,
         private Courses $courses,
     ) {}
 
     /**
-     * A room.
+     * An area.
      *
      * @param  string  $name  The start of its name.
      * @param  bool  $retired  Whether it is retired.
      */
-    public function room(string $name = 'Room one', bool $retired = false): RoomFacts
+    public function area(string $name = 'Area one', bool $retired = false): AreaFacts
     {
-        return $retired ? $this->rooms->retiredRoom($name) : $this->rooms->room($name);
+        return $retired ? $this->areas->retiredArea($name) : $this->areas->area($name);
     }
 
     /**

@@ -15,9 +15,9 @@ use App\Support\Refusal;
 
 /**
  * Give an event its meetings and its place (docs/design.md EVT-8, EVT-15, EVT-25, EVT-29): one to sixty
- * meetings, a room, online or elsewhere, and a reason, which a published event gives. It is the one writer
- * of an event's times and place. A meeting sent with its id keeps its row. Every meeting holds its room,
- * and one at a time another event holds the room is refused, naming that event; an event moved within its
+ * meetings, an area, online or elsewhere, and a reason, which a published event gives. It is the one writer
+ * of an event's times and place. A meeting sent with its id keeps its row. Every meeting holds its area,
+ * and one at a time another event holds the area is refused, naming that event; an event moved within its
  * own old time is not in its own way. A published event moved keeps the moment and the reason, which the
  * calendar shows, and announces `event.changed`.
  */
@@ -41,8 +41,8 @@ final readonly class SetEventMeetings
      * @param  Event  $eventId  The event the path names.
      * @return ManagedEvent|Refusal A refusal: `eventCanceled`; `eventEnded` for an event that is over;
      *                              `malformed` naming `reason` for a published event moved with none;
-     *                              `unknownReference` for a room or a meeting not on record;
-     *                              `roomClash`.
+     *                              `unknownReference` for an area or a meeting not on record;
+     *                              `areaClash`.
      */
     public function __invoke(SetEventMeetingsRequest $request, Event $eventId): ManagedEvent|Refusal
     {

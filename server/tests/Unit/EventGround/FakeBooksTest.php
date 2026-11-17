@@ -10,26 +10,9 @@ use App\Support\Memberships\Money;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\EventGround\FakeCourseBook;
 use Tests\Support\EventGround\FakeEventCategoryBook;
-use Tests\Support\EventGround\FakeRoomBook;
 
 final class FakeBooksTest extends TestCase
 {
-    public function test_the_rooms_fake_answers_a_room_by_id_and_by_key_retired_ones_included(): void
-    {
-        $book = new FakeRoomBook;
-        $one = $book->add();
-        $two = $book->add('Room two', retired: true);
-
-        $this->assertSame([1, 'Room one', false], [$one->key, $one->name, $one->retired]);
-        $this->assertNotSame($one->id, $two->id);
-        $this->assertSame(22, strlen($one->id));
-        $this->assertSame($two, $book->find($two->id));
-        $this->assertTrue($book->find($two->id)->retired);
-        $this->assertNull($book->find('nothingHasThisId'));
-        $this->assertSame([$one->key => $one, $two->key => $two], $book->byKeys([$two->key, $one->key, 99]));
-        $this->assertSame([], $book->byKeys([]));
-    }
-
     public function test_the_categories_fake_answers_a_category_by_id_and_by_key_retired_ones_included(): void
     {
         $book = new FakeEventCategoryBook;

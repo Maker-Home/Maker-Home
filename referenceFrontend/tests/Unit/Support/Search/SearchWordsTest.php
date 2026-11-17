@@ -42,7 +42,7 @@ final class SearchWordsTest extends TestCase
         $this->assertTrue(GoToLine::matches('mem pl', 'Membership plans'));
         $this->assertTrue(GoToLine::matches('cat', 'Event categories'));
         $this->assertFalse(GoToLine::matches('lans', 'Plans'), 'A word matches from its start.');
-        $this->assertFalse(GoToLine::matches('plans rooms', 'Plans'), 'Every word typed must match.');
+        $this->assertFalse(GoToLine::matches('plans roles', 'Plans'), 'Every word typed must match.');
         $this->assertFalse(GoToLine::matches('   ', 'Plans'));
     }
 
@@ -74,7 +74,7 @@ final class SearchWordsTest extends TestCase
         $this->assertSame(['admin.people.show', ['personId' => 'p1']], SearchArea::Admin->lineRoute(SearchGroup::People, 'p1'));
         $this->assertSame(['admin.events.show', ['eventId' => 'e1']], SearchArea::Admin->lineRoute(SearchGroup::Events, 'e1'));
         $this->assertSame(['events.event', ['eventId' => 'e1']], SearchArea::Member->lineRoute(SearchGroup::Events, 'e1'));
-        foreach ([SearchGroup::Invoices, SearchGroup::Payments, SearchGroup::Pages, SearchGroup::Rooms] as $group) {
+        foreach ([SearchGroup::Invoices, SearchGroup::Payments, SearchGroup::Pages] as $group) {
             $this->assertNull(SearchArea::Admin->lineRoute($group, 'x1'));
         }
         $this->assertNull(SearchArea::Member->lineRoute(SearchGroup::Pages, 'x1'));

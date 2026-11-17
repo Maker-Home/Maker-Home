@@ -141,7 +141,7 @@ final class RefusalCodes
         'callNotKept' => 409,
         'pluginSwitchedOff' => 409,
         // The events part.
-        'roomClash' => 409,
+        'areaClash' => 409,
         'eventCanceled' => 409,
         'eventEnded' => 409,
         'eventIncomplete' => 422,

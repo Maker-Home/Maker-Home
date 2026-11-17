@@ -10,21 +10,20 @@ use Database\Fixtures\EventFixture;
 
 /**
  * A role at the level view in events reads and never writes (docs/design.md PRM-2, PRM-3): it calls every
- * read of rooms, categories, courses, events and the calendar, and is refused every write of them.
+ * read of categories, courses, events and the calendar, and is refused every write of them.
  */
 final class EventsViewLevelTest extends EventsTestCase
 {
     public function test_a_role_at_view_in_events_calls_every_read_and_is_refused_every_write(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsRoomView, Permission::EventsCourseView, Permission::EventsEventViewAll]);
-        $room = $this->ground->room();
+        [, $as] = $this->signedIn([Permission::EventsCourseView, Permission::EventsEventViewAll]);
+        $area = $this->ground->area();
         $category = $this->ground->category();
         $course = $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(0));
-        $event = $this->events->event('Listed', [$category], EventFixture::room($room), $this->at(2), ['registration' => EventRegistration::None]);
+        $event = $this->events->event('Listed', [$category], EventFixture::area($area), $this->at(2), ['registration' => EventRegistration::None]);
         $span = 'from='.$this->at(0)->format('Y-m-d').'&until='.$this->at(10)->format('Y-m-d');
 
         foreach ([
-            '/api/v1/rooms',
             '/api/v1/eventCategories',
             '/api/v1/courses',
             "/api/v1/courses/{$course->id}",
@@ -38,9 +37,9 @@ final class EventsViewLevelTest extends EventsTestCase
 
         $key = fn (): array => [...$as, 'Idempotency-Key' => 'view-'.$this->unknownId()->value];
         foreach ([
-            ['POST', '/api/v1/rooms', ['name' => 'Room two']],
-            ['PATCH', "/api/v1/rooms/{$room->id}", ['name' => 'Room three']],
-            ['DELETE', "/api/v1/rooms/{$room->id}", null],
+            ['POST', '/api/v1/areas', ['name' => 'Area two']],
+            ['PATCH', "/api/v1/areas/{$area->id}", ['name' => 'Area three']],
+            ['DELETE', "/api/v1/areas/{$area->id}", null],
             ['POST', '/api/v1/eventCategories', ['name' => 'Second category']],
             ['PATCH', "/api/v1/eventCategories/{$category->id}", ['name' => 'Third category']],
             ['DELETE', "/api/v1/eventCategories/{$category->id}", null],
@@ -49,7 +48,7 @@ final class EventsViewLevelTest extends EventsTestCase
             ['DELETE', "/api/v1/courses/{$course->id}", null],
             ['POST', '/api/v1/events', ['title' => 'Refused', 'categoryIds' => [$category->id]]],
             ['PATCH', "/api/v1/events/{$event->public_id}", ['title' => 'Refused']],
-            ['PUT', "/api/v1/events/{$event->public_id}/meetings", ['meetings' => [['startsAt' => self::iso($this->at(3))]], 'place' => ['type' => 'room', 'roomId' => $room->id], 'reason' => 'Moved.']],
+            ['PUT', "/api/v1/events/{$event->public_id}/meetings", ['meetings' => [['startsAt' => self::iso($this->at(3))]], 'place' => ['type' => 'area', 'areaId' => $area->id], 'reason' => 'Moved.']],
             ['POST', "/api/v1/events/{$event->public_id}/publication", null],
             ['POST', "/api/v1/events/{$event->public_id}/cancellation", ['reason' => 'Gone.']],
             ['POST', "/api/v1/events/{$event->public_id}/repeats", ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 2]],

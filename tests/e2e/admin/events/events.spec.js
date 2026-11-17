@@ -1,8 +1,8 @@
 // The admins' event screens, driven as an admin schedules (docs/design.md W-39 as far as the first slice
 // of events goes, W-54, EVT-15), on a desktop: a class of a course made in the modal over the list, in a
-// room, of a category, on a day and a time typed where the organization is, published and seen by a
+// area, of a category, on a day and a time typed where the organization is, published and seen by a
 // visitor on the public calendar; then moved, with its reason, and canceled, with its own. An open night
-// repeated weekly is on the public calendar each week, and its run's end is on its page. A room held for
+// repeated weekly is on the public calendar each week, and its run's end is on its page. An area held for
 // a private use is on the admins' list and on no public page. The forms each pass the checks every page
 // owes, by their own address, with script on.
 
@@ -25,8 +25,8 @@ test('an admin schedules a class of a course, publishes it, sees it on the publi
     // A class is sent none of its course's facts: its name, text, categories and who can come are the course's.
     await form.getByLabel('Course').selectOption(ground.course.publicId);
     await form.getByLabel('Required: people register here').check();
-    await form.getByLabel('A room').check();
-    await form.getByLabel('Room', { exact: true }).selectOption(ground.room.publicId);
+    await form.getByLabel('An area').check();
+    await form.getByLabel('Area', { exact: true }).selectOption(ground.area.publicId);
     await form.getByLabel('Starts').fill(typedTime(3, '18:00'));
     await form.getByLabel('Ends').fill(typedTime(3, '20:00'));
     // The prices and the seats are left empty, so the server takes them from the course.
@@ -98,20 +98,20 @@ test('an open night repeated weekly is on the public calendar each week and its 
     }
 });
 
-test('a room held for a private use is on the admins\' list and on no public page', async ({ page, request, newContext }) => {
+test('an area held for a private use is on the admins\' list and on no public page', async ({ page, request, newContext }) => {
     const ground = await runFixture(request, 'adminEventsScreens', 'ground');
     await signInAsAdmin(page, request, { ...AS_ADMIN, path: '/admin/events' });
     const title = ownWord('Held');
 
     await openPage(page, '/admin/events/new?hold=1');
     const form = page.getByTestId('eventForm');
-    await expect(form.getByRole('group', { name: 'A private use of a room' }).getByLabel('Yes')).toBeChecked();
+    await expect(form.getByRole('group', { name: 'A private use of an area' }).getByLabel('Yes')).toBeChecked();
     await form.getByLabel('Title').fill(title);
     await form.getByLabel(ground.category.name).check();
-    await form.getByLabel('Room', { exact: true }).selectOption(ground.room.publicId);
+    await form.getByLabel('Area', { exact: true }).selectOption(ground.area.publicId);
     await form.getByLabel('Starts').fill(typedTime(5, '12:00'));
     await form.getByLabel('Ends').fill(typedTime(5, '15:00'));
-    await form.getByRole('button', { name: 'Book the room' }).click();
+    await form.getByRole('button', { name: 'Book the area' }).click();
     await expect(page.getByTestId('state')).toHaveText('Private');
     await expect(page.getByTestId('publishBox')).toHaveCount(0);
     const eventId = new URL(page.url()).pathname.split('/').pop();

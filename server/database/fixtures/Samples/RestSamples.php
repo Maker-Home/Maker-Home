@@ -138,7 +138,7 @@ final readonly class RestSamples implements SampleChapter
     {
         $actions = [];
         $titles = [];
-        foreach (RoomSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->pages->all($page)) as $page) {
+        foreach (AreaSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->pages->all($page)) as $page) {
             $titles[$page->id] = $page;
         }
         $existing = [];
@@ -207,7 +207,7 @@ final readonly class RestSamples implements SampleChapter
     private function services(): int
     {
         $named = [];
-        foreach (RoomSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->services->page($page, false)) as $service) {
+        foreach (AreaSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->services->page($page, false)) as $service) {
             $named[$service->name] = true;
         }
         $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
@@ -246,7 +246,7 @@ final readonly class RestSamples implements SampleChapter
     {
         $name = SampleSetWords::SERVICES[self::FULL_SERVICE][0];
         $service = null;
-        foreach (RoomSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->services->page($page, false)) as $found) {
+        foreach (AreaSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->services->page($page, false)) as $found) {
             if ($found->name === $name) {
                 $service = $found;
             }
@@ -325,7 +325,7 @@ final readonly class RestSamples implements SampleChapter
     private function codesMade(SampleContext $context): int
     {
         $there = [];
-        foreach (RoomSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->codes->page($page)) as $code) {
+        foreach (AreaSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->codes->page($page)) as $code) {
             $there[$code->code] = true;
         }
         $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
@@ -355,7 +355,7 @@ final readonly class RestSamples implements SampleChapter
     private function viewsMade(SampleContext $context): int
     {
         $there = [];
-        foreach (RoomSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->views->page($context->admin(), $page)) as $view) {
+        foreach (AreaSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->views->page($context->admin(), $page)) as $view) {
             $there[$view->report_key.':'.$view->name] = true;
         }
         $made = 0;

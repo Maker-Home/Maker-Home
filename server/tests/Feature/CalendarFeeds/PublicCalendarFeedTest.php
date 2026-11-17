@@ -24,12 +24,12 @@ final class PublicCalendarFeedTest extends CalendarFeedsTestCase
     public function test_a_visitor_reads_every_published_event_one_entry_a_meeting_with_its_place_and_page(): void
     {
         $this->settings->set(SystemSettings::FRONTEND_ADDRESS, 'https://frontend.example.org/');
-        $room = $this->ground->room('Sample workshop');
-        $series = $this->events->event('Sample series', [$this->category], EventFixture::room($room), $this->at(5), ['registration' => EventRegistration::None], 90, meetings: 3);
+        $area = $this->ground->area('Sample workshop');
+        $series = $this->events->event('Sample series', [$this->category], EventFixture::area($area), $this->at(5), ['registration' => EventRegistration::None], 90, meetings: 3);
         $online = $this->events->onlineClass($this->category, $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(0)), $this->at(6));
-        $draft = $this->events->event('Sample draft', [$this->category], EventFixture::room($room), $this->at(7), ['registration' => EventRegistration::None], publish: false);
-        $private = $this->events->privateBooking($room, $this->category, $this->at(8));
-        $farAhead = $this->events->event('Sample far ahead', [$this->category], EventFixture::room($room), $this->at(370), ['registration' => EventRegistration::None]);
+        $draft = $this->events->event('Sample draft', [$this->category], EventFixture::area($area), $this->at(7), ['registration' => EventRegistration::None], publish: false);
+        $private = $this->events->privateBooking($area, $this->category, $this->at(8));
+        $farAhead = $this->events->event('Sample far ahead', [$this->category], EventFixture::area($area), $this->at(370), ['registration' => EventRegistration::None]);
 
         $response = $this->callOperation('GET', '/api/v1/calendarFeed')->assertStatus(200);
 
@@ -44,7 +44,7 @@ final class PublicCalendarFeedTest extends CalendarFeedsTestCase
         $this->assertSame(CarbonImmutable::instance($this->at(5))->format('Ymd\THis\Z'), $first['DTSTART']);
         $this->assertSame(CarbonImmutable::instance($this->at(5))->addMinutes(90)->format('Ymd\THis\Z'), $first['DTEND']);
         $this->assertSame(CarbonImmutable::instance($this->at(19))->format('Ymd\THis\Z'), $own[$series->public_id.'-3']['DTSTART']);
-        $this->assertSame(['CONFIRMED', $room->name, 'https://frontend.example.org/events/'.$series->public_id], [$first['STATUS'], $first['LOCATION'], $first['URL']]);
+        $this->assertSame(['CONFIRMED', $area->name, 'https://frontend.example.org/events/'.$series->public_id], [$first['STATUS'], $first['LOCATION'], $first['URL']]);
         $this->assertArrayHasKey('DTSTAMP', $first);
         $class = array_values(self::entriesOfEvent($entries, $online->public_id));
         $this->assertCount(1, $class);
@@ -58,7 +58,7 @@ final class PublicCalendarFeedTest extends CalendarFeedsTestCase
     public function test_an_event_for_members_is_given_by_its_title_times_and_status_alone_to_anyone_a_member_too(): void
     {
         $this->settings->set(SystemSettings::FRONTEND_ADDRESS, 'https://frontend.example.org');
-        $social = $this->events->membersSocial($this->ground->room('Sample lounge'), $this->category, $this->at(3));
+        $social = $this->events->membersSocial($this->ground->area('Sample lounge'), $this->category, $this->at(3));
         [, $member] = $this->signedIn(person: $this->member());
 
         foreach ([[], $member] as $headers) {
@@ -71,9 +71,9 @@ final class PublicCalendarFeedTest extends CalendarFeedsTestCase
 
     public function test_a_canceled_event_is_marked_cancelled_until_it_is_over_and_the_span_is_30_days_back_and_366_ahead(): void
     {
-        $room = $this->ground->room();
-        $canceled = $this->events->event('Sample canceled', [$this->category], EventFixture::room($room), $this->at(2), ['registration' => EventRegistration::None]);
-        $past = $this->events->event('Sample past', [$this->category], EventFixture::room($room), $this->at(1), ['registration' => EventRegistration::None]);
+        $area = $this->ground->area();
+        $canceled = $this->events->event('Sample canceled', [$this->category], EventFixture::area($area), $this->at(2), ['registration' => EventRegistration::None]);
+        $past = $this->events->event('Sample past', [$this->category], EventFixture::area($area), $this->at(1), ['registration' => EventRegistration::None]);
         $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceled, 'The room is closed.'));
         $read = fn (): array => self::entriesOf((string) $this->callOperation('GET', '/api/v1/calendarFeed')->assertStatus(200)->getContent());
 
@@ -88,10 +88,10 @@ final class PublicCalendarFeedTest extends CalendarFeedsTestCase
 
     public function test_the_feed_of_one_category_holds_its_events_alone_and_is_named_for_it(): void
     {
-        $room = $this->ground->room();
+        $area = $this->ground->area();
         $other = $this->ground->category('Sample other category');
-        $mine = $this->events->event('Sample, in; mine', [$this->category], EventFixture::room($room), $this->at(4), ['registration' => EventRegistration::None]);
-        $theirs = $this->events->event('Sample theirs', [$other], EventFixture::room($room), $this->at(5), ['registration' => EventRegistration::None]);
+        $mine = $this->events->event('Sample, in; mine', [$this->category], EventFixture::area($area), $this->at(4), ['registration' => EventRegistration::None]);
+        $theirs = $this->events->event('Sample theirs', [$other], EventFixture::area($area), $this->at(5), ['registration' => EventRegistration::None]);
 
         $file = (string) $this->callOperation('GET', '/api/v1/calendarFeed?categoryId='.$this->category->id)->assertStatus(200)->getContent();
 

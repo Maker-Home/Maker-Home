@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
  * Where the sample set's events fall ({@see EventPlan}): about 38 a month from eight weeks back to twelve
  * ahead, each row anchored on its first weekday after the day of the load, so the seven days ahead hold
  * an open night, a meeting of the welding class, the two Saturday classes and a public night; no two
- * events meet in one room, before or after a move; a clash between two rows shifts the rarer a week, and
+ * events meet in one area, before or after a move; a clash between two rows shifts the rarer a week, and
  * one that cannot be shifted stops the plan, naming both titles.
  */
 final class EventPlanTest extends TestCase
@@ -57,7 +57,7 @@ final class EventPlanTest extends TestCase
         }
     }
 
-    public function test_no_two_events_meet_in_one_room_on_any_day(): void
+    public function test_no_two_events_meet_in_one_area_on_any_day(): void
     {
         foreach (self::DAYS as $day) {
             $this->assertNull(EventPlan::firstClash($this->plan()->plan($day, 8, 12), SampleSetWords::EVENTS), $day);
@@ -83,7 +83,7 @@ final class EventPlanTest extends TestCase
         }
     }
 
-    public function test_a_moved_event_holds_its_room_at_its_new_time(): void
+    public function test_a_moved_event_holds_its_area_at_its_new_time(): void
     {
         $plan = $this->plan()->plan('2026-11-14', 8, 12);
         $moved = array_values(array_filter($plan['multimeter'], static fn (PlannedEvent $event): bool => $event->movedMeetings !== null));
@@ -96,8 +96,8 @@ final class EventPlanTest extends TestCase
     public function test_a_clash_between_two_rows_shifts_the_rarer_a_week(): void
     {
         $rows = [
-            'often' => ['title' => 'Often', 'room' => 'one', 'weekday' => 2, 'start' => '18:00', 'minutes' => 120, 'every' => 2],
-            'once' => ['title' => 'Once', 'room' => 'one', 'weekday' => 2, 'start' => '19:00', 'minutes' => 60, 'weeks' => [0]],
+            'often' => ['title' => 'Often', 'area' => 'one', 'weekday' => 2, 'start' => '18:00', 'minutes' => 120, 'every' => 2],
+            'once' => ['title' => 'Once', 'area' => 'one', 'weekday' => 2, 'start' => '19:00', 'minutes' => 60, 'weeks' => [0]],
         ];
 
         $plan = $this->plan()->plan('2026-11-14', 2, 2, $rows);
@@ -110,8 +110,8 @@ final class EventPlanTest extends TestCase
     public function test_a_clash_that_cannot_be_shifted_stops_the_plan_naming_both_titles(): void
     {
         $rows = [
-            'nightly' => ['title' => 'First run', 'room' => 'one', 'weekday' => 2, 'start' => '18:00', 'minutes' => 120, 'every' => 1, 'run' => true],
-            'other' => ['title' => 'Second run', 'room' => 'one', 'weekday' => 2, 'start' => '19:00', 'minutes' => 60, 'every' => 1, 'run' => true],
+            'nightly' => ['title' => 'First run', 'area' => 'one', 'weekday' => 2, 'start' => '18:00', 'minutes' => 120, 'every' => 1, 'run' => true],
+            'other' => ['title' => 'Second run', 'area' => 'one', 'weekday' => 2, 'start' => '19:00', 'minutes' => 60, 'every' => 1, 'run' => true],
         ];
 
         $this->expectException(\LogicException::class);

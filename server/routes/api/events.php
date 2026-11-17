@@ -38,7 +38,7 @@ Route::post('/events', [CreateEvent::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RoomClash, RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::SetOnTheCourse, RefusalCode::GuestsNotAllowed),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::AreaClash, RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::SetOnTheCourse, RefusalCode::GuestsNotAllowed),
     KeepIdempotency::class,
     // An event sent twice by a person's hand is made once (API-4).
     RequireIdempotencyKey::class,
@@ -56,7 +56,7 @@ Route::put('/events/{eventId}/meetings', [SetEventMeetings::class, '__invoke'])-
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RoomClash, RefusalCode::EventCanceled, RefusalCode::EventEnded),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::AreaClash, RefusalCode::EventCanceled, RefusalCode::EventEnded),
 ]);
 Route::put('/events/{eventId}/access', [SetEventAccess::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),
@@ -86,7 +86,7 @@ Route::post('/events/{eventId}/repeats', [RepeatEvent::class, '__invoke'])->midd
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::RoomClash, RefusalCode::EventCanceled, RefusalCode::UnknownReference, RefusalCode::EventIncomplete),
+    DeclareRefusals::using(RefusalCode::AreaClash, RefusalCode::EventCanceled, RefusalCode::UnknownReference, RefusalCode::EventIncomplete),
     KeepIdempotency::class,
     // A repeat sent twice by a person's hand makes one set (API-4).
     RequireIdempotencyKey::class,

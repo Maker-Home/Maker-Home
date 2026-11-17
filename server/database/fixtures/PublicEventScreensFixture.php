@@ -23,14 +23,14 @@ use Psr\Clock\ClockInterface;
  * events part's services as an operation would make it, from the clock, under placeholder names; and a
  * member in good standing and a person with no membership, each signing in with a password.
  *
- * Every call makes rooms, a category and courses of its own, each name with a random tail through the
+ * Every call makes areas, a category and courses of its own, each name with a random tail through the
  * fixtures it leans on, so what one spec makes never meets what another made and no two events clash in
- * a room. The caller sets who is acting, as with {@see EventFixture}.
+ * an area. The caller sets who is acting, as with {@see EventFixture}.
  */
 final readonly class PublicEventScreensFixture
 {
     /**
-     * @param  RoomFixture  $rooms  The rooms.
+     * @param  AreaFixture  $areas  The areas.
      * @param  EventCategoryFixture  $categories  The categories.
      * @param  CourseFixture  $courses  The courses' shapes.
      * @param  Courses  $coursesPart  Answers a course's facts.
@@ -41,7 +41,7 @@ final readonly class PublicEventScreensFixture
      * @param  ClockInterface  $clock  Now, from which every event is placed.
      */
     public function __construct(
-        private RoomFixture $rooms,
+        private AreaFixture $areas,
         private EventCategoryFixture $categories,
         private CourseFixture $courses,
         private Courses $coursesPart,
@@ -57,7 +57,7 @@ final readonly class PublicEventScreensFixture
      * prices and a materials fee; a class for everyone that is free for members; an open night nobody
      * registers for; an event at a place elsewhere whose sign-up is elsewhere; a class of four weekly
      * meetings; a class for members; a class that was canceled, with its reason; a draft; and a private
-     * booking of a room.
+     * booking of an area.
      *
      * @return array{twoPriceClass: Event, freeForMembers: Event, openNight: Event, elsewhere: Event, series: Event, forMembers: Event, canceled: Event, draft: Event, privateBooking: Event}
      *
@@ -65,29 +65,29 @@ final readonly class PublicEventScreensFixture
      */
     public function events(): array
     {
-        $room = $this->rooms->room('Room one');
-        $classroom = $this->rooms->room('Room two');
+        $area = $this->areas->area('Area one');
+        $classroom = $this->areas->area('Area two');
         $category = $this->categories->category('Sample category');
         $twoPrices = $this->facts($this->courses->withTwoPrices(2000, 3500, 1500, 8));
         $freeForMembers = $this->facts($this->courses->withTwoPrices(0, 4000, 0, 8));
         $membersCourse = $this->facts($this->courses->forMembers(6, 0));
         $day = fn (int $days, int $hour): \DateTimeImmutable => \DateTimeImmutable::createFromInterface($this->clock->now())
             ->setTimezone(new \DateTimeZone('UTC'))->setTime($hour, 0)->modify("+{$days} days");
-        $canceled = $this->events->event('Canceled class', [$category], EventFixture::room($room), $day(6, 18), ['courseId' => $twoPrices->id]);
+        $canceled = $this->events->event('Canceled class', [$category], EventFixture::area($area), $day(6, 18), ['courseId' => $twoPrices->id]);
         $canceled = $this->book->cancel($canceled, 'The instructor is unwell.');
         if ($canceled instanceof Refusal) {
             throw new \LogicException("The sample canceling was refused: {$canceled->devMessage}");
         }
 
         return [
-            'twoPriceClass' => $this->events->twoPriceClass($room, $category, $twoPrices, $day(1, 18)),
-            'freeForMembers' => $this->events->event('Sample class', [$category], EventFixture::room($room), $day(2, 14), ['courseId' => $freeForMembers->id]),
-            'openNight' => $this->events->openNights($room, $category, $day(3, 22), 1)[0],
+            'twoPriceClass' => $this->events->twoPriceClass($area, $category, $twoPrices, $day(1, 18)),
+            'freeForMembers' => $this->events->event('Sample class', [$category], EventFixture::area($area), $day(2, 14), ['courseId' => $freeForMembers->id]),
+            'openNight' => $this->events->openNights($area, $category, $day(3, 22), 1)[0],
             'elsewhere' => $this->events->event('Outside fair', [$category], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'The parking lot'), $day(4, 15), ['registration' => EventRegistration::Elsewhere, 'description' => 'A fair nearby. Its own site sells the tickets.']),
-            'series' => $this->events->event('Four evenings', [$category], EventFixture::room($classroom), $day(1, 22), ['courseId' => $twoPrices->id], 150, 4),
+            'series' => $this->events->event('Four evenings', [$category], EventFixture::area($classroom), $day(1, 22), ['courseId' => $twoPrices->id], 150, 4),
             'forMembers' => $this->events->membersClass($classroom, $category, $membersCourse, $day(2, 18)),
             'canceled' => $canceled,
-            'draft' => $this->events->event('Draft class', [$category], EventFixture::room($room), $day(5, 18), ['courseId' => $twoPrices->id], publish: false),
+            'draft' => $this->events->event('Draft class', [$category], EventFixture::area($area), $day(5, 18), ['courseId' => $twoPrices->id], publish: false),
             'privateBooking' => $this->events->privateBooking($classroom, $category, $day(5, 12)),
         ];
     }

@@ -61,7 +61,7 @@ final readonly class PlanSamples implements SampleChapter
     public function start(SampleContext $context): int
     {
         $byName = [];
-        foreach (RoomSamples::every(fn (PageRequest $page): Page|Refusal => $this->plans->page($page)) as $plan) {
+        foreach (AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->plans->page($page)) as $plan) {
             $byName[$plan->name] ??= $plan;
         }
         $made = 0;

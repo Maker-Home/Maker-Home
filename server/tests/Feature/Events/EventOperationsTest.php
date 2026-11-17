@@ -30,14 +30,14 @@ final class EventOperationsTest extends EventsTestCase
     public function test_an_event_is_made_a_draft_under_the_admin_audited_and_answered_as_declared(): void
     {
         [$admin, $as] = $this->admin();
-        $room = $this->ground->room();
+        $area = $this->ground->area();
         $category = $this->ground->category();
 
         $response = $this->callOperation('POST', '/api/v1/events', [
             'title' => 'Sample event',
             'categoryIds' => [$category->id],
             'prices' => ['member' => ['amount' => 500, 'currency' => $this->money(0)->currency], 'nonmember' => ['amount' => 1500, 'currency' => $this->money(0)->currency]],
-            'place' => ['type' => 'room', 'roomId' => $room->id],
+            'place' => ['type' => 'area', 'areaId' => $area->id],
             'meetings' => [['startsAt' => self::iso($this->at(3)), 'endsAt' => self::iso($this->at(3, 20))]],
         ], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value]);
 
@@ -45,7 +45,7 @@ final class EventOperationsTest extends EventsTestCase
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(['event', 'state', 'private', 'onlineLink', 'lengthSeconds', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'access'], array_keys((array) $response->json()));
         $response->assertJsonPath('state', 'draft')->assertJsonPath('private', false)->assertJsonPath('event.type', 'generalEvent')->assertJsonPath('event.whoCanCome.audience', 'everyone')
-            ->assertJsonPath('event.place.room.name', $room->name)->assertJsonPath('event.categories.0.name', $category->name)
+            ->assertJsonPath('event.place.area.name', $area->name)->assertJsonPath('event.categories.0.name', $category->name)
             ->assertJsonPath('event.prices.member.amount', 500)->assertJsonPath('event.prices.nonmember.amount', 1500)->assertJsonPath('event.waiverAsked', true)
             ->assertJsonPath('event.seats.standing', 'noLimit')->assertJsonPath('event.meetings.0.day', $this->at(3)->format('Y-m-d'));
         $id = (string) $response->json('event.id');
@@ -78,7 +78,7 @@ final class EventOperationsTest extends EventsTestCase
         $event = $this->events->event('Kept', [$category], null, $this->at(5), publish: false);
 
         $this->callOperation('POST', '/api/v1/events', [...$body, 'status' => 'published'], $headers)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['status']]]);
-        $this->callOperation('POST', '/api/v1/events', [...$body, 'place' => ['type' => 'room', 'words' => 'A hall']], $headers)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['place']]]);
+        $this->callOperation('POST', '/api/v1/events', [...$body, 'place' => ['type' => 'area', 'words' => 'A hall']], $headers)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['place']]]);
         $this->callOperation('POST', '/api/v1/events', [...$body, 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'line' => 'alone'], ['fromAge' => 0, 'line' => 'notAtAll']]]], $headers)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['whoCanCome.ageLines']]]);
         $this->callOperation('POST', '/api/v1/events', [...$body, 'whoCanCome' => ['audience' => 'private', 'ageLines' => []]], $headers)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['whoCanCome.audience']]]);
         $this->callOperation('POST', '/api/v1/events', [...$body, 'audience' => 'members'], $headers)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['audience']]]);
@@ -152,7 +152,7 @@ final class EventOperationsTest extends EventsTestCase
             ->assertStatus(422)->assertJsonPath('error.code', 'setOnTheCourse');
         $this->assertEqualsCanonicalizing(['title', 'description', 'categoryIds', 'waiverAsked', 'whoCanCome'], array_keys((array) $refused->json('error.fields')));
         $this->assertSame($before, DB::table('events')->count());
-        $draft = $this->events->membersClass($this->ground->room(), $category, $course, $this->at(5));
+        $draft = $this->events->membersClass($this->ground->area(), $category, $course, $this->at(5));
         $this->callOperation('PATCH', '/api/v1/events/'.$draft->public_id, ['title' => 'Mine'], $as)->assertStatus(422)->assertJsonPath('error.code', 'setOnTheCourse');
         $this->callOperation('PATCH', '/api/v1/events/'.$draft->public_id, ['courseId' => $other->id], $as)->assertStatus(422)->assertJsonPath('error.code', 'courseFixed');
 
@@ -179,17 +179,17 @@ final class EventOperationsTest extends EventsTestCase
     public function test_an_event_started_from_a_previous_one_takes_its_facts_and_place_but_not_its_meetings(): void
     {
         [, $as] = $this->admin();
-        $room = $this->ground->room();
+        $area = $this->ground->area();
         $category = $this->ground->category();
         $course = $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(300));
-        $previous = $this->events->twoPriceClass($room, $category, $course, $this->at(2));
+        $previous = $this->events->twoPriceClass($area, $category, $course, $this->at(2));
 
         $this->callOperation('PATCH', '/api/v1/events/'.$previous->public_id, ['note' => 'Only this one.'], $as)->assertStatus(200);
 
         $made = $this->callOperation('POST', '/api/v1/events', ['fromEventId' => $previous->public_id], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
 
         $made->assertJsonPath('state', 'draft')->assertJsonPath('event.course.id', $course->id)->assertJsonPath('event.categories.0.id', $category->id)
-            ->assertJsonPath('event.place.room.id', $room->id)->assertJsonPath('event.prices.nonmember.amount', 2000)->assertJsonPath('event.prices.materialsFee.amount', 300)
+            ->assertJsonPath('event.place.area.id', $area->id)->assertJsonPath('event.prices.nonmember.amount', 2000)->assertJsonPath('event.prices.materialsFee.amount', 300)
             ->assertJsonPath('event.seats.limit', 12)->assertJsonPath('event.meetings', [])->assertJsonPath('event.title', $course->name)->assertJsonMissingPath('event.note');
         $general = $this->events->event('An evening', [$category], self::elsewhere(), $this->at(3), ['audience' => EventAudience::Members, 'registration' => EventRegistration::None]);
         $this->callOperation('POST', '/api/v1/events', ['fromEventId' => $general->public_id], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)
@@ -208,7 +208,7 @@ final class EventOperationsTest extends EventsTestCase
         $none->assertJsonPath('event.prices.member.amount', 0)->assertJsonPath('event.prices.nonmember.amount', 0)->assertJsonPath('event.prices.materialsFee', null)
             ->assertJsonPath('event.seats', ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false]);
         $elsewhere = $this->callOperation('POST', '/api/v1/events', ['title' => 'A fair', 'categoryIds' => [$category->id], 'registration' => 'elsewhere', 'place' => ['type' => 'elsewhere', 'words' => 'The parking lot'], 'prices' => ['member' => ['amount' => 500, 'currency' => $this->money(0)->currency]]], $key())->assertStatus(201);
-        $elsewhere->assertJsonPath('event.prices', ['member' => null, 'nonmember' => null, 'materialsFee' => null])->assertJsonPath('event.place', ['type' => 'elsewhere', 'room' => null, 'words' => 'The parking lot']);
+        $elsewhere->assertJsonPath('event.prices', ['member' => null, 'nonmember' => null, 'materialsFee' => null])->assertJsonPath('event.place', ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'The parking lot']);
         $members = $this->callOperation('POST', '/api/v1/events', ['title' => 'For members', 'categoryIds' => [$category->id], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'prices' => ['nonmember' => ['amount' => 500, 'currency' => $this->money(0)->currency]]], $key())->assertStatus(201);
         $members->assertJsonPath('event.prices.nonmember', null);
         $this->assertContains(['type' => 'membersOnly', 'words' => 'It is for members only.'], (array) $members->json('event.asks'));
@@ -217,14 +217,14 @@ final class EventOperationsTest extends EventsTestCase
     public function test_publishing_asks_a_whole_event_and_announces_once(): void
     {
         [, $as] = $this->admin();
-        $room = $this->ground->room();
+        $area = $this->ground->area();
         $category = $this->ground->category();
         $id = (string) $this->callOperation('POST', '/api/v1/events', ['title' => 'Not whole', 'categoryIds' => [$category->id]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)->json('event.id');
         $path = '/api/v1/events/'.$id;
 
         $refused = $this->callOperation('POST', $path.'/publication', null, $as)->assertStatus(422)->assertJsonPath('error.code', 'eventIncomplete');
         $this->assertEqualsCanonicalizing(['meetings', 'place', 'prices.member', 'prices.nonmember'], array_keys((array) $refused->json('error.fields')));
-        $this->callOperation('PUT', $path.'/meetings', ['meetings' => [['startsAt' => self::iso($this->at(3)), 'endsAt' => self::iso($this->at(3, 21))]], 'place' => ['type' => 'room', 'roomId' => $room->id]], $as)->assertStatus(200);
+        $this->callOperation('PUT', $path.'/meetings', ['meetings' => [['startsAt' => self::iso($this->at(3)), 'endsAt' => self::iso($this->at(3, 21))]], 'place' => ['type' => 'area', 'areaId' => $area->id]], $as)->assertStatus(200);
         $this->callOperation('PATCH', $path, ['prices' => ['member' => ['amount' => 0, 'currency' => $this->money(0)->currency], 'nonmember' => ['amount' => 1000, 'currency' => $this->money(0)->currency]]], $as)->assertStatus(200);
         $this->assertSame([], $this->eventHooks(), 'Nothing is announced for a draft.');
 
@@ -255,13 +255,13 @@ final class EventOperationsTest extends EventsTestCase
     public function test_a_move_after_publishing_keeps_its_reason_which_the_calendar_shows_and_a_published_event_is_never_made_private(): void
     {
         [, $as] = $this->admin();
-        $room = $this->ground->room();
+        $area = $this->ground->area();
         $category = $this->ground->category();
-        $event = $this->events->event('Moved', [$category], EventFixture::room($room), $this->at(3), ['registration' => EventRegistration::None]);
+        $event = $this->events->event('Moved', [$category], EventFixture::area($area), $this->at(3), ['registration' => EventRegistration::None]);
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
         $this->hooks->announced = [];
         $path = '/api/v1/events/'.$event->public_id;
-        $later = ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(4)), 'endsAt' => self::iso($this->at(4, 20))]], 'place' => ['type' => 'room', 'roomId' => $room->id]];
+        $later = ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(4)), 'endsAt' => self::iso($this->at(4, 20))]], 'place' => ['type' => 'area', 'areaId' => $area->id]];
 
         $this->callOperation('PUT', $path.'/meetings', $later, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         $moved = $this->callOperation('PUT', $path.'/meetings', [...$later, 'reason' => 'The room is being painted.'], $as)->assertStatus(200);
@@ -360,24 +360,24 @@ final class EventOperationsTest extends EventsTestCase
 
         $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id, headers: $as)->assertStatus(200)->assertJsonPath('onlineLink', 'https://meet.example.org/class-one');
         $public = $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200);
-        $public->assertJsonPath('place', ['type' => 'online', 'room' => null, 'words' => null]);
+        $public->assertJsonPath('place', ['type' => 'online', 'area' => null, 'address' => null, 'words' => null]);
         $this->assertStringNotContainsString('meet.example.org', (string) $public->getContent());
     }
 
     public function test_the_admins_list_holds_every_event_private_ones_included_and_filters_by_state(): void
     {
         [, $as] = $this->admin();
-        $room = $this->ground->room();
+        $area = $this->ground->area();
         $category = $this->ground->category();
-        $published = $this->events->event('Listed', [$category], EventFixture::room($room), $this->at(2), ['registration' => EventRegistration::None]);
-        $private = $this->events->privateBooking($room, $category, $this->at(3));
+        $published = $this->events->event('Listed', [$category], EventFixture::area($area), $this->at(2), ['registration' => EventRegistration::None]);
+        $private = $this->events->privateBooking($area, $category, $this->at(3));
         $draft = $this->events->event('Draft', [$category], null, $this->at(1), publish: false);
         $query = '/api/v1/managedEvents?categoryId='.$category->id;
 
         $all = $this->callOperation('GET', $query, headers: $as)->assertStatus(200);
         $this->assertSame([$draft->public_id, $published->public_id, $private->public_id], array_column(array_column((array) $all->json('items'), 'event'), 'id'));
         $this->assertSame([$private->public_id], array_column(array_column((array) $this->callOperation('GET', $query.'&state=private', headers: $as)->json('items'), 'event'), 'id'));
-        $this->assertSame([$published->public_id], array_column(array_column((array) $this->callOperation('GET', $query.'&state=published&roomId='.$room->id, headers: $as)->json('items'), 'event'), 'id'));
+        $this->assertSame([$published->public_id], array_column(array_column((array) $this->callOperation('GET', $query.'&state=published&areaId='.$area->id, headers: $as)->json('items'), 'event'), 'id'));
         $this->callOperation('GET', $query.'&from='.$this->at(2)->format('Y-m-d').'&until='.$this->at(1)->format('Y-m-d'), headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
     }
 }

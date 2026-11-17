@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\AdminEvents;
 
+use App\Contracts\EventGround\AreaBook;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\EventCategoryBook;
-use App\Contracts\EventGround\RoomBook;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
 use Carbon\CarbonImmutable;
@@ -15,20 +15,20 @@ use Tests\Feature\Events\EventsTestCase;
 
 /**
  * The fixture the browser specs of the admins' event screens build with (docs/codingStandards.md,
- * Tests): its room, category and course are in use under the names it answers, the course with both
+ * Tests): its area, category and course are in use under the names it answers, the course with both
  * prices; its open night is published, nobody registers for it, it meets two days from the clock on the
- * hour in a room of its own, and a visitor finds it on the public calendar.
+ * hour in an area of its own, and a visitor finds it on the public calendar.
  */
 final class AdminEventsScreensFixtureTest extends EventsTestCase
 {
-    public function test_its_room_category_and_course_are_in_use_under_the_names_it_answers(): void
+    public function test_its_area_category_and_course_are_in_use_under_the_names_it_answers(): void
     {
         $ground = $this->app->make(AdminEventsScreensFixture::class)->ground();
 
-        $room = $this->app->make(RoomBook::class)->find($ground['room']['publicId']);
+        $area = $this->app->make(AreaBook::class)->find($ground['area']['publicId']);
         $category = $this->app->make(EventCategoryBook::class)->find($ground['category']['publicId']);
         $course = $this->app->make(CourseBook::class)->find($ground['course']['publicId']);
-        $this->assertSame([$ground['room']['name'], false], [$room?->name, $room?->retired]);
+        $this->assertSame([$ground['area']['name'], false], [$area?->name, $area?->retired]);
         $this->assertSame([$ground['category']['name'], false], [$category?->name, $category?->retired]);
         $this->assertNotNull($course);
         $this->assertSame([$ground['course']['name'], false], [$course->name, $course->retired]);

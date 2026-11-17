@@ -23,7 +23,7 @@ use Illuminate\View\View as BladeView;
  */
 final class EventsAdminServiceProvider extends ServiceProvider
 {
-    /** Where Events stands in the menu: first of its group, ahead of the rooms, categories and courses. */
+    /** Where Events stands in the menu: first of its group, ahead of the areas, categories and courses. */
     public const int POSITION = 1;
 
     /**

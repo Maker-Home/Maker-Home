@@ -85,13 +85,13 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
 
     public function test_a_person_who_does_not_manage_the_categories_reads_the_public_list_and_nothing_that_changes_one(): void
     {
-        $this->signInHolding(['events.room.view']);
+        $this->signInHolding(['events.course.view']);
         $this->api->answer('GET', self::CATEGORIES, 200, A::list([self::heading('first', 'Sample category one')]));
 
         $page = $this->get('/admin/eventCategories');
 
         self::assertAdminPage($page);
-        self::assertMenuOffers($page, 'Rooms');
+        self::assertMenuOffers($page, 'All courses');
         self::assertMenuLacks($page, 'Event categories');
         $page->assertSee('<td data-label="Name">Sample category one</td>', false);
         $page->assertDontSee('New category')->assertDontSee('>Rename</a>', false)->assertDontSee('Delete')->assertDontSee('What can be done');
@@ -113,7 +113,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
 
     public function test_an_empty_list_tells_a_person_who_does_not_manage_them_who_adds_the_categories(): void
     {
-        $this->signInHolding(['events.room.view']);
+        $this->signInHolding(['events.course.view']);
         $this->api->answer('GET', self::CATEGORIES, 200, A::list([]));
 
         $page = $this->get('/admin/eventCategories');

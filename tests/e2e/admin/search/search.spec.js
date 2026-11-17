@@ -20,7 +20,7 @@ const THREE_GROUPS = `<!doctype html><html lang="en"><head><title>Search</title>
 <div class="card-header"><h2 class="card-title" id="searchGroup-people">People</h2></div>
 <div class="list-group list-group-flush">
 <a class="list-group-item list-group-item-action mh-search__line" href="/admin" data-mh-search-result data-testid="searchResult"><span class="mh-search__head"><span class="mh-search__title"><mark>Sam</mark>ple Person</span></span><span class="mh-search__detail">Sample plan · In good standing</span></a>
-<a class="list-group-item list-group-item-action mh-search__line" href="/admin/rooms" data-mh-search-result data-testid="searchResult"><span class="mh-search__head"><span class="mh-search__title"><mark>Sam</mark>ple Other</span></span><span class="mh-search__detail">No plan</span></a>
+<a class="list-group-item list-group-item-action mh-search__line" href="/admin/eventCategories" data-mh-search-result data-testid="searchResult"><span class="mh-search__head"><span class="mh-search__title"><mark>Sam</mark>ple Other</span></span><span class="mh-search__detail">No plan</span></a>
 </div></section>
 <section class="card mh-card" aria-labelledby="searchGroup-plans" data-testid="searchGroup" data-mh-search-group>
 <div class="card-header"><h2 class="card-title" id="searchGroup-plans">Plans</h2></div>
@@ -31,7 +31,7 @@ const THREE_GROUPS = `<!doctype html><html lang="en"><head><title>Search</title>
 <section class="card mh-card" aria-labelledby="searchGroup-goTo" data-testid="searchGoTo" data-mh-search-group>
 <div class="card-header"><h2 class="card-title" id="searchGroup-goTo">Go to</h2></div>
 <div class="list-group list-group-flush">
-<a class="list-group-item list-group-item-action mh-search__line" href="/admin/rooms" data-mh-search-result data-testid="goToLine"><span class="mh-search__title">Events › Rooms</span></a>
+<a class="list-group-item list-group-item-action mh-search__line" href="/admin/eventCategories" data-mh-search-result data-testid="goToLine"><span class="mh-search__title">Events › Event categories</span></a>
 </div></section>
 </div></body></html>`;
 
@@ -112,11 +112,11 @@ test('Down and Up keep the focus in the box, pass between groups and wrap, and E
     expect(await chosenLine(page, field)).toContain('Sample plan');
     await field.press('ArrowDown');
     await field.press('ArrowDown');
-    expect(await chosenLine(page, field)).toContain('Events › Rooms');
+    expect(await chosenLine(page, field)).toContain('Events › Event categories');
     await field.press('ArrowDown');
     expect(await chosenLine(page, field)).toContain('Sample Person');
     await field.press('ArrowUp');
-    expect(await chosenLine(page, field)).toContain('Events › Rooms');
+    expect(await chosenLine(page, field)).toContain('Events › Event categories');
     await field.press('ArrowUp');
     expect(await chosenLine(page, field)).toContain('See all plans');
     await expect(field).toBeFocused();

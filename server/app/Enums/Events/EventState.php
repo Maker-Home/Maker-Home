@@ -15,7 +15,7 @@ enum EventState: string
     /** On the calendar. */
     case Published = 'published';
 
-    /** A private use of a room, which holds the room and is never published. */
+    /** A private use of an area, which holds the area and is never published. */
     case Private = 'private';
 
     /** Canceled, with a reason. A canceled event that was published stays on the calendar, marked, until it is over. */

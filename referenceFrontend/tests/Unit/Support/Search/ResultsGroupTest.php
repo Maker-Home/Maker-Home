@@ -70,8 +70,8 @@ final class ResultsGroupTest extends TestCase
     {
         $three = [self::line('a'), self::line('b'), self::line('c')];
 
-        $whole = ResultsGroup::from(new SearchGroupResults(SearchGroup::Rooms, new SearchResultList($three, null)));
-        $further = ResultsGroup::from(new SearchGroupResults(SearchGroup::Rooms, new SearchResultList($three, 'next')));
+        $whole = ResultsGroup::from(new SearchGroupResults(SearchGroup::Payments, new SearchResultList($three, null)));
+        $further = ResultsGroup::from(new SearchGroupResults(SearchGroup::Payments, new SearchResultList($three, 'next')));
 
         $this->assertNotNull($whole);
         $this->assertNotNull($further);
@@ -83,7 +83,7 @@ final class ResultsGroupTest extends TestCase
     public function test_a_group_this_frontend_does_not_know_or_with_no_lines_is_not_drawn(): void
     {
         $this->assertNull(ResultsGroup::from(new SearchGroupResults('somethingNew', new SearchResultList([self::line('a')], null))));
-        $this->assertNull(ResultsGroup::from(new SearchGroupResults(SearchGroup::Rooms, new SearchResultList([], null))));
+        $this->assertNull(ResultsGroup::from(new SearchGroupResults(SearchGroup::Payments, new SearchResultList([], null))));
     }
 
     public function test_see_all_names_the_group_in_its_own_words(): void

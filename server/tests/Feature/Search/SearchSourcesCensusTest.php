@@ -13,7 +13,6 @@ use App\Services\Courses\CoursesSearchSource;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventsSearchSource;
 use App\Services\People\PeopleSearchSource;
-use App\Services\Rooms\RoomsSearchSource;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Refusal;
 use App\Support\Search\SearchDocument;
@@ -37,7 +36,6 @@ final class SearchSourcesCensusTest extends MembershipsTestCase
         $this->assertInstanceOf(PeopleSearchSource::class, $sources->source(SearchGroup::People));
         $this->assertInstanceOf(EventsSearchSource::class, $sources->source(SearchGroup::Events));
         $this->assertInstanceOf(CoursesSearchSource::class, $sources->source(SearchGroup::Courses));
-        $this->assertInstanceOf(RoomsSearchSource::class, $sources->source(SearchGroup::Rooms));
     }
 
     public function test_no_document_carries_a_field_of_a_person_outside_the_name_and_the_contact_details_nor_a_link_or_a_reason(): void
@@ -52,8 +50,7 @@ final class SearchSourcesCensusTest extends MembershipsTestCase
         $reason = 'Census canceling '.bin2hex(random_bytes(4)).'.';
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($online, $reason));
         $course = $ground->membersCourse($fixture->money(0));
-        $room = $ground->room();
-        $ids = [$person->public_id, $online->public_id, $course->id, $room->id];
+        $ids = [$person->public_id, $online->public_id, $course->id];
         $forbidden = [$link, $reason, $suspension->reason, ...$this->personValues($person)];
 
         $documents = [];
@@ -68,7 +65,7 @@ final class SearchSourcesCensusTest extends MembershipsTestCase
         $fields = array_keys($documents['people'][0]->fields ?? []);
         sort($fields, SORT_STRING);
         $this->assertSame(['email', 'name', 'phone'], $fields, 'A person\'s document holds the name and the contact details alone.');
-        foreach (['events', 'courses', 'rooms'] as $group) {
+        foreach (['events', 'courses'] as $group) {
             $this->assertCount(1, $documents[$group] ?? [], "The {$group} have a document of their record.");
         }
     }

@@ -92,14 +92,14 @@ final class RepeatEventTest extends EventsTestCase
     public function test_one_clash_makes_none_of_the_repeats_and_one_key_sent_twice_makes_one_set(): void
     {
         [, $as] = $this->admin();
-        $room = $this->ground->room();
+        $area = $this->ground->area();
         $category = $this->ground->category();
-        $night = $this->events->event('Weekly', [$category], EventFixture::room($room), $this->at(2), ['registration' => EventRegistration::None]);
-        $this->events->event('In the way', [$category], EventFixture::room($room), $this->at(16, 19), ['registration' => EventRegistration::None]);
+        $night = $this->events->event('Weekly', [$category], EventFixture::area($area), $this->at(2), ['registration' => EventRegistration::None]);
+        $this->events->event('In the way', [$category], EventFixture::area($area), $this->at(16, 19), ['registration' => EventRegistration::None]);
         $path = '/api/v1/events/'.$night->public_id.'/repeats';
 
         $this->callOperation('POST', $path, ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 4], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
-            ->assertStatus(409)->assertJsonPath('error.code', 'roomClash')->assertJsonStructure(['error' => ['fields' => ['pattern']]]);
+            ->assertStatus(409)->assertJsonPath('error.code', 'areaClash')->assertJsonStructure(['error' => ['fields' => ['pattern']]]);
         $this->assertSame(0, DB::table('events')->where('first_of_run_event_id', $night->id)->count());
         $this->callOperation('POST', $path, ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 1], $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
 

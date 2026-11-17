@@ -18,7 +18,7 @@ final readonly class ChangeEventRequest
      * @param  string|Omitted  $description  What a general event is, as plain text, whole. A class is never sent it.
      * @param  list<string>|Omitted  $categoryIds  The public ids of a general event's categories, one to eight; a retired one it names already may stay. A class is never sent them.
      * @param  string|null|Omitted  $courseId  The course a class teaches; null for a general event. It changes only while the event is not published, or it is refused with courseFixed. Nothing of the course's usual arrangements is taken; an event made general starts from its course's name, text, categories, who can come and waiver where the call sends none.
-     * @param  bool|Omitted  $private  Whether it is a private use of a room. A published event is never made private: that is refused with privateNotPublished.
+     * @param  bool|Omitted  $private  Whether it is a private use of an area. A published event is never made private: that is refused with privateNotPublished.
      * @param  string|null|Omitted  $note  A word for this one event, as plain text; null or empty takes it away.
      * @param  EventRegistration|Omitted  $registration  How a person comes. With none its prices are zero and it has no seat limit; with elsewhere it states none.
      * @param  int|null|Omitted  $seats  How many people may attend; null for no limit.

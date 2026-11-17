@@ -7,14 +7,14 @@ namespace App\Support\Events;
 use App\Enums\Events\EventPlaceType;
 
 /**
- * Where an event is (docs/design.md EVT-29; decision 26 of the plan): a room, by its row's key, online at a
- * link, or elsewhere in one line of words. Only a room is held.
+ * Where an event is (docs/design.md EVT-29, D305; decision 26 of the plan): an area, by its row's key,
+ * online at a link, or elsewhere in one line of words. Only an area is held.
  */
 final readonly class EventPlace
 {
     /**
      * @param  EventPlaceType  $type  Which of the three.
-     * @param  ?int  $roomKey  The room's row key, for a room.
+     * @param  ?int  $areaKey  The area's row key, for an area.
      * @param  ?string  $onlineLink  The link, for an online event.
      * @param  ?string  $words  The words, for a place elsewhere.
      *
@@ -22,14 +22,14 @@ final readonly class EventPlace
      */
     public function __construct(
         public EventPlaceType $type,
-        public ?int $roomKey = null,
+        public ?int $areaKey = null,
         public ?string $onlineLink = null,
         public ?string $words = null,
     ) {
         $fits = match ($type) {
-            EventPlaceType::Room => $roomKey !== null && $onlineLink === null && $words === null,
-            EventPlaceType::Online => $roomKey === null && $onlineLink !== null && $words === null,
-            EventPlaceType::Elsewhere => $roomKey === null && $onlineLink === null && $words !== null,
+            EventPlaceType::Area => $areaKey !== null && $onlineLink === null && $words === null,
+            EventPlaceType::Online => $areaKey === null && $onlineLink !== null && $words === null,
+            EventPlaceType::Elsewhere => $areaKey === null && $onlineLink === null && $words !== null,
         };
         if (! $fits) {
             throw new \InvalidArgumentException('A place holds the one fact its type names.');
@@ -43,6 +43,6 @@ final readonly class EventPlace
      */
     public function sameAs(?self $other): bool
     {
-        return $other !== null && $this->type === $other->type && $this->roomKey === $other->roomKey && $this->onlineLink === $other->onlineLink && $this->words === $other->words;
+        return $other !== null && $this->type === $other->type && $this->areaKey === $other->areaKey && $this->onlineLink === $other->onlineLink && $this->words === $other->words;
     }
 }

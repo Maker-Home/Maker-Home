@@ -17,7 +17,7 @@ use App\Support\Refusal;
  * Repeat an event as one act (docs/design.md EVT-15): every one to eight weeks, or each month on the same
  * numbered weekday or on the last such weekday, one to 52 times, on the organization's calendar at the same
  * time of day. Each repeat is an event of its own, in the state of the one repeated, naming the first
- * event of its run. Every repeat holds the room, and one clash makes none of them. The idempotency key is
+ * event of its run. Every repeat holds the area, and one clash makes none of them. The idempotency key is
  * required, so a repeat sent twice makes one set.
  */
 final readonly class RepeatEvent
@@ -39,9 +39,9 @@ final readonly class RepeatEvent
      * @param  RepeatEventRequest  $request  The pattern and how many times.
      * @param  Event  $eventId  The event the path names.
      * @return RepeatedEvents|Refusal A refusal: `eventCanceled`; `eventIncomplete` for an event with no
-     *                                meeting; `unknownReference` for a room, a category or a course
+     *                                meeting; `unknownReference` for an area, a category or a course
      *                                retired since; `malformed` naming `pattern` for a fifth weekday
-     *                                repeated as the same one; `roomClash` naming `pattern`.
+     *                                repeated as the same one; `areaClash` naming `pattern`.
      */
     public function __invoke(RepeatEventRequest $request, Event $eventId): RepeatedEvents|Refusal
     {

@@ -66,10 +66,10 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
     public function test_a_private_event_and_a_draft_are_in_no_feed_and_an_event_for_members_is_in_its_registered_persons(): void
     {
         $member = $this->member();
-        $room = $this->ground->room();
-        $social = $this->events->event('Sample members evening', [$this->category], EventFixture::room($room), $this->at(3), ['audience' => EventAudience::Members, 'registration' => EventRegistration::Here, 'seats' => 5, 'prices.member' => $this->money(0)]);
+        $area = $this->ground->area();
+        $social = $this->events->event('Sample members evening', [$this->category], EventFixture::area($area), $this->at(3), ['audience' => EventAudience::Members, 'registration' => EventRegistration::Here, 'seats' => 5, 'prices.member' => $this->money(0)]);
         $this->registrations->registered($social, $member);
-        $private = $this->events->privateBooking($room, $this->category, $this->at(9));
+        $private = $this->events->privateBooking($area, $this->category, $this->at(9));
         $this->assertTrue($private->private);
         $path = $this->addressOf($member)['path'];
 

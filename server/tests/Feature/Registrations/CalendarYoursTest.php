@@ -63,7 +63,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
     public function test_a_registered_caller_is_told_they_may_cancel_until_the_event_starts_as_canceling_keeps_to(): void
     {
         $member = $this->member();
-        $event = $this->events->membersClass($this->ground->room(), $this->category, $this->ground->membersCourse($this->money(0), 4), CarbonImmutable::now()->addHours(30)->startOfHour()->toDateTimeImmutable());
+        $event = $this->events->membersClass($this->ground->area(), $this->category, $this->ground->membersCourse($this->money(0), 4), CarbonImmutable::now()->addHours(30)->startOfHour()->toDateTimeImmutable());
         $registration = $this->registrations->registered($event, $member)->registrations[0];
         $this->work();
         $read = function () use ($member, $event): mixed {
@@ -85,7 +85,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
     {
         $member = $this->member();
         $startsAt = CarbonImmutable::now()->addHours(30)->startOfHour()->toDateTimeImmutable();
-        $event = $this->events->membersClass($this->ground->room(), $this->category, $this->ground->membersCourse($this->money(0), 4), $startsAt);
+        $event = $this->events->membersClass($this->ground->area(), $this->category, $this->ground->membersCourse($this->money(0), 4), $startsAt);
         $registration = $this->registrations->registered($event, $member)->registrations[0];
         $this->work();
         $read = function () use ($member, $event, $registration): array {
@@ -109,7 +109,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
     public function test_a_canceled_registration_may_not_be_canceled(): void
     {
         $member = $this->member();
-        $event = $this->events->membersClass($this->ground->room(), $this->category, $this->ground->membersCourse($this->money(0), 4), CarbonImmutable::now()->addHours(30)->startOfHour()->toDateTimeImmutable());
+        $event = $this->events->membersClass($this->ground->area(), $this->category, $this->ground->membersCourse($this->money(0), 4), CarbonImmutable::now()->addHours(30)->startOfHour()->toDateTimeImmutable());
         $registration = $this->registrations->registered($event, $member)->registrations[0];
         $this->work();
         [, $as] = $this->signedIn(person: $member);
@@ -127,7 +127,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
         [, $asYoung] = $this->signedIn(person: $young);
         $full = $this->membersClass(seats: 1, price: 0);
         $this->registrations->registered($full, $this->member());
-        $dropIn = $this->events->event('Open night', [$this->category], EventFixture::room($this->ground->room()), $this->at(5), ['registration' => EventRegistration::None]);
+        $dropIn = $this->events->event('Open night', [$this->category], EventFixture::area($this->ground->area()), $this->at(5), ['registration' => EventRegistration::None]);
         $canceled = $this->membersClass(price: 0);
         $this->app->make(EventBook::class)->cancel($canceled, 'The instructor is ill.');
         $closed = $this->membersClass(price: 0);
@@ -232,7 +232,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $course = $this->ground->membersCourse($this->money(0), 4);
         $made = $this->callOperation('POST', '/api/v1/events', [
             'courseId' => $course->id,
-            'place' => ['type' => 'room', 'roomId' => $this->ground->room()->id], 'meetings' => [['startsAt' => CarbonImmutable::instance($this->at(6))->format('Y-m-d\TH:i:s\Z')]],
+            'place' => ['type' => 'area', 'areaId' => $this->ground->area()->id], 'meetings' => [['startsAt' => CarbonImmutable::instance($this->at(6))->format('Y-m-d\TH:i:s\Z')]],
             'refundPercentAfter' => 50, 'registrationClosesAt' => $closes->format('Y-m-d\TH:i:s\Z'),
         ], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
         $id = (string) $made->json('event.id');

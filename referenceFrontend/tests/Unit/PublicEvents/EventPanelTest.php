@@ -53,7 +53,7 @@ final class EventPanelTest extends TestCase
 
     public function test_an_event_whose_sign_up_is_elsewhere_says_so_and_has_no_seats_fact(): void
     {
-        $panel = self::panel(['registration' => 'elsewhere', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false], 'place' => ['type' => 'elsewhere', 'room' => null, 'words' => 'The front hall']]);
+        $panel = self::panel(['registration' => 'elsewhere', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false], 'place' => ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'The front hall']]);
 
         $this->assertFalse($panel->sides);
         $this->assertSame(EventPanel::ELSEWHERE, $panel->line);
@@ -97,10 +97,12 @@ final class EventPanelTest extends TestCase
         $this->assertNotContains('Materials', array_column(self::panel()->facts, 'label'));
     }
 
-    public function test_where_names_the_room_or_online_and_no_place_is_no_fact(): void
+    public function test_where_names_the_area_with_its_address_or_online_and_no_place_is_no_fact(): void
     {
-        $this->assertSame('Room one', self::panel()->facts[1]['value']);
-        $this->assertSame('Online', self::panel(['place' => ['type' => 'online', 'room' => null, 'words' => null]])->facts[1]['value']);
+        $this->assertSame('Area one', self::panel()->facts[1]['value']);
+        $address = ['lines' => ['1 Sample Street', 'Unit 2'], 'city' => 'Sample City', 'region' => 'FL', 'postalCode' => '33600', 'country' => 'US'];
+        $this->assertSame(['Area one', '1 Sample Street, Unit 2, Sample City, FL 33600, US'], self::panel(['place' => ['type' => 'area', 'area' => ['id' => str_repeat('r', 22), 'name' => 'Area one'], 'address' => $address, 'words' => null]])->facts[1]['value']);
+        $this->assertSame('Online', self::panel(['place' => ['type' => 'online', 'area' => null, 'address' => null, 'words' => null]])->facts[1]['value']);
         $this->assertNotContains('Where', array_column(self::panel(['place' => null])->facts, 'label'));
     }
 
@@ -156,7 +158,7 @@ final class EventPanelTest extends TestCase
     }
 
     /**
-     * readEvent's answer: a class of one meeting in a room, for everyone, that people register for here.
+     * readEvent's answer: a class of one meeting in an area, for everyone, that people register for here.
      *
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
      */
@@ -165,7 +167,7 @@ final class EventPanelTest extends TestCase
         return CalendarEvent::fromArray(C::given([
             'id' => str_repeat('e', 22), 'title' => 'Sample class', 'description' => 'A sample class.', 'type' => 'class',
             'course' => null, 'categories' => self::categories('One'), 'audience' => 'everyone',
-            'place' => ['type' => 'room', 'room' => ['id' => str_repeat('r', 22), 'name' => 'Room one'], 'words' => null],
+            'place' => ['type' => 'area', 'area' => ['id' => str_repeat('r', 22), 'name' => 'Area one'], 'address' => null, 'words' => null],
             'meetings' => [self::meeting('2030-01-02T18:00:00Z')],
             'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false],
             'prices' => self::prices(0, 4000, null), 'priceFor' => 'nonmember', 'asks' => [], 'ageLines' => [],

@@ -64,7 +64,7 @@ final readonly class CourseSamples implements SampleChapter
     public function start(SampleContext $context): int
     {
         $named = [];
-        foreach (RoomSamples::every(fn (PageRequest $page): Page|Refusal => $this->courses->page($page)) as $course) {
+        foreach (AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->courses->page($page)) as $course) {
             if (in_array($course->name, array_column(SampleSetWords::COURSES, 0), true)) {
                 $named[] = $course->id;
             }

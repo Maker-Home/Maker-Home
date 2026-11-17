@@ -24,8 +24,8 @@ use Illuminate\Http\Response;
  * today's classes, takes them from its address as `from` and `until`, each a day, and keeps to them; a
  * day that is not one is let go. Each event shows its state as the API answers it, when it
  * first meets, where, who it is for, how a person comes and, for an event of a run, the day its run ends.
- * The categories offered as filters are those listEventCategories answers now. New event and Hold a room
- * are offered where the API says the person may manage events; Hold a room is the same form opened with
+ * The categories offered as filters are those listEventCategories answers now. New event and Book an area
+ * are offered where the API says the person may manage events; Book an area is the same form opened with
  * private chosen.
  */
 final readonly class ListEvents

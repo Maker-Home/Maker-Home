@@ -23,7 +23,7 @@ use Illuminate\Validation\Validator;
 #[Describes('What a general event is, as plain text, whole. A class is never sent it.', field: 'description')]
 #[Describes('The public ids of a general event\'s categories, one to eight; a retired one it names already may stay. A class is never sent them.', field: 'categoryIds')]
 #[Describes('The course a class teaches; null for a general event. It changes only while the event is not published, or it is refused with courseFixed. Nothing of the course\'s usual arrangements is taken; an event made general starts from its course\'s name, text, categories, who can come and waiver where the call sends none.', field: 'courseId')]
-#[Describes('Whether it is a private use of a room. A published event is never made private: that is refused with privateNotPublished.', field: 'private')]
+#[Describes('Whether it is a private use of an area. A published event is never made private: that is refused with privateNotPublished.', field: 'private')]
 #[Describes('A word for this one event, as plain text; null or empty takes it away.', field: 'note')]
 #[Describes(WhoCanComeFields::WORDS, field: 'whoCanCome')]
 #[Describes(WhoCanComeFields::AUDIENCE_WORDS, field: 'whoCanCome.audience')]

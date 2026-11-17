@@ -309,21 +309,29 @@ final readonly class EventPanel
     }
 
     /**
-     * Where the event is: its room's name, online, or the words of a place elsewhere, as plain text.
+     * Where the event is, as plain text: its area's name with, under it, the address the area takes, its own
+     * or that of the area it is inside; online; or the words of a place elsewhere.
      *
      * @param  CalendarEvent  $event  The answer.
-     * @return ?string Null where the answer names no place.
+     * @return string|list<string>|null Null where the answer names no place.
      */
-    private static function where(CalendarEvent $event): ?string
+    private static function where(CalendarEvent $event): string|array|null
     {
         $place = $event->place;
+        if ($place === null) {
+            return null;
+        }
+        if ($place->type === EventPlaceType::Area) {
+            $address = $place->address;
+            $name = $place->area?->name;
+            if ($address === null || $name === null) {
+                return $name;
+            }
 
-        return match (true) {
-            $place === null => null,
-            $place->type === EventPlaceType::Room => $place->room?->name,
-            $place->type === EventPlaceType::Online => 'Online',
-            default => $place->words,
-        };
+            return [$name, implode(', ', [...$address->lines, $address->city, $address->region.' '.$address->postalCode, $address->country])];
+        }
+
+        return $place->type === EventPlaceType::Online ? 'Online' : $place->words;
     }
 
     /**

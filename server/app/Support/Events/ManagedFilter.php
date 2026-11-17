@@ -19,7 +19,7 @@ final readonly class ManagedFilter
      * @param  ?string  $until  Only events with a meeting that starts on this day or earlier, `Y-m-d`.
      * @param  ?string  $categoryId  Only events that name this category.
      * @param  ?string  $courseId  Only classes of this course.
-     * @param  ?string  $roomId  Only events in this room.
+     * @param  ?string  $areaId  Only events in this area.
      */
     public function __construct(
         public ?EventState $state = null,
@@ -28,6 +28,6 @@ final readonly class ManagedFilter
         public ?string $until = null,
         public ?string $categoryId = null,
         public ?string $courseId = null,
-        public ?string $roomId = null,
+        public ?string $areaId = null,
     ) {}
 }

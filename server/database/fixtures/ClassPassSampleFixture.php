@@ -40,7 +40,7 @@ final readonly class ClassPassSampleFixture
      * @param  ConnectionInterface  $database  The one transaction.
      * @param  SampleAdminFixture  $sampleAdmin  The admin who registers her.
      * @param  PersonFixture  $people  Makes her.
-     * @param  RoomFixture  $rooms  The class's room.
+     * @param  AreaFixture  $areas  The class's area.
      * @param  EventCategoryFixture  $categories  Its category.
      * @param  CourseFixture  $courses  Its course.
      * @param  Courses  $coursesPart  The course's facts.
@@ -55,7 +55,7 @@ final readonly class ClassPassSampleFixture
         private ConnectionInterface $database,
         private SampleAdminFixture $sampleAdmin,
         private PersonFixture $people,
-        private RoomFixture $rooms,
+        private AreaFixture $areas,
         private EventCategoryFixture $categories,
         private CourseFixture $courses,
         private Courses $coursesPart,
@@ -85,7 +85,7 @@ final readonly class ClassPassSampleFixture
             }
             $start = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone(new \DateTimeZone('UTC'))->setTime(18, 0)->modify('+'.self::DAYS_AHEAD.' days');
             $course = $this->courses->withTwoPrices(0, 0, 0, 8);
-            $event = $this->events->event('Sample class with a pass', [$this->categories->category()], EventFixture::room($this->rooms->room()), $start, ['courseId' => $this->facts($course), 'waiverAsked' => false]);
+            $event = $this->events->event('Sample class with a pass', [$this->categories->category()], EventFixture::area($this->areas->area()), $start, ['courseId' => $this->facts($course), 'waiverAsked' => false]);
             $registration = $this->registrations->byAdmin($event, $this->people->person(name: self::PERSON), $this->sampleAdmin->sampleAdmin());
             $this->passes->issueKnown($registration, $text);
 
