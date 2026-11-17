@@ -10,7 +10,10 @@
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyAmount')
 @use('App\Http\Controllers\Admin\Memberships\PlanInput')
+@inject('organization', 'App\Services\Admin\OrganizationTime')
 @php
+    // The currency is the organization's, set once in Settings: a plan's own stands where it has a price already.
+    $planCurrency = $plan?->price->currency ?? ($organization->organization()?->currency ?? '');
     $term = $plan === null ? '' : ($plan->term instanceof \BackedEnum ? $plan->term->value : $plan->term);
     $chosenTerm = $faults->form === $form ? old('term', $term) : $term;
     $chosenTerm = is_string($chosenTerm) ? $chosenTerm : '';
@@ -41,7 +44,11 @@
         @include('admin.shared.field', ['field' => 'price.amount', 'name' => 'price[amount]', 'label' => 'Price', 'required' => true, 'autocomplete' => 'off', 'hint' => 'For each month or year, such as 25.00.', 'value' => $price])
     </div>
     <div class="col-12 col-md-6">
-        @include('admin.shared.field', ['field' => 'price.currency', 'name' => 'price[currency]', 'label' => 'Currency', 'required' => true, 'autocomplete' => 'off', 'hint' => 'Three letters, such as USD.', 'value' => $plan?->price->currency ?? ''])
+        @if ($planCurrency !== '')
+            <input type="hidden" name="price[currency]" value="{{ $planCurrency }}">
+        @else
+            @include('admin.shared.field', ['field' => 'price.currency', 'name' => 'price[currency]', 'label' => 'Currency', 'required' => true, 'autocomplete' => 'off', 'hint' => 'Three letters, such as USD.', 'value' => $plan?->price->currency ?? ''])
+        @endif
     </div>
 </div>
 <div class="mb-3">

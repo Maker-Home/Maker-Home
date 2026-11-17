@@ -33,7 +33,7 @@ final class AdminItemsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Services', 'admin.items.index', self::POSITION,
+            $menu->add((new AdminMenuEntry('Store', 'admin.items.index', self::POSITION,
                 PermissionKey::MoneyItemManage, PermissionKey::MembersItemUnitView, PermissionKey::MembersRecurringItemList))->in(AdminMenuGroup::SetUp));
         });
     }

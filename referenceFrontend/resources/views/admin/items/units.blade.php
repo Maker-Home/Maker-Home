@@ -12,8 +12,8 @@
     $title = 'Units of '.$item->name;
 @endphp
 <x-layouts.admin :title="$title">
-    <x-page-header :title="$title" :back="route('admin.items.index')" back-label="Services">
-        {{ ItemWords::freeUnits($item) ?? 'This service hands out no numbered units.' }}
+    <x-page-header :title="$title" :back="route('admin.items.index')" back-label="Store">
+        {{ ItemWords::freeUnits($item) ?? 'This item hands out no numbered units.' }}
         @if ($mayManage && $item->numbered)
             <x-slot:actions>
                 <a class="btn btn-primary" href="{{ route('admin.items.units.new', ['itemId' => $item->id]) }}" data-mh-modal data-testid="addUnit">Add a unit</a>
@@ -26,7 +26,7 @@
     @endif
     <x-card title="Units" id="unitsTitle" flush testid="units">
         @if ($units->items === [])
-            <x-empty testid="noUnits">No unit yet. Nobody can take this service until its units are added.</x-empty>
+            <x-empty testid="noUnits">No unit yet. Nobody can buy this item until its units are added.</x-empty>
         @else
             <x-table label="Units" :headings="[...['Number', 'Location', 'Status', 'Assigned to'], ...($mayManage ? ['Actions'] : [])]" :actions="$mayManage">
                 @foreach ($units->items as $unit)

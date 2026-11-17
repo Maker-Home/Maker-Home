@@ -91,19 +91,19 @@
             @endforeach
         </x-table>
     </x-card>
-    <x-card title="Services" id="itemsTitle" flush testid="itemClasses">
+    <x-card title="Items" id="itemsTitle" flush testid="itemClasses">
         @if ($items === null)
-            <div class="card-body text-secondary" data-testid="itemsHidden">Which class each service is in is shown to a person who may manage services.</div>
+            <div class="card-body text-secondary" data-testid="itemsHidden">Which class each item is in is shown to a person who may manage items.</div>
         @elseif ($items instanceof ShownRefusal)
             <div class="card-body"><x-refusal :refusal="$items" /></div>
         @elseif ($items->items === [])
-            <x-empty testid="noItems">No service is offered.</x-empty>
+            <x-empty testid="noItems">No item is offered.</x-empty>
         @else
-            <x-table label="Services" :headings="['Service', 'Class', '']" actions>
+            <x-table label="Items" :headings="['Item', 'Class', '']" actions>
                 @foreach ($items->items as $item)
                     <tr data-testid="itemRow">
                         <td>{{ $item->name }}</td>
-                        <td>{{ $item->taxClassKey === null ? 'As extra services' : $className($item->taxClassKey) }}</td>
+                        <td>{{ $item->taxClassKey === null ? 'As recurring items' : $className($item->taxClassKey) }}</td>
                         <td>
                             @if ($mayManage)
                                 <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.taxes.items.edit', ['itemId' => $item->id]) }}" data-mh-modal data-testid="editItem">Edit</a>

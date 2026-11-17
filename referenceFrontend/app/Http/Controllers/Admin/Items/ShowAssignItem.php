@@ -26,7 +26,7 @@ use Illuminate\Http\Response;
 final readonly class ShowAssignItem
 {
     /** The page's title. */
-    public const string TITLE = 'Assign a service';
+    public const string TITLE = 'Assign an item';
 
     /** How many items are offered: the largest page the API gives. */
     private const int ITEMS_READ = 200;

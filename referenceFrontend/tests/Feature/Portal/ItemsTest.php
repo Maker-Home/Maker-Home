@@ -77,11 +77,11 @@ final class ItemsTest extends CheckoutTestCase
         $page = $this->get('/portal/services');
 
         self::assertPortalPage($page);
-        $this->assertStringContainsString('<span class="nav-link-title">Services</span>', self::barOf($page), 'The member\'s menu offers the page.');
+        $this->assertStringContainsString('<span class="nav-link-title">Store</span>', self::barOf($page), 'The member\'s menu offers the page.');
         $page->assertSeeInOrder(['Yours', 'Storage tote', '14, Rack B', 'Every month', 'Active', MembershipWords::day(S::day('+16 days')),
             'Next charged on '.MembershipWords::day(S::day('+17 days')), 'End it']);
         $page->assertDontSee('Old locker')->assertDontSee('Given by admins');
-        $page->assertSeeInOrder(['You can take', 'Storage tote', '3 of 10 free', 'Take it for $5.00 a month', 'Take it for $50.00 a year', 'Pallet space', 'Every unit of this service is taken.']);
+        $page->assertSeeInOrder(['Items', 'Storage tote', '3 of 10 free', 'Buy for $5.00 a month', 'Buy for $50.00 a year', 'Pallet space', 'Every unit of this item is taken.']);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="takeItem"'), 'A service with no free unit offers no take.');
         $page->assertSee('href="'.url(self::takePage()).'"', false);
         $this->assertCount(1, $this->api->callsTo('GET', $this->person().'/recurringItems'));
@@ -95,7 +95,7 @@ final class ItemsTest extends CheckoutTestCase
         $this->api->answer('GET', $this->person().'/recurringItems', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/items', 503, A::refusal('unavailable', 'The member system is not answering. Try again in a minute.'));
 
-        $this->get('/portal/services')->assertOk()->assertSee('You have no service now.')->assertSee('The member system is not answering. Try again in a minute.')
+        $this->get('/portal/services')->assertOk()->assertSee('You have nothing recurring.')->assertSee('The member system is not answering. Try again in a minute.')
             ->assertDontSee('A developer\'s message the page never shows.');
     }
 
@@ -108,7 +108,7 @@ final class ItemsTest extends CheckoutTestCase
 
         self::assertPortalPage($page);
         $page->assertSeeInOrder(['Storage tote', '$5.00 a month', 'For', MembershipWords::day(S::day('+0 days')).' to '.MembershipWords::day(S::day('+16 days')),
-            'Price', '$2.50', 'Tax', '$0.00', 'Charged now', '$2.50', 'After that it is charged $5.00 a month', 'Take it and pay $2.50', 'Charged to your Visa ending in 4242.']);
+            'Price', '$2.50', 'Tax', '$0.00', 'Charged now', '$2.50', 'After that it is charged $5.00 a month', 'Buy and pay $2.50', 'Charged to your Visa ending in 4242.']);
         $this->assertSame(['itemPriceId' => A::id('toteM')], $this->api->callsTo('POST', $this->person().'/itemTakePreviews')[0]['body']);
         foreach (['GET /api/v1/items/'.A::id('tote'), 'POST '.$this->person().'/itemTakePreviews', 'GET '.$this->person().'/paymentMethods'] as $call) {
             [$method, $path] = explode(' ', $call);
@@ -165,7 +165,7 @@ final class ItemsTest extends CheckoutTestCase
 
         $page = $this->get(self::takePage());
 
-        $page->assertSee('You have no saved card. Save one first, and you come back here to take it.')->assertSee('Save a card')->assertDontSee('data-testid="takeForm"', false);
+        $page->assertSee('You have no saved card. Save one first, and you come back here to buy it.')->assertSee('Save a card')->assertDontSee('data-testid="takeForm"', false);
         $page->assertSee('action="'.url(self::takePage().'/methodSaves').'"', false);
         $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
         $this->api->answer('POST', $this->person().'/paymentMethodSaves', 201, $this->started(true, 0));
@@ -176,7 +176,7 @@ final class ItemsTest extends CheckoutTestCase
         $kept = session(CheckoutSessions::SESSION);
         $this->assertIsArray($kept);
         $this->assertSame(self::takePage(), $kept[$this->checkoutId]['backTo'] ?? null, 'The checkout page comes back to the page that takes it.');
-        $this->assertSame('Back to the service', $kept[$this->checkoutId]['backLabel'] ?? null);
+        $this->assertSame('Back to the item', $kept[$this->checkoutId]['backLabel'] ?? null);
     }
 
     public function test_with_no_plugin_on_offer_saving_a_card_says_so_and_starts_nothing(): void
@@ -196,7 +196,7 @@ final class ItemsTest extends CheckoutTestCase
         $this->signInAsMember();
         $this->scriptTake(S::preview(250, 0));
 
-        $this->get(self::takePage())->assertSee('Every unit of this service is taken.')->assertDontSee('data-testid="takeForm"', false)->assertDontSee('Save a card');
+        $this->get(self::takePage())->assertSee('Every unit of this item is taken.')->assertDontSee('data-testid="takeForm"', false)->assertDontSee('Save a card');
     }
 
     public function test_a_take_the_api_refuses_shows_its_words_and_offers_no_press(): void
@@ -212,12 +212,12 @@ final class ItemsTest extends CheckoutTestCase
     public function test_the_last_unit_taken_by_someone_else_first_goes_back_in_the_apis_words(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', $this->person().'/itemTakes', 409, A::refusal('noUnitFree', 'Every unit of this service is taken.'));
+        $this->api->answer('POST', $this->person().'/itemTakes', 409, A::refusal('noUnitFree', 'Every unit of this item is taken.'));
 
         $this->post(self::takePage().'/holdings', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect(self::takePage());
         $this->scriptTake(S::preview(250, 0));
 
-        $this->get(self::takePage())->assertSee('data-testid="refusal" data-code="noUnitFree"', false)->assertSee('Every unit of this service is taken.');
+        $this->get(self::takePage())->assertSee('data-testid="refusal" data-code="noUnitFree"', false)->assertSee('Every unit of this item is taken.');
     }
 
     public function test_a_take_priced_at_nothing_needs_no_card_and_goes_back_to_the_page_with_the_unit(): void
@@ -227,7 +227,7 @@ final class ItemsTest extends CheckoutTestCase
 
         $page = $this->get(self::takePage());
 
-        $page->assertSee('Take it</button>', false)->assertDontSee('Save a card');
+        $page->assertSee('Buy</button>', false)->assertDontSee('Save a card');
         $this->api->answer('POST', $this->person().'/itemTakes', 202, ['holding' => S::holding('holding', 'signedIn', 'Sample Member'), 'charge' => null]);
         $this->post(self::takePage().'/holdings', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('/portal/services');
         $this->assertSame('You now have Storage tote. Yours is 14, Rack B.', session('admin.done'));
@@ -261,7 +261,7 @@ final class ItemsTest extends CheckoutTestCase
         $this->api->answer('GET', '/api/v1/items', 200, A::list([]));
 
         $this->get('/portal/services')->assertSee('Ends after '.MembershipWords::day(S::day('+16 days')))->assertDontSee('data-testid="endMyItem"', false)
-            ->assertSee('There is nothing to take just now.');
+            ->assertSee('There is nothing to buy just now.');
     }
 
     public function test_a_holding_of_someone_elses_is_answered_as_one_that_does_not_exist(): void

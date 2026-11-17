@@ -24,7 +24,7 @@ use Illuminate\Http\Response;
 final readonly class ListItems
 {
     /** The page's title. */
-    public const string TITLE = 'Services';
+    public const string TITLE = 'Store';
 
     /**
      * @param  ApiClient  $api  The API.

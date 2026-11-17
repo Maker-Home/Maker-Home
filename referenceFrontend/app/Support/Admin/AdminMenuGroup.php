@@ -24,7 +24,6 @@ enum AdminMenuGroup: string
     case MessagesAndPages = 'messagesAndPages';
     case ReportsAndRecords = 'reportsAndRecords';
     case SetUp = 'setUp';
-    case Connections = 'connections';
     case System = 'system';
     case More = 'more';
 
@@ -44,9 +43,8 @@ enum AdminMenuGroup: string
             self::Access => 'Access',
             self::MessagesAndPages => 'Messages and pages',
             self::ReportsAndRecords => 'Reports and records',
-            self::SetUp => 'Set up',
-            self::Connections => 'Connections',
-            self::System => 'System',
+            self::SetUp => 'Ops Settings',
+            self::System => 'Sys Settings',
             self::More => 'More',
         };
     }

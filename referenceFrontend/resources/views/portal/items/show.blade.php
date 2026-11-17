@@ -17,13 +17,13 @@
         <x-refusal :refusal="$faults->refusalFor(ShowItems::FORM)" />
     @endif
 
-    <x-card title="Yours" id="yoursTitle" testid="myItems" flush>
+    <x-card title="Recurring" id="yoursTitle" testid="myItems" flush>
         @if ($holdingsRefused !== null)
             <div class="card-body"><x-refusal :refusal="$holdingsRefused" /></div>
         @elseif ($holdings === [])
-            <x-empty testid="noMyItems">You have no service now.</x-empty>
+            <x-empty testid="noMyItems">You have nothing recurring.</x-empty>
         @else
-            <x-table label="Your services" :headings="['Service', 'Unit', 'Charged', 'Status', 'Paid through', 'Next', 'Actions']" actions>
+            <x-table label="Recurring" :headings="['Item', 'Unit', 'Charged', 'Status', 'Paid through', 'Next', 'Actions']" actions>
                 @foreach ($holdings as $holding)
                     <tr data-testid="myItem">
                         <td>{{ $holding->itemName }}</td>
@@ -46,11 +46,11 @@
         @endif
     </x-card>
 
-    <x-card title="You can take" id="offeredTitle" testid="offeredItems" class="mt-3">
+    <x-card title="Items" id="offeredTitle" testid="offeredItems" class="mt-3">
         @if ($itemsRefused !== null)
             <x-refusal :refusal="$itemsRefused" />
         @elseif ($items === [])
-            <p class="mb-0 text-secondary" data-testid="noOfferedItems">There is nothing to take just now.</p>
+            <p class="mb-0 text-secondary" data-testid="noOfferedItems">There is nothing to buy just now.</p>
         @else
             <ul class="list-unstyled mb-0">
                 @foreach ($items as $item)
@@ -65,7 +65,7 @@
                             <div class="d-flex flex-wrap gap-2">
                                 @foreach ($item->terms as $term)
                                     @if ($term->offered)
-                                        <a class="btn btn-outline-primary" href="{{ route('portal.items.take', ['itemId' => $item->id, 'itemPriceId' => $term->id]) }}" data-testid="takeItem">Take it for {{ MembershipWords::price($term->price, $term->term) }}</a>
+                                        <a class="btn btn-outline-primary" href="{{ route('portal.items.take', ['itemId' => $item->id, 'itemPriceId' => $term->id]) }}" data-testid="takeItem">Buy for {{ MembershipWords::price($term->price, $term->term) }}</a>
                                     @endif
                                 @endforeach
                             </div>

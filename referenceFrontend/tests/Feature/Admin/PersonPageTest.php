@@ -301,7 +301,7 @@ final class PersonPageTest extends AdminTestCase
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        $page->assertSeeInOrder(['Services', 'Assign a service', 'Service', 'Unit', 'Status', 'Paid through', 'Next', 'Storage tote', '14, Rack B', 'Active']);
+        $page->assertSeeInOrder(['Recurring', 'Assign item', 'Item', 'Unit', 'Status', 'Paid through', 'Next', 'Storage tote', '14, Rack B', 'Active']);
         $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/services/new" data-mh-modal', false);
         $page->assertSee('href="http://localhost/admin/services/holdings/'.ItemAnswers::holding('holding', 'other', 'Sample Person')['id'].'"', false);
         $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/recurringItems'));
@@ -312,7 +312,7 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersRecurringItemAssign);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
-        $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="recurringItems"', false)->assertDontSee('Assign a service');
+        $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="recurringItems"', false)->assertDontSee('Assign an item');
         $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/recurringItems'));
     }
 

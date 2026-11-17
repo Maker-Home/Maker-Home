@@ -34,7 +34,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 final readonly class ShowTakeItem
 {
     /** The page's title. */
-    public const string TITLE = 'Take a service';
+    public const string TITLE = 'Buy an item';
 
     /** The name of the page's forms, for a refusal shown at the top. */
     public const string FORM = 'takeItem';

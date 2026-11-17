@@ -310,17 +310,16 @@ final class HomeTest extends AdminTestCase
         $response = $this->get('/admin')->assertOk();
 
         AdminScreenTestCase::assertMenuGroup($response, 'People', true);
-        AdminScreenTestCase::assertMenuGroup($response, 'Set up', false);
-        AdminScreenTestCase::assertMenuGroup($response, 'System', false);
+        AdminScreenTestCase::assertMenuGroup($response, 'Ops Settings', false);
+        AdminScreenTestCase::assertMenuGroup($response, 'Sys Settings', false);
         AdminScreenTestCase::assertMenuGroup($response, 'Reports and records', null);
         AdminScreenTestCase::assertMenuEntryIn($response, 'Home', null);
         AdminScreenTestCase::assertMenuEntryIn($response, 'People', 'People');
         AdminScreenTestCase::assertMenuEntryIn($response, 'Plans', 'People');
-        AdminScreenTestCase::assertMenuEntryIn($response, 'Roles', 'Set up');
-        AdminScreenTestCase::assertMenuEntryIn($response, 'Needs attention', 'Set up');
+        AdminScreenTestCase::assertMenuEntryIn($response, 'Roles', 'Ops Settings');
+        AdminScreenTestCase::assertMenuEntryIn($response, 'Needs attention', 'Ops Settings');
         AdminScreenTestCase::assertMenuEntryIn($response, 'Audit trail', null);
-        AdminScreenTestCase::assertMenuEntryIn($response, 'Plugins', 'Connections');
-        AdminScreenTestCase::assertMenuGroup($response, 'Connections', false);
+        AdminScreenTestCase::assertMenuEntryIn($response, 'Plugins', 'Sys Settings');
         $response->assertSee('data-testid="areaSwitch"', false);
     }
 

@@ -36,7 +36,7 @@
             @if ($holding !== null)
                 <dt class="col-5">Assigned to</dt>
                 <dd class="col-7" data-testid="unitHolder"><a href="{{ route('admin.people.show', ['personId' => $holding->holder->id]) }}">{{ $holding->holder->name }}</a></dd>
-                <dt class="col-5">Service</dt>
+                <dt class="col-5">Item</dt>
                 <dd class="col-7"><a href="{{ route('admin.items.holding', ['recurringItemId' => $holding->id]) }}" data-testid="unitHolding">{{ $holding->itemName }}</a>, {{ ItemWords::state($holding->state) }}</dd>
                 <dt class="col-5">Paid</dt>
                 <dd class="col-7" data-testid="unitPaid">{{ $read->paid ? 'Yes, through '.MembershipWords::day($holding->paidThrough) : 'No' }}</dd>

@@ -41,7 +41,7 @@ final readonly class ShowItemForm
         if ($itemId !== null) {
             $item = $this->api->readItem($itemId);
             if ($item instanceof Refusal) {
-                return $this->pages->refusedPage($item, 'readItem', 'Edit the service');
+                return $this->pages->refusedPage($item, 'readItem', 'Edit the item');
             }
         }
 

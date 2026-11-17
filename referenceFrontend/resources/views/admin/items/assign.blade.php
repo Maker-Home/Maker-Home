@@ -29,7 +29,7 @@
         @endif
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <fieldset class="mb-3">
-            <legend class="form-label required">Service</legend>
+            <legend class="form-label required">Item</legend>
             @forelse ($items as $item)
                 <div class="mb-2" data-testid="assignChoice">
                     <div class="fw-bold">{{ $item->name }}</div>
@@ -47,7 +47,7 @@
                     @endif
                 </div>
             @empty
-                <p class="text-secondary mb-0" data-testid="noItemsToGive">No service is offered now.</p>
+                <p class="text-secondary mb-0" data-testid="noItemsToGive">No item is offered now.</p>
             @endforelse
             @if ($faults->fieldFor($form, 'itemPriceId') !== null)
                 <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'itemPriceId') }}</div>

@@ -22,7 +22,7 @@ use App\ApiClient\RecurringItemUnit;
 final class ItemWords
 {
     /** What a page says of an item whose every unit is held, in the words the server gives the reason. */
-    public const string NONE_FREE = 'Every unit of this service is taken.';
+    public const string NONE_FREE = 'Every unit of this item is taken.';
 
     /**
      * The prices an item is offered on, joined: `$5.00 a month, or $50.00 a year`.
@@ -51,7 +51,7 @@ final class ItemWords
     public static function takenBy(ItemTakenBy|string $takenBy): string
     {
         return match ($takenBy) {
-            ItemTakenBy::MembersInGoodStanding => 'Members take it themselves',
+            ItemTakenBy::MembersInGoodStanding => 'Members buy it themselves',
             ItemTakenBy::AdminsAssign => 'Only an admin assigns it',
             default => Words::of($takenBy),
         };

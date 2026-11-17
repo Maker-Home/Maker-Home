@@ -26,7 +26,7 @@ final class AdminApiDocumentationServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('API documentation', 'admin.apiDocumentation', self::POSITION))->in(AdminMenuGroup::Connections));
+            $menu->add((new AdminMenuEntry('API documentation', 'admin.apiDocumentation', self::POSITION))->in(AdminMenuGroup::System));
         });
     }
 }
