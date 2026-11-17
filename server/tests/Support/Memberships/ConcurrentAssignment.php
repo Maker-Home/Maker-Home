@@ -6,25 +6,28 @@ namespace Tests\Support\Memberships;
 
 use App\Contracts\NamedLock;
 use App\Contracts\ReauthenticationVerifier;
+use App\Contracts\SettingsReader;
+use App\Support\SettingDeclarations;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Tests\Support\Api\ScriptedReauthentications;
+use Tests\Support\StaticSettings;
 
 /**
  * A process of its own that sends one assignMembership at the same moment as another, for the tests of
  * things sent together (docs/design.md API-4, R228): it boots the application afresh against the run's
  * database, with a recent reauthentication given, says `ready` on a line of its own and waits at the gate, a
  * session lock the test holds, then sends the call through the HTTP kernel with the caller's real token
- * and the idempotency key, and prints the status it was answered with, a space, and the answer's body.
+ * and the idempotency key, under the settings it is given where it is given some, and prints the status it was answered with, a space, and the answer's body.
  */
 final class ConcurrentAssignment
 {
     /**
      * The `php -r` code that starts one.
      *
-     * @param  array{body: array<string, string|bool>, headers: array<string, string>, address: string, gate: string}  $call  The call, and the gate.
+     * @param  array{body: array<string, string|bool>, headers: array<string, string>, address: string, gate: string, settings?: array<string, string>}  $call  The call, the gate, and the settings it is answered under beside their defaults.
      */
     public static function command(array $call): string
     {
@@ -50,6 +53,13 @@ final class ConcurrentAssignment
         $reauthentications = new ScriptedReauthentications;
         $reauthentications->given = true;
         $app->instance(ReauthenticationVerifier::class, $reauthentications);
+        if (is_array($given['settings'] ?? null)) {
+            $values = [];
+            foreach ($app->make(SettingDeclarations::class)->all() as $name => $declaration) {
+                $values[$name] = $declaration->default;
+            }
+            $app->instance(SettingsReader::class, new StaticSettings([...$values, ...$given['settings']]));
+        }
         $server = ['REMOTE_ADDR' => (string) ($given['address'] ?? ''), 'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
         foreach ($given['headers'] as $name => $value) {
             $server['HTTP_'.strtoupper(str_replace('-', '_', (string) $name))] = (string) $value;

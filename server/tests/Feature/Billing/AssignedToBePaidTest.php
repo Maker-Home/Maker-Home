@@ -20,6 +20,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
+use App\Services\Billing\BillingDays;
 use App\Services\Billing\BillingSchedule;
 use App\Services\Billing\FirstTermInvoices;
 use App\Services\Billing\MembershipTermPaid;
@@ -29,6 +30,8 @@ use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Memberships\MembershipService;
 use App\Support\Billing\BillingRun;
 use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\Money;
+use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -155,6 +158,51 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
         $reader = $this->app->make(LedgerReader::class);
         $this->assertSame([LedgerInvoiceState::Void, 0], [$reader->view($invoice)->state(), $reader->view($invoice)->owed()]);
         $this->assertSame(Standing::Pending, $this->app->make(MembershipStandings::class)->membershipAt($membership, new \DateTimeImmutable), 'It never lapses, having never been paid.');
+        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $holder->id)->count());
+    }
+
+    public function test_credit_below_the_price_is_spent_the_rest_is_owing_and_the_void_after_the_grace_gives_it_back(): void
+    {
+        [, $as] = $this->admin();
+        $holder = $this->people->person();
+        $this->assertNotInstanceOf(Refusal::class, $this->ledger()->giveCredit($holder, new Money(1000, self::CURRENCY), 'Left from an overpayment.'));
+        $reader = $this->app->make(LedgerReader::class);
+
+        $membership = $this->membership((string) $this->assign($holder, $this->fixture->plan(1, 7), $as)->assertStatus(201)->assertJsonPath('standing', 'pending')->json('id'));
+        $invoice = $this->firstInvoice($membership);
+
+        $this->assertSame(1500, $reader->view($invoice)->owed(), 'The credit pays part of the term.');
+        $this->assertSame(0, $reader->balance($holder)->inCredit->amount);
+        $this->assertSame(Standing::Pending, $this->app->make(MembershipStandings::class)->personNow($holder)->standing);
+        $this->assertSame([LedgerNotices::INVOICE_RAISED], $this->noticesQueued($invoice->public_id), 'The payer is told of what is left.');
+
+        $this->travel(8)->days();
+        $this->runVoids();
+
+        $this->assertSame(LedgerInvoiceState::Void, $reader->view($invoice)->state());
+        $this->assertSame(1000, $reader->balance($holder)->inCredit->amount, 'The void gives the credit back.');
+        $this->assertSame(Standing::Pending, $this->app->make(MembershipStandings::class)->personNow($holder)->standing);
+    }
+
+    public function test_credit_that_covers_the_price_makes_it_good_from_today_with_its_billing_day_begun_and_no_invoice_mail(): void
+    {
+        [, $as] = $this->admin();
+        $holder = $this->people->person();
+        $this->assertNotInstanceOf(Refusal::class, $this->ledger()->giveCredit($holder, new Money(3000, self::CURRENCY), 'Left from an overpayment.'));
+        $reader = $this->app->make(LedgerReader::class);
+
+        $membership = $this->membership((string) $this->assign($holder, $this->fixture->plan(), $as)->assertStatus(201)
+            ->assertJsonPath('standing', 'good')->assertJsonPath('startedOn', $this->fixture->day(0))->json('id'));
+        $invoice = $this->firstInvoice($membership);
+
+        $this->assertSame(0, $reader->view($invoice)->owed());
+        $this->assertSame(500, $reader->balance($holder)->inCredit->amount, 'What the term did not take stays in credit.');
+        $this->assertSame($this->fixture->day(0), $this->app->make(BillingDays::class)->forMembership($membership)?->countedFrom, 'Its first day is its billing day.');
+        $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($holder)->standing);
+        foreach ($this->noticesQueued($invoice->public_id) as $notice) {
+            $this->runNotice($notice, $invoice->public_id);
+        }
+        $this->assertSame([], array_values(array_filter($this->notifier->sent, static fn (array $sent): bool => $sent['key'] === LedgerNotices::INVOICE_RAISED)), 'No invoice is mailed.');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $holder->id)->count());
     }
 

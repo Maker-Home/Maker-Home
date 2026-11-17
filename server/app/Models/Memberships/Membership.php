@@ -108,9 +108,9 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
     }
 
     /**
-     * Why a membership was assigned without charge and why it was ended early are fields of its holder,
-     * read in the trail by whoever may see them on the holder today: the account class that carries the
-     * assignment and the admin class of its reasons (AUD-7, AUD-9).
+     * Why a membership was sponsored and why it was ended early are fields of its holder, read in the
+     * trail by whoever may see them on the holder today: the admin class, which carries the assignment and
+     * both reasons (AUD-7, AUD-9).
      */
     #[\Override]
     public static function auditPersonFields(): PersonFields

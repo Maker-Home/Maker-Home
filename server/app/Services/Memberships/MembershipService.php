@@ -176,6 +176,7 @@ final readonly class MembershipService implements Memberships
 
         return $this->database->transaction(function () use ($holder, $plan, $reason, $endsOn, $by, $household, $today): Membership|Refusal {
             $this->people->hold($holder, $by);
+            $this->holdHousehold($household);
             $refusal = $this->assigningRefusal($holder, $plan, $household);
             if ($refusal !== null) {
                 return $refusal;
@@ -215,6 +216,7 @@ final readonly class MembershipService implements Memberships
         try {
             return $this->database->transaction(function () use ($holder, $plan, $by, $household, $payer, $today): Membership {
                 $this->people->hold($holder, $payer, $by);
+                $this->holdHousehold($household);
                 $refusal = $this->assigningRefusal($holder, $plan, $household);
                 if ($refusal !== null) {
                     throw new AssignmentRefused($refusal);
@@ -254,6 +256,23 @@ final readonly class MembershipService implements Memberships
         }
 
         return $this->householdRefusal($this->sharedPlan($plan), $household, $holder);
+    }
+
+    /**
+     * Take the row of the household a family plan would cover for update, so two assignments in one
+     * household take turns and the second finds the first's membership covering its holder. It is taken
+     * after the people's rows and before anything of the ledger, the order a change of the household
+     * takes them in.
+     *
+     * @param  ?Household  $household  The household; null on a plan for one person, which takes nothing.
+     *
+     * @throws RecordGone When the household is no longer stored.
+     */
+    private function holdHousehold(?Household $household): void
+    {
+        if ($household !== null && Household::query()->whereKey($household->id)->lockForUpdate()->first() === null) {
+            throw new RecordGone('The household of an assignment is no longer stored.');
+        }
     }
 
     /**
