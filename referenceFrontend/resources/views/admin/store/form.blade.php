@@ -4,7 +4,8 @@
     currency, every amount's, or null where it could not be read; $classes the tax classes where the person
     may set one, or null, with $classesRefusal where they could not be read. In order: the name, the
     description, whether it is a donation (a new one alone), who can buy it, whether it has numbered units (a
-    new one alone), a price for each term with its amount or, for a donation, Any amount, the grace in days,
+    new one alone), a price for each term with its amount or, for a donation, Any amount (a donation is given
+    once or monthly, any other item by the month or the year), the grace in days,
     the tax class with on whose advice (not for a donation), and whether it is offered in the Store. Each
     field is named as App\Http\Controllers\Admin\Store\ItemInput reads it. A field that does not fit the
     choice of donation is hidden by formFits.js (data-mh-shown-when); with script off every field shows and
@@ -37,7 +38,11 @@
     $donation = $item?->donation ?? ($typed && old('donation') === '1');
     $numbered = $typed && old('numbered') === '1';
     $graceDays = $item === null ? '0' : (string) intdiv($item->gracePeriodSeconds, ItemInput::DAY);
-    $terms = $item === null || $item->donation ? ItemPriceTerm::cases() : [ItemPriceTerm::Monthly, ItemPriceTerm::Yearly];
+    $terms = match (true) {
+        $item === null => ItemPriceTerm::cases(),
+        $item->donation => [ItemPriceTerm::Once, ItemPriceTerm::Monthly],
+        default => [ItemPriceTerm::Monthly, ItemPriceTerm::Yearly],
+    };
     $chosenClass = $typed ? (string) old(SaveItem::TAX_CLASS, '') : ($item?->taxClassKey ?? '');
     $yesNo = ['0' => 'No', '1' => 'Yes'];
 @endphp
@@ -95,7 +100,7 @@
                     $anyTicked = $typed ? old(ItemInput::ANY_AMOUNT.'.'.$term->value) === '1' : isset($any[$term->value]);
                     $anyId = $form.'-anyAmount-'.$term->value;
                 @endphp
-                <fieldset class="mb-2" data-testid="price-{{ $term->value }}" @if ($item === null && $term === ItemPriceTerm::Once) data-mh-shown-when="donation:1" @endif>
+                <fieldset class="mb-2" data-testid="price-{{ $term->value }}" @if ($item === null && $term === ItemPriceTerm::Once) data-mh-shown-when="donation:1" @elseif ($item === null && $term === ItemPriceTerm::Yearly) data-mh-shown-when="donation:0" @endif>
                     <legend class="fw-bold fs-5 mb-1">{{ StoreWords::term($term) }}</legend>
                     @include('admin.shared.field', ['form' => $form, 'field' => ItemInput::PRICE.'.'.$term->value, 'apiField' => $place === 0 && $faults->fieldFor($form, 'prices') !== null ? 'prices' : null,
                         'name' => ItemInput::PRICE.'['.$term->value.']', 'label' => 'Amount', 'autocomplete' => 'off', 'value' => $amounts[$term->value] ?? ''])

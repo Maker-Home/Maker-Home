@@ -134,6 +134,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $form->assertSee('value="membersInGoodStanding" required checked', false)->assertSee('name="donation" value="0" checked', false);
         $content = (string) $form->getContent();
         $this->assertMatchesRegularExpression('/data-testid="price-once"\s+data-mh-shown-when="donation:1"/', $content, 'A price paid once is for a donation.');
+        $this->assertMatchesRegularExpression('/data-testid="price-yearly"\s+data-mh-shown-when="donation:0"/', $content, 'A donation is given once or monthly, never by the year.');
         $this->assertMatchesRegularExpression('/data-mh-shown-when="donation:0"\s+data-testid="numberedField"/', $content, 'A donation has no numbered units.');
         $this->assertMatchesRegularExpression('/data-mh-shown-when="donation:0"\s+data-testid="taxClassField"/', $content, 'A donation has no tax class of its own.');
         $this->assertSame(3, preg_match_all('/<label class="form-check"\s+data-mh-shown-when="donation:1"\s*>/', $content), 'Any amount is for a donation, at each term.');
@@ -279,7 +280,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         $form = $this->get('/admin/store/'.A::id('fund').'/edit');
 
-        $form->assertSeeInOrder(['One time', 'Any amount', 'Monthly', 'value="5.00"', 'Any amount', 'Yearly', 'Any amount'], false);
+        $form->assertSeeInOrder(['One time', 'Any amount', 'Monthly', 'value="5.00"', 'Any amount'], false)->assertDontSee('data-testid="price-yearly"', false);
         $form->assertSee('name="anyAmount[once]" value="1" checked', false)->assertDontSee('name="anyAmount[monthly]" value="1" checked', false);
         $form->assertDontSee('Tax class')->assertDontSee('data-mh-shown-when', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/taxTable'));
