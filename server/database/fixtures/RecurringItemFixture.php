@@ -55,7 +55,8 @@ final readonly class RecurringItemFixture
      */
     public function given(Person $holder, ItemPrice $term, Person $by): RecurringItem
     {
-        return $this->accepted($this->holdings->take(new ItemTake($holder, $term, $by, true, true, 'A sample assignment.')))->holding;
+        return $this->accepted($this->holdings->take(new ItemTake($holder, $term, $by, true, true, 'A sample assignment.')))->holding
+            ?? throw new \LogicException('An assignment makes a recurring item.');
     }
 
     /**

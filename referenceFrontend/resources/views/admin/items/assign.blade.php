@@ -10,7 +10,6 @@
 @use('App\Http\Controllers\Admin\Items\AssignItem')
 @use('App\Http\Controllers\Admin\Items\ShowAssignItem')
 @use('App\Support\Admin\IdempotencyKeys')
-@use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\ItemWords')
 @php
     $form = AssignItem::FORM;
@@ -36,11 +35,11 @@
                     @if (ItemWords::noneFree($item))
                         <div class="text-secondary small" data-testid="noneFree">{{ ItemWords::NONE_FREE }}</div>
                     @else
-                        @foreach ($item->terms as $term)
+                        @foreach ($item->prices as $term)
                             @if ($term->offered)
                                 <label class="form-check">
                                     <input @class(['form-check-input', 'is-invalid' => $faults->fieldFor($form, 'itemPriceId') !== null]) type="radio" name="itemPriceId" value="{{ $term->id }}" required @checked($chosen === $term->id)>
-                                    <span class="form-check-label">{{ MembershipWords::price($term->price, $term->term) }}</span>
+                                    <span class="form-check-label">{{ ItemWords::price($term) }}</span>
                                 </label>
                             @endif
                         @endforeach

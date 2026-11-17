@@ -50,13 +50,13 @@ final class TakeItemTest extends RecurringItemsTestCase
 
         $response = $this->callOperation('POST', $path, ['itemPriceId' => $term->public_id], $headers)->assertStatus(202)->assertHeader('Cache-Control', 'no-store');
 
-        $this->assertSame(['holding', 'charge'], array_keys((array) $response->json()));
-        $response->assertJsonPath('holding.holder.id', $member->public_id)->assertJsonPath('holding.payer.id', $member->public_id)
-            ->assertJsonPath('holding.unit.id', $first->public_id)->assertJsonPath('holding.state', 'active')->assertJsonPath('holding.paidThrough', null)
+        $this->assertSame(['recurringItem', 'charge'], array_keys((array) $response->json()));
+        $response->assertJsonPath('recurringItem.holder.id', $member->public_id)->assertJsonPath('recurringItem.payer.id', $member->public_id)
+            ->assertJsonPath('recurringItem.unit.id', $first->public_id)->assertJsonPath('recurringItem.state', 'active')->assertJsonPath('recurringItem.paidThrough', null)
             ->assertJsonPath('charge.state', 'ordered')->assertJsonPath('charge.payer.id', $member->public_id);
         $this->assertGreaterThan(0, $response->json('charge.amount.amount'));
         $this->assertLessThanOrEqual(3650, $response->json('charge.amount.amount'));
-        $this->callOperation('POST', $path, ['itemPriceId' => $term->public_id], $headers)->assertStatus(202)->assertJsonPath('holding.id', $response->json('holding.id'));
+        $this->callOperation('POST', $path, ['itemPriceId' => $term->public_id], $headers)->assertStatus(202)->assertJsonPath('recurringItem.id', $response->json('recurringItem.id'));
         $this->assertSame(1, $this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->count());
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count());
         $this->assertTrue($this->stored(Charge::class)->where('person_id', $member->id)->sole()->payer_present);
@@ -64,7 +64,7 @@ final class TakeItemTest extends RecurringItemsTestCase
 
         $this->work();
 
-        $holding = $this->stored(RecurringItem::class)->where('public_id', $response->json('holding.id'))->sole();
+        $holding = $this->stored(RecurringItem::class)->where('public_id', $response->json('recurringItem.id'))->sole();
         $period = $this->stored(RecurringItemPeriod::class)->where('recurring_item_id', $holding->id)->sole();
         $this->assertSame($this->fixture->day(0), $period->starts_on);
         $this->assertSame(1, $this->hooksOfHolding('recurringItem.started', $holding->public_id));
@@ -87,7 +87,7 @@ final class TakeItemTest extends RecurringItemsTestCase
         $this->work();
 
         $this->assertSame(PaymentsChargeState::Failed, $this->stored(Charge::class)->whereKey($taken->charge->id)->sole()->state);
-        $holding = $this->stored(RecurringItem::class)->whereKey($taken->holding->id)->sole();
+        $holding = $this->stored(RecurringItem::class)->whereKey($taken->holding?->id)->sole();
         $this->assertNotNull($holding->undone_at);
         $this->assertSame([], $this->app->make(RecurringItemReader::class)->heldUnitKeys([$unit->id]), 'A take undone frees its unit at once.');
         $this->assertSame(0, $this->stored(RecurringItemPeriod::class)->where('recurring_item_id', $holding->id)->count());
@@ -129,6 +129,7 @@ final class TakeItemTest extends RecurringItemsTestCase
         $taken = $this->holdings->taken($member, $this->yearly($item));
 
         $this->assertNull($taken->charge);
+        $this->assertNotNull($taken->holding);
         $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $member->id)->count());
         $this->assertSame(1, $this->stored(RecurringItemPeriod::class)->where('recurring_item_id', $taken->holding->id)->whereNull('invoice_line_id')->count());
         $this->assertSame(1, $this->hooksOfHolding('recurringItem.started', $taken->holding->public_id));
@@ -159,7 +160,7 @@ final class TakeItemTest extends RecurringItemsTestCase
         $this->assertSame(0, $this->stored(RecurringItem::class)->whereIn('holder_person_id', [$lapsedPerson->id, $family['adult']->id])->count());
 
         $taken = $this->callOperation('POST', '/api/v1/people/'.$family['adult']->public_id.'/itemTakes', ['itemPriceId' => $term->public_id], $asPayer)->assertStatus(202)
-            ->assertJsonPath('holding.holder.id', $family['adult']->public_id)->assertJsonPath('holding.payer.id', $family['payer']->public_id);
+            ->assertJsonPath('recurringItem.holder.id', $family['adult']->public_id)->assertJsonPath('recurringItem.payer.id', $family['payer']->public_id);
         $charge = $this->stored(Charge::class)->where('public_id', $taken->json('charge.id'))->sole();
         $this->assertSame($family['payer']->id, $charge->person_id);
         $this->assertNull($charge->ordered_by_person_id, 'The payer orders a charge of their own method.');

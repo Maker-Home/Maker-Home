@@ -6,6 +6,7 @@ namespace App\Models\Items;
 
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
+use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Memberships\PlanTerm;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -19,16 +20,17 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One term an extra item is offered on (docs/design.md SVC-1, SVC-3): its length, monthly or yearly,
- * and the price of one term of that length, in minor units of the organization's currency and never below
- * nothing. An item has at most one for each length. A term taken off is kept, as not offered, since a
- * holding may name it, and is offered again by being set once more. Written only through {@see Items}.
+ * One price an item is offered at (docs/design.md D307, SVC-1, SVC-3, PAY-18): how it is paid, once, by
+ * the month or by the year, and its amount, in minor units of the organization's currency and never below
+ * nothing; or no amount, where the giver chooses it, which only a donation's price may have. An item has at
+ * most one price for each term. A price taken off is kept, as not offered, since a recurring item may name
+ * it, and is offered again by being set once more. Written only through {@see Items}.
  *
  * @property int $id
  * @property string $public_id
  * @property int $item_id
- * @property PlanTerm $term
- * @property int $price_amount The price of one term, in minor units.
+ * @property ItemPriceTerm $term
+ * @property ?int $price_amount The price of one term, in minor units; null where the giver chooses it.
  * @property string $price_currency The ISO 4217 code.
  * @property bool $offered Whether the item may be taken on it now.
  * @property CarbonImmutable $created_at
@@ -74,11 +76,21 @@ final class ItemPrice extends Model implements AuditedRecord
     }
 
     /**
-     * The price of one term.
+     * The price of one term; null where the giver chooses the amount.
      */
-    public function price(): Money
+    public function price(): ?Money
     {
-        return new Money($this->price_amount, $this->price_currency);
+        return $this->price_amount === null ? null : new Money($this->price_amount, $this->price_currency);
+    }
+
+    /**
+     * The length of one term of a price that recurs, which is every price a recurring item is billed on.
+     *
+     * @throws \LogicException When the price is paid once.
+     */
+    public function recurringTerm(): PlanTerm
+    {
+        return $this->term->recurs() ?? throw new \LogicException('A price paid once has no term that recurs.');
     }
 
     /**
@@ -91,7 +103,7 @@ final class ItemPrice extends Model implements AuditedRecord
     {
         return [
             'item_id' => 'integer',
-            'term' => PlanTerm::class,
+            'term' => ItemPriceTerm::class,
             'price_amount' => 'integer',
             'offered' => 'boolean',
             'created_at' => 'immutable_datetime',

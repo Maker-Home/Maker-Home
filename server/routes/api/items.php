@@ -40,7 +40,6 @@ Route::post('/items', [CreateItem::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::CurrencyRefused),
     AnswerStatus::using(201),
 ]);
 Route::get('/items/{itemId}', [ReadItem::class, '__invoke'])->middleware([
@@ -54,7 +53,6 @@ Route::patch('/items/{itemId}', [ChangeItem::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::CurrencyRefused),
 ]);
 Route::get('/items/{itemId}/units', [ListItemUnits::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersItemUnitView),

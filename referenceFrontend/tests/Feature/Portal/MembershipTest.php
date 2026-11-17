@@ -52,8 +52,8 @@ final class MembershipTest extends PortalTestCase
      */
     private function holding(): array
     {
-        return ['id' => A::id('holding'), 'holder' => A::personSummary('signedIn', 'Sample Member'), 'payer' => null, 'itemId' => A::id('service'),
-            'itemName' => 'Sample storage', 'term' => 'monthly', 'unit' => ['id' => A::id('unit'), 'number' => 'T-12', 'location' => 'the sample rack'],
+        return ['id' => A::id('holding'), 'holder' => A::personSummary('signedIn', 'Sample Member'), 'payer' => null, 'item' => ['id' => A::id('service'), 'name' => 'Sample storage', 'donation' => false],
+            'term' => 'monthly', 'amount' => ['amount' => 700, 'currency' => 'USD'], 'unit' => ['id' => A::id('unit'), 'number' => 'T-12', 'location' => 'the sample rack'],
             'state' => 'active', 'startedOn' => self::day('-10 days'), 'paidThrough' => self::day('+20 days'), 'nextDueOn' => self::day('+21 days'),
             'endingAskedAt' => null, 'unitReleasedAt' => null, 'billedBy' => 'here', 'assignedWithoutCharge' => false, 'assignmentReason' => null,
             'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];

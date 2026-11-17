@@ -30,7 +30,7 @@ final class ItemInputTest extends TestCase
         $made = self::form()->toCreate();
 
         $this->assertInstanceOf(CreateItemRequest::class, $made);
-        $this->assertSame(['name' => 'Storage tote', 'terms' => [['term' => 'monthly', 'price' => ['amount' => 500, 'currency' => 'USD']], ['term' => 'yearly', 'price' => ['amount' => 5050, 'currency' => 'USD']]],
+        $this->assertSame(['name' => 'Storage tote', 'prices' => [['term' => 'monthly', 'price' => 500], ['term' => 'yearly', 'price' => 5050]],
             'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 14 * ItemInput::DAY, 'offered' => true], $made->toArray());
     }
 
@@ -39,14 +39,14 @@ final class ItemInputTest extends TestCase
         $change = self::form(['price' => ['monthly' => '', 'yearly' => '50'], 'offered' => null])->toChange();
 
         $this->assertNotInstanceOf(Refusal::class, $change);
-        $this->assertSame(['name' => 'Storage tote', 'terms' => [['term' => 'yearly', 'price' => ['amount' => 5000, 'currency' => 'USD']]], 'takenBy' => 'membersInGoodStanding',
+        $this->assertSame(['name' => 'Storage tote', 'prices' => [['term' => 'yearly', 'price' => 5000]], 'takenBy' => 'membersInGoodStanding',
             'gracePeriodSeconds' => 14 * ItemInput::DAY, 'offered' => false], $change->toArray());
     }
 
     public function test_what_cannot_be_sent_is_answered_as_malformed_on_its_field(): void
     {
         $cases = [
-            'terms' => ['price' => ['monthly' => '', 'yearly' => '']],
+            'prices' => ['price' => ['monthly' => '', 'yearly' => '']],
             'price.monthly' => ['price' => ['monthly' => '5.001']],
             'currency' => ['currency' => 'dollars'],
             'gracePeriodSeconds' => ['gracePeriodDays' => '366'],

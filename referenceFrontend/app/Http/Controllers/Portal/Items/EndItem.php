@@ -48,7 +48,7 @@ final readonly class EndItem
         }
 
         return $this->outcome->done($request, $page, $ended->paidThrough === null
-            ? $ended->itemName.' is ended. You will not be charged for it again.'
-            : $ended->itemName.' is ended. It is yours until '.MembershipWords::day($ended->paidThrough).', and you will not be charged for it again.');
+            ? $ended->item->name.' is ended. You will not be charged for it again.'
+            : $ended->item->name.' is ended. It is yours until '.MembershipWords::day($ended->paidThrough).', and you will not be charged for it again.');
     }
 }

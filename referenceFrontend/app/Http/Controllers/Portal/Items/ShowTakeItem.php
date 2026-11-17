@@ -78,7 +78,7 @@ final readonly class ShowTakeItem
             return $this->answers->refusedPage($item, 'readItem', self::TITLE);
         }
         $term = null;
-        foreach ($item->terms as $offered) {
+        foreach ($item->prices as $offered) {
             if ($offered->id === $itemPriceId && $offered->offered) {
                 $term = $offered;
             }

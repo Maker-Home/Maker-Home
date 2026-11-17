@@ -25,7 +25,7 @@ final class ItemsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/items', 200, A::list([
             S::item('tote', 'Storage tote'),
             S::item('pallet', 'Pallet space', ['numbered' => false, 'units' => null, 'freeUnits' => null, 'takenBy' => 'adminsAssign', 'offered' => false,
-                'terms' => [S::term('palletY', 'yearly', 12000), S::term('palletM', 'monthly', 1500, false)]]),
+                'prices' => [S::term('palletY', 'yearly', 12000), S::term('palletM', 'monthly', 1500, false)]]),
         ]));
 
         $page = $this->get('/admin/services');
@@ -89,7 +89,7 @@ final class ItemsScreensTest extends AdminScreenTestCase
         $this->post('/admin/services', ['name' => 'Storage tote', 'price' => ['monthly' => '', 'yearly' => '50'], 'currency' => 'usd', 'takenBy' => 'membersInGoodStanding',
             'gracePeriodDays' => '14', 'numbered' => '1', 'offered' => '1'])->assertRedirect('/admin/services');
 
-        $this->assertSame(['name' => 'Storage tote', 'terms' => [['term' => 'yearly', 'price' => ['amount' => 5000, 'currency' => 'USD']]], 'numbered' => true,
+        $this->assertSame(['name' => 'Storage tote', 'prices' => [['term' => 'yearly', 'price' => 5000]], 'numbered' => true,
             'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 14 * 86400, 'offered' => true], $this->api->callsTo('POST', '/api/v1/items')[0]['body']);
         $this->assertSame('Storage tote was added. Add its units next.', session('admin.done'));
     }
@@ -109,10 +109,10 @@ final class ItemsScreensTest extends AdminScreenTestCase
     public function test_a_refused_item_goes_back_to_its_form_in_the_apis_words(): void
     {
         $this->signInHolding(['money.item.manage']);
-        $this->api->answer('POST', '/api/v1/items', 422, A::refusal('currencyRefused', 'This is not in the currency the organization charges in.', ['terms' => 'Not the currency.']));
+        $this->api->answer('POST', '/api/v1/items', 400, A::refusal('malformed', 'Only a donation is paid once. Offer this item by the month or by the year.', ['prices' => 'Monthly or yearly.']));
 
-        $this->assertBackWithRefusal($this->post('/admin/services', ['name' => 'Tote', 'price' => ['monthly' => '5'], 'currency' => 'EUR', 'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '0']),
-            '/admin/services/new', 'This is not in the currency the organization charges in.', 'item-price-monthly');
+        $this->assertBackWithRefusal($this->post('/admin/services', ['name' => 'Tote', 'price' => ['monthly' => '5'], 'currency' => 'USD', 'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '0']),
+            '/admin/services/new', 'Only a donation is paid once. Offer this item by the month or by the year.', 'item-price-monthly');
     }
 
     public function test_changing_an_item_starts_from_what_it_is_and_sends_every_term_left_with_a_price(): void
@@ -130,7 +130,7 @@ final class ItemsScreensTest extends AdminScreenTestCase
         $this->patch('/admin/services/'.$toteId, ['name' => 'Storage tote', 'price' => ['monthly' => '6', 'yearly' => ''], 'currency' => 'USD', 'takenBy' => 'adminsAssign', 'gracePeriodDays' => '7'])
             ->assertRedirect('/admin/services');
 
-        $this->assertSame(['name' => 'Storage tote', 'terms' => [['term' => 'monthly', 'price' => ['amount' => 600, 'currency' => 'USD']]], 'takenBy' => 'adminsAssign',
+        $this->assertSame(['name' => 'Storage tote', 'prices' => [['term' => 'monthly', 'price' => 600]], 'takenBy' => 'adminsAssign',
             'gracePeriodSeconds' => 7 * 86400, 'offered' => false], $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId)[0]['body']);
         $this->assertSame('Storage tote was changed.', session('admin.done'));
     }
@@ -345,7 +345,7 @@ final class ItemsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
         $this->api->answer('GET', '/api/v1/items', 200, A::list([
             S::item('tote', 'Storage tote'),
-            S::item('pallet', 'Pallet space', ['freeUnits' => 0, 'terms' => [S::term('palletY', 'yearly', 12000)]]),
+            S::item('pallet', 'Pallet space', ['freeUnits' => 0, 'prices' => [S::term('palletY', 'yearly', 12000)]]),
             S::item('locker', 'Retired service', ['offered' => false]),
         ]));
 
@@ -367,7 +367,7 @@ final class ItemsScreensTest extends AdminScreenTestCase
         $key = str_repeat('ef', 16);
         $reason = 'Keeps the class materials for the shop.';
         $words = 'Give Storage tote to Sample Member without charge.';
-        $taken = ['holding' => S::holding('holding', 'member', 'Sample Member', ['assignedWithoutCharge' => true, 'assignmentReason' => $reason]), 'charge' => null];
+        $taken = ['recurringItem' => S::holding('holding', 'member', 'Sample Member', ['assignedWithoutCharge' => true, 'assignmentReason' => $reason]), 'charge' => null];
         $this->api->answer('POST', '/api/v1/recurringItems', 403, A::refusal('reauthenticationNeeded', 'Confirm it is you first.'));
         $this->api->answer('POST', '/api/v1/recurringItems', 202, $taken);
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['action' => $words] + A::begunReauthentication());
@@ -402,7 +402,7 @@ final class ItemsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.recurringItem.assign', 'members.person.view']);
         $personId = A::id('member');
-        $this->api->answer('POST', '/api/v1/recurringItems', 202, ['holding' => S::holding('holding', 'member', 'Sample Member'), 'charge' => S::charge('ordered', 'member')]);
+        $this->api->answer('POST', '/api/v1/recurringItems', 202, ['recurringItem' => S::holding('holding', 'member', 'Sample Member'), 'charge' => S::charge('ordered', 'member')]);
 
         $this->post('/admin/people/'.$personId.'/services', ['itemPriceId' => A::id('toteM'), 'reason' => 'Left over', 'idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('/admin/people/'.$personId);
         $this->assertSame(['personId' => $personId, 'itemPriceId' => A::id('toteM'), 'withoutCharge' => false], $this->api->callsTo('POST', '/api/v1/recurringItems')[0]['body']);

@@ -49,7 +49,7 @@ final readonly class EndHolding
         }
 
         return $this->outcome->done($request, $page, $ended->paidThrough === null
-            ? $ended->itemName.' renews no more.'
-            : $ended->itemName.' renews no more. It runs until '.MembershipWords::day($ended->paidThrough).'.');
+            ? $ended->item->name.' renews no more.'
+            : $ended->item->name.' renews no more. It runs until '.MembershipWords::day($ended->paidThrough).'.');
     }
 }

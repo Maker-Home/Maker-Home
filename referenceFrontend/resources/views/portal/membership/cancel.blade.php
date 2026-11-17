@@ -18,7 +18,7 @@
             <p class="mb-1">You also have these, which stop renewing when your membership ends:</p>
             <ul data-testid="cancelHoldings">
                 @foreach ($holdings as $holding)
-                    <li>{{ $holding->itemName }}@if ($holding->unit !== null), {{ $holding->unit->number }} at {{ $holding->unit->location }}@endif</li>
+                    <li>{{ $holding->item->name }}@if ($holding->unit !== null), {{ $holding->unit->number }} at {{ $holding->unit->location }}@endif</li>
                 @endforeach
             </ul>
         @endif

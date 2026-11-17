@@ -50,7 +50,7 @@ final readonly class ListHoldings
      */
     public function __invoke(Request $request): Response
     {
-        $items = $this->api->listItems(null, self::ITEMS_READ);
+        $items = $this->api->listItems(limit: self::ITEMS_READ);
         if ($items instanceof Refusal) {
             return $this->pages->refusedPage($items, 'listItems', self::TITLE);
         }

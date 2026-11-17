@@ -13,21 +13,21 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing an extra item (docs/design.md SVC-1, SVC-3, PAY-67): only the fields sent are
- * changed, and a change that sends none is refused. The terms sent are the terms it is offered on from
- * then, whole. Whether it hands out numbered units is never changed, and its tax class is set by the tax
- * table's own operation.
+ * The input of changing an item (docs/design.md D307, SVC-1, SVC-3, PAY-67): only the fields sent are
+ * changed, and a change that sends none is refused. The prices sent are the prices it is offered at from
+ * then, whole. Whether it hands out numbered units and whether it is a donation are never changed, and its
+ * tax class is set by the tax table's own operation.
  */
 #[MinimumFields(1)]
-#[Describes('Only the properties sent are changed. Whether a service hands out numbered units is never changed.')]
-#[Describes('What the service is called; a service always has a name.', field: 'name', checkedBeyondRules: true)]
-#[Describes('The terms it is offered on from now, at most one of each length, the price of each as given. A length left out is taken off, and kept as not offered.', field: 'terms', checkedBeyondRules: true)]
-#[Describes('The length of the term.', field: 'terms.*.term')]
-#[Describes('The price of one term of that length, a count of minor units, nothing or more.', field: 'terms.*.price.amount')]
-#[Describes('An ISO 4217 currency code: the organization\'s own, or the change is refused with currencyRefused.', field: 'terms.*.price.currency')]
+#[Describes('Only the properties sent are changed. Whether an item hands out numbered units, and whether it is a donation, are never changed.')]
+#[Describes('What the item is called; an item always has a name.', field: 'name', checkedBeyondRules: true)]
+#[Describes('What it is, in a sentence or two; null clears it.', field: 'description', checkedBeyondRules: true)]
+#[Describes('The prices it is offered at from now, at most one for each term, each as given. A term left out is taken off, and kept as not offered. Only a donation is offered once, or at an amount the giver chooses; for any other item the change is refused with malformed.', field: 'prices', checkedBeyondRules: true)]
+#[Describes('How the price is paid: once, or each month or each year while it recurs.', field: 'prices.*.term')]
+#[Describes('The amount of one term, a count of minor units of the organization\'s currency, nothing or more; null where the giver chooses the amount, which only a donation may.', field: 'prices.*.price')]
 #[Describes('Who may take it.', field: 'takenBy')]
-#[Describes('How long past the last paid day a holding of it is in grace, in seconds.', field: 'gracePeriodSeconds')]
-#[Describes('Whether it may be taken now. A holding of it already made is not ended by this.', field: 'offered')]
+#[Describes('How long past the last paid day a recurring item of it is in grace, in seconds.', field: 'gracePeriodSeconds')]
+#[Describes('Whether it may be taken now. A recurring item of it already made is not ended by this.', field: 'offered')]
 final class ChangeItemRequest extends ApiRequest
 {
     /**
@@ -40,7 +40,8 @@ final class ChangeItemRequest extends ApiRequest
     {
         return [
             'name' => ['sometimes', 'string', 'min:1', 'max:'.ItemFields::NAME_LENGTH],
-            ...ItemFields::termRules(false),
+            'description' => ['sometimes', 'nullable', 'string', 'min:1', 'max:'.ItemFields::DESCRIPTION_LENGTH],
+            ...ItemFields::priceRules(false),
             'takenBy' => ['sometimes', Rule::enum(ItemTakenBy::class)],
             'gracePeriodSeconds' => ['sometimes', 'integer:strict', 'min:0', 'max:'.ItemFields::MOST_GRACE_SECONDS],
             'offered' => ['sometimes', 'boolean:strict'],
@@ -48,15 +49,17 @@ final class ChangeItemRequest extends ApiRequest
     }
 
     /**
-     * The checks the rules cannot state: a name sent is not empty, and no length is given twice.
+     * The checks the rules cannot state: a name or a description sent is not empty, and no term is given
+     * twice.
      *
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(): array
     {
         return [
-            'name' => ItemFields::notEmpty($this->input('name') === '', 'name', 'A service has a name.'),
-            'terms' => ItemFields::termsOnceEach($this->input('terms')),
+            'name' => ItemFields::notEmpty($this->input('name') === '', 'name', 'An item has a name.'),
+            'description' => ItemFields::notEmpty($this->input('description') === '', 'description', 'A description says something, or is null.'),
+            'prices' => ItemFields::termsOnceEach($this->input('prices')),
         ];
     }
 
@@ -69,13 +72,16 @@ final class ChangeItemRequest extends ApiRequest
         $takenBy = $this->validated('takenBy');
         $grace = $this->validated('gracePeriodSeconds');
         $offered = $this->validated('offered');
+        $description = $this->validated('description');
 
         return new ItemChange(
             name: is_string($name) ? $name : null,
-            terms: $this->has('terms') ? ItemFields::terms((array) $this->validated('terms')) : null,
+            terms: $this->has('prices') ? ItemFields::terms((array) $this->validated('prices')) : null,
             takenBy: is_string($takenBy) ? ItemTakenBy::from($takenBy) : null,
             gracePeriodSeconds: is_int($grace) ? $grace : null,
             offered: is_bool($offered) ? $offered : null,
+            describes: $this->has('description'),
+            description: is_string($description) ? $description : null,
         );
     }
 }

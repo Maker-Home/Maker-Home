@@ -23,8 +23,8 @@ use App\Support\Memberships\MembershipFacts;
  * canceled and the line is not paid in full, since a canceled membership is charged nothing more; or when
  * the term starts after the last day the membership was ended on; or when it is the first term of a
  * membership never paid for, one an admin assigned to be paid, and the plan's grace has run from the
- * term's first day (MEM-11). A line of a service's term has ended
- * when its holding has expired or ended. A member who comes back starts a new term that day (PAY-29). No
+ * term's first day (MEM-11). A line of a recurring item's term, of the type `itemTerm` or `donation`, has
+ * ended when its recurring item has expired or ended; a donation's line that is no recurring item's has not. A member who comes back starts a new term that day (PAY-29). No
  * other type of line has ended, and no line of an invoice an import brought has. Every place that takes
  * money for a line asks it: a checkout as it begins, an order of a charge, the worker before it sends, and
  * a payment recorded by hand.
@@ -84,13 +84,13 @@ final readonly class EndedTerms
      */
     private function ended(InvoiceLine $line, bool $forGood): bool
     {
-        if ($line->type !== InvoiceLineType::MembershipTerm && $line->type !== InvoiceLineType::ItemTerm) {
+        if (! in_array($line->type, [InvoiceLineType::MembershipTerm, InvoiceLineType::ItemTerm, InvoiceLineType::Donation], true)) {
             return false;
         }
         if (Invoice::query()->whereKey($line->invoice_id)->where('brought_by_import', true)->exists()) {
             return false;
         }
-        if ($line->type === InvoiceLineType::ItemTerm) {
+        if ($line->type === InvoiceLineType::ItemTerm || $line->type === InvoiceLineType::Donation) {
             $holding = $this->holdings->find($line->for_record);
 
             return $holding !== null && in_array($this->holdings->view($holding)->stateOn($this->days->today()), self::HOLDING_ENDED, true);

@@ -26,7 +26,7 @@
             <x-table label="Recurring" :headings="['Item', 'Unit', 'Charged', 'Status', 'Paid through', 'Next', 'Actions']" actions>
                 @foreach ($holdings as $holding)
                     <tr data-testid="myItem">
-                        <td>{{ $holding->itemName }}</td>
+                        <td>{{ $holding->item->name }}</td>
                         <td data-testid="myItemUnit">{{ $holding->unit !== null ? ItemWords::unit($holding->unit) : '—' }}</td>
                         <td>{{ ItemWords::term($holding->term) }}</td>
                         <td><span class="badge {{ ItemWords::stateBadge($holding->state) }}">{{ ItemWords::state($holding->state) }}</span></td>
@@ -34,7 +34,7 @@
                         <td data-testid="myItemNext">{{ ItemWords::next($holding) }}</td>
                         <td>
                             @if (ItemWords::mayEnd($holding))
-                                <x-confirm-action :id="'end'.$holding->id" testid="endMyItem" label="End it" :title="'End '.$holding->itemName.'?'" confirm="End it" small method="put"
+                                <x-confirm-action :id="'end'.$holding->id" testid="endMyItem" label="End it" :title="'End '.$holding->item->name.'?'" confirm="End it" small method="put"
                                                   :action="route('portal.items.end', ['recurringItemId' => $holding->id])">
                                     <p class="mb-0">You will not be charged for it again. It stays yours until {{ MembershipWords::day($holding->paidThrough, 'its first payment is made') }}, and nothing is refunded.</p>
                                 </x-confirm-action>
@@ -63,9 +63,9 @@
                             <p class="mb-0" data-testid="offeredNoneFree">{{ ItemWords::NONE_FREE }}</p>
                         @else
                             <div class="d-flex flex-wrap gap-2">
-                                @foreach ($item->terms as $term)
+                                @foreach ($item->prices as $term)
                                     @if ($term->offered)
-                                        <a class="btn btn-outline-primary" href="{{ route('portal.items.take', ['itemId' => $item->id, 'itemPriceId' => $term->id]) }}" data-testid="takeItem">Buy for {{ MembershipWords::price($term->price, $term->term) }}</a>
+                                        <a class="btn btn-outline-primary" href="{{ route('portal.items.take', ['itemId' => $item->id, 'itemPriceId' => $term->id]) }}" data-testid="takeItem">Buy for {{ ItemWords::price($term) }}</a>
                                     @endif
                                 @endforeach
                             </div>

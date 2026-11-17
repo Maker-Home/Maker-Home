@@ -66,7 +66,7 @@ final readonly class ShowItems
             return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
         $holdings = $this->api->listPersonRecurringItems($token->personId, null, self::LIST_LIMIT);
-        $items = $this->api->listItems(null, self::LIST_LIMIT);
+        $items = $this->api->listItems(donation: false, limit: self::LIST_LIMIT);
 
         return new Response($this->views->make('portal.items.show', [
             'holdings' => $holdings instanceof Refusal ? [] : array_values(array_filter($holdings->items, self::shown(...))),

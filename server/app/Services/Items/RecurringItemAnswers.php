@@ -6,9 +6,9 @@ namespace App\Services\Items;
 
 use App\Enums\Items\RecurringItemState;
 use App\Http\Resources\Payments\PaymentsCharge;
+use App\Http\Resources\RecurringItems\ItemTaken as ItemTakenAnswer;
 use App\Http\Resources\RecurringItems\ItemUnitHolding;
 use App\Http\Resources\RecurringItems\RecurringItem as RecurringItemAnswer;
-use App\Http\Resources\RecurringItems\RecurringItemTaken;
 use App\Models\Items\ItemUnit;
 use App\Models\Items\RecurringItem;
 use App\Services\Memberships\MembershipDays;
@@ -60,14 +60,14 @@ final readonly class RecurringItemAnswers
     }
 
     /**
-     * The answer for a take.
+     * The answer for a take: the recurring item, or none for a price paid once, and its charge.
      *
      * @param  ItemTaken  $taken  The take.
      */
-    public function taken(ItemTaken $taken): RecurringItemTaken
+    public function taken(ItemTaken $taken): ItemTakenAnswer
     {
-        return new RecurringItemTaken(
-            $this->holding($taken->holding),
+        return new ItemTakenAnswer(
+            $taken->holding === null ? null : $this->holding($taken->holding),
             $taken->charge === null ? null : PaymentsCharge::of($this->payments->chargeView($taken->charge)),
         );
     }

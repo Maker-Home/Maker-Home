@@ -45,8 +45,8 @@ final class ItemAnswers
     public static function item(string $word, string $name, array $fields = []): array
     {
         return [
-            'id' => A::id($word), 'name' => $name, 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 14 * 86400,
-            'offered' => true, 'terms' => [self::term($word.'M', 'monthly', 500), self::term($word.'Y', 'yearly', 5000)],
+            'id' => A::id($word), 'name' => $name, 'description' => null, 'donation' => false, 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 14 * 86400,
+            'offered' => true, 'prices' => [self::term($word.'M', 'monthly', 500), self::term($word.'Y', 'yearly', 5000)],
             'units' => 10, 'freeUnits' => 3, 'waitlistLength' => 0, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields,
         ];
     }
@@ -92,7 +92,7 @@ final class ItemAnswers
     {
         return [
             'id' => A::id($word), 'holder' => A::personSummary($holderWord, $holderName), 'payer' => A::personSummary($holderWord, $holderName),
-            'itemId' => A::id('tote'), 'itemName' => 'Storage tote', 'term' => 'monthly',
+            'item' => ['id' => A::id('tote'), 'name' => 'Storage tote', 'donation' => false], 'term' => 'monthly', 'amount' => self::money(500),
             'unit' => ['id' => A::id('unit'), 'number' => '14', 'location' => 'Rack B'], 'state' => 'active',
             'startedOn' => self::day('-14 days'), 'paidThrough' => self::day('+16 days'), 'nextDueOn' => self::day('+17 days'), 'endingAskedAt' => null, 'unitReleasedAt' => null,
             'billedBy' => 'here', 'assignedWithoutCharge' => false, 'assignmentReason' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields,

@@ -30,13 +30,13 @@ final class AssignItemTest extends RecurringItemsTestCase
         $body = ['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id];
 
         $response = $this->callOperation('POST', '/api/v1/recurringItems', $body, $headers)->assertStatus(202)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('holding.holder.id', $member->public_id)->assertJsonPath('holding.assignedWithoutCharge', false)->assertJsonPath('charge.state', 'ordered');
-        $this->callOperation('POST', '/api/v1/recurringItems', $body, $headers)->assertStatus(202)->assertJsonPath('holding.id', $response->json('holding.id'));
+            ->assertJsonPath('recurringItem.holder.id', $member->public_id)->assertJsonPath('recurringItem.assignedWithoutCharge', false)->assertJsonPath('charge.state', 'ordered');
+        $this->callOperation('POST', '/api/v1/recurringItems', $body, $headers)->assertStatus(202)->assertJsonPath('recurringItem.id', $response->json('recurringItem.id'));
 
         $charge = $this->stored(Charge::class)->where('person_id', $member->id)->sole();
         $this->assertSame($admin->id, $charge->ordered_by_person_id);
         $this->assertFalse($charge->payer_present);
-        $this->assertSame($admin->id, $this->stored(RecurringItem::class)->where('public_id', $response->json('holding.id'))->value('assigned_by_person_id'));
+        $this->assertSame($admin->id, $this->stored(RecurringItem::class)->where('public_id', $response->json('recurringItem.id'))->value('assigned_by_person_id'));
         $this->assertContains(['recent', 'assignItem', []], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->reauthentications->asked));
     }
 
@@ -59,13 +59,13 @@ final class AssignItemTest extends RecurringItemsTestCase
         $this->assertSame(0, $this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->count());
 
         $response = $this->callOperation('POST', '/api/v1/recurringItems', $free, $waiving)->assertStatus(202)
-            ->assertJsonPath('charge', null)->assertJsonPath('holding.assignedWithoutCharge', true)->assertJsonPath('holding.assignmentReason', 'Materials for a class.')
-            ->assertJsonPath('holding.state', 'active');
+            ->assertJsonPath('charge', null)->assertJsonPath('recurringItem.assignedWithoutCharge', true)->assertJsonPath('recurringItem.assignmentReason', 'Materials for a class.')
+            ->assertJsonPath('recurringItem.state', 'active');
 
-        $holding = $this->stored(RecurringItem::class)->where('public_id', $response->json('holding.id'))->sole();
+        $holding = $this->stored(RecurringItem::class)->where('public_id', $response->json('recurringItem.id'))->sole();
         $this->assertSame(1, $this->stored(RecurringItemPeriod::class)->where('recurring_item_id', $holding->id)->whereNull('invoice_line_id')->count());
         $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $member->id)->count());
-        $this->assertNotNull($response->json('holding.paidThrough'));
+        $this->assertNotNull($response->json('recurringItem.paidThrough'));
     }
 
     public function test_a_person_the_caller_may_not_be_given_is_an_unknown_reference_as_one_not_on_file(): void

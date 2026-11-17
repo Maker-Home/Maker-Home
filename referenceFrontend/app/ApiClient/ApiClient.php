@@ -7019,18 +7019,22 @@ final readonly class ApiClient
     }
 
     /**
-     * List the extra items.
+     * List the items of the Store.
      *
      * `GET /api/v1/items`, public.
      *
+     * @param  bool|null  $donation  `true` for only the donations, `false` for only the items that are no donation. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listItems(?string $cursor = null, ?int $limit = null): ItemList|Refusal
+    public function listItems(?bool $donation = null, ?string $cursor = null, ?int $limit = null): ItemList|Refusal
     {
         $query = [];
+        if ($donation !== null) {
+            $query['donation'] = $donation ? 'true' : 'false';
+        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }
@@ -7174,7 +7178,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Ask what taking an extra item now would charge a person.
+     * Ask what taking an item now would charge a person.
      *
      * `POST /api/v1/people/{personId}/itemTakePreviews`, permission members.recurringItem.take.
      *
@@ -7194,7 +7198,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Take an extra item for a person.
+     * Take an item for a person, or give one.
      *
      * `POST /api/v1/people/{personId}/itemTakes`, permission members.recurringItem.take.
      *
@@ -7204,7 +7208,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function takeItem(string $personId, TakeItemRequest $body, string $idempotencyKey): RecurringItemTaken|Refusal
+    public function takeItem(string $personId, TakeItemRequest $body, string $idempotencyKey): ItemTaken|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
@@ -7213,7 +7217,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return RecurringItemTaken::fromArray(Decode::asObject($response->object()));
+        return ItemTaken::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -7293,7 +7297,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function assignItem(AssignItemRequest $body, string $idempotencyKey): RecurringItemTaken|Refusal
+    public function assignItem(AssignItemRequest $body, string $idempotencyKey): ItemTaken|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
@@ -7302,7 +7306,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return RecurringItemTaken::fromArray(Decode::asObject($response->object()));
+        return ItemTaken::fromArray(Decode::asObject($response->object()));
     }
 
     /**

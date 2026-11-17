@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Fixtures;
 
 use App\Contracts\RandomSource;
+use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Items\ItemTakenBy;
 use App\Enums\Memberships\PlanTerm;
 use App\Models\Items\Item;
@@ -14,16 +15,15 @@ use App\Services\Items\Items;
 use App\Services\Items\ItemUnits;
 use App\Support\Items\ItemPriceInput;
 use App\Support\Items\NewItem;
-use App\Support\Memberships\Money;
 use App\Support\Refusal;
 
 /**
- * Extra items, their terms and their units for tests (docs/codingStandards.md, Tests), built through
+ * Items, their prices and their units for tests (docs/codingStandards.md, Tests), built through
  * the items part's items as an operation would build them, never by writing rows.
  *
  * Every item's name and every unit's number carries a random tail, so what one test makes never meets
  * what another made. The caller sets who is acting and the organization's currency, which every price
- * here is in.
+ * is in.
  */
 final readonly class ItemFixture
 {
@@ -47,18 +47,35 @@ final readonly class ItemFixture
      * @param  ItemTakenBy  $takenBy  Who may take it.
      * @param  ?string  $taxClassKey  The tax class its lines are set apart in, through the tax table on a
      *                                sample accountant's advice; null for its type's.
-     * @param  string  $currency  The currency of its prices: the organization's.
      */
-    public function item(int $yearly = 6000, ?int $monthly = null, bool $numbered = true, ItemTakenBy $takenBy = ItemTakenBy::MembersInGoodStanding, ?string $taxClassKey = null, string $currency = 'USD'): Item
+    public function item(int $yearly = 6000, ?int $monthly = null, bool $numbered = true, ItemTakenBy $takenBy = ItemTakenBy::MembersInGoodStanding, ?string $taxClassKey = null): Item
     {
-        $terms = [new ItemPriceInput(PlanTerm::Yearly, new Money($yearly, $currency))];
+        $terms = [new ItemPriceInput(ItemPriceTerm::Yearly, $yearly)];
         if ($monthly !== null) {
-            array_unshift($terms, new ItemPriceInput(PlanTerm::Monthly, new Money($monthly, $currency)));
+            array_unshift($terms, new ItemPriceInput(ItemPriceTerm::Monthly, $monthly));
         }
 
         $item = $this->accepted($this->items->create(new NewItem('Sample service '.bin2hex($this->random->bytes(4)), $terms, $numbered, $takenBy, 1_209_600, true)));
 
         return $taxClassKey === null ? $item : $this->accepted($this->items->setTaxClass($item, $taxClassKey, PricingFixture::ADVICE));
+    }
+
+    /**
+     * A donation, given once and monthly at the amounts given, a null amount being the giver's choice.
+     *
+     * @param  ?int  $once  The amount given once; null for the giver's choice.
+     * @param  ?int  $monthly  The amount given monthly; null for the giver's choice.
+     * @param  ItemTakenBy  $takenBy  Who may give it.
+     * @param  bool  $offersOnce  Whether it is given once at all.
+     */
+    public function donation(?int $once = null, ?int $monthly = null, ItemTakenBy $takenBy = ItemTakenBy::Anyone, bool $offersOnce = true): Item
+    {
+        $prices = [new ItemPriceInput(ItemPriceTerm::Monthly, $monthly)];
+        if ($offersOnce) {
+            array_unshift($prices, new ItemPriceInput(ItemPriceTerm::Once, $once));
+        }
+
+        return $this->accepted($this->items->create(new NewItem('Sample donation '.bin2hex($this->random->bytes(4)), $prices, false, $takenBy, 1_209_600, true, 'Toward the space.', true)));
     }
 
     /**
@@ -73,21 +90,21 @@ final readonly class ItemFixture
     }
 
     /**
-     * A term an item is offered on.
+     * A price an item is offered at.
      *
      * @param  Item  $item  The item.
-     * @param  PlanTerm  $length  The term's length.
+     * @param  PlanTerm|ItemPriceTerm  $length  The price's term.
      *
-     * @throws \LogicException When the item has no term of that length.
+     * @throws \LogicException When the item has no price of that term.
      */
-    public function term(Item $item, PlanTerm $length): ItemPrice
+    public function term(Item $item, PlanTerm|ItemPriceTerm $length): ItemPrice
     {
         foreach ($this->items->termsOf([$item])[$item->id] as $term) {
-            if ($term->term === $length) {
+            if ($term->term->value === $length->value) {
                 return $term;
             }
         }
-        throw new \LogicException("The service has no {$length->value} term.");
+        throw new \LogicException("The item has no {$length->value} price.");
     }
 
     /**

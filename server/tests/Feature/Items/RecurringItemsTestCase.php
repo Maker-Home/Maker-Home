@@ -50,7 +50,9 @@ abstract class RecurringItemsTestCase extends PaymentsTestCase
         parent::setUp();
         // The ledger's and the payments part's bases set every part's handler of a paid line and follow-up
         // of a charge aside; this one puts the holdings' back, the ones under test.
-        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::ItemTerm, fn (): PaidLineHandler => $this->app->make(RecurringItemPaidLines::class));
+        foreach ([InvoiceLineType::ItemTerm, InvoiceLineType::Donation] as $type) {
+            $this->app->make(PaidLineHandlers::class)->register($type, fn (): PaidLineHandler => $this->app->make(RecurringItemPaidLines::class));
+        }
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::ItemTaken, function (Charge $charge): void {
             $this->app->make(RecurringItems::class)->undoFailedTakes($charge);
         });

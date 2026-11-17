@@ -11,12 +11,13 @@ use App\Support\Memberships\MembershipFacts;
  * The facts a holding of an extra item stands on (docs/design.md SVC-4, SVC-5, SVC-8), and the one
  * rule that turns them into where it stands on a day, as standing is derived (P6): whether its take was
  * undone, whether ending it was asked for, whether its unit was found empty, its last paid day and its
- * item's grace in whole days.
+ * item's grace in whole days, and whether it is a donation.
  *
  * Its take undone, or its unit found empty, it has ended. Not yet paid for at all, its first charge not
  * yet settled, it is active, unless ending it was asked for. Paid through the day, it is active. Past its
  * last paid day it has ended where ending it was asked for, it is in grace for its item's grace, and it
  * has expired after that: its unit, where it has one, stays held until an admin finds it empty (SVC-8).
+ * A donation stopped has ended at once, whatever it was paid through (PAY-18).
  * Pure: it reads no clock and keeps nothing.
  */
 final readonly class RecurringItemFacts
@@ -27,6 +28,7 @@ final readonly class RecurringItemFacts
      * @param  bool  $released  Whether its unit was found empty.
      * @param  ?string  $paidThrough  Its last paid day, `Y-m-d`; null where nothing is paid yet.
      * @param  int  $graceDays  Its item's grace, in whole days.
+     * @param  bool  $donation  Whether it is a donation, which ends at once when it is stopped.
      */
     public function __construct(
         public bool $undone,
@@ -34,6 +36,7 @@ final readonly class RecurringItemFacts
         public bool $released,
         public ?string $paidThrough,
         public int $graceDays,
+        public bool $donation = false,
     ) {}
 
     /**
@@ -43,7 +46,7 @@ final readonly class RecurringItemFacts
      */
     public function stateOn(string $day): RecurringItemState
     {
-        if ($this->undone || $this->released) {
+        if ($this->undone || $this->released || ($this->donation && $this->endingAsked)) {
             return RecurringItemState::Ended;
         }
         if ($this->paidThrough === null || $day <= $this->paidThrough) {

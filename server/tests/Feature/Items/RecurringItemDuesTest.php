@@ -53,7 +53,7 @@ final class RecurringItemDuesTest extends RecurringItemsTestCase
         $day = new BillingDay($countedFrom);
         $whole = new Term($day, PlanTerm::Monthly, $day->onOrBefore($this->fixture->day(0)));
         $this->assertInstanceOf(Charge::class, $taken->charge);
-        $this->assertSame(Proration::partTerm($whole, $this->fixture->day(0), $term->price())->amount->amount, $taken->charge->amount);
+        $this->assertSame(Proration::partTerm($whole, $this->fixture->day(0), $term->price() ?? new Money(0, 'USD'))->amount->amount, $taken->charge->amount);
         $this->assertLessThan(3000, $taken->charge->amount);
         $this->work();
         $next = MembershipFacts::addDays($whole->lastDay, 1);
@@ -64,10 +64,10 @@ final class RecurringItemDuesTest extends RecurringItemsTestCase
         $this->assertContains($member->public_id, $dues->payersDue($next, MembershipBiller::Here));
         $items = $dues->itemsDue($member->public_id, $next, MembershipBiller::Here);
         $this->assertCount(1, $items);
-        $this->assertSame([InvoiceLineType::ItemTerm, $taken->holding->public_id, 3000, $next], [$items[0]->type, $items[0]->forId, $items[0]->amount->amount, $items[0]->term?->startsOn]);
+        $this->assertSame([InvoiceLineType::ItemTerm, $taken->holding?->public_id, 3000, $next], [$items[0]->type, $items[0]->forId, $items[0]->amount->amount, $items[0]->term?->startsOn]);
         $this->assertSame((new Term($day, PlanTerm::Monthly, $next))->lastDay, $items[0]->term?->endsOn);
         $things = $dues->billedThings($member->public_id, $this->fixture->day(0));
-        $this->assertSame([[$taken->holding->public_id, 'active', $whole->lastDay, $next]], array_map(static fn (BilledThing $thing): array => [$thing->forId, $thing->state, $thing->paidThrough, $thing->nextDueOn], $things));
+        $this->assertSame([[$taken->holding?->public_id, 'active', $whole->lastDay, $next]], array_map(static fn (BilledThing $thing): array => [$thing->forId, $thing->state, $thing->paidThrough, $thing->nextDueOn], $things));
     }
 
     public function test_a_lapsed_member_s_holding_is_not_renewed(): void

@@ -10,7 +10,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Requests\RecurringItems\TakeItemRequest;
-use App\Http\Resources\RecurringItems\RecurringItemTaken;
+use App\Http\Resources\RecurringItems\ItemTaken;
 use App\Models\People\Person;
 use App\Services\Items\Items;
 use App\Services\Items\RecurringItemAnswers;
@@ -22,8 +22,12 @@ use App\Support\Items\ItemTake;
 use App\Support\Refusal;
 
 /**
- * Take an extra item for a person (docs/design.md SVC-2, SVC-3, PAY-33): a member in good standing
- * takes it for themselves, or the person who pays for them does. Where the item has numbered units the
+ * Take an item for a person, or give one (docs/design.md SVC-2, SVC-3, PAY-18, PAY-33, POR-20): a member
+ * in good standing takes it for themselves, or the person who pays for them does, and anyone signed in
+ * takes an item anyone may take. A price paid once raises one line whose record is the item, charged to
+ * the saved method, and makes no recurring item, so the answer's recurring item is null. A recurring
+ * donation is charged whole on the day it is given, and on that day each month. A price with no amount
+ * takes the amount the giver chooses. Where the item has numbered units the
  * first free one is held for them at once. The days up to the day before the next billing day are charged
  * to the saved method of the person who pays for the holder, so the holding then renews with whatever
  * else is due that day; the answer is the holding and the charge, not yet settled, which the client reads
@@ -66,16 +70,16 @@ final readonly class TakeItem
      *
      * @param  TakeItemRequest  $request  The term.
      * @param  Person  $personId  The person who will hold it.
-     * @return RecurringItemTaken|Refusal A refusal: `unknownReference` naming `itemPriceId` for a term or
-     *                                    an item not offered, or one only admins give;
-     *                                    `notInGoodStanding` for a person not in good standing;
-     *                                    `noUnitFree` where every unit is taken; `permissionMissing` for a
-     *                                    caller who does not pay for the holder and may not charge every
-     *                                    record, or the permission of an item's matter, naming it;
-     *                                    what the price quote, the ledger and the charger refuse,
-     *                                    `noSavedMethod` among them.
+     * @return ItemTaken|Refusal A refusal: `unknownReference` naming `itemPriceId` for a price or
+     *                           an item not offered, or one only admins give; `malformed` naming
+     *                           `amount` for an amount missing or given against the price;
+     *                           `notInGoodStanding` for a person not in good standing;
+     *                           `noUnitFree` where every unit is taken; `permissionMissing` for a
+     *                           caller who does not pay for the holder and may not charge every
+     *                           record, or the permission of an item's matter, naming it; what the
+     *                           price quote, the ledger and the charger refuse, `noSavedMethod` among them.
      */
-    public function __invoke(TakeItemRequest $request, Person $personId): RecurringItemTaken|Refusal
+    public function __invoke(TakeItemRequest $request, Person $personId): ItemTaken|Refusal
     {
         $caller = Caller::of($request);
         $by = $caller->personId === null ? null : $this->people->find($caller->personId->value);
@@ -84,9 +88,9 @@ final readonly class TakeItem
         }
         $found = $this->items->findTerm($request->itemPriceId());
         if ($found === null) {
-            return new Refusal(RefusalCode::UnknownReference, 'That service is not offered on that term.', 'itemPriceId names no term.', ['itemPriceId' => 'No such term.']);
+            return new Refusal(RefusalCode::UnknownReference, 'That item is not offered at that price.', 'itemPriceId names no price.', ['itemPriceId' => 'No such price.']);
         }
-        $price = $this->holdings->price($personId, $found[0], false);
+        $price = $this->holdings->price($personId, $found[0], false, $request->amount());
         if ($price instanceof Refusal) {
             return $price;
         }
@@ -100,7 +104,7 @@ final readonly class TakeItem
                 return $matters;
             }
         }
-        $taken = $this->holdings->take(new ItemTake($personId, $found[0], $by));
+        $taken = $this->holdings->take(new ItemTake($personId, $found[0], $by, amount: $request->amount()));
 
         return $taken instanceof Refusal ? $taken : $this->answers->taken($taken);
     }

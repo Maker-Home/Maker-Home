@@ -6,7 +6,7 @@ namespace App\Services\Items;
 
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Memberships\PlanTerm;
+use App\Enums\Items\ItemPriceTerm;
 use App\Models\Items\Item;
 use App\Models\Items\ItemPrice;
 use App\Models\Pricing\TaxClass;
@@ -24,24 +24,27 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Extra items (docs/design.md SVC-1, SVC-3, PAY-67): the one place an item and the terms it is
- * offered on are made, changed, found and listed. Who may make or change one is the permission function's;
- * each change is audited.
+ * The items of the Store (docs/design.md D307, POR-20, SVC-1, SVC-3, PAY-18, PAY-67): the one place an
+ * item and the prices it is offered at are made, changed, found and listed. Who may make or change one is
+ * the permission function's; each change is audited.
  *
- * An item is offered on one or more terms, each a length with the price of one term of it, in the
- * organization's currency and never below nothing (the plan's decision 3). Setting the terms sets them
- * whole: each length given is offered at its price, and each length not given is taken off and kept as
- * not offered, since a holding may name it. The tax class an item's lines are set apart in is set apart
- * from its other facts, through the tax table, under the tax table's own permission and on advice where
- * the class is taxed (PAY-72). A change takes the item's row for update, so two changes of one item
- * take turns.
+ * An item is offered at one or more prices, each paid once, by the month or by the year, at an amount in
+ * the organization's currency, which is the one currency every price is in, and never below nothing (the
+ * plan's decision 3). A donation's price may have no amount, so the giver chooses it. A donation hands out
+ * no numbered units, and only a donation is paid once for now: an item sold once that is no donation is
+ * kept open, not built. Setting the prices sets them whole: each term given is offered at its amount, and
+ * each term not given is taken off and kept as not offered, since a recurring item may name it. The tax
+ * class an item's lines are set apart in is set apart from its other facts, through the tax table, under
+ * the tax table's own permission and on advice where the class is taxed (PAY-72); a donation's lines are in
+ * the class of the type `donation`, and are never set apart. A change takes the item's row for update, so
+ * two changes of one item take turns.
  */
 final readonly class Items
 {
     /**
      * @param  ConnectionInterface  $database  The transaction every change runs in.
      * @param  CursorPager  $pager  Pages the list.
-     * @param  SettingsReader  $settings  The organization's currency.
+     * @param  SettingsReader  $settings  The organization's currency, which every price is in.
      * @param  TaxTable  $taxTable  Sets an item apart in a tax class.
      */
     public function __construct(
@@ -52,15 +55,19 @@ final readonly class Items
     ) {}
 
     /**
-     * Make an item with its terms.
+     * Make an item with its prices.
      *
      * @param  NewItem  $item  Its facts.
-     * @return Item|Refusal A refusal with code `currencyRefused` naming `terms` for a price in another
-     *                      currency than the organization's.
+     * @return Item|Refusal A refusal with code `malformed`: naming `numbered` for a donation that hands out
+     *                      numbered units; naming `prices` for a price paid once, or one with no amount, on
+     *                      an item that is no donation.
      */
     public function create(NewItem $item): Item|Refusal
     {
-        $refusal = $this->termsRefusal($item->terms);
+        if ($item->donation && $item->numbered) {
+            return new Refusal(RefusalCode::Malformed, 'A donation hands out no numbered units.', 'An item with numbered units is no donation.', ['numbered' => 'A donation is not numbered.']);
+        }
+        $refusal = $this->pricesRefusal($item->donation, $item->terms);
         if ($refusal !== null) {
             return $refusal;
         }
@@ -68,6 +75,8 @@ final readonly class Items
         return $this->database->transaction(function () use ($item): Item {
             $record = new Item([
                 'name' => $item->name,
+                'description' => $item->description,
+                'donation' => $item->donation,
                 'numbered' => $item->numbered,
                 'taken_by' => $item->takenBy,
                 'grace_period_seconds' => $item->gracePeriodSeconds,
@@ -85,12 +94,12 @@ final readonly class Items
      *
      * @param  Item  $item  The item; it is given the stored values after the change.
      * @param  ItemChange  $change  What changes.
-     * @return Item|Refusal A refusal with code `currencyRefused` naming `terms` for a price in another
-     *                      currency than the organization's.
+     * @return Item|Refusal A refusal with code `malformed` naming `prices` for a price paid once, or one
+     *                      with no amount, on an item that is no donation.
      */
     public function change(Item $item, ItemChange $change): Item|Refusal
     {
-        $refusal = $change->terms === null ? null : $this->termsRefusal($change->terms);
+        $refusal = $change->terms === null ? null : $this->pricesRefusal($item->donation, $change->terms);
         if ($refusal !== null) {
             return $refusal;
         }
@@ -103,6 +112,9 @@ final readonly class Items
                 'grace_period_seconds' => $change->gracePeriodSeconds,
                 'offered' => $change->offered,
             ], static fn (mixed $value): bool => $value !== null));
+            if ($change->describes) {
+                $stored->description = $change->description;
+            }
             if ($stored->isDirty()) {
                 $stored->save();
             }
@@ -123,11 +135,17 @@ final readonly class Items
      * @param  Item  $item  The item; it is given the stored values after the change.
      * @param  ?string  $classKey  The class's key; null for the class of the type of line `itemTerm`.
      * @param  ?string  $advisedBy  On whose advice; null where nobody's was given.
-     * @return Item|Refusal A refusal: `unknownReference` naming `taxClassKey` for a key no class has;
-     *                      `malformed` naming `advisedBy` for a taxed class with nobody's advice.
+     * @return Item|Refusal A refusal: `malformed` naming `taxClassKey` for a donation, whose lines are in
+     *                      the class of the type `donation`; `unknownReference` naming `taxClassKey` for a
+     *                      key no class has; `malformed` naming `advisedBy` for a taxed class with nobody's
+     *                      advice.
      */
     public function setTaxClass(Item $item, ?string $classKey, ?string $advisedBy): Item|Refusal
     {
+        if ($item->donation) {
+            return new Refusal(RefusalCode::Malformed, 'A donation is not set apart in a tax class: its lines are in the class of donations.', 'The item is a donation, whose lines are in the class of the type donation.', ['taxClassKey' => 'Not for a donation.']);
+        }
+
         return $this->taxTable->setApart($classKey, $advisedBy, static function (?TaxClass $class, ?string $advisedBy) use ($item): Item {
             $stored = Item::query()->whereKey($item->id)->lockForUpdate()->firstOrFail();
             $stored->tax_class_key = $class?->key;
@@ -156,19 +174,24 @@ final readonly class Items
      *
      * @param  PageRequest  $page  The page asked for.
      * @param  bool  $offeredOnly  Whether only the items offered now are listed, or those not offered too.
+     * @param  ?bool  $donation  Only donations where true, only items that are no donation where false;
+     *                           null for both.
      * @return Page<Item>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, bool $offeredOnly): Page|Refusal
+    public function page(PageRequest $page, bool $offeredOnly, ?bool $donation = null): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = Item::query()->when($offeredOnly, static fn (Builder $offered): Builder => $offered->where('offered', true))->orderBy('id');
+        $query = Item::query()
+            ->when($offeredOnly, static fn (Builder $offered): Builder => $offered->where('offered', true))
+            ->when($donation !== null, static fn (Builder $kept): Builder => $kept->where('donation', $donation))
+            ->orderBy('id');
 
         /** @var Page<Item>|Refusal */
         return $this->pager->page($query, $page);
     }
 
     /**
-     * The terms of each item, monthly before yearly, those taken off included.
+     * The prices of each item, once before monthly before yearly, those taken off included.
      *
      * @param  list<Item>  $items  The items.
      * @return array<int, list<ItemPrice>> By the items' row keys; an item with no term has an empty list.
@@ -209,14 +232,15 @@ final readonly class Items
     }
 
     /**
-     * Set an item's terms whole: each length given offered at its price, each other length taken off.
-     * A term that does not change is not written.
+     * Set an item's prices whole: each term given offered at its amount, in the organization's currency,
+     * each other term taken off. A price that does not change is not written.
      *
      * @param  Item  $item  The item, saved.
-     * @param  list<ItemPriceInput>  $terms  The terms it is offered on from now.
+     * @param  list<ItemPriceInput>  $terms  The prices it is offered at from now.
      */
     private function setTerms(Item $item, array $terms): void
     {
+        $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
         $given = [];
         foreach ($terms as $term) {
             $given[$term->term->value] = $term;
@@ -226,7 +250,7 @@ final readonly class Items
         foreach (ItemPrice::query()->where('item_id', $item->id)->lockForUpdate()->get()->all() as $row) {
             $stored[$row->term->value] = $row;
         }
-        foreach (PlanTerm::cases() as $length) {
+        foreach (ItemPriceTerm::cases() as $length) {
             $price = $given[$length->value] ?? null;
             $row = $stored[$length->value] ?? null;
             if ($price === null) {
@@ -238,7 +262,7 @@ final readonly class Items
                 continue;
             }
             $row ??= new ItemPrice(['item_id' => $item->id, 'term' => $length]);
-            $row->fill(['price_amount' => $price->price->amount, 'price_currency' => $price->price->currency, 'offered' => true]);
+            $row->fill(['price_amount' => $price->amount, 'price_currency' => $currency, 'offered' => true]);
             if ($row->isDirty()) {
                 $row->save();
             }
@@ -246,16 +270,23 @@ final readonly class Items
     }
 
     /**
-     * The refusal of a price in another currency than the organization's, if one is.
+     * The refusal of prices an item may not be offered at, if they are: a price paid once, or one with no
+     * amount, on an item that is no donation.
      *
-     * @param  list<ItemPriceInput>  $terms  The terms.
+     * @param  bool  $donation  Whether the item is a donation.
+     * @param  list<ItemPriceInput>  $terms  The prices.
      */
-    private function termsRefusal(array $terms): ?Refusal
+    private function pricesRefusal(bool $donation, array $terms): ?Refusal
     {
-        $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
+        if ($donation) {
+            return null;
+        }
         foreach ($terms as $term) {
-            if ($term->price->currency !== $currency) {
-                return new Refusal(RefusalCode::CurrencyRefused, 'This is not in the currency the organization charges in.', "A price is in {$term->price->currency}, and the organization charges in {$currency}.", ['terms' => "Each price in {$currency}."]);
+            if ($term->term === ItemPriceTerm::Once) {
+                return new Refusal(RefusalCode::Malformed, 'Only a donation is paid once. Offer this item by the month or by the year.', 'A price paid once is a donation\'s alone for now.', ['prices' => 'Monthly or yearly, for an item that is no donation.']);
+            }
+            if ($term->amount === null) {
+                return new Refusal(RefusalCode::Malformed, 'Give each price an amount. Only a donation leaves the amount to the giver.', 'A price with no amount is a donation\'s alone.', ['prices' => 'Each price has an amount.']);
             }
         }
 
@@ -263,12 +294,12 @@ final readonly class Items
     }
 
     /**
-     * Where a length stands among the terms: monthly first.
+     * Where a term stands among the prices: once first, then monthly.
      *
-     * @param  PlanTerm  $term  The length.
+     * @param  ItemPriceTerm  $term  The term.
      */
-    private static function termOrder(PlanTerm $term): int
+    private static function termOrder(ItemPriceTerm $term): int
     {
-        return (int) array_search($term, PlanTerm::cases(), true);
+        return (int) array_search($term, ItemPriceTerm::cases(), true);
     }
 }

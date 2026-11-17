@@ -47,7 +47,7 @@ final readonly class ListItems
     public function __invoke(Request $request): Response
     {
         $cursor = FormInput::query($request, 'cursor');
-        $items = $this->api->listItems($cursor);
+        $items = $this->api->listItems(cursor: $cursor);
         if ($items instanceof Refusal) {
             return $this->pages->refusedPage($items, 'listItems', self::TITLE);
         }

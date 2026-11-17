@@ -65,9 +65,12 @@ final readonly class TakeItem
         if ($taken->charge !== null) {
             return new RedirectResponse($this->urls->route('portal.items.charge', ['chargeId' => $taken->charge->id], false), 303);
         }
-        $holding = $taken->holding;
+        $holding = $taken->recurringItem;
+        if ($holding === null) {
+            return $this->outcome->done($request, $this->urls->route('portal.items', [], false), 'Thank you.');
+        }
 
-        return $this->outcome->done($request, $this->urls->route('portal.items', [], false), 'You now have '.$holding->itemName.'.'
+        return $this->outcome->done($request, $this->urls->route('portal.items', [], false), 'You now have '.$holding->item->name.'.'
             .($holding->unit !== null ? ' Yours is '.ItemWords::unit($holding->unit).'.' : ''));
     }
 }

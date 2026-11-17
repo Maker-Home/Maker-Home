@@ -51,7 +51,8 @@ use Illuminate\Support\ServiceProvider;
  *
  * It fulfils the items part's seam {@see UnitOccupancy} with {@see HeldUnits}, bound with `singleton()`,
  * so it stands over the default whichever service provider runs first. It registers the holdings as the
- * source of the type of line `itemTerm` for the billing schedule, the handler that records a paid span,
+ * source of the types of line `itemTerm` and `donation` for the billing schedule, the handler of both that
+ * records a paid span,
  * who bills a holding for the charger, and what follows a charge of the origin `itemTaken`: a take whose
  * charge failed or was dropped is undone, and no recovery case is opened. It resolves the path parameter
  * `recurringItemId`, registers its holder of references to people for a merge, declares its setting, its
@@ -75,8 +76,10 @@ final class RecurringItemsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $this->app->make(DueItemSources::class)->add('recurringItems', [InvoiceLineType::ItemTerm], fn (): DueItemSource => $this->app->make(RecurringItemDues::class));
-        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::ItemTerm, fn (): PaidLineHandler => $this->app->make(RecurringItemPaidLines::class));
+        $this->app->make(DueItemSources::class)->add('recurringItems', [InvoiceLineType::ItemTerm, InvoiceLineType::Donation], fn (): DueItemSource => $this->app->make(RecurringItemDues::class));
+        foreach ([InvoiceLineType::ItemTerm, InvoiceLineType::Donation] as $type) {
+            $this->app->make(PaidLineHandlers::class)->register($type, fn (): PaidLineHandler => $this->app->make(RecurringItemPaidLines::class));
+        }
         $this->app->make(BilledElsewhere::class)->add(InvoiceLineType::ItemTerm, fn (string $holdingId): bool => $this->app->make(RecurringItemReader::class)->find($holdingId)?->billed_by === MembershipBiller::ImportSource);
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::ItemTaken, function (Charge $charge): void {
             $this->app->make(RecurringItems::class)->undoFailedTakes($charge);

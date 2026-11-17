@@ -66,7 +66,7 @@ final class ItemsTest extends CheckoutTestCase
         $this->signInAsMember();
         $this->api->answer('GET', $this->person().'/recurringItems', 200, A::list([
             S::holding('holding', 'signedIn', 'Sample Member'),
-            S::holding('gone', 'signedIn', 'Sample Member', ['itemName' => 'Old locker', 'state' => 'ended', 'unitReleasedAt' => A::MOMENT]),
+            S::holding('gone', 'signedIn', 'Sample Member', ['item' => ['id' => A::id('locker'), 'name' => 'Old locker', 'donation' => false], 'state' => 'ended', 'unitReleasedAt' => A::MOMENT]),
         ]));
         $this->api->answer('GET', '/api/v1/items', 200, A::list([
             S::item('tote', 'Storage tote'),
@@ -120,7 +120,7 @@ final class ItemsTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $key = str_repeat('cd', 16);
-        $this->api->answer('POST', $this->person().'/itemTakes', 202, ['holding' => S::holding('holding', 'signedIn', 'Sample Member'), 'charge' => S::charge('ordered', 'signedIn')]);
+        $this->api->answer('POST', $this->person().'/itemTakes', 202, ['recurringItem' => S::holding('holding', 'signedIn', 'Sample Member'), 'charge' => S::charge('ordered', 'signedIn')]);
         $chargeId = A::id('charge');
 
         $this->post(self::takePage().'/holdings', ['idempotencyKey' => $key])->assertStatus(303)->assertRedirect('/portal/services/charges/'.$chargeId);
@@ -228,7 +228,7 @@ final class ItemsTest extends CheckoutTestCase
         $page = $this->get(self::takePage());
 
         $page->assertSee('Buy</button>', false)->assertDontSee('Save a card');
-        $this->api->answer('POST', $this->person().'/itemTakes', 202, ['holding' => S::holding('holding', 'signedIn', 'Sample Member'), 'charge' => null]);
+        $this->api->answer('POST', $this->person().'/itemTakes', 202, ['recurringItem' => S::holding('holding', 'signedIn', 'Sample Member'), 'charge' => null]);
         $this->post(self::takePage().'/holdings', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('/portal/services');
         $this->assertSame('You now have Storage tote. Yours is 14, Rack B.', session('admin.done'));
     }
@@ -236,7 +236,7 @@ final class ItemsTest extends CheckoutTestCase
     public function test_a_term_the_item_is_not_offered_on_is_not_found(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage tote', ['terms' => [S::term('toteM', 'monthly', 500, false)]]));
+        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage tote', ['prices' => [S::term('toteM', 'monthly', 500, false)]]));
 
         $this->get(self::takePage())->assertNotFound();
         $this->assertSame([], $this->api->callsTo('POST', $this->person().'/itemTakePreviews'));

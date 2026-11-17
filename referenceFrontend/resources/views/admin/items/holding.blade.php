@@ -11,8 +11,8 @@
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\ItemWords')
-<x-layouts.admin :title="$holding->itemName" width="reading">
-    <x-page-header :title="$holding->itemName" :back="route('admin.items.holdings')" back-label="Who holds what" />
+<x-layouts.admin :title="$holding->item->name" width="reading">
+    <x-page-header :title="$holding->item->name" :back="route('admin.items.holdings')" back-label="Who holds what" />
     @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => EndHolding::FORM])
     @include('admin.shared.formRefusal', ['form' => ConfirmUnitEmpty::FORM])
@@ -49,7 +49,7 @@
         </dl>
         <div class="d-flex flex-wrap gap-2 mt-3">
             @if ($mayEnd && ItemWords::mayEnd($holding))
-                <x-confirm-action id="endHolding" testid="endHolding" label="End it" title="End {{ $holding->itemName }} for {{ $holding->holder->name }}?" confirm="End it" method="put"
+                <x-confirm-action id="endHolding" testid="endHolding" label="End it" title="End {{ $holding->item->name }} for {{ $holding->holder->name }}?" confirm="End it" method="put"
                                   :action="route('admin.items.holding.end', ['recurringItemId' => $holding->id])">
                     <p class="mb-0">It is not charged again and runs until {{ MembershipWords::day($holding->paidThrough, 'its first payment is made') }}. Nothing is refunded.@if ($holding->unit !== null) The unit stays theirs until someone confirms it is empty.@endif</p>
                 </x-confirm-action>

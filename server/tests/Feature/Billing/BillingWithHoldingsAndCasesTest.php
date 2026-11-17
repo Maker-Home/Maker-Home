@@ -199,7 +199,7 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
         $taken = $this->holdings->taken($payer, $term);
         $this->work();
 
-        return $taken->holding;
+        return $taken->holding ?? throw new \LogicException('A recurring price makes a recurring item.');
     }
 
     /**

@@ -10,6 +10,8 @@ use App\Enums\Contract\StringFormat;
 use App\Enums\Items\RecurringItemState;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\PlanTerm;
+use App\Http\Resources\Items\ItemSummary;
+use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
@@ -18,8 +20,9 @@ use App\Support\Items\RecurringItemView;
 use App\Support\PublicId;
 
 /**
- * A holding of an extra item, as the API gives it (docs/design.md SVC-2, SVC-4, SVC-8, SVC-12): who
- * holds it and who pays for it, the item and the term it is billed on, its unit, where it stands today,
+ * A recurring item, as the API gives it (docs/design.md SVC-2, SVC-4, SVC-8, SVC-12, POR-20, PAY-18): who
+ * holds it or gives it and who pays for it, the item, the term it is billed on and the amount of each term,
+ * its unit, where it stands today,
  * the last day paid for and the next it falls due, whether its ending was asked for and when its unit was
  * found empty, who bills it, and whether its first term was given without charge. It is its holder's
  * account, given only to a caller who may see that class of the holder (SEC-10); the payer is named only to
@@ -31,9 +34,10 @@ final readonly class RecurringItem implements PersonRecordAnswer
      * @param  PublicId  $id  The holding's id.
      * @param  PersonSummary  $holder  Who holds it.
      * @param  ?PersonSummary  $payer  Who pays for it: whoever pays for the holder's membership, or the holder.
-     * @param  PublicId  $itemId  The item.
-     * @param  string  $itemName  The item's name.
+     * @param  ItemSummary  $item  The item: its id, its name and whether it is a donation.
      * @param  PlanTerm  $term  The term it is billed on.
+     * @param  Money  $amount  What each term costs before tax: the amount the giver chose, or its price as
+     *                         it stands.
      * @param  ?RecurringItemUnit  $unit  The unit it hands out; null for an item with no numbered units.
      * @param  RecurringItemState  $state  Where it stands today.
      * @param  string  $startedOn  The day it began.
@@ -51,9 +55,9 @@ final readonly class RecurringItem implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PersonSummary $holder,
         #[Visibility(VisibilityClass::Account)] public ?PersonSummary $payer,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PublicId $itemId,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public string $itemName,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ItemSummary $item,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PlanTerm $term,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public Money $amount,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?RecurringItemUnit $unit,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public RecurringItemState $state,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] public string $startedOn,
@@ -82,9 +86,9 @@ final readonly class RecurringItem implements PersonRecordAnswer
             $holding->publicId(),
             PersonSummary::of($view->holder),
             PersonSummary::of($view->payer),
-            $view->item->publicId(),
-            $view->item->name,
-            $view->term->term,
+            ItemSummary::of($view->item),
+            $view->term->recurringTerm(),
+            Money::of($view->amount()),
             $view->unit === null ? null : RecurringItemUnit::of($view->unit),
             $view->stateOn($today),
             $holding->started_on,

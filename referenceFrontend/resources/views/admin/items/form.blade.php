@@ -19,8 +19,8 @@
     $typed = $faults->form === $form;
     $prices = [];
     $currency = '';
-    foreach ($item?->terms ?? [] as $term) {
-        if ($term->offered) {
+    foreach ($item?->prices ?? [] as $term) {
+        if ($term->offered && $term->price !== null) {
             $prices[$term->term instanceof \BackedEnum ? $term->term->value : $term->term] = MoneyAmount::typed($term->price->amount, $term->price->currency);
             $currency = $term->price->currency;
         }
@@ -43,7 +43,7 @@
         <div class="row g-3">
             @foreach ($priceLabels as $term => $label)
                 <div class="col-12 col-md-6">
-                    @include('admin.shared.field', ['form' => $form, 'field' => ItemInput::PRICE.'.'.$term, 'apiField' => $term === PlanTerm::Monthly->value && $faults->fieldFor($form, 'terms') !== null ? 'terms' : null, 'name' => ItemInput::PRICE.'['.$term.']', 'label' => $label, 'autocomplete' => 'off', 'value' => $prices[$term] ?? '', 'hint' => 'Such as 5.00. Leave it empty where it is not offered that way.'])
+                    @include('admin.shared.field', ['form' => $form, 'field' => ItemInput::PRICE.'.'.$term, 'apiField' => $term === PlanTerm::Monthly->value && $faults->fieldFor($form, 'prices') !== null ? 'prices' : null, 'name' => ItemInput::PRICE.'['.$term.']', 'label' => $label, 'autocomplete' => 'off', 'value' => $prices[$term] ?? '', 'hint' => 'Such as 5.00. Leave it empty where it is not offered that way.'])
                 </div>
             @endforeach
         </div>

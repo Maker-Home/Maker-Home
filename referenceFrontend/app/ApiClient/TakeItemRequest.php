@@ -12,10 +12,12 @@ final readonly class TakeItemRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $itemPriceId  The term of the service to take, as the service lists it, which names the service and how often it is billed.
+     * @param  string  $itemPriceId  The price of the item to take, as the item lists it, which names the item and whether it is paid once or how often it recurs.
+     * @param  int|Omitted  $amount  The amount the giver chooses for each term, a count of minor units of the organization's currency above nothing: given for a price with no amount, and only for one, or the take is refused with malformed.
      */
     public function __construct(
         public string $itemPriceId,
+        public int|Omitted $amount = Omitted::Field,
     ) {}
 
     /**
@@ -29,6 +31,7 @@ final readonly class TakeItemRequest
     {
         return new self(
             itemPriceId: Decode::asString(Decode::field($data, 'itemPriceId')),
+            amount: array_key_exists('amount', $data) ? (Decode::asInt($data['amount'])) : Omitted::Field,
         );
     }
 
@@ -41,6 +44,9 @@ final readonly class TakeItemRequest
     {
         $fields = [];
         $fields['itemPriceId'] = $this->itemPriceId;
+        if ($this->amount !== Omitted::Field) {
+            $fields['amount'] = $this->amount;
+        }
 
         return $fields;
     }

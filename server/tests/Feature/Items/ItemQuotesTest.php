@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Items;
 
+use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Items\ItemTakenBy;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\PlanTerm;
@@ -72,7 +73,7 @@ final class ItemQuotesTest extends ItemsTestCase
         $items->change($withdrawn, new ItemChange(offered: false));
         $takenOff = $this->items->item(monthly: 600);
         $monthly = $this->items->term($takenOff, PlanTerm::Monthly);
-        $items->change($takenOff, new ItemChange(terms: [new ItemPriceInput(PlanTerm::Yearly, new Money(6000, 'USD'))]));
+        $items->change($takenOff, new ItemChange(terms: [new ItemPriceInput(ItemPriceTerm::Yearly, 6000)]));
 
         foreach ([$this->items->term($assigned, PlanTerm::Yearly)->public_id, $this->items->term($withdrawn, PlanTerm::Yearly)->public_id, $monthly->public_id, $withdrawn->public_id] as $thingId) {
             $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'itemTerm', 'thingId' => $thingId])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');

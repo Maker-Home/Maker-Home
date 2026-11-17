@@ -111,7 +111,7 @@ final readonly class RecurringItemMoments
 
     /**
      * Whether a holding will not renew: its ending was asked for, or its holder's membership has lapsed or
-     * ended, or no membership covers them (SVC-5).
+     * ended, or no membership covers them, unless anyone may take its item (SVC-5).
      *
      * @param  RecurringItemView  $view  The holding.
      * @param  string  $day  The day.
@@ -120,6 +120,9 @@ final readonly class RecurringItemMoments
     {
         if ($view->facts->endingAsked) {
             return true;
+        }
+        if (! $view->tiedToMembership()) {
+            return false;
         }
         $standing = $this->standings->personOn($view->holder, $day)->standing;
 

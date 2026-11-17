@@ -8,7 +8,6 @@ use App\Contracts\Billing\BilledThing;
 use App\Contracts\Billing\DueItemSource;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Enums\Items\RecurringItemState;
-use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\Standing;
 use App\Models\Items\RecurringItem;
@@ -24,14 +23,17 @@ use App\Support\Memberships\MembershipFacts;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The holdings of extra items as the billing schedule asks them (docs/design.md SVC-3, SVC-5, PAY-33,
- * MIG-14): the source of the type of line `itemTerm`. A holding falls due on the day after its last
- * paid day, and stays due within its item's grace, so a day the schedule missed is picked up; it is
- * billed for one whole term counted from its account's billing day, at its term's price. Left out: a
- * holding whose take was undone, whose ending was asked for or whose unit was found empty; one billed by
- * another system than the biller asked about; one whose holder's membership has lapsed or ended on the day,
- * or who no membership covers (SVC-5); and one with a line not yet paid in full, so a renewal raised and
- * not yet paid is not raised again. It writes nothing.
+ * The recurring items as the billing schedule asks them (docs/design.md SVC-3, SVC-5, PAY-18, PAY-33,
+ * MIG-14): the one source of the types of line `itemTerm` and `donation`, each recurring item's lines of
+ * its own type. A recurring item falls due on the day after its last paid day, and stays due within its
+ * item's grace, so a day the schedule missed is picked up; it is billed for one whole term counted from the
+ * day its terms are counted from, at its amount: the amount the giver chose, or its price as it stands. A
+ * recurring donation's terms are counted from the day it was first given, so it is charged on that day
+ * each month (PAY-18); every other's from its account's billing day (PAY-33). Left out: a recurring item
+ * whose take was undone, whose ending was asked for or whose unit was found empty; one billed by another
+ * system than the biller asked about; one whose holder's membership has lapsed or ended on the day, or who
+ * no membership covers, unless anyone may take its item (SVC-5); and one with a line not yet paid in full,
+ * so a renewal raised and not yet paid is not raised again. It writes nothing.
  */
 final readonly class RecurringItemDues implements DueItemSource
 {
@@ -85,8 +87,8 @@ final readonly class RecurringItemDues implements DueItemSource
         $items = [];
         foreach ($this->due($this->running()->where('billed_by', $biller->value)->where('payer_person_id', $payer->id), $onDay) as $view) {
             $from = (string) $view->facts->nextDueOn();
-            $term = new Term(new BillingDay($view->holding->counted_from), $view->term->term, $from);
-            $items[] = new DueItem(InvoiceLineType::ItemTerm, $view->holding->public_id, $view->words(), $view->term->price(), new LineTerm($from, $term->lastDay), $view->item->tax_class_key);
+            $term = new Term(new BillingDay($view->holding->counted_from), $view->term->recurringTerm(), $from);
+            $items[] = new DueItem($view->lineType(), $view->holding->public_id, $view->words(), $view->amount(), new LineTerm($from, $term->lastDay), $view->item->donation ? null : $view->item->tax_class_key);
         }
 
         return $items;
@@ -114,7 +116,7 @@ final readonly class RecurringItemDues implements DueItemSource
             }
             $paidThrough = $view->facts->paidThrough;
             $things[] = new BilledThing(
-                InvoiceLineType::ItemTerm,
+                $view->lineType(),
                 $view->holding->public_id,
                 $view->words(),
                 $paidThrough === null ? null : new LineTerm(min($view->holding->started_on, $paidThrough), $paidThrough),
@@ -142,11 +144,13 @@ final readonly class RecurringItemDues implements DueItemSource
             if ($next === null || $next > $onDay || MembershipFacts::addDays($next, $view->facts->graceDays) < $onDay) {
                 continue;
             }
-            $standing = $this->standings->personOn($view->holder, $onDay)->standing;
-            if ($standing === null || in_array($standing, self::STOPPED, true)) {
-                continue;
+            if ($view->tiedToMembership()) {
+                $standing = $this->standings->personOn($view->holder, $onDay)->standing;
+                if ($standing === null || in_array($standing, self::STOPPED, true)) {
+                    continue;
+                }
             }
-            if ($this->ledger->openLinesFor(InvoiceLineType::ItemTerm, $view->holding->public_id) !== []) {
+            if ($this->ledger->openLinesFor($view->lineType(), $view->holding->public_id) !== []) {
                 continue;
             }
             $due[] = $view;

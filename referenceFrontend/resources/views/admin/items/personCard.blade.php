@@ -24,7 +24,7 @@
             <x-table label="Recurring" :headings="['Item', 'Unit', 'Status', 'Paid through', 'Next']">
                 @foreach ($holdings->items as $holding)
                     <tr data-testid="personHolding">
-                        <td><a href="{{ route('admin.items.holding', ['recurringItemId' => $holding->id]) }}">{{ $holding->itemName }}</a></td>
+                        <td><a href="{{ route('admin.items.holding', ['recurringItemId' => $holding->id]) }}">{{ $holding->item->name }}</a></td>
                         <td>{{ $holding->unit !== null ? ItemWords::unit($holding->unit) : '—' }}</td>
                         <td><span class="badge {{ ItemWords::stateBadge($holding->state) }}">{{ ItemWords::state($holding->state) }}</span></td>
                         <td>{{ MembershipWords::day($holding->paidThrough) }}</td>

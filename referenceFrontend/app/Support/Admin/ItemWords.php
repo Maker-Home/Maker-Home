@@ -6,6 +6,7 @@ namespace App\Support\Admin;
 
 use App\ApiClient\Item;
 use App\ApiClient\ItemPrice;
+use App\ApiClient\ItemPriceTerm;
 use App\ApiClient\ItemTakenBy;
 use App\ApiClient\ItemUnit;
 use App\ApiClient\PlanTerm;
@@ -35,12 +36,24 @@ final class ItemWords
     {
         $shown = [];
         foreach ($terms as $term) {
-            if (! $offeredOnly || $term->offered) {
-                $shown[] = MembershipWords::price($term->price, $term->term);
+            if ((! $offeredOnly || $term->offered) && $term->price !== null) {
+                $shown[] = self::price($term);
             }
         }
 
         return $shown === [] ? 'No price' : implode(', or ', $shown);
+    }
+
+    /**
+     * One price as a person reads it: `$5.00 a month`; "No price" where the giver chooses the amount.
+     *
+     * @param  ItemPrice  $term  The price, as the API lists it.
+     */
+    public static function price(ItemPrice $term): string
+    {
+        $length = $term->term instanceof ItemPriceTerm ? $term->term->value : $term->term;
+
+        return $term->price === null ? 'No price' : MembershipWords::price($term->price, PlanTerm::tryFrom($length) ?? $length);
     }
 
     /**

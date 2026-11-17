@@ -47,7 +47,7 @@
                 @foreach ($holdings->items as $holding)
                     <tr data-testid="holdingRow">
                         <td><a href="{{ route('admin.people.show', ['personId' => $holding->holder->id]) }}">{{ $holding->holder->name }}</a></td>
-                        <td><a href="{{ route('admin.items.holding', ['recurringItemId' => $holding->id]) }}" data-testid="readHolding">{{ $holding->itemName }}</a></td>
+                        <td><a href="{{ route('admin.items.holding', ['recurringItemId' => $holding->id]) }}" data-testid="readHolding">{{ $holding->item->name }}</a></td>
                         <td>{{ $holding->unit !== null ? ItemWords::unit($holding->unit) : '—' }}</td>
                         <td><span class="badge {{ ItemWords::stateBadge($holding->state) }}">{{ ItemWords::state($holding->state) }}</span></td>
                         <td>{{ MembershipWords::day($holding->paidThrough) }}</td>

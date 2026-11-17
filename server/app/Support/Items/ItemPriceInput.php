@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace App\Support\Items;
 
-use App\Enums\Memberships\PlanTerm;
-use App\Support\Memberships\Money;
+use App\Enums\Items\ItemPriceTerm;
 
 /**
- * One term an extra item is to be offered on (docs/design.md SVC-1, SVC-3): its length and the price
- * of one term of that length.
+ * One price an item is to be offered at (docs/design.md D307, SVC-1, SVC-3, PAY-18): how it is paid, and
+ * its amount in minor units of the organization's currency, which is the one currency every price is in.
  */
 final readonly class ItemPriceInput
 {
     /**
-     * @param  PlanTerm  $term  Monthly or yearly.
-     * @param  Money  $price  The price of one term of that length.
+     * @param  ItemPriceTerm  $term  Once, monthly or yearly.
+     * @param  ?int  $amount  The amount of one term, nothing or more; null where the giver chooses it,
+     *                        which only a donation's price may.
      */
     public function __construct(
-        public PlanTerm $term,
-        public Money $price,
+        public ItemPriceTerm $term,
+        public ?int $amount,
     ) {}
 }

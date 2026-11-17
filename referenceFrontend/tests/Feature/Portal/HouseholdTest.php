@@ -169,7 +169,7 @@ final class HouseholdTest extends PortalTestCase
             'standing' => 'good', 'plan' => ['id' => A::id('plan'), 'name' => 'Sample family'], 'paidThrough' => self::day('+12 days')]);
         $this->api->answer('GET', '/api/v1/people/'.$child.'/recurringItems', 200, A::list([
             S::holding('tote', 'child', 'Sample Child'),
-            S::holding('oldTote', 'child', 'Sample Child', ['itemName' => 'Old locker', 'state' => 'ended']),
+            S::holding('oldTote', 'child', 'Sample Child', ['item' => ['id' => A::id('locker'), 'name' => 'Old locker', 'donation' => false], 'state' => 'ended']),
         ]));
         $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
             self::registration('past', 'Sample past class', 'confirmed', '-3 days'),

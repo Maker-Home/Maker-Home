@@ -6,9 +6,9 @@ namespace Database\Fixtures\Samples;
 
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\SettingsReader;
+use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Items\ItemTakenBy;
 use App\Enums\Ledger\InvoiceLineType;
-use App\Enums\Memberships\PlanTerm;
 use App\Enums\Memberships\Standing;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Enums\PeopleSets\PeopleSetKey;
@@ -43,8 +43,9 @@ use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 
 /**
- * The last chapter of the sample set: the rest of what an admin keeps. Two services, totes by the year
- * and pallets by the month, each with its numbered units. At the real now every pallet is given to a member
+ * The last chapter of the sample set: the rest of what an admin keeps. Three donations anyone may give to:
+ * one of any amount, once or monthly, snacks at a set amount once, and drinks at a set amount once or
+ * monthly. Two storage items, totes by the year and pallets by the month, each with its numbered units. At the real now every pallet is given to a member
  * in good standing, without charge, and the next few members wait for one on the waitlist, so the set has
  * a full service with people waiting. The liability waiver, whose second
  * version is published three months before the real now, when everyone who signed the first signs it
@@ -202,7 +203,7 @@ final readonly class RestSamples implements SampleChapter
     }
 
     /**
-     * The services and their units.
+     * The items: the donations anyone may give to, and the storage items with their units.
      */
     private function items(): int
     {
@@ -210,18 +211,28 @@ final readonly class RestSamples implements SampleChapter
         foreach (AreaSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->items->page($page, false)) as $item) {
             $named[$item->name] = true;
         }
-        $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
         $made = 0;
+        foreach (SampleSetWords::DONATIONS as [$name, $description, $prices]) {
+            if (isset($named[$name])) {
+                continue;
+            }
+            $terms = [];
+            foreach ($prices as $term => $amount) {
+                $terms[] = new ItemPriceInput(ItemPriceTerm::from($term), $amount);
+            }
+            self::accepted($this->items->create(new NewItem($name, $terms, false, ItemTakenBy::Anyone, self::ITEM_GRACE_SECONDS, true, $description, true)));
+            $made++;
+        }
         foreach (SampleSetWords::ITEMS as [$name, $yearly, $monthly, $units, $where]) {
             if (isset($named[$name])) {
                 continue;
             }
             $terms = [];
             if ($monthly !== null) {
-                $terms[] = new ItemPriceInput(PlanTerm::Monthly, new Money($monthly, $currency));
+                $terms[] = new ItemPriceInput(ItemPriceTerm::Monthly, $monthly);
             }
             if ($yearly !== null) {
-                $terms[] = new ItemPriceInput(PlanTerm::Yearly, new Money($yearly, $currency));
+                $terms[] = new ItemPriceInput(ItemPriceTerm::Yearly, $yearly);
             }
             $item = self::accepted($this->items->create(new NewItem($name, $terms, true, ItemTakenBy::MembersInGoodStanding, self::ITEM_GRACE_SECONDS, true)));
             $made++;

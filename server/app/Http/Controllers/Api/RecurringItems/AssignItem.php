@@ -10,8 +10,8 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\RecurringItems\AssignItemRequest;
+use App\Http\Resources\RecurringItems\ItemTaken;
 use App\Http\Resources\RecurringItems\RecurringItem;
-use App\Http\Resources\RecurringItems\RecurringItemTaken;
 use App\Models\People\Person;
 use App\Services\Items\Items;
 use App\Services\Items\RecurringItemAnswers;
@@ -55,14 +55,14 @@ final readonly class AssignItem
      * Assign it.
      *
      * @param  AssignItemRequest  $request  The person, the term, and whether it is given without charge, with why.
-     * @return RecurringItemTaken|Refusal A refusal: `unknownReference` for a person or a term not on file,
-     *                                    or a term or an item not offered; `noUnitFree` where every unit
-     *                                    is taken; `permissionMissing` where the admin may not charge every
-     *                                    record, or for one given without charge, waive an amount; what the
-     *                                    price quote, the ledger and the charger refuse, `noSavedMethod`
-     *                                    among them.
+     * @return ItemTaken|Refusal A refusal: `unknownReference` for a person or a term not on file,
+     *                           or a term or an item not offered; `noUnitFree` where every unit
+     *                           is taken; `permissionMissing` where the admin may not charge every
+     *                           record, or for one given without charge, waive an amount; what the
+     *                           price quote, the ledger and the charger refuse, `noSavedMethod`
+     *                           among them.
      */
-    public function __invoke(AssignItemRequest $request): RecurringItemTaken|Refusal
+    public function __invoke(AssignItemRequest $request): ItemTaken|Refusal
     {
         $caller = Caller::of($request);
         $by = $caller->personId === null ? null : $this->people->find($caller->personId->value);

@@ -36,7 +36,7 @@ final class Items
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['currencyRefused'],
+            'refusals' => [],
         ],
         'changeItemUnit' => [
             'permission' => 'members.itemUnit.manage',
@@ -56,7 +56,7 @@ final class Items
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['currencyRefused'],
+            'refusals' => [],
             'answerStatus' => 201,
         ],
         'listItemUnits' => [

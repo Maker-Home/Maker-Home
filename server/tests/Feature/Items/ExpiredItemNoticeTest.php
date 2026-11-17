@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Items;
 
-use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\PlanTerm;
@@ -15,7 +14,6 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
-use App\Support\System\SystemSettings;
 use Database\Fixtures\ItemFixture;
 use Database\Fixtures\RecurringItemFixture;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +33,7 @@ final class ExpiredItemNoticeTest extends NotificationsTestCase
         $admin = $this->knownPerson();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($admin, $this->membershipRole(), null, null));
         $items = $this->app->make(ItemFixture::class);
-        $item = $items->item(currency: $this->app->make(SettingsReader::class)->text(SystemSettings::ORGANIZATION_CURRENCY));
+        $item = $items->item();
         $unit = $items->unit($item, 'T-'.bin2hex(random_bytes(2)));
         $holder = $this->people->person(name: 'Sample Holder');
         $holding = $this->app->make(RecurringItemFixture::class)->brought($holder, $items->term($item, PlanTerm::Yearly), $unit, -20);

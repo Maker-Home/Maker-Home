@@ -62,8 +62,8 @@ final readonly class AssignItem
         if ($assigned instanceof Refusal) {
             return $this->outcome->refused($request, $assigned, 'assignItem', self::FORM, $backTo, []);
         }
-        $holding = $assigned->holding;
-        $done = $holding->itemName.' was given to '.$holding->holder->name.'.'
+        $holding = $assigned->recurringItem ?? throw new \LogicException('An assignment answers the recurring item it made.');
+        $done = $holding->item->name.' was given to '.$holding->holder->name.'.'
             .($holding->unit !== null ? ' Their unit is '.ItemWords::unit($holding->unit).'.' : '')
             .($assigned->charge !== null ? ' The saved card of the person who pays for them is being charged.' : '');
 

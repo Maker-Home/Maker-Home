@@ -13,9 +13,10 @@ use App\Services\Items\RecurringItems;
 use App\Support\Refusal;
 
 /**
- * Ask what taking an extra item now would charge a person (docs/design.md SVC-2, SVC-3, PAY-33,
- * PAY-70): the days up to the day before the next billing day, priced by the price quote, and how many
- * units are free. Nothing is written, nothing is held and nothing is charged.
+ * Ask what taking an item now would charge a person (docs/design.md SVC-2, SVC-3, PAY-18, PAY-33,
+ * PAY-70): the days up to the day before the next billing day, or a donation's whole first term, priced by
+ * the price quote, or for a price paid once no days and its one line, and how many units are free. Nothing
+ * is written, nothing is held and nothing is charged.
  */
 final readonly class PreviewItemTake
 {
@@ -33,8 +34,9 @@ final readonly class PreviewItemTake
      *
      * @param  TakeItemRequest  $request  The term.
      * @param  Person  $personId  The person who would hold it.
-     * @return RecurringItemPreview|Refusal A refusal: `unknownReference` naming `itemPriceId` for a term
-     *                                      or an item not offered, or one only admins give;
+     * @return RecurringItemPreview|Refusal A refusal: `unknownReference` naming `itemPriceId` for a price
+     *                                      or an item not offered, or one only admins give; `malformed`
+     *                                      naming `amount` for an amount missing or given against the price;
      *                                      `notInGoodStanding` for a person not in good standing; what the
      *                                      price quote refuses.
      */
@@ -42,9 +44,9 @@ final readonly class PreviewItemTake
     {
         $found = $this->items->findTerm($request->itemPriceId());
         if ($found === null) {
-            return new Refusal(RefusalCode::UnknownReference, 'That service is not offered on that term.', 'itemPriceId names no term.', ['itemPriceId' => 'No such term.']);
+            return new Refusal(RefusalCode::UnknownReference, 'That item is not offered at that price.', 'itemPriceId names no price.', ['itemPriceId' => 'No such price.']);
         }
-        $price = $this->holdings->price($personId, $found[0], false);
+        $price = $this->holdings->price($personId, $found[0], false, $request->amount());
 
         return $price instanceof Refusal ? $price : RecurringItemPreview::of($price);
     }

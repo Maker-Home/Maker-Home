@@ -8,16 +8,17 @@ use App\Contracts\HookAnnouncer;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
+use App\Contracts\RandomSource;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Items\ItemTakenBy;
 use App\Enums\Items\RecurringItemState;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Memberships\MembershipBiller;
-use App\Enums\Memberships\PlanTerm;
 use App\Enums\Memberships\Standing;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
@@ -43,6 +44,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Billing\BillingDay;
 use App\Support\Billing\Proration;
 use App\Support\Billing\Term;
+use App\Support\Items\ItemLineWords;
 use App\Support\Items\ItemTake;
 use App\Support\Items\ItemTaken;
 use App\Support\Items\ItemTakePrice;
@@ -55,6 +57,7 @@ use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeOrder;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -62,10 +65,18 @@ use Illuminate\Database\ConnectionInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The holdings of extra items (docs/design.md SVC-2 to SVC-6, SVC-8, MIG-28; decisions 11, 36 and 63
- * of the plan): the one place a holding is taken, assigned, paid for, ended, undone, brought by an import
- * and switched to this system's billing, and a unit found empty. Who may do each is the permission
- * function's and the operation's; each change is audited.
+ * The takes of items and the recurring items they make (docs/design.md SVC-2 to SVC-6, SVC-8, MIG-28,
+ * POR-20, PAY-18; decisions 11, 36 and 63 of the plan): the one place an item is taken or given, a
+ * recurring item assigned, paid for, ended, undone, brought by an import and switched to this system's
+ * billing, and a unit found empty. Who may do each is the permission function's and the operation's; each
+ * change is audited.
+ *
+ * A price paid once makes no recurring item and holds nothing: its take raises one invoice line whose
+ * record is the item, charged to the saved method as any take is. A recurring donation is charged whole on
+ * the day it is given, and its terms are counted from that day, so it is charged on that day each month
+ * (PAY-18). A donation's lines are all of the type `donation`, in its class, and a donation is never
+ * assigned. A price with no amount is given at the amount the giver chooses, kept on the recurring item.
+ * An item anyone may take needs no membership. What follows holds for every take:
  *
  * A take locks its item's row and then its unit's, so two takes of one item take turns and a unit is
  * never retired as it is taken; the unit is held from the moment the take is written, inside the
@@ -102,6 +113,7 @@ final readonly class RecurringItems
      * @param  Dispatcher  $jobs  Pushes the notice a take sends.
      * @param  MembershipDays  $days  Today, and the moment now.
      * @param  LoggerInterface  $log  The log.
+     * @param  RandomSource  $random  The origin key of a take paid once.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -118,31 +130,36 @@ final readonly class RecurringItems
         private Dispatcher $jobs,
         private MembershipDays $days,
         private LoggerInterface $log,
+        private RandomSource $random,
     ) {}
 
     /**
      * What taking an item now would charge, written nowhere.
      *
-     * @param  Person  $holder  Who would hold it.
-     * @param  ItemPrice  $term  The term it would be billed on.
+     * @param  Person  $holder  Who would hold it, or give it.
+     * @param  ItemPrice  $term  The price it would be taken at.
      * @param  bool  $assigned  Whether an admin would assign it, so an item only admins give is priced and
      *                          the holder's standing is not asked.
-     * @return ItemTakePrice|Refusal A refusal: `unknownReference` naming `itemPriceId` for a term or a
-     *                               item not offered, or one only admins give to a member's own take;
-     *                               `notInGoodStanding` for a member's own take by a holder not in good
-     *                               standing; what the price quote refuses.
+     * @param  ?int  $amount  The amount the giver chose, where the price has none; null otherwise.
+     * @return ItemTakePrice|Refusal A refusal: `unknownReference` naming `itemPriceId` for a price or an
+     *                               item not offered, one only admins give to a member's own take, or a
+     *                               donation or a price paid once to an assignment; `malformed` naming
+     *                               `amount` for an amount missing where the price has none, or given where
+     *                               it has one; `notInGoodStanding` for a member's own take by a holder not
+     *                               in good standing, of an item that is not anyone's to take; what the
+     *                               price quote refuses.
      */
-    public function price(Person $holder, ItemPrice $term, bool $assigned): ItemTakePrice|Refusal
+    public function price(Person $holder, ItemPrice $term, bool $assigned, ?int $amount = null): ItemTakePrice|Refusal
     {
         $item = Item::query()->whereKey($term->item_id)->firstOrFail();
-        $refusal = $this->takeRefusal($item, $term, $holder, $assigned);
+        $refusal = $this->takeRefusal($item, $term, $holder, $assigned, $amount);
         if ($refusal !== null) {
             return $refusal;
         }
         $payer = $this->payerOf($holder);
-        $billingDay = $this->billingDayOf($holder);
-        [$days, $amount] = $this->firstPart($billingDay, $term);
-        $line = $this->priced(new DueItem(InvoiceLineType::ItemTerm, $term->public_id, $this->words($item, $term, null), $amount, $days, $item->tax_class_key), $days->startsOn, $payer);
+        $billingDay = $this->billingDayOf($holder, $item);
+        [$days, $cost] = $this->firstPart($billingDay, $item, $term, $amount);
+        $line = $this->priced(new DueItem(ItemLineWords::typeOf($item, $term->term), $term->public_id, ItemLineWords::of($item, $term->term, null), $cost, $days, $item->donation ? null : $item->tax_class_key), $days === null ? $this->days->today() : $days->startsOn, $payer);
         if ($line instanceof Refusal) {
             return $line;
         }
@@ -194,10 +211,11 @@ final readonly class RecurringItems
     }
 
     /**
-     * Undo the takes a charge was for, where it failed or was dropped: each holding it paid for that has no
-     * paid span yet ends now, its unit free at once, and what is left of its line is voided, so nothing is
-     * owed for it. Told by the charge worker inside the transaction that records the outcome; it opens no
-     * recovery case, and does nothing for a charge that succeeded.
+     * Undo the takes a charge was for, where it failed or was dropped: each recurring item it paid for that
+     * has no paid span yet ends now, its unit free at once, and what is left of its line is voided, so
+     * nothing is owed for it; a take paid once has what is left of its line voided. Told by the charge
+     * worker inside the transaction that records the outcome; it opens no recovery case, and does nothing
+     * for a charge that succeeded.
      *
      * @param  Charge  $charge  The charge, settled.
      */
@@ -207,29 +225,36 @@ final readonly class RecurringItems
             return;
         }
         $lineKeys = ChargeLine::query()->where('charge_id', $charge->id)->orderBy('position')->pluck('invoice_line_id')->all();
-        foreach (InvoiceLine::query()->whereIn('id', $lineKeys)->where('type', InvoiceLineType::ItemTerm->value)->orderBy('id')->get() as $line) {
+        $types = [InvoiceLineType::ItemTerm->value, InvoiceLineType::Donation->value, InvoiceLineType::Fee->value];
+        foreach (InvoiceLine::query()->whereIn('id', $lineKeys)->whereIn('type', $types)->orderBy('id')->get() as $line) {
             $holding = $this->reader->find($line->for_record);
-            if ($holding === null || $holding->isUndone() || RecurringItemPeriod::query()->where('recurring_item_id', $holding->id)->exists()) {
+            if ($holding === null && ! Item::query()->where('public_id', $line->for_record)->exists()) {
                 continue;
             }
-            $holding->undone_at = CarbonImmutable::instance($this->days->now());
-            $holding->save();
+            if ($holding !== null) {
+                if ($holding->isUndone() || RecurringItemPeriod::query()->where('recurring_item_id', $holding->id)->exists()) {
+                    continue;
+                }
+                $holding->undone_at = CarbonImmutable::instance($this->days->now());
+                $holding->save();
+            }
             $figures = $this->ledgerReader->figures([$line->id])[$line->id];
             $left = $figures->total - $figures->voided;
             $invoice = Invoice::query()->whereKey($line->invoice_id)->firstOrFail();
             if ($left > 0 && ! $figures->void) {
-                $voided = $this->ledger->adjust($invoice, $line, LedgerAdjustmentType::Void, $left, 'The service was not taken, as the charge for it did not go through.', null);
+                $voided = $this->ledger->adjust($invoice, $line, LedgerAdjustmentType::Void, $left, 'The item was not taken, as the charge for it did not go through.', null);
                 if ($voided instanceof Refusal) {
-                    $this->log->warning('The line of a take undone was not voided', ['recurringItemId' => $holding->public_id, 'code' => $voided->code->value]);
+                    $this->log->warning('The line of a take undone was not voided', ['lineId' => $line->public_id, 'code' => $voided->code->value]);
                 }
             }
-            $this->log->info('Take of a service undone', ['recurringItemId' => $holding->public_id, 'chargeId' => $charge->public_id, 'state' => $charge->state->value]);
+            $this->log->info('Take of an item undone', ['lineId' => $line->public_id, 'chargeId' => $charge->public_id, 'state' => $charge->state->value]);
         }
     }
 
     /**
      * Ask to end a holding (SVC-8): it renews no more and runs to the end of what is paid; its unit stays
-     * held until an admin finds it empty. A holding asked to end already, or ended, is answered as it is.
+     * held until an admin finds it empty. A donation so stopped has ended at once (PAY-18). A holding asked
+     * to end already, or ended, is answered as it is.
      *
      * @param  RecurringItem  $holding  The holding; it is given the stored values after the change.
      */
@@ -356,9 +381,12 @@ final readonly class RecurringItems
     {
         $item = Item::query()->whereKey($take->term->item_id)->lockForUpdate()->firstOrFail();
         $term = ItemPrice::query()->whereKey($take->term->id)->firstOrFail();
-        $refusal = $this->takeRefusal($item, $term, $take->holder, $take->assigned);
+        $refusal = $this->takeRefusal($item, $term, $take->holder, $take->assigned, $take->amount);
         if ($refusal !== null) {
             throw new TakeRefused($refusal);
+        }
+        if ($term->term === ItemPriceTerm::Once) {
+            return $this->takingOnce($take, $item, $term);
         }
         $entry = null;
         if ($item->numbered) {
@@ -369,12 +397,16 @@ final readonly class RecurringItems
         }
         $unit = $item->numbered ? $this->freeUnit($item) : null;
         $payer = $this->payerOf($take->holder);
-        $billingDay = $this->billingDayOf($take->holder);
-        [$days, $amount] = $this->firstPart($billingDay, $term);
+        $billingDay = $this->billingDayOf($take->holder, $item);
+        [$days, $amount] = $this->firstPart($billingDay, $item, $term, $take->amount);
+        if ($days === null) {
+            throw new \LogicException('A recurring price pays for days.');
+        }
         $holding = new RecurringItem([
             'item_id' => $item->id,
             'item_price_id' => $term->id,
             'item_unit_id' => $unit?->id,
+            'amount' => $take->amount,
             'holder_person_id' => $take->holder->id,
             'payer_person_id' => $payer->id,
             'billed_by' => MembershipBiller::Here,
@@ -393,8 +425,8 @@ final readonly class RecurringItems
 
             return new ItemTaken($holding, null);
         }
-        $words = $this->words($item, $term, $unit);
-        $line = $this->priced(new DueItem(InvoiceLineType::ItemTerm, $holding->public_id, $words, $amount, $days, $item->tax_class_key), $days->startsOn, $payer);
+        $words = ItemLineWords::of($item, $term->term, $unit?->number);
+        $line = $this->priced(new DueItem(ItemLineWords::typeOf($item, $term->term), $holding->public_id, $words, $amount, $days, $item->donation ? null : $item->tax_class_key), $days->startsOn, $payer);
         if ($line instanceof Refusal) {
             throw new TakeRefused($line);
         }
@@ -403,11 +435,55 @@ final readonly class RecurringItems
 
             return new ItemTaken($holding, null);
         }
+
+        return new ItemTaken($holding, $this->charged($take, $payer, $line, $words, self::ORIGIN_KEY_PREFIX.$holding->public_id, $days->startsOn));
+    }
+
+    /**
+     * A take at a price paid once, inside its transaction: one line whose record is the item, charged to
+     * the saved method of the person who pays, and nothing held.
+     *
+     * @param  ItemTake  $take  The take, at a price paid once.
+     * @param  Item  $item  The item, its row locked.
+     * @param  ItemPrice  $term  The price.
+     *
+     * @throws TakeRefused Where anything refuses, so every write of the take is undone.
+     */
+    private function takingOnce(ItemTake $take, Item $item, ItemPrice $term): ItemTaken
+    {
+        $payer = $this->payerOf($take->holder);
+        $today = $this->days->today();
+        $words = ItemLineWords::of($item, $term->term, null);
+        $line = $this->priced(new DueItem(ItemLineWords::typeOf($item, $term->term), $item->public_id, $words, $this->amountOf($term, $take->amount), null, $item->donation ? null : $item->tax_class_key), $today, $payer);
+        if ($line instanceof Refusal) {
+            throw new TakeRefused($line);
+        }
+        if ($line->total()->amount <= 0) {
+            return new ItemTaken(null, null);
+        }
+
+        return new ItemTaken(null, $this->charged($take, $payer, $line, $words, self::ORIGIN_KEY_PREFIX.PublicId::fromBits($this->random->bytes(16))->value, $today));
+    }
+
+    /**
+     * Raise a take's invoice of one line and order its charge to the saved method of the person who pays,
+     * recorded under whoever orders it for them.
+     *
+     * @param  ItemTake  $take  The take.
+     * @param  Person  $payer  Who pays.
+     * @param  PricedLine  $line  The line, costing something.
+     * @param  string  $words  What the charge says.
+     * @param  string  $originKey  The origin key of the invoice and the charge.
+     * @param  string  $onDay  The day it is raised on, `Y-m-d`.
+     *
+     * @throws TakeRefused Where nobody but a key acts, or the ledger or the charger refuses.
+     */
+    private function charged(ItemTake $take, Person $payer, PricedLine $line, string $words, string $originKey, string $onDay): Charge
+    {
         if ($take->by === null) {
             throw new TakeRefused(StandardRefusals::permissionMissing(Permission::MoneyInvoicePay));
         }
-        $originKey = self::ORIGIN_KEY_PREFIX.$holding->public_id;
-        $invoice = $this->ledger->raise(new NewInvoice($payer, LedgerInvoiceType::PlanChange, [$line], $days->startsOn, originKey: $originKey, chargeOrdered: true));
+        $invoice = $this->ledger->raise(new NewInvoice($payer, LedgerInvoiceType::PlanChange, [$line], $onDay, originKey: $originKey, chargeOrdered: true));
         if ($invoice instanceof Refusal) {
             throw new TakeRefused($invoice);
         }
@@ -417,24 +493,32 @@ final readonly class RecurringItems
             throw new TakeRefused($charge);
         }
 
-        return new ItemTaken($holding, $charge);
+        return $charge;
     }
 
     /**
-     * Why a take of a term is refused before anything is written, if it is.
+     * Why a take at a price is refused before anything is written, if it is.
      *
-     * @param  Item  $item  The term's item.
-     * @param  ItemPrice  $term  The term.
-     * @param  Person  $holder  Who would hold it.
+     * @param  Item  $item  The price's item.
+     * @param  ItemPrice  $term  The price.
+     * @param  Person  $holder  Who would hold it, or give it.
      * @param  bool  $assigned  Whether an admin assigns it.
+     * @param  ?int  $amount  The amount the giver chose; null for none.
      */
-    private function takeRefusal(Item $item, ItemPrice $term, Person $holder, bool $assigned): ?Refusal
+    private function takeRefusal(Item $item, ItemPrice $term, Person $holder, bool $assigned, ?int $amount): ?Refusal
     {
-        if (! $item->offered || ! $term->offered || (! $assigned && $item->taken_by === ItemTakenBy::AdminsAssign)) {
-            return new Refusal(RefusalCode::UnknownReference, 'That service is not offered on that term.', 'The term, or its service, is not offered now, or only admins give the service.', ['itemPriceId' => 'Not a term offered now.']);
+        if (! $item->offered || ! $term->offered || (! $assigned && $item->taken_by === ItemTakenBy::AdminsAssign)
+            || ($assigned && ($item->donation || $term->term === ItemPriceTerm::Once))) {
+            return new Refusal(RefusalCode::UnknownReference, 'That item is not offered at that price.', 'The price, or its item, is not offered now, only admins give the item, or a donation or a price paid once is assigned.', ['itemPriceId' => 'Not a price offered now.']);
         }
-        if (! $assigned && $this->standings->personNow($holder)->standing !== Standing::Good) {
-            return new Refusal(RefusalCode::NotInGoodStanding, 'An extra service is taken by a member in good standing.', 'The holder\'s standing is not good (SVC-1).');
+        if ($term->price_amount === null && $amount === null) {
+            return new Refusal(RefusalCode::Malformed, 'Give the amount you choose.', 'The price has no amount of its own, so amount is needed.', ['amount' => 'Needed for this price.']);
+        }
+        if ($term->price_amount !== null && $amount !== null) {
+            return new Refusal(RefusalCode::Malformed, 'This price has its own amount, so no other amount is given.', 'amount is given only for a price with no amount of its own.', ['amount' => 'Not for this price.']);
+        }
+        if (! $assigned && $item->taken_by !== ItemTakenBy::Anyone && $this->standings->personNow($holder)->standing !== Standing::Good) {
+            return new Refusal(RefusalCode::NotInGoodStanding, 'This item is taken by a member in good standing.', 'The holder\'s standing is not good (SVC-1).');
         }
 
         return null;
@@ -477,13 +561,18 @@ final readonly class RecurringItems
     }
 
     /**
-     * The billing day a person's holding is counted from: their membership's account's, where one was
-     * begun; today otherwise, which begins a day of the holding's own.
+     * The day a person's recurring item is counted from: for a donation, today, the day it is given
+     * (PAY-18); for any other, their membership's account's billing day, where one was begun, and today
+     * otherwise, which begins a day of the recurring item's own.
      *
      * @param  Person  $holder  The person.
+     * @param  Item  $item  The item.
      */
-    private function billingDayOf(Person $holder): BillingDay
+    private function billingDayOf(Person $holder, Item $item): BillingDay
     {
+        if ($item->donation) {
+            return new BillingDay($this->days->today());
+        }
         $membership = $this->standings->personNow($holder)->membership;
 
         return ($membership === null ? null : $this->billingDays->forMembership($membership)) ?? new BillingDay($this->days->today());
@@ -491,18 +580,42 @@ final readonly class RecurringItems
 
     /**
      * The days of a take's first part of a term, from today to the day before the next billing day, and
-     * their price, prorated by the day and rounded down (PAY-33, PAY-42).
+     * their price, prorated by the day and rounded down (PAY-33, PAY-42). A donation's first term is
+     * counted from today, so it is charged whole (PAY-18). A price paid once pays for no days, at its
+     * amount.
      *
-     * @param  BillingDay  $billingDay  The billing day it is counted from.
-     * @param  ItemPrice  $term  The term.
-     * @return array{0: LineTerm, 1: Money}
+     * @param  BillingDay  $billingDay  The day it is counted from.
+     * @param  Item  $item  The item.
+     * @param  ItemPrice  $term  The price.
+     * @param  ?int  $amount  The amount the giver chose; null for the price's own.
+     * @return array{0: ?LineTerm, 1: Money}
      */
-    private function firstPart(BillingDay $billingDay, ItemPrice $term): array
+    private function firstPart(BillingDay $billingDay, Item $item, ItemPrice $term, ?int $amount): array
     {
+        $cost = $this->amountOf($term, $amount);
+        $length = $term->term->recurs();
+        if ($length === null) {
+            return [null, $cost];
+        }
         $today = $this->days->today();
-        $whole = new Term($billingDay, $term->term, $billingDay->onOrBefore($today));
+        $whole = new Term($billingDay, $length, $billingDay->onOrBefore($today));
 
-        return [new LineTerm($today, $whole->lastDay), Proration::partTerm($whole, $today, $term->price())->amount];
+        return [new LineTerm($today, $whole->lastDay), $item->donation ? $cost : Proration::partTerm($whole, $today, $cost)->amount];
+    }
+
+    /**
+     * What one term at a price costs: the amount the giver chose, or the price's own.
+     *
+     * @param  ItemPrice  $term  The price.
+     * @param  ?int  $amount  The amount the giver chose; null for the price's own.
+     *
+     * @throws \LogicException When neither is there, which the refusals of a take never let by.
+     */
+    private function amountOf(ItemPrice $term, ?int $amount): Money
+    {
+        return $amount === null
+            ? ($term->price() ?? throw new \LogicException('A price with no amount is taken with the amount the giver chose.'))
+            : new Money($amount, $term->price_currency);
     }
 
     /**
@@ -522,7 +635,7 @@ final readonly class RecurringItems
 
     /**
      * Record a paid span of a holding, and announce that it began, the first span, or was renewed; a
-     * holding's first span also sends its notice, by a job.
+     * holding's first span also sends its notice, by a job, unless it is a donation's.
      *
      * @param  RecurringItem  $holding  The holding.
      * @param  LineTerm  $days  The days paid for.
@@ -533,7 +646,7 @@ final readonly class RecurringItems
         $first = ! RecurringItemPeriod::query()->where('recurring_item_id', $holding->id)->exists();
         (new RecurringItemPeriod(['recurring_item_id' => $holding->id, 'starts_on' => $days->startsOn, 'ends_on' => $days->endsOn, 'invoice_line_id' => $lineKey]))->save();
         $this->hooks->announce($first ? HookName::RecurringItemStarted : HookName::RecurringItemRenewed, [...$this->about($holding), 'paidThrough' => $days->endsOn]);
-        if ($first) {
+        if ($first && ! Item::query()->whereKey($holding->item_id)->where('donation', true)->exists()) {
             $this->jobs->dispatch(new SendRecurringItemNotice($holding->item_unit_id === null ? RecurringItemNotices::TAKEN : RecurringItemNotices::UNIT_ASSIGNED, $holding->public_id));
         }
     }
@@ -551,19 +664,5 @@ final readonly class RecurringItems
             'itemId' => (string) Item::query()->whereKey($holding->item_id)->value('public_id'),
             'personId' => (string) Person::query()->whereKey($holding->holder_person_id)->value('public_id'),
         ];
-    }
-
-    /**
-     * What a holding's line says: the item, by the month or the year, and its unit.
-     *
-     * @param  Item  $item  The item.
-     * @param  ItemPrice  $term  The term.
-     * @param  ?ItemUnit  $unit  The unit; null for none.
-     */
-    private function words(Item $item, ItemPrice $term, ?ItemUnit $unit): string
-    {
-        $words = mb_substr($item->name, 0, 150).($term->term === PlanTerm::Monthly ? ', by the month' : ', by the year');
-
-        return $unit === null ? $words : $words.', unit '.mb_substr($unit->number, 0, 30);
     }
 }

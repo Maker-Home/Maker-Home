@@ -58,7 +58,7 @@ final readonly class ShowAssignItem
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', self::TITLE);
         }
-        $items = $this->api->listItems(null, self::ITEMS_READ);
+        $items = $this->api->listItems(donation: false, limit: self::ITEMS_READ);
 
         return new Response($this->views->make('admin.items.assign', [
             'person' => $person,

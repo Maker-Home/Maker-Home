@@ -64,7 +64,7 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
 
         $entry = $this->fresh($early);
         $this->assertSame('accepted', $entry->ended_as?->value);
-        $this->assertSame($taken->holding->id, $entry->recurring_item_id);
+        $this->assertSame($taken->holding?->id, $entry->recurring_item_id);
         $this->assertNull($entry->offer_expires_at);
         $this->assertSame(2, $this->callOperation('GET', '/api/v1/items/'.$item->public_id)->json('waitlistLength'));
     }
@@ -133,7 +133,7 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
         $this->assertNotInstanceOf(Refusal::class, $released);
         $this->assertNotNull($this->fresh($entry)->offer_expires_at);
         $taken = $this->holdings->taken($member, $this->yearly($item));
-        $this->assertSame($unit->id, $taken->holding->item_unit_id);
+        $this->assertSame($unit->id, $taken->holding?->item_unit_id);
         $this->assertSame('accepted', $this->fresh($entry)->ended_as?->value);
     }
 

@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Items;
 
 use App\ApiClient\ChangeItemRequest;
-use App\ApiClient\ChangeItemRequestTerms;
-use App\ApiClient\ChangeItemRequestTermsPrice;
+use App\ApiClient\ChangeItemRequestPrices;
 use App\ApiClient\CreateItemRequest;
-use App\ApiClient\CreateItemRequestTerms;
-use App\ApiClient\CreateItemRequestTermsPrice;
+use App\ApiClient\CreateItemRequestPrices;
+use App\ApiClient\ItemPriceTerm;
 use App\ApiClient\ItemTakenBy;
 use App\ApiClient\PlanTerm;
 use App\ApiClient\Refusal;
@@ -58,9 +57,9 @@ final readonly class ItemInput
         if ($read instanceof Refusal) {
             return $read;
         }
-        $terms = array_map(static fn (array $term): CreateItemRequestTerms => new CreateItemRequestTerms($term['term'], new CreateItemRequestTermsPrice($term['amount'], $term['currency'])), $read['terms']);
+        $terms = array_map(static fn (array $term): CreateItemRequestPrices => new CreateItemRequestPrices(ItemPriceTerm::from($term['term']->value), $term['amount']), $read['terms']);
 
-        return new CreateItemRequest($read['name'], $terms, $this->request->boolean('numbered'), $read['takenBy'], $read['gracePeriodSeconds'], $read['offered']);
+        return new CreateItemRequest($read['name'], $terms, $this->request->boolean('numbered'), $read['takenBy'], $read['gracePeriodSeconds'], offered: $read['offered']);
     }
 
     /**
@@ -74,9 +73,9 @@ final readonly class ItemInput
         if ($read instanceof Refusal) {
             return $read;
         }
-        $terms = array_map(static fn (array $term): ChangeItemRequestTerms => new ChangeItemRequestTerms($term['term'], new ChangeItemRequestTermsPrice($term['amount'], $term['currency'])), $read['terms']);
+        $terms = array_map(static fn (array $term): ChangeItemRequestPrices => new ChangeItemRequestPrices(ItemPriceTerm::from($term['term']->value), $term['amount']), $read['terms']);
 
-        return new ChangeItemRequest($read['name'], $terms, $read['takenBy'], $read['gracePeriodSeconds'], $read['offered']);
+        return new ChangeItemRequest(name: $read['name'], prices: $terms, takenBy: $read['takenBy'], gracePeriodSeconds: $read['gracePeriodSeconds'], offered: $read['offered']);
     }
 
     /**
@@ -108,7 +107,7 @@ final readonly class ItemInput
             $terms[] = ['term' => $term, 'amount' => $amount, 'currency' => $currency];
         }
         if ($terms === [] && $faults === []) {
-            $faults['terms'] = 'Give a price by the month, by the year, or both.';
+            $faults['prices'] = 'Give a price by the month, by the year, or both.';
         }
         $days = filter_var(trim($this->text('gracePeriodDays')), FILTER_VALIDATE_INT);
         if ($days === false || $days < 0 || $days > self::MOST_DAYS) {

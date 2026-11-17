@@ -31,7 +31,7 @@
                 @foreach ($items->items as $item)
                     <tr data-testid="itemRow">
                         <td>{{ $item->name }}</td>
-                        <td>{{ ItemWords::prices($item->terms) }}</td>
+                        <td>{{ ItemWords::prices($item->prices) }}</td>
                         <td>{{ ItemWords::takenBy($item->takenBy) }}</td>
                         <td>{{ MembershipWords::grace($item->gracePeriodSeconds) }}</td>
                         <td data-testid="itemFree">{{ ItemWords::freeUnits($item) ?? 'Not numbered' }}</td>

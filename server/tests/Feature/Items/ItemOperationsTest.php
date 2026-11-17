@@ -25,7 +25,7 @@ final class ItemOperationsTest extends ItemsTestCase
 
         $response = $this->callOperation('POST', '/api/v1/items', [
             'name' => 'Storage tote',
-            'terms' => [['term' => 'yearly', 'price' => ['amount' => 6000, 'currency' => 'USD']], ['term' => 'monthly', 'price' => ['amount' => 600, 'currency' => 'USD']]],
+            'prices' => [['term' => 'yearly', 'price' => 6000], ['term' => 'monthly', 'price' => 600]],
             'numbered' => true,
             'takenBy' => 'membersInGoodStanding',
             'gracePeriodSeconds' => 1209600,
@@ -33,31 +33,35 @@ final class ItemOperationsTest extends ItemsTestCase
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'name', 'numbered', 'takenBy', 'gracePeriodSeconds', 'offered', 'terms', 'units', 'freeUnits', 'waitlistLength', 'createdAt', 'updatedAt'], array_keys((array) $response->json()), 'A service in its type\'s default tax class leaves the class out.');
+        $this->assertSame(['id', 'name', 'description', 'donation', 'numbered', 'takenBy', 'gracePeriodSeconds', 'offered', 'prices', 'units', 'freeUnits', 'waitlistLength', 'createdAt', 'updatedAt'], array_keys((array) $response->json()), 'A service in its type\'s default tax class leaves the class out.');
         $response->assertJsonPath('name', 'Storage tote')->assertJsonPath('numbered', true)->assertJsonPath('takenBy', 'membersInGoodStanding')
             ->assertJsonPath('offered', true)->assertJsonPath('units', 0)->assertJsonPath('freeUnits', 0)
-            ->assertJsonPath('terms.0.term', 'monthly')->assertJsonPath('terms.0.price', ['amount' => 600, 'currency' => 'USD'])
-            ->assertJsonPath('terms.1.term', 'yearly')->assertJsonPath('terms.1.price', ['amount' => 6000, 'currency' => 'USD']);
+            ->assertJsonPath('prices.0.term', 'monthly')->assertJsonPath('prices.0.price', ['amount' => 600, 'currency' => 'USD'])
+            ->assertJsonPath('prices.1.term', 'yearly')->assertJsonPath('prices.1.price', ['amount' => 6000, 'currency' => 'USD']);
         $id = (string) $response->json('id');
         $entry = DB::table('audit_entries')->where('record_type', 'item')->where('record_public_id', $id)->sole();
         $this->assertSame(['created', $admin->public_id, 'createItem'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
-        $this->assertSame(2, DB::table('audit_entries')->where('record_type', 'itemPrice')->where('operation_id', 'createItem')->whereIn('record_public_id', [(string) $response->json('terms.0.id'), (string) $response->json('terms.1.id')])->count());
+        $this->assertSame(2, DB::table('audit_entries')->where('record_type', 'itemPrice')->where('operation_id', 'createItem')->whereIn('record_public_id', [(string) $response->json('prices.0.id'), (string) $response->json('prices.1.id')])->count());
     }
 
-    public function test_an_item_is_refused_a_price_in_another_currency_a_tax_class_and_a_length_twice(): void
+    public function test_an_item_is_refused_a_price_with_a_currency_a_tax_class_and_a_term_twice(): void
     {
         [, $as] = $this->signedIn([Permission::MoneyItemManage]);
-        $body = ['name' => 'Shelf', 'terms' => [['term' => 'yearly', 'price' => ['amount' => 6000, 'currency' => 'USD']]], 'numbered' => false, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0];
+        $body = ['name' => 'Shelf', 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => false, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0];
         $before = DB::table('items')->count();
 
-        $this->callOperation('POST', '/api/v1/items', [...$body, 'terms' => [['term' => 'yearly', 'price' => ['amount' => 6000, 'currency' => 'EUR']]]], $as)
-            ->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused')->assertJsonStructure(['error' => ['fields' => ['terms']]]);
+        $this->callOperation('POST', '/api/v1/items', [...$body, 'prices' => [['term' => 'yearly', 'price' => ['amount' => 6000, 'currency' => 'EUR']]]], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['prices.0.price']]]);
+        $this->callOperation('POST', '/api/v1/items', [...$body, 'prices' => [['term' => 'yearly', 'price' => 6000, 'currency' => 'USD']]], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('POST', '/api/v1/items', [...$body, 'prices' => [['term' => 'yearly']]], $as)
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['prices.0.price']]]);
         $this->callOperation('POST', '/api/v1/items', [...$body, 'taxClassKey' => $this->pricing->taxClass(['Sales tax' => 75000])->key], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
-        $this->callOperation('POST', '/api/v1/items', [...$body, 'terms' => [$body['terms'][0], $body['terms'][0]]], $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['terms']]]);
-        $this->callOperation('POST', '/api/v1/items', [...$body, 'terms' => [['term' => 'yearly', 'price' => ['amount' => -1, 'currency' => 'USD']]]], $as)->assertStatus(400);
-        $this->callOperation('POST', '/api/v1/items', [...$body, 'terms' => []], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['terms']]]);
+        $this->callOperation('POST', '/api/v1/items', [...$body, 'prices' => [$body['prices'][0], $body['prices'][0]]], $as)
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['prices']]]);
+        $this->callOperation('POST', '/api/v1/items', [...$body, 'prices' => [['term' => 'yearly', 'price' => -1]]], $as)->assertStatus(400);
+        $this->callOperation('POST', '/api/v1/items', [...$body, 'prices' => []], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['prices']]]);
 
         $this->assertSame($before, DB::table('items')->count());
     }
@@ -67,7 +71,7 @@ final class ItemOperationsTest extends ItemsTestCase
         [, $as] = $this->signedIn([Permission::MoneyItemManage]);
         $before = DB::table('items')->count();
 
-        $this->callOperation('POST', '/api/v1/items', ['name' => 'Shelf', 'terms' => [['term' => 'yearly', 'price' => ['amount' => 6000, 'currency' => 'USD']]], 'numbered' => false, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0, 'freeUnits' => 9], $as)
+        $this->callOperation('POST', '/api/v1/items', ['name' => 'Shelf', 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => false, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0, 'freeUnits' => 9], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['freeUnits']]]);
         $item = $this->items->item();
         $this->callOperation('PATCH', '/api/v1/items/'.$item->public_id, ['numbered' => false], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['numbered']]]);
@@ -81,7 +85,7 @@ final class ItemOperationsTest extends ItemsTestCase
         $item = $this->items->item();
         [, $member] = $this->signedIn();
         [, $personal] = $this->signedIn([Permission::MoneyItemManage], TokenScope::PersonalToken);
-        $body = ['name' => 'Locker', 'terms' => [['term' => 'yearly', 'price' => ['amount' => 6000, 'currency' => 'USD']]], 'numbered' => false, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0];
+        $body = ['name' => 'Locker', 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => false, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0];
 
         $this->callOperation('POST', '/api/v1/items', $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('POST', '/api/v1/items', $body, $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -103,7 +107,7 @@ final class ItemOperationsTest extends ItemsTestCase
 
         $read = $this->callOperation('GET', '/api/v1/items/'.$item->public_id)->assertStatus(200);
         $this->assertSame('no-store', $read->headers->get('Cache-Control'));
-        $read->assertJsonPath('units', 2)->assertJsonPath('freeUnits', 1)->assertJsonPath('terms.0.term', 'monthly')->assertJsonPath('terms.0.offered', true);
+        $read->assertJsonPath('units', 2)->assertJsonPath('freeUnits', 1)->assertJsonPath('prices.0.term', 'monthly')->assertJsonPath('prices.0.offered', true);
         $this->callOperation('GET', '/api/v1/items/'.$plain->public_id, headers: $member)->assertStatus(200)->assertJsonPath('units', null)->assertJsonPath('freeUnits', null);
 
         $page = $this->callOperation('GET', '/api/v1/items?limit=200')->assertStatus(200);
@@ -121,7 +125,7 @@ final class ItemOperationsTest extends ItemsTestCase
         $yearly = $this->items->term($offered, PlanTerm::Yearly);
         $withdrawn = $this->items->item(taxClassKey: $class->key);
         [, $admin] = $this->signedIn([Permission::MoneyItemManage]);
-        $this->callOperation('PATCH', '/api/v1/items/'.$offered->public_id, ['terms' => [['term' => 'yearly', 'price' => ['amount' => 6000, 'currency' => 'USD']]]], $admin)->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/items/'.$offered->public_id, ['prices' => [['term' => 'yearly', 'price' => 6000]]], $admin)->assertStatus(200);
         $this->callOperation('PATCH', '/api/v1/items/'.$withdrawn->public_id, ['offered' => false], $admin)->assertStatus(200);
         [, $member] = $this->signedIn();
         $notFound = (string) $this->callOperation('GET', '/api/v1/items/'.$this->unknownId()->value)->assertStatus(404)->getContent();
@@ -129,19 +133,19 @@ final class ItemOperationsTest extends ItemsTestCase
         foreach ([[], $member] as $as) {
             $read = $this->callOperation('GET', '/api/v1/items/'.$offered->public_id, headers: $as)->assertStatus(200);
             $this->assertArrayNotHasKey('taxClassKey', (array) $read->json());
-            $this->assertSame([$yearly->public_id], collect((array) $read->json('terms'))->pluck('id')->all());
+            $this->assertSame([$yearly->public_id], collect((array) $read->json('prices'))->pluck('id')->all());
             $this->assertSame($notFound, $this->callOperation('GET', '/api/v1/items/'.$withdrawn->public_id, headers: $as)->assertStatus(404)->getContent());
             $items = collect((array) $this->callOperation('GET', '/api/v1/items?limit=200', headers: $as)->assertStatus(200)->json('items'));
             $this->assertNotContains($withdrawn->public_id, $items->pluck('id')->all());
             $listed = $items->firstWhere('id', $offered->public_id);
             $this->assertIsArray($listed);
             $this->assertArrayNotHasKey('taxClassKey', $listed);
-            $this->assertSame([$yearly->public_id], collect((array) $listed['terms'])->pluck('id')->all());
+            $this->assertSame([$yearly->public_id], collect((array) $listed['prices'])->pluck('id')->all());
         }
 
         $whole = $this->callOperation('GET', '/api/v1/items/'.$offered->public_id, headers: $admin)->assertStatus(200)
             ->assertJsonPath('taxClassKey', $class->key);
-        $this->assertSame([$monthly->public_id, $yearly->public_id], collect((array) $whole->json('terms'))->pluck('id')->all());
+        $this->assertSame([$monthly->public_id, $yearly->public_id], collect((array) $whole->json('prices'))->pluck('id')->all());
         $this->callOperation('GET', '/api/v1/items/'.$withdrawn->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('offered', false);
         $this->assertContains($withdrawn->public_id, collect((array) $this->callOperation('GET', '/api/v1/items?limit=200', headers: $admin)->json('items'))->pluck('id')->all());
     }
@@ -164,13 +168,13 @@ final class ItemOperationsTest extends ItemsTestCase
         $path = '/api/v1/items/'.$item->public_id;
         $this->callOperation('PATCH', $path, ['taxClassKey' => $class->key], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
 
-        $this->callOperation('PATCH', $path, ['terms' => [['term' => 'yearly', 'price' => ['amount' => 6500, 'currency' => 'USD']]], 'takenBy' => 'adminsAssign', 'offered' => false], $as)->assertStatus(200)
-            ->assertJsonPath('terms.0.id', $monthly->public_id)->assertJsonPath('terms.0.offered', false)->assertJsonPath('terms.0.price.amount', 600)
-            ->assertJsonPath('terms.1.price.amount', 6500)->assertJsonPath('terms.1.offered', true)
+        $this->callOperation('PATCH', $path, ['prices' => [['term' => 'yearly', 'price' => 6500]], 'takenBy' => 'adminsAssign', 'offered' => false], $as)->assertStatus(200)
+            ->assertJsonPath('prices.0.id', $monthly->public_id)->assertJsonPath('prices.0.offered', false)->assertJsonPath('prices.0.price.amount', 600)
+            ->assertJsonPath('prices.1.price.amount', 6500)->assertJsonPath('prices.1.offered', true)
             ->assertJsonPath('takenBy', 'adminsAssign')->assertJsonPath('taxClassKey', null)->assertJsonPath('offered', false)->assertJsonPath('numbered', true);
-        $this->callOperation('PATCH', $path, ['terms' => [['term' => 'monthly', 'price' => ['amount' => 700, 'currency' => 'USD']]]], $as)->assertStatus(200)
-            ->assertJsonPath('terms.0.id', $monthly->public_id)->assertJsonPath('terms.0.offered', true)->assertJsonPath('terms.0.price.amount', 700)
-            ->assertJsonPath('terms.1.offered', false);
+        $this->callOperation('PATCH', $path, ['prices' => [['term' => 'monthly', 'price' => 700]]], $as)->assertStatus(200)
+            ->assertJsonPath('prices.0.id', $monthly->public_id)->assertJsonPath('prices.0.offered', true)->assertJsonPath('prices.0.price.amount', 700)
+            ->assertJsonPath('prices.1.offered', false);
         $this->callOperation('PATCH', $path, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('PATCH', $path, ['name' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
 

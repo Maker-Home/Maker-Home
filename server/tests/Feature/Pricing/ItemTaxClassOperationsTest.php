@@ -52,6 +52,18 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
         $this->assertSame([null, null], [$back->tax_class_key, $back->tax_class_advised_by]);
     }
 
+    public function test_a_donation_is_never_set_apart_and_its_row_is_left(): void
+    {
+        $donation = $this->items->donation();
+        $class = $this->pricing->taxClass(['Sales tax' => 75000]);
+        [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+
+        $this->callOperation('PUT', "/api/v1/items/{$donation->public_id}/taxClass", ['taxClassKey' => $class->key, 'advisedBy' => 'The accountant, by letter.'], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
+
+        $this->assertSame([null, null], array_values((array) DB::table('items')->where('id', $donation->id)->first(['tax_class_key', 'tax_class_advised_by'])));
+    }
+
     public function test_an_item_is_set_apart_only_by_the_tax_tables_managers_with_a_full_token_and_a_reauthentication_each_time(): void
     {
         $this->assertTrue(Permission::MoneyTaxTableManage->personOnly());

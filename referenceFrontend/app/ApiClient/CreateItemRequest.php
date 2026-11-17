@@ -12,19 +12,23 @@ final readonly class CreateItemRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $name  What the service is called.
-     * @param  list<CreateItemRequestTerms>  $terms  The terms it is offered on, at most one of each length: a small service may be offered by the year alone, or by the month and by the year.
-     * @param  bool  $numbered  Whether it hands out numbered units, such as totes, so that it is limited to them. It never changes once the service is made.
-     * @param  ItemTakenBy  $takenBy  Who may take it: members in good standing, as most services are, or only a person an admin gives it to.
-     * @param  int  $gracePeriodSeconds  How long past the last paid day a holding of it is in grace, in seconds.
+     * @param  string  $name  What the item is called.
+     * @param  list<CreateItemRequestPrices>  $prices  The prices it is offered at, at most one for each term: a small item may be offered by the year alone, or by the month and by the year. Only a donation is offered once, or at an amount the giver chooses; any other item is refused with malformed.
+     * @param  bool  $numbered  Whether it hands out numbered units, such as totes, so that it is limited to them. It never changes once the item is made.
+     * @param  ItemTakenBy  $takenBy  Who may take it: members in good standing, as most items are, only a person an admin gives it to, or anyone, a member or not.
+     * @param  int  $gracePeriodSeconds  How long past the last paid day a recurring item of it is in grace, in seconds.
+     * @param  string|null|Omitted  $description  What it is, in a sentence or two; left out or null for none.
+     * @param  bool|Omitted  $donation  Whether it is a donation, toward a purpose or of any amount. It never changes once the item is made. A donation hands out no numbered units, or it is refused with malformed.
      * @param  bool|Omitted  $offered  Whether it may be taken once it is made; left out, it may.
      */
     public function __construct(
         public string $name,
-        public array $terms,
+        public array $prices,
         public bool $numbered,
         public ItemTakenBy $takenBy,
         public int $gracePeriodSeconds,
+        public string|null|Omitted $description = Omitted::Field,
+        public bool|Omitted $donation = Omitted::Field,
         public bool|Omitted $offered = Omitted::Field,
     ) {}
 
@@ -39,10 +43,12 @@ final readonly class CreateItemRequest
     {
         return new self(
             name: Decode::asString(Decode::field($data, 'name')),
-            terms: array_map(static fn (mixed $item): CreateItemRequestTerms => CreateItemRequestTerms::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'terms'))),
+            prices: array_map(static fn (mixed $item): CreateItemRequestPrices => CreateItemRequestPrices::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'prices'))),
             numbered: Decode::asBool(Decode::field($data, 'numbered')),
             takenBy: Decode::case(ItemTakenBy::class, Decode::asString(Decode::field($data, 'takenBy'))),
             gracePeriodSeconds: Decode::asInt(Decode::field($data, 'gracePeriodSeconds')),
+            description: array_key_exists('description', $data) ? (($data['description']) === null ? null : Decode::asString($data['description'])) : Omitted::Field,
+            donation: array_key_exists('donation', $data) ? (Decode::asBool($data['donation'])) : Omitted::Field,
             offered: array_key_exists('offered', $data) ? (Decode::asBool($data['offered'])) : Omitted::Field,
         );
     }
@@ -56,10 +62,16 @@ final readonly class CreateItemRequest
     {
         $fields = [];
         $fields['name'] = $this->name;
-        $fields['terms'] = array_map(static fn (CreateItemRequestTerms $item): array => $item->toArray(), $this->terms);
+        $fields['prices'] = array_map(static fn (CreateItemRequestPrices $item): array => $item->toArray(), $this->prices);
         $fields['numbered'] = $this->numbered;
         $fields['takenBy'] = $this->takenBy->value;
         $fields['gracePeriodSeconds'] = $this->gracePeriodSeconds;
+        if ($this->description !== Omitted::Field) {
+            $fields['description'] = $this->description;
+        }
+        if ($this->donation !== Omitted::Field) {
+            $fields['donation'] = $this->donation;
+        }
         if ($this->offered !== Omitted::Field) {
             $fields['offered'] = $this->offered;
         }

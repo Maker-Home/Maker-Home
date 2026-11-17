@@ -4,21 +4,22 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Items;
 
-use App\Enums\Memberships\PlanTerm;
-use App\Http\Requests\Memberships\PlanFields;
+use App\Enums\Items\ItemPriceTerm;
 use App\Support\Items\ItemPriceInput;
-use App\Support\Memberships\Money;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * What the input of the items operations shares: an item's name, its terms with their prices, a tax
+ * What the input of the items operations shares: an item's name and description, its prices, a tax
  * class's key, and a unit's number and where it is, with the checks the rules cannot state.
  */
 final class ItemFields
 {
     /** The longest name of an item. */
     public const int NAME_LENGTH = 100;
+
+    /** The longest description of an item. */
+    public const int DESCRIPTION_LENGTH = 2000;
 
     /** The highest price of one term, in minor units. */
     public const int MOST_MINOR_UNITS = 100_000_000_000;
@@ -37,25 +38,24 @@ final class ItemFields
     public const int LOCATION_LENGTH = 200;
 
     /**
-     * The rules of the list of terms, each a length and the price of one term of it.
+     * The rules of the list of prices, each a term and the amount of one term of it, or null for an amount
+     * the giver chooses.
      *
      * @param  bool  $required  Whether the list must be sent.
      * @return array<string, list<mixed>>
      */
-    public static function termRules(bool $required): array
+    public static function priceRules(bool $required): array
     {
         return [
-            'terms' => [$required ? 'required' : 'sometimes', 'list', 'min:1', 'max:'.count(PlanTerm::cases())],
-            'terms.*' => ['array'],
-            'terms.*.term' => ['required', Rule::enum(PlanTerm::class)],
-            'terms.*.price' => ['required', 'array'],
-            'terms.*.price.amount' => ['required', 'integer:strict', 'min:0', 'max:'.self::MOST_MINOR_UNITS],
-            'terms.*.price.currency' => ['required', 'string', PlanFields::CURRENCY_PATTERN],
+            'prices' => [$required ? 'required' : 'sometimes', 'list', 'min:1', 'max:'.count(ItemPriceTerm::cases())],
+            'prices.*' => ['array'],
+            'prices.*.term' => ['required', Rule::enum(ItemPriceTerm::class)],
+            'prices.*.price' => ['present', 'nullable', 'integer:strict', 'min:0', 'max:'.self::MOST_MINOR_UNITS],
         ];
     }
 
     /**
-     * The check that no length is given twice among the terms.
+     * The check that no term is given twice among the prices.
      *
      * @param  array<mixed>|string|int|float|bool|null  $terms  The list as sent: an array once the rules
      *                                                          have passed.
@@ -72,7 +72,7 @@ final class ItemFields
                 $lengths[] = is_array($term) && is_string($term['term'] ?? null) ? $term['term'] : '';
             }
             if (count($lengths) !== count(array_unique($lengths))) {
-                $validator->errors()->add('terms', 'Each length is given once.');
+                $validator->errors()->add('prices', 'Each term is given once.');
             }
         };
     }
@@ -95,7 +95,7 @@ final class ItemFields
     }
 
     /**
-     * The terms as sent, in order.
+     * The prices as sent, in order.
      *
      * @param  array<mixed>  $terms  The list, validated.
      * @return list<ItemPriceInput>
@@ -105,8 +105,7 @@ final class ItemFields
         $prices = [];
         foreach ($terms as $term) {
             $term = (array) $term;
-            $price = (array) $term['price'];
-            $prices[] = new ItemPriceInput(PlanTerm::from((string) $term['term']), new Money((int) $price['amount'], (string) $price['currency']));
+            $prices[] = new ItemPriceInput(ItemPriceTerm::from((string) $term['term']), is_int($term['price'] ?? null) ? $term['price'] : null);
         }
 
         return $prices;

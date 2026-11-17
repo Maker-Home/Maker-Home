@@ -19,15 +19,18 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An extra item a member pays for (docs/design.md SVC-1, SVC-3, PAY-67): its name, who may take it,
- * its grace past a paid term, the tax class its lines are set apart in where it differs from the class of
- * its type of line, whether it is offered, and whether it hands out numbered units, which is fixed when it
- * is made. Each term it is offered on is a {@see ItemPrice}, with the term's price; each unit is a
- * {@see ItemUnit}. An item's name is data, never code. Made and changed only through {@see Items}.
+ * An item of the Store (docs/design.md D307, POR-20, SVC-1, SVC-3, PAY-18, PAY-67): its name and
+ * description, who may take it, its grace past a paid term, the tax class its lines are set apart in where
+ * it differs from the class of its type of line, whether it is offered, whether it hands out numbered units
+ * and whether it is a donation, both fixed when it is made. Each price it is offered at is a
+ * {@see ItemPrice}, paid once or recurring; each unit is a {@see ItemUnit}. A numbered item is no donation.
+ * An item's name is data, never code. Made and changed only through {@see Items}.
  *
  * @property int $id
  * @property string $public_id
  * @property string $name
+ * @property ?string $description What it is, in the organization's words; null for none.
+ * @property bool $donation Whether it is a donation, so each of its lines is of the type `donation`; never changes.
  * @property bool $numbered Whether it hands out numbered units, so that it is limited to them.
  * @property ItemTakenBy $taken_by
  * @property int $grace_period_seconds How long past the last paid day a holding of it is in grace.
@@ -40,7 +43,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('items')]
-#[Fillable(['name', 'numbered', 'taken_by', 'grace_period_seconds', 'offered'])]
+#[Fillable(['name', 'description', 'donation', 'numbered', 'taken_by', 'grace_period_seconds', 'offered'])]
 final class Item extends Model implements AuditedRecord
 {
     use Audited;
@@ -58,6 +61,8 @@ final class Item extends Model implements AuditedRecord
         return [
             'public_id' => AuditClass::Ordinary,
             'name' => AuditClass::Ordinary,
+            'description' => AuditClass::Ordinary,
+            'donation' => AuditClass::Ordinary,
             'numbered' => AuditClass::Ordinary,
             'taken_by' => AuditClass::Ordinary,
             'grace_period_seconds' => AuditClass::Ordinary,
@@ -97,6 +102,7 @@ final class Item extends Model implements AuditedRecord
     protected function casts(): array
     {
         return [
+            'donation' => 'boolean',
             'numbered' => 'boolean',
             'taken_by' => ItemTakenBy::class,
             'grace_period_seconds' => 'integer',

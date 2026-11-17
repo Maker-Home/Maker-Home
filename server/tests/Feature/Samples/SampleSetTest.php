@@ -117,6 +117,10 @@ final class SampleSetTest extends ApiTestCase
         $this->assertGreaterThan(60, DB::table('events')->leftJoin('courses', 'courses.id', '=', 'events.course_id')
             ->where(static fn (Builder $named): Builder => $named->whereIn('events.title', $titles)->orWhereIn('courses.name', $titles))->count());
         $this->assertSame(2, DB::table('items')->whereIn('name', array_column(SampleSetWords::ITEMS, 0))->count());
+        $donations = DB::table('items')->whereIn('name', array_column(SampleSetWords::DONATIONS, 0))->where('donation', true)->where('taken_by', 'anyone')->pluck('id')->all();
+        $this->assertCount(count(SampleSetWords::DONATIONS), $donations, 'Each donation is there, anyone may give to it, once.');
+        $this->assertTrue(DB::table('item_prices')->whereIn('item_id', $donations)->whereNull('price_amount')->exists(), 'A donation is given at an amount the giver chooses.');
+        $this->assertTrue(DB::table('item_prices')->whereIn('item_id', $donations)->where('term', 'once')->whereNotNull('price_amount')->exists(), 'An item is paid once at a set amount.');
         $this->assertSame(2, DB::table('agreements')->whereIn('key', array_keys(SampleSetWords::AGREEMENTS))->count());
         $this->assertGreaterThanOrEqual(2, DB::table('invoices')->where('payer_person_id', $this->person('Ada')->id)->count(), 'Eight weeks of dues are behind the sample member.');
     }

@@ -30,7 +30,7 @@
             <x-table label="What recurs for {{ $shown->name }}" :headings="['Name', 'Unit', 'Charged', 'Status', 'Paid through', 'Next']">
                 @foreach ($holdings as $holding)
                     <tr data-testid="recurringItem">
-                        <td>{{ $holding->itemName }}</td>
+                        <td>{{ $holding->item->name }}</td>
                         <td>{{ $holding->unit !== null ? ItemWords::unit($holding->unit) : '—' }}</td>
                         <td>{{ ItemWords::term($holding->term) }}</td>
                         <td><span class="badge {{ ItemWords::stateBadge($holding->state) }}">{{ ItemWords::state($holding->state) }}</span></td>

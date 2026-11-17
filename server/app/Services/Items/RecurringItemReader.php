@@ -88,7 +88,7 @@ final readonly class RecurringItemReader
                 $holding->item_unit_id === null ? null : $units[$holding->item_unit_id],
                 $people[$holding->holder_person_id],
                 $people[$holding->payer_person_id],
-                new RecurringItemFacts($holding->isUndone(), $holding->ending_asked_at !== null, $release !== null, $paidThrough[$holding->id] ?? null, $item->graceDays()),
+                new RecurringItemFacts($holding->isUndone(), $holding->ending_asked_at !== null, $release !== null, $paidThrough[$holding->id] ?? null, $item->graceDays(), $item->donation),
                 $release,
             );
         }, $holdings);

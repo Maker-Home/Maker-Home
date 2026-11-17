@@ -37,6 +37,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $item_id
  * @property int $item_price_id The term it is billed on, which keeps its price even when taken off.
  * @property ?int $item_unit_id The unit it hands out; null for an item with no numbered units.
+ * @property ?int $amount The amount the giver chose for each term, in minor units, where its price has none; null where the price's amount is its amount.
  * @property int $holder_person_id Who holds it.
  * @property int $payer_person_id Who pays for it: the person who pays for the holder's membership, or the holder.
  * @property MembershipBiller $billed_by Who bills it: here, or the store an import brought it from until it is switched (MIG-28).
@@ -51,7 +52,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('recurring_items')]
-#[Fillable(['item_id', 'item_price_id', 'item_unit_id', 'holder_person_id', 'payer_person_id', 'billed_by', 'counted_from', 'started_on', 'ending_asked_at', 'undone_at', 'assigned_by_person_id', 'assigned_without_charge', 'assignment_reason'])]
+#[Fillable(['item_id', 'item_price_id', 'item_unit_id', 'amount', 'holder_person_id', 'payer_person_id', 'billed_by', 'counted_from', 'started_on', 'ending_asked_at', 'undone_at', 'assigned_by_person_id', 'assigned_without_charge', 'assignment_reason'])]
 final class RecurringItem extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -75,6 +76,7 @@ final class RecurringItem extends Model implements AuditedRecord, RecordOfPerson
             'item_id' => AuditClass::Ordinary,
             'item_price_id' => AuditClass::Ordinary,
             'item_unit_id' => AuditClass::Ordinary,
+            'amount' => AuditClass::Ordinary,
             'holder_person_id' => AuditClass::Ordinary,
             'payer_person_id' => AuditClass::Ordinary,
             'billed_by' => AuditClass::Ordinary,
@@ -156,6 +158,7 @@ final class RecurringItem extends Model implements AuditedRecord, RecordOfPerson
             'item_id' => 'integer',
             'item_price_id' => 'integer',
             'item_unit_id' => 'integer',
+            'amount' => 'integer',
             'holder_person_id' => 'integer',
             'payer_person_id' => 'integer',
             'billed_by' => MembershipBiller::class,

@@ -22,7 +22,7 @@
         <x-refusal :refusal="$faults->refusalFor(ShowTakeItem::FORM)" />
     @endif
     <x-card :title="$item->name" id="takeTitle" testid="takeItem">
-        <p class="mb-2" data-testid="takePrice">{{ MembershipWords::price($term->price, $term->term) }}</p>
+        <p class="mb-2" data-testid="takePrice">{{ ItemWords::price($term) }}</p>
         @if ($previewRefused !== null)
             <x-refusal :refusal="$previewRefused" />
         @elseif ($noneFree)
@@ -38,7 +38,7 @@
                 <dt class="col-7">Charged now</dt>
                 <dd class="col-5 text-end fw-bold" data-testid="takeTotal">{{ MembershipWords::money($preview->total) }}</dd>
             </dl>
-            <p class="text-secondary" data-testid="takeAfter">After that it is charged {{ MembershipWords::price($term->price, $term->term) }}, on the day your membership is charged.@if ($preview->freeUnits !== null) A free unit is yours as soon as you take it.@endif</p>
+            <p class="text-secondary" data-testid="takeAfter">After that it is charged {{ ItemWords::price($term) }}, on the day your membership is charged.@if ($preview->freeUnits !== null) A free unit is yours as soon as you take it.@endif</p>
             @if (! $preview->charges)
                 <form method="post" action="{{ route('portal.items.takeIt', $route) }}" data-testid="takeForm">
                     @csrf

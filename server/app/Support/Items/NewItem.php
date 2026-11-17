@@ -7,18 +7,20 @@ namespace App\Support\Items;
 use App\Enums\Items\ItemTakenBy;
 
 /**
- * The facts of an extra item to be made (docs/design.md SVC-1, SVC-3). It is made in the class of its
- * type of line; the tax table sets it apart in another (PAY-67).
+ * The facts of an item to be made (docs/design.md D307, SVC-1, SVC-3, PAY-18). It is made in the class
+ * of its type of line; the tax table sets an item that is no donation apart in another (PAY-67).
  */
 final readonly class NewItem
 {
     /**
      * @param  string  $name  What it is called.
-     * @param  list<ItemPriceInput>  $terms  The terms it is offered on, at most one of each length.
+     * @param  list<ItemPriceInput>  $terms  The prices it is offered at, at most one for each term.
      * @param  bool  $numbered  Whether it hands out numbered units, so that it is limited to them.
      * @param  ItemTakenBy  $takenBy  Who may take it.
      * @param  int  $gracePeriodSeconds  How long past the last paid day a holding of it is in grace.
      * @param  bool  $offered  Whether it may be taken once it is made.
+     * @param  ?string  $description  What it is; null for none.
+     * @param  bool  $donation  Whether it is a donation.
      */
     public function __construct(
         public string $name,
@@ -27,5 +29,7 @@ final readonly class NewItem
         public ItemTakenBy $takenBy,
         public int $gracePeriodSeconds,
         public bool $offered,
+        public ?string $description = null,
+        public bool $donation = false,
     ) {}
 }

@@ -8,17 +8,20 @@ use App\Models\Items\Item as ItemRecord;
 use App\Support\PublicId;
 
 /**
- * Enough of an extra item to name it (docs/design.md SVC-1): its id and its name.
+ * Enough of an item to name it (docs/design.md SVC-1, D307): its id, its name and whether it is a
+ * donation.
  */
 final readonly class ItemSummary
 {
     /**
      * @param  PublicId  $id  The item's id.
      * @param  string  $name  What it is called.
+     * @param  bool  $donation  Whether it is a donation.
      */
     public function __construct(
         public PublicId $id,
         public string $name,
+        public bool $donation,
     ) {}
 
     /**
@@ -28,6 +31,6 @@ final readonly class ItemSummary
      */
     public static function of(ItemRecord $item): self
     {
-        return new self($item->publicId(), $item->name);
+        return new self($item->publicId(), $item->name, $item->donation);
     }
 }

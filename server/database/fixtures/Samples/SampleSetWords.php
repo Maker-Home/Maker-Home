@@ -269,6 +269,16 @@ final class SampleSetWords
         'pallets' => ['Pallet space', null, 3000, 6, 'The pallet racks out back'],
     ];
 
+    /**
+     * The donations, by key, each anyone may give to: name, description, and its prices by term, an amount
+     * of null being the giver's choice.
+     */
+    public const array DONATIONS = [
+        'giving' => ['Give to the space', 'Keeps the lights on and the tools sharp. Give what you like, once or each month.', ['once' => null, 'monthly' => null]],
+        'snacks' => ['Snacks for the space', 'Stocks the snack shelf by the front desk.', ['once' => 500]],
+        'drinks' => ['Drinks for the fridge', 'Keeps the fridge full of water and soda.', ['once' => 300, 'monthly' => 300]],
+    ];
+
     /** The agreements: key, name, the first version's text, and for the waiver the text of its second. */
     public const array AGREEMENTS = [
         'liabilityWaiver' => ['Liability waiver', "I use the tools and the space at my own risk. I will follow the shop's rules and the instructions of the instructors, wear the safety gear a tool asks for, and stop and ask when I am unsure.\n", "I use the tools and the space at my own risk. I will follow the shop's rules and the instructions of the instructors, wear the safety gear a tool asks for, and stop and ask when I am unsure. I will use only the tools I am signed off on.\n"],
