@@ -102,7 +102,7 @@ final class PersonPageTest extends AdminTestCase
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        foreach (['data-testid="signIn"', 'data-testid="tieChatAccount"', 'data-testid="importRefresh"', 'data-testid="history"', 'Unlink', 'Reset the second factor'] as $absent) {
+        foreach (['data-testid="signIn"', 'data-testid="tieChatAccount"', 'data-testid="importRefresh"', 'data-testid="history"', 'Unlink', 'Reset second factor'] as $absent) {
             $page->assertDontSee($absent, false);
         }
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/auditEntries'));
@@ -444,7 +444,7 @@ final class PersonPageTest extends AdminTestCase
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        $page->assertSee('Not set up')->assertDontSee('Reset the second factor')->assertDontSee('id="resetSecondFactor"', false)->assertDontSee('data-testid="signIn"', false);
+        $page->assertSee('Not set up')->assertDontSee('Reset second factor')->assertDontSee('id="resetSecondFactor"', false)->assertDontSee('data-testid="signIn"', false);
     }
 
     public function test_a_tie_at_a_transport_the_person_has_an_account_at_says_which_it_replaces_and_a_refused_transport_is_kept_and_marked(): void

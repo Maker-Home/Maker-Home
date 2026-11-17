@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\ApiClient\PermissionKey;
+
+/**
+ * The head of the admin's pages for one person and its tabs (docs/design.md ADM-2, PAY-32): the name, the
+ * standing, the plan with the day it is paid through, a suspension's moment and reason, the acts on the
+ * whole person, and the tabs Overview and Billing, Billing offered only to a caller who may see a person's
+ * money and flagged while something is overdue. The page names no account and reads only the person.
+ */
+final class PersonHeadTest extends AdminTestCase
+{
+    private const string PERSON = '/api/v1/people/'.self::OTHER;
+
+    private const string PAGE = '/admin/people/'.self::OTHER;
+
+    public function test_the_head_shows_the_standing_the_plan_and_its_paid_through_day_and_the_tabs_with_billing_flagged_overdue(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MoneyAccountView);
+        $paidThrough = self::on('+20 days');
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
+            'name' => 'Head Person', 'standing' => 'good', 'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'name' => 'Sample plan'], 'paidThrough' => $paidThrough,
+            'balance' => self::balance(4000, 1500),
+        ]));
+
+        $page = $this->get(self::PAGE)->assertOk();
+
+        $day = (new \DateTimeImmutable($paidThrough))->format('j M Y');
+        $page->assertSeeInOrder(['People</a>', '<h1 class="page-title">Head Person</h1>', 'Good standing', 'Sample plan, paid through '.$day, 'aria-label="Pages of', 'class="mh-split"'], false);
+        $this->assertMatchesRegularExpression('#href="http://localhost/admin/people/'.self::OTHER.'"\s+aria-current="page"\s*>Overview</a>#', (string) $page->getContent());
+        $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/billing" >Billing <span class="badge bg-danger-lt ms-1">Overdue</span></a>', false);
+        $page->assertDontSee('data-testid="money"', false)->assertDontSee('Their account')->assertDontSee('/account"', false);
+        $this->assertSame([self::PERSON], array_values(array_filter(array_column($this->api->calls, 'path'), static fn (string $path): bool => str_starts_with($path, '/api/v1/people'))), 'The head reads nothing beside the person.');
+        self::assertNothingInline($page);
+    }
+
+    public function test_billing_is_not_flagged_while_nothing_is_overdue(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MoneyAccountView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['balance' => self::balance(4000, 0)]));
+
+        $this->get(self::PAGE)->assertOk()->assertSee('aria-label="Pages of', false)->assertSee('>Billing</a>', false)->assertDontSee('Overdue');
+    }
+
+    public function test_no_tabs_are_drawn_for_a_caller_who_may_not_see_money_and_a_plan_not_paid_for_shows_no_day(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'name' => 'Sample plan'], 'paidThrough' => null]));
+
+        $this->get(self::PAGE)->assertOk()->assertDontSee('aria-label="Pages of', false)->assertDontSee('Billing')
+            ->assertSee('data-testid="planLine">Sample plan</span>', false)->assertDontSee('paid through');
+    }
+
+    public function test_a_suspended_person_shows_when_and_why_and_is_reinstated_from_the_head(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonSuspend);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
+            'suspended' => true, 'standing' => 'suspended',
+            'suspension' => ['reason' => 'Left the door propped open.', 'suspendedAt' => self::at('-3 days'), 'suspendedBy' => null],
+        ]));
+
+        $page = $this->get(self::PAGE)->assertOk();
+
+        $page->assertSeeInOrder(['<h1 class="page-title">', 'data-testid="suspendedBadge"', 'data-testid="suspensionLine">Suspended <time', '. Reason: Left the door propped open.', 'mh-page-header__actions', 'Reinstate'], false);
+        $page->assertSee('Reinstate Sample Person?')->assertSee('Their standing returns to what their payments give.');
+        $page->assertDontSee('Lift the suspension')->assertDontSee('You may be asked to confirm it is you');
+    }
+
+    public function test_the_suspend_and_reset_boxes_say_in_one_sentence_what_happens(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonSuspend, PermissionKey::MembersSecondFactorReset);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['secondFactorSetUp' => true]));
+
+        $page = $this->get(self::PAGE)->assertOk();
+
+        $page->assertSee('They lose access now and are signed out everywhere.')->assertSee('Reset second factor');
+        $page->assertSee('They are signed out everywhere and set up a new one at their next sign-in.');
+        $page->assertDontSee('data-testid="suspensionLine"', false)->assertDontSee('You may be asked to confirm it is you');
+    }
+
+    /**
+     * A balance as the API answers it, in US dollars.
+     *
+     * @param  int  $owed  What is owed, in cents.
+     * @param  int  $overdue  What of it is overdue, in cents.
+     * @return array<string, mixed>
+     */
+    private static function balance(int $owed, int $overdue): array
+    {
+        $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
+
+        return ['owed' => $money($owed), 'overdue' => $money($overdue), 'inCredit' => $money(0), 'awaitingDecision' => $money(0)];
+    }
+}

@@ -105,7 +105,7 @@ final class SignedAgreementPageTest extends PortalTestCase
      */
     private static function signature(string $word, int $versionNumber): array
     {
-        return ['id' => A::id($word), 'personId' => A::id('signedIn'), 'agreementKey' => 'liabilityWaiver', 'versionNumber' => $versionNumber, 'guardianPersonId' => null, 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false];
+        return ['id' => A::id($word), 'personId' => A::id('signedIn'), 'agreementKey' => 'liabilityWaiver', 'versionNumber' => $versionNumber, 'guardianPersonId' => null, 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false];
     }
 
     /**

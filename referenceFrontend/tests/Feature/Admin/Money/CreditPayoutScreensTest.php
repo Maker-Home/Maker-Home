@@ -113,13 +113,13 @@ final class CreditPayoutScreensTest extends AdminScreenTestCase
         $this->get('/admin/creditPayouts/'.A::id('order'))->assertSee('This payout waited too long. Order it again.');
     }
 
-    public function test_the_persons_page_leads_to_their_account_for_a_role_that_may_see_it(): void
+    public function test_the_persons_page_leads_to_their_billing_for_a_role_that_may_see_it(): void
     {
         $this->signInHolding(['members.person.view', 'money.account.view']);
         $this->api->answer('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
 
         $page = $this->get('/admin/people/'.A::id('payer'));
 
-        $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'/account" data-testid="accountLink">Their account</a>', false);
+        $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'/billing" >Billing</a>', false)->assertDontSee('Their account');
     }
 }

@@ -154,7 +154,6 @@ final readonly class ShowPerson
             'roles' => $person->roles,
             'messages' => $messages,
             'agreements' => self::included($person, PersonInclude::Agreements, $person->included?->agreements),
-            'showsMoney' => $this->access->holds(PermissionKey::MoneyAccountView),
             'showsHistory' => $this->access->holds(PermissionKey::SystemAuditView),
             'chatTransports' => $this->chatTransports($person),
             'refreshRun' => $this->refreshRun($request, $personId),

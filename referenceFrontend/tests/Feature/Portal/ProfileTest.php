@@ -295,7 +295,7 @@ final class ProfileTest extends PortalTestCase
     public function test_each_signature_links_to_the_page_that_shows_what_it_signed(): void
     {
         $olderAt = (new \DateTimeImmutable(A::MOMENT))->modify('-1 year');
-        $older = ['id' => A::id('olderSignature'), 'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 1, 'guardianPersonId' => null, 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => $olderAt->format(\DATE_ATOM), 'voided' => false];
+        $older = ['id' => A::id('olderSignature'), 'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 1, 'guardianPersonId' => null, 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => $olderAt->format(\DATE_ATOM), 'voided' => false, 'hasScan' => false];
         $line = $this->agreementLine('liabilityWaiver', 'Liability waiver', true);
         $this->signInReadEveryTime(self::agreementsIncluded([[...$line, 'signatures' => [...$line['signatures'], $older]]]));
 

@@ -1,20 +1,20 @@
 {{--
-    One person's page (App\Http\Controllers\Admin\People\ShowPerson, ADM-2), at the full width. It leads
-    with its actions in the page's head (suspending or lifting a suspension, resetting the second factor,
-    each an "are you sure" box), and its first screenful answers who this is and what they hold: the
+    One person's page (App\Http\Controllers\Admin\People\ShowPerson, ADM-2), at the full width, its Overview
+    tab. It leads with the person's head and tabs (admin.people.head), whose actions are the acts on the whole
+    person, and its first screenful answers who this is and what they hold: the
     summary beside the cards (<x-split>), and the memberships first among the cards. The rest stand in a
     grid that uses the width.
 
     Only the fields the API answered are shown: the client reads a field the caller may not see as null,
     so a group of fields is shown when the field of that group the API always sends with it is there
-    (contactPoints for the contact details, secondFactorSetUp for the sign-in, suspended for the account,
+    (contactPoints for the contact details, secondFactorSetUp for the sign-in, suspended for the suspension,
     createdAt for the admin's). The household, the roles and the memberships not ended ($membershipsNow)
     are the record's own, null where the API gave none. $agreements is the include of the person's
     agreements, drawn by its own card (admin.people.agreementsCard). $messages is the other include read beside the record:
     null where the caller may not be given it, which draws no card, an IncludeStatus where it waits or
     could not be read, a ShownRefusal where a later page of it was refused, and otherwise the page. $memberships is every membership ever held, read only where $allMemberships
     says the page shows the ended ones too: null otherwise, a ShownRefusal when the API refused it. $may holds each permission the
-    person has, $showsMoney whether the way to their account on the money screens is offered, and $showsHistory whether the ways to the person's history on the audit trail's screen are
+    person has, and $showsHistory whether the ways to the person's history on the audit trail's screen are
     offered: the page reads no entry of the trail itself (R582). $chatTransports is null when no chat account can be tied here, and otherwise the chat
     plugins (listChatTransports), each with whether it takes a tie now; $refreshRun is the run a refresh
     from the import source started, as the API answers it now, or null; $signInKey and $emailLinkKey are
@@ -25,6 +25,7 @@
 @use('App\Http\Controllers\Admin\People\ShowPerson')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\IncludeStatus')
+@use('App\Support\Admin\PersonTabs')
 @use('App\Support\Admin\Words')
 @use('App\Support\Api\ShownRefusal')
 @php
@@ -83,40 +84,7 @@
     };
 @endphp
 <x-layouts.admin :title="$person->name">
-    <x-page-header :title="$person->name" :back="route('admin.people.index')" back-label="People">
-        @if ($person->standing !== null)
-            @include('admin.people.standing', ['standing' => $person->standing])
-        @endif
-        @if ($person->suspended === true)
-            <span class="badge bg-danger-lt" data-testid="suspendedBadge">Suspended</span>
-        @endif
-        @if ($maySuspend || $mayReset)
-            <x-slot:actions>
-                @if ($maySuspend && $person->suspended)
-                    <x-confirm-action id="reinstate" testid="reinstate" label="Lift the suspension" tone="primary" confirm="Lift the suspension"
-                                      :title="'Lift '.$person->name.'\'s suspension?'"
-                                      :action="route('admin.people.reinstate', ['personId' => $person->id])">
-                        <p class="mb-0">Lifting the suspension puts their memberships back where their payments leave them. You may be asked to confirm it is you.</p>
-                    </x-confirm-action>
-                @elseif ($maySuspend)
-                    <x-confirm-action id="suspend" testid="suspend" label="Suspend" confirm="Suspend"
-                                      :title="'Suspend '.$person->name.'?'"
-                                      :action="route('admin.people.suspend', ['personId' => $person->id])"
-                                      :open="$faults->form === 'suspend'">
-                        <p>A suspension starts right away and signs the person out everywhere. You may be asked to confirm it is you.</p>
-                        @include('admin.shared.field', ['form' => 'suspend', 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => ''])
-                    </x-confirm-action>
-                @endif
-                @if ($mayReset)
-                    <x-confirm-action id="resetSecondFactor" testid="resetSecondFactor" label="Reset the second factor" confirm="Reset"
-                                      :title="'Reset '.$person->name.'\'s second factor?'"
-                                      :action="route('admin.sessions.reset', ['personId' => $person->id])">
-                        <p class="mb-0">This happens right away. They are signed out everywhere and set up a new second factor the next time they sign in. They and every system admin get a message. You may be asked to confirm it is you.</p>
-                    </x-confirm-action>
-                @endif
-            </x-slot:actions>
-        @endif
-    </x-page-header>
+    @include('admin.people.head', ['tabs' => PersonTabs::of($person, $may['money.account.view'])])
 
     @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => 'suspend'])
@@ -591,17 +559,6 @@
                     @if (! $messages instanceof ShownRefusal && ! $messages instanceof IncludeStatus)
                         <x-admin.pager footer :first="$cursors['messages'] !== null ? route('admin.people.show', $pageQuery('messages', null)) : null" :next="$messages->nextCursor !== null ? route('admin.people.show', $pageQuery('messages', $messages->nextCursor)) : null" label="Pages of the messages" />
                     @endif
-                </section>
-            @endif
-
-            @if ($showsMoney)
-                <section class="card" aria-labelledby="moneyTitle" data-testid="money">
-                    <div class="card-header">
-                        <h2 class="card-title" id="moneyTitle">Money</h2>
-                        <div class="card-actions btn-list">
-                            <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.accounts.show', ['personId' => $person->id]) }}" data-testid="accountLink">Their account</a>
-                        </div>
-                    </div>
                 </section>
             @endif
 

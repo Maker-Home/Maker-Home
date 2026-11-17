@@ -39,7 +39,7 @@ test('a suspension is lifted through a reauthentication', async ({ page, request
     await expect(page.getByTestId('suspended')).toHaveText('Yes');
 
     await page.getByTestId('reinstate').locator('summary').click();
-    await page.getByTestId('modalDialog').getByRole('button', { name: 'Lift the suspension' }).click();
+    await page.getByTestId('modalDialog').getByRole('button', { name: 'Reinstate' }).click();
     await answerReauthentication(page, admin);
 
     await expect(page).toHaveURL(new RegExp(`${personPage}$`));

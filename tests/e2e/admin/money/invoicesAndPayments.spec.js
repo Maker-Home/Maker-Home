@@ -59,7 +59,8 @@ for (const width of [null, NARROWEST]) {
         await checkNoSidewaysScroll(page);
 
         await page.getByTestId('payer').click();
-        await page.getByTestId('accountLink').click();
+        await expect(page).toHaveURL(/\/admin\/people\/[A-Za-z0-9]{22,64}$/);
+        await openPage(page, `${new URL(page.url()).pathname}/account`);
         await expect(page.getByTestId('inCredit')).toHaveText('$5.00');
         await page.getByTestId('payOut').click();
         await expect(modal).toBeVisible();
@@ -112,7 +113,8 @@ test('a line is waived, an invoice raised by hand, and the list steps through wh
     await expect(page.getByTestId('adjustment')).toContainText('Waived $15.00');
 
     await page.getByTestId('payer').click();
-    await page.getByTestId('accountLink').click();
+    await expect(page).toHaveURL(/\/admin\/people\/[A-Za-z0-9]{22,64}$/);
+    await openPage(page, `${new URL(page.url()).pathname}/account`);
     await page.getByTestId('raiseInvoice').click();
     await expect(modal).toBeVisible();
     await modal.getByLabel('Description').first().fill('A replaced saw blade');
@@ -125,7 +127,8 @@ test('a line is waived, an invoice raised by hand, and the list steps through wh
     await checkAccessibility(page);
 
     await page.getByTestId('payer').click();
-    await page.getByTestId('accountLink').click();
+    await expect(page).toHaveURL(/\/admin\/people\/[A-Za-z0-9]{22,64}$/);
+    await openPage(page, `${new URL(page.url()).pathname}/account`);
     await page.getByTestId('theirInvoices').click();
     await expect(page.getByTestId('invoiceRow')).toHaveCount(2);
     await page.getByTestId('invoiceLink').first().click();
