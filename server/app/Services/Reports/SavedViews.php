@@ -121,16 +121,20 @@ final readonly class SavedViews
     }
 
     /**
-     * One page of a person's views, by report and name.
+     * One page of a person's views, of every report or of one, the oldest first.
      *
      * @param  Person  $person  Whose.
      * @param  PageRequest  $page  The page.
+     * @param  ?string  $reportKey  Only the views of this report; null for every report.
      * @return Page<SavedView>|Refusal `malformed` for a cursor this list did not give.
      */
-    public function page(Person $person, PageRequest $page): Page|Refusal
+    public function page(Person $person, PageRequest $page, ?string $reportKey = null): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
         $query = SavedView::query()->where('person_id', $person->id)->orderBy('id');
+        if ($reportKey !== null) {
+            $query->where('report_key', $reportKey);
+        }
 
         /** @var Page<SavedView>|Refusal */
         return $this->pager->page($query, $page);

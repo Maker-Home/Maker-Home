@@ -126,12 +126,12 @@ final class ListAuditEntriesRequest extends ApiRequest
 
     /**
      * The entries of one system setting, as the trail names it: by its key, which every one of its
-     * entries carries.
+     * entries carries. The audit trail's report names it the same way.
      *
      * @param  ?string  $key  The setting's key as sent.
      * @return ?array{type: string, field: string, value: string}
      */
-    private static function settingNamed(?string $key): ?array
+    public static function settingNamed(?string $key): ?array
     {
         return $key === null ? null : ['type' => (new Setting)->auditRecordType(), 'field' => Str::camel(Setting::NAMING_FIELD), 'value' => $key];
     }

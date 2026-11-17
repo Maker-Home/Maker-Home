@@ -17,6 +17,7 @@ use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\Reports\ChangeSavedViewRequest;
 use App\Http\Requests\Reports\CreateReportScheduleRequest;
 use App\Http\Requests\Reports\CreateSavedViewRequest;
+use App\Http\Requests\Reports\ListSavedViewsRequest;
 use App\Http\Requests\Reports\RunReportRequest;
 use App\Listeners\JobQueue\ActAsQueuedJob;
 use App\Models\People\ContactPoint;
@@ -69,7 +70,7 @@ use Tests\Support\Reports\SampleReport;
 abstract class ReportsTestCase extends MembershipsTestCase
 {
     /** The form requests an operation of the tag binds, forgotten after each call. */
-    private const array FORM_REQUESTS = [PagedListRequest::class, RunReportRequest::class, CreateSavedViewRequest::class, ChangeSavedViewRequest::class, CreateReportScheduleRequest::class];
+    private const array FORM_REQUESTS = [PagedListRequest::class, RunReportRequest::class, CreateSavedViewRequest::class, ChangeSavedViewRequest::class, CreateReportScheduleRequest::class, ListSavedViewsRequest::class];
 
     protected RecordingNotifier $notifier;
 

@@ -6640,18 +6640,22 @@ final readonly class ApiClient
     }
 
     /**
-     * List the caller's own saved views, of every report, the oldest first.
+     * List the caller's own saved views, of every report or of one, the oldest first.
      *
      * `GET /api/v1/savedViews`, permission reports.savedView.own.
      *
+     * @param  string|null  $reportKey  Only the views of the report of this key. A key of no report answers an empty page.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listSavedViews(?string $cursor = null, ?int $limit = null): SavedViewList|Refusal
+    public function listSavedViews(?string $reportKey = null, ?string $cursor = null, ?int $limit = null): SavedViewList|Refusal
     {
         $query = [];
+        if ($reportKey !== null) {
+            $query['reportKey'] = $reportKey;
+        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }
