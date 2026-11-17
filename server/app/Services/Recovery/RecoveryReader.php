@@ -31,6 +31,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Ledger\PresentPayer;
 use App\Support\Memberships\MembershipFacts;
+use App\Support\Recovery\RecoveryCaseFacts;
 use App\Support\Recovery\RecoveryCaseLineView;
 use App\Support\Recovery\RecoveryCaseView;
 use App\Support\Recovery\RecoveryRetryKeys;
@@ -50,7 +51,12 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * admin holds, or whose day for a personal contact has come, is with the admins; one with a charge under
  * way, or whose latest failure may work later with a retry still to come, is retrying; any other waits on
  * the member. A failure that may work later is "try again later" and the payment company's fault; "will
- * never work" and "the payer must act" are retried by nothing but a new saved method (PAY-21, R183).
+ * never work" and "the payer must act" are retried by nothing but a new saved method (PAY-21, R183). A hold
+ * counts while it is in force: not released, and its day, where it has one, not passed (PAY-26).
+ *
+ * What where a case stands is worked out from is read for many cases at once ({@see factsOf()}), in a
+ * fixed number of statements, so a list of cases costs what a few do; only whether what a case is for has
+ * ended is asked of each open case alone, of the one decider of an ended term.
  */
 final readonly class RecoveryReader
 {
@@ -120,6 +126,43 @@ final readonly class RecoveryReader
     }
 
     /**
+     * Who pays for what each of some cases is about now ({@see payerOf()}), read for them all in two
+     * statements.
+     *
+     * @param  list<RecoveryCase>  $cases  The cases.
+     * @return array<int, Person> By each case's row key.
+     *
+     * @throws \LogicException When a payer is not on file, which a reference to a person never allows.
+     */
+    public function payersOf(array $cases): array
+    {
+        if ($cases === []) {
+            return [];
+        }
+        $present = [];
+        foreach (RecoveryCase::query()->whereIn('id', array_map(static fn (RecoveryCase $case): int => $case->id, $cases))->selectRaw('id, '.PresentPayer::ofCase().' as present_payer')->toBase()->get() as $row) {
+            if (is_numeric($row->present_payer)) {
+                $present[(int) $row->id] = (int) $row->present_payer;
+            }
+        }
+        $payerKeys = [];
+        foreach ($cases as $case) {
+            $payerKeys[$case->id] = $present[$case->id] ?? $case->payer_person_id;
+        }
+        $people = Person::query()->whereIn('id', array_values(array_unique($payerKeys)))->get()->keyBy('id')->all();
+        $payers = [];
+        foreach ($cases as $case) {
+            $payer = $people[$payerKeys[$case->id]] ?? null;
+            if (! $payer instanceof Person) {
+                throw new \LogicException('A case\'s payer is on file.');
+            }
+            $payers[$case->id] = $payer;
+        }
+
+        return $payers;
+    }
+
+    /**
      * Who pays for what a case is about now, read under a shared lock of its household's row, so a change
      * of the household's payer and a write that relies on who pays never overlap: one waits for the other
      * to end. Called inside the write's transaction.
@@ -178,13 +221,48 @@ final readonly class RecoveryReader
     }
 
     /**
-     * The hold of a case not yet released; null for none.
+     * The hold of a case in force now; null for none.
      *
      * @param  RecoveryCase  $case  The case.
      */
     public function liveHoldOf(RecoveryCase $case): ?RecoveryHold
     {
+        return $this->inForce($this->unreleasedHoldOf($case));
+    }
+
+    /**
+     * The hold of a case not yet released, in force or past its day; null for none. A case has at most one.
+     *
+     * @param  RecoveryCase  $case  The case.
+     */
+    public function unreleasedHoldOf(RecoveryCase $case): ?RecoveryHold
+    {
         return RecoveryHold::query()->where('recovery_case_id', $case->id)->whereNull('released_at')->first();
+    }
+
+    /**
+     * A hold that is not released, where it is in force today: it has no day, or its day has not passed.
+     * The one answer to whether a hold holds (PAY-26).
+     *
+     * @param  ?RecoveryHold  $hold  The hold not yet released; null for none.
+     */
+    public function inForce(?RecoveryHold $hold): ?RecoveryHold
+    {
+        if ($hold === null || $hold->released_at !== null) {
+            return null;
+        }
+
+        return $hold->expected_payment_on === null || $hold->expected_payment_on >= $this->days->today() ? $hold : null;
+    }
+
+    /**
+     * Whether a hold that is not released has passed its day, so its case's sequence starts again (PAY-26).
+     *
+     * @param  RecoveryHold  $hold  The hold.
+     */
+    public function pastItsDay(RecoveryHold $hold): bool
+    {
+        return $hold->released_at === null && $hold->expected_payment_on !== null && $hold->expected_payment_on < $this->days->today();
     }
 
     /**
@@ -215,23 +293,82 @@ final readonly class RecoveryReader
     }
 
     /**
-     * Whether every one of a case's lines is void; false for a case with none.
+     * What where each of some cases stands is worked out from, read for them all at once in a fixed number
+     * of statements: their lines, what each owes and whether it is void, the charges that pay them, their
+     * holds not yet released, their closings, and which of the schedule's retries were ordered.
      *
-     * @param  list<InvoiceLine>  $lines  The case's lines.
+     * @param  list<RecoveryCase>  $cases  The cases.
+     * @return array<int, RecoveryCaseFacts> By each case's row key.
      */
-    private function allVoid(array $lines): bool
+    public function factsOf(array $cases): array
     {
-        if ($lines === []) {
-            return false;
+        if ($cases === []) {
+            return [];
         }
-        $figures = $this->ledger->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
-        foreach ($lines as $line) {
-            if (! ($figures[$line->id] ?? null)?->void) {
-                return false;
+        $caseKeys = array_map(static fn (RecoveryCase $case): int => $case->id, $cases);
+        $lineKeysOf = [];
+        foreach (RecoveryCaseLine::query()->whereIn('recovery_case_id', $caseKeys)->orderBy('id')->get(['recovery_case_id', 'invoice_line_id']) as $row) {
+            $lineKeysOf[$row->recovery_case_id][] = $row->invoice_line_id;
+        }
+        $lineKeys = array_values(array_unique(array_merge([], ...array_values($lineKeysOf))));
+        $lines = $lineKeys === [] ? [] : InvoiceLine::query()->whereIn('id', $lineKeys)->get()->keyBy('id')->all();
+        $figures = $lineKeys === [] ? [] : $this->ledger->figures($lineKeys);
+        $chargeKeysOfLine = [];
+        $charges = [];
+        if ($lineKeys !== []) {
+            foreach (ChargeLine::query()->whereIn('invoice_line_id', $lineKeys)->get(['charge_id', 'invoice_line_id']) as $row) {
+                $chargeKeysOfLine[$row->invoice_line_id][] = $row->charge_id;
             }
+            $chargeKeys = array_values(array_unique(array_merge([], ...array_values($chargeKeysOfLine))));
+            $charges = $chargeKeys === [] ? [] : Charge::query()->whereIn('id', $chargeKeys)->orderBy('id')->get()->keyBy('id')->all();
+        }
+        $holds = RecoveryHold::query()->whereIn('recovery_case_id', $caseKeys)->whereNull('released_at')->get()->keyBy('recovery_case_id')->all();
+        $closures = RecoveryClosure::query()->whereIn('recovery_case_id', $caseKeys)->get()->keyBy('recovery_case_id')->all();
+        $retryKeysOf = [];
+        foreach ($cases as $case) {
+            $retryKeysOf[$case->id] = array_map(static fn (int $day): string => RecoveryRetryKeys::onDay($case->public_id, $day), $this->retryDays());
+        }
+        $retryKeys = array_merge([], ...array_values($retryKeysOf));
+        $tried = $retryKeys === [] ? [] : array_map(strval(...), Charge::query()->whereIn('origin_key', $retryKeys)->pluck('origin_key')->all());
+
+        $facts = [];
+        foreach ($cases as $case) {
+            $caseLines = [];
+            $owed = [];
+            $allVoid = true;
+            $paying = [];
+            foreach ($lineKeysOf[$case->id] ?? [] as $lineKey) {
+                $line = $lines[$lineKey] ?? null;
+                if (! $line instanceof InvoiceLine) {
+                    continue;
+                }
+                $caseLines[] = $line;
+                $figure = $figures[$line->id] ?? null;
+                $owed[$line->id] = $figure === null ? 0 : $figure->owed();
+                $allVoid = $allVoid && $figure !== null && $figure->void;
+                foreach ($chargeKeysOfLine[$line->id] ?? [] as $chargeKey) {
+                    $charge = $charges[$chargeKey] ?? null;
+                    if ($charge instanceof Charge && ($case->failed_charge_id !== null ? $charge->id >= $case->failed_charge_id : $charge->ordered_at >= $case->opened_at)) {
+                        $paying[$charge->id] = $charge;
+                    }
+                }
+            }
+            ksort($paying);
+            $hold = $holds[$case->id] ?? null;
+            $closure = $closures[$case->id] ?? null;
+            $facts[$case->id] = new RecoveryCaseFacts(
+                $case,
+                $caseLines,
+                $owed,
+                $caseLines !== [] && $allVoid,
+                array_values($paying),
+                $hold instanceof RecoveryHold ? $hold : null,
+                $closure instanceof RecoveryClosure ? $closure : null,
+                array_values(array_intersect($retryKeysOf[$case->id], $tried)),
+            );
         }
 
-        return true;
+        return $facts;
     }
 
     /**
@@ -241,9 +378,18 @@ final readonly class RecoveryReader
      */
     public function standing(RecoveryCase $case): RecoveryCaseStanding
     {
-        $lines = $this->linesOf($case);
+        return $this->standingFrom($this->factsOf([$case])[$case->id]);
+    }
 
-        return $this->standingOf($case, array_sum($this->owedOf($lines)), $this->allVoid($lines), $this->chargesOf($case), $this->liveHoldOf($case), $this->closureOf($case));
+    /**
+     * Where each of some cases stands now, read for them all at once.
+     *
+     * @param  list<RecoveryCase>  $cases  The cases.
+     * @return array<int, RecoveryCaseStanding> By each case's row key.
+     */
+    public function standingsOf(array $cases): array
+    {
+        return array_map($this->standingFrom(...), $this->factsOf($cases));
     }
 
     /**
@@ -254,7 +400,9 @@ final readonly class RecoveryReader
      */
     public function isFollowedUp(RecoveryCase $case): bool
     {
-        return $this->standing($case)->isOpen() && $this->liveHoldOf($case) === null;
+        $facts = $this->factsOf([$case])[$case->id];
+
+        return $this->standingFrom($facts)->isOpen() && $this->inForce($facts->unreleasedHold) === null;
     }
 
     /**
@@ -278,7 +426,18 @@ final readonly class RecoveryReader
      */
     public function thingEnded(RecoveryCase $case): bool
     {
-        if ($this->endedTerms->firstEnded($this->linesOf($case)) !== null) {
+        return $this->thingEndedWith($case, $this->linesOf($case));
+    }
+
+    /**
+     * Whether what a case is for has ended, its lines read already ({@see thingEnded()}).
+     *
+     * @param  RecoveryCase  $case  The case.
+     * @param  list<InvoiceLine>  $lines  Its lines.
+     */
+    private function thingEndedWith(RecoveryCase $case, array $lines): bool
+    {
+        if ($this->endedTerms->firstEnded($lines) !== null) {
             return true;
         }
         if ($case->type !== InvoiceLineType::MembershipTerm) {
@@ -319,20 +478,62 @@ final readonly class RecoveryReader
      */
     public function view(RecoveryCase $case): RecoveryCaseView
     {
-        $lines = $this->linesOf($case);
-        $owed = $this->owedOf($lines);
-        $charges = $this->chargesOf($case);
-        $hold = $this->liveHoldOf($case);
-        $closure = $this->closureOf($case);
-        $standing = $this->standingOf($case, array_sum($owed), $this->allVoid($lines), $charges, $hold, $closure);
-        $invoices = Invoice::query()->whereIn('id', array_map(static fn (InvoiceLine $line): int => $line->invoice_id, $lines))->pluck('public_id', 'id')->all();
-        $views = [];
-        foreach ($lines as $line) {
-            $views[] = new RecoveryCaseLineView($line, (string) ($invoices[$line->invoice_id] ?? ''), $owed[$line->id] ?? 0);
-        }
-        $next = $standing->isOpen() && $hold === null ? $this->nextRetryOn($case, $charges) : null;
+        return $this->viewsOf([$case])[0];
+    }
 
-        return new RecoveryCaseView($case, $this->payerOf($case), $standing, $views, $charges, $hold, $closure, $next, $this->ledger->currency());
+    /**
+     * Each of some cases as it stands now, read for them all at once in a fixed number of statements but
+     * for whether what an open case is for has ended: its payer, where it stands, its lines with their
+     * invoices and what each still owes, the charges that pay them, its hold in force, its closing, the day
+     * its next retry is due, what its first line says and the day that line was due.
+     *
+     * @param  list<RecoveryCase>  $cases  The cases.
+     * @return list<RecoveryCaseView> In the order given.
+     */
+    public function viewsOf(array $cases): array
+    {
+        if ($cases === []) {
+            return [];
+        }
+        $facts = $this->factsOf($cases);
+        $payers = $this->payersOf($cases);
+        $invoiceKeys = [];
+        foreach ($facts as $one) {
+            foreach ($one->lines as $line) {
+                $invoiceKeys[] = $line->invoice_id;
+            }
+        }
+        $invoices = $invoiceKeys === [] ? [] : Invoice::query()->whereIn('id', array_values(array_unique($invoiceKeys)))->get(['id', 'public_id', 'due_on'])->keyBy('id')->all();
+        $currency = $this->ledger->currency();
+
+        $views = [];
+        foreach ($cases as $case) {
+            $one = $facts[$case->id];
+            $standing = $this->standingFrom($one);
+            $hold = $this->inForce($one->unreleasedHold);
+            $lineViews = [];
+            foreach ($one->lines as $line) {
+                $invoice = $invoices[$line->invoice_id] ?? null;
+                $lineViews[] = new RecoveryCaseLineView($line, $invoice instanceof Invoice ? $invoice->public_id : '', $one->owed[$line->id] ?? 0);
+            }
+            $first = $one->lines[0] ?? null;
+            $firstInvoice = $first === null ? null : ($invoices[$first->invoice_id] ?? null);
+            $views[] = new RecoveryCaseView(
+                $case,
+                $payers[$case->id],
+                $standing,
+                $lineViews,
+                $one->charges,
+                $hold,
+                $one->closure,
+                $standing->isOpen() && $hold === null ? $this->nextRetryFrom($one) : null,
+                $currency,
+                $first === null ? '' : $first->words,
+                $firstInvoice instanceof Invoice ? $firstInvoice->due_on : $case->opened_on,
+            );
+        }
+
+        return $views;
     }
 
     /**
@@ -359,14 +560,10 @@ final readonly class RecoveryReader
      */
     public function openCasesOf(int $payerKey): array
     {
-        $open = [];
-        foreach (RecoveryCase::query()->whereRaw(PresentPayer::ofCase().' = ?', [$payerKey])->whereNotIn('id', RecoveryClosure::query()->select('recovery_case_id'))->orderBy('id')->get() as $case) {
-            if ($this->standing($case)->isOpen()) {
-                $open[] = $case;
-            }
-        }
+        $cases = array_values(RecoveryCase::query()->whereRaw(PresentPayer::ofCase().' = ?', [$payerKey])->whereNotIn('id', RecoveryClosure::query()->select('recovery_case_id'))->orderBy('id')->get()->all());
+        $standings = $this->standingsOf($cases);
 
-        return $open;
+        return array_values(array_filter($cases, static fn (RecoveryCase $case): bool => $standings[$case->id]->isOpen()));
     }
 
     /**
@@ -378,10 +575,11 @@ final readonly class RecoveryReader
      */
     public function openCaseFor(InvoiceLineType $type, string $forId): ?RecoveryCase
     {
-        $cases = RecoveryCase::query()->where('type', $type->value)->where('for_record', $forId)
-            ->whereNotIn('id', RecoveryClosure::query()->select('recovery_case_id'))->orderByDesc('id')->get();
+        $cases = array_values(RecoveryCase::query()->where('type', $type->value)->where('for_record', $forId)
+            ->whereNotIn('id', RecoveryClosure::query()->select('recovery_case_id'))->orderByDesc('id')->get()->all());
+        $standings = $this->standingsOf($cases);
         foreach ($cases as $case) {
-            if ($this->standing($case)->isOpen()) {
+            if ($standings[$case->id]->isOpen()) {
                 return $case;
             }
         }
@@ -484,6 +682,17 @@ final readonly class RecoveryReader
      */
     public function retryDayDue(RecoveryCase $case, array $charges): ?int
     {
+        return $this->dueRetryDay($case, $this->triedKeysOf($case, $charges));
+    }
+
+    /**
+     * The retry day the schedule owes now, from the retries ordered ({@see retryDayDue()}).
+     *
+     * @param  RecoveryCase  $case  The case.
+     * @param  list<string>  $triedKeys  The origin keys of its retries that were ordered.
+     */
+    private function dueRetryDay(RecoveryCase $case, array $triedKeys): ?int
+    {
         $today = $this->days->today();
         $due = null;
         foreach ($this->retryDays() as $day) {
@@ -491,7 +700,7 @@ final readonly class RecoveryReader
                 $due = $day;
             }
         }
-        if ($due === null || $this->triedOnDay($charges, $case, $due)) {
+        if ($due === null || in_array(RecoveryRetryKeys::onDay($case->public_id, $due), $triedKeys, true)) {
             return null;
         }
 
@@ -511,29 +720,24 @@ final readonly class RecoveryReader
     /**
      * Where a case stands, from what was read of it.
      *
-     * @param  RecoveryCase  $case  The case.
-     * @param  int  $owed  What its lines still owe, together.
-     * @param  bool  $allVoid  Whether every one of its lines is void: what it was for ended, and what was
-     *                         left of it was voided (D269).
-     * @param  list<Charge>  $charges  Its charges.
-     * @param  ?RecoveryHold  $hold  Its live hold.
-     * @param  ?RecoveryClosure  $closure  Its closing.
+     * @param  RecoveryCaseFacts  $facts  What was read of it.
      */
-    private function standingOf(RecoveryCase $case, int $owed, bool $allVoid, array $charges, ?RecoveryHold $hold, ?RecoveryClosure $closure): RecoveryCaseStanding
+    public function standingFrom(RecoveryCaseFacts $facts): RecoveryCaseStanding
     {
-        if ($closure !== null || $allVoid) {
+        $case = $facts->case;
+        if ($facts->closure !== null || $facts->allVoid) {
             return RecoveryCaseStanding::Ended;
         }
-        if ($owed <= 0) {
+        if ($facts->owedTogether() <= 0) {
             return RecoveryCaseStanding::Recovered;
         }
-        if ($this->thingEnded($case)) {
+        if ($this->thingEndedWith($case, $facts->lines)) {
             return RecoveryCaseStanding::Ended;
         }
-        if ($hold !== null || $this->days->today() >= $this->needsContactOn($case)) {
+        if ($this->inForce($facts->unreleasedHold) !== null || $this->days->today() >= $this->needsContactOn($case)) {
             return RecoveryCaseStanding::WithAdmins;
         }
-        if ($this->hasChargeUnderWay($charges) || ($this->retriedBySchedule($case, $charges) && $this->nextRetryOn($case, $charges) !== null)) {
+        if ($this->hasChargeUnderWay($facts->charges) || ($this->retriedBySchedule($case, $facts->charges) && $this->nextRetryFrom($facts) !== null)) {
             return RecoveryCaseStanding::Retrying;
         }
 
@@ -544,21 +748,21 @@ final readonly class RecoveryReader
      * The day the next retry the schedule makes is due; null where none is to come: today where one is
      * owed now, or the first retry day still ahead.
      *
-     * @param  RecoveryCase  $case  The case.
-     * @param  list<Charge>  $charges  Its charges.
+     * @param  RecoveryCaseFacts  $facts  What was read of the case.
      */
-    private function nextRetryOn(RecoveryCase $case, array $charges): ?string
+    private function nextRetryFrom(RecoveryCaseFacts $facts): ?string
     {
-        if (! $this->retriedBySchedule($case, $charges)) {
+        $case = $facts->case;
+        if (! $this->retriedBySchedule($case, $facts->charges)) {
             return null;
         }
         $today = $this->days->today();
-        if ($this->retryDayDue($case, $charges) !== null) {
+        if ($this->dueRetryDay($case, $facts->triedKeys) !== null) {
             return $today;
         }
         foreach ($this->retryDays() as $day) {
             $on = $this->dayAfter($case, $day);
-            if ($on > $today && ! $this->triedOnDay($charges, $case, $day)) {
+            if ($on > $today && ! in_array(RecoveryRetryKeys::onDay($case->public_id, $day), $facts->triedKeys, true)) {
                 return $on;
             }
         }
@@ -567,22 +771,24 @@ final readonly class RecoveryReader
     }
 
     /**
-     * Whether the schedule's retry of one day was ordered.
+     * The origin keys of the schedule's retries of a case that were ordered: among its charges, or any
+     * charge with such a key.
      *
-     * @param  list<Charge>  $charges  The case's charges.
      * @param  RecoveryCase  $case  The case.
-     * @param  int  $day  The day after it opened.
+     * @param  list<Charge>  $charges  Its charges.
+     * @return list<string>
      */
-    private function triedOnDay(array $charges, RecoveryCase $case, int $day): bool
+    private function triedKeysOf(RecoveryCase $case, array $charges): array
     {
-        $key = RecoveryRetryKeys::onDay($case->public_id, $day);
+        $keys = array_map(fn (int $day): string => RecoveryRetryKeys::onDay($case->public_id, $day), $this->retryDays());
+        $tried = [];
         foreach ($charges as $charge) {
-            if ($charge->origin_key === $key) {
-                return true;
+            if ($charge->origin_key !== null && in_array($charge->origin_key, $keys, true)) {
+                $tried[] = $charge->origin_key;
             }
         }
 
-        return Charge::query()->where('origin_key', $key)->exists();
+        return array_values(array_unique([...$tried, ...array_map(strval(...), Charge::query()->whereIn('origin_key', $keys)->pluck('origin_key')->all())]));
     }
 
     /**

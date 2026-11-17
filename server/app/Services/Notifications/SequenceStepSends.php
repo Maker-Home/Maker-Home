@@ -107,6 +107,34 @@ final readonly class SequenceStepSends
     }
 
     /**
+     * The steps still to be sent of some sequences about some records, claimed or not, read for them all in
+     * one statement: each with its sequence, its record, its number and when its sequence started.
+     *
+     * @param  list<string>  $sequenceKeys  The sequences.
+     * @param  list<string>  $subjectIds  The public ids of the records.
+     * @return list<array{sequenceKey: string, subjectId: string, step: int, startedAt: CarbonImmutable}>
+     */
+    public function unsentOf(array $sequenceKeys, array $subjectIds): array
+    {
+        if ($sequenceKeys === [] || $subjectIds === []) {
+            return [];
+        }
+        $unsent = [];
+        foreach ($this->store->table(WorkingTable::NotificationStepSends)->whereIn('sequence_key', array_values(array_unique($sequenceKeys)))->whereIn('subject_id', array_values(array_unique($subjectIds)))
+            ->whereNull('sent_at')->whereNull('stopped_at')->orderBy('id')->get(['sequence_key', 'subject_id', 'step', 'started_at']) as $row) {
+            $row = (array) $row;
+            $unsent[] = [
+                'sequenceKey' => (string) $row['sequence_key'],
+                'subjectId' => (string) $row['subject_id'],
+                'step' => (int) $row['step'],
+                'startedAt' => CarbonImmutable::parse((string) $row['started_at'])->utc(),
+            ];
+        }
+
+        return $unsent;
+    }
+
+    /**
      * Claim a waiting step for this run.
      *
      * @param  int  $rowKey  The step's row key.

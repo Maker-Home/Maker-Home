@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\Queues\QueueReader;
 use App\Contracts\Recovery\RecoveryCases;
+use App\Enums\Catalogue\QueueKey;
 use App\Enums\Payments\PaymentsChargeOrigin;
+use App\Enums\Recovery\RecoveryCaseInclude;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Jobs\Recovery\AnnounceRecoveryMoments;
@@ -15,9 +19,13 @@ use App\Jobs\Recovery\RetryFailedCharges;
 use App\Models\Payments\Charge;
 use App\Models\Payments\PaymentMethod;
 use App\Models\Recovery\RecoveryCase;
+use App\Services\Includes\RecordIncludes;
 use App\Services\Recovery\MethodRequestPathResolver;
 use App\Services\Recovery\MethodRequests;
 use App\Services\Recovery\MethodSavedNotices;
+use App\Services\Recovery\PaymentsToRecover;
+use App\Services\Recovery\RecoveryCaseMessagesInclude;
+use App\Services\Recovery\RecoveryCaseNotesInclude;
 use App\Services\Recovery\RecoveryCasePathResolver;
 use App\Services\Recovery\RecoveryCaseService;
 use App\Services\Recovery\RecoveryNotices;
@@ -31,6 +39,8 @@ use App\Support\Payments\ChargeFollowUps;
 use App\Support\Payments\SavedMethodFollowUps;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Permissions\RecordsUnderSubjects;
+use App\Support\Queues\QueueDeclaration;
+use App\Support\Queues\QueueDeclarations;
 use App\Support\Recovery\RecoverySettings;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\Seams\SinglePurposeLinkTypes;
@@ -119,6 +129,12 @@ final class RecoveryServiceProvider extends ServiceProvider
 
             return $request !== null && $requests->linkStands($request);
         });
+        // The queue of payments to recover (QUE-3, PAY-26, PAY-49), and the includes of a case's read (R577).
+        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::PaymentsToRecover, 'Payments to recover', [QueueKey::PaymentsToRecover->startingRole()], fn (): QueueReader => $this->app->make(PaymentsToRecover::class)));
+        $includes = $this->app->make(RecordIncludes::class);
+        $includes->add(RecoveryCaseInclude::Messages, fn (): RecordInclude => $this->app->make(RecoveryCaseMessagesInclude::class));
+        $includes->add(RecoveryCaseInclude::Notes, fn (): RecordInclude => $this->app->make(RecoveryCaseNotesInclude::class));
+
         $this->app->make(PathRecords::class)->register('methodRequestId', fn (): PathRecordResolver => $this->app->make(MethodRequestPathResolver::class));
         $this->app->make(RecordsUnderSubjects::class)->add(RecoveryCase::class, fn (object $record, Model $case): bool => $case instanceof RecoveryCase && $this->app->make(RecoveryReader::class)->isUnder($record, $case));
 

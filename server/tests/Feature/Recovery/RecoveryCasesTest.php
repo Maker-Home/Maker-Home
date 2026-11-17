@@ -196,15 +196,15 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $holds = $this->app->make(RecoveryHolds::class);
         $hold = DB::transaction(static fn (): mixed => $holds->hold($case, $admin, 'A hardship, by phone.'));
         $this->assertInstanceOf(RecoveryHold::class, $hold);
-        $again = DB::transaction(static fn (): mixed => $holds->hold($case, $admin, 'Again.'));
+        $again = DB::transaction(static fn (): mixed => $holds->hold($case, $admin, 'A hardship, by phone.'));
         $this->assertInstanceOf(RecoveryHold::class, $again);
-        $this->assertSame($hold->public_id, $again->public_id, 'A case held already answers its hold.');
+        $this->assertSame($hold->public_id, $again->public_id, 'A case held already for the same reason answers its hold.');
 
         $this->travel(3)->days();
         $this->runRetries();
         $this->runSteps();
         $whileHeld = [$this->standing($case), count($this->chargesOf($case)), count($this->sentTo(RecoveryNotices::PAYMENT_PROBLEM, $payer))];
-        DB::transaction(static fn (): mixed => $holds->release($hold, $admin));
+        DB::transaction(static fn (): mixed => $holds->release($case, $admin));
         $this->runSteps();
 
         $this->assertSame([RecoveryCaseStanding::WithAdmins, 1, 0], $whileHeld);

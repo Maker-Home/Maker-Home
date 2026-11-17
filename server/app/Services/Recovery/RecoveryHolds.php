@@ -16,12 +16,14 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * An admin's hold of a case's sequence for a hardship, and its release (docs/design.md PAY-26): the one
- * writer of a hold. While a case is held, no step of its sequence is sent, since every step asks first
- * whether the case is followed up, and the schedule does not retry it; a method the member saves still
- * retries it (PAY-9). A step that came due while the case was held stopped its sequence, so a release
- * starts the case's sequence again from its first step, counted from the release, as a sequence of the
- * hold's own. The operations an admin calls are the admins' work on cases; whether the caller may hold a
+ * An admin's hold of a case's sequence, for a hardship or for a promise to pay by a day, and its release
+ * (docs/design.md PAY-26): the one writer of a hold. While a hold is in force, no step of its case's
+ * sequence is sent, since every step asks first whether the case is followed up, and the schedule does not
+ * retry it; a method the member saves still retries it (PAY-9). A step that came due while the case was
+ * held stopped its sequence, so a release starts the case's sequence again from its first step, counted
+ * from the release, as a sequence of the hold's own; the daily job starts it the same way, once, when the
+ * day of a hold passes ({@see RecoveryMoments}). A hold set again replaces the one in force and starts no
+ * sequence. The operations an admin calls are the admins' work on cases; whether the caller may hold a
  * case is theirs to ask before this is called.
  */
 final readonly class RecoveryHolds
@@ -32,7 +34,7 @@ final readonly class RecoveryHolds
     /**
      * @param  ConnectionInterface  $database  The caller's transaction.
      * @param  NamedLock  $locks  The case's lock.
-     * @param  RecoveryReader  $reader  Where the case stands, and its live hold.
+     * @param  RecoveryReader  $reader  Where the case stands, and its hold.
      * @param  Sequences  $sequences  Starts the sequence again on a release.
      * @param  ClockInterface  $clock  When.
      * @param  LoggerInterface  $log  The log.
@@ -47,7 +49,7 @@ final readonly class RecoveryHolds
     ) {}
 
     /**
-     * The name of a case's lock, which a hold, a release and a closing take.
+     * The name of a case's lock, which a hold, a release, a reminder and a closing take.
      *
      * @param  int  $caseKey  The case's row key.
      */
@@ -57,26 +59,34 @@ final readonly class RecoveryHolds
     }
 
     /**
-     * Hold a case's sequence, inside the caller's transaction; a case held already answers its hold.
+     * Hold a case's sequence, inside the caller's transaction. A hold in force with the same reason and day
+     * is answered as it is; any other hold not yet released is released in its place, and no sequence
+     * starts for it.
      *
      * @param  RecoveryCase  $case  The case.
      * @param  Person  $admin  Who holds it.
      * @param  string  $reason  Why, in the admin's words.
+     * @param  ?string  $expectedPaymentOn  The day the payer promised to pay by, `Y-m-d`, today or later; null for a hold with no day.
      * @return RecoveryHold|Refusal A refusal with code `caseNotOpen` for a case recovered or ended.
      *
      * @throws \LogicException Outside a transaction.
      */
-    public function hold(RecoveryCase $case, Person $admin, string $reason): RecoveryHold|Refusal
+    public function hold(RecoveryCase $case, Person $admin, string $reason, ?string $expectedPaymentOn = null): RecoveryHold|Refusal
     {
         $this->lock($case);
-        $live = $this->reader->liveHoldOf($case);
-        if ($live !== null) {
-            return $live;
-        }
         if (! $this->reader->standing($case)->isOpen()) {
             return new Refusal(RefusalCode::CaseNotOpen, 'This payment problem is no longer open, so it is not held.', 'The case is recovered or ended.');
         }
-        $hold = new RecoveryHold(['recovery_case_id' => $case->id, 'held_by_person_id' => $admin->id, 'reason' => $reason, 'held_at' => $this->clock->now(), 'released_by_person_id' => null, 'released_at' => null]);
+        $standing = $this->reader->unreleasedHoldOf($case);
+        if ($standing !== null) {
+            if ($this->reader->inForce($standing) !== null && $standing->reason === $reason && $standing->expected_payment_on === $expectedPaymentOn) {
+                return $standing;
+            }
+            $standing->fill(['released_by_person_id' => $admin->id, 'released_at' => $this->clock->now()]);
+            $standing->save();
+            $this->log->info('Recovery case hold replaced', ['recoveryCaseId' => $case->public_id, 'recoveryHoldId' => $standing->public_id]);
+        }
+        $hold = new RecoveryHold(['recovery_case_id' => $case->id, 'held_by_person_id' => $admin->id, 'reason' => $reason, 'expected_payment_on' => $expectedPaymentOn, 'held_at' => $this->clock->now(), 'released_by_person_id' => null, 'released_at' => null]);
         $hold->save();
         $this->log->info('Recovery case held', ['recoveryCaseId' => $case->public_id, 'recoveryHoldId' => $hold->public_id]);
 
@@ -84,30 +94,56 @@ final readonly class RecoveryHolds
     }
 
     /**
-     * Release a hold, inside the caller's transaction, and start the case's sequence again where the case
-     * is still open; a hold released already answers itself.
+     * Release a case's hold, inside the caller's transaction, and start the case's sequence again; a case
+     * with no hold not yet released is answered as it is.
      *
-     * @param  RecoveryHold  $hold  The hold.
+     * @param  RecoveryCase  $case  The case.
      * @param  Person  $admin  Who releases it.
+     * @return RecoveryHold|Refusal|null The hold released now; null where there was none. A refusal with
+     *                                   code `caseNotOpen` for a case recovered or ended.
      *
      * @throws \LogicException Outside a transaction.
      */
-    public function release(RecoveryHold $hold, Person $admin): RecoveryHold
+    public function release(RecoveryCase $case, Person $admin): RecoveryHold|Refusal|null
     {
-        $case = $this->reader->caseOfHold($hold);
         $this->lock($case);
-        $hold->refresh();
-        if ($hold->released_at !== null) {
-            return $hold;
+        if (! $this->reader->standing($case)->isOpen()) {
+            return new Refusal(RefusalCode::CaseNotOpen, 'This payment problem is no longer open, so it has no hold to release.', 'The case is recovered or ended.');
+        }
+        $hold = $this->reader->unreleasedHoldOf($case);
+        if ($hold === null) {
+            return null;
         }
         $hold->fill(['released_by_person_id' => $admin->id, 'released_at' => $this->clock->now()]);
         $hold->save();
-        if ($this->reader->standing($case)->isOpen()) {
-            $this->sequences->start(RecoveryNotices::sequenceOf($case->type), $hold->publicId());
-        }
+        $this->sequences->start(RecoveryNotices::sequenceOf($case->type), $hold->publicId());
         $this->log->info('Recovery case released', ['recoveryCaseId' => $case->public_id, 'recoveryHoldId' => $hold->public_id]);
 
         return $hold;
+    }
+
+    /**
+     * Start a case's sequence again where its hold has passed its day, inside the caller's transaction:
+     * once, since a sequence of the hold's own is started only once.
+     *
+     * @param  RecoveryCase  $case  The case, open.
+     * @return bool Whether it was started now.
+     *
+     * @throws \LogicException Outside a transaction.
+     */
+    public function resumePastDay(RecoveryCase $case): bool
+    {
+        $this->lock($case);
+        $hold = $this->reader->unreleasedHoldOf($case);
+        if ($hold === null || ! $this->reader->pastItsDay($hold) || ! $this->reader->standing($case)->isOpen()) {
+            return false;
+        }
+        $started = $this->sequences->start(RecoveryNotices::sequenceOf($case->type), $hold->publicId());
+        if ($started) {
+            $this->log->info('A recovery case\'s hold passed its day, and its messages start again', ['recoveryCaseId' => $case->public_id, 'recoveryHoldId' => $hold->public_id]);
+        }
+
+        return $started;
     }
 
     /**
@@ -117,10 +153,10 @@ final readonly class RecoveryHolds
      *
      * @throws \LogicException Outside a transaction.
      */
-    private function lock(RecoveryCase $case): void
+    public function lock(RecoveryCase $case): void
     {
         if ($this->database->transactionLevel() === 0) {
-            throw new \LogicException('A hold is changed inside a transaction.');
+            throw new \LogicException('A case is changed inside a transaction.');
         }
         if (! $this->locks->takeForTransaction(self::caseLock($case->id), self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another change of this case took too long.');

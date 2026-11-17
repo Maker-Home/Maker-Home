@@ -18,15 +18,17 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An admin's hold of a case's sequence for a hardship (docs/design.md PAY-26): while it is not released, no
- * step of the case is sent and the case is not retried by itself. Its release is written on it, once, with
- * who released it. Written only through {@see RecoveryHolds}.
+ * An admin's hold of a case's sequence, for a hardship or for a promise to pay by a day (docs/design.md
+ * PAY-26): while it is in force, no step of the case is sent and the case is not retried by itself. It is
+ * in force while it is not released and its day, where it has one, has not passed. Its release is written
+ * on it, once, with who released it. Written only through {@see RecoveryHolds}.
  *
  * @property int $id
  * @property string $public_id
  * @property int $recovery_case_id
  * @property int $held_by_person_id The admin who held it.
  * @property string $reason Why, as the admin wrote it.
+ * @property ?string $expected_payment_on The day the payer promised to pay by, `Y-m-d`; null for a hold with no day.
  * @property CarbonImmutable $held_at
  * @property ?int $released_by_person_id The admin who released it; null while it holds.
  * @property ?CarbonImmutable $released_at
@@ -34,7 +36,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('recovery_holds')]
-#[Fillable(['recovery_case_id', 'held_by_person_id', 'reason', 'held_at', 'released_by_person_id', 'released_at'])]
+#[Fillable(['recovery_case_id', 'held_by_person_id', 'reason', 'expected_payment_on', 'held_at', 'released_by_person_id', 'released_at'])]
 final class RecoveryHold extends Model implements AuditedRecord
 {
     use Audited;
@@ -54,6 +56,7 @@ final class RecoveryHold extends Model implements AuditedRecord
             'recovery_case_id' => AuditClass::Ordinary,
             'held_by_person_id' => AuditClass::Ordinary,
             'reason' => AuditClass::Ordinary,
+            'expected_payment_on' => AuditClass::Ordinary,
             'held_at' => AuditClass::Ordinary,
             'released_by_person_id' => AuditClass::Ordinary,
             'released_at' => AuditClass::Ordinary,

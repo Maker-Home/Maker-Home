@@ -7179,17 +7179,73 @@ final readonly class ApiClient
     }
 
     /**
+     * List the cases of failed payments across people.
+     *
+     * `GET /api/v1/recoveryCases`, permission money.recovery.list.
+     *
+     * @param  string|null  $standing  Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.
+     * @param  string|null  $type  Only cases for things of one of these types, by their values with a comma between, as `membershipTerm,serviceTerm`. Left out for every type.
+     * @param  string|null  $from  Only cases whose first line was due on this day or later, in the organization's time zone.
+     * @param  string|null  $until  Only cases whose first line was due on this day or earlier, in the organization's time zone.
+     * @param  bool|null  $contacted  Only cases on which a personal contact with the payer was logged, or, with false, on which none was.
+     * @param  bool|null  $held  Only cases an admin's hold is in force on today, or, with false, on which none is.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listRecoveryCases(?string $standing = null, ?string $type = null, ?string $from = null, ?string $until = null, ?bool $contacted = null, ?bool $held = null, ?string $cursor = null, ?int $limit = null): RecoveryCaseDetailList|Refusal
+    {
+        $query = [];
+        if ($standing !== null) {
+            $query['standing'] = $standing;
+        }
+        if ($type !== null) {
+            $query['type'] = $type;
+        }
+        if ($from !== null) {
+            $query['from'] = $from;
+        }
+        if ($until !== null) {
+            $query['until'] = $until;
+        }
+        if ($contacted !== null) {
+            $query['contacted'] = $contacted ? 'true' : 'false';
+        }
+        if ($held !== null) {
+            $query['held'] = $held ? 'true' : 'false';
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/recoveryCases', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RecoveryCaseDetailList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read a case of a failed payment.
      *
      * `GET /api/v1/recoveryCases/{recoveryCaseId}`, permission money.recovery.view.
      *
      * @param  string  $recoveryCaseId  The recovery case's id.
+     * @param  string|null  $include  The includes to give beside the case, by name with a comma between and each once, as `messages,notes`. Left out, the case alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readRecoveryCase(string $recoveryCaseId): RecoveryCaseDetail|Refusal
+    public function readRecoveryCase(string $recoveryCaseId, ?string $include = null): RecoveryCaseDetail|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/recoveryCases/{recoveryCaseId}', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), [], null, []);
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/recoveryCases/{recoveryCaseId}', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -7210,6 +7266,148 @@ final readonly class ApiClient
     public function closeRecoveryCase(string $recoveryCaseId, CloseRecoveryCaseRequest $body): RecoveryCaseDetail|Refusal
     {
         $response = $this->transport->send('PUT', strtr('/api/v1/recoveryCases/{recoveryCaseId}/closure', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RecoveryCaseDetail::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Hold an open case of a failed payment.
+     *
+     * `PUT /api/v1/recoveryCases/{recoveryCaseId}/hold`, permission money.recovery.work.
+     *
+     * @param  string  $recoveryCaseId  The recovery case's id.
+     * @param  HoldRecoveryCaseRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function holdRecoveryCase(string $recoveryCaseId, HoldRecoveryCaseRequest $body): RecoveryCaseDetail|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/recoveryCases/{recoveryCaseId}/hold', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RecoveryCaseDetail::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Release the hold of an open case of a failed payment.
+     *
+     * `DELETE /api/v1/recoveryCases/{recoveryCaseId}/hold`, permission money.recovery.work.
+     *
+     * @param  string  $recoveryCaseId  The recovery case's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function releaseRecoveryCase(string $recoveryCaseId): RecoveryCaseDetail|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/recoveryCases/{recoveryCaseId}/hold', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RecoveryCaseDetail::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the messages sent about a case of a failed payment, the newest first.
+     *
+     * `GET /api/v1/recoveryCases/{recoveryCaseId}/messages`, permission money.recovery.list.
+     *
+     * @param  string  $recoveryCaseId  The recovery case's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listRecoveryCaseMessages(string $recoveryCaseId, ?string $cursor = null, ?int $limit = null): MessageRecordList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/recoveryCases/{recoveryCaseId}/messages', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return MessageRecordList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the notes admins wrote on a case of a failed payment, the newest first.
+     *
+     * `GET /api/v1/recoveryCases/{recoveryCaseId}/notes`, permission money.recovery.list.
+     *
+     * @param  string  $recoveryCaseId  The recovery case's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listRecoveryCaseNotes(string $recoveryCaseId, ?string $cursor = null, ?int $limit = null): RecoveryCaseNoteList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/recoveryCases/{recoveryCaseId}/notes', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RecoveryCaseNoteList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Write a note on a case of a failed payment, or log a personal contact with the payer.
+     *
+     * `POST /api/v1/recoveryCases/{recoveryCaseId}/notes`, permission money.recovery.work.
+     *
+     * @param  string  $recoveryCaseId  The recovery case's id.
+     * @param  AddRecoveryCaseNoteRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function addRecoveryCaseNote(string $recoveryCaseId, AddRecoveryCaseNoteRequest $body, ?string $idempotencyKey = null): RecoveryCaseNote|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/recoveryCases/{recoveryCaseId}/notes', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RecoveryCaseNote::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Send the payer a reminder about an open case of a failed payment.
+     *
+     * `POST /api/v1/recoveryCases/{recoveryCaseId}/reminders`, permission money.recovery.work.
+     *
+     * @param  string  $recoveryCaseId  The recovery case's id.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function sendRecoveryCaseReminder(string $recoveryCaseId, string $idempotencyKey): RecoveryCaseDetail|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/recoveryCases/{recoveryCaseId}/reminders', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

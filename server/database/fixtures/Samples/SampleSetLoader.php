@@ -44,6 +44,7 @@ final readonly class SampleSetLoader
      * @param  PayoutSamples  $payouts  The development payment plugin's payouts.
      * @param  ClassRequestSamples  $classRequests  The class requests and suggestions.
      * @param  ShadowBillingSamples  $shadowBilling  The memberships the import source bills, and shadow billing beside them.
+     * @param  RecoverySamples  $recovery  The cases of the members behind on their dues.
      * @param  SearchSamples  $search  The search engine of a development site, given its copy.
      */
     public function __construct(
@@ -63,9 +64,10 @@ final readonly class SampleSetLoader
         PayoutSamples $payouts,
         ClassRequestSamples $classRequests,
         ShadowBillingSamples $shadowBilling,
+        RecoverySamples $recovery,
         SearchSamples $search,
     ) {
-        $this->chapters = [$organization, $rooms, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $payouts, $classRequests, $shadowBilling, $search];
+        $this->chapters = [$organization, $rooms, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $payouts, $classRequests, $shadowBilling, $recovery, $search];
     }
 
     /**

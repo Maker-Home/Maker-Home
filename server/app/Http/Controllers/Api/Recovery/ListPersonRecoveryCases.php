@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Api\Recovery;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Recovery\RecoveryCaseDetail;
 use App\Models\People\Person;
-use App\Models\Recovery\RecoveryCase;
 use App\Services\Ledger\PayerSight;
+use App\Services\Recovery\RecoveryCaseAnswers;
 use App\Services\Recovery\RecoveryReader;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
@@ -24,10 +24,12 @@ final readonly class ListPersonRecoveryCases
 {
     /**
      * @param  RecoveryReader  $reader  The cases.
+     * @param  RecoveryCaseAnswers  $answers  Each as it stands.
      * @param  PayerSight  $sight  Whether the caller may be given the payer.
      */
     public function __construct(
         private RecoveryReader $reader,
+        private RecoveryCaseAnswers $answers,
         private PayerSight $sight,
     ) {}
 
@@ -40,7 +42,8 @@ final readonly class ListPersonRecoveryCases
      */
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
     {
-        $shown = $this->sight->forPayersList(Caller::of($request), $personId);
+        $caller = Caller::of($request);
+        $shown = $this->sight->forPayersList($caller, $personId);
         if ($shown instanceof Refusal) {
             return $shown;
         }
@@ -49,6 +52,6 @@ final readonly class ListPersonRecoveryCases
             return $page;
         }
 
-        return new Page(array_map(fn (RecoveryCase $case): RecoveryCaseDetail => RecoveryCaseDetail::of($this->reader->view($case)), $page->items), $page->nextCursor);
+        return new Page($this->answers->rows($page->items, $caller), $page->nextCursor);
     }
 }

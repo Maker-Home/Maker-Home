@@ -120,6 +120,39 @@ final readonly class Sequences
     }
 
     /**
+     * When the next step still to be sent of some sequences about each of some records is due, by the
+     * steps their settings hold now: the soonest of them for each record, read for them all at once. A
+     * step whose sequence this process does not declare, or whose number is past the steps its setting
+     * holds, is passed over, as a run leaves it waiting.
+     *
+     * @param  list<string>  $sequenceKeys  The sequences.
+     * @param  list<string>  $subjectIds  The public ids of the records.
+     * @return array<string, CarbonImmutable> By each record's public id; one with no step to come is left out.
+     */
+    public function nextDueOf(array $sequenceKeys, array $subjectIds): array
+    {
+        $steps = [];
+        $due = [];
+        foreach ($this->sends->unsentOf($sequenceKeys, $subjectIds) as $row) {
+            $sequence = $this->sequences->find($row['sequenceKey']);
+            if ($sequence === null) {
+                continue;
+            }
+            $steps[$sequence->key] ??= $this->sequences->stepsOf($sequence, $this->settings);
+            $step = $steps[$sequence->key][$row['step']] ?? null;
+            if ($step === null) {
+                continue;
+            }
+            $on = $row['startedAt']->addDays($step->afterDays);
+            if (! isset($due[$row['subjectId']]) || $on < $due[$row['subjectId']]) {
+                $due[$row['subjectId']] = $on;
+            }
+        }
+
+        return $due;
+    }
+
+    /**
      * Send the steps that are due, up to a number of them.
      *
      * @param  int  $most  The most steps to send or stop in this run.

@@ -24,7 +24,7 @@
             <p class="mb-0" data-testid="payLinkNothingOwed">Nothing is owed on this any more. Thank you.</p>
         @else
             <ul class="list-unstyled" data-testid="payLinkLines">
-                @foreach ($case->lines as $line)
+                @foreach ($case->lines ?? [] as $line)
                     <li class="d-flex justify-content-between"><span>{{ $line->words }}</span><span>{{ MoneyAmount::shown($line->owed->amount, $line->owed->currency) }}</span></li>
                 @endforeach
             </ul>

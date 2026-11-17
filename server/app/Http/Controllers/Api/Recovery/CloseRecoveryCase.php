@@ -9,8 +9,8 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Recovery\CloseRecoveryCaseRequest;
 use App\Http\Resources\Recovery\RecoveryCaseDetail;
 use App\Models\Recovery\RecoveryCase;
+use App\Services\Recovery\RecoveryCaseAnswers;
 use App\Services\Recovery\RecoveryClosures;
-use App\Services\Recovery\RecoveryReader;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -25,12 +25,12 @@ final readonly class CloseRecoveryCase
 {
     /**
      * @param  RecoveryClosures  $closures  Closes it.
-     * @param  RecoveryReader  $reader  The case as it then stands.
+     * @param  RecoveryCaseAnswers  $answers  The case as it then stands.
      * @param  PersonRecords  $people  The admin.
      */
     public function __construct(
         private RecoveryClosures $closures,
-        private RecoveryReader $reader,
+        private RecoveryCaseAnswers $answers,
         private PersonRecords $people,
     ) {}
 
@@ -45,7 +45,8 @@ final readonly class CloseRecoveryCase
      */
     public function __invoke(CloseRecoveryCaseRequest $request, RecoveryCase $recoveryCaseId): RecoveryCaseDetail|Refusal
     {
-        $callerId = Caller::of($request)->personId;
+        $caller = Caller::of($request);
+        $callerId = $caller->personId;
         $admin = $callerId === null ? null : $this->people->find($callerId->value);
         if ($admin === null) {
             return StandardRefusals::permissionMissing(Permission::MoneyRecoveryWork);
@@ -55,6 +56,6 @@ final readonly class CloseRecoveryCase
             return $closed;
         }
 
-        return RecoveryCaseDetail::of($this->reader->view($recoveryCaseId));
+        return $this->answers->whole($recoveryCaseId, $caller);
     }
 }

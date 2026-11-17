@@ -7,6 +7,7 @@ namespace App\Services\Recovery;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Models\Recovery\MethodRequest;
 use App\Models\Recovery\RecoveryCase;
+use App\Models\Recovery\RecoveryCaseNote;
 use App\Models\Recovery\RecoveryClosure;
 use App\Models\Recovery\RecoveryHold;
 use App\Support\People\PersonMerge;
@@ -45,6 +46,9 @@ final readonly class RecoveryReferenceHolder implements PersonReferenceHolder
         }
         foreach (RecoveryClosure::query()->where('closed_by_person_id', $from)->orderBy('id')->get() as $closure) {
             $closure->movePersonReference('closed_by_person_id', $merge);
+        }
+        foreach (RecoveryCaseNote::query()->where('written_by_person_id', $from)->orderBy('id')->get() as $note) {
+            $note->movePersonReference('written_by_person_id', $merge);
         }
         foreach (MethodRequest::query()->where('person_id', $from)->orWhere('requested_by_person_id', $from)->orderBy('id')->get() as $request) {
             foreach (['person_id', 'requested_by_person_id'] as $column) {

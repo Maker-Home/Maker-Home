@@ -10,8 +10,11 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\People\PersonInclude;
+use App\Enums\Recovery\RecoveryCaseInclude;
 use App\Http\Middleware\CheckPermission;
 use App\Services\Includes\RecordIncludes;
+use App\Services\Recovery\RecoveryCaseMessagesInclude;
+use App\Services\Recovery\RecoveryCaseNotesInclude;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
@@ -211,6 +214,8 @@ final class RouteWalkTest extends TestCase
         $includes->add(SampleInclude::First, static fn (): RecordInclude => new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonList, $give, continuedBy: 'listPersonMessages'));
         $includes->add(PersonInclude::Messages, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Messages, Permission::MessagesRecordView, $give, continuedBy: 'listPersonMemberships'));
         $includes->add(PersonInclude::Agreements, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Agreements, Permission::MembersAgreementView, $give, continuedBy: 'readHousehold'));
+        $includes->add(RecoveryCaseInclude::Messages, fn (): RecordInclude => $this->app->make(RecoveryCaseMessagesInclude::class));
+        $includes->add(RecoveryCaseInclude::Notes, fn (): RecordInclude => $this->app->make(RecoveryCaseNotesInclude::class));
         $this->app->instance(RecordIncludes::class, $includes);
 
         $findings = $walk->findings($walk->load(base_path('routes/api')));

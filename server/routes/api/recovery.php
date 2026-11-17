@@ -1,9 +1,10 @@
 <?php
 
 /*
- * The operations of the recovery tag (docs/design.md PAY-21 to PAY-24, PAY-49, SEC-32): a case of a failed
- * payment, read by its payer or through the link its messages carry, and closed by an admin; the cases a
- * person pays for; and the requests that people save a payment method while nothing is owed, listed,
+ * The operations of the recovery tag (docs/design.md PAY-21 to PAY-26, PAY-35, PAY-49, SEC-32): a case of a
+ * failed payment, read by its payer or through the link its messages carry, and closed by an admin; the
+ * cases across people, and what admins do to follow one through: its notes and logged contacts, its
+ * messages, a hold and a reminder; the cases a person pays for; and the requests that people save a payment method while nothing is owed, listed,
  * made and sent again, with the checkout their link starts. Loaded under /api/v1 in the api group.
  */
 
@@ -14,11 +15,18 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Recovery\AddRecoveryCaseNote;
 use App\Http\Controllers\Api\Recovery\CloseRecoveryCase;
+use App\Http\Controllers\Api\Recovery\HoldRecoveryCase;
 use App\Http\Controllers\Api\Recovery\ListMethodRequests;
 use App\Http\Controllers\Api\Recovery\ListPersonRecoveryCases;
+use App\Http\Controllers\Api\Recovery\ListRecoveryCaseMessages;
+use App\Http\Controllers\Api\Recovery\ListRecoveryCaseNotes;
+use App\Http\Controllers\Api\Recovery\ListRecoveryCases;
 use App\Http\Controllers\Api\Recovery\ReadRecoveryCase;
+use App\Http\Controllers\Api\Recovery\ReleaseRecoveryCase;
 use App\Http\Controllers\Api\Recovery\SendMethodRequestReminder;
+use App\Http\Controllers\Api\Recovery\SendRecoveryCaseReminder;
 use App\Http\Controllers\Api\Recovery\StartMethodRequestCheckout;
 use App\Http\Controllers\Api\Recovery\StartMethodRequests;
 use App\Http\Middleware\AnswerStatus;
@@ -45,6 +53,60 @@ Route::put('/recoveryCases/{recoveryCaseId}/closure', [CloseRecoveryCase::class,
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::CaseNotOpen),
+]);
+// Every case names its payer whole with their money, so the list is refused to a caller who may not see everyone's (R129).
+Route::get('/recoveryCases', [ListRecoveryCases::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyRecoveryList),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/recoveryCases/{recoveryCaseId}/notes', [ListRecoveryCaseNotes::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MoneyRecoveryList),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A note names the admin who writes it; a second press under the same key writes one note.
+Route::post('/recoveryCases/{recoveryCaseId}/notes', [AddRecoveryCaseNote::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyRecoveryWork),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+]);
+Route::get('/recoveryCases/{recoveryCaseId}/messages', [ListRecoveryCaseMessages::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MoneyRecoveryList),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A hold names the admin who sets it, and is set again whole; a release starts the case's messages again.
+Route::put('/recoveryCases/{recoveryCaseId}/hold', [HoldRecoveryCase::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyRecoveryWork),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::CaseNotOpen),
+]);
+Route::delete('/recoveryCases/{recoveryCaseId}/hold', [ReleaseRecoveryCase::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyRecoveryWork),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::CaseNotOpen),
+]);
+Route::post('/recoveryCases/{recoveryCaseId}/reminders', [SendRecoveryCaseReminder::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyRecoveryWork),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::CaseNotOpen),
+    KeepIdempotency::class,
+    // A repeat sent without a key would send the message again.
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(202),
 ]);
 // A person whose name and money the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/recoveryCases', [ListPersonRecoveryCases::class, '__invoke'])->middleware([

@@ -37,7 +37,8 @@ use Psr\Log\LoggerInterface;
  * whose grace ends within the setting's days sends the final notice to every person on the plan, the
  * payer with the case's link (PAY-23, PAY-28). That notice is not a step of the case's sequence, since a
  * step is due a number of days after the sequence starts and grace ends on a day of its own, which an
- * admin may move: it is asked of the membership's standing each day.
+ * admin may move: it is asked of the membership's standing each day. An open case whose hold has passed the
+ * day the payer promised to pay by starts its sequence again, once (PAY-26).
  */
 final readonly class RecoveryMoments
 {
@@ -48,6 +49,7 @@ final readonly class RecoveryMoments
      * @param  ConnectionInterface  $database  The transactions the hooks are announced in.
      * @param  RecoveryReader  $reader  Where each case stands.
      * @param  RecoveryAnnouncements  $announcements  The moments told already.
+     * @param  RecoveryHolds  $holds  Starts a case's sequence again when its hold passes its day.
      * @param  HookAnnouncer  $hooks  Announces each moment.
      * @param  Sequences  $sequences  Starts the come-back.
      * @param  Notifier  $notifier  Sends the final notice.
@@ -64,6 +66,7 @@ final readonly class RecoveryMoments
         private ConnectionInterface $database,
         private RecoveryReader $reader,
         private RecoveryAnnouncements $announcements,
+        private RecoveryHolds $holds,
         private HookAnnouncer $hooks,
         private Sequences $sequences,
         private Notifier $notifier,
@@ -147,6 +150,10 @@ final readonly class RecoveryMoments
             return $over ? 1 : 0;
         }
         $announced = 0;
+        $hold = $this->reader->unreleasedHoldOf($case);
+        if ($hold !== null && $this->reader->pastItsDay($hold) && $this->database->transaction(fn (): bool => $this->holds->resumePastDay($case))) {
+            $announced++;
+        }
         if ($this->days->today() >= $this->reader->needsContactOn($case)) {
             $told = $this->database->transaction(function () use ($case): bool {
                 if (! $this->announcements->claim($case->public_id, RecoveryAnnouncements::NEEDS_CONTACT, $this->clock->now())) {

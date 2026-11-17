@@ -7,11 +7,14 @@ namespace Tests\Unit\Contract;
 use App\Contracts\Includes\RecordInclude;
 use App\Enums\Catalogue\Permission;
 use App\Enums\People\PersonInclude;
+use App\Enums\Recovery\RecoveryCaseInclude;
 use App\Services\Agreements\PersonAgreementsInclude;
 use App\Services\IdentityChecks\PersonIdentityChecksInclude;
 use App\Services\Contract\ContractFiles;
 use App\Services\Contract\ContractGenerator;
 use App\Services\Includes\RecordIncludes;
+use App\Services\Recovery\RecoveryCaseMessagesInclude;
+use App\Services\Recovery\RecoveryCaseNotesInclude;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use Illuminate\Routing\Router;
@@ -61,6 +64,7 @@ final class IncludesContractTest extends TestCase
         $includes->add(PersonInclude::Messages, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Messages, Permission::MessagesRecordView, static fn (): object => new SampleIncludedObject('A note.'), continuedBy: null, size: null, resource: SampleIncludedObject::class));
         $includes->add(PersonInclude::Agreements, fn (): RecordInclude => $this->app->make(PersonAgreementsInclude::class));
         $includes->add(PersonInclude::IdentityChecks, fn (): RecordInclude => $this->app->make(PersonIdentityChecksInclude::class));
+        $this->addCaseIncludes($includes);
         $this->app->instance(RecordIncludes::class, $includes);
 
         $contract = $this->app->make(ContractGenerator::class)->generate($this->app->make(Router::class)->getRoutes()->getRoutes(), new ContractFrame);
@@ -85,7 +89,19 @@ final class IncludesContractTest extends TestCase
             'readPerson: the include messages is continued by listNothingAtAll, which is not among the operations written',
         ], array_values(array_filter($this->problems($includes), static fn (string $problem): bool => str_starts_with($problem, 'readPerson: '))));
         $this->assertNotSame([], array_filter($this->problems($includes), static fn (string $problem): bool => str_ends_with($problem, ': the include messages of readPerson is continued by listNothingAtAll, which is no operation that answers a body')), 'The person\'s schema of its includes cannot be written either.');
-        $this->assertSame(['readPerson: it takes include, and no include is added for it'], $this->problems(new RecordIncludes));
+        $this->assertSame(['readPerson: it takes include, and no include is added for it', 'readRecoveryCase: it takes include, and no include is added for it'], $this->problems(new RecordIncludes));
+    }
+
+    /**
+     * Add the includes of a case's read as the recovery part adds them, so the contract stops at no read
+     * but the one a test is about.
+     *
+     * @param  RecordIncludes  $includes  The includes.
+     */
+    private function addCaseIncludes(RecordIncludes $includes): void
+    {
+        $includes->add(RecoveryCaseInclude::Messages, fn (): RecordInclude => $this->app->make(RecoveryCaseMessagesInclude::class));
+        $includes->add(RecoveryCaseInclude::Notes, fn (): RecordInclude => $this->app->make(RecoveryCaseNotesInclude::class));
     }
 
     /**

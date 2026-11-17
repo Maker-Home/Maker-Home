@@ -7,6 +7,7 @@ namespace Tests\Feature\Recovery;
 use App\Models\Recovery\MethodRequest;
 use App\Models\Recovery\RecoveryCase;
 use App\Models\Recovery\RecoveryCaseLine;
+use App\Models\Recovery\RecoveryCaseNote;
 use App\Models\Recovery\RecoveryClosure;
 use App\Models\Recovery\RecoveryHold;
 use Illuminate\Support\Facades\DB;
@@ -21,10 +22,10 @@ use Tests\TestCase;
 final class RecoveryCensusTest extends TestCase
 {
     /** The part's records. */
-    private const array MODELS = [RecoveryCase::class, RecoveryCaseLine::class, RecoveryHold::class, RecoveryClosure::class, MethodRequest::class];
+    private const array MODELS = [RecoveryCase::class, RecoveryCaseLine::class, RecoveryHold::class, RecoveryClosure::class, RecoveryCaseNote::class, MethodRequest::class];
 
     /** The part's record tables. */
-    private const array TABLES = ['recovery_cases', 'recovery_case_lines', 'recovery_holds', 'recovery_closures', 'method_requests'];
+    private const array TABLES = ['recovery_cases', 'recovery_case_lines', 'recovery_holds', 'recovery_closures', 'recovery_case_notes', 'method_requests'];
 
     public function test_every_recovery_model_declares_every_column_and_reference(): void
     {

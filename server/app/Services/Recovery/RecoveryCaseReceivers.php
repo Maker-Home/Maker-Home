@@ -12,8 +12,8 @@ use App\Support\PublicId;
 
 /**
  * Who a step of a case's sequence tells (docs/design.md PAY-23, PAY-24, PAY-29, NTF-4): the case's payer.
- * A sequence is about a case, or, once a hold of the case is released, about that hold, which names the
- * case. A step of a case that is not followed up now, recovered, ended or held, tells nobody, so its
+ * A sequence is about a case, or, once a hold of the case is released or has passed its day, about that
+ * hold, which names the case. A step of a case that is not followed up now, recovered, ended or held, tells nobody, so its
  * sequence stops there. A step that carries the case's link has it made now, by the worker that sends the
  * step, as the one write this reader makes ({@see RecoveryTargets}); the come-back after a lapse carries
  * none, and leads to the portal.
@@ -59,7 +59,8 @@ final readonly class RecoveryCaseReceivers implements SequenceReceivers
     }
 
     /**
-     * The case a sequence's subject names: the case itself, or the case of a hold that was released.
+     * The case a sequence's subject names: the case itself, or the case of a hold that was released or has
+     * passed its day.
      *
      * @param  PublicId  $subjectId  The subject.
      */
@@ -71,6 +72,6 @@ final readonly class RecoveryCaseReceivers implements SequenceReceivers
         }
         $hold = $this->reader->hold($subjectId->value);
 
-        return $hold === null || $hold->released_at === null ? null : $this->reader->caseOfHold($hold);
+        return $hold === null || ($hold->released_at === null && ! $this->reader->pastItsDay($hold)) ? null : $this->reader->caseOfHold($hold);
     }
 }

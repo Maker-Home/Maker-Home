@@ -79,7 +79,7 @@ final readonly class PayByLink
         if (! $plugin instanceof CheckoutsPlugin) {
             return $this->refused($plugin ?? CheckoutWords::noWayToPay(), 'listPaymentPlugins', $page);
         }
-        $invoiceIds = array_values(array_unique(array_map(static fn (RecoveryCaseLine $line): string => $line->invoiceId, $case->lines)));
+        $invoiceIds = array_values(array_unique(array_map(static fn (RecoveryCaseLine $line): string => $line->invoiceId, $case->lines ?? [])));
         $sent = $request->request->get(IdempotencyKeys::FIELD);
         $key = is_string($sent) && preg_match('/^[0-9a-f]{32}$/', $sent) === 1 ? $sent : bin2hex($this->random->bytes(16));
         $redirect = $this->starts->redirectFor($plugin, $request, $key);

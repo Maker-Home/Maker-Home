@@ -4,28 +4,39 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Recovery;
 
+use App\Contracts\Includes\RecordIncludeName;
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Recovery\RecoveryCaseInclude;
 use App\Enums\Recovery\RecoveryCaseStanding;
 use App\Enums\Recovery\RecoveryCause;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Models\People\Person;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Format;
+use App\Support\Contract\IncludeDependent;
+use App\Support\Contract\ReadAlone;
+use App\Support\Includes\Included;
 use App\Support\PublicId;
 use App\Support\Recovery\RecoveryCaseLineView;
 use App\Support\Recovery\RecoveryCaseView;
+use App\Support\Recovery\RecoveryFollowUp;
 
 /**
- * A case of a failed payment, as the API gives it (docs/design.md PAY-21, PAY-22, PAY-24, PAY-26): what
- * it is for, why it opened, where it stands now, what it still owes and on which lines, the charges that
- * tried to pay them, and the day its next retry is due. Where it stands is worked out when it is read. A
- * client shows a banner while one is open, and the page its link opens pays the invoices it names. Every
- * field is the payer's money (D187), the payer is named whole, and the admin's reason for a hold or a
- * closing is kept from it.
+ * A case of a failed payment, as the API gives it (docs/design.md PAY-21, PAY-22, PAY-24, PAY-26, PAY-35):
+ * what it is for and what that is, why it opened, where it stands now, what it still owes, the day it was
+ * due, and the day its next retry is due. Where it stands is worked out when it is read. A client shows a
+ * banner while one is open, and the page its link opens pays the invoices it names. Every field is the
+ * payer's money (D187), and the payer is named whole.
+ *
+ * Its lines and its charges are given by its read alone. For the admins who follow it through it also
+ * says what comes next, when its link was last opened, when the newest message about it was made, when a
+ * personal contact was last logged and the hold in force: each is what admins record about the payer for
+ * their own work, so the payer is not given it, nor the admin's reason for a hold or a closing.
  */
 final readonly class RecoveryCaseDetail implements PersonRecordAnswer
 {
@@ -34,62 +45,123 @@ final readonly class RecoveryCaseDetail implements PersonRecordAnswer
      * @param  PersonSummary  $payer  Who pays for the thing.
      * @param  InvoiceLineType  $type  The type of the thing's lines.
      * @param  PublicId  $forId  The thing: the membership, the holding, the donation.
+     * @param  string  $words  What its first line says, which names what is affected.
      * @param  RecoveryCause  $cause  Why it opened, which picks what is done.
      * @param  RecoveryCaseStanding  $standing  Where it stands now.
      * @param  \DateTimeInterface  $openedAt  When it opened.
+     * @param  string  $dueOn  The day its first line was due, in the organization's time zone, which a client counts the days overdue from.
      * @param  Money  $owed  What its lines still owe together.
-     * @param  list<RecoveryCaseLine>  $lines  Its lines, in the order they were added.
-     * @param  list<RecoveryCaseCharge>  $charges  The charge that failed and every charge since that pays its lines, the oldest first.
+     * @param  ?list<RecoveryCaseLine>  $lines  Its lines, in the order they were added. Given by the read alone.
+     * @param  ?list<RecoveryCaseCharge>  $charges  The charge that failed and every charge since that pays its lines, the oldest first. Given by the read alone.
      * @param  ?string  $nextRetryOn  The day its next retry is due, in the organization's time zone; null where none is to come.
-     * @param  bool  $held  Whether an admin holds its messages, for a hardship.
+     * @param  bool  $held  Whether an admin's hold of its messages and retries is in force.
      * @param  ?\DateTimeInterface  $closedAt  When an admin closed it; null where none did.
+     * @param  ?RecoveryCaseNextStep  $nextStep  What comes next for it while it is open: the day the payer promised to pay by, the schedule's retry, the next message, or the day for a personal contact, which stays until one is logged; null for a case that is not open or with nothing to come.
+     * @param  ?\DateTimeInterface  $linkOpenedAt  When a link of it was last opened; null where none was. Whether a message was read is not known, so the link is what tells (R172).
+     * @param  ?\DateTimeInterface  $lastMessageAt  When the newest message about it was made; null where none was.
+     * @param  ?\DateTimeInterface  $lastContactAt  When a personal contact with the payer was last logged; null where none was.
+     * @param  ?RecoveryCaseHold  $hold  The admin's hold in force; null where none is.
+     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
+     * @param  ?list<RecoveryCaseInclude>  $includable  Every include this caller may be given for this case, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
+     * @param  ?list<RecoveryCaseInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them (R579). Given only by a read that sent `include`.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PersonSummary $payer,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public InvoiceLineType $type,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $forId,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public string $words,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public RecoveryCause $cause,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public RecoveryCaseStanding $standing,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public \DateTimeInterface $openedAt,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public string $dueOn,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $owed,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $lines,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $charges,
+        /** @var list<RecoveryCaseLine> */
+        #[Visibility(VisibilityClass::Money)] #[ReadAlone] public ?array $lines,
+        /** @var list<RecoveryCaseCharge> */
+        #[Visibility(VisibilityClass::Money)] #[ReadAlone] public ?array $charges,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $nextRetryOn,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $held,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?\DateTimeInterface $closedAt,
+        #[Visibility(VisibilityClass::Admin)] public ?RecoveryCaseNextStep $nextStep,
+        #[Visibility(VisibilityClass::Admin)] public ?\DateTimeInterface $linkOpenedAt,
+        #[Visibility(VisibilityClass::Admin)] public ?\DateTimeInterface $lastMessageAt,
+        #[Visibility(VisibilityClass::Admin)] public ?\DateTimeInterface $lastContactAt,
+        #[Visibility(VisibilityClass::Admin)] public ?RecoveryCaseHold $hold,
+        /** @var array<string, object> */
+        #[Visibility(VisibilityClass::Money)] #[IncludeDependent(RecoveryCaseInclude::class)] public ?array $included = null,
+        /** @var list<RecoveryCaseInclude> */
+        #[Visibility(VisibilityClass::Money)] #[IncludeDependent(RecoveryCaseInclude::class)] public ?array $includable = null,
+        /** @var list<RecoveryCaseInclude> */
+        #[Visibility(VisibilityClass::Money)] #[IncludeDependent(RecoveryCaseInclude::class)] public ?array $includeWaiting = null,
     ) {}
 
     /**
-     * The answer for a case as read.
+     * The answer for a case as read: whole, or as a row of a list, which leaves out what its read alone
+     * gives.
      *
      * @param  RecoveryCaseView  $view  The case as it stands.
+     * @param  RecoveryFollowUp  $followUp  How it is followed through.
+     * @param  \Closure(Person): bool  $nameShown  Whether the caller may see the name of the admin who holds it.
+     * @param  bool  $whole  Whether it is answered whole, as its read gives it.
+     * @param  ?Included  $included  What the read gives beside the case for the includes named; null where the call sent no `include`.
      *
      * @throws \LogicException For a thing whose id is not a public id, which a case never names.
      */
-    public static function of(RecoveryCaseView $view): self
+    public static function of(RecoveryCaseView $view, RecoveryFollowUp $followUp, \Closure $nameShown, bool $whole, ?Included $included = null): self
     {
         $case = $view->case;
         $forId = PublicId::fromText($case->for_record);
         if (! $forId instanceof PublicId) {
             throw new \LogicException('A case is for a thing with a public id.');
         }
+        $heldBy = $followUp->heldBy;
+        $includable = $included === null ? null : self::caseIncludes($included->includable);
+        $waiting = $included === null ? null : self::caseIncludes($included->waiting);
 
         return new self(
             $case->publicId(),
             PersonSummary::of($view->payer),
             $case->type,
             $forId,
+            $view->words,
             $case->cause,
             $view->standing,
             $case->opened_at,
+            $view->dueOn,
             new Money($view->owed(), $view->currency),
-            array_map(static fn (RecoveryCaseLineView $line): RecoveryCaseLine => RecoveryCaseLine::of($line, $view->currency), $view->lines),
-            array_map(RecoveryCaseCharge::of(...), $view->charges),
+            $whole ? array_map(static fn (RecoveryCaseLineView $line): RecoveryCaseLine => RecoveryCaseLine::of($line, $view->currency), $view->lines) : null,
+            $whole ? array_map(RecoveryCaseCharge::of(...), $view->charges) : null,
             $view->nextRetryOn,
             $view->hold !== null,
             $view->closure?->closed_at,
+            $followUp->nextStep === null ? null : RecoveryCaseNextStep::of($followUp->nextStep),
+            $followUp->linkOpenedAt,
+            $followUp->lastMessageAt,
+            $followUp->lastContactAt,
+            $view->hold === null ? null : RecoveryCaseHold::of($view->hold, $heldBy !== null && $nameShown($heldBy) ? $heldBy : null),
+            $included?->values,
+            $includable,
+            $waiting,
         );
+    }
+
+    /**
+     * The includes of a case among some names, in their order.
+     *
+     * @param  list<RecordIncludeName>  $names  The names.
+     * @return list<RecoveryCaseInclude>
+     */
+    private static function caseIncludes(array $names): array
+    {
+        $includes = [];
+        foreach ($names as $name) {
+            if ($name instanceof RecoveryCaseInclude) {
+                $includes[] = $name;
+            }
+        }
+
+        return $includes;
     }
 
     /**

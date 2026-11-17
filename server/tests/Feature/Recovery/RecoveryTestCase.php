@@ -12,6 +12,10 @@ use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Recovery\RecoveryCaseStanding;
 use App\Enums\Recovery\RecoveryCause;
+use App\Http\Requests\Recovery\AddRecoveryCaseNoteRequest;
+use App\Http\Requests\Recovery\HoldRecoveryCaseRequest;
+use App\Http\Requests\Recovery\ListRecoveryCasesRequest;
+use App\Http\Requests\Recovery\ReadRecoveryCaseRequest;
 use App\Http\Requests\Recovery\StartMethodRequestsRequest;
 use App\Jobs\Notifications\SendDueSequenceSteps;
 use App\Jobs\Recovery\AnnounceRecoveryMoments;
@@ -79,7 +83,9 @@ abstract class RecoveryTestCase extends PaymentsTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        $this->app->forgetInstance(StartMethodRequestsRequest::class);
+        foreach ([StartMethodRequestsRequest::class, ReadRecoveryCaseRequest::class, ListRecoveryCasesRequest::class, AddRecoveryCaseNoteRequest::class, HoldRecoveryCaseRequest::class] as $formRequest) {
+            $this->app->forgetInstance($formRequest);
+        }
 
         return $response;
     }
@@ -190,6 +196,23 @@ abstract class RecoveryTestCase extends PaymentsTestCase
         }
 
         return $found;
+    }
+
+    /**
+     * Work the queued jobs of one class, as a worker does, each once.
+     *
+     * @param  class-string  $class  The job's class.
+     */
+    protected function workQueued(string $class): void
+    {
+        foreach (DB::table('jobs')->where('payload', 'like', '%'.str_replace('\\', '\\\\\\\\', $class).'%')->orderBy('id')->get(['id', 'payload']) as $row) {
+            $payload = json_decode((string) $row->payload, true, 512, JSON_THROW_ON_ERROR);
+            $command = unserialize((string) ($payload['data']['command'] ?? ''));
+            DB::table('jobs')->where('id', $row->id)->delete();
+            $handle = [$command, 'handle'];
+            $this->assertIsCallable($handle);
+            $this->actors->actingAs(FakeActorContext::job('queuedJob:test'), fn (): mixed => $this->app->call($handle));
+        }
     }
 
     /**
