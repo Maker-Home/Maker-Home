@@ -20,20 +20,23 @@ use App\Support\Api\Caller;
 /**
  * The answers of the certifications part (docs/design.md CERT-1, CERT-6, CERT-10, SEC-10, R129): a
  * certification with its area and courses, and a holding with where it stands today, worked out by
- * {@see CertificationStandings}, and its last grant. A page of either is read in a fixed number of
- * statements. Who granted and who revoked are named only to a caller who may see their names, and null to
- * any other; the holder is always named, so a holding of a person whose name the caller may not see is not
- * given at all.
+ * {@see CertificationStandings}, its last grant and its refresher course with that course's next class. A
+ * page of certifications is read in a fixed number of statements, and a page of holdings in a fixed
+ * number and one more for each refresher course its certifications name. Who granted and who revoked are
+ * named only to a caller who may see their names, and null to any other; the holder is always named, so a
+ * holding of a person whose name the caller may not see is not given at all.
  */
 final readonly class CertificationAnswers
 {
     /**
      * @param  CertificationHoldings  $holdings  The last grants and where each holding stands.
      * @param  NamesShown  $names  Whose names the caller may see.
+     * @param  CertificationRefreshers  $refreshers  Each certification's refresher course and its next class.
      */
     public function __construct(
         private CertificationHoldings $holdings,
         private NamesShown $names,
+        private CertificationRefreshers $refreshers,
     ) {}
 
     /**
@@ -92,6 +95,11 @@ final readonly class CertificationAnswers
         $shown = $this->names->for($caller);
         $named = static fn (?int $key): ?PersonSummary => $key !== null && isset($people[$key]) && $shown($people[$key]) ? PersonSummary::of($people[$key]) : null;
         $today = $this->holdings->today();
+        $certifications = [];
+        foreach ($holdings as $holding) {
+            $certifications[$holding->certification_id] = $holding->certification;
+        }
+        $refreshers = $this->refreshers->of(array_values($certifications));
         $answers = [];
         foreach ($holdings as $holding) {
             $grant = $last[$holding->id] ?? throw new \LogicException('A holding has a grant.');
@@ -106,6 +114,7 @@ final readonly class CertificationAnswers
                 $standing->renewableFrom,
                 $standing->renewableUntil,
                 GrantAnswer::of($grant, $named($grant->granted_by_person_id)),
+                $refreshers[$holding->certification_id] ?? null,
                 $holding->revoked_at === null ? null : new CertificationRevocation($holding->revoked_at, $named($holding->revoked_by_person_id), (string) $holding->revocation_reason),
                 $holding->created_at,
                 $holding->updated_at,

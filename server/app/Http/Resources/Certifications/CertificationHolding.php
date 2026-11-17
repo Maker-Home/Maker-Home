@@ -13,7 +13,7 @@ use App\Support\PublicId;
 /**
  * A person's holding of a certification, as the API gives it (docs/design.md CERT-6, CERT-7, CERT-9,
  * CERT-10): who holds what, where it stands today and the days of its latest period, worked out when asked
- * and never stored (P6), its last grant and, once revoked, its revocation. It is given only to a caller who
+ * and never stored (P6), its last grant, how it is refreshed and, once revoked, its revocation. It is given only to a caller who
  * may see the holder's name. One shape for its read, a row of a list and every write to it.
  */
 final readonly class CertificationHolding
@@ -28,6 +28,7 @@ final readonly class CertificationHolding
      * @param  ?string  $renewableFrom  The first day it may be renewed, when it is due for renewal; null where it never expires.
      * @param  ?string  $renewableUntil  The last day it may be renewed, after which it lapses and is earned again from the start; null where it never expires.
      * @param  CertificationGrant  $lastGrant  The grant that gave its latest period.
+     * @param  ?CertificationRefresher  $refresher  The certification's refresher course and that course's next class; null where the certification has no refresher course.
      * @param  ?CertificationRevocation  $revocation  When, by whom and why it was revoked; null while it is not.
      * @param  \DateTimeInterface  $createdAt  When its first grant was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed: its last grant, or its revocation.
@@ -42,6 +43,7 @@ final readonly class CertificationHolding
         #[Format(StringFormat::Date)] public ?string $renewableFrom,
         #[Format(StringFormat::Date)] public ?string $renewableUntil,
         public CertificationGrant $lastGrant,
+        public ?CertificationRefresher $refresher,
         public ?CertificationRevocation $revocation,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,

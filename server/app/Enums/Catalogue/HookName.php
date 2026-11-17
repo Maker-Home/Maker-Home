@@ -260,6 +260,20 @@ enum HookName: string
     /** A person's certification was revoked. It carries the person's id, the certification's and the holding's (CERT-9). */
     case CertificationRevoked = 'certification.revoked';
 
+    /**
+     * A person's certification can be renewed now, or ends within 14 days, each announced once for a
+     * period. It carries the person's id, the certification's, the holding's and the grant's that gave the
+     * period, and the period's last day (CERT-8).
+     */
+    case CertificationExpiring = 'certification.expiring';
+
+    /**
+     * A person's certification expired and can still be renewed, announced once for a period. It carries
+     * the person's id, the certification's, the holding's and the grant's that gave the period, the
+     * period's last day and the last day it can be renewed (CERT-8).
+     */
+    case CertificationExpired = 'certification.expired';
+
     // The identity checks part.
 
     /**
@@ -346,7 +360,9 @@ enum HookName: string
             self::ReportScheduleCreated => HookArea::SignInAndSecurity,
             // The certifications part.
             self::CertificationGranted,
-            self::CertificationRevoked => HookArea::Certifications,
+            self::CertificationRevoked,
+            self::CertificationExpiring,
+            self::CertificationExpired => HookArea::Certifications,
             // The identity checks part: an image opened is a matter of the person's security.
             self::IdentityDocumentOpened => HookArea::SignInAndSecurity,
         };

@@ -9,28 +9,34 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\HoldingLimitType;
+use App\Jobs\Certifications\AnnounceCertificationMoments;
 use App\Services\Activity\ActivitySources;
 use App\Services\Certifications\CertificationActivitySource;
 use App\Services\Certifications\CertificationNotices;
 use App\Services\Certifications\CertificationPathResolver;
 use App\Services\Certifications\CertificationReferenceHolder;
 use App\Services\Courses\Courses;
+use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Api\PathRecords;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Permissions\HoldingLimitRecords;
+use App\Support\Scheduling\SchedulableJobs;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The certifications part (docs/design.md CERT-1, CERT-4, CERT-6, CERT-7, CERT-9, CERT-13, PRM-5): the
- * certifications as admins define them, who holds each, granting by hand, revoking, and where each holding
- * stands, worked out from its grants.
+ * The certifications part (docs/design.md CERT-1, CERT-4, CERT-6, CERT-7, CERT-8, CERT-9, CERT-13,
+ * PRM-5): the certifications as admins define them, who holds each, granting by hand, revoking, and where
+ * each holding stands, worked out from its grants.
  *
  * It resolves the path parameters `certificationId` and `certificationHoldingId`; answers which records a
  * holding may be limited to as a course, since a limit to a course is what reaches the certifications a
  * course grants or refreshes; registers its holder of references to people, so a merge moves a person's
- * holdings; gives the certification lines of a person's activity; and declares the notices of a grant
- * and a revocation. Its operations are in `routes/api/certifications.php`.
+ * holdings; gives the certification lines of a person's activity; declares the notices of a grant, a
+ * revocation, renewal opening, the end coming soon and the end passed; and schedules the daily job that
+ * announces those three moments, at nine in the morning in the organization's time zone. Its operations
+ * are in `routes/api/certifications.php`.
  */
 final class CertificationsServiceProvider extends ServiceProvider
 {
@@ -50,5 +56,10 @@ final class CertificationsServiceProvider extends ServiceProvider
         foreach (CertificationNotices::entries() as $entry) {
             $catalogue->declare($entry);
         }
+        $this->app->make(SchedulableJobs::class)->register(AnnounceCertificationMoments::class);
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->job(AnnounceCertificationMoments::class)->name(AnnounceCertificationMoments::key())->dailyAt('09:00')
+                ->timezone($this->app->make(ScheduledJobEvents::class)->organizationTimeZone());
+        });
     }
 }

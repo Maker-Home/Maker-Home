@@ -40,8 +40,6 @@ enum HookName: string
     case IntegrationKeyRevoked = 'integrationKey.revoked';
     case IntegrationKeyReplaced = 'integrationKey.replaced';
     case BadgeEnrollmentCreated = 'badgeEnrollment.created';
-    case AccessCardAssigned = 'accessCard.assigned';
-    case AccessCardUnassigned = 'accessCard.unassigned';
     case WebhookSubscriptionChanged = 'webhookSubscription.changed';
     case AgreementSigned = 'agreement.signed';
     case AgreementVersionPublished = 'agreement.versionPublished';
@@ -74,5 +72,6 @@ enum HookName: string
     case ReportScheduleCreated = 'reportSchedule.created';
     case CertificationGranted = 'certification.granted';
     case CertificationRevoked = 'certification.revoked';
-    case IdentityDocumentOpened = 'identityDocument.opened';
+    case CertificationExpiring = 'certification.expiring';
+    case CertificationExpired = 'certification.expired';
 }
