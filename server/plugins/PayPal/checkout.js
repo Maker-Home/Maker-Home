@@ -17,12 +17,18 @@
 // hidden by the hidden attribute, and spaced by the page's own classes.
 //
 // PayPal's script lays out its button and its fields' frames with style attributes on the elements it
-// puts into the mount, and the page's policy, which allows no inline style, blocks those, so the browser
-// still reports each one. A script the page trusts may set an element's styles through its style object,
-// which the policy allows, so this script watches the mount, and only the mount, and carries each style
-// attribute PayPal's script writes there, as it adds or changes it, onto that element's style object.
-// What PayPal's script asks for is then what is laid out, however it changes from one version to the
-// next.
+// puts into the mount, and sizes each card field with a style element that carries no nonce, inside the
+// mount or in the document's head. The page's policy, which allows no inline style, blocks both, and the
+// browser reports each one it blocks. A script the page trusts may set an element's styles through its
+// style object, and may adopt a stylesheet it constructs, and the policy allows both. So this script
+// carries each style attribute PayPal's script writes in the mount, as it adds or changes it, onto that
+// element's style object; and it takes the text of each style element PayPal's script adds that the policy
+// blocked into a constructed stylesheet of its own, which it adopts, and drops when the element goes or
+// its text changes. It adopts a text only where every selector in it begins with the id of an element
+// inside the mount, so nothing else on the page is styled by it. Where the browser has no constructed
+// stylesheets, the rules of a text whose selectors are each such an id alone are set on those elements'
+// style objects. What PayPal's script asks for is then what is laid out, however it changes from one
+// version to the next.
 (function () {
     'use strict';
 
@@ -46,10 +52,21 @@
     var approved = null;
     var waiting = null;
     var status = null;
-    var watcher = null;
+    var watchers = [];
+    var mount = null;
+    var closed = false;
 
     /** The style attribute last carried onto each element, as the element then wrote it back. */
     var carried = typeof WeakMap === 'function' ? new WeakMap() : null;
+
+    /** The blocked style elements taken in, each with the text taken and the sheet adopted for it. */
+    var adopted = typeof Map === 'function' ? new Map() : null;
+
+    /** The blocked style elements whose text names an element not yet inside the mount. */
+    var waitingStyles = [];
+
+    /** What an id at the start of a selector looks like. */
+    var LEADING_ID = /^#([A-Za-z0-9_-]+)(?![A-Za-z0-9_-])/;
 
     /**
      * Carry an element's style attribute onto its style object, where it is not carried already.
@@ -69,40 +86,271 @@
     }
 
     /**
-     * Carry the style attributes of an element and of every element under it.
+     * Whether the element of an id is inside the mount, and is not the mount itself.
      *
-     * @param {Node} node The element.
+     * @param {string} id The id.
+     * @return {boolean}
      */
-    function carryStyles(node) {
-        carryStyle(node);
-        if (node.nodeType === 1) {
-            Array.prototype.forEach.call(node.querySelectorAll('[style]'), carryStyle);
+    function insideMount(id) {
+        var found = document.getElementById(id);
+
+        return mount !== null && found !== null && found !== mount && mount.contains(found);
+    }
+
+    /**
+     * The element inside the mount that a selector begins with the id of; null where it begins otherwise.
+     *
+     * @param {string} selector One selector.
+     * @param {boolean} alone Whether the selector must be the id and nothing more.
+     * @return {Element|null}
+     */
+    function ownerOf(selector, alone) {
+        var trimmed = selector.trim();
+        var found = LEADING_ID.exec(trimmed);
+        if (found === null || (alone && found[0] !== trimmed) || !insideMount(found[1])) {
+            return null;
+        }
+
+        return document.getElementById(found[1]);
+    }
+
+    /**
+     * Whether every selector of some rules begins with the id of an element inside the mount: a style
+     * rule's own, and those of the rules inside a media or a supports rule. Any other rule is not.
+     *
+     * @param {CSSRuleList} rules The rules.
+     * @return {boolean}
+     */
+    function ownedRules(rules) {
+        return Array.prototype.every.call(rules, function (rule) {
+            if (typeof rule.selectorText === 'string') {
+                return (!rule.cssRules || rule.cssRules.length === 0)
+                    && rule.selectorText.split(',').every(function (selector) {
+                        return ownerOf(selector, false) !== null;
+                    });
+            }
+
+            return (rule.type === 4 || rule.type === 12) && rule.cssRules ? ownedRules(rule.cssRules) : false;
+        });
+    }
+
+    /** Whether the browser adopts a stylesheet a script constructs. */
+    function constructs() {
+        return typeof window.CSSStyleSheet === 'function' && Array.isArray(document.adoptedStyleSheets)
+            && typeof window.CSSStyleSheet.prototype.replaceSync === 'function';
+    }
+
+    /**
+     * Drop what was taken in of a style element.
+     *
+     * @param {Element} node The style element.
+     */
+    function dropStyle(node) {
+        var taken = adopted === null ? undefined : adopted.get(node);
+        if (taken === undefined) {
+            return;
+        }
+        adopted.delete(node);
+        if (taken.sheet !== null) {
+            document.adoptedStyleSheets = document.adoptedStyleSheets.filter(function (sheet) {
+                return sheet !== taken.sheet;
+            });
         }
     }
 
     /**
-     * Watch the mount, and only the mount, for the style attributes PayPal's script writes there.
+     * Set the rules of a text whose selectors are each the id of an element inside the mount alone on
+     * those elements' style objects, for a browser with no constructed stylesheets.
+     *
+     * @param {string} text The text.
+     * @return {boolean} Whether the text was of that form, and was set.
+     */
+    function setSimpleRules(text) {
+        var rules = [];
+        var rule = /([^{}]+)\{([^{}]*)\}/g;
+        var found = rule.exec(text);
+        while (found !== null) {
+            var owners = found[1].split(',').map(function (selector) {
+                return ownerOf(selector, true);
+            });
+            if (owners.indexOf(null) !== -1) {
+                return false;
+            }
+            rules.push({ owners: owners, declarations: found[2] });
+            found = rule.exec(text);
+        }
+        if (rules.length === 0 || text.replace(/([^{}]+)\{([^{}]*)\}/g, '').trim() !== '') {
+            return false;
+        }
+        rules.forEach(function (one) {
+            one.declarations.split(';').forEach(function (declaration) {
+                var colon = declaration.indexOf(':');
+                if (colon > 0) {
+                    var value = declaration.slice(colon + 1).trim();
+                    var important = /!\s*important$/i.test(value);
+                    one.owners.forEach(function (owner) {
+                        owner.style.setProperty(declaration.slice(0, colon).trim(), value.replace(/!\s*important$/i, '').trim(), important ? 'important' : '');
+                    });
+                }
+            });
+        });
+
+        return true;
+    }
+
+    /**
+     * Take in a style element the page's policy blocked: its text into a constructed stylesheet that is
+     * adopted, where every selector in it begins with the id of an element inside the mount; one whose
+     * elements are not inside the mount yet waits for them. A style element the policy let through has a
+     * sheet with its rules, and is left to itself.
+     *
+     * @param {Element} node The style element.
+     */
+    function takeStyle(node) {
+        if (adopted === null || !node.isConnected) {
+            dropStyle(node);
+
+            return;
+        }
+        var text = node.textContent || '';
+        var taken = adopted.get(node);
+        if (taken !== undefined && taken.text === text) {
+            return;
+        }
+        dropStyle(node);
+        if (text.trim() === '' || (node.sheet && node.sheet.cssRules && node.sheet.cssRules.length > 0)) {
+            return;
+        }
+        if (constructs()) {
+            var sheet = new window.CSSStyleSheet();
+            try {
+                sheet.replaceSync(text);
+            } catch (unreadable) {
+                return;
+            }
+            if (sheet.cssRules.length === 0 || !ownedRules(sheet.cssRules)) {
+                waitFor(node);
+
+                return;
+            }
+            document.adoptedStyleSheets = document.adoptedStyleSheets.concat([sheet]);
+            adopted.set(node, { text: text, sheet: sheet });
+        } else if (setSimpleRules(text)) {
+            adopted.set(node, { text: text, sheet: null });
+        } else {
+            waitFor(node);
+        }
+    }
+
+    /**
+     * Keep a style element to take in again once more of the mount is drawn.
+     *
+     * @param {Element} node The style element.
+     */
+    function waitFor(node) {
+        if (waitingStyles.indexOf(node) === -1) {
+            waitingStyles.push(node);
+        }
+    }
+
+    /**
+     * The style elements among some nodes and under them.
+     *
+     * @param {NodeList|Array<Node>} nodes The nodes.
+     * @return {Array<Element>}
+     */
+    function stylesIn(nodes) {
+        var found = [];
+        Array.prototype.forEach.call(nodes, function (node) {
+            if (node.nodeType !== 1) {
+                return;
+            }
+            if (node.tagName === 'STYLE') {
+                found.push(node);
+            }
+            Array.prototype.forEach.call(node.querySelectorAll('style'), function (style) {
+                found.push(style);
+            });
+        });
+
+        return found;
+    }
+
+    /**
+     * The style element a change of text was made in, if it was made in one.
+     *
+     * @param {Node} node What changed.
+     * @return {Element|null}
+     */
+    function styleOf(node) {
+        var element = node.nodeType === 1 ? node : node.parentNode;
+
+        return element && element.tagName === 'STYLE' ? element : null;
+    }
+
+    /**
+     * Act on the changes to the mount or the head: carry the style attributes, take in the style elements
+     * added or changed, drop those removed, and try again those that wait.
+     *
+     * @param {Array<MutationRecord>} changes The changes.
+     */
+    function changed(changes) {
+        changes.forEach(function (change) {
+            if (change.type === 'attributes') {
+                carryStyle(change.target);
+
+                return;
+            }
+            var style = styleOf(change.target);
+            if (style !== null) {
+                takeStyle(style);
+            }
+            Array.prototype.forEach.call(change.addedNodes || [], function (node) {
+                if (node.nodeType === 1 && mount !== null && mount.contains(node)) {
+                    carryStyle(node);
+                    Array.prototype.forEach.call(node.querySelectorAll('[style]'), carryStyle);
+                }
+            });
+            stylesIn(change.addedNodes || []).forEach(takeStyle);
+            stylesIn(change.removedNodes || []).forEach(function (node) {
+                dropStyle(node);
+                waitingStyles = waitingStyles.filter(function (one) {
+                    return one !== node;
+                });
+            });
+        });
+        var again = waitingStyles;
+        waitingStyles = [];
+        again.forEach(takeStyle);
+    }
+
+    /**
+     * Watch the mount for the style attributes and the style elements PayPal's script writes there, and
+     * the document's head for the style elements it writes there, and drop all that was taken in before.
      *
      * @param {HTMLElement} element The mount.
      */
     function watchStyles(element) {
-        if (watcher !== null) {
+        watchers.forEach(function (watcher) {
             watcher.disconnect();
-            watcher = null;
+        });
+        watchers = [];
+        if (adopted !== null) {
+            Array.from(adopted.keys()).forEach(dropStyle);
         }
+        waitingStyles = [];
+        mount = element;
         if (typeof window.MutationObserver !== 'function') {
             return;
         }
-        watcher = new window.MutationObserver(function (changes) {
-            changes.forEach(function (change) {
-                if (change.type === 'attributes') {
-                    carryStyle(change.target);
-                } else {
-                    Array.prototype.forEach.call(change.addedNodes, carryStyles);
-                }
-            });
-        });
-        watcher.observe(element, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] });
+        var inMount = new window.MutationObserver(changed);
+        inMount.observe(element, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['style'] });
+        watchers.push(inMount);
+        if (document.head) {
+            var inHead = new window.MutationObserver(changed);
+            inHead.observe(document.head, { subtree: true, childList: true, characterData: true });
+            watchers.push(inHead);
+        }
     }
 
     /**
@@ -115,6 +363,18 @@
             status.textContent = sentence;
             status.hidden = sentence === '';
         }
+    }
+
+    /**
+     * Whether an error PayPal's script reports is of its window being closed.
+     *
+     * @param {*} error What it reported.
+     * @return {boolean}
+     */
+    function windowWasClosed(error) {
+        var text = error && error.message ? String(error.message) : String(error || '');
+
+        return /\bclos(e|ed|ing)\b/i.test(text);
     }
 
     /**
@@ -186,6 +446,7 @@
         }
         var options = madeFor(id);
         options.onClick = function () {
+            closed = false;
             say(WORDS.windowOpen);
         };
         options.onApprove = function (data) {
@@ -196,10 +457,16 @@
             }
         };
         options.onCancel = function () {
+            closed = true;
             say(WORDS.windowClosed);
         };
-        options.onError = function () {
-            say(WORDS.notStarted);
+        options.onError = function (error) {
+            // PayPal's script may report the window it closed as an error too, after its cancel or in its place.
+            // Its own message, which holds nothing of the payer, goes to the console, to tell which it was.
+            if (window.console && typeof window.console.error === 'function') {
+                window.console.error('PayPal\'s button reported an error:', error && error.message ? String(error.message) : String(error));
+            }
+            say(closed || windowWasClosed(error) ? WORDS.windowClosed : WORDS.notStarted);
         };
         var buttons = window.paypal.Buttons(options);
         if (typeof buttons.isEligible === 'function' && !buttons.isEligible()) {
@@ -263,6 +530,7 @@
             checkout = String(settings.checkout);
             fields = null;
             approved = null;
+            closed = false;
             var form = typeof element.closest === 'function' ? element.closest('form') : null;
             var button = document.createElement('div');
             button.className = 'mb-2';

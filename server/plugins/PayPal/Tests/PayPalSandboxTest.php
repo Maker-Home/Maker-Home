@@ -230,6 +230,44 @@ final class PayPalSandboxTest extends TestCase
     }
 
     /**
+     * A card is saved with no charge from its setup token as the plugin makes it, and only with the check's ways back.
+     */
+    public function test_a_card_is_saved_with_no_charge_from_its_setup_token_as_the_plugin_makes_it_and_only_with_the_check_s_ways_back(): void
+    {
+        $settings = $this->settings();
+        $api = $this->api();
+        $store = new MemoryPluginStore;
+        $plugin = $this->plugin($api, $store);
+        $reference = self::reference();
+        $request = $this->checkout($reference, 0, true);
+        $start = $plugin->beginCheckout($request);
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $start, $start instanceof Refusal ? $start->message : '');
+        // The card fields attach the card by a call of PayPal's own script that no public API offers, so the
+        // card is typed into the setup token the plugin's own request makes, here in the test alone.
+        $typed = $this->typedInto(PayPalPayments::cardSetup($request));
+        $setup = $api->createSetupToken($settings, new SetupTokenRequest($this->cardSource($typed)), 'setup-'.$reference);
+        $this->assertInstanceOf(PayPalAnswer::class, $setup);
+        $this->assertSame('APPROVED', $setup->body['status'] ?? null, 'A card setup token with the bank\'s check and its ways back: '.json_encode([$setup->status, $setup->body['status'] ?? null]));
+        $setupId = (string) $setup->body['id'];
+        $kept = (array) $store->get('checkout:'.$reference);
+        $kept['begun'][0]['card'] = $setupId;
+        $store->put('checkout:'.$reference, $kept);
+        $unchecked = new SetupTokenRequestCard;
+        $unchecked->setVerificationMethod('SCA_WHEN_REQUIRED');
+        $stuck = $api->createSetupToken($settings, new SetupTokenRequest($this->cardSource($this->typedInto($unchecked))), 'stuck-'.$reference);
+
+        $saved = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'save-'.$reference, $request->amount, true, $request->description, ['checkout' => (string) $start->companyReference, 'setupToken' => $setupId], $start->companyReference));
+
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved, $saved instanceof Refusal ? $saved->devMessage : '');
+        $this->assertNull($saved->charge, 'Nothing is charged.');
+        $this->assertNotNull($saved->savedMethod, 'The card is saved: '.json_encode($saved->failureReason));
+        $this->assertSame(['Visa', substr(self::SANDBOX_CARD, -4)], [$saved->savedMethod->brand, $saved->savedMethod->lastFour]);
+        $this->assertTrue($plugin->removeMethod($saved->savedMethod->token));
+        $this->assertInstanceOf(PayPalAnswer::class, $stuck);
+        $this->assertSame('CREATED', $stuck->body['status'] ?? null, 'The bank\'s check asked for with no ways back leaves the card unapproved, which a completion read as the payer to act.');
+    }
+
+    /**
      * A card PayPal's testing guide declines maps to the reason of the bank's code.
      */
     public function test_a_card_paypal_s_testing_guide_declines_maps_to_the_reason_of_the_bank_s_code(): void
@@ -525,6 +563,34 @@ final class PayPalSandboxTest extends TestCase
     }
 
     /**
+     * One of PayPal's sandbox cards typed into a setup token's card, in the test alone.
+     *
+     * @param  SetupTokenRequestCard  $card  The card as the plugin makes it.
+     */
+    private function typedInto(SetupTokenRequestCard $card): SetupTokenRequestCard
+    {
+        $card->setName('Sample Cardholder');
+        $card->setNumber(self::SANDBOX_CARD);
+        $card->setExpiry($this->app->make(ClockInterface::class)->now()->modify('+3 years')->format('Y-m'));
+        $card->setSecurityCode('123');
+
+        return $card;
+    }
+
+    /**
+     * A setup token's payment source of a card.
+     *
+     * @param  SetupTokenRequestCard  $card  The card.
+     */
+    private function cardSource(SetupTokenRequestCard $card): SetupTokenRequestPaymentSource
+    {
+        $source = new SetupTokenRequestPaymentSource;
+        $source->setCard($card);
+
+        return $source;
+    }
+
+    /**
      * A refund that went through.
      *
      * @param  PaymentRefund|Refusal  $answer  The plugin's answer to a refund.
@@ -541,15 +607,16 @@ final class PayPalSandboxTest extends TestCase
      * The plugin with the sandbox's settings, made as the registry makes it.
      *
      * @param  ?PayPalApi  $api  The API it calls by, to share its client; a new one when none is given.
+     * @param  ?MemoryPluginStore  $store  Its store, to share it; a new one when none is given.
      */
-    private function plugin(?PayPalApi $api = null): PayPalPayments
+    private function plugin(?PayPalApi $api = null, ?MemoryPluginStore $store = null): PayPalPayments
     {
         $clock = $this->app->make(ClockInterface::class);
         $log = new MemoryLogger;
         $api ??= $this->api();
 
         return new PayPalPayments(
-            new PluginContext('PayPal', new PluginSettings($this->sandbox()), new MemoryPluginStore, new MemoryPluginCache($clock)),
+            new PluginContext('PayPal', new PluginSettings($this->sandbox()), $store ?? new MemoryPluginStore, new MemoryPluginCache($clock)),
             $api,
             new SignedNoticeProof($api, $log),
             new LegacyConfirmation($api),

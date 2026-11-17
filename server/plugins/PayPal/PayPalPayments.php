@@ -62,6 +62,7 @@ use PaypalServerSdkLib\Models\StoredPaymentSourcePaymentType;
 use PaypalServerSdkLib\Models\StoredPaymentSourceUsageType;
 use PaypalServerSdkLib\Models\StoreInVaultInstruction;
 use PaypalServerSdkLib\Models\UsageType;
+use PaypalServerSdkLib\Models\VaultCardExperienceContext;
 use PaypalServerSdkLib\Models\VaultCardVerificationMethod;
 use PaypalServerSdkLib\Models\VaultExperienceContext;
 use PaypalServerSdkLib\Models\VaultInstructionBase;
@@ -1057,13 +1058,35 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
             $paypal->setExperienceContext($context);
             $paymentSource->setPaypal($paypal);
         } else {
-            $card = new SetupTokenRequestCard;
-            $card->setVerificationMethod(VaultCardVerificationMethod::SCA_WHEN_REQUIRED);
-            $paymentSource->setCard($card);
+            $paymentSource->setCard(self::cardSetup($request));
         }
         $answer = $this->api->createSetupToken($settings, new SetupTokenRequest($paymentSource), $requestId);
 
         return $answer instanceof Refusal || $answer->succeeded() ? $answer : $answer->notDone('creating a setup token');
+    }
+
+    /**
+     * The card of the setup token the card fields attach a card to. Where the checkout gives a way back,
+     * the check of the card's bank is asked for where the rules of the card's region ask it, with the
+     * checkout's ways back, its state added, as the addresses of that check: PayPal keeps a setup token
+     * that asks for the check and names no such address `CREATED` once the card is attached, and refuses
+     * to make it into a payment token until both are given. Given no way back, it asks for no check, as
+     * PayPal's guide to saving a card with no purchase makes the setup token, with an empty card.
+     *
+     * @param  PaymentCheckoutRequest  $request  The checkout.
+     */
+    public static function cardSetup(PaymentCheckoutRequest $request): SetupTokenRequestCard
+    {
+        $card = new SetupTokenRequestCard;
+        if ($request->givesReturn()) {
+            $card->setVerificationMethod(VaultCardVerificationMethod::SCA_WHEN_REQUIRED);
+            $context = new VaultCardExperienceContext;
+            $context->setReturnUrl(self::withState((string) $request->returnAddress, (string) $request->state));
+            $context->setCancelUrl(self::withState((string) $request->cancelAddress, (string) $request->state));
+            $card->setExperienceContext($context);
+        }
+
+        return $card;
     }
 
     /**

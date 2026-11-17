@@ -221,7 +221,8 @@ final class RecordedPayPal
             $this->orders[$id]['status'] = 'APPROVED';
         }
         if (isset($this->setups[$id])) {
-            $this->setups[$id]['status'] = 'APPROVED';
+            // The sandbox keeps a card setup token that asks for the bank's check and names no way back for it CREATED.
+            $this->setups[$id]['status'] = ($this->setups[$id]['unapprovable'] ?? false) ? 'CREATED' : 'APPROVED';
         }
     }
 
@@ -615,7 +616,7 @@ final class RecordedPayPal
             $method === 'POST' && preg_match('#^/v2/checkout/orders/([A-Z0-9]+)/capture$#', $path, $id) === 1 => $this->captured($id[1], $request),
             $method === 'POST' && preg_match('#^/v2/payments/captures/([A-Z0-9]+)/refund$#', $path, $id) === 1 => $this->refunded($id[1], $data),
             $method === 'POST' && $path === '/v3/vault/setup-tokens' => $this->createdSetup($data),
-            $method === 'GET' && preg_match('#^/v3/vault/setup-tokens/([A-Z0-9]+)$#', $path, $id) === 1 => isset($this->setups[$id[1]]) ? self::json($this->setups[$id[1]]) : self::notFound(),
+            $method === 'GET' && preg_match('#^/v3/vault/setup-tokens/([A-Z0-9]+)$#', $path, $id) === 1 => isset($this->setups[$id[1]]) ? self::json(array_diff_key($this->setups[$id[1]], ['unapprovable' => true])) : self::notFound(),
             $method === 'GET' && preg_match('#^/v3/vault/payment-tokens/([A-Za-z0-9_-]+)$#', $path, $id) === 1 => isset($this->vault[$id[1]]) ? self::json($this->paymentToken($id[1])) : self::notFound(),
             $method === 'POST' && $path === '/v3/vault/payment-tokens' => $this->vaulted($data),
             $method === 'DELETE' && preg_match('#^/v3/vault/payment-tokens/([A-Za-z0-9_-]+)$#', $path, $id) === 1 => $this->deleted($id[1]),
@@ -899,7 +900,11 @@ final class RecordedPayPal
             return self::issue(400, 'INVALID_REQUEST', 'MISSING_REQUIRED_PARAMETER');
         }
         $id = $this->id();
+        $checked = isset($data['payment_source']['card']['verification_method']);
+        $context = $data['payment_source']['card']['experience_context'] ?? null;
+        $unapprovable = $card && $checked && ! isset($context['return_url'], $context['cancel_url']);
         $this->setups[$id] = $card ? [
+            'unapprovable' => $unapprovable,
             'id' => $id,
             'customer' => ['id' => self::CUSTOMER_ID],
             'status' => 'PAYER_ACTION_REQUIRED',
@@ -915,7 +920,7 @@ final class RecordedPayPal
             ],
         ];
 
-        return self::json($this->setups[$id], 201);
+        return self::json(array_diff_key($this->setups[$id], ['unapprovable' => true]), 201);
     }
 
     /**

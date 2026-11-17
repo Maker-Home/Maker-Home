@@ -107,7 +107,7 @@ final class PayPalCheckoutFieldsTest extends TestCase
         $this->assertSame([], $this->harness->paypal->requestsTo('POST', self::ORDERS), 'A checkout that only saves makes no order.');
         $paypal = $made[0]->data()['payment_source']['paypal'];
         $this->assertSame(['MERCHANT', 'SETUP_NOW', self::RETURN.'?state='.self::STATE], [$paypal['usage_type'], $paypal['experience_context']['user_action'], $paypal['experience_context']['return_url']]);
-        $this->assertSame(['card' => ['verification_method' => 'SCA_WHEN_REQUIRED']], $made[1]->data()['payment_source']);
+        $this->assertSame(['card' => ['verification_method' => 'SCA_WHEN_REQUIRED', 'experience_context' => ['return_url' => self::RETURN.'?state='.self::STATE, 'cancel_url' => self::CANCEL.'?state='.self::STATE, 'user_action' => 'CONTINUE']]], $made[1]->data()['payment_source'], 'PayPal keeps a card setup token that asks for the bank\'s check without these addresses unapproved.');
         $this->assertSame(['setup', $start->companyReference], [$start->presentation->settings['type'], $start->presentation->settings['paypal']]);
         $this->assertTrue($this->harness->paypal->isSetup((string) $start->presentation->settings['card']));
     }
