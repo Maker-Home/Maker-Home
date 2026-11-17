@@ -10,8 +10,9 @@ use App\ApiClient\RefusalError;
 
 /**
  * The refusals the portal makes itself, each read as the API's of the same code reads: the signed-in
- * person's record could not be read, so whose page to show is not known; and a person named in a path is
- * not among the signed-in person's children, so their page is not offered (docs/design.md SEC-10).
+ * person's record could not be read, so whose page to show is not known; a person named in a path is not
+ * among the signed-in person's children, so their page is not offered; and a person named in a path is not
+ * on the signed-in person's family account, so their page there is not offered (docs/design.md SEC-10).
  */
 final class PortalRefusals
 {
@@ -39,6 +40,21 @@ final class PortalRefusals
             RefusalCode::NotFound->value,
             'There is no such person among your children.',
             'The person named is not among those the signed-in person is a guardian of.',
+            [],
+            null,
+            null,
+        ));
+    }
+
+    /**
+     * The person named is not on the signed-in person's family account.
+     */
+    public static function notOnTheAccount(): Refusal
+    {
+        return new Refusal(new RefusalError(
+            RefusalCode::NotFound->value,
+            'There is no such person on your family account.',
+            'The person named is not among the people of the signed-in person\'s household.',
             [],
             null,
             null,

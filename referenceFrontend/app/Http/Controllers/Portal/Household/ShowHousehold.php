@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\Household;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\BillingAccountSummary;
+use App\ApiClient\Household;
+use App\ApiClient\Membership;
+use App\ApiClient\Person;
+use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
+use App\Services\Api\RefusalsForPeople;
+use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalPerson;
+use App\Support\Portal\PortalRefusals;
+use App\Support\Portal\StandingWords;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /portal/household`: the family account (docs/design.md MEM-2, PRM-15, D142, D187), drawn from the
+ * signed-in person's own record (`readPerson`), which names their household: its plan, who pays and the
+ * people on it. The payer's account is then asked for (`readAccount`). Where the API answers it, the caller
+ * is an adult on the account, the payer or another: the page adds the household's standing and last paid
+ * day, from the household's membership that the person's own record carries, what is owed and the next
+ * charge, and each name leads to that person's page ({@see ShowHouseholdPerson}). Where the API answers
+ * that there is no such account for this caller, as it does a person under 18 or one with no date of birth
+ * on record, the page shows the three facts and the names alone: it decides nothing the API did not. Any
+ * other refusal is shown where the account's facts would stand. A person on no family account is told so.
+ */
+final readonly class ShowHousehold
+{
+    /** The page's title. */
+    public const string TITLE = 'Family account';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  PortalPerson  $person  Who is signed in, and their own record.
+     * @param  PortalAnswers  $answers  The page when the API refuses the record.
+     * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private PortalPerson $person,
+        private PortalAnswers $answers,
+        private RefusalsForPeople $refusals,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     */
+    public function __invoke(): Response
+    {
+        $record = $this->person->record();
+        if (! $record instanceof Person) {
+            return $this->answers->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
+        }
+        $household = $record->household;
+        $account = $household === null ? null : $this->api->readAccount($household->payer->id);
+        $adult = $household !== null && $account instanceof BillingAccountSummary;
+
+        return new Response($this->views->make('portal.household.show', [
+            'household' => $household,
+            'account' => $adult ? $account : null,
+            'accountRefused' => $account instanceof Refusal && $account->error->code !== RefusalCode::NotFound->value ? $this->refusals->forPerson($account, 'readAccount') : null,
+            'membership' => $adult ? self::membershipOf($record, $household) : null,
+        ])->render());
+    }
+
+    /**
+     * The household's membership as the person's own record carries it, told as a standing is told: the
+     * newest of those that cover the household and have not ended.
+     *
+     * @param  Person  $record  The signed-in person's own record.
+     * @param  Household  $household  Their household.
+     */
+    private static function membershipOf(Person $record, Household $household): ?Membership
+    {
+        return StandingWords::told(array_values(array_filter(
+            $record->memberships ?? [],
+            static fn (Membership $membership): bool => $membership->householdId === $household->id,
+        )));
+    }
+}

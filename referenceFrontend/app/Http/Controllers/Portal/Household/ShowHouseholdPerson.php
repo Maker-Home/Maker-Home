@@ -1,0 +1,154 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\Household;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Person;
+use App\ApiClient\Refusal;
+use App\ApiClient\Registration;
+use App\ApiClient\RegistrationState;
+use App\ApiClient\ServiceHolding;
+use App\ApiClient\ServiceHoldingState;
+use App\Services\Api\RefusalsForPeople;
+use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalPerson;
+use App\Support\Api\ShownRefusal;
+use App\Support\Portal\PortalRefusals;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Response;
+use Psr\Clock\ClockInterface;
+
+/**
+ * `GET /portal/household/people/{personId}`: one person on the signed-in person's family account, as an
+ * adult on it sees them (docs/design.md PRM-15, D142): their standing, plan and last paid day from their
+ * record (`readPerson`); what recurs for them now, from `listPersonServiceHoldings`; and the registrations
+ * they have coming, from `listPersonEventRegistrations`. The page is offered only for a person the
+ * signed-in person's own record names on their household; anyone else is answered as not found and the
+ * API is not asked (SEC-10). Whether the caller may see the person is the API's alone: a person under 18 on
+ * the account is answered not found for anyone but themselves, and the page is that refusal.
+ *
+ * A registration is coming while it is not canceled and its event's first meeting has not started, or the
+ * event has none yet: a registration names no later meeting, so a class of several meetings that is under
+ * way is not shown. Every page of the registrations is read, oldest first, up to {@see self::MOST_PAGES}.
+ */
+final readonly class ShowHouseholdPerson
+{
+    /** The page's title where the person is not known. */
+    public const string TITLE = 'Family account';
+
+    /** How many of the person's holdings are read: one page, more than are kept. */
+    public const int HOLDINGS_READ = 50;
+
+    /** How many registrations a page of them holds: the largest page. */
+    public const int REGISTRATIONS_PAGE = 200;
+
+    /** The most pages of registrations read for one page. */
+    public const int MOST_PAGES = 5;
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  PortalPerson  $person  Who is signed in, and the household their record names.
+     * @param  PortalAnswers  $answers  The page when the person is not on the account or the API refuses.
+     * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
+     * @param  ClockInterface  $clock  Now, against which a registration is coming.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private PortalPerson $person,
+        private PortalAnswers $answers,
+        private RefusalsForPeople $refusals,
+        private ClockInterface $clock,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  string  $personId  The person's id, from the path.
+     */
+    public function __invoke(string $personId): Response
+    {
+        $record = $this->person->record();
+        if (! $record instanceof Person) {
+            return $this->answers->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
+        }
+        if (! self::onTheAccount($record, $personId)) {
+            return $this->answers->refusedPage(PortalRefusals::notOnTheAccount(), 'readPerson', self::TITLE);
+        }
+        $shown = $this->api->readPerson($personId);
+        if ($shown instanceof Refusal) {
+            return $this->answers->refusedPage($shown, 'readPerson', self::TITLE);
+        }
+        $holdings = $this->api->listPersonServiceHoldings($personId, null, self::HOLDINGS_READ);
+        $registrations = $this->coming($personId);
+
+        return new Response($this->views->make('portal.household.person', [
+            'shown' => $shown,
+            'holdings' => $holdings instanceof Refusal ? [] : array_values(array_filter($holdings->items, self::recurs(...))),
+            'holdingsRefused' => $holdings instanceof Refusal ? $this->refusals->forPerson($holdings, 'listPersonServiceHoldings') : null,
+            'registrations' => is_array($registrations) ? $registrations : [],
+            'registrationsRefused' => $registrations instanceof ShownRefusal ? $registrations : null,
+        ])->render());
+    }
+
+    /**
+     * Whether the person's own record names this person on their household.
+     *
+     * @param  Person  $record  The signed-in person's own record.
+     * @param  string  $personId  The person named in the path.
+     */
+    private static function onTheAccount(Person $record, string $personId): bool
+    {
+        foreach ($record->household->people ?? [] as $person) {
+            if ($person->id === $personId) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The person's registrations that are coming, the soonest first and those with no meeting yet last.
+     *
+     * @param  string  $personId  The person.
+     * @return list<Registration>|ShownRefusal
+     */
+    private function coming(string $personId): array|ShownRefusal
+    {
+        $now = \DateTimeImmutable::createFromInterface($this->clock->now());
+        $coming = [];
+        $cursor = null;
+        for ($page = 0; $page < self::MOST_PAGES; $page++) {
+            $list = $this->api->listPersonEventRegistrations($personId, $cursor, self::REGISTRATIONS_PAGE);
+            if ($list instanceof Refusal) {
+                return $this->refusals->forPerson($list, 'listPersonEventRegistrations');
+            }
+            foreach ($list->items as $registration) {
+                if ($registration->state !== RegistrationState::Canceled && ($registration->mayCancelUntil === null || $registration->mayCancelUntil > $now)) {
+                    $coming[] = $registration;
+                }
+            }
+            $cursor = $list->nextCursor;
+            if ($cursor === null) {
+                break;
+            }
+        }
+        usort($coming, static fn (Registration $one, Registration $other): int => [$one->mayCancelUntil === null, $one->mayCancelUntil] <=> [$other->mayCancelUntil === null, $other->mayCancelUntil]);
+
+        return $coming;
+    }
+
+    /**
+     * Whether a holding is one that recurs for the person now: it has not ended.
+     *
+     * @param  ServiceHolding  $holding  The holding.
+     */
+    private static function recurs(ServiceHolding $holding): bool
+    {
+        return $holding->state !== ServiceHoldingState::Ended;
+    }
+}
