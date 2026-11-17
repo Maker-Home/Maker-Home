@@ -4,18 +4,25 @@ declare(strict_types=1);
 
 namespace App\Services\Places;
 
+use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
+use App\Http\Resources\Access\PlaceRequirement;
 use App\Http\Resources\Areas\AccessArea;
 use App\Http\Resources\Hardware\Hardware as HardwareAnswer;
 use App\Http\Resources\Tools\Tool as ToolAnswer;
+use App\Http\Resources\Tools\ToolYours;
 use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
 use App\Models\Tools\Tool;
+use App\Services\Access\AccessDecision;
+use App\Services\Access\PlaceRequirements;
 use App\Services\Hardware\HardwareAnswers;
+use App\Support\Access\AccessQuestion;
 use App\Support\Api\Caller;
 use App\Support\Areas\AreaChain;
 use Illuminate\Database\Eloquent\Collection;
+use Psr\Clock\ClockInterface;
 
 /**
  * The answers for tools and areas (docs/design.md ACC-29, ACC-12, R585, D285): the one place a tool's or
@@ -28,6 +35,11 @@ use Illuminate\Database\Eloquent\Collection;
  * the most {@see MOST_HARDWARE} that may be located there, and retired pieces left out. It is given only
  * to a caller who may see hardware at that record, and is left out for anyone else. A row of a list never
  * carries it.
+ *
+ * A read also carries what the record requires ({@see PlaceRequirements}), and a tool's read what the
+ * tool is to the caller now, as the one decider answers for them at it with no credential named, so a
+ * member sees what it would take to use it (CERT-10, P5). A caller who is no person is given no such
+ * answer.
  */
 final readonly class PlaceAnswers
 {
@@ -37,10 +49,18 @@ final readonly class PlaceAnswers
     /**
      * @param  HardwareAnswers  $hardware  The answer for each piece located there.
      * @param  PermissionAnswer  $permissions  Whether the caller may see the hardware there.
+     * @param  PlaceRequirements  $requirements  What a tool or an area requires.
+     * @param  AccessDecision  $decision  What a tool is to the caller.
+     * @param  PersonRecords  $people  The person a caller stands for.
+     * @param  ClockInterface  $clock  The moment the caller is answered for.
      */
     public function __construct(
         private HardwareAnswers $hardware,
         private PermissionAnswer $permissions,
+        private PlaceRequirements $requirements,
+        private AccessDecision $decision,
+        private PersonRecords $people,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -52,8 +72,10 @@ final readonly class PlaceAnswers
     public function tool(Tool $tool, Caller $caller): ToolAnswer
     {
         $chain = $this->toolChains([$tool])[$tool->id];
+        $person = $caller->personId === null ? null : $this->people->find($caller->personId->value);
+        $yours = $person === null ? null : ToolYours::of($this->decision->decide(new AccessQuestion($person, \DateTimeImmutable::createFromInterface($this->clock->now()), $chain->markAt($tool) === null, place: $tool)));
 
-        return ToolAnswer::of($tool, $chain, $this->located($caller, $tool, 'tool_id'));
+        return ToolAnswer::of($tool, $chain, $this->located($caller, $tool, 'tool_id'), PlaceRequirement::list($this->requirements->ofTool($tool, $chain)), $yours);
     }
 
     /**
@@ -80,7 +102,7 @@ final readonly class PlaceAnswers
         $chain = AreaChain::of($area, Area::above([$area]));
         $area->knowChain($chain);
 
-        return AccessArea::of($chain, $this->located($caller, $area, 'area_id'));
+        return AccessArea::of($chain, $this->located($caller, $area, 'area_id'), PlaceRequirement::list($this->requirements->ofArea($chain)));
     }
 
     /**

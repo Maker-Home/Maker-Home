@@ -2,9 +2,10 @@
 
 /*
  * The operations of the tools tag (docs/design.md ACC-29, ACC-12, R598, D284): the tools that access is
- * controlled to, each in one area or in none, and the mark that takes one out of service. An area's
- * steward keeps those of their own area and of every area inside it. Loaded under /api/v1 in the api
- * group.
+ * controlled to, each in one area or in none, the mark that takes one out of service, and what each
+ * requires (CERT-2). An area's steward keeps those of their own area and of every area inside it, and a
+ * member in good standing reads them with what each would take them to use. Loaded under /api/v1 in the
+ * api group.
  */
 
 declare(strict_types=1);
@@ -20,6 +21,7 @@ use App\Http\Controllers\Api\Tools\ListTools;
 use App\Http\Controllers\Api\Tools\ReadTool;
 use App\Http\Controllers\Api\Tools\RetireTool;
 use App\Http\Controllers\Api\Tools\ReturnToolToService;
+use App\Http\Controllers\Api\Tools\SetToolRequirements;
 use App\Http\Controllers\Api\Tools\TakeToolOutOfService;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -58,3 +60,10 @@ Route::patch('/tools/{toolId}', [ChangeTool::class, '__invoke'])->middleware([..
 Route::delete('/tools/{toolId}', [RetireTool::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::StillInUse)]);
 Route::put('/tools/{toolId}/outOfServiceMark', [TakeToolOutOfService::class, '__invoke'])->middleware($mark);
 Route::delete('/tools/{toolId}/outOfServiceMark', [ReturnToolToService::class, '__invoke'])->middleware($return);
+Route::put('/tools/{toolId}/requirements', [SetToolRequirements::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::AccessToolManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference),
+]);

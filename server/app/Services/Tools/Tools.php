@@ -164,6 +164,17 @@ final readonly class Tools
     }
 
     /**
+     * The first tool by a name that is not retired; null for none. For the samples, which make their tools
+     * once.
+     *
+     * @param  string  $name  The name.
+     */
+    public function named(string $name): ?Tool
+    {
+        return Tool::query()->where('name', $name)->whereNull('retired_at')->orderBy('id')->first();
+    }
+
+    /**
      * A tool that is not retired, by its public id, taken for update until the caller's transaction
      * ends, so it is not retired while hardware is located at it.
      *

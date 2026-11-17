@@ -77,6 +77,16 @@ final class Areas
             'idempotencyKey' => false,
             'refusals' => [],
         ],
+        'setAreaRequirements' => [
+            'permission' => 'access.area.manage',
+            'rateLimitClass' => 'admin',
+            'reauthentication' => 'recent',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['unknownReference'],
+        ],
         'takeAreaOutOfService' => [
             'permission' => 'access.outOfService.mark',
             'rateLimitClass' => 'admin',

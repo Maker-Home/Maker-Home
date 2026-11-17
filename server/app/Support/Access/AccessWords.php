@@ -19,7 +19,11 @@ use App\Services\Access\AccessDecision;
  * says so, with the reason given with the mark as its second line, cut to fit. A class pass shown before
  * its window says when the next opens, on the organization's clock: the time alone that day, the day of
  * the week and the time within six days, and the month, the day and the time beyond. Each line is at most
- * {@see LONGEST} characters. It decides nothing: it words what the decider answered.
+ * {@see LONGEST} characters. A certification not held says so, and then `Take ` and the course that grants
+ * it where that fits, otherwise the certification's name cut to fit; none held of an area's says so with
+ * the area's name cut to fit; one expired says so, and then `Take ` and its refresher course where that
+ * fits, otherwise to renew it. An allowed answer for a holder who is due says the certification expires
+ * soon. It decides nothing: it words what the decider answered.
  */
 final readonly class AccessWords
 {
@@ -47,12 +51,13 @@ final readonly class AccessWords
     public static function of(AccessAnswer $answer, string $name, string $outOfServiceReason = '', ?AccessNotice $credentialNotice = null, ?\DateTimeImmutable $now = null): AccessLines
     {
         if (! $answer->allowed) {
-            return self::refusal($answer->reason(), $outOfServiceReason, $answer->opensAt, $now, $answer->eventCanceled);
+            return self::refusal($answer->reason(), $outOfServiceReason, $answer->opensAt, $now, $answer->eventCanceled, $answer->shortfalls[0] ?? null);
         }
 
         return new AccessLines(self::shortName($name), match ($credentialNotice ?? $answer->notice) {
             AccessNotice::PaymentOverdue => 'Payment overdue',
             AccessNotice::NewPhoneEnrolled => 'New phone enrolled',
+            AccessNotice::CertificationExpiresSoon => 'Cert expires soon',
             null => self::GO_AHEAD,
         });
     }
@@ -66,10 +71,12 @@ final readonly class AccessWords
      *                                        null where the last has closed.
      * @param  ?\DateTimeImmutable  $now  The moment of the check on the organization's clock, read only with `$opensAt`.
      * @param  bool  $eventCanceled  Whether it is the class that was canceled, read only for `registrationCanceled`.
+     * @param  ?CertificationShortfall  $shortfall  What lacks, read only for `certificationMissing` and
+     *                                              `certificationExpired`; null where it is not known.
      *
      * @throws \LogicException For the empty reason, which no refusal has; and for a next window with no moment of the check.
      */
-    public static function refusal(AccessReason $reason, string $outOfServiceReason = '', ?\DateTimeImmutable $opensAt = null, ?\DateTimeImmutable $now = null, bool $eventCanceled = false): AccessLines
+    public static function refusal(AccessReason $reason, string $outOfServiceReason = '', ?\DateTimeImmutable $opensAt = null, ?\DateTimeImmutable $now = null, bool $eventCanceled = false, ?CertificationShortfall $shortfall = null): AccessLines
     {
         $why = mb_substr(trim($outOfServiceReason), 0, self::LONGEST);
 
@@ -91,8 +98,49 @@ final readonly class AccessWords
             AccessReason::RegistrationCanceled => new AccessLines('Pass not valid', $eventCanceled ? 'Class was canceled' : 'Seat was canceled'),
             AccessReason::AddressNotConfirmed => new AccessLines('Email not confirmed', 'Use button in email'),
             AccessReason::InstructorNotPresent => new AccessLines('Not open yet', 'Wait for instructor'),
+            AccessReason::CertificationMissing => new AccessLines('Not certified', self::missing($shortfall)),
+            AccessReason::CertificationExpired => new AccessLines('Cert expired', self::take($shortfall?->certification?->refresherCourse?->name) ?? 'Renew to use this'),
             AccessReason::None => throw new \LogicException('A refusal always has a reason.'),
         };
+    }
+
+    /**
+     * The second line of a certification not held: `Take ` and the course that grants it where that fits,
+     * otherwise its name; for none held of an area's, the area's name; each cut to fit.
+     *
+     * @param  ?CertificationShortfall  $shortfall  What lacks; null where it is not known.
+     */
+    private static function missing(?CertificationShortfall $shortfall): string
+    {
+        $certification = $shortfall?->certification;
+        if ($certification !== null) {
+            return self::take($certification->course?->name) ?? self::cut($certification->name);
+        }
+        $area = $shortfall?->area;
+
+        return $area === null ? 'Ask an admin' : self::cut($area->name);
+    }
+
+    /**
+     * `Take ` and a course's name, where that fits a line; null for no course, or one whose name does not fit.
+     *
+     * @param  ?string  $course  The course's name; null for none.
+     */
+    private static function take(?string $course): ?string
+    {
+        $line = $course === null ? null : 'Take '.trim($course);
+
+        return $line !== null && mb_strlen($line) <= self::LONGEST ? $line : null;
+    }
+
+    /**
+     * A name cut to fit a line.
+     *
+     * @param  string  $name  The name.
+     */
+    private static function cut(string $name): string
+    {
+        return mb_substr(trim($name), 0, self::LONGEST);
     }
 
     /**

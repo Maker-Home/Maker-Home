@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Areas;
+
+use App\Http\Requests\Areas\SetAreaRequirementsRequest;
+use App\Http\Resources\Areas\AccessArea;
+use App\Models\Areas\Area;
+use App\Services\Access\PlaceRequirements;
+use App\Services\Places\PlaceAnswers;
+use App\Support\Api\Caller;
+use App\Support\Refusal;
+
+/**
+ * Set what an area requires (docs/design.md CERT-2, ACC-2, MEM-5): the certifications attached to it, sent
+ * whole, each saying whether the area marks it as required. From the next check on, a person comes into
+ * the area only holding one attached to it or to anything inside it, and nobody comes in, or uses anything
+ * inside it, without each one marked required. An admin presses Add or Remove in an area's Requires card.
+ * A retired area takes no list.
+ */
+final readonly class SetAreaRequirements
+{
+    /**
+     * @param  PlaceRequirements  $requirements  What tools and areas require.
+     * @param  PlaceAnswers  $answers  The area's answer.
+     */
+    public function __construct(
+        private PlaceRequirements $requirements,
+        private PlaceAnswers $answers,
+    ) {}
+
+    /**
+     * Set it.
+     *
+     * @param  SetAreaRequirementsRequest  $request  The certifications.
+     * @param  Area  $areaId  The area the path named.
+     * @return AccessArea|Refusal A refusal with code `unknownReference` for a certification not found or
+     *                            deleted, or `notFound` for an area that is retired.
+     */
+    public function __invoke(SetAreaRequirementsRequest $request, Area $areaId): AccessArea|Refusal
+    {
+        $area = $this->requirements->setForArea($areaId, $request->certifications());
+
+        return $area instanceof Refusal ? $area : $this->answers->area($area, Caller::of($request));
+    }
+}

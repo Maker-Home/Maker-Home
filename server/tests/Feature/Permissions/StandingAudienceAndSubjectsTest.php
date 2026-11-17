@@ -122,7 +122,10 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $lapsed = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->lapsed()));
 
         $items = (array) $this->callOperation('GET', '/api/v1/people/'.$grace->public_id.'/permissions?limit=200', headers: $this->signedIn($grace))->assertStatus(200)->json('items');
-        $this->assertSame([['permission' => Permission::MembersDirectorySearch->value, 'roles' => [], 'limitedTo' => [], 'heldInGoodStanding' => true]], $items, 'A member in grace may search the directory, with no role.');
+        $this->assertSame([
+            ['permission' => Permission::MembersDirectorySearch->value, 'roles' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
+            ['permission' => Permission::AccessToolView->value, 'roles' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
+        ], $items, 'A member in grace may search the directory and see the tools, with no role.');
         $this->assertSame([], $this->callOperation('GET', '/api/v1/people/'.$lapsed->public_id.'/permissions?limit=200', headers: $this->signedIn($lapsed))->assertStatus(200)->json('items'), 'A lapsed member holds nothing by standing.');
     }
 

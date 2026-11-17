@@ -2,9 +2,9 @@
 
 /*
  * The operations of the areas tag (docs/design.md ACC-29, ACC-12, R598, D284, D285): the areas that
- * access is controlled to, each inside another or at the top, and the mark that takes one out of service
- * with everything inside it. An area's steward keeps their own area and every area inside it. Loaded
- * under /api/v1 in the api group.
+ * access is controlled to, each inside another or at the top, the mark that takes one out of service with
+ * everything inside it, and what each requires (CERT-2). An area's steward keeps their own area and every
+ * area inside it. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\Areas\ListAreas;
 use App\Http\Controllers\Api\Areas\ReadArea;
 use App\Http\Controllers\Api\Areas\RetireArea;
 use App\Http\Controllers\Api\Areas\ReturnAreaToService;
+use App\Http\Controllers\Api\Areas\SetAreaRequirements;
 use App\Http\Controllers\Api\Areas\TakeAreaOutOfService;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -58,3 +59,10 @@ Route::patch('/areas/{areaId}', [ChangeArea::class, '__invoke'])->middleware([..
 Route::delete('/areas/{areaId}', [RetireArea::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::StillInUse)]);
 Route::put('/areas/{areaId}/outOfServiceMark', [TakeAreaOutOfService::class, '__invoke'])->middleware($mark);
 Route::delete('/areas/{areaId}/outOfServiceMark', [ReturnAreaToService::class, '__invoke'])->middleware($return);
+Route::put('/areas/{areaId}/requirements', [SetAreaRequirements::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::AccessAreaManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference),
+]);

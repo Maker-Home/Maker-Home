@@ -60,6 +60,15 @@ enum AccessReason: string
     case InstructorNotPresent = 'instructorNotPresent';
 
     /**
+     * A certification the place asks for is not held: never held, lapsed or revoked; or, at an area that
+     * marks none as required, none is held of those attached to it or to anything inside it (CERT-2, ACC-2).
+     */
+    case CertificationMissing = 'certificationMissing';
+
+    /** A certification the place asks for has expired, and can still be renewed (CERT-6, CERT-7). */
+    case CertificationExpired = 'certificationExpired';
+
+    /**
      * Whether the reason is one a credential that belongs to a person gives by itself, whoever the person
      * is: the first step of ACC-2, which the one decider answers.
      */
@@ -69,7 +78,8 @@ enum AccessReason: string
             self::BadgeExpired, self::BadgeReplayed, self::EnrollmentRevoked => true,
             self::None, self::CredentialUnknown, self::Suspended, self::NoMembership, self::MembershipPending,
             self::MembershipLapsed, self::KeyInDemonstration, self::OutOfService, self::PassNotValidNow, self::PassNotValidHere,
-            self::RegistrationCanceled, self::AddressNotConfirmed, self::InstructorNotPresent => false,
+            self::RegistrationCanceled, self::AddressNotConfirmed, self::InstructorNotPresent, self::CertificationMissing,
+            self::CertificationExpired => false,
         };
     }
 }

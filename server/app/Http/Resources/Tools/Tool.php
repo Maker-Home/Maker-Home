@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Tools;
 
+use App\Http\Resources\Access\PlaceRequirement;
 use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Hardware\Hardware;
 use App\Models\Areas\Area as AreaRecord;
@@ -15,7 +16,8 @@ use App\Support\PublicId;
 
 /**
  * A tool, as the API gives it (docs/design.md ACC-29, ACC-12, R598): a machine that people use and that
- * access is controlled to. One shape for its read, a row of its list and every write to it.
+ * access is controlled to, what it requires and what it is to the caller. One shape for its read, a row of
+ * its list and every write to it.
  */
 final readonly class Tool
 {
@@ -31,6 +33,8 @@ final readonly class Tool
      * @param  ?\DateTimeInterface  $retiredAt  When it was retired; null while it is not. A retired tool takes no change.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
+     * @param  ?list<PlaceRequirement>  $requirements  The certifications a person must hold to use it: those it lists, by name, then each one an area above marks as required, the nearest area first; at most ten of its own and ten from each area above. Given by the read alone.
+     * @param  ?ToolYours  $yours  What it is to the caller now, as the access decision answers for them at it. Given by the read alone, and left out for a caller who is no person.
      */
     public function __construct(
         public PublicId $id,
@@ -45,6 +49,10 @@ final readonly class Tool
         public ?\DateTimeInterface $retiredAt,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
+        /** @var list<PlaceRequirement>|null The certifications a person must hold to use it: those it lists, by name, then each one an area above marks as required, the nearest area first; at most ten of its own and ten from each area above. Given by the read alone. */
+        #[ReadAlone] public ?array $requirements = null,
+        /** @var ToolYours|null What it is to the caller now, as the access decision answers for them at it. Given by the read alone, and left out for a caller who is no person. */
+        #[ReadAlone] #[MayBeLeftOut] public ?ToolYours $yours = null,
     ) {}
 
     /**
@@ -53,8 +61,10 @@ final readonly class Tool
      * @param  ToolRecord  $tool  The tool, saved.
      * @param  AreaChain  $chain  Its area and every area above it; empty for a tool in no area.
      * @param  ?list<Hardware>  $hardware  The hardware located at it; null for a row, or a caller who may not see it.
+     * @param  ?list<PlaceRequirement>  $requirements  What it requires; null for a row.
+     * @param  ?ToolYours  $yours  What it is to the caller; null for a row, or a caller who is no person.
      */
-    public static function of(ToolRecord $tool, AreaChain $chain, ?array $hardware): self
+    public static function of(ToolRecord $tool, AreaChain $chain, ?array $hardware, ?array $requirements = null, ?ToolYours $yours = null): self
     {
         $mark = $chain->markAt($tool);
 
@@ -70,6 +80,8 @@ final readonly class Tool
             $tool->retired_at,
             $tool->created_at,
             $tool->updated_at,
+            $requirements,
+            $yours,
         );
     }
 }

@@ -36,11 +36,17 @@ final class AccessWordsTest extends TestCase
             'registrationCanceled' => ['Pass not valid', 'Seat was canceled'],
             'addressNotConfirmed' => ['Email not confirmed', 'Use button in email'],
             'instructorNotPresent' => ['Not open yet', 'Wait for instructor'],
+            'certificationMissing' => ['Not certified', 'Ask an admin'],
+            'certificationExpired' => ['Cert expired', 'Renew to use this'],
         ];
         $this->assertSame(array_keys($expected), array_values(array_filter(array_map(static fn (AccessReason $reason): string => $reason->value, AccessReason::cases()))));
 
         foreach ($expected as $reason => [$line1, $line2]) {
-            $lines = AccessWords::of(AccessAnswer::refused(AccessReason::from($reason)), 'Sample Member One');
+            $refusal = AccessReason::from($reason);
+            // A certification reason comes with what lacks, whose lines its own test holds; here, none is known.
+            $lines = in_array($refusal, [AccessReason::CertificationMissing, AccessReason::CertificationExpired], true)
+                ? AccessWords::refusal($refusal)
+                : AccessWords::of(AccessAnswer::refused($refusal), 'Sample Member One');
 
             $this->assertSame([$line1, $line2], [$lines->line1, $lines->line2]);
             $this->assertLessThanOrEqual(AccessWords::LONGEST, mb_strlen($lines->line1));

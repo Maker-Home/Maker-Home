@@ -77,6 +77,16 @@ final class Tools
             'idempotencyKey' => false,
             'refusals' => [],
         ],
+        'setToolRequirements' => [
+            'permission' => 'access.tool.manage',
+            'rateLimitClass' => 'admin',
+            'reauthentication' => 'recent',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['unknownReference'],
+        ],
         'takeToolOutOfService' => [
             'permission' => 'access.outOfService.mark',
             'rateLimitClass' => 'admin',

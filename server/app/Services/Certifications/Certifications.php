@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Certifications;
 
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\RenewalMethod;
+use App\Models\Areas\AreaCertification;
 use App\Models\Certifications\Certification;
+use App\Models\Tools\ToolCertification;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -124,14 +127,24 @@ final readonly class Certifications
 
     /**
      * Delete a certification now: it is kept, and granted to nobody. One deleted already is left as it is.
-     * The caller has its actor set.
+     * One a tool or an area still requires is refused: setting what they require takes the certification
+     * for update too, so the two take turns (CERT-2). The caller has its actor set.
      *
      * @param  Certification  $certification  The certification the path named.
+     * @return Certification|Refusal The certification as it now stands, or a refusal with code
+     *                               `certificationInUse` while a tool or an area requires it.
      */
-    public function delete(Certification $certification): Certification
+    public function delete(Certification $certification): Certification|Refusal
     {
-        return $this->database->transaction(function () use ($certification): Certification {
+        return $this->database->transaction(function () use ($certification): Certification|Refusal {
             $locked = $this->locked($certification->id) ?? throw new \LogicException('A certification is never removed.');
+            if ($locked->retired_at === null && (ToolCertification::query()->where('certification_id', $locked->id)->exists() || AreaCertification::query()->where('certification_id', $locked->id)->exists())) {
+                return new Refusal(
+                    RefusalCode::CertificationInUse,
+                    'A tool or an area still requires this certification. Remove it from what they require first.',
+                    'A tool or an area still requires the certification.',
+                );
+            }
             if ($locked->retired_at === null) {
                 $locked->retired_at = CarbonImmutable::instance($this->days->now())->utc();
                 $locked->save();
@@ -149,6 +162,17 @@ final readonly class Certifications
     public function record(string $publicId): ?Certification
     {
         return preg_match('/^[0-9A-Za-z]{22}$/', $publicId) === 1 ? Certification::query()->where('public_id', $publicId)->first() : null;
+    }
+
+    /**
+     * The first certification by a name that is not deleted; null for none. For the samples, which make
+     * their certifications once.
+     *
+     * @param  string  $name  The name.
+     */
+    public function named(string $name): ?Certification
+    {
+        return Certification::query()->where('name', $name)->whereNull('retired_at')->orderBy('id')->first();
     }
 
     /**

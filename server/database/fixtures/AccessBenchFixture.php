@@ -9,6 +9,8 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\People\Suspensions;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HardwareType;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Certifications\GrantMethod;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Areas\Area;
 use App\Models\Memberships\Membership;
@@ -16,6 +18,8 @@ use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Services\AccessCards\AccessCards;
 use App\Services\Areas\Areas;
+use App\Services\Certifications\CertificationHoldings;
+use App\Services\Certifications\Certifications;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Memberships\MembershipDays;
@@ -31,6 +35,7 @@ use App\Support\Memberships\NewMembership;
 use App\Support\People\PostalAddress;
 use App\Support\PrintedCodes\PrintedCodeText;
 use App\Support\Refusal;
+use Database\Fixtures\Samples\CertificationSamples;
 use Database\Fixtures\Samples\SampleSetWords;
 use Illuminate\Database\ConnectionInterface;
 use Psr\Clock\ClockInterface;
@@ -55,6 +60,9 @@ use Psr\Clock\ClockInterface;
  * holds a membership with nothing paid. The texts are this class's constants and are in the repository,
  * so anyone who can reach the server can use them: they are development's own, as the development
  * frontend's key is, and the services that take a given text refuse in production.
+ *
+ * Where the sample set's orientation is there, each sample person who does not hold it is granted it, at
+ * each load, since the sample building marks it as required ({@see CertificationSamples}).
  *
  * Everything is made through the services, in one transaction, and a sample whose code or key is already
  * there is left as it is, so loading the samples twice makes the set once. The caller sets who is acting.
@@ -156,6 +164,9 @@ final readonly class AccessBenchFixture
         ],
     ];
 
+    /** The note of each sample person's orientation. */
+    private const string ORIENTED = 'Walked through the building at the bench.';
+
     /** The label every sample code is given. */
     public const string LABEL = 'Sample tag';
 
@@ -182,6 +193,8 @@ final readonly class AccessBenchFixture
      * @param  PersonRecords  $records  Finds the person a sample code is of.
      * @param  ClockInterface  $clock  The moment a sample code is looked up at.
      * @param  RuntimeEnvironment  $environment  Where this runs, since production assigns no sample card.
+     * @param  Certifications  $certifications  Finds the sample orientation.
+     * @param  CertificationHoldings  $holdings  Grants it.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -202,6 +215,8 @@ final readonly class AccessBenchFixture
         private PersonRecords $records,
         private ClockInterface $clock,
         private RuntimeEnvironment $environment,
+        private Certifications $certifications,
+        private CertificationHoldings $holdings,
     ) {}
 
     /**
@@ -237,6 +252,13 @@ final readonly class AccessBenchFixture
                 }
             }
             $this->cards();
+            foreach (array_keys(self::PEOPLE) as $code) {
+                $holder = $this->codes->holderAt($code, $this->days->now());
+                $person = $holder === null ? null : $this->records->find($holder->value);
+                if ($person !== null) {
+                    $this->orient($person, $admin);
+                }
+            }
         });
 
         return $this->lines();
@@ -285,6 +307,24 @@ final readonly class AccessBenchFixture
                     $this->tools->create($toolName, $inner);
                 }
             }
+        }
+    }
+
+    /**
+     * Grant a sample person the sample set's orientation, where it is there and they do not hold it, so
+     * that the building, which marks it as required, lets in whoever their standing lets in (MEM-5).
+     *
+     * @param  Person  $person  The person.
+     * @param  Person  $admin  The sample admin, who grants it.
+     */
+    private function orient(Person $person, Person $admin): void
+    {
+        $name = CertificationSamples::CERTIFICATIONS['orientation'][0];
+        $found = $this->certifications->named($name);
+        $orientation = $found === null ? null : $this->certifications->inUseForUpdate($found->public_id);
+        $holding = $orientation === null ? null : $this->holdings->grant($person, $orientation, GrantMethod::Hand, $admin, self::ORIENTED);
+        if ($holding instanceof Refusal && $holding->code !== RefusalCode::CertificationHeld) {
+            self::accepted($holding);
         }
     }
 

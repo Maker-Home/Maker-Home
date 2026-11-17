@@ -66,7 +66,7 @@ final class Certifications
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => [],
+            'refusals' => ['certificationInUse'],
         ],
         'listCertificationHoldings' => [
             'permission' => 'certifications.holding.view',

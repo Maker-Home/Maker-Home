@@ -12,7 +12,8 @@ use App\Enums\Access\AccessReason;
  * in the order of ACC-2's steps, and what an allowed answer also tells the person. An answer that allows
  * holds no reason; one that refuses holds at least one, and no notice. A class pass refused for its time
  * also says when its next window opens, or that none is left, and one refused for its registration says
- * whether it was the class that was canceled, so a reader can say which (EVT-34, EVT-35).
+ * whether it was the class that was canceled, so a reader can say which (EVT-34, EVT-35). One refused for
+ * certifications says what lacks of each, so a reader and the portal can say what to do (CERT-2, P11).
  */
 final readonly class AccessAnswer
 {
@@ -25,6 +26,9 @@ final readonly class AccessAnswer
      *                                        the class opens; null where none is left, and for every other answer.
      * @param  bool  $eventCanceled  For a first reason `registrationCanceled`, whether it is the class that
      *                               was canceled; false for every other answer.
+     * @param  list<CertificationShortfall>  $shortfalls  What it found lacking of the certifications the place
+     *                                                    asks for, one for each certification reason, in the
+     *                                                    order of the reasons; empty when allowed.
      *
      * @throws \InvalidArgumentException When the facts do not fit together.
      */
@@ -34,6 +38,7 @@ final readonly class AccessAnswer
         public ?AccessNotice $notice,
         public ?\DateTimeImmutable $opensAt = null,
         public bool $eventCanceled = false,
+        public array $shortfalls = [],
     ) {
         if ($allowed !== ($reasons === []) || in_array(AccessReason::None, $reasons, true)) {
             throw new \InvalidArgumentException('An answer that allows holds no reason, and one that refuses holds a reason that is not empty.');
@@ -46,6 +51,10 @@ final readonly class AccessAnswer
         }
         if ($eventCanceled && $this->reason() !== AccessReason::RegistrationCanceled) {
             throw new \InvalidArgumentException('Only a pass refused for its registration says the class was canceled.');
+        }
+        $ofCertifications = array_values(array_filter($reasons, static fn (AccessReason $reason): bool => in_array($reason, [AccessReason::CertificationMissing, AccessReason::CertificationExpired], true)));
+        if ($ofCertifications !== array_map(static fn (CertificationShortfall $shortfall): AccessReason => $shortfall->reason, $shortfalls)) {
+            throw new \InvalidArgumentException('Each certification reason has what lacks, in its order.');
         }
     }
 

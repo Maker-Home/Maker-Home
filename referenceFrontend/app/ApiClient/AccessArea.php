@@ -27,6 +27,7 @@ final readonly class AccessArea
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired; null while it is not. A retired area takes no change.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
+     * @param  list<PlaceRequirement>|null  $requirements  The certifications attached to it, by name, each saying whether it marks it as required, then each one an area above marks as required, the nearest area first; at most ten of its own and ten from each area above. A person who holds one attached to it, or to anything inside it, may come in, and nobody without each required one. Given by the read alone.
      */
     public function __construct(
         public string $id,
@@ -42,6 +43,7 @@ final readonly class AccessArea
         public ?\DateTimeImmutable $retiredAt,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
+        public ?array $requirements,
     ) {}
 
     /**
@@ -67,6 +69,7 @@ final readonly class AccessArea
             retiredAt: (Decode::field($data, 'retiredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'retiredAt')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
+            requirements: ($data['requirements'] ?? null) === null ? null : array_map(static fn (mixed $item): PlaceRequirement => PlaceRequirement::fromArray(Decode::asObject($item)), Decode::asList($data['requirements'] ?? null)),
         );
     }
 
@@ -91,6 +94,7 @@ final readonly class AccessArea
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
+        $fields['requirements'] = $this->requirements === null ? null : array_map(static fn (PlaceRequirement $item): array => $item->toArray(), $this->requirements);
 
         return $fields;
     }

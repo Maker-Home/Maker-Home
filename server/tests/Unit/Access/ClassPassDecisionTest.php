@@ -19,6 +19,7 @@ use App\Support\Access\RegistrationAccess;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\MeetingSpan;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\Access\ScriptedAccessCertifications;
 use Tests\Support\Access\ScriptedAccessDoors;
 use Tests\Support\Access\ScriptedAccessRegistrations;
 use Tests\Support\Access\ScriptedStandings;
@@ -65,7 +66,7 @@ final class ClassPassDecisionTest extends TestCase
         $this->standings = new ScriptedStandings;
         $this->registrations = new ScriptedAccessRegistrations;
         $this->doors = new ScriptedAccessDoors;
-        $this->decision = new AccessDecision($this->standings, $this->registrations, $this->doors);
+        $this->decision = new AccessDecision($this->standings, $this->registrations, $this->doors, new ScriptedAccessCertifications);
         $this->outside = $this->area(1, null);
         $this->inner = $this->area(2, 1);
         $this->elsewhere = $this->area(3, 1);

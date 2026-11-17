@@ -10,10 +10,12 @@ use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
 use App\Models\People\Person;
+use App\Services\Access\PlaceRequirements;
 use App\Services\Areas\Areas;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
 use App\Services\Courses\Courses;
+use App\Services\Tools\Tools;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Certifications\CertificationFacts;
@@ -25,7 +27,7 @@ use Database\Fixtures\AccessBenchFixture;
  * orientation and one for each of the shops' machines, each managed from the sample area the machine
  * stands in, or from none, with the courses that grant and refresh them; and holdings of them, granted
  * by hand through the walk, so that today some are current, some due for renewal, some expired, some
- * lapsed, one renewed early and one revoked. The short-lived resin printer gives every state in the small
+ * lapsed, one renewed early and one revoked. The sample places require them ({@see REQUIREMENTS}). The short-lived resin printer gives every state in the small
  * set too; the long-lived ones give the rest in the whole set.
  *
  * The sample areas are the access bench's, made here where they are not there yet. The certifications are
@@ -86,6 +88,29 @@ final readonly class CertificationSamples implements SampleChapter
         ['metalLathe', 100, null, null],
     ];
 
+    /**
+     * What the sample places require, by the certification's key: the building marks the orientation as
+     * required (MEM-5), the wood shop has its safety attached, and each machine lists its own.
+     *
+     * @var array{areas: array<string, list<array{0: string, 1: bool}>>, tools: array<string, list<string>>}
+     */
+    public const array REQUIREMENTS = [
+        'areas' => [
+            AccessBenchFixture::READER_AREA => [['orientation', true]],
+            'Wood shop' => [['woodSafety', false]],
+        ],
+        'tools' => [
+            'Table saw' => ['tableSaw'],
+            'Bandsaw' => ['jointerPlanerBandsaw'],
+            'Jointer' => ['jointerPlanerBandsaw'],
+            'Planer' => ['jointerPlanerBandsaw'],
+            'MIG welder' => ['migWelder'],
+            'Metal lathe' => ['metalLathe'],
+            '3D printer' => ['printer'],
+            'Embroidery machine' => ['embroidery'],
+        ],
+    ];
+
     /** The note of a sample grant. */
     private const string NOTE = 'Checked one to one at the machine.';
 
@@ -98,6 +123,8 @@ final readonly class CertificationSamples implements SampleChapter
      * @param  Courses  $courses  Finds each sample course.
      * @param  Certifications  $certifications  Finds and makes the certifications.
      * @param  CertificationHoldings  $holdings  Grants and revokes them.
+     * @param  PlaceRequirements  $requirements  Puts them on the sample places.
+     * @param  Tools  $tools  Finds each sample tool by its name.
      */
     public function __construct(
         private AccessBenchFixture $bench,
@@ -105,6 +132,8 @@ final readonly class CertificationSamples implements SampleChapter
         private Courses $courses,
         private Certifications $certifications,
         private CertificationHoldings $holdings,
+        private PlaceRequirements $requirements,
+        private Tools $tools,
     ) {}
 
     /**
@@ -139,7 +168,8 @@ final readonly class CertificationSamples implements SampleChapter
         }
         $this->bench->places();
         $made = 0;
-        foreach (self::CERTIFICATIONS as [$name, $description, $areaName, $validity, $opens, $after, $methods, $courseKey, $refresherKey, $byHand, $deleted]) {
+        $byKey = [];
+        foreach (self::CERTIFICATIONS as $key => [$name, $description, $areaName, $validity, $opens, $after, $methods, $courseKey, $refresherKey, $byHand, $deleted]) {
             $area = $areaName === null ? null : $this->areas->named($areaName);
             $certification = $this->certifications->create(new CertificationFacts(
                 $name,
@@ -157,9 +187,50 @@ final readonly class CertificationSamples implements SampleChapter
                 $this->certifications->delete($certification);
             }
             $made++;
+            $byKey[$key] = $certification;
         }
+        $this->require($byKey);
 
         return $made;
+    }
+
+    /**
+     * Put the sample requirements on the sample places.
+     *
+     * @param  array<string, Certification>  $byKey  The certifications made, by their key in {@see Certifications}.
+     *
+     * @throws \LogicException When a setting is refused, which the samples never ask.
+     */
+    private function require(array $byKey): void
+    {
+        $of = static fn (string $key): string => ($byKey[$key] ?? throw new \LogicException("No sample certification {$key}."))->public_id;
+        foreach (self::REQUIREMENTS['areas'] as $areaName => $lines) {
+            $area = $this->areas->named($areaName) ?? throw new \LogicException("No sample area {$areaName}.");
+            self::accepted($this->requirements->setForArea($area, array_map(static fn (array $line): array => ['certificationId' => $of($line[0]), 'required' => $line[1]], $lines)));
+        }
+        foreach (self::REQUIREMENTS['tools'] as $toolName => $lines) {
+            $tool = $this->tools->named($toolName) ?? throw new \LogicException("No sample tool {$toolName}.");
+            self::accepted($this->requirements->setForTool($tool, array_map($of, $lines)));
+        }
+    }
+
+    /**
+     * Stop at a refusal the samples never meet.
+     *
+     * @template TAnswer of object
+     *
+     * @param  TAnswer|Refusal  $answer  What a service answered.
+     * @return TAnswer
+     *
+     * @throws \LogicException When it refused.
+     */
+    private static function accepted(object $answer): object
+    {
+        if ($answer instanceof Refusal) {
+            throw new \LogicException("A sample requirement was refused: {$answer->devMessage}");
+        }
+
+        return $answer;
     }
 
     /**

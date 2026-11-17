@@ -5,18 +5,34 @@ declare(strict_types=1);
 namespace Tests\Feature\Certifications;
 
 use App\Contracts\ActorContext;
+use App\Enums\Access\AccessCredentialType;
+use App\Enums\Access\AccessNotice;
+use App\Enums\Access\AccessReason;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Certifications\CertificationState;
+use App\Enums\Certifications\GrantMethod;
 use App\Enums\CredentialType;
+use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
+use App\Models\People\Person;
+use App\Models\Tools\Tool;
+use App\Services\Access\AccessDecision;
+use App\Services\Access\PlaceRequirements;
+use App\Services\Areas\Areas;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Settings\StoredSettings;
 use App\Services\SignIn\SigningKeys;
+use App\Support\Access\AccessAnswer;
+use App\Support\Access\AccessQuestion;
+use App\Support\Access\AccessWords;
+use App\Support\Access\PlaceRequirement;
+use App\Support\Areas\AreaChain;
 use App\Support\Audit\Actor;
 use App\Support\Registrations\RegistrationSettings;
 use Database\Fixtures\AccessBenchFixture;
+use Database\Fixtures\AccessCheckFixture;
 use Database\Fixtures\Samples\CertificationSamples;
 use Database\Fixtures\Samples\OrganizationSamples;
 use Database\Fixtures\SettingFixture;
@@ -26,7 +42,9 @@ use Tests\ApiTestCase;
  * The sample set's certifications (docs/design.md CERT-1, CERT-6, OPS-37), as `mh db load-samples` loads
  * the small set in a test run: every certification the set names, the deleted one deleted, the shops'
  * managed from the access bench's areas; and holdings of them that stand today in every state, worked out
- * by the server. A second load grants nothing more.
+ * by the server. A second load grants nothing more. The building marks the orientation as required and
+ * the machines list their own, the bench people answer at the bench reader's place as their standing
+ * says, and a member without the orientation is refused as not certified until it is granted.
  */
 final class CertificationSamplesTest extends ApiTestCase
 {
@@ -72,5 +90,42 @@ final class CertificationSamplesTest extends ApiTestCase
         [$exit, $output] = $this->runCommand('mh:db:load-samples');
         $this->assertSame(0, $exit, $output);
         $this->assertSame(count($holdings), (new CertificationHolding)->newQuery()->whereIn('certification_id', $certifications->pluck('id'))->count());
+    }
+
+    public function test_the_sample_places_require_them_and_the_bench_people_keep_their_answers_while_a_member_without_the_orientation_is_refused(): void
+    {
+        $areas = $this->app->make(Areas::class);
+        $building = $areas->named(AccessBenchFixture::READER_AREA);
+        $this->assertNotNull($building);
+        $decision = $this->app->make(AccessDecision::class);
+        $now = new \DateTimeImmutable;
+        $ask = static fn (Person $person, Tool|Area $place): AccessAnswer => $decision->decide(new AccessQuestion($person, $now, true, null, AccessCredentialType::Badge, 1, $place));
+        $expected = [
+            AccessBenchFixture::GOOD_STANDING => [true, [], null],
+            AccessBenchFixture::IN_GRACE => [true, [], AccessNotice::PaymentOverdue],
+            AccessBenchFixture::SUSPENDED => [false, [AccessReason::Suspended], null],
+            AccessBenchFixture::NO_MEMBERSHIP => [false, [AccessReason::NoMembership], null],
+            AccessBenchFixture::NOT_JOINED_YET => [false, [AccessReason::MembershipPending], null],
+            AccessBenchFixture::LAPSED => [false, [AccessReason::MembershipLapsed], null],
+        ];
+        foreach ($expected as $code => $answer) {
+            $person = (new Person)->newQuery()->where('name', AccessBenchFixture::PEOPLE[$code][0])->sole();
+            $given = $ask($person, $building);
+            $this->assertSame($answer, [$given->allowed, $given->reasons, $given->notice], AccessBenchFixture::PEOPLE[$code][0].' answers as before at the bench reader\'s place.');
+        }
+
+        $saw = (new Tool)->newQuery()->where('name', 'Table saw')->sole();
+        $requirements = $this->app->make(PlaceRequirements::class)->ofTool($saw, $saw->area?->chain() ?? new AreaChain([]));
+        $this->assertSame([['Table saw', true, null], ['Orientation', true, AccessBenchFixture::READER_AREA]], array_map(static fn (PlaceRequirement $requirement): array => [$requirement->certification->name, $requirement->required, $requirement->from?->name], $requirements));
+
+        $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'sampleData');
+        $actors = $this->app->make(ActorContext::class);
+        $member = $actors->actingAs($system, fn (): Person => $this->app->make(AccessCheckFixture::class)->inGoodStanding());
+        $refused = $ask($member, $building);
+        $lines = AccessWords::of($refused, $member->name);
+        $this->assertSame([[AccessReason::CertificationMissing], 'Not certified', 'Orientation'], [$refused->reasons, $lines->line1, $lines->line2]);
+        $orientation = (new Certification)->newQuery()->where('name', 'Orientation')->sole();
+        $actors->actingAs($system, fn (): mixed => $this->app->make(CertificationHoldings::class)->grant($member, $orientation, GrantMethod::Hand, null, 'Walked through the building.'));
+        $this->assertTrue($ask($member, $building)->allowed, 'Granted, the member is let in.');
     }
 }

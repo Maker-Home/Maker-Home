@@ -1,0 +1,278 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Access;
+
+use App\Enums\Access\AccessCredentialType;
+use App\Enums\Access\AccessNotice;
+use App\Enums\Access\AccessReason;
+use App\Enums\Certifications\CertificationState;
+use App\Enums\EventGround\RegistrationState;
+use App\Enums\Memberships\Standing;
+use App\Models\Areas\Area;
+use App\Models\Certifications\Certification;
+use App\Models\Courses\Course;
+use App\Models\People\Person;
+use App\Models\Tools\Tool;
+use App\Services\Access\AccessDecision;
+use App\Support\Access\AccessAnswer;
+use App\Support\Access\AccessLines;
+use App\Support\Access\AccessQuestion;
+use App\Support\Access\AccessWords;
+use App\Support\Access\AreaCertifications;
+use App\Support\Access\CertificationShortfall;
+use App\Support\Access\PlaceCertifications;
+use App\Support\Access\RegistrationAccess;
+use App\Support\EventGround\EventAccess;
+use App\Support\Events\MeetingSpan;
+use PHPUnit\Framework\TestCase;
+use Tests\Support\Access\ScriptedAccessCertifications;
+use Tests\Support\Access\ScriptedAccessDoors;
+use Tests\Support\Access\ScriptedAccessRegistrations;
+use Tests\Support\Access\ScriptedStandings;
+
+/**
+ * The decider's certification step (docs/design.md ACC-2 step 7, ACC-3, CERT-2, CERT-6, EVT-36, MEM-5):
+ * a tool's own certifications and every one an area on the way marks as required, each held current or
+ * due; at an area on the way that marks none, one of those attached inside it; current and due count,
+ * expired, lapsed, revoked and none do not; the reasons and their order; the reader's two lines; a due
+ * one's notice; every reason collected after the membership's; and a registration that holds there, or a
+ * class pass, passes the step.
+ */
+final class CertificationDecisionTest extends TestCase
+{
+    private ScriptedStandings $standings;
+
+    private ScriptedAccessRegistrations $registrations;
+
+    private ScriptedAccessCertifications $certifications;
+
+    private AccessDecision $decision;
+
+    private \DateTimeImmutable $at;
+
+    private Area $building;
+
+    private Area $shop;
+
+    private Tool $saw;
+
+    private Certification $orientation;
+
+    private Certification $sawCertification;
+
+    private Certification $shopSafety;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->at = new \DateTimeImmutable('@2000000000');
+        $this->standings = new ScriptedStandings;
+        $this->standings->standing = Standing::Good;
+        $this->registrations = new ScriptedAccessRegistrations;
+        $this->certifications = new ScriptedAccessCertifications;
+        $this->decision = new AccessDecision($this->standings, $this->registrations, new ScriptedAccessDoors, $this->certifications);
+        $this->building = $this->area(1, 'Main building');
+        $this->shop = $this->area(2, 'The wood shop at the back');
+        $this->saw = new Tool;
+        $this->saw->id = 11;
+        $this->orientation = $this->certification(1, 'Orientation', 'New member orientation', null);
+        $this->sawCertification = $this->certification(2, 'Table saw', 'Saw 101', 'Saw again');
+        $this->shopSafety = $this->certification(3, 'Wood shop safety', null, null);
+    }
+
+    public function test_a_tool_asks_for_what_it_lists_and_each_state_counts_as_the_table_says(): void
+    {
+        $this->certifications->asked = new PlaceCertifications([$this->sawCertification], [$this->level($this->shop, [], [2])]);
+        $expected = [
+            [null, false, [AccessReason::CertificationMissing], null, ['Not certified', 'Take Saw 101']],
+            [CertificationState::Current, true, [], null, ['Sam R.', 'Go ahead']],
+            [CertificationState::DueForRenewal, true, [], AccessNotice::CertificationExpiresSoon, ['Sam R.', 'Cert expires soon']],
+            [CertificationState::Expired, false, [AccessReason::CertificationExpired], null, ['Cert expired', 'Take Saw again']],
+            [CertificationState::Lapsed, false, [AccessReason::CertificationMissing], null, ['Not certified', 'Take Saw 101']],
+            [CertificationState::Revoked, false, [AccessReason::CertificationMissing], null, ['Not certified', 'Take Saw 101']],
+        ];
+
+        foreach ($expected as [$state, $allowed, $reasons, $notice, $lines]) {
+            $this->certifications->standings = $state === null ? [] : [2 => $state];
+
+            $answer = $this->badge($this->saw);
+
+            $label = $state->value ?? 'none';
+            $this->assertSame([$allowed, $reasons, $notice], [$answer->allowed, $answer->reasons, $answer->notice], $label);
+            $this->assertSame($lines, self::lines(AccessWords::of($answer, 'Sam Rivera')), $label);
+            $this->assertSame($reasons === [] ? [] : [$this->sawCertification], array_map(static fn (CertificationShortfall $shortfall): ?Certification => $shortfall->certification, $answer->shortfalls), "{$label}: what lacks is the tool's own, and no area's adds to it.");
+        }
+    }
+
+    public function test_a_required_one_comes_first_the_top_first_and_holds_whatever_else_is_held(): void
+    {
+        $this->certifications->asked = new PlaceCertifications([$this->sawCertification], [$this->level($this->building, [$this->orientation], [1, 2, 3]), $this->level($this->shop, [], [2, 3])]);
+        $this->certifications->standings = [2 => CertificationState::Current, 3 => CertificationState::Current];
+
+        $answer = $this->badge($this->saw);
+
+        $this->assertSame([AccessReason::CertificationMissing], $answer->reasons, 'The required one, whatever else is held (MEM-5).');
+        $this->assertSame($this->building, $answer->shortfalls[0]->area);
+        $this->assertSame(['Not certified', 'Orientation'], self::lines(AccessWords::of($answer, '')), 'Take and the course would not fit, so the name.');
+
+        $this->certifications->standings = [];
+        $this->assertSame([$this->orientation, $this->sawCertification], array_map(static fn (CertificationShortfall $shortfall): ?Certification => $shortfall->certification, $this->badge($this->saw)->shortfalls), 'The required one, then the tool\'s own.');
+
+        $this->certifications->standings = [1 => CertificationState::Current, 2 => CertificationState::Current];
+        $this->assertTrue($this->badge($this->saw)->allowed);
+    }
+
+    public function test_an_area_that_marks_none_lets_in_a_holder_of_any_one_attached_inside_it(): void
+    {
+        $this->certifications->asked = new PlaceCertifications([], [$this->level($this->shop, [], [2, 3], [$this->sawCertification, $this->shopSafety])]);
+
+        $answer = $this->badge($this->shop);
+
+        $this->assertSame([AccessReason::CertificationMissing], $answer->reasons);
+        $this->assertSame([null, $this->shop, [$this->sawCertification, $this->shopSafety]], [$answer->shortfalls[0]->certification, $answer->shortfalls[0]->area, $answer->shortfalls[0]->choices]);
+        $this->assertSame(['Not certified', 'The wood shop at the'], self::lines(AccessWords::of($answer, '')), 'The area\'s name, cut to fit.');
+
+        foreach ([2, 3] as $key) {
+            $this->certifications->standings = [$key => CertificationState::Current];
+            $this->assertSame([true, null], [$this->badge($this->shop)->allowed, $this->badge($this->shop)->notice], "One attached inside, {$key}, lets the holder in.");
+        }
+        $this->certifications->standings = [3 => CertificationState::DueForRenewal];
+        $this->assertSame(AccessNotice::CertificationExpiresSoon, $this->badge($this->shop)->notice, 'Held only due, it says so.');
+        $this->certifications->standings = [3 => CertificationState::Expired];
+        $this->assertFalse($this->badge($this->shop)->allowed, 'An expired one does not count.');
+
+        $this->certifications->asked = new PlaceCertifications([], [$this->level($this->shop, [], [])]);
+        $this->certifications->standings = [];
+        $this->assertTrue($this->badge($this->shop)->allowed, 'An area with nothing attached inside asks nothing.');
+    }
+
+    public function test_every_reason_is_collected_after_the_membership_and_the_first_is_unchanged(): void
+    {
+        $this->certifications->asked = new PlaceCertifications([$this->sawCertification], []);
+        $this->standings->standing = Standing::Lapsed;
+
+        $this->assertSame([AccessReason::MembershipLapsed, AccessReason::CertificationMissing], $this->badge($this->saw)->reasons);
+        $this->assertSame([AccessReason::OutOfService, AccessReason::MembershipLapsed, AccessReason::CertificationMissing], $this->decision->decide(new AccessQuestion(new Person, $this->at, false, null, AccessCredentialType::Badge, 3, $this->saw))->reasons);
+
+        $this->standings->standing = Standing::Grace;
+        $this->certifications->standings = [2 => CertificationState::DueForRenewal];
+        $this->assertSame(AccessNotice::PaymentOverdue, $this->badge($this->saw)->notice, 'The payment overdue is told first.');
+
+        $this->standings->standing = Standing::Suspended;
+        $this->assertSame([AccessReason::Suspended], $this->badge($this->saw)->reasons, 'A suspension is the one reason.');
+    }
+
+    public function test_a_registration_that_holds_there_or_a_class_pass_passes_the_step(): void
+    {
+        $this->certifications->asked = new PlaceCertifications([$this->sawCertification], []);
+        $this->registrations->confirmed = [$this->registration()];
+
+        $this->assertTrue($this->badge($this->saw)->allowed, 'A member registered for a class at the saw now (EVT-36).');
+        $this->assertFalse($this->badge($this->saw, $this->at->modify('+1 day'))->allowed, 'Outside its window it does not.');
+
+        $this->standings->standing = Standing::Lapsed;
+        $this->assertTrue($this->badge($this->saw)->allowed, 'A registration that let the person in passes the step.');
+
+        $this->certifications->questions = [];
+        $this->registrations->passes[7] = $this->registration();
+        $this->assertTrue($this->decision->decide(new AccessQuestion(new Person, $this->at, true, null, AccessCredentialType::ClassPass, 7, $this->saw))->allowed);
+        $this->assertSame([], $this->certifications->questions, 'A pass reads its registration alone.');
+    }
+
+    public function test_hardware_located_nowhere_asks_nothing_and_no_registration_is_read_when_nothing_lacks(): void
+    {
+        $this->certifications->asked = new PlaceCertifications([$this->sawCertification], []);
+        $this->assertTrue($this->badge(null)->allowed);
+        $this->assertSame([], $this->certifications->questions);
+
+        $this->certifications->standings = [2 => CertificationState::Current];
+        $this->assertTrue($this->badge($this->saw)->allowed);
+        $this->assertSame([], $this->registrations->asked);
+    }
+
+    /**
+     * Ask about a member's badge at a place.
+     *
+     * @param  Tool|Area|null  $place  Where the reader is.
+     * @param  ?\DateTimeImmutable  $at  The moment; null for the test's.
+     */
+    private function badge(Tool|Area|null $place, ?\DateTimeImmutable $at = null): AccessAnswer
+    {
+        return $this->decision->decide(new AccessQuestion(new Person, $at ?? $this->at, true, null, AccessCredentialType::Badge, 3, $place));
+    }
+
+    /**
+     * The two lines as a pair.
+     *
+     * @param  AccessLines  $lines  The lines.
+     * @return list<string>
+     */
+    private static function lines(AccessLines $lines): array
+    {
+        return [$lines->line1, $lines->line2];
+    }
+
+    /**
+     * What one area asks.
+     *
+     * @param  Area  $area  The area.
+     * @param  list<Certification>  $required  What it marks as required.
+     * @param  list<int>  $inside  What is attached inside it, by row key.
+     * @param  list<Certification>  $choices  Those named as choices.
+     */
+    private function level(Area $area, array $required, array $inside, array $choices = []): AreaCertifications
+    {
+        return new AreaCertifications($area, $required, $inside, $required === [] ? ($choices === [] ? array_values(array_filter([$this->sawCertification, $this->shopSafety], static fn (Certification $certification): bool => in_array($certification->id, $inside, true))) : $choices) : []);
+    }
+
+    /**
+     * A registration whose class names the saw, with one meeting of two hours at the test's moment.
+     */
+    private function registration(): RegistrationAccess
+    {
+        return new RegistrationAccess(1, RegistrationState::Confirmed, false, true, new EventAccess([], [11 => false], 900, 900, false), [new MeetingSpan($this->at, $this->at->modify('+2 hours'))]);
+    }
+
+    /**
+     * An area with a row key and a name.
+     *
+     * @param  int  $key  Its row key.
+     * @param  string  $name  Its name.
+     */
+    private function area(int $key, string $name): Area
+    {
+        $area = new Area;
+        $area->id = $key;
+        $area->name = $name;
+
+        return $area;
+    }
+
+    /**
+     * A certification with its courses.
+     *
+     * @param  int  $key  Its row key.
+     * @param  string  $name  Its name.
+     * @param  ?string  $course  The name of the course that grants it; null for none.
+     * @param  ?string  $refresher  The name of the course that refreshes it; null for none.
+     */
+    private function certification(int $key, string $name, ?string $course, ?string $refresher): Certification
+    {
+        $certification = new Certification;
+        $certification->id = $key;
+        $certification->name = $name;
+        foreach (['course' => $course, 'refresherCourse' => $refresher] as $relation => $courseName) {
+            $made = null;
+            if ($courseName !== null) {
+                $made = new Course;
+                $made->name = $courseName;
+            }
+            $certification->setRelation($relation, $made);
+        }
+
+        return $certification;
+    }
+}

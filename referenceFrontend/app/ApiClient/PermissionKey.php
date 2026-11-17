@@ -211,6 +211,7 @@ enum PermissionKey: string
     {
         return match ($this) {
             self::MembersDirectorySearch => true,
+            self::AccessToolView => true,
             default => false,
         };
     }

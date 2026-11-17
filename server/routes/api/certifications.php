@@ -58,7 +58,7 @@ Route::post('/certifications', [CreateCertification::class, '__invoke'])->middle
 ]);
 Route::get('/certifications/{certificationId}', [ReadCertification::class, '__invoke'])->middleware([CheckPermission::using(Permission::CertificationsCertificationView), ...$admin]);
 Route::patch('/certifications/{certificationId}', [ChangeCertification::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::UnknownReference)]);
-Route::delete('/certifications/{certificationId}', [DeleteCertification::class, '__invoke'])->middleware($manage);
+Route::delete('/certifications/{certificationId}', [DeleteCertification::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::CertificationInUse)]);
 
 Route::get('/certificationHoldings', [ListCertificationHoldings::class, '__invoke'])->middleware([CheckPermission::eachRecord(Permission::CertificationsHoldingView), ...$admin]);
 Route::get('/certificationHoldings/{certificationHoldingId}', [ReadCertificationHolding::class, '__invoke'])->middleware([CheckPermission::namingPerson(Permission::CertificationsHoldingView), ...$holder]);

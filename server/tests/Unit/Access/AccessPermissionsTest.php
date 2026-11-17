@@ -40,7 +40,7 @@ final class AccessPermissionsTest extends TestCase
             $this->assertSame($row['relationships'], array_map(static fn (Relationship $relationship): string => $relationship->value, $permission->relationships()), "{$key}: only the relationships its row names give it.");
             $this->assertSame($row['personOnly'], $permission->personOnly(), $key);
             $this->assertSame($row['readsPersonalData'], $permission->readsPersonalData(), $key);
-            $this->assertFalse($permission->heldInGoodStanding(), "{$key}: good standing does not give it.");
+            $this->assertSame($row['heldInGoodStanding'], $permission->heldInGoodStanding(), "{$key}: good standing gives it only where its row says so, seeing tools alone.");
             $this->assertSame($row['mayBeLimitedTo'], array_map(static fn (HoldingLimitType $type): string => $type->value, $permission->mayBeLimitedTo()), "{$key}: a holding of it is limited as its row says.");
         }
     }

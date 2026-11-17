@@ -1131,10 +1131,11 @@ enum Permission: string
     // The tools and areas part.
 
     /**
-     * See the tools that access is controlled to, with whether each is in service and the hardware located
-     * there.
+     * See the tools that access is controlled to, with whether each is in service, what each requires and
+     * what it would take the caller to use it, and the hardware located there. A member in good standing
+     * holds it.
      *
-     * @see docs/design.md ACC-29, ACC-12
+     * @see docs/design.md ACC-29, ACC-12, CERT-10
      */
     case AccessToolView = 'access.tool.view';
 
@@ -2169,8 +2170,8 @@ enum Permission: string
             // The hardware part.
             self::AccessHardwareView,
             self::AccessHardwareManage => false,
-            // The tools and areas part.
-            self::AccessToolView,
+            // The tools and areas part: a member sees every tool and what it would take to use it (CERT-10).
+            self::AccessToolView => true,
             self::AccessToolManage,
             self::AccessAreaView,
             self::AccessAreaManage,
@@ -2433,8 +2434,9 @@ enum Permission: string
             // The hardware part: making a way for hardware to get a key is not for a key.
             self::AccessHardwareManage => true,
             self::AccessHardwareView => false,
-            // The tools and areas part: none makes a way in or reads people.
-            self::AccessToolView,
+            // The tools and areas part: none makes a way in or reads people. Seeing tools is held in good
+            // standing, so it is not for a key.
+            self::AccessToolView => true,
             self::AccessToolManage,
             self::AccessAreaView,
             self::AccessAreaManage,

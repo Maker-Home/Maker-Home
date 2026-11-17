@@ -8,11 +8,13 @@ use App\Http\Resources\Certifications\Certification;
 use App\Models\Certifications\Certification as CertificationRecord;
 use App\Services\Certifications\CertificationAnswers;
 use App\Services\Certifications\Certifications;
+use App\Support\Refusal;
 
 /**
  * Delete a certification (docs/design.md CERT-1): it is granted to nobody from now on and takes no change,
  * and it is kept, read and listed, with every holding of it, since they name it. An admin presses Delete on
- * a certification's page. One deleted already is answered as it is.
+ * a certification's page. One deleted already is answered as it is. One a tool or an area still requires
+ * is refused.
  */
 final readonly class DeleteCertification
 {
@@ -29,9 +31,12 @@ final readonly class DeleteCertification
      * Delete it.
      *
      * @param  CertificationRecord  $certificationId  The certification the path named.
+     * @return Certification|Refusal A refusal with code `certificationInUse` while a tool or an area requires it.
      */
-    public function __invoke(CertificationRecord $certificationId): Certification
+    public function __invoke(CertificationRecord $certificationId): Certification|Refusal
     {
-        return $this->answers->certification($this->certifications->delete($certificationId));
+        $deleted = $this->certifications->delete($certificationId);
+
+        return $deleted instanceof Refusal ? $deleted : $this->answers->certification($deleted);
     }
 }
