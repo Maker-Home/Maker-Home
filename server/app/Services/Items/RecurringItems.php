@@ -159,7 +159,7 @@ final readonly class RecurringItems
         $payer = $this->payerOf($holder);
         $billingDay = $this->billingDayOf($holder, $item);
         [$days, $cost] = $this->firstPart($billingDay, $item, $term, $amount);
-        $line = $this->priced(new DueItem(ItemLineWords::typeOf($item, $term->term), $term->public_id, ItemLineWords::of($item, $term->term, null), $cost, $days, $item->donation ? null : $item->tax_class_key), $days === null ? $this->days->today() : $days->startsOn, $payer);
+        $line = $this->priced(new DueItem(ItemLineWords::typeOf($item, $term->term), $term->public_id, ItemLineWords::of($item, $term->term, null), $cost, $days, ItemLineWords::taxClassKeyOf($item), classOfType: ItemLineWords::classOfTypeOf($item)), $days === null ? $this->days->today() : $days->startsOn, $payer);
         if ($line instanceof Refusal) {
             return $line;
         }
@@ -487,7 +487,7 @@ final readonly class RecurringItems
             return new ItemTaken($holding, null);
         }
         $words = ItemLineWords::of($item, $term->term, $unit?->number);
-        $line = $this->priced(new DueItem(ItemLineWords::typeOf($item, $term->term), $holding->public_id, $words, $amount, $days, $item->donation ? null : $item->tax_class_key), $days->startsOn, $payer);
+        $line = $this->priced(new DueItem(ItemLineWords::typeOf($item, $term->term), $holding->public_id, $words, $amount, $days, ItemLineWords::taxClassKeyOf($item), classOfType: ItemLineWords::classOfTypeOf($item)), $days->startsOn, $payer);
         if ($line instanceof Refusal) {
             throw new TakeRefused($line);
         }
@@ -515,7 +515,7 @@ final readonly class RecurringItems
         $payer = $this->payerOf($take->holder);
         $today = $this->days->today();
         $words = ItemLineWords::of($item, $term->term, null);
-        $line = $this->priced(new DueItem(ItemLineWords::typeOf($item, $term->term), $item->public_id, $words, $this->amountOf($term, $take->amount), null, $item->donation ? null : $item->tax_class_key), $today, $payer);
+        $line = $this->priced(new DueItem(ItemLineWords::typeOf($item, $term->term), $item->public_id, $words, $this->amountOf($term, $take->amount), null, ItemLineWords::taxClassKeyOf($item), classOfType: ItemLineWords::classOfTypeOf($item)), $today, $payer);
         if ($line instanceof Refusal) {
             throw new TakeRefused($line);
         }

@@ -295,7 +295,8 @@ final readonly class RecoveryReader
     /**
      * What where each of some cases stands is worked out from, read for them all at once in a fixed number
      * of statements: their lines, what each owes and whether it is void, the charges that pay them, their
-     * holds not yet released, their closings, and which of the schedule's retries were ordered.
+     * holds not yet released, their closings, and which of the schedule's retries were ordered. Whether a
+     * line has ended is asked only of the lines of cases that still owe: open, not void, owing something.
      *
      * @param  list<RecoveryCase>  $cases  The cases.
      * @return array<int, RecoveryCaseFacts> By each case's row key.
@@ -313,7 +314,6 @@ final readonly class RecoveryReader
         $lineKeys = array_values(array_unique(array_merge([], ...array_values($lineKeysOf))));
         $lines = $lineKeys === [] ? [] : InvoiceLine::query()->whereIn('id', $lineKeys)->get()->keyBy('id')->all();
         $figures = $lineKeys === [] ? [] : $this->ledger->figures($lineKeys);
-        $endedLines = $this->endedTerms->endedAmong(array_values($lines));
         $chargeKeysOfLine = [];
         $charges = [];
         if ($lineKeys !== []) {
@@ -332,12 +332,12 @@ final readonly class RecoveryReader
         $retryKeys = array_merge([], ...array_values($retryKeysOf));
         $tried = $retryKeys === [] ? [] : array_map(strval(...), Charge::query()->whereIn('origin_key', $retryKeys)->pluck('origin_key')->all());
 
-        $facts = [];
+        $read = [];
+        $owing = [];
         foreach ($cases as $case) {
             $caseLines = [];
             $owed = [];
             $allVoid = true;
-            $lineEnded = false;
             $paying = [];
             foreach ($lineKeysOf[$case->id] ?? [] as $lineKey) {
                 $line = $lines[$lineKey] ?? null;
@@ -348,7 +348,6 @@ final readonly class RecoveryReader
                 $figure = $figures[$line->id] ?? null;
                 $owed[$line->id] = $figure === null ? 0 : $figure->owed();
                 $allVoid = $allVoid && $figure !== null && $figure->void;
-                $lineEnded = $lineEnded || ($endedLines[$line->id] ?? false);
                 foreach ($chargeKeysOfLine[$line->id] ?? [] as $chargeKey) {
                     $charge = $charges[$chargeKey] ?? null;
                     if ($charge instanceof Charge && ($case->failed_charge_id !== null ? $charge->id >= $case->failed_charge_id : $charge->ordered_at >= $case->opened_at)) {
@@ -357,16 +356,34 @@ final readonly class RecoveryReader
                 }
             }
             ksort($paying);
-            $hold = $holds[$case->id] ?? null;
             $closure = $closures[$case->id] ?? null;
+            $void = $caseLines !== [] && $allVoid;
+            if (! $closure instanceof RecoveryClosure && ! $void && array_sum($owed) > 0) {
+                foreach ($caseLines as $line) {
+                    $owing[$line->id] = $line;
+                }
+            }
+            $read[$case->id] = [$caseLines, $owed, $void, array_values($paying), $closure instanceof RecoveryClosure ? $closure : null];
+        }
+        // Whether a line has ended is asked only where the case's standing turns on it: a case that still owes.
+        $endedLines = $this->endedTerms->endedAmong(array_values($owing));
+
+        $facts = [];
+        foreach ($cases as $case) {
+            [$caseLines, $owed, $void, $paying, $closure] = $read[$case->id];
+            $lineEnded = false;
+            foreach ($caseLines as $line) {
+                $lineEnded = $lineEnded || ($endedLines[$line->id] ?? false);
+            }
+            $hold = $holds[$case->id] ?? null;
             $facts[$case->id] = new RecoveryCaseFacts(
                 $case,
                 $caseLines,
                 $owed,
-                $caseLines !== [] && $allVoid,
-                array_values($paying),
+                $void,
+                $paying,
                 $hold instanceof RecoveryHold ? $hold : null,
-                $closure instanceof RecoveryClosure ? $closure : null,
+                $closure,
                 array_values(array_intersect($retryKeysOf[$case->id], $tried)),
                 $lineEnded,
             );

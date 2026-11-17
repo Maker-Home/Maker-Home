@@ -27,6 +27,17 @@ final readonly class NoPathPersons implements PathPersons
     }
 
     /**
+     * Nobody.
+     *
+     * @param  object  $record  The record a path id was resolved to.
+     */
+    #[\Override]
+    public function payerOf(object $record): ?PublicId
+    {
+        return null;
+    }
+
+    /**
      * Nothing.
      *
      * @param  Caller  $caller  Who is calling.

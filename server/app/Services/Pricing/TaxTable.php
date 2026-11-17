@@ -259,8 +259,8 @@ final readonly class TaxTable
      * key, null for none, with its taxes by name, none for no class or an untaxed one; or null where the
      * thing names a class there is none of.
      *
-     * @param  DueItem  $item  The thing; the key it carries, if any, names its class, and otherwise its
-     *                         type's class does.
+     * @param  DueItem  $item  The thing; the key it carries, if any, names its class, and otherwise the
+     *                         class of the type it says its class is of, or of its own type, does.
      * @param  string  $day  The day, `Y-m-d`.
      * @return array{classKey: ?string, taxes: list<array{name: string, rateMillionths: int}>}|null
      */
@@ -272,7 +272,7 @@ final readonly class TaxTable
                 return null;
             }
         } else {
-            $row = LineTypeTaxClass::query()->where('line_type', $item->type->value)->first();
+            $row = LineTypeTaxClass::query()->where('line_type', ($item->classOfType ?? $item->type)->value)->first();
             $class = $row?->tax_class_id === null ? null : TaxClass::query()->whereKey($row->tax_class_id)->first();
         }
         if ($class === null || ! $class->taxed) {

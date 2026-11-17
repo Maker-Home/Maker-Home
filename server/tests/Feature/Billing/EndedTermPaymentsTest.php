@@ -6,6 +6,7 @@ namespace Tests\Feature\Billing;
 
 use App\Contracts\Memberships\Memberships;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Payments\PaymentsChargeState;
@@ -14,8 +15,10 @@ use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Models\Memberships\Membership;
 use App\Models\Payments\Charge;
+use App\Models\Payments\ChargeLine;
 use App\Models\People\Person;
 use App\Services\Billing\MembershipTermPaid;
+use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTerm;
@@ -23,12 +26,15 @@ use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\NewMembership;
+use Database\Fixtures\ItemFixture;
+use Database\Fixtures\RecurringItemFixture;
 use Tests\Feature\Checkouts\CheckoutsTestCase;
 
 /**
  * A term is paid only while what it is for has not ended (docs/design.md PAY-6, PAY-29): a lapsed
  * member's old invoice is refused by the saved method, at a checkout as it starts and as cash recorded
- * by an admin, each as `termEnded`, and nothing is charged; a checkout begun before the membership lapsed
+ * by an admin, each as `termEnded`, and nothing is charged; an invoice with an ended line and a live one
+ * is charged for the live one, the ended one left to its void; a checkout begun before the membership lapsed
  * is refused as it completes after; a charge ordered before the lapse and sent after it is dropped unsent; and a membership in good standing, or pending its first term, still pays.
  */
 final class EndedTermPaymentsTest extends CheckoutsTestCase
@@ -61,6 +67,35 @@ final class EndedTermPaymentsTest extends CheckoutsTestCase
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $holder->id)->whereNot('state', PaymentsChargeState::Dropped->value)->count(), 'Nothing is charged.');
         $this->assertSame([], $this->company->taken);
         $this->assertSame(0, $this->stored(Payment::class)->where('payer_person_id', $holder->id)->count(), 'Nothing is recorded.');
+    }
+
+    public function test_an_invoice_with_a_lapsed_membership_s_line_and_a_live_tote_s_line_is_charged_for_the_tote_alone(): void
+    {
+        $plugin = $this->fakePlugin();
+        $membership = $this->fixture->lapsed();
+        $holder = $this->holderOf($membership);
+        $this->savedFake($holder, $plugin);
+        $tote = $this->app->make(RecurringItemFixture::class)->given($holder, $this->app->make(ItemFixture::class)->term($this->app->make(ItemFixture::class)->item(monthly: 900, numbered: false), ItemPriceTerm::Monthly), $this->people->person());
+        $invoice = $this->ledger()->raise(new NewInvoice($holder, LedgerInvoiceType::Renewal, [
+            new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, 'A term', new Money(2500, self::CURRENCY), new LineTerm($this->ledgerRows->day(-29), $this->ledgerRows->day(0)))),
+            new PricedLine(new DueItem(InvoiceLineType::ItemTerm, $tote->public_id, 'A tote', new Money(900, self::CURRENCY), new LineTerm($this->ledgerRows->day(0), $this->ledgerRows->day(29)))),
+        ], $this->ledgerRows->day(-29)));
+        $this->assertInstanceOf(Invoice::class, $invoice);
+        [$termLine, $toteLine] = $this->linesOf($invoice);
+        [, $as] = $this->signedIn(person: $holder);
+
+        $charged = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+            ->assertStatus(202)->assertJsonPath('amount.amount', 900);
+        $charge = $this->stored(Charge::class)->where('public_id', $charged->json('id'))->sole();
+        $this->assertSame([$toteLine->id], $this->stored(ChargeLine::class)->where('charge_id', $charge->id)->pluck('invoice_line_id')->all(), 'The ended line is left out of the charge.');
+
+        $this->work();
+
+        $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
+        $figures = $this->app->make(LedgerReader::class)->figures([$termLine->id, $toteLine->id]);
+        $this->assertSame([2500, 0], [$figures[$termLine->id]->owed(), $figures[$toteLine->id]->owed()], 'The tote is paid; the ended term waits for its void.');
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, [...$as, 'Idempotency-Key' => 'again-'.$this->unknownId()->value])
+            ->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
     }
 
     public function test_a_checkout_begun_before_the_membership_lapsed_is_refused_as_it_completes_after(): void

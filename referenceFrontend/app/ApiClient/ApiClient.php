@@ -7310,7 +7310,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the holdings of extra items a person holds.
+     * List the holdings of extra items a person holds, and those they are billed for.
      *
      * `GET /api/v1/people/{personId}/recurringItems`, permission members.recurringItem.view.
      *

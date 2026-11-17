@@ -6,7 +6,10 @@ namespace Tests\Feature\Items;
 
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Items\ItemTakenBy;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\SignIn\SignInFactor;
 use App\Jobs\Items\SendRecurringItemNotice;
@@ -17,11 +20,16 @@ use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
+use App\Models\Recovery\RecoveryCase;
 use App\Services\Items\RecurringItemNotices;
 use App\Services\Items\RecurringItemReader;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\Ledger\DueItem;
+use App\Support\Ledger\NewInvoice;
+use App\Support\Ledger\PricedLine;
+use App\Support\Memberships\Money;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
 use Illuminate\Support\Facades\DB;
@@ -33,8 +41,9 @@ use Illuminate\Support\Facades\DB;
  * recorded paid records the span; a charge that fails undoes the take, frees the unit and voids the line,
  * with no case opened; a take refused part way leaves no holding, invoice, charge, job or hook; a take
  * priced at nothing orders no charge; an admin of a household another person pays for charges the payer's
- * method only where their roles manage an item's matter (PAY-19); and the operation answers what it
- * declares.
+ * method only where their roles manage the matter of the line the take makes, a fee's for a price paid
+ * once, as paying the same line asks (PAY-19); a take at a price paid once whose charge fails voids its
+ * line with no case opened; and the operation answers what it declares.
  */
 final class TakeItemTest extends RecurringItemsTestCase
 {
@@ -185,6 +194,47 @@ final class TakeItemTest extends RecurringItemsTestCase
         $this->callOperation('POST', '/api/v1/people/'.$membership['adult']->public_id.'/itemTakes', ['itemPriceId' => $term->public_id], $asMembership)
             ->assertStatus(202)->assertJsonPath('recurringItem.payer.id', $membership['payer']->public_id);
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $membership['payer']->id)->count());
+    }
+
+    public function test_an_admin_of_a_household_takes_a_price_paid_once_only_where_their_roles_manage_a_fee_as_paying_the_same_line_asks(): void
+    {
+        $once = $this->items->term($this->items->soldOnce(once: 800), ItemPriceTerm::Once);
+        $family = $this->fixture->family();
+        $this->savedFake($family['payer'], $this->plugin);
+        $asMembership = $this->holdingStartingRole($family['adult'], StartingRoles::MEMBERSHIP);
+
+        $this->callOperation('POST', '/api/v1/people/'.$family['adult']->public_id.'/itemTakes', ['itemPriceId' => $once->public_id], $asMembership)
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.billing.run');
+        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $family['payer']->id)->count(), "Nothing is charged to the payer's method.");
+        $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $family['payer']->id)->count());
+
+        $invoice = $this->ledger()->raise(new NewInvoice($family['payer'], LedgerInvoiceType::Checkout, [new PricedLine(new DueItem(InvoiceLineType::Fee, $once->public_id, 'A sticker pack', new Money(800, self::CURRENCY)))], $this->fixture->day(0)));
+        $this->assertInstanceOf(Invoice::class, $invoice);
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, [...$asMembership, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.billing.run');
+    }
+
+    public function test_a_take_at_a_price_paid_once_whose_charge_fails_voids_its_line_and_opens_no_case(): void
+    {
+        $member = $this->member('neverWorks');
+        $once = $this->items->term($this->items->soldOnce(once: 1200), ItemPriceTerm::Once);
+        $held = $this->stored(RecurringItem::class)->count();
+
+        $taken = $this->holdings->taken($member, $once);
+        $this->assertNull($taken->holding);
+        $this->assertInstanceOf(Charge::class, $taken->charge);
+
+        $this->work();
+
+        $this->assertSame(PaymentsChargeState::Failed, $this->stored(Charge::class)->whereKey($taken->charge->id)->sole()->state);
+        $this->assertSame($held, $this->stored(RecurringItem::class)->count());
+        $invoice = $this->stored(Invoice::class)->where('payer_person_id', $member->id)->sole();
+        $line = $this->linesOf($invoice)[0];
+        $this->assertSame(InvoiceLineType::Fee, $line->type);
+        $this->assertSame(1, $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->where('type', 'void')->count(), 'The line of a take that failed is voided.');
+        $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed(), 'Nothing is owed for an item never had.');
+        $this->assertSame(0, DB::table('hook_outbox')->where('name', 'recoveryCase.opened')->whereRaw("ids->>'personId' = ?", [$member->public_id])->count());
+        $this->assertSame(0, $this->stored(RecoveryCase::class)->where('payer_person_id', $member->id)->count(), 'No case is opened.');
     }
 
     public function test_an_admin_takes_nothing_for_a_member_through_the_member_s_own_operation(): void

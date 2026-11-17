@@ -29,6 +29,16 @@ interface PathPersons
     public function personOf(object $record): ?PublicId;
 
     /**
+     * The person a record a path names is billed to, where it is billed to a person of its own
+     * ({@see RecordPaidByPerson}): that person sees it as their own, whether or not they are related to
+     * the person it is about now.
+     *
+     * @param  object  $record  The record a path id was resolved to.
+     * @return ?PublicId Null for a record billed to nobody of its own.
+     */
+    public function payerOf(object $record): ?PublicId;
+
+    /**
      * The visibility classes of one person's fields the caller would see were their role's powers live:
      * those a role they hold gives for everyone, live or not, and those a relationship to the person
      * shows. It stamps no role as used.

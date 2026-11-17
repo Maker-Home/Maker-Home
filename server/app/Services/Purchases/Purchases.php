@@ -606,7 +606,7 @@ final readonly class Purchases
      */
     public static function placedLine(PricedLine $line, DueItem $item): PricedLine
     {
-        $for = new DueItem($line->item->type, $item->forId, $item->words, $line->item->amount, $item->term ?? $line->item->term, $line->item->taxClassKey);
+        $for = new DueItem($line->item->type, $item->forId, $item->words, $line->item->amount, $item->term ?? $line->item->term, $line->item->taxClassKey, classOfType: $line->item->classOfType);
 
         return new PricedLine($for, $line->adjustments, $line->taxes, $line->taxClassKey);
     }

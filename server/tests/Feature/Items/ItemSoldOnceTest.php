@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Items;
 
+use App\Contracts\Pricing\PriceQuotes;
 use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Items\ItemTakenBy;
 use App\Enums\Ledger\InvoiceLineType;
@@ -12,16 +13,19 @@ use App\Models\Items\RecurringItem;
 use App\Models\Ledger\Invoice;
 use App\Models\Payments\Charge;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Pricing\PricingQuotes;
 use App\Support\Ledger\LineTax;
 use App\Support\Memberships\Money;
 use Database\Fixtures\PricingFixture;
+use Database\Fixtures\RecurringItemFixture;
 
 /**
  * An item that is no donation, sold once (docs/design.md POR-20, SVC-1, SVC-3): taken with the saved
  * method, it raises one invoice of one line of the type `fee` whose record is the item, at its price, in
  * the item's own tax class and taxed as the price quote prices it, for no days, and holds nothing; the
  * same key charges once; a second buy later is an invoice of its own; and it is refused to a member not
- * in good standing, as the item's "who can buy it" says.
+ * in good standing, as the item's "who can buy it" says. An item that names no class has its line taxed in
+ * the class of an item's term, by the real tax table (PAY-67).
  */
 final class ItemSoldOnceTest extends RecurringItemsTestCase
 {
@@ -55,6 +59,31 @@ final class ItemSoldOnceTest extends RecurringItemsTestCase
         $asked = end($this->quotes->requests);
         $this->assertNotFalse($asked);
         $this->assertSame([InvoiceLineType::Fee, $class->key, null], [$asked->items[0]->type, $asked->items[0]->taxClassKey, $asked->items[0]->term], 'Its line is priced in the item\'s own class, for no days.');
+    }
+
+    public function test_an_item_that_names_no_class_has_its_once_line_taxed_in_the_class_of_an_item_s_term_by_the_real_tax_table(): void
+    {
+        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->forgetHoldings();
+        $this->holdings = $this->app->make(RecurringItemFixture::class);
+        $pricing = $this->app->make(PricingFixture::class);
+        $termClass = $pricing->taxClass(['Sales tax' => 70000], [InvoiceLineType::ItemTerm]);
+        $pricing->taxClass(['Fee tax' => 30000], [InvoiceLineType::Fee]);
+        $member = $this->member();
+        $item = $this->items->soldOnce(once: 2000);
+        $this->assertNull($item->tax_class_key);
+
+        $taken = $this->holdings->taken($member, $this->items->term($item, ItemPriceTerm::Once));
+        $this->assertNull($taken->holding);
+        $this->assertInstanceOf(Charge::class, $taken->charge);
+        $this->work();
+
+        $invoice = $this->stored(Invoice::class)->where('payer_person_id', $member->id)->sole();
+        $this->assertInstanceOf(Invoice::class, $invoice);
+        $line = $this->linesOf($invoice)[0];
+        $this->assertSame([InvoiceLineType::Fee, $termClass->key], [$line->type, $line->tax_class_key], 'A line of type fee, in the class of an item\'s term.');
+        $this->assertSame(2140, $this->stored(Charge::class)->whereKey($taken->charge->id)->sole()->amount, 'Taxed at that class\'s rate, not the fee\'s.');
+        $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
     }
 
     public function test_a_second_buy_later_is_an_invoice_of_its_own(): void

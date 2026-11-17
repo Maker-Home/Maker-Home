@@ -36,6 +36,10 @@ final readonly class DueItem
      * @param  ?string  $givesBackLineId  Where it gives back part of a line already charged, that line's public
      *                                    id, given with its taxes: the line it becomes names it, and that line
      *                                    stands at that much less (PAY-42, PAY-16). Null for any other line.
+     * @param  ?InvoiceLineType  $classOfType  Where it names no class of its own, the type whose class its
+     *                                         line is in, where that is not its own type's: a line of an
+     *                                         item paid once is in the class of `itemTerm` (PAY-67). Null
+     *                                         for its own type's class.
      *
      * @throws \InvalidArgumentException When the words are empty, or the taxes or the class of a charged line
      *                                   are given for an amount that is not below nothing, its class without
@@ -51,6 +55,7 @@ final readonly class DueItem
         public ?array $givesBackTaxes = null,
         public ?string $givesBackClassKey = null,
         public ?string $givesBackLineId = null,
+        public ?InvoiceLineType $classOfType = null,
     ) {
         if (trim($words) === '') {
             throw new \InvalidArgumentException('A thing to bill says what it is.');

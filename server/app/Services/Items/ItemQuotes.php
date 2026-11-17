@@ -72,7 +72,7 @@ final readonly class ItemQuotes
         }
         [$price, $item, $amount] = $found;
 
-        return new DueItem(ItemLineWords::typeOf($item, ItemPriceTerm::Once), $price->public_id, ItemLineWords::of($item, ItemPriceTerm::Once, null), $amount, null, $item->tax_class_key);
+        return new DueItem(ItemLineWords::typeOf($item, ItemPriceTerm::Once), $price->public_id, ItemLineWords::of($item, ItemPriceTerm::Once, null), $amount, null, ItemLineWords::taxClassKeyOf($item), classOfType: ItemLineWords::classOfTypeOf($item));
     }
 
     /**

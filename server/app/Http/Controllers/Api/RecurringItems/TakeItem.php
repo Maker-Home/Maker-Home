@@ -8,7 +8,6 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Requests\RecurringItems\TakeItemRequest;
 use App\Http\Resources\RecurringItems\ItemTaken;
 use App\Models\People\Person;
@@ -39,7 +38,8 @@ use App\Support\Refusal;
  * caller who is neither the holder nor the person who pays for them is asked a recent reauthentication by the
  * layer; so a member of a household who does not pay for it takes nothing that costs
  * money by themselves (PRM-14, PAY-19). That admin charges an item's line only where their roles manage
- * the matter it belongs to, as every admin who charges another person's saved method (PAY-19). Two people
+ * the matter of the line the take makes, as every admin who charges another person's saved method
+ * (PAY-19): a recurring item's term, a fee for a price paid once, a donation for a donation's. Two people
  * taking the last unit at once: one holds it and the other
  * is answered that none is free. The units the item's waitlist asks are free to nobody else; a person
  * offered a unit takes it here, which ends their entry whether or not the charge then succeeds, and one
@@ -99,7 +99,8 @@ final readonly class TakeItem
             if ($everyRecord !== true) {
                 return $everyRecord;
             }
-            $matters = $this->matters->allows($caller, [InvoiceLineType::ItemTerm]);
+            // The matter of the line the take makes: a price paid once is a fee's, a donation a donation's.
+            $matters = $this->matters->allows($caller, [$price->line->item->type]);
             if ($matters !== true) {
                 return $matters;
             }

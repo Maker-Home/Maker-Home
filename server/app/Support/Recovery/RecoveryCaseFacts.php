@@ -28,7 +28,7 @@ final readonly class RecoveryCaseFacts
      * @param  ?RecoveryHold  $unreleasedHold  Its hold not yet released, in force or past its day; null for none.
      * @param  ?RecoveryClosure  $closure  Its closing; null where no admin closed it.
      * @param  list<string>  $triedKeys  The origin keys of the schedule's retries of it that were ordered.
-     * @param  bool  $lineEnded  Whether the term of a line of it has ended, as the one decider says, read for every case at once.
+     * @param  bool  $lineEnded  Whether the term of a line of it has ended, as the one decider says, read for every case at once; asked only of a case that still owes, and false for any other.
      */
     public function __construct(
         public RecoveryCase $case,

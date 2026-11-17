@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Items;
 
 use App\Contracts\AuditedRecord;
-use App\Contracts\Permissions\RecordOfPerson;
+use App\Contracts\Permissions\RecordPaidByPerson;
 use App\Enums\AuditClass;
 use App\Enums\Memberships\MembershipBiller;
 use App\Models\Concerns\Audited;
@@ -30,7 +30,8 @@ use Illuminate\Database\Eloquent\Model;
  * (SVC-4). Written only through {@see RecurringItems}.
  *
  * It belongs to its holder, whose relationship to a caller the permission function reads (PRM-15): the
- * holder reads it as their own, the person who pays for them as the payer.
+ * holder reads it as their own, the person who pays for them as the payer, and the person it is billed to
+ * as its payer too, whether or not they still pay for the holder (SVC-8).
  *
  * @property int $id
  * @property string $public_id
@@ -53,7 +54,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('recurring_items')]
 #[Fillable(['item_id', 'item_price_id', 'item_unit_id', 'amount', 'holder_person_id', 'payer_person_id', 'billed_by', 'counted_from', 'started_on', 'ending_asked_at', 'undone_at', 'assigned_by_person_id', 'assigned_without_charge', 'assignment_reason'])]
-final class RecurringItem extends Model implements AuditedRecord, RecordOfPerson
+final class RecurringItem extends Model implements AuditedRecord, RecordPaidByPerson
 {
     use Audited;
     use HasPublicId;
@@ -117,6 +118,15 @@ final class RecurringItem extends Model implements AuditedRecord, RecordOfPerson
     public function personKey(): int
     {
         return $this->holder_person_id;
+    }
+
+    /**
+     * The person it is billed to: its own payer.
+     */
+    #[\Override]
+    public function payerKey(): int
+    {
+        return $this->payer_person_id;
     }
 
     /**

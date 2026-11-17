@@ -143,7 +143,7 @@ final readonly class ItemPurchases
             }
         }
         [$days, $cost, $countedFrom] = $this->recurringItems->purchasePart($buyer, $price, $amount);
-        $line = new DueItem(ItemLineWords::typeOf($item, $price->term), $item->public_id, ItemLineWords::of($item, $price->term, null), $cost, $days, $item->donation ? null : $item->tax_class_key);
+        $line = new DueItem(ItemLineWords::typeOf($item, $price->term), $item->public_id, ItemLineWords::of($item, $price->term, null), $cost, $days, ItemLineWords::taxClassKeyOf($item), classOfType: ItemLineWords::classOfTypeOf($item));
         $started = $this->purchases->open(new NewPurchase(
             PurchaseType::Item,
             $subject,

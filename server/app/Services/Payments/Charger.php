@@ -91,8 +91,10 @@ final readonly class Charger
      * @return Charge|Refusal A refusal with code `currencyRefused` for a line of an invoice in another
      *                        currency than the organization charges in now; `inChargeElsewhere` for a
      *                        line of something another system bills, or of an invoice an import brought
-     *                        that its source still bills; `termEnded` for a line of a term whose
-     *                        membership or service has ended; `nothingOwed` where the lines owe nothing;
+     *                        that its source still bills; `termEnded` where every line is of a term
+     *                        whose membership or service has ended, as a line so ended is left out of the
+     *                        charge and waits for its void, or where only such a line owes; `nothingOwed`
+     *                        where the lines owe nothing;
      *                        `noSavedMethod` for a payer with no saved method; `pluginNotOffered` where the
      *                        method's plugin charges nothing now; `notFound` for a payer merged into another
      *                        person while the order was on its way, whose rows were moved. An order made
@@ -111,20 +113,26 @@ final readonly class Charger
         if ($refused !== null) {
             return $refused;
         }
-        $open = $this->openChargeOf($order->lines, $order->payerPresent);
+        // A line whose term has ended is left out and waits for its void; an order of nothing else is refused.
+        $ended = $this->endedTerms->endedAmong($order->lines);
+        $lines = array_values(array_filter($order->lines, static fn (InvoiceLine $line): bool => ! $ended[$line->id]));
+        if ($lines === []) {
+            return self::termEnded();
+        }
+        $open = $this->openChargeOf($lines, $order->payerPresent);
         if ($open !== null) {
             return $open;
         }
-        $figures = $this->ledger->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $order->lines));
+        $figures = $this->ledger->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
         $parts = [];
-        foreach ($order->lines as $line) {
+        foreach ($lines as $line) {
             $owed = $figures[$line->id]->owed();
             if ($owed > 0) {
                 $parts[] = [$line, $owed];
             }
         }
         if ($parts === []) {
-            return new Refusal(RefusalCode::NothingOwed, 'Nothing is owed on this, so there is nothing to pay.', 'Every line of the order owes nothing.');
+            return count($lines) < count($order->lines) ? self::termEnded() : new Refusal(RefusalCode::NothingOwed, 'Nothing is owed on this, so there is nothing to pay.', 'Every line of the order owes nothing.');
         }
         $method = $this->methods->savedFor($order->payer);
         if ($method === null) {
@@ -179,6 +187,9 @@ final readonly class Charger
         $refused = $this->refusalOfLines($lines, $order->payer, $currency);
         if ($refused !== null) {
             return $refused;
+        }
+        if ($this->endedTerms->firstEnded($lines) !== null) {
+            return self::termEnded();
         }
         $open = $this->openChargeOf($lines, true);
         if ($open !== null) {
@@ -312,8 +323,8 @@ final readonly class Charger
 
     /**
      * The refusal of lines that are never charged here: of an invoice in another currency than the
-     * organization charges in now, billed elsewhere, or of a term whose thing has ended
-     * ({@see EndedTerms}); none for lines that may be charged.
+     * organization charges in now, or billed elsewhere; none for lines that may be charged. A line of a
+     * term whose thing has ended ({@see EndedTerms}) is each order's own to answer.
      *
      * @param  list<InvoiceLine>  $lines  The lines.
      * @param  Person  $payer  The payer.
@@ -331,9 +342,6 @@ final readonly class Charger
             if ($this->isBilledElsewhere($line)) {
                 return new Refusal(RefusalCode::InChargeElsewhere, 'This is billed by another system, so it is not charged here.', 'A line for something another system bills is never charged here (MIG-14).');
             }
-        }
-        if ($this->endedTerms->firstEnded($lines) !== null) {
-            return self::termEnded();
         }
 
         return null;

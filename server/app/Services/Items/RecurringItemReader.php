@@ -202,6 +202,10 @@ final readonly class RecurringItemReader
         if ($filter->holderKey !== null) {
             $query->where('holder_person_id', $filter->holderKey);
         }
+        if ($filter->holderOrPayerKey !== null) {
+            $key = $filter->holderOrPayerKey;
+            $query->where(static fn (Builder $either): Builder => $either->where('holder_person_id', $key)->orWhere('payer_person_id', $key));
+        }
         if ($filter->state !== null || $filter->expiringBefore !== null) {
             $today = $this->days->today();
             $kept = [];

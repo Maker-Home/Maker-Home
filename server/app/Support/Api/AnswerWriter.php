@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Api;
 
+use App\Contracts\BilledRecordAnswer;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\PersonRecordAnswer;
@@ -39,7 +40,9 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
  *
  * A resource that is one person's record ({@see PersonRecordAnswer}) carries a {@see Visibility} on every
  * field, and a field leaves only when the permission function says the caller may see its class for that
- * person; a nested record is judged for its own person. A record is given whole or not at all, by
+ * person; a nested record is judged for its own person. A record billed to the caller
+ * ({@see BilledRecordAnswer}) is judged as the caller's own, and so is each record it holds of its own
+ * person, whether or not the caller is related to that person now. A record is given whole or not at all, by
  * construction: a person's record whose field marked {@see AlwaysPresent} the caller may not see, or
  * whose such field holds a record that is not given, is not given; and a resource that is not a person's
  * is not given when a field that is neither nullable nor {@see MayBeLeftOut} holds a record that is not
@@ -200,20 +203,29 @@ final readonly class AnswerWriter
      * @param  Caller  $caller  Who is calling.
      * @param  array<string, array{0: PublicId, 1: array<string, VisibilityClass>}>  $people  The people whose records were written, with the classes of their fields written; a record's are added only once it is given.
      * @param  bool  $row  Whether the resource is an item of a page of a list, which leaves out the fields read alone.
+     * @param  ?PublicId  $asOwn  The person whose records are given as the caller's own, inside a record billed to the caller ({@see BilledRecordAnswer}); null for none.
      * @return ?array<string, mixed>
      *
      * @param-out array<string, array{0: PublicId, 1: array<string, VisibilityClass>}> $people
      *
      * @throws \LogicException When the resource breaks the rules above.
      */
-    private function given(object $resource, Caller $caller, array &$people, bool $row = false): ?array
+    private function given(object $resource, Caller $caller, array &$people, bool $row = false, ?PublicId $asOwn = null): ?array
     {
         $class = new \ReflectionClass($resource);
         $visible = null;
         $isPerson = $resource instanceof PersonRecordAnswer;
+        if ($resource instanceof BilledRecordAnswer && $caller->personId !== null && $resource->billedTo()?->equals($caller->personId) === true) {
+            $asOwn = $resource->belongsTo();
+        }
         if ($isPerson) {
             $owner = $resource->belongsTo();
-            $visible = $owner === null ? $this->seenOfEveryone($caller) : $this->permissions->visibleClasses($caller, $owner);
+            $visible = match (true) {
+                $owner === null => $this->seenOfEveryone($caller),
+                // The caller is billed for the record that holds this one: its person is seen as the caller.
+                $asOwn !== null && $caller->personId !== null && $owner->equals($asOwn) => $this->permissions->visibleClasses($caller, $caller->personId),
+                default => $this->permissions->visibleClasses($caller, $owner),
+            };
         }
         $fields = [];
         $found = [];
@@ -251,9 +263,9 @@ final readonly class AnswerWriter
                 continue;
             }
             $written = match (true) {
-                is_array($value) && $this->declaresMap($property) => (object) $this->items($value, $caller, $found),
-                is_array($value) && $resource instanceof Page && $property->getName() === 'items' => $this->items($value, $caller, $found, true),
-                default => $this->value($value, $caller, $found),
+                is_array($value) && $this->declaresMap($property) => (object) $this->items($value, $caller, $found, false, $asOwn),
+                is_array($value) && $resource instanceof Page && $property->getName() === 'items' => $this->items($value, $caller, $found, true, $asOwn),
+                default => $this->value($value, $caller, $found, false, $asOwn),
             };
             if ($written === NotGiven::Record) {
                 if ($required) {
@@ -311,15 +323,16 @@ final readonly class AnswerWriter
      * @param  Caller  $caller  Who is calling, for a record among them.
      * @param  array<string, array{0: PublicId, 1: array<string, VisibilityClass>}>  $people  The people written so far.
      * @param  bool  $rows  Whether the items are the rows of a page of a list.
+     * @param  ?PublicId  $asOwn  The person whose records are given as the caller's own; null for none.
      * @return array<mixed> A list stays a list.
      *
      * @param-out array<string, array{0: PublicId, 1: array<string, VisibilityClass>}> $people
      */
-    private function items(array $items, Caller $caller, array &$people, bool $rows = false): array
+    private function items(array $items, Caller $caller, array &$people, bool $rows = false, ?PublicId $asOwn = null): array
     {
         $written = [];
         foreach ($items as $key => $item) {
-            $value = $this->value($item, $caller, $people, $rows);
+            $value = $this->value($item, $caller, $people, $rows, $asOwn);
             if ($value !== NotGiven::Record) {
                 $written[$key] = $value;
             }
@@ -335,25 +348,26 @@ final readonly class AnswerWriter
      * @param  Caller  $caller  Who is calling, for a nested person record.
      * @param  array<string, array{0: PublicId, 1: array<string, VisibilityClass>}>  $people  The people written so far.
      * @param  bool  $row  Whether a record is a row of a page of a list.
+     * @param  ?PublicId  $asOwn  The person whose records are given as the caller's own; null for none.
      * @return mixed The value, or {@see NotGiven::Record} for a record that is not given to the caller.
      *
      * @param-out array<string, array{0: PublicId, 1: array<string, VisibilityClass>}> $people
      *
      * @throws \LogicException For a value an answer cannot carry.
      */
-    private function value(mixed $value, Caller $caller, array &$people, bool $row = false): mixed
+    private function value(mixed $value, Caller $caller, array &$people, bool $row = false, ?PublicId $asOwn = null): mixed
     {
         return match (true) {
             $value === null, is_scalar($value) => $value,
             $value instanceof \BackedEnum => $value->value,
             $value instanceof PublicId => $value->value,
             $value instanceof \DateTimeInterface => \DateTimeImmutable::createFromInterface($value)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z'),
-            is_array($value) && array_is_list($value) => $this->items($value, $caller, $people),
-            is_array($value) => (object) $this->items($value, $caller, $people),
+            is_array($value) && array_is_list($value) => $this->items($value, $caller, $people, false, $asOwn),
+            is_array($value) => (object) $this->items($value, $caller, $people, false, $asOwn),
             // A JSON object read with objects kept: an object, whatever its keys, empty or not.
-            $value instanceof \stdClass => (object) $this->items(get_object_vars($value), $caller, $people),
+            $value instanceof \stdClass => (object) $this->items(get_object_vars($value), $caller, $people, false, $asOwn),
             $value instanceof \UnitEnum => throw new \LogicException('An answer carries a backed enum, never a pure one.'),
-            is_object($value) => ($given = $this->given($value, $caller, $people, $row)) === null ? NotGiven::Record : (object) $given,
+            is_object($value) => ($given = $this->given($value, $caller, $people, $row, $asOwn)) === null ? NotGiven::Record : (object) $given,
             default => throw new \LogicException('An answer cannot carry a '.get_debug_type($value).'.'),
         };
     }

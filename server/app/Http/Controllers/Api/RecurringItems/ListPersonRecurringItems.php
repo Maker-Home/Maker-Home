@@ -13,10 +13,11 @@ use App\Support\Items\RecurringItemFilter;
 use App\Support\Refusal;
 
 /**
- * List the holdings of extra items a person holds (docs/design.md SVC-2, SVC-4, SVC-8, POR-6): every
- * one, ended ones included, the oldest first, with where each stands today, its unit and its last paid
- * day. A member reads their own, and the person who pays for them theirs; who else may is the permission
- * function's (PRM-15). A person the caller may not be given is answered not found, as an id that names
+ * List the holdings of extra items a person holds, and those they are billed for (docs/design.md SVC-2,
+ * SVC-4, SVC-8, POR-6): every one, ended ones included, the oldest first, with where each stands today,
+ * its unit and its last paid day. A member reads their own, and the person who pays for them theirs; who
+ * else may is the permission function's (PRM-15). A holding whose holder the caller may not see is left
+ * out. A person the caller may not be given is answered not found, as an id that names
  * nobody (R129).
  */
 final readonly class ListPersonRecurringItems
@@ -39,7 +40,7 @@ final readonly class ListPersonRecurringItems
      */
     public function __invoke(PagedListRequest $request, Person $personId): RecurringItemList|Refusal
     {
-        $page = $this->reader->page(new RecurringItemFilter(holderKey: $personId->id), $request->page());
+        $page = $this->reader->page(new RecurringItemFilter(holderOrPayerKey: $personId->id), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }

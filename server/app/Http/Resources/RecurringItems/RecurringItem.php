@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\RecurringItems;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\BilledRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Items\RecurringItemState;
@@ -26,9 +26,10 @@ use App\Support\PublicId;
  * the last day paid for and the next it falls due, whether its ending was asked for and when its unit was
  * found empty, who bills it, and whether its first term was given without charge. It is its holder's
  * account, given only to a caller who may see that class of the holder (SEC-10); the payer is named only to
- * a caller who may see the payer's name, and left out for any other (R129).
+ * a caller who may see the payer's name, and left out for any other (R129). The person it is billed to
+ * is given it as their own, whether or not they still pay for the holder (SVC-8).
  */
-final readonly class RecurringItem implements PersonRecordAnswer
+final readonly class RecurringItem implements BilledRecordAnswer
 {
     /**
      * @param  PublicId  $id  The holding's id.
@@ -111,5 +112,14 @@ final readonly class RecurringItem implements PersonRecordAnswer
     public function belongsTo(): PublicId
     {
         return $this->holder->id;
+    }
+
+    /**
+     * The person it is billed to: its own payer.
+     */
+    #[\Override]
+    public function billedTo(): ?PublicId
+    {
+        return $this->payer?->id;
     }
 }

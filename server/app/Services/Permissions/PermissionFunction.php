@@ -17,6 +17,7 @@ use App\Contracts\Permissions\LimitedReach;
 use App\Contracts\Permissions\LimitedRecord;
 use App\Contracts\Permissions\PathPersons;
 use App\Contracts\Permissions\RecordOfPerson;
+use App\Contracts\Permissions\RecordPaidByPerson;
 use App\Contracts\Permissions\RecordReach;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\RoleReachedRecord;
@@ -444,6 +445,17 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     }
 
     /**
+     * The person a record a path names is billed to: the payer of a record billed to a person of its own.
+     *
+     * @param  object  $record  The record a path id was resolved to.
+     */
+    #[\Override]
+    public function payerOf(object $record): ?PublicId
+    {
+        return $record instanceof RecordPaidByPerson ? Person::query()->whereKey($record->payerKey())->first()?->publicId() : null;
+    }
+
+    /**
      * The classes of one person's fields the caller sees, or would see were their role's powers live.
      *
      * @param  Caller  $caller  Who is calling.
@@ -679,6 +691,8 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
      * as their own, and the other adults reach it as adults of the household (PRM-15, MEM-2, R207). A
      * membership's payer, the household's present one or the one it names, reaches it, and an invitation to
      * it, as its payer as well, which alone gives what is the payer's to do, such as changing who is on the plan.
+     * A record billed to a person of its own ({@see RecordPaidByPerson}), such as a recurring item, is
+     * reached by that person as its payer, whether or not they are related to its person now (SVC-8).
      *
      * The relationships `audience` and `scopeSubject` are worked out only where the permission is given
      * through them, since each asks more of the records.
@@ -707,6 +721,10 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         } elseif ($record instanceof RecordOfPerson) {
             $subject = Person::query()->whereKey($record->personKey())->first();
             $found = $subject === null ? [] : $this->relationships->between($personId, $subject);
+            if ($record instanceof RecordPaidByPerson && ! in_array(Relationship::Payer, $found, true)
+                && Person::query()->whereKey($record->payerKey())->value('public_id') === $personId->value) {
+                $found[] = Relationship::Payer;
+            }
         }
         if ($this->sharedRoles($caller, $record) !== [] && $this->powers->areLive($caller)) {
             $found[] = Relationship::QueueRole;
