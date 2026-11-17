@@ -50,6 +50,8 @@ use Illuminate\Contracts\Container\Container;
  * beside the sample admin names the six sample people who sign in, with the sample admin's password. It
  * names the sample reader's key and codes, the sample class pass ({@see ClassPassSampleFixture}) and the
  * class pass to try at the bench reader ({@see ClassPassBenchFixture}).
+ * A step of a chapter that fails is undone and the load goes on with the rest; at the end the command says,
+ * in a line each, which step failed and why, and fails.
  * Where the site is reached from other machines it warns, after the site's own notices, that their
  * password is known to everyone, as it is for the sample admin.
  * Where the development site is reached by an address it says so, in one line, and loads the samples all
@@ -89,8 +91,12 @@ final class LoadSamplesCommand extends DatabaseCommand
         $size = $environment->name === EnvironmentName::Testing ? SampleSize::small() : SampleSize::whole();
         $began = hrtime(true);
         $counts = $actors->actingAs($system, static fn (): array => $container->make(SampleSetLoader::class)->load($size));
+        $troubles = [];
         foreach ($counts as $count) {
             $this->line(sprintf('Sample %s: %d made, in %.1f seconds.', $count->words, $count->made, $count->seconds));
+            foreach ($count->troubles as $trouble) {
+                $troubles[] = "Sample {$count->words}: a step failed and was undone, and the load went on: {$trouble}";
+            }
         }
         $this->line(sprintf('The sample set loaded in %.1f seconds, %d made in all.', (hrtime(true) - $began) / 1e9, array_sum(array_map(static fn (ChapterCount $count): int => $count->made, $counts))));
         $signers = implode(', ', array_map(static fn (SamplePerson $person): string => $person->name().' ('.$person->email().')', array_values(array_filter(SampleRoster::of($size), static fn (SamplePerson $person): bool => $person->signsIn))));
@@ -119,7 +125,10 @@ final class LoadSamplesCommand extends DatabaseCommand
         if ($site->signInAddresses() !== []) {
             $this->warn("Anyone who reaches this site can also sign in as the sample people {$signers}, since their password is known to everyone too.");
         }
+        foreach ($troubles as $trouble) {
+            $this->error($trouble);
+        }
 
-        return self::SUCCESS;
+        return $troubles === [] ? self::SUCCESS : self::FAILURE;
     }
 }

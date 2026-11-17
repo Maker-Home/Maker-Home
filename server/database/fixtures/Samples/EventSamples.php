@@ -35,12 +35,17 @@ use App\Support\System\SystemSettings;
  *
  * A row with an event there already is not planned again. A later load adds, after the last event of each
  * repeated row, the events that have come inside the weeks ahead, published at the real now: a run by
- * repeating its last event, any other row by starting each from the one before it.
+ * repeating its last event, any other row by starting each from the one before it. The ones whose day has
+ * passed since the last load are passed over; a run whose weeks have passed starts again at its first
+ * event to come, from its last.
  */
 final readonly class EventSamples implements SampleChapter
 {
     /** How long before it starts an event is published. */
     private const string PUBLISHED_AHEAD = '-14 days';
+
+    /** The most repeats of a row a later load looks through for the events to come, however long since the last load. */
+    private const int MOST_STEPS = 1000;
 
     /**
      * @param  EventBook  $book  The events.
@@ -146,24 +151,38 @@ final readonly class EventSamples implements SampleChapter
             }
             $last = $existing[count($existing) - 1];
             $starts = [];
+            $passed = false;
             $start = $last['start']->setTimezone($context->zone);
-            for ($step = 1; $step <= 60; $step++) {
+            for ($step = 1; $step <= self::MOST_STEPS; $step++) {
                 $next = $every === 'lastOfMonth' ? self::lastWeekdayAfter($start, $step) : $start->modify('+'.($step * (int) $every).' weeks');
                 if ($next >= $until) {
                     break;
+                }
+                if ($next <= $context->now) {
+                    $passed = true;
+
+                    continue;
                 }
                 $starts[] = $next;
             }
             if ($starts === []) {
                 continue;
             }
+            $previous = $last['event'];
             if (($facts['run'] ?? false) === true) {
-                $repeated = $this->repeats->repeat($last['event'], $every === 'lastOfMonth' ? EventRepeatPattern::MonthlyLastWeekday : EventRepeatPattern::EveryWeeks, $every === 'lastOfMonth' ? 1 : (int) $every, count($starts));
+                if ($passed) {
+                    // The weeks since the last load have passed: the run starts again at the first event to come.
+                    $previous = $this->make($context, $facts, $previous, self::spans(array_shift($starts), $facts), true);
+                    $made++;
+                    if ($starts === []) {
+                        continue;
+                    }
+                }
+                $repeated = $this->repeats->repeat($previous, $every === 'lastOfMonth' ? EventRepeatPattern::MonthlyLastWeekday : EventRepeatPattern::EveryWeeks, $every === 'lastOfMonth' ? 1 : (int) $every, count($starts));
                 $made += count(self::made($repeated, $facts['title']));
 
                 continue;
             }
-            $previous = $last['event'];
             foreach ($starts as $next) {
                 $previous = $this->make($context, $facts, $previous, self::spans($next, $facts), true);
                 $made++;

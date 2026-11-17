@@ -17,7 +17,9 @@ use Psr\Clock\ClockInterface;
  * what it makes there, in a transaction of its own. Then the clock is walked forward a week at a step to the
  * real now, each week in one transaction, doing at each act's own moment what happened that week. Then, at
  * the real now, each chapter makes what follows the clock: what a later load adds. The clock is released
- * whatever happens, and a failure stops the load where it is.
+ * whatever happens. A step that fails is undone and kept as its chapter's trouble, and the load goes on
+ * with the steps after it, of that chapter and of the others: an act of the walk is undone alone, inside
+ * its week.
  *
  * A load makes what is not there and changes nothing that is, so a second load on the same day adds
  * nothing. The size says how much: the whole set, or the small one the tests load.
@@ -88,16 +90,33 @@ final readonly class SampleSetLoader
         $context = new SampleContext($size, $now, $now->modify('-'.($size->weeksWalked * 7).' days'));
         $made = [];
         $seconds = [];
+        $troubles = [];
         foreach ($this->chapters as $chapter) {
             $made[$chapter->key()] = 0;
             $seconds[$chapter->key()] = 0.0;
+            $troubles[$chapter->key()] = [];
         }
+        /**
+         * Make one step of a chapter, kept apart from the steps after it: a step that fails is undone and
+         * why is kept as its chapter's trouble.
+         *
+         * @param  string  $key  The chapter, by its key.
+         * @param  \Closure(): int  $work  The step, answering how many records it made.
+         * @param  bool  $inTransaction  Whether it runs in a transaction of its own; a step outside any runs without one.
+         */
+        $step = function (string $key, \Closure $work, bool $inTransaction = true) use (&$made, &$seconds, &$troubles): void {
+            $began = hrtime(true);
+            try {
+                $made[$key] += $inTransaction ? $this->database->transaction(static fn (): int => $work()) : $work();
+            } catch (\LogicException|\RuntimeException $trouble) {
+                $troubles[$key][] = $trouble->getMessage();
+            }
+            $seconds[$key] += (hrtime(true) - $began) / 1e9;
+        };
         try {
             $this->sampleClock->moveTo($context->walkStart);
             foreach ($this->chapters as $chapter) {
-                $began = hrtime(true);
-                $made[$chapter->key()] += $this->database->transaction(static fn (): int => $chapter->start($context));
-                $seconds[$chapter->key()] += (hrtime(true) - $began) / 1e9;
+                $step($chapter->key(), static fn (): int => $chapter->start($context));
             }
             $actions = [];
             foreach ($this->chapters as $chapter) {
@@ -113,32 +132,26 @@ final readonly class SampleSetLoader
             }
             ksort($weeks);
             foreach ($weeks as $week) {
-                $this->database->transaction(function () use ($week, &$made, &$seconds): void {
+                $this->database->transaction(function () use ($week, $step): void {
                     foreach ($week as $action) {
                         $this->sampleClock->atLeast($action->moment);
-                        $began = hrtime(true);
-                        $made[$action->chapter] += ($action->act)();
-                        $seconds[$action->chapter] += (hrtime(true) - $began) / 1e9;
+                        $step($action->chapter, $action->act);
                     }
                 });
             }
             $this->sampleClock->atLeast($now);
             foreach ($this->chapters as $chapter) {
                 if ($chapter instanceof SampleChapterOutside) {
-                    $began = hrtime(true);
-                    $made[$chapter->key()] += $chapter->outside($context);
-                    $seconds[$chapter->key()] += (hrtime(true) - $began) / 1e9;
+                    $step($chapter->key(), static fn (): int => $chapter->outside($context), false);
                 }
             }
             foreach ($this->chapters as $chapter) {
-                $began = hrtime(true);
-                $made[$chapter->key()] += $this->database->transaction(static fn (): int => $chapter->catchUp($context));
-                $seconds[$chapter->key()] += (hrtime(true) - $began) / 1e9;
+                $step($chapter->key(), static fn (): int => $chapter->catchUp($context));
             }
         } finally {
             $this->sampleClock->release();
         }
 
-        return array_map(static fn (SampleChapter $chapter): ChapterCount => new ChapterCount($chapter->key(), $chapter->words(), $made[$chapter->key()], $seconds[$chapter->key()]), $this->chapters);
+        return array_map(static fn (SampleChapter $chapter): ChapterCount => new ChapterCount($chapter->key(), $chapter->words(), $made[$chapter->key()], $seconds[$chapter->key()], $troubles[$chapter->key()]), $this->chapters);
     }
 }

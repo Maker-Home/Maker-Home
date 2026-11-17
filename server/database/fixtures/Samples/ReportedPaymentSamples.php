@@ -10,6 +10,7 @@ use App\Contracts\Capabilities\SubscriptionReport;
 use App\Contracts\Capabilities\SubscriptionReports;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentReportType;
@@ -53,7 +54,8 @@ use Illuminate\Database\ConnectionInterface;
  * It runs only where the development payment plugin is in use, which the chapter of saved cards puts it
  * in on a developer's machine, outside any transaction, as a charge is carried out. A member whose charge
  * the set made is left as they are, and a payment held is held once, so a load after the first adds
- * nothing. What it did is said in one line of the load's output.
+ * nothing. A member whose next term is not paid now, since their membership has lapsed or ended since an
+ * earlier load, is passed over. What it did is said in one line of the load's output.
  */
 final class ReportedPaymentSamples implements SampleChapterOutside
 {
@@ -194,18 +196,21 @@ final class ReportedPaymentSamples implements SampleChapterOutside
      */
     private function disputed(SampleContext $context, InstalledPlugin $plugin, Person $person, string $what, int $daysAgo): int
     {
-        $charge = $this->database->transaction(function () use ($context, $person, $what): ?Charge {
-            $item = $what === 'seat' ? $this->seat() : $this->nextTerm($context, $person);
-            if ($item === null) {
-                return null;
-            }
-            $invoice = self::accepted($this->ledger->raise(new NewInvoice($person, $what === 'seat' ? LedgerInvoiceType::ByHand : LedgerInvoiceType::Renewal, [new PricedLine($item)], $context->today())));
-            $lines = array_values(array_filter($this->reader->linesOf($invoice), static fn (InvoiceLine $line): bool => $line->amount > 0));
+        // A charge refused because what it is for has ended (a membership that has lapsed since an
+        // earlier load) is passed over, its invoice undone with it.
+        $this->database->beginTransaction();
+        try {
+            $charge = $this->charge($context, $person, $what);
+            if (! $charge instanceof Charge) {
+                $this->database->rollBack();
 
-            return self::accepted($this->charger->chargeSavedMethod(new ChargeOrder($person, $lines, PaymentsChargeOrigin::InvoicePayment, $item->words, false, self::originKey($person))));
-        });
-        if (! $charge instanceof Charge) {
-            return 0;
+                return 0;
+            }
+            $this->database->commit();
+        } catch (\Throwable $failed) {
+            $this->database->rollBack();
+
+            throw $failed;
         }
         $this->worker->carryOut($charge->public_id);
         $settled = (new Charge)->newQuery()->whereKey($charge->id)->first();
@@ -223,6 +228,33 @@ final class ReportedPaymentSamples implements SampleChapterOutside
         )));
 
         return 2;
+    }
+
+    /**
+     * Raise the invoice for the next term of a member's membership or a seat in a class, and charge the
+     * member's saved card for it, inside the caller's transaction.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  Person  $person  The member.
+     * @param  string  $what  `membership` or `seat`.
+     * @return ?Charge The charge; null when there is nothing to charge, or what it is for has ended.
+     *
+     * @throws \LogicException When the ledger or the charger refuses it for any other reason.
+     */
+    private function charge(SampleContext $context, Person $person, string $what): ?Charge
+    {
+        $item = $what === 'seat' ? $this->seat() : $this->nextTerm($context, $person);
+        if ($item === null) {
+            return null;
+        }
+        $invoice = self::accepted($this->ledger->raise(new NewInvoice($person, $what === 'seat' ? LedgerInvoiceType::ByHand : LedgerInvoiceType::Renewal, [new PricedLine($item)], $context->today())));
+        $lines = array_values(array_filter($this->reader->linesOf($invoice), static fn (InvoiceLine $line): bool => $line->amount > 0));
+        $charge = $this->charger->chargeSavedMethod(new ChargeOrder($person, $lines, PaymentsChargeOrigin::InvoicePayment, $item->words, false, self::originKey($person)));
+        if ($charge instanceof Refusal && $charge->code === RefusalCode::TermEnded) {
+            return null;
+        }
+
+        return self::accepted($charge);
     }
 
     /**
