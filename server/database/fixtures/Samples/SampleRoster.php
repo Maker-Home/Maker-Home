@@ -108,9 +108,12 @@ final class SampleRoster
                 $people[count($people) - 1] = self::asMinorOf($people[count($people) - 1], $payer, 9 + $household - 8);
             }
         }
-        // Six given a membership at no charge, two of each type.
-        foreach (['sponsored', 'sponsored', 'scholarship', 'scholarship', 'volunteer', 'volunteer'] as $place => $type) {
-            $make(['planKey' => 'regularMonthly', 'standing' => SamplePerson::ASSIGNED, 'assignment' => $type, 'joins' => 0.1 + 0.15 * $place, 'listed' => $place < 1]);
+        // Four given a sponsored membership, and two assigned one to be paid a few days ago, its first term unpaid.
+        foreach ([0, 1, 2, 3] as $place) {
+            $make(['planKey' => 'regularMonthly', 'standing' => SamplePerson::ASSIGNED, 'assignment' => SamplePerson::SPONSORED, 'joins' => 0.1 + 0.2 * $place, 'listed' => $place < 1]);
+        }
+        foreach ([0, 1] as $place) {
+            $make(['planKey' => 'regularMonthly', 'standing' => SamplePerson::ASSIGNED, 'assignment' => SamplePerson::TO_BE_PAID, 'joins' => 0.985 + 0.01 * $place]);
         }
         // Four whose joining is not finished.
         foreach ([0, 1, 2, 3] as $place) {

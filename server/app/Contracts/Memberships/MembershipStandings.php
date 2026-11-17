@@ -42,6 +42,17 @@ interface MembershipStandings
     public function ownStandingsAt(array $memberships, \DateTimeImmutable $at): array;
 
     /**
+     * Whether a membership that covers a person at a moment, as holder or through a household they were in
+     * that day, is pending, good or in grace as a membership, its holder's suspension left out: the one
+     * answer to whether the person is a member already, which keeps them from joining again and from being
+     * assigned another membership (MEM-4, MEM-11). One that lapsed or ended does not.
+     *
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    public function coveredInForceAt(Person $person, \DateTimeImmutable $at): bool;
+
+    /**
      * The facts of each of some memberships, which {@see MembershipFacts} decides from: their spans,
      * each by its latest correction, their plan's grace, their end and the day they were
      * canceled. The last day a membership was paid for is its facts' {@see MembershipFacts::paidThrough()}.

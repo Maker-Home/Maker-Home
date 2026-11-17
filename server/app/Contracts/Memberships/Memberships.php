@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Contracts\Memberships;
 
-use App\Enums\Memberships\AssignmentType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\Membership;
@@ -47,24 +46,49 @@ interface Memberships
     public function open(NewMembership $facts): Membership|Refusal;
 
     /**
-     * Assign a membership without charge (MEM-11): opened and given one span from today, to its end
-     * where one is set, with the type, the reason and who assigned it. `membership.started` is announced.
-     * On a plan that needs approval the admin's assignment is that approval. On a family plan it covers
-     * the holder's household, and is refused where the household holds more people than the plan covers.
+     * Assign a sponsored membership (MEM-11, D309): without charge, opened and given one span from today,
+     * to its end where one is set, with the reason and who assigned it. It is never invoiced and does not
+     * renew. `membership.started` is announced. On a plan that needs approval the admin's assignment is
+     * that approval. On a family plan it covers the holder's household, and is refused where the household
+     * holds more people than the plan covers. A holder who has never signed in is sent the link that sets
+     * up their sign-in (API-13).
      *
      * @param  Person  $holder  Who is given it.
      * @param  Plan  $plan  The plan.
-     * @param  AssignmentType  $type  Sponsored, scholarship or volunteer.
      * @param  string  $reason  Why, as the admin wrote it.
      * @param  ?string  $endsOn  The last day it runs, `Y-m-d`, today or later; null for no end.
      * @param  Person  $by  The admin who assigns it.
-     * @return Membership|Refusal A refusal: `malformed` naming `endsOn` when it is before today, or
-     *                            `stillDependedOn` on a family plan that covers fewer people than the
-     *                            holder's household holds, naming both counts.
+     * @return Membership|Refusal A refusal: `malformed` naming `endsOn` when it is before today;
+     *                            `alreadyMember` where a membership that covers the holder is pending,
+     *                            good or in grace (MEM-4); or `stillDependedOn` on a family plan that
+     *                            covers fewer people than the holder's household holds, naming both
+     *                            counts.
      *
      * @throws RecordGone When either person was merged into another.
      */
-    public function assign(Person $holder, Plan $plan, AssignmentType $type, string $reason, ?string $endsOn, Person $by): Membership|Refusal;
+    public function assign(Person $holder, Plan $plan, string $reason, ?string $endsOn, Person $by): Membership|Refusal;
+
+    /**
+     * Assign a membership to be paid (MEM-11, D309): opened with no paid span, so pending, and its first
+     * term invoiced to whoever pays for the holder, from today at the plan's price and due today, with the
+     * payer's credit spent on it and nothing charged. The payer is told of the invoice. Once the term is
+     * paid in full its span is recorded and its first day becomes the billing day, as for every term;
+     * until then the membership is pending. It holds no reason and no assigner: the audit trail says who
+     * assigned it. The refusals and the set-up link are those of {@see assign()}. Nothing is written when
+     * anything refuses.
+     *
+     * @param  Person  $holder  Who is given it.
+     * @param  Plan  $plan  The plan.
+     * @param  Person  $by  The admin who assigns it.
+     * @return Membership|Refusal A refusal with code `alreadyMember` or `stillDependedOn`, as for
+     *                            {@see assign()}, or what the price quote and the ledger refuse:
+     *                            `priceUnavailable` where the term cannot be priced now, or
+     *                            `currencyRefused` for a plan in another currency than the
+     *                            organization's.
+     *
+     * @throws RecordGone When either person was merged into another.
+     */
+    public function assignToPay(Person $holder, Plan $plan, Person $by): Membership|Refusal;
 
     /**
      * End a membership before the end it has (MEM-9, MEM-11, R197), one an admin assigned or one paid

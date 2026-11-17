@@ -132,13 +132,13 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $as = $this->person([], [Area::Members->value => Level::Manage]);
         $hidden = $this->people->person();
         $this->hiding()->hide($hidden->publicId(), VisibilityClass::Name);
-        $body = static fn (string $personId): array => ['personId' => $personId, 'planId' => $plan->public_id, 'type' => 'sponsored', 'reason' => 'A reason.'];
+        $body = static fn (string $personId): array => ['personId' => $personId, 'planId' => $plan->public_id, 'withoutCharge' => true, 'reason' => 'A reason.'];
         $retry = ['Idempotency-Key' => 'assign-'.$this->ids->next()->value];
         $entries = $this->entriesAbout($hidden);
 
         $first = $this->callOperation('POST', '/api/v1/memberships', $body($hidden->public_id), [...$as, ...$retry]);
         $again = $this->callOperation('POST', '/api/v1/memberships', $body($hidden->public_id), [...$as, ...$retry]);
-        $nobody = $this->callOperation('POST', '/api/v1/memberships', $body($this->ids->next()->value), $as);
+        $nobody = $this->callOperation('POST', '/api/v1/memberships', $body($this->ids->next()->value), [...$as, 'Idempotency-Key' => 'assign-'.$this->ids->next()->value]);
 
         $this->assertSame('unknownReference', $nobody->assertStatus(422)->json('error.code'));
         $this->assertSame($nobody->getContent(), $first->getContent());
@@ -155,14 +155,14 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $as = $this->person([], [Area::Members->value => Level::Manage]);
         $holder = $this->people->person();
         $hiding = $this->hiding();
-        $body = static fn (string $personId): array => ['personId' => $personId, 'planId' => $plan->public_id, 'type' => 'sponsored', 'reason' => 'A reason.'];
+        $body = static fn (string $personId): array => ['personId' => $personId, 'planId' => $plan->public_id, 'withoutCharge' => true, 'reason' => 'A reason.'];
         $retry = ['Idempotency-Key' => 'assign-'.$this->ids->next()->value];
 
         $first = $this->callOperation('POST', '/api/v1/memberships', $body($holder->public_id), [...$as, ...$retry])->assertStatus(201);
         $shown = $this->callOperation('POST', '/api/v1/memberships', $body($holder->public_id), [...$as, ...$retry]);
         $hiding->hide($holder->publicId(), VisibilityClass::Name);
         $again = $this->callOperation('POST', '/api/v1/memberships', $body($holder->public_id), [...$as, ...$retry]);
-        $nobody = $this->callOperation('POST', '/api/v1/memberships', $body($this->ids->next()->value), $as);
+        $nobody = $this->callOperation('POST', '/api/v1/memberships', $body($this->ids->next()->value), [...$as, 'Idempotency-Key' => 'assign-'.$this->ids->next()->value]);
 
         $this->assertSame($first->getContent(), $shown->getContent(), 'A repeat is answered with the first answer while its person is shown.');
         $this->assertSame('unknownReference', $nobody->assertStatus(422)->json('error.code'));
@@ -174,9 +174,9 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     {
         $plan = $this->app->make(MembershipFixture::class)->plan();
         $as = $this->person([], [Area::Members->value => Level::Manage]);
-        $body = static fn (string $personId): array => ['personId' => $personId, 'planId' => $plan->public_id, 'type' => 'sponsored', 'reason' => 'A reason.'];
+        $body = static fn (string $personId): array => ['personId' => $personId, 'planId' => $plan->public_id, 'withoutCharge' => true, 'reason' => 'A reason.'];
         $hiding = $this->hiding();
-        $nobody = $this->callOperation('POST', '/api/v1/memberships', $body($this->ids->next()->value), $as);
+        $nobody = $this->callOperation('POST', '/api/v1/memberships', $body($this->ids->next()->value), [...$as, 'Idempotency-Key' => 'assign-'.$this->ids->next()->value]);
         $classes = FieldPresence::classesToGive(MembershipAnswer::class);
         $this->assertNotSame([], $classes);
 
@@ -184,7 +184,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
             $hidden = $this->people->person();
             $hiding->hide($hidden->publicId(), $class);
 
-            $assigned = $this->callOperation('POST', '/api/v1/memberships', $body($hidden->public_id), $as);
+            $assigned = $this->callOperation('POST', '/api/v1/memberships', $body($hidden->public_id), [...$as, 'Idempotency-Key' => 'assign-'.$this->ids->next()->value]);
 
             $this->assertSame($nobody->assertStatus(422)->getContent(), $assigned->getContent(), "A person whose {$class->value} fields are hidden is answered as nobody.");
             $this->assertSame(0, DB::table('memberships')->where('person_id', $hidden->id)->count());

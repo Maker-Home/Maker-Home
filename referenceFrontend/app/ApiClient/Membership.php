@@ -23,7 +23,8 @@ final readonly class Membership
      * @param  string|null  $endsOn  The last day the membership runs, where it has one: the day an admin or its assignment set, and for one canceled the later of its last paid day and the day it was canceled (MEM-9, MEM-11).
      * @param  \DateTimeImmutable|null  $canceledAt  When it was canceled, where it was and the cancellation stands; the payer or an admin takes it back (reactivateMembership) until its last day has passed.
      * @param  Standing|string  $standing  Where it stands now.
-     * @param  MembershipAssignment|null  $assignment  Why it was assigned without charge, where it was.
+     * @param  bool  $assignedWithoutCharge  True for a sponsored membership, which an admin assigned without charge: it is never invoiced and does not renew. False for one that is paid for, an admin's assignment to be paid among them (MEM-11).
+     * @param  MembershipAssignment|null  $assignment  Why an admin sponsored it and who did. Null for a membership that is paid for.
      * @param  string|null  $endReason  Why an admin ended it early, as they wrote it. Null where nobody did (MEM-9, MEM-11).
      * @param  bool  $inChargeElsewhere  True while the import source is in charge of this membership's dates and standing, which are then read-only here (MIG-25).
      * @param  \DateTimeImmutable|null  $lastBroughtAt  When the import source last brought this membership: the end of its last finished run, of the whole source or one that brought its holder or its household's payer up to date. Null while this system bills it, or when no run that is kept has brought it.
@@ -44,6 +45,7 @@ final readonly class Membership
         public ?string $endsOn,
         public ?\DateTimeImmutable $canceledAt,
         public Standing|string $standing,
+        public bool $assignedWithoutCharge,
         public ?MembershipAssignment $assignment,
         public ?string $endReason,
         public bool $inChargeElsewhere,
@@ -75,7 +77,8 @@ final readonly class Membership
             endsOn: (Decode::field($data, 'endsOn')) === null ? null : Decode::asString(Decode::field($data, 'endsOn')),
             canceledAt: (Decode::field($data, 'canceledAt')) === null ? null : Decode::asMoment(Decode::field($data, 'canceledAt')),
             standing: Decode::caseOrValue(Standing::class, Decode::asString(Decode::field($data, 'standing'))),
-            assignment: (Decode::field($data, 'assignment')) === null ? null : MembershipAssignment::fromArray(Decode::asObject(Decode::field($data, 'assignment'))),
+            assignedWithoutCharge: Decode::asBool(Decode::field($data, 'assignedWithoutCharge')),
+            assignment: ($data['assignment'] ?? null) === null ? null : MembershipAssignment::fromArray(Decode::asObject($data['assignment'] ?? null)),
             endReason: ($data['endReason'] ?? null) === null ? null : Decode::asString($data['endReason'] ?? null),
             inChargeElsewhere: Decode::asBool(Decode::field($data, 'inChargeElsewhere')),
             lastBroughtAt: (Decode::field($data, 'lastBroughtAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastBroughtAt')),
@@ -105,6 +108,7 @@ final readonly class Membership
         $fields['endsOn'] = $this->endsOn;
         $fields['canceledAt'] = $this->canceledAt === null ? null : Decode::moment($this->canceledAt);
         $fields['standing'] = ($this->standing instanceof Standing ? $this->standing->value : $this->standing);
+        $fields['assignedWithoutCharge'] = $this->assignedWithoutCharge;
         $fields['assignment'] = $this->assignment === null ? null : $this->assignment->toArray();
         $fields['endReason'] = $this->endReason;
         $fields['inChargeElsewhere'] = $this->inChargeElsewhere;

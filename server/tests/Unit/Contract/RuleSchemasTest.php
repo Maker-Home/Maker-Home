@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Unit\Contract;
 
 use App\Contracts\SettingsReader;
-use App\Enums\Memberships\AssignmentType;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\AssignMembershipRequest;
 use App\Services\Contract\ContractFiles;
@@ -174,7 +173,7 @@ final class RuleSchemasTest extends TestCase
     {
         $this->app->instance(SettingsReader::class, new StaticSettings([SystemSettings::ORGANIZATION_TIME_ZONE => 'America/New_York']));
         $input = $this->app->make(RuleSchemas::class)->input(AssignMembershipRequest::class, 'POST', new SchemaRegistry(ContractFrame::SCHEMAS));
-        $sent = static fn (string $endsOn): string => (string) json_encode(['personId' => str_repeat('a', 22), 'planId' => str_repeat('b', 22), 'type' => AssignmentType::cases()[0]->value, 'reason' => 'Given.', 'endsOn' => $endsOn]);
+        $sent = static fn (string $endsOn): string => (string) json_encode(['personId' => str_repeat('a', 22), 'planId' => str_repeat('b', 22), 'withoutCharge' => true, 'reason' => 'Given.', 'endsOn' => $endsOn]);
         $today = $this->app->make(MembershipDays::class)->today();
         $yesterday = (new \DateTimeImmutable($today))->modify('-1 day')->format('Y-m-d');
 

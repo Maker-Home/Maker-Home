@@ -52,7 +52,7 @@ final class ModalTest extends AdminTestCase
      */
     private static function filled(): array
     {
-        return ['planId' => self::PLAN, 'type' => 'volunteer', 'reason' => 'Runs the open night.', 'endsOn' => '', 'idempotencyKey' => str_repeat('ab', 16)];
+        return ['planId' => self::PLAN, 'reason' => 'Runs the open night.', 'endsOn' => '', 'idempotencyKey' => str_repeat('ab', 16)];
     }
 
     /**
@@ -104,7 +104,6 @@ final class ModalTest extends AdminTestCase
         $this->assertStringContainsString('There is no such plan.', $body);
         $this->assertStringContainsString('Choose a plan that is on file.', $body);
         $this->assertStringContainsString('>Runs the open night.</textarea>', $body);
-        $this->assertStringContainsString('value="volunteer" required checked', $body);
     }
 
     public function test_a_saved_form_from_the_modal_closes_it_and_the_page_it_goes_to_says_so(): void

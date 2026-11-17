@@ -53,7 +53,7 @@ final class SampleRosterTest extends TestCase
         $this->assertSame(32, $count(static fn (SamplePerson $person): bool => $person->household !== null));
         $this->assertSame(30, $count(static fn (SamplePerson $person): bool => $person->takesClass && ! $person->isCovered()));
         $this->assertSame(6, $count(static fn (SamplePerson $person): bool => ! $person->takesClass && ! $person->isCovered()));
-        $this->assertSame(['sponsored' => 2, 'scholarship' => 2, 'volunteer' => 2], array_count_values(array_filter(array_map(static fn (SamplePerson $person): ?string => $person->assignment, $people))));
+        $this->assertSame(['sponsored' => 4, 'toBePaid' => 2], array_count_values(array_filter(array_map(static fn (SamplePerson $person): ?string => $person->assignment, $people))));
         $this->assertSame(0, $count(static fn (SamplePerson $person): bool => $person->standing === SamplePerson::LAPSED && in_array($person->planKey, ['regularYearly', 'familyYearly'], true)), 'Every lapsed member pays by the month, so has two terms overdue.');
     }
 

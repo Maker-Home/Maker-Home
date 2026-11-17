@@ -24,7 +24,7 @@ final class ConcurrentAssignment
     /**
      * The `php -r` code that starts one.
      *
-     * @param  array{body: array<string, string>, headers: array<string, string>, address: string, gate: string}  $call  The call, and the gate.
+     * @param  array{body: array<string, string|bool>, headers: array<string, string>, address: string, gate: string}  $call  The call, and the gate.
      */
     public static function command(array $call): string
     {

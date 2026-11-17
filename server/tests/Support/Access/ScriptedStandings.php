@@ -72,6 +72,20 @@ final class ScriptedStandings implements MembershipStandings
     /**
      * Not asked by the decider.
      *
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $at  The moment.
+     *
+     * @throws \LogicException Always.
+     */
+    #[\Override]
+    public function coveredInForceAt(Person $person, \DateTimeImmutable $at): bool
+    {
+        throw new \LogicException('The decider asks only where a person stands at a moment.');
+    }
+
+    /**
+     * Not asked by the decider.
+     *
      * @param  list<Membership>  $memberships  The memberships.
      * @return array<int, MembershipFacts>
      *

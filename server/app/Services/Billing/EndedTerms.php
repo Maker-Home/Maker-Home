@@ -14,13 +14,16 @@ use App\Models\Memberships\Membership;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Services\ServiceHoldingReader;
+use App\Support\Memberships\MembershipFacts;
 
 /**
  * The one decider of whether what a line's term is for has ended (docs/design.md PAY-6, PAY-29, MEM-9,
  * D269), so that a term is paid only while it has not. A line of a membership's term has ended when its
  * membership's own standing is lapsed or ended and the term began before today; when the membership was
  * canceled and the line is not paid in full, since a canceled membership is charged nothing more; or when
- * the term starts after the last day the membership was ended on. A line of a service's term has ended
+ * the term starts after the last day the membership was ended on; or when it is the first term of a
+ * membership never paid for, one an admin assigned to be paid, and the plan's grace has run from the
+ * term's first day (MEM-11). A line of a service's term has ended
  * when its holding has expired or ended. A member who comes back starts a new term that day (PAY-29). No
  * other type of line has ended, and no line of an invoice an import brought has. Every place that takes
  * money for a line asks it: a checkout as it begins, an order of a charge, the worker before it sends, and
@@ -107,7 +110,26 @@ final readonly class EndedTerms
             return false;
         }
 
-        return $standingEnded();
+        return $standingEnded() || $this->firstTermRunOut($membership, $line->term_starts_on);
+    }
+
+    /**
+     * Whether a membership that was never paid for has its first term run out unpaid (MEM-11, R639): it
+     * is pending with no span, and the plan's grace, as it holds today, has run from the term's first day.
+     * The membership itself stays pending, since standing lapses only from a paid-through day (MEM-6).
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  string  $termStartsOn  The first day of the line's term, `Y-m-d`.
+     */
+    private function firstTermRunOut(Membership $membership, string $termStartsOn): bool
+    {
+        $facts = $this->standings->factsOf([$membership])[$membership->id];
+        $today = $this->days->today();
+        if ($facts->spans !== [] || $facts->standingOn($today, false) !== Standing::Pending) {
+            return false;
+        }
+
+        return $today > MembershipFacts::addDays($termStartsOn, $facts->grace->on($today));
     }
 
     /**

@@ -4,20 +4,22 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Memberships;
 
-use App\Enums\Memberships\AssignmentType;
 use App\Http\Requests\ApiRequest;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Contract\Describes;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of assigning a membership without charge (docs/design.md MEM-11): the person, the plan, the
- * type, the reason, and an end date where there is one, which is today or later. Whether the person and
- * the plan exist is the operation's to answer, with `unknownReference`; the input is well formed either
- * way.
+ * The input of assigning a membership (docs/design.md MEM-11, D309): the person, the plan, and whether it
+ * is sponsored, without charge, or to be paid. A sponsored one takes a reason and, where it has one, an
+ * end date, which is today or later; one to be paid takes neither. Whether the person and the plan exist
+ * is the operation's to answer, with `unknownReference`; the input is well formed either way.
  */
-#[Describes('The last day it runs, where it has one: today or later, in the organization\'s days.', field: 'endsOn', checkedBeyondRules: true)]
+#[Describes('The person given it.', field: 'personId')]
+#[Describes('The plan, any plan, one the public cannot buy included.', field: 'planId')]
+#[Describes('True for a sponsored membership: without charge, started today, never invoiced and not renewed. False for one to be paid: pending, with an invoice for its first term from today raised to whoever pays for the person, and nothing charged.', field: 'withoutCharge')]
+#[Describes('Why it is sponsored, as the admin writes it; only admins read it. Given exactly when withoutCharge is true.', field: 'reason', checkedBeyondRules: true)]
+#[Describes('The last day a sponsored membership runs, where it has one: today or later, in the organization\'s days. Given only when withoutCharge is true.', field: 'endsOn', checkedBeyondRules: true)]
 final class AssignMembershipRequest extends ApiRequest
 {
     /**
@@ -31,26 +33,37 @@ final class AssignMembershipRequest extends ApiRequest
         return [
             'personId' => ['required', 'string', PlanFields::ID_PATTERN],
             'planId' => ['required', 'string', PlanFields::ID_PATTERN],
-            'type' => ['required', Rule::enum(AssignmentType::class)],
-            'reason' => ['required', 'string', 'min:1', 'max:2000'],
+            'withoutCharge' => ['required', 'boolean:strict'],
+            'reason' => ['sometimes', 'string', 'min:1', 'max:2000'],
             'endsOn' => ['sometimes', 'nullable', 'string', PlanFields::DAY_FORMAT],
         ];
     }
 
     /**
-     * The check the rules cannot state: an end is today or later.
+     * The checks the rules cannot state: a reason is given exactly when the membership is sponsored, an end
+     * only then, and an end is today or later.
      *
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(MembershipDays $days): array
     {
-        return ['endsOn' => function (Validator $validator) use ($days): void {
-            $endsOn = $this->input('endsOn');
-            if ($validator->errors()->isEmpty() && is_string($endsOn) && $endsOn < $days->today()) {
-                $validator->errors()->add('endsOn', 'A membership ends today or later.');
-            }
-        }];
+        return [
+            'reason' => function (Validator $validator): void {
+                $free = $this->input('withoutCharge');
+                if (is_bool($free) && $free !== $this->has('reason')) {
+                    $validator->errors()->add('reason', $free ? 'A sponsored membership says why.' : 'Only a sponsored membership takes a reason.');
+                }
+            },
+            'endsOn' => function (Validator $validator) use ($days): void {
+                $endsOn = $this->input('endsOn');
+                if ($this->input('withoutCharge') === false && $this->has('endsOn')) {
+                    $validator->errors()->add('endsOn', 'Only a sponsored membership takes an end date. One to be paid renews until it is ended.');
+                } elseif ($validator->errors()->isEmpty() && is_string($endsOn) && $endsOn < $days->today()) {
+                    $validator->errors()->add('endsOn', 'A membership ends today or later.');
+                }
+            },
+        ];
     }
 
     /**
@@ -70,19 +83,21 @@ final class AssignMembershipRequest extends ApiRequest
     }
 
     /**
-     * The type.
+     * Whether it is sponsored, without charge; false for one to be paid.
      */
-    public function type(): AssignmentType
+    public function withoutCharge(): bool
     {
-        return AssignmentType::from((string) $this->validated('type'));
+        return $this->validated('withoutCharge') === true;
     }
 
     /**
-     * Why, as the admin wrote it.
+     * Why it is sponsored, as the admin wrote it; null for one to be paid.
      */
-    public function reason(): string
+    public function reason(): ?string
     {
-        return (string) $this->validated('reason');
+        $reason = $this->validated('reason');
+
+        return is_string($reason) ? $reason : null;
     }
 
     /**

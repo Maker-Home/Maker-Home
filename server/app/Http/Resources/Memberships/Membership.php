@@ -26,8 +26,8 @@ use App\Support\PublicId;
  * plan over time. Its dates are records; its start and paid-through day are derived from its spans and
  * its standing from them, its plan's grace period and its holder's suspensions, when it is
  * asked. A household's membership is the household's, and is answered as its payer's now (R207). Every
- * field is that person's account; of its assignment, the reason and who assigned it are the
- * admin class (SEC-10), and so are why an admin ended it early and why its renewal is held (PAY-6). Its
+ * field is that person's account; whether it is sponsored is too, and why it was sponsored and who
+ * did it are the admin class (SEC-10), and so are why an admin ended it early and why its renewal is held (PAY-6). Its
  * plan is the plan it is on today, as the changes of plan in effect make it (MEM-7).
  */
 final readonly class Membership implements PersonRecordAnswer, ShownForRecord
@@ -42,7 +42,8 @@ final readonly class Membership implements PersonRecordAnswer, ShownForRecord
      * @param  ?string  $endsOn  The last day the membership runs, where it has one: the day an admin or its assignment set, and for one canceled the later of its last paid day and the day it was canceled (MEM-9, MEM-11).
      * @param  ?\DateTimeInterface  $canceledAt  When it was canceled, where it was and the cancellation stands; the payer or an admin takes it back (reactivateMembership) until its last day has passed.
      * @param  Standing  $standing  Where it stands now.
-     * @param  ?MembershipAssignment  $assignment  Why it was assigned without charge, where it was.
+     * @param  bool  $assignedWithoutCharge  True for a sponsored membership, which an admin assigned without charge: it is never invoiced and does not renew. False for one that is paid for, an admin's assignment to be paid among them (MEM-11).
+     * @param  ?MembershipAssignment  $assignment  Why an admin sponsored it and who did. Null for a membership that is paid for.
      * @param  ?string  $endReason  Why an admin ended it early, as they wrote it. Null where nobody did (MEM-9, MEM-11).
      * @param  bool  $inChargeElsewhere  True while the import source is in charge of this membership's dates and standing, which are then read-only here (MIG-25).
      * @param  ?\DateTimeInterface  $lastBroughtAt  When the import source last brought this membership: the end of its last finished run, of the whole source or one that brought its holder or its household's payer up to date. Null while this system bills it, or when no run that is kept has brought it.
@@ -64,7 +65,8 @@ final readonly class Membership implements PersonRecordAnswer, ShownForRecord
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $endsOn,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?\DateTimeInterface $canceledAt,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public Standing $standing,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?MembershipAssignment $assignment,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public bool $assignedWithoutCharge,
+        #[Visibility(VisibilityClass::Admin)] public ?MembershipAssignment $assignment,
         #[Visibility(VisibilityClass::Admin)] public ?string $endReason,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public bool $inChargeElsewhere,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?\DateTimeInterface $lastBroughtAt,
@@ -89,8 +91,8 @@ final readonly class Membership implements PersonRecordAnswer, ShownForRecord
     {
         $membership = $view->membership;
         $assignment = null;
-        if ($membership->assignment_type !== null && $view->assignedById !== null) {
-            $assignment = new MembershipAssignment($membership->assignment_type, (string) $membership->assignment_reason, $view->assignedById, $view->holder->publicId());
+        if ($membership->isSponsored() && $view->assignedById !== null) {
+            $assignment = new MembershipAssignment((string) $membership->assignment_reason, $view->assignedById, $view->holder->publicId());
         }
 
         return new self(
@@ -103,6 +105,7 @@ final readonly class Membership implements PersonRecordAnswer, ShownForRecord
             $view->facts->lastDay(),
             $membership->canceled_at,
             $view->standing,
+            $membership->isSponsored(),
             $assignment,
             $membership->end_reason,
             $membership->isInChargeElsewhere(),

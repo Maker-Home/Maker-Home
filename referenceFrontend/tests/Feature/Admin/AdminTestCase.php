@@ -205,6 +205,7 @@ abstract class AdminTestCase extends TestCase
             'endsOn' => null,
             'canceledAt' => null,
             'standing' => 'good',
+            'assignedWithoutCharge' => false,
             'assignment' => null,
             'inChargeElsewhere' => false,
             'lastBroughtAt' => null,

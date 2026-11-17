@@ -7,7 +7,6 @@ namespace App\Models\Memberships;
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
-use App\Enums\Memberships\AssignmentType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Http\Resources\Memberships\Membership as MembershipAnswer;
 use App\Http\Resources\Memberships\MembershipAssignment;
@@ -30,8 +29,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * One person's holding of a plan over time (docs/design.md MEM-6, MEM-11, MIG-14): who holds it, who
  * pays, the household it covers where the plan is a family plan, and who bills it. Its paid spans are
  * {@see MembershipPeriod} rows; its start, its paid-through
- * day and its standing are derived from them when asked and are never stored (P6). An admin's
- * assignment without charge carries its type, its reason and who made it, and the reason it was ended
+ * day and its standing are derived from them when asked and are never stored (P6). A sponsored
+ * membership carries its reason and who assigned it, and any membership the reason it was ended
  * early, where an admin ended it. Made and changed only
  * through {@see MembershipService}, which refuses a write of its dates by any writer but the import
  * while the import source bills it (MIG-25). It keeps the day its present biller took charge of it
@@ -48,15 +47,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?string $ends_on The last day it runs, `Y-m-d`, where one is set.
  * @property ?CarbonImmutable $canceled_at When it was canceled, where it was and the cancellation stands.
  * @property ?int $canceled_by_person_id Who canceled it: its payer, or an admin acting for them.
- * @property ?AssignmentType $assignment_type
- * @property ?string $assignment_reason
- * @property ?int $assigned_by_person_id
+ * @property ?string $assignment_reason Why an admin sponsored it, as they wrote it; null for one that is paid for.
+ * @property ?int $assigned_by_person_id The admin who sponsored it; null for one that is paid for.
  * @property ?string $end_reason Why an admin ended it early, where one did.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('memberships')]
-#[Fillable(['person_id', 'plan_id', 'payer_person_id', 'household_id', 'billed_by', 'biller_since', 'ends_on', 'canceled_at', 'canceled_by_person_id', 'assignment_type', 'assignment_reason', 'assigned_by_person_id', 'end_reason'])]
+#[Fillable(['person_id', 'plan_id', 'payer_person_id', 'household_id', 'billed_by', 'biller_since', 'ends_on', 'canceled_at', 'canceled_by_person_id', 'assignment_reason', 'assigned_by_person_id', 'end_reason'])]
 final class Membership extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -65,7 +63,7 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
 
     /**
      * Each column's audit class. An assignment's reason, and the reason it was ended early, may say
-     * something personal, such as why a scholarship was given, so both are sensitive (AUD-9).
+     * something personal, such as why a membership was sponsored, so both are sensitive (AUD-9).
      *
      * @return array<string, AuditClass>
      */
@@ -83,7 +81,6 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
             'ends_on' => AuditClass::Ordinary,
             'canceled_at' => AuditClass::Ordinary,
             'canceled_by_person_id' => AuditClass::Ordinary,
-            'assignment_type' => AuditClass::Ordinary,
             'assignment_reason' => AuditClass::Sensitive,
             'assigned_by_person_id' => AuditClass::Ordinary,
             'end_reason' => AuditClass::Sensitive,
@@ -128,6 +125,16 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
     }
 
     /**
+     * Whether it is a sponsored membership (MEM-11, D309): one an admin assigned without charge, which holds
+     * the reason and who assigned it. A membership an admin assigned to be paid holds neither, and is
+     * paid for as one joined online is.
+     */
+    public function isSponsored(): bool
+    {
+        return $this->assignment_reason !== null;
+    }
+
+    /**
      * Whether the import source is in charge of its dates and standing (MIG-25).
      */
     public function isInChargeElsewhere(): bool
@@ -150,7 +157,6 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
             'household_id' => 'integer',
             'billed_by' => MembershipBiller::class,
             'canceled_at' => 'immutable_datetime',
-            'assignment_type' => AssignmentType::class,
             'assigned_by_person_id' => 'integer',
             'canceled_by_person_id' => 'integer',
             'created_at' => 'immutable_datetime',

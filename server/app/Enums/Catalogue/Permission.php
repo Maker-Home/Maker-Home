@@ -79,7 +79,7 @@ enum Permission: string
     case MembersMembershipView = 'members.membership.view';
 
     /**
-     * Assign a membership without charge.
+     * Assign a membership, sponsored without charge or to be paid, and end one early.
      *
      * @see docs/design.md MEM-11
      */

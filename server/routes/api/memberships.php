@@ -105,8 +105,10 @@ Route::post('/memberships', [AssignMembership::class, '__invoke'])->middleware([
     CheckScope::using(TokenScope::Everything),
     // A person whose name or account the caller may not see is unknownReference, as one not on file, before
     // anything is written (R129); notFound is the answer writer's, for an answer it may not give.
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::StillDependedOn, RefusalCode::NotFound),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::AlreadyMember, RefusalCode::StillDependedOn, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound),
     KeepIdempotency::class,
+    // One to be paid raises an invoice, which a repeat sent without a key would raise twice (API-4).
+    RequireIdempotencyKey::class,
     AnswerStatus::using(201),
 ]);
 Route::get('/memberships/{membershipId}', [ReadMembership::class, '__invoke'])->middleware([

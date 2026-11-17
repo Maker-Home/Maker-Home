@@ -6,9 +6,7 @@
     form's own page (<x-modal-page>): the person's page opens it in a modal, and it is a page of its own
     with script off.
 --}}
-@use('App\ApiClient\AssignmentType')
 @use('App\Support\Admin\IdempotencyKeys')
-@use('App\Support\Admin\Words')
 <x-layouts.admin title="Assign a membership">
     @include('admin.shared.done')
     <x-modal-page title="Assign a membership" id="assign" testid="assignForm" save="Assign it"
@@ -33,18 +31,6 @@
             @endif
             <div class="form-hint">No invoice is created for an assigned membership. The plan's other conditions for starting still apply.</div>
         </div>
-        <fieldset class="mb-3">
-            <legend class="form-label required">Type</legend>
-            @foreach (AssignmentType::cases() as $type)
-                <label class="form-check">
-                    <input @class(['form-check-input', 'is-invalid' => $faults->fieldFor('assign', 'type') !== null]) type="radio" name="type" value="{{ $type->value }}" required @checked(old('type') === $type->value)>
-                    <span class="form-check-label">{{ Words::of($type) }}</span>
-                </label>
-            @endforeach
-            @if ($faults->fieldFor('assign', 'type') !== null)
-                <div class="invalid-feedback d-block">{{ $faults->fieldFor('assign', 'type') }}</div>
-            @endif
-        </fieldset>
         @include('admin.shared.field', ['form' => 'assign', 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'hint' => 'Only admins read it.'])
         @include('admin.shared.field', ['form' => 'assign', 'field' => 'endsOn', 'name' => 'endsOn', 'label' => 'Ends on', 'type' => 'date', 'hint' => 'Leave empty for no end date.'])
     </x-modal-page>

@@ -6,10 +6,7 @@ namespace App\Http\Controllers\Admin\Memberships;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\AssignMembershipRequest;
-use App\ApiClient\AssignmentType;
 use App\ApiClient\Refusal;
-use App\ApiClient\RefusalCode;
-use App\ApiClient\RefusalError;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -18,13 +15,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/memberships`: assign the person the path names a membership without an invoice (docs/design.md MEM-11,
- * assignMembership), of a type, with a reason and an end date where there is one. The API asks for a
+ * `POST /admin/people/{personId}/memberships`: assign the person the path names a sponsored membership, without charge (docs/design.md MEM-11,
+ * assignMembership), with a reason and an end date where there is one. The API asks for a
  * recent reauthentication, so the first answer may draw the dialog that confirms it is you over the page, and
  * its one answer sends the kept form again. The form carries the idempotency key its page drew, and
  * the sending after the reauthentication carries the same, so a second press, a retry after an unsure answer and the sending
- * again are each answered with the first membership and assign no second one (API-4, R64). A type not in
- * the contract's list cannot be sent, and is answered here as the API answers a malformed field.
+ * again are each answered with the first membership and assign no second one (API-4, R64).
  */
 final readonly class AssignMembership
 {
@@ -51,24 +47,18 @@ final readonly class AssignMembership
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
         $input = [];
-        foreach (['planId', 'type', 'reason', 'endsOn'] as $field) {
+        foreach (['planId', 'reason', 'endsOn'] as $field) {
             $value = $request->input($field);
             $input[$field] = is_string($value) ? $value : '';
         }
         $backTo = $this->urls->route('admin.people.memberships.create', ['personId' => $personId]);
-        $type = AssignmentType::tryFrom($input['type']);
-        if ($type === null) {
-            $refusal = new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what you entered is not right.', 'The frontend could not send a type that is not in the list.', ['type' => 'Choose what type of membership it is.'], null, null));
-
-            return $this->outcome->refused($request, $refusal, 'assignMembership', self::FORM, $backTo);
-        }
         $assigned = $this->api->assignMembership(new AssignMembershipRequest(
             $personId,
             $input['planId'],
-            $type,
+            true,
             $input['reason'],
             $input['endsOn'] === '' ? null : $input['endsOn'],
-        ), FormInput::filled($request, IdempotencyKeys::FIELD));
+        ), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($assigned instanceof Refusal) {
             return $this->outcome->refused($request, $assigned, 'assignMembership', self::FORM, $backTo, []);
         }

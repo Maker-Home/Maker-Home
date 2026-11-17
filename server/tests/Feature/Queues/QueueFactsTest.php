@@ -16,7 +16,6 @@ use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Integrations\BackupType;
 use App\Enums\Integrations\PluginFaultType;
-use App\Enums\Memberships\AssignmentType;
 use App\Enums\Notifications\TiedBy;
 use App\Enums\People\NotWorkingReason;
 use App\Enums\Queues\QueueRecordType;
@@ -304,7 +303,7 @@ final class QueueFactsTest extends QueuesTestCase
         $memberships = $this->app->make(MembershipFixture::class);
         $nonmember = $this->people->person(12);
         $ended = $this->people->person(13);
-        $this->assertInstanceOf(Membership::class, $this->app->make(Memberships::class)->assign($ended, $memberships->plan(), AssignmentType::Volunteer, 'Sample assignment.', $memberships->day(1), $this->people->person(50)));
+        $this->assertInstanceOf(Membership::class, $this->app->make(Memberships::class)->assign($ended, $memberships->plan(), 'Sample assignment.', $memberships->day(1), $this->people->person(50)));
         $member = $this->minorWithoutGuardian(14);
         $family = $memberships->family();
         $this->assertTrue($this->app->make(Guardianships::class)->remove($family['payer'], $family['minor']));

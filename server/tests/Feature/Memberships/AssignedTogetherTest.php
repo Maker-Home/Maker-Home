@@ -27,7 +27,7 @@ final class AssignedTogetherTest extends MembershipsTestCase
     {
         [, $as] = $this->signedIn([Permission::MembersMembershipAssign]);
         $holder = $this->people->person();
-        $body = ['personId' => $holder->public_id, 'planId' => $this->fixture->plan()->public_id, 'type' => 'volunteer', 'reason' => 'Helps every week.'];
+        $body = ['personId' => $holder->public_id, 'planId' => $this->fixture->plan()->public_id, 'withoutCharge' => true, 'reason' => 'Helps every week.'];
         $headers = [...$as, 'Idempotency-Key' => 'together-'.$this->unknownId()->value];
 
         $answers = $this->sendTogether($body, $headers, 2);
@@ -52,7 +52,7 @@ final class AssignedTogetherTest extends MembershipsTestCase
     /**
      * Send one call from several processes at once, released from one gate, and give each answer.
      *
-     * @param  array<string, string>  $body  The call's body.
+     * @param  array<string, string|bool>  $body  The call's body.
      * @param  array<string, string>  $headers  Its headers, the token and the key among them.
      * @param  int  $count  How many processes send it.
      * @return list<array{0: int, 1: array<string, mixed>}> Each answer's status and body.

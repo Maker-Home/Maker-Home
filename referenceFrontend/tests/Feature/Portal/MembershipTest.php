@@ -83,13 +83,13 @@ final class MembershipTest extends PortalTestCase
 
     public function test_one_an_admin_gave_shows_its_plan_with_no_sentence_about_it_and_no_cancel_page(): void
     {
-        $this->signInAsMember([], [['assignment' => ['type' => 'volunteer']] + self::membershipAnswer('good')]);
+        $this->signInAsMember([], [['assignedWithoutCharge' => true] + self::membershipAnswer('good')]);
         $this->get('/portal/membership')->assertOk()
             ->assertSee('data-testid="membershipPlan"', false)
             ->assertDontSeeText('An admin gave you this membership')
             ->assertDontSee('data-testid="membershipGiven"', false)
             ->assertDontSee('data-testid="cancelMembershipLink"', false);
-        $this->signInAsMember([], [['assignment' => ['type' => 'volunteer']] + self::membershipAnswer('good')]);
+        $this->signInAsMember([], [['assignedWithoutCharge' => true] + self::membershipAnswer('good')]);
         $this->get('/portal/membership/cancel')->assertStatus(303)->assertRedirect('/portal/membership');
     }
 

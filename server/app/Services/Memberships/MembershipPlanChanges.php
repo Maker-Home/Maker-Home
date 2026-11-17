@@ -535,7 +535,7 @@ final readonly class MembershipPlanChanges
         if ($standing === Standing::Ended) {
             return self::ended();
         }
-        if ($membership->canceled_at !== null || $membership->assignment_type !== null) {
+        if ($membership->canceled_at !== null || $membership->isSponsored()) {
             return new Refusal(
                 RefusalCode::NotRenewing,
                 $membership->canceled_at !== null ? 'This membership is canceled, so its plan is not changed. Keep the membership first.' : 'An admin gave this membership, so its plan is not changed here. Ask an admin.',

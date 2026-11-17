@@ -31,8 +31,14 @@ final readonly class SamplePerson
     /** A membership whose joining is not finished: opened, nothing paid. */
     public const string PENDING = 'pending';
 
-    /** A membership given at no charge. */
+    /** A membership an admin assigned: sponsored, or to be paid. */
     public const string ASSIGNED = 'assigned';
+
+    /** An assigned membership that is sponsored, without charge. */
+    public const string SPONSORED = 'sponsored';
+
+    /** An assigned membership to be paid, its first term invoiced. */
+    public const string TO_BE_PAID = 'toBePaid';
 
     /**
      * @param  int  $number  Their place in the roster, from 0.
@@ -42,7 +48,7 @@ final readonly class SamplePerson
      * @param  ?string  $planKey  The plan of the membership they hold or pay for, by its key in
      *                            {@see SampleSetWords::PLANS}; null for none.
      * @param  ?string  $standing  What their membership is, one of this class's constants; null for none.
-     * @param  ?string  $assignment  The type of a membership given at no charge; null for any other.
+     * @param  ?string  $assignment  How an admin assigned their membership, {@see SPONSORED} or {@see TO_BE_PAID}; null for any other.
      * @param  ?int  $household  The household they are in, by its number; null for none.
      * @param  bool  $payer  Whether they pay for their household.
      * @param  ?int  $guardian  The roster number of their guardian; null for none.

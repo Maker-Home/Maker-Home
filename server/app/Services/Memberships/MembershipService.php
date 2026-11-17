@@ -9,10 +9,12 @@ use App\Contracts\HookAnnouncer;
 use App\Contracts\Memberships\MembershipImportFreshness;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Households;
+use App\Contracts\People\SignInAddresses;
+use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignInPages\SetUpLinks;
 use App\Enums\ActorOrigin;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Memberships\AssignmentType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PeriodSource;
@@ -24,6 +26,7 @@ use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
+use App\Services\Billing\FirstTermInvoices;
 use App\Services\People\StandingPeople;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
@@ -31,6 +34,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
+use App\Support\Memberships\AssignmentRefused;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\MembershipFilter;
 use App\Support\Memberships\MembershipView;
@@ -99,6 +103,10 @@ final readonly class MembershipService implements Memberships
      * @param  MembershipPlans  $plans  The plan each membership is on, and the change of plan waiting.
      * @param  ScheduledPlanChanges  $scheduled  Removes a change of plan scheduled, when a membership is canceled or ended.
      * @param  PlanPeopleReader  $planPeople  The other people on each plan, and its invitations.
+     * @param  FirstTermInvoices  $firstTerms  Invoices the first term of a membership assigned to be paid.
+     * @param  SignInSessions  $sessions  Whether a person given a membership has ever signed in.
+     * @param  SignInAddresses  $signIns  Whether they have an address to sign in with.
+     * @param  SetUpLinks  $setUpLinks  Sends one who has never signed in the link that sets up their sign-in.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -117,6 +125,10 @@ final readonly class MembershipService implements Memberships
         private MembershipPlans $plans,
         private ScheduledPlanChanges $scheduled,
         private PlanPeopleReader $planPeople,
+        private FirstTermInvoices $firstTerms,
+        private SignInSessions $sessions,
+        private SignInAddresses $signIns,
+        private SetUpLinks $setUpLinks,
     ) {}
 
     /**
@@ -145,17 +157,16 @@ final readonly class MembershipService implements Memberships
     }
 
     /**
-     * Assign a membership without charge.
+     * Assign a sponsored membership.
      *
      * @param  Person  $holder  Who is given it.
      * @param  Plan  $plan  The plan.
-     * @param  AssignmentType  $type  The type.
      * @param  string  $reason  Why.
      * @param  ?string  $endsOn  Its last day, or null.
      * @param  Person  $by  The admin.
      */
     #[\Override]
-    public function assign(Person $holder, Plan $plan, AssignmentType $type, string $reason, ?string $endsOn, Person $by): Membership|Refusal
+    public function assign(Person $holder, Plan $plan, string $reason, ?string $endsOn, Person $by): Membership|Refusal
     {
         $today = $this->days->today();
         if ($endsOn !== null && $endsOn < $today) {
@@ -163,14 +174,13 @@ final readonly class MembershipService implements Memberships
         }
         $household = $plan->isFamilyPlan() ? $this->households->of($holder) : null;
 
-        return $this->database->transaction(function () use ($holder, $plan, $type, $reason, $endsOn, $by, $household, $today): Membership|Refusal {
+        return $this->database->transaction(function () use ($holder, $plan, $reason, $endsOn, $by, $household, $today): Membership|Refusal {
             $this->people->hold($holder, $by);
-            $refusal = $this->householdRefusal($this->sharedPlan($plan), $household, $holder);
+            $refusal = $this->assigningRefusal($holder, $plan, $household);
             if ($refusal !== null) {
                 return $refusal;
             }
             $membership = $this->save($holder, $plan, $holder, $household, MembershipBiller::Here, $endsOn, [
-                'assignment_type' => $type,
                 'assignment_reason' => $reason,
                 'assigned_by_person_id' => $by->id,
             ]);
@@ -182,13 +192,93 @@ final readonly class MembershipService implements Memberships
             ]);
             $period->save();
             $this->announcements->announceStart($membership, $today, $holder);
+            $this->sendSetUpLinks([$holder]);
 
             return $membership;
         });
     }
 
     /**
-     * End a membership early, assigned or paid for and billed here.
+     * Assign a membership to be paid: opened pending, with its first term invoiced from today and
+     * nothing charged, in one transaction that is undone whole where anything refuses.
+     *
+     * @param  Person  $holder  Who is given it.
+     * @param  Plan  $plan  The plan.
+     * @param  Person  $by  The admin.
+     */
+    #[\Override]
+    public function assignToPay(Person $holder, Plan $plan, Person $by): Membership|Refusal
+    {
+        $today = $this->days->today();
+        $household = $plan->isFamilyPlan() ? $this->households->of($holder) : null;
+        $payer = $household === null ? $holder : $this->households->payer($household);
+        try {
+            return $this->database->transaction(function () use ($holder, $plan, $by, $household, $payer, $today): Membership {
+                $this->people->hold($holder, $payer, $by);
+                $refusal = $this->assigningRefusal($holder, $plan, $household);
+                if ($refusal !== null) {
+                    throw new AssignmentRefused($refusal);
+                }
+                $membership = $this->save($holder, $plan, $payer, $household, MembershipBiller::Here, null);
+                $invoice = $this->firstTerms->raise($membership, $plan, $payer, $today);
+                if ($invoice instanceof Refusal) {
+                    throw new AssignmentRefused($invoice);
+                }
+                $this->sendSetUpLinks([$holder, $payer]);
+
+                return $membership;
+            });
+        } catch (AssignmentRefused $refused) {
+            return $refused->refusal;
+        }
+    }
+
+    /**
+     * Why a person cannot be assigned a membership on a plan now, inside the assignment's transaction with
+     * the person held: a membership that covers them is pending, good or in grace (MEM-4, MEM-11), or
+     * their household is larger than a family plan covers.
+     *
+     * @param  Person  $holder  Who would be given it.
+     * @param  Plan  $plan  The plan.
+     * @param  ?Household  $household  The household a family plan would cover; null on a plan for one.
+     * @return ?Refusal A refusal with code `alreadyMember` or `stillDependedOn`; null where it can be assigned.
+     */
+    private function assigningRefusal(Person $holder, Plan $plan, ?Household $household): ?Refusal
+    {
+        if ($this->standings->coveredInForceAt($holder, $this->days->now())) {
+            return new Refusal(
+                RefusalCode::AlreadyMember,
+                'A membership already covers this person, so another cannot be assigned. End it first.',
+                'A membership that covers the person is pending, good or in grace (MEM-4, MEM-11).',
+            );
+        }
+
+        return $this->householdRefusal($this->sharedPlan($plan), $household, $holder);
+    }
+
+    /**
+     * Ask the link that sets up a sign-in for each of some people given a membership who has never signed
+     * in and has an address to sign in with (MEM-11, API-13), each once. The link is a job of the
+     * transaction, so an assignment undone sends none.
+     *
+     * @param  list<Person>  $people  The holder, and the payer where another person pays.
+     */
+    private function sendSetUpLinks(array $people): void
+    {
+        $byKey = [];
+        foreach ($people as $person) {
+            $byKey[$person->id] = $person;
+        }
+        $signedIn = $this->sessions->everSignedIn(array_keys($byKey));
+        foreach ($byKey as $key => $person) {
+            if (! in_array($key, $signedIn, true) && $this->signIns->of($person) !== null) {
+                $this->setUpLinks->send($person);
+            }
+        }
+    }
+
+    /**
+     * End a membership early, sponsored or paid for and billed here.
      *
      * @param  Membership  $membership  The membership; it is given the stored values after the change.
      * @param  ?string  $endsOn  Its new last day, or null for yesterday.
@@ -215,7 +305,7 @@ final readonly class MembershipService implements Memberships
             if ($stored->person_id !== $holder->id) {
                 throw new RecordGone('The membership was moved to another person while it was being ended.');
             }
-            $refusal = $this->guard($stored, $this->writerOf($stored->assignment_type === null ? MembershipWriter::Payment : MembershipWriter::Assignment));
+            $refusal = $this->guard($stored, $this->writerOf($stored->isSponsored() ? MembershipWriter::Assignment : MembershipWriter::Payment));
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -407,11 +497,11 @@ final readonly class MembershipService implements Memberships
                 'A membership whose last day has passed is neither canceled nor kept (MEM-9).',
             );
         }
-        if ($canceling && $stored->assignment_type !== null) {
+        if ($canceling && $stored->isSponsored()) {
             return new Refusal(
                 RefusalCode::NotRenewing,
-                'An admin gave this membership, so it does not renew and there is nothing to cancel. Ask an admin to end it.',
-                'An assigned membership renews never, so it is ended (endMembership), not canceled (MEM-11).',
+                'This membership is sponsored, so it does not renew and there is nothing to cancel. Ask an admin to end it.',
+                'A sponsored membership never renews, so it is ended (endMembership), not canceled (MEM-11).',
             );
         }
 
@@ -629,14 +719,14 @@ final readonly class MembershipService implements Memberships
 
     /**
      * Whether the billing schedule renews a membership by itself, so that a hold on its renewal is asked:
-     * billed here, neither assigned nor canceled, and not ended.
+     * billed here, neither sponsored nor canceled, and not ended.
      *
      * @param  Membership  $membership  The membership.
      * @param  Standing  $standing  Its standing now.
      */
     private function renews(Membership $membership, Standing $standing): bool
     {
-        return $membership->billed_by === MembershipBiller::Here && $membership->assignment_type === null && $membership->canceled_at === null && $standing !== Standing::Ended;
+        return $membership->billed_by === MembershipBiller::Here && ! $membership->isSponsored() && $membership->canceled_at === null && $standing !== Standing::Ended;
     }
 
     /**
@@ -880,7 +970,6 @@ final readonly class MembershipService implements Memberships
             'biller_since' => $this->days->today(),
             'ends_on' => $endsOn,
             'canceled_at' => null,
-            'assignment_type' => null,
             'assignment_reason' => null,
             'assigned_by_person_id' => null,
             'end_reason' => null,

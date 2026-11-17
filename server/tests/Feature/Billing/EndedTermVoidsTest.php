@@ -9,7 +9,6 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerInvoiceState;
 use App\Enums\Ledger\LedgerInvoiceType;
-use App\Enums\Memberships\AssignmentType;
 use App\Jobs\Billing\VoidEndedTerms;
 use App\Models\Checkouts\Checkout;
 use App\Models\Ledger\Credit;
@@ -90,7 +89,7 @@ final class EndedTermVoidsTest extends CheckoutsTestCase
     public function test_a_term_that_starts_after_its_membership_s_last_day_has_ended_for_good(): void
     {
         $admin = $this->people->person();
-        $membership = $this->app->make(Memberships::class)->assign($this->people->person(), $this->fixture->plan(), AssignmentType::Volunteer, 'Sample assignment.', $this->ledgerRows->day(10), $admin);
+        $membership = $this->app->make(Memberships::class)->assign($this->people->person(), $this->fixture->plan(), 'Sample assignment.', $this->ledgerRows->day(10), $admin);
         $this->assertInstanceOf(Membership::class, $membership);
         $holder = $this->holderOf($membership);
         $terms = $this->app->make(EndedTerms::class);

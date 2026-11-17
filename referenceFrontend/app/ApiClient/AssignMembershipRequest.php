@@ -12,13 +12,17 @@ final readonly class AssignMembershipRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string|null|Omitted  $endsOn  The last day it runs, where it has one: today or later, in the organization's days.
+     * @param  string  $personId  The person given it.
+     * @param  string  $planId  The plan, any plan, one the public cannot buy included.
+     * @param  bool  $withoutCharge  True for a sponsored membership: without charge, started today, never invoiced and not renewed. False for one to be paid: pending, with an invoice for its first term from today raised to whoever pays for the person, and nothing charged.
+     * @param  string|Omitted  $reason  Why it is sponsored, as the admin writes it; only admins read it. Given exactly when withoutCharge is true.
+     * @param  string|null|Omitted  $endsOn  The last day a sponsored membership runs, where it has one: today or later, in the organization's days. Given only when withoutCharge is true.
      */
     public function __construct(
         public string $personId,
         public string $planId,
-        public AssignmentType $type,
-        public string $reason,
+        public bool $withoutCharge,
+        public string|Omitted $reason = Omitted::Field,
         public string|null|Omitted $endsOn = Omitted::Field,
     ) {}
 
@@ -34,8 +38,8 @@ final readonly class AssignMembershipRequest
         return new self(
             personId: Decode::asString(Decode::field($data, 'personId')),
             planId: Decode::asString(Decode::field($data, 'planId')),
-            type: Decode::case(AssignmentType::class, Decode::asString(Decode::field($data, 'type'))),
-            reason: Decode::asString(Decode::field($data, 'reason')),
+            withoutCharge: Decode::asBool(Decode::field($data, 'withoutCharge')),
+            reason: array_key_exists('reason', $data) ? (Decode::asString($data['reason'])) : Omitted::Field,
             endsOn: array_key_exists('endsOn', $data) ? (($data['endsOn']) === null ? null : Decode::asString($data['endsOn'])) : Omitted::Field,
         );
     }
@@ -50,8 +54,10 @@ final readonly class AssignMembershipRequest
         $fields = [];
         $fields['personId'] = $this->personId;
         $fields['planId'] = $this->planId;
-        $fields['type'] = $this->type->value;
-        $fields['reason'] = $this->reason;
+        $fields['withoutCharge'] = $this->withoutCharge;
+        if ($this->reason !== Omitted::Field) {
+            $fields['reason'] = $this->reason;
+        }
         if ($this->endsOn !== Omitted::Field) {
             $fields['endsOn'] = $this->endsOn;
         }

@@ -8,7 +8,6 @@ use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Memberships\AssignmentType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PeriodSource;
@@ -123,11 +122,12 @@ final class MembershipWritesTest extends MembershipsTestCase
         $holder = $this->people->person();
         $plan = $this->fixture->plan();
 
-        $membership = $this->memberships->assign($holder, $plan, AssignmentType::Scholarship, 'A scholarship for the term.', $this->fixture->day(90), $admin);
+        $membership = $this->memberships->assign($holder, $plan, 'A scholarship for the term.', $this->fixture->day(90), $admin);
 
         $this->assertInstanceOf(Membership::class, $membership);
         $this->assertSame(MembershipBiller::Here, $membership->billed_by);
-        $this->assertSame(AssignmentType::Scholarship, $membership->assignment_type);
+        $this->assertTrue($membership->isSponsored());
+        $this->assertSame('A scholarship for the term.', $membership->assignment_reason);
         $this->assertSame($admin->id, $membership->assigned_by_person_id);
         $this->assertSame($this->fixture->day(90), $membership->ends_on);
         $period = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->sole();
@@ -141,13 +141,14 @@ final class MembershipWritesTest extends MembershipsTestCase
     public function test_an_assignment_ending_before_today_is_refused_and_one_on_a_family_plan_covers_the_household(): void
     {
         $admin = $this->people->person();
-        $this->assertRefused(RefusalCode::Malformed, $this->memberships->assign($this->people->person(), $this->fixture->plan(), AssignmentType::Volunteer, 'Late.', $this->fixture->day(-1), $admin));
+        $this->assertRefused(RefusalCode::Malformed, $this->memberships->assign($this->people->person(), $this->fixture->plan(), 'Late.', $this->fixture->day(-1), $admin));
 
         ['household' => $household, 'adult' => $adult] = $this->people->household();
-        $family = $this->memberships->assign($adult, $this->fixture->plan(4), AssignmentType::Sponsored, 'Sponsored family.', null, $admin);
+        $family = $this->memberships->assign($adult, $this->fixture->plan(4), 'Sponsored family.', null, $admin);
         $this->assertInstanceOf(Membership::class, $family);
         $this->assertSame($household->id, $family->household_id);
-        $single = $this->memberships->assign($adult, $this->fixture->plan(), AssignmentType::Sponsored, 'Just them.', null, $admin);
+        $this->assertRefused(RefusalCode::AlreadyMember, $this->memberships->assign($adult, $this->fixture->plan(), 'Just them.', null, $admin));
+        $single = $this->memberships->assign($this->people->person(), $this->fixture->plan(), 'Just them.', null, $admin);
         $this->assertInstanceOf(Membership::class, $single);
         $this->assertNull($single->household_id);
     }
@@ -158,7 +159,7 @@ final class MembershipWritesTest extends MembershipsTestCase
         ['adult' => $adult] = $this->people->household();
         $before = $this->stored(Membership::class)->count();
 
-        $refused = $this->memberships->assign($adult, $this->fixture->plan(2), AssignmentType::Sponsored, 'Too many.', null, $admin);
+        $refused = $this->memberships->assign($adult, $this->fixture->plan(2), 'Too many.', null, $admin);
 
         $this->assertRefused(RefusalCode::StillDependedOn, $refused);
         $this->assertInstanceOf(Refusal::class, $refused);

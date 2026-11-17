@@ -19,11 +19,15 @@ use App\Support\Contract\FieldPresence;
 use App\Support\Refusal;
 
 /**
- * Assign a membership without charge (docs/design.md MEM-11, MEM-5, D146): a sponsored, scholarship or
- * volunteer membership with a recorded reason and an optional end, started today with no invoice. On a
- * plan that needs approval the admin's assignment is the approval. It takes an `Idempotency-Key`, so a
- * second press or a retry after an unsure answer is answered with the first membership and assigns no
- * second one (API-4, R64).
+ * Assign a membership (docs/design.md MEM-11, MEM-5, D309), from the admin's form for a person: a
+ * sponsored one, without charge, with a recorded reason and an optional end, started today with no
+ * invoice; or one to be paid, opened pending with an invoice for its first term from today raised to
+ * whoever pays for the person, the payer's credit spent on it and nothing charged. On a plan that needs
+ * approval the admin's assignment is the approval. A person whom a membership that is pending, good or in
+ * grace already covers is refused with `alreadyMember`. A person who has never signed in is sent the link
+ * that sets up their sign-in (API-13). It is refused without an `Idempotency-Key`, since one to be paid
+ * raises an invoice: a second press or a retry after an unsure answer is answered with the first
+ * membership and assigns no second one (API-4, R64).
  *
  * A person or a plan that does not exist, or a person merged into another, is `unknownReference`. So is
  * a person of whom the caller may not see what a membership needs, exactly as one that does not exist,
@@ -53,14 +57,17 @@ final readonly class AssignMembership
     /**
      * Assign it.
      *
-     * @param  AssignMembershipRequest  $request  The person, the plan, the type, the reason and the end.
+     * @param  AssignMembershipRequest  $request  The person, the plan, whether it is sponsored, the reason and the end.
      * @return Membership|Refusal A refusal with code `unknownReference` for a person or plan not on file,
-     *                            `malformed` naming `endsOn` for an end before today, or
-     *                            `stillDependedOn` on a family plan that covers fewer people than the
-     *                            person's household holds.
+     *                            `malformed` naming `endsOn` for an end before today, `alreadyMember`
+     *                            where a membership already covers the person, `stillDependedOn` on a
+     *                            family plan that covers fewer people than the person's household holds,
+     *                            or, for one to be paid, `priceUnavailable` or `currencyRefused` where
+     *                            its first term cannot be priced.
      *
      * @throws \LogicException When the caller names no person on file, which a call for a person only
-     *                         that passed the reauthentication never does.
+     *                         that passed the reauthentication never does, or a sponsored membership's
+     *                         input holds no reason, which its checks never let through.
      */
     public function __invoke(AssignMembershipRequest $request): Membership|Refusal
     {
@@ -80,7 +87,9 @@ final readonly class AssignMembership
 
             return new Refusal(RefusalCode::UnknownReference, 'That person or plan was not found.', 'personId or planId names no record; fields says which.', $fields);
         }
-        $membership = $this->memberships->assign($holder, $plan, $request->type(), $request->reason(), $request->endsOn(), $by);
+        $membership = $request->withoutCharge()
+            ? $this->memberships->assign($holder, $plan, $request->reason() ?? throw new \LogicException('A sponsored membership\'s input holds its reason.'), $request->endsOn(), $by)
+            : $this->memberships->assignToPay($holder, $plan, $by);
         if ($membership instanceof Refusal) {
             return $membership;
         }

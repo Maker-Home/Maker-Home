@@ -50,6 +50,13 @@ use Illuminate\Database\Eloquent\Builder;
 final readonly class StandingService implements MembershipStandings
 {
     /**
+     * The own standings of a membership that make the person it covers a member already.
+     *
+     * @var list<Standing>
+     */
+    private const array IN_FORCE = [Standing::Pending, Standing::Good, Standing::Grace];
+
+    /**
      * @param  MembershipDays  $days  The organization's days and the time now.
      * @param  Households  $households  The households a person was in on a day.
      * @param  Suspensions  $suspensions  Who was suspended at a moment.
@@ -320,6 +327,25 @@ final readonly class StandingService implements MembershipStandings
         }
 
         return $standings;
+    }
+
+    /**
+     * Whether a membership that covers a person at a moment is pending, good or in grace as a membership.
+     *
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    #[\Override]
+    public function coveredInForceAt(Person $person, \DateTimeImmutable $at): bool
+    {
+        $covering = $this->covering($person, $this->days->dayOf($at));
+        foreach ($covering === [] ? [] : $this->ownStandingsAt($covering, $at) as $standing) {
+            if (in_array($standing, self::IN_FORCE, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

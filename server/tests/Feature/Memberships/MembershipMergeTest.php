@@ -7,7 +7,6 @@ namespace Tests\Feature\Memberships;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\PersonMerger;
-use App\Enums\Memberships\AssignmentType;
 use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
@@ -30,7 +29,7 @@ final class MembershipMergeTest extends MembershipsTestCase
         $held = $this->fixture->inGoodStanding(holder: $merged);
         $paidFor = $memberships->open(new NewMembership($this->people->person(), $this->fixture->plan(), payer: $merged));
         $this->assertInstanceOf(Membership::class, $paidFor);
-        $assigned = $memberships->assign($this->people->person(), $this->fixture->plan(), AssignmentType::Volunteer, 'Given by the merged person.', null, $merged);
+        $assigned = $memberships->assign($this->people->person(), $this->fixture->plan(), 'Given by the merged person.', null, $merged);
         $this->assertInstanceOf(Membership::class, $assigned);
         $sequence = (int) DB::table('audit_entries')->max('sequence');
 

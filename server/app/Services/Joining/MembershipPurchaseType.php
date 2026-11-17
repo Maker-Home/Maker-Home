@@ -18,26 +18,22 @@ use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
-use App\Enums\Memberships\Standing;
 use App\Enums\People\SignInAddressOutcome;
 use App\Enums\Purchases\PurchaseMadeType;
 use App\Enums\Purchases\PurchaseType as PurchaseTypeValue;
 use App\Models\Agreements\AgreementVersion;
 use App\Models\Joining\MembershipPurchase;
-use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Services\Agreements\AgreementBook;
 use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Memberships\MembershipService;
 use App\Services\Purchases\Purchases;
 use App\Support\Billing\BillingDay;
 use App\Support\Billing\Term;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTerm;
-use App\Support\Memberships\MembershipView;
 use App\Support\Memberships\NewMembership;
 use App\Support\People\EmergencyContact;
 use App\Support\People\NewPerson;
@@ -74,13 +70,6 @@ final readonly class MembershipPurchaseType implements PurchaseType
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * The own standings of a membership that keep the person it covers from joining again.
-     *
-     * @var list<Standing>
-     */
-    private const array IN_FORCE = [Standing::Pending, Standing::Good, Standing::Grace];
-
-    /**
      * @param  Purchases  $purchases  Whether another purchase's charge is under way.
      * @param  Agreements  $agreements  What joining asks to be signed.
      * @param  AgreementBook  $book  The current version of an agreement.
@@ -88,8 +77,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * @param  SignInAddresses  $signInAddresses  Whether an address signs somebody in, and gives a first one.
      * @param  AddressOnFile  $onFile  Whether an address is on file.
      * @param  Memberships  $memberships  Opens the membership.
-     * @param  MembershipService  $membershipViews  The memberships of a person that have not ended.
-     * @param  MembershipStandings  $standings  Their own standings, which decide whether the person joins again.
+     * @param  MembershipStandings  $standings  Whether a membership already covers the person, which decides whether they join again.
      * @param  MembershipAnnouncements  $announcements  Announces the start.
      * @param  Households  $households  The household a family plan covers.
      * @param  SetUpLinks  $setUpLinks  The new person's link.
@@ -105,7 +93,6 @@ final readonly class MembershipPurchaseType implements PurchaseType
         private SignInAddresses $signInAddresses,
         private AddressOnFile $onFile,
         private Memberships $memberships,
-        private MembershipService $membershipViews,
         private MembershipStandings $standings,
         private MembershipAnnouncements $announcements,
         private Households $households,
@@ -291,9 +278,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
      */
     public function refusalForBuyer(Person $person, Plan $plan): ?Refusal
     {
-        $covering = array_map(static fn (MembershipView $view): Membership => $view->membership, $this->membershipViews->notEndedFor($person));
-        $standings = $covering === [] ? [] : $this->standings->ownStandingsAt($covering, $this->days->now());
-        if (array_filter($standings, static fn (Standing $standing): bool => in_array($standing, self::IN_FORCE, true)) !== []) {
+        if ($this->standings->coveredInForceAt($person, $this->days->now())) {
             return new Refusal(
                 RefusalCode::AlreadyMember,
                 'You already have a membership, so there is nothing to join.',

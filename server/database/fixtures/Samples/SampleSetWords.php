@@ -306,7 +306,7 @@ final class SampleSetWords
     /** What the sample set says, as people read it, of its own acts. */
     public const array REASONS = [
         'suspension' => 'Left the woodshop with a saw still running.',
-        'assignment' => ['sponsored' => 'Sponsored by a local business.', 'scholarship' => 'A scholarship for a year of making.', 'volunteer' => 'Runs the front desk on Saturdays.'],
+        'assignment' => ['Sponsored by a local business.', 'A scholarship for a year of making.', 'Runs the front desk on Saturdays.', 'Teaches the beginners\' welding night.'],
         'classSeat' => 'A seat in %s',
         'noShow' => 'No-show fee for %s',
         'term' => '%s, %s to %s',

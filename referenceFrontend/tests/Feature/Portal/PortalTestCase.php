@@ -142,6 +142,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
             'endsOn' => null,
             'canceledAt' => null,
             'standing' => $standing,
+            'assignedWithoutCharge' => false,
             'assignment' => null,
             'inChargeElsewhere' => false,
             'lastBroughtAt' => null,

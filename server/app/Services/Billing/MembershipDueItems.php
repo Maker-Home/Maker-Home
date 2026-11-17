@@ -39,7 +39,7 @@ use Illuminate\Database\Eloquent\Builder;
  * answers for that term, at its list price; a term that does not start on its account's billing day is
  * billed for the days up to that day, so it falls into step (PAY-33, PAY-43).
  *
- * It leaves out, as never due: a membership another biller bills, one an admin assigned without charge
+ * It leaves out, as never due: a membership another biller bills, one an admin sponsored, without charge
  * (MEM-11, which nothing bills, so nothing holds a reduced amount: question 78), one canceled (MEM-9,
  * which runs to the end of what is paid and is charged no more), one whose end falls before its next
  * term, one with no last day paid for, and one that is neither good nor in grace now and whose term does
@@ -370,7 +370,7 @@ final readonly class MembershipDueItems implements DueItemSource
     }
 
     /**
-     * Whether a membership is renewed when its paid days run out: billed by a biller, not assigned, not
+     * Whether a membership is renewed when its paid days run out: billed by a biller, not sponsored, not
      * canceled, and with no end before its next term.
      *
      * @param  Membership  $membership  The membership.
@@ -379,7 +379,7 @@ final readonly class MembershipDueItems implements DueItemSource
     private function renews(Membership $membership, MembershipFacts $facts): bool
     {
         $paidThrough = $facts->paidThrough();
-        if ($membership->assignment_type !== null || $membership->canceled_at !== null || $paidThrough === null) {
+        if ($membership->isSponsored() || $membership->canceled_at !== null || $paidThrough === null) {
             return false;
         }
 
@@ -387,7 +387,7 @@ final readonly class MembershipDueItems implements DueItemSource
     }
 
     /**
-     * The memberships that may be renewed by a biller, or by any biller: neither assigned nor canceled;
+     * The memberships that may be renewed by a biller, or by any biller: neither sponsored nor canceled;
      * and only those one payer pays for, where one is named: of one person they pay for, and of a
      * household they pay for.
      *
@@ -399,7 +399,7 @@ final readonly class MembershipDueItems implements DueItemSource
     {
         $query = Membership::query()->orderBy('id');
         if ($biller !== null) {
-            $query->where('billed_by', $biller->value)->whereNull('assignment_type')->whereNull('canceled_at');
+            $query->where('billed_by', $biller->value)->whereNull('assignment_reason')->whereNull('canceled_at');
         }
         if ($payerPersonId !== null) {
             $payer = Person::query()->where('public_id', $payerPersonId)->first();

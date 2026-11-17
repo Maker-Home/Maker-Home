@@ -8,7 +8,6 @@ use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\Memberships\AssignmentType;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Support\Refusal;
@@ -199,7 +198,7 @@ final class PlanOperationsTest extends MembershipsTestCase
         [$admin] = $this->signedIn();
         ['payer' => $payer] = $this->people->household();
         $plan = $this->fixture->plan(4);
-        $assigned = $this->app->make(Memberships::class)->assign($payer, $plan, AssignmentType::Sponsored, 'Sponsored.', null, $admin);
+        $assigned = $this->app->make(Memberships::class)->assign($payer, $plan, 'Sponsored.', null, $admin);
         $this->assertInstanceOf(Membership::class, $assigned);
         $this->assertInstanceOf(Membership::class, DB::transaction(fn (): mixed => $this->app->make(Memberships::class)->end($assigned, null, 'Ended.', $admin)));
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($payer, 'For the test.', $admin));

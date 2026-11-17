@@ -26,8 +26,9 @@ final class Memberships
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => true,
-            'refusals' => ['notFound', 'stillDependedOn', 'unknownReference'],
+            'refusals' => ['alreadyMember', 'currencyRefused', 'notFound', 'priceUnavailable', 'stillDependedOn', 'unknownReference'],
             'answerStatus' => 201,
+            'idempotencyKeyRequired' => true,
         ],
         'cancelMembership' => [
             'permission' => 'members.membership.change',

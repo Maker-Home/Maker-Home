@@ -35,7 +35,7 @@ final class MembershipChoices
      */
     public static function mayCancel(Membership $membership): bool
     {
-        return $membership->canceledAt === null && $membership->standing !== Standing::Ended && $membership->assignment === null && ! $membership->inChargeElsewhere;
+        return $membership->canceledAt === null && $membership->standing !== Standing::Ended && ! $membership->assignedWithoutCharge && ! $membership->inChargeElsewhere;
     }
 
     /**

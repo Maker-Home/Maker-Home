@@ -8,12 +8,12 @@ use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\Memberships\AssignmentType;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\Memberships\Plan;
+use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -190,9 +190,10 @@ final class StandingInAnswersTest extends MembershipsTestCase
         $missing = $this->callOperation('GET', '/api/v1/households/'.$this->unknownId()->value, headers: $asStranger)->assertStatus(404);
         $this->assertSame($missing->getContent(), $this->callOperation('GET', $path, headers: $asStranger)->assertStatus(404)->getContent());
 
-        [$admin] = $this->signedIn();
-        $assigned = $this->app->make(Memberships::class)->assign($payer, $this->fixture->plan(4), AssignmentType::Sponsored, 'Sponsored.', $this->fixture->day(40), $admin);
+        // A second membership of the household is a paid one, since a person a membership covers is assigned no other.
+        $assigned = $this->app->make(Memberships::class)->open(new NewMembership($payer, $this->fixture->plan(4), household: $household, endsOn: $this->fixture->day(40)));
         $this->assertInstanceOf(Membership::class, $assigned);
+        $this->assertInstanceOf(MembershipPeriod::class, $this->app->make(Memberships::class)->recordPeriod($assigned, $this->fixture->day(0), $this->fixture->day(40), MembershipWriter::Payment));
         $this->travel(30)->days();
         [, $later] = $this->signedIn(person: $payer);
         $newer = $this->stored(Plan::class)->whereKey($assigned->plan_id)->firstOrFail();
