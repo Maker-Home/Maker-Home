@@ -2,7 +2,8 @@
     One role (App\Http\Controllers\Admin\Roles\ShowRole): who holds it, and, where $mayChange says the
     person may, the form that changes it, sent first to the step that shows the change against the role
     as stored and whose powers it reaches (ReviewRoleChange), and retiring it, which leads the page behind
-    an "are you sure" box. Anyone else reads the role's levels and extra permissions.
+    an "are you sure" box. Anyone else reads the role's levels and extra permissions, or, for a role with
+    the global admin permission, that it has all permissions.
 --}}
 @use('App\ApiClient\Area')
 @use('App\Support\Admin\Roles\RoleForm')
@@ -24,6 +25,8 @@
             <x-card title="Permissions" id="changeRoleTitle">
                 @if ($mayChange)
                     @include('admin.roles.form', ['role' => $role, 'apart' => $apart])
+                @elseif (RoleForm::hasAllPermissions($role->permissionsApart))
+                    <p class="mb-0" data-testid="roleHasAll">This role has all permissions, including any added later, because it has the global admin permission.</p>
                 @else
                     <dl class="row mb-0" data-testid="roleLevelsRead">
                         @foreach (Area::cases() as $area)

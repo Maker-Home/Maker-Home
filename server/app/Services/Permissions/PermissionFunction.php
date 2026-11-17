@@ -41,6 +41,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Notifications\RecordNames;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\LevelPermissions;
 use App\Support\Permissions\LimitedGiving;
 use App\Support\Permissions\PersonHoldings;
 use App\Support\Permissions\RecordsUnderSubjects;
@@ -61,6 +62,11 @@ use Psr\Clock\ClockInterface;
  *   personal token carries none (API-18, API-24), so the same person may do less with one. They count
  *   only while the role's powers are live ({@see RolePowers}, SEC-21); where only a role would have
  *   given a permission and its powers are not live, the answer is `secondFactorNeeded`.
+ * - A person who holds the global admin permission holds every permission a role can give, at every
+ *   record, since a role that carries it gives them all ({@see LevelPermissions::givenBy()}, D295). That
+ *   is the one place the rule is written: it reaches this function through {@see RoleHoldings}, as any
+ *   role's grants do, so the second factor, a token's scope, a holding's limit and every refusal that is
+ *   not a missing permission apply to it as to any other role.
  * - A relationship to the record gives what the permission's catalogue row names (PRM-15), read from
  *   the people part's records when asked ({@see PersonRelationships}): own, payer, another adult of the
  *   household, a person on it not known to be an adult, a guardian of a person under 18 and that

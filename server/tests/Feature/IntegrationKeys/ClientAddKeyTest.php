@@ -28,8 +28,8 @@ use Tests\Support\FixedOperatorFacts;
  * client are offered apart, revoked in the same step when a person at a terminal says so, and left
  * working otherwise, saying so; another client's key is never touched, and a key that signs people in is
  * never offered while a key with no mark is made. A person who holds global admin with no limit may make
- * the key whatever their role's other permissions, and each role that carries global admin and not the
- * mark is named; a holding limited to one record never gives the mark. A person who may not make the
+ * the key whatever their role's other permissions, since global admin gives every permission, the mark
+ * among them; a holding limited to one record never gives the mark. A person who may not make the
  * key, one suspended, a client not on file or removed, and no `--for` make nothing.
  */
 final class ClientAddKeyTest extends IntegrationKeysTestCase
@@ -118,7 +118,7 @@ final class ClientAddKeyTest extends IntegrationKeysTestCase
         $this->assertNull($renamed->fresh()?->revoked_at);
     }
 
-    public function test_a_global_admin_whose_role_lacks_the_mark_makes_it_here_and_the_role_is_named(): void
+    public function test_a_global_admin_whose_role_carries_nothing_else_makes_the_key_with_the_mark(): void
     {
         $admin = $this->admin(apart: [Permission::SystemGlobalAdmin]);
         $client = $this->client();
@@ -126,7 +126,6 @@ final class ClientAddKeyTest extends IntegrationKeysTestCase
         [$exit, $output] = $this->runCommand('mh:client:add-key', ['--client' => $client->public_id, '--for' => $admin['personId']]);
 
         $this->assertSame(0, $exit, $output);
-        $this->assertStringContainsString("The role {$admin['role']->name} ({$admin['role']->public_id}) carries global admin and not system.signIn.pass", $output);
         $key = $this->app->make(IntegrationKeyService::class)->liveKeyOf($this->printed('Frontend key', $output));
         $this->assertInstanceOf(IntegrationKey::class, $key);
         $this->assertSame([Permission::SystemCallerAddressState, Permission::SystemSignInPass], $key->givenPermissions());

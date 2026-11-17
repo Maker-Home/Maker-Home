@@ -120,7 +120,8 @@ final readonly class RoleService
      * @param  ?Person  $by  Who changes it; null for the command line or the system.
      * @return Role|Refusal The role as stored now, or a refusal: `notFound` for a role retired meanwhile,
      *                      `permissionMissing` when the person no longer holds the global admin
-     *                      permission, `ownRoles` for a raise of a role they hold, or `lastSystemAdmin`
+     *                      permission, `roleHasAllPermissions` for a person's change of the levels of
+     *                      a role that carries that permission, `ownRoles` for a raise of a role they hold, or `lastSystemAdmin`
      *                      when the role would no longer carry the global admin permission and nobody
      *                      else would hold it with no end.
      */
@@ -137,6 +138,9 @@ final readonly class RoleService
                 return StandardRefusals::notFound();
             }
             $carried = $this->holdings->apartOf([$stored])[$stored->id] ?? [];
+            if ($by !== null && $levels !== null && in_array(Permission::SystemGlobalAdmin, $carried, true) && $levels->all() !== $stored->levels()->all()) {
+                return new Refusal(RefusalCode::RoleHasAllPermissions, 'This role has all permissions, so its levels cannot be changed.', 'The role carries system.globalAdmin, which gives every permission whatever its levels, so a change of its levels is refused (D295).');
+            }
             if ($by !== null && self::raises($stored, $carried, $levels, $permissionsApart)
                 && $this->holdings->current()->where('person_id', $by->id)->where('role_id', $stored->id)->exists()) {
                 return new Refusal(RefusalCode::OwnRoles, 'Nobody can raise the permissions of a role they have. Another system admin can.', 'The change raises a level or adds a permission apart on a role the caller holds.');

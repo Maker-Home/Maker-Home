@@ -379,6 +379,12 @@ enum RefusalCode: string
     /** A holding of this role cannot be limited to that record (PRM-5). */
     case LimitNotAllowed = 'limitNotAllowed';
 
+    /**
+     * The role carries the global admin permission, so it has all permissions and its levels cannot be
+     * changed (D295).
+     */
+    case RoleHasAllPermissions = 'roleHasAllPermissions';
+
     // The hand-overs part.
 
     /** The hand-over has ended: the admin took the screen back, or it ran out (SEC-33). */
@@ -756,7 +762,8 @@ enum RefusalCode: string
             // The blasts part.
             self::AlreadySent => RefusalType::Conflict,
             // The permissions part.
-            self::LimitNotAllowed => RefusalType::Rule,
+            self::LimitNotAllowed,
+            self::RoleHasAllPermissions => RefusalType::Rule,
             // The hand-overs part.
             self::HandOverEnded => RefusalType::Conflict,
             // The billing part.

@@ -15,7 +15,8 @@ use App\Support\Refusal;
 /**
  * Change what a role may do (docs/design.md PRM-3, PRM-7, SEC-21, R58): only what is sent is changed, and
  * it takes effect on the next request of everyone who holds the role. Nobody raises what a role they
- * hold gives; lowering it is allowed.
+ * hold gives; lowering it is allowed. A role that carries the global admin permission has all
+ * permissions whatever its levels, so a change of its levels is refused; its name still changes (D295).
  */
 final readonly class ChangeRole
 {
@@ -35,8 +36,9 @@ final readonly class ChangeRole
      *
      * @param  RoleRecord  $roleId  The role the path named.
      * @param  ChangeRoleRequest  $request  What to change.
-     * @return Role|Refusal A refusal with code `ownRoles` for a raise of a role the caller holds, or
-     *                      `lastSystemAdmin` when the role would stop carrying the global admin
+     * @return Role|Refusal A refusal with code `roleHasAllPermissions` for a change of the levels of a
+     *                      role that carries the global admin permission, `ownRoles` for a raise of a
+     *                      role the caller holds, or `lastSystemAdmin` when the role would stop carrying the global admin
      *                      permission and nobody else would hold it with no end.
      */
     public function __invoke(RoleRecord $roleId, ChangeRoleRequest $request): Role|Refusal

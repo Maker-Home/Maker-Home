@@ -18,6 +18,16 @@ use App\Enums\Permissions\CatalogueLevel;
  * role: it is reached only through a relationship to the record (PRM-15). A permission that stands apart
  * is given only by a role that carries it by name, whatever the role's levels. Where each permission
  * sits is the catalogue enum's own fact, so this decides nothing the catalogue does not say.
+ *
+ * A role that carries the global admin permission gives every permission a role can give: every level
+ * in every area and every permission that stands apart, whatever its stored levels and whatever the
+ * catalogue adds later (D295). A permission that only a relationship to the record reaches is not among
+ * them, since no role gives it: all is everything a role can give. Nothing is listed for it, so nothing
+ * can be left out of it, and it cannot be narrowed while it carries that permission. Every reader of
+ * what a role or a person holds reads it here: the permission function, who holds a permission, what a
+ * person may do, and what a key's maker may give it. It lifts no limit that is not a permission: a
+ * holding's limit, an age line, the second factor a role's powers need, a reauthentication, and the rule
+ * that nobody changes their own roles all stay as they are.
  */
 final class LevelPermissions
 {
@@ -56,7 +66,7 @@ final class LevelPermissions
 
     /**
      * The permissions a role with these levels and these permissions apart gives, in the catalogue's
-     * order.
+     * order: every permission a role can give where it carries the global admin permission.
      *
      * @param  AreaLevels  $levels  The role's levels.
      * @param  list<Permission>  $apart  The permissions apart it carries.
@@ -64,6 +74,9 @@ final class LevelPermissions
      */
     public static function givenBy(AreaLevels $levels, array $apart): array
     {
+        if (in_array(Permission::SystemGlobalAdmin, $apart, true)) {
+            return self::givenByAnyRole();
+        }
         $byLevel = [];
         foreach (Area::cases() as $area) {
             $byLevel = [...$byLevel, ...self::includedBy($area, $levels->of($area))];
@@ -73,6 +86,21 @@ final class LevelPermissions
             Permission::cases(),
             static fn (Permission $permission): bool => in_array($permission, $byLevel, true)
                 || (self::standsApart($permission) && in_array($permission, $apart, true)),
+        ));
+    }
+
+    /**
+     * Every permission a role can give, in the catalogue's order: each at a level, and each that stands
+     * apart. A permission the catalogue puts at none is reached only through a relationship to the
+     * record, so no role gives it, the global admin permission's role included.
+     *
+     * @return list<Permission>
+     */
+    public static function givenByAnyRole(): array
+    {
+        return array_values(array_filter(
+            Permission::cases(),
+            static fn (Permission $permission): bool => CatalogueLevel::of($permission) !== CatalogueLevel::None,
         ));
     }
 }

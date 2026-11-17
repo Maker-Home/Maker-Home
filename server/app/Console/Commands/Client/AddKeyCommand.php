@@ -8,12 +8,10 @@ use App\Contracts\ActorContext;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Permission;
 use App\Models\IntegrationKeys\IntegrationKey;
-use App\Models\Permissions\Role;
 use App\Models\SignIn\Client;
 use App\Services\Audit\CommandLineActors;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyGrantRules;
-use App\Services\Permissions\RoleHoldings;
 use App\Services\SignIn\ClientService;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\PublicId;
@@ -38,10 +36,8 @@ use Illuminate\Database\ConnectionInterface;
  * be allowed to make it by the rules every key is made by ({@see KeyGrantRules}), for a person named on
  * the command line: holding the permission to make keys and each permission the key is given, the mark
  * among them, and not suspended; or holding global admin with no limit, since the operator at this
- * terminal is the root of trust. Each role in use that carries global admin and not the mark is named, so
- * an operator learns that its holders make a key that signs people in only here. The client is one
- * registered and not removed, read again in the transaction that makes the key, which holds it against a
- * removal. Its text is printed once.
+ * terminal is the root of trust. The client is one registered and not removed, read again in the
+ * transaction that makes the key, which holds it against a removal. Its text is printed once.
  *
  * Every other live frontend's key is named before anything is asked. On a terminal the person is asked,
  * one question each, whether to revoke the keys that name this client and whether to revoke the keys of
@@ -74,9 +70,8 @@ final class AddKeyCommand extends Command
      * @param  KeyGrantRules  $rules  Whether that person may have the key made, and for this client.
      * @param  ActorContext  $actors  Who is acting, set for the write.
      * @param  CommandLineActors  $commandLine  Makes the command line's actor.
-     * @param  RoleHoldings  $holdings  The roles in use, for those that carry global admin and not the mark.
      */
-    public function handle(ClientService $clients, IntegrationKeyService $keys, ConnectionInterface $database, PersonRecords $people, KeyGrantRules $rules, ActorContext $actors, CommandLineActors $commandLine, RoleHoldings $holdings): int
+    public function handle(ClientService $clients, IntegrationKeyService $keys, ConnectionInterface $database, PersonRecords $people, KeyGrantRules $rules, ActorContext $actors, CommandLineActors $commandLine): int
     {
         $marked = $this->option('no-sign-in') !== true;
         if (! $marked && $this->option('own-sign-in-pages') === true) {
@@ -97,7 +92,6 @@ final class AddKeyCommand extends Command
             return $this->refuse('--client names no client that is registered and not removed: give --client=<client id>.');
         }
         $permissions = $marked ? [Permission::SystemCallerAddressState, Permission::SystemSignInPass] : [Permission::SystemCallerAddressState];
-        $this->nameRolesWithoutTheMark($holdings);
         $allowed = $rules->typeForNamedMaker($person, $permissions, null);
         if ($allowed instanceof Refusal) {
             return $this->refuse('--for names nobody who may make this key: '.$allowed->message);
@@ -201,22 +195,6 @@ final class AddKeyCommand extends Command
         }
 
         return $this->confirm('Revoke '.self::shortIds($keys).' in the same step? '.AddCommand::REVOKED_STOPS, false);
-    }
-
-    /**
-     * Name each role in use that carries global admin and does not give the mark: its holders cannot make
-     * a key that signs people in on a screen, and can here.
-     *
-     * @param  RoleHoldings  $holdings  The roles in use and what each gives.
-     */
-    private function nameRolesWithoutTheMark(RoleHoldings $holdings): void
-    {
-        foreach ($holdings->inUse()->orderBy('id')->get() as $role) {
-            $gives = $holdings->gives($role);
-            if (in_array(Permission::SystemGlobalAdmin, $gives, true) && ! in_array(Permission::SystemSignInPass, $gives, true)) {
-                $this->warn("The role {$role->name} ({$role->public_id}) carries global admin and not system.signIn.pass: its holders can make a key that signs people in only here, at the server's command line.");
-            }
-        }
     }
 
     /**

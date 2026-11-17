@@ -37,7 +37,7 @@ final class Roles
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['lastSystemAdmin', 'ownRoles'],
+            'refusals' => ['lastSystemAdmin', 'ownRoles', 'roleHasAllPermissions'],
         ],
         'createRole' => [
             'permission' => 'system.globalAdmin',

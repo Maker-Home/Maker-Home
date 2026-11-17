@@ -6,6 +6,7 @@ namespace App\Support\Admin\Roles;
 
 use App\ApiClient\Area;
 use App\ApiClient\Level;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\RoleLevels;
 use App\ApiClient\RoleLevelsInput;
 use App\ApiClient\UnexpectedAnswer;
@@ -25,6 +26,18 @@ final class RoleForm
 
     /** The form's field that holds the permissions that stand apart, ticked. */
     public const string APART = 'permissionsApart';
+
+    /**
+     * Whether the role has all permissions: it carries the global admin permission, which the server
+     * answers as every permission whatever the role's levels (docs/design.md D295). The page then shows
+     * that, and offers no level or other extra permission for change, since none of them would narrow it.
+     *
+     * @param  list<string>  $permissionsApart  The keys of the permissions apart the role carries.
+     */
+    public static function hasAllPermissions(array $permissionsApart): bool
+    {
+        return in_array(PermissionKey::SystemGlobalAdmin->value, $permissionsApart, true);
+    }
 
     /**
      * The levels the form sent.

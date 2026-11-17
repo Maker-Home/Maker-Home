@@ -8,21 +8,23 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Support\Permissions\AreaLevels;
+use App\Support\Permissions\LevelPermissions;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The starting roles are PRM-3's table (docs/design.md PRM-3, question 52's recommendation, D175, R59): the
- * levels row by row, the permissions apart where PRM-3 puts them, and only the treasurer's role able to
- * create and change a plan. The instructor's and the shop steward's rows are left out until a holding can
- * carry its limit (PRM-5).
+ * The starting roles are PRM-3's table (docs/design.md PRM-3, question 52's recommendation, D175, R59):
+ * the levels row by row, the permissions apart where PRM-3 puts them, only the treasurer's role and the
+ * system admin able to create and change a plan, and the system admin given every permission (D295).
+ * The instructor's and the shop steward's rows are left out until a holding can carry its limit
+ * (PRM-5).
  */
 final class StartingRolesTest extends TestCase
 {
     /** PRM-3's table: role, then members, money, events, certifications, access, messages, reports, system. */
     private const array TABLE = [
-        'System admin' => ['manage', 'view', 'manage', 'manage', 'manage', 'manage', 'manage', 'manage'],
+        'System admin' => ['manage', 'manage', 'manage', 'manage', 'manage', 'manage', 'manage', 'manage'],
         'Board member' => ['manage', 'view', 'view', 'view', 'view', 'edit', 'manage', 'none'],
         'Membership' => ['manage', 'edit', 'view', 'view', 'view', 'edit', 'view', 'none'],
         'Treasurer' => ['view', 'manage', 'view', 'none', 'none', 'none', 'view', 'none'],
@@ -61,7 +63,7 @@ final class StartingRolesTest extends TestCase
         $this->assertSame(['System admin'], $holders[Permission::SystemSignInPass->value] ?? [], 'So a system admin can make a first-party frontend\'s key (PRM-12, API-13).');
     }
 
-    public function test_only_the_treasurer_s_role_creates_and_changes_a_plan(): void
+    public function test_only_the_system_admin_and_the_treasurer_s_role_create_and_change_a_plan(): void
     {
         $giving = [];
         foreach (StartingRoles::all() as $role) {
@@ -70,7 +72,16 @@ final class StartingRolesTest extends TestCase
             }
         }
 
-        $this->assertSame(['Treasurer'], $giving);
+        $this->assertSame(['System admin', 'Treasurer'], $giving);
+    }
+
+    public function test_the_system_admin_has_every_permission_a_role_can_give(): void
+    {
+        $admin = StartingRoles::systemAdmin();
+
+        $this->assertSame(LevelPermissions::givenByAnyRole(), $admin->gives());
+        $this->assertSame(AreaLevels::everywhere(Level::Manage)->all(), $admin->levels->all(), 'It is stored as what it gives.');
+        $this->assertContains(Permission::MembersPersonSuspend, $admin->gives(), 'A permission apart it does not carry by name is given all the same.');
     }
 
     public function test_only_the_system_admin_gives_roles(): void

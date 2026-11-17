@@ -306,24 +306,6 @@ final class HoldingLimitsTest extends PermissionsTestCase
         $this->assertNull($grant->fresh()?->limit_record);
     }
 
-    public function test_a_caller_who_may_not_name_the_person_changes_no_limit(): void
-    {
-        $role = $this->role(['system' => 'view'], [Permission::SystemGlobalAdmin]);
-        $giver = $this->person();
-        $this->give($giver, $role);
-        $other = $this->person();
-        $held = $this->give($other, $this->sender());
-        $as = $this->signedIn($giver);
-        $before = DB::table('role_grants')->where('person_id', $other->id)->get()->toArray();
-        $limit = ['type' => 'mailingList', 'recordId' => $this->lists[0]];
-
-        $this->callOperation('POST', '/api/v1/people/'.$other->public_id.'/givenRoles', ['roleId' => $this->sender()->public_id, 'limit' => $limit], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('PATCH', '/api/v1/people/'.$other->public_id.'/givenRoles/'.$held->public_id, ['endsAt' => null, 'limit' => $limit], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/permissions', headers: $as)->assertStatus(404);
-
-        $this->assertEquals($before, DB::table('role_grants')->where('person_id', $other->id)->get()->toArray());
-    }
-
     public function test_the_holders_of_a_permission_name_the_limits_of_one_who_holds_it_only_under_limits(): void
     {
         $role = $this->sender();

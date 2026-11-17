@@ -18,7 +18,7 @@ use App\Support\Refusal;
  * keeps its own (PAY-67). A price already worked out keeps the taxes it was worked out with, and a line
  * already invoiced keeps the class it was priced in.
  *
- * The tax table is kept by the treasurer's role alone: `money.taxTable.manage` is for a person only
+ * The tax table is kept by the treasurer's role and the system admin: `money.taxTable.manage` is for a person only
  * (PRM-14), and each change asks for a reauthentication.
  */
 final readonly class SetLineTypeTaxClass

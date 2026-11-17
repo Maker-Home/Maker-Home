@@ -117,6 +117,7 @@ final class RefusalCodes
         'phoneCodeRanOut' => 409,
         'alreadySent' => 409,
         'limitNotAllowed' => 422,
+        'roleHasAllPermissions' => 422,
         'handOverEnded' => 409,
         'billingDayConflict' => 409,
         'termLengthChangesOnBillingDay' => 422,

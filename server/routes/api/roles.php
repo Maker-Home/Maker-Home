@@ -69,7 +69,7 @@ Route::patch('/roles/{roleId}', [ChangeRole::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::LastSystemAdmin, RefusalCode::OwnRoles),
+    DeclareRefusals::using(RefusalCode::LastSystemAdmin, RefusalCode::OwnRoles, RefusalCode::RoleHasAllPermissions),
 ]);
 Route::delete('/roles/{roleId}', [RetireRole::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemGlobalAdmin),

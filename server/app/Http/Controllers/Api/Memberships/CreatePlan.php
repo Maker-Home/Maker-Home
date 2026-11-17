@@ -12,7 +12,7 @@ use App\Support\Refusal;
 /**
  * Make a plan (docs/design.md MEM-3, PRM-2, D175): its price, its term, how many people it covers, its
  * grace period, whether a membership on it needs an admin's approval before it starts, and whether the
- * public can buy it. Only the treasurer's role holds the permission.
+ * public can buy it. Of the starting roles, the treasurer's and the system admin's hold the permission.
  */
 final readonly class CreatePlan
 {

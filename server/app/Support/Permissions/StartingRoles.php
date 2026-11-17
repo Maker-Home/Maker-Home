@@ -8,21 +8,24 @@ use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 
 /**
- * The roles the system starts with (docs/design.md PRM-3, question 52's recommendation): ordinary roles,
- * made once at install, which a system admin then changes or retires like any other (PRM-3).
+ * The roles the system starts with (docs/design.md PRM-3, question 52's recommendation): ordinary
+ * roles, made once at install, which a system admin then changes or retires like any other (PRM-3).
  *
  * The levels are PRM-3's table. Of the permissions that stand apart, the ones the catalogue holds go
- * where PRM-3 puts them: changing roles (the global admin permission) and a plugin's keys to the
- * system admin; suspending a person to the board; exporting personal data to the system admin and the
- * board; resetting a second factor, and merging two records where either has a sign-in, to the system
- * admin; changing another person's sign-in address to the membership and employee roles, and to the system
+ * where PRM-3 puts them: changing roles (the global admin permission) and a plugin's keys to the system
+ * admin; suspending a person to the board; exporting personal data to the system admin and the board;
+ * resetting a second factor, and merging two records where either has a sign-in, to the system admin;
+ * changing another person's sign-in address to the membership and employee roles, and to the system
  * admin for a person who holds a role (MEM-21). The system admin also holds stating a caller's address
  * and the mark of a first-party frontend, passing on sign-ins, which no person uses, so that a system
  * admin can make a frontend's key, and one that signs people in on the frontend's own pages, under the
- * rule that a key never holds more than its maker (PRM-12, API-17, API-13). Only the treasurer's role reaches money at manage, so only
- * it creates and changes a plan (D175). The instructor's and the shop steward's roles of the table are
- * left out until a holding can carry its limit to the holder's own classes or shop (PRM-5, R59): given
- * without one, either would reach every person.
+ * rule that a key never holds more than its maker (PRM-12, API-17, API-13). The system admin carries
+ * the global admin permission, which gives every permission whatever the levels
+ * ({@see LevelPermissions}, D295), and is stored with every area at manage so that it reads as what it
+ * gives. Of the other roles, only the treasurer's reaches money at manage, so only it creates and
+ * changes a plan (D175). The instructor's and the shop steward's roles of the table are left out until
+ * a holding can carry its limit to the holder's own classes or shop (PRM-5, R59): given without one,
+ * either would reach every person.
  */
 final class StartingRoles
 {
@@ -74,7 +77,7 @@ final class StartingRoles
     public static function all(): array
     {
         return [
-            self::role(self::SYSTEM_ADMIN, 'manage', 'view', 'manage', 'manage', 'manage', 'manage', 'manage', 'manage', [
+            self::role(self::SYSTEM_ADMIN, 'manage', 'manage', 'manage', 'manage', 'manage', 'manage', 'manage', 'manage', [
                 Permission::SystemGlobalAdmin,
                 Permission::SystemPluginChangeKeys,
                 Permission::ReportsPersonalDataExport,

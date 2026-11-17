@@ -97,7 +97,7 @@ final class CatalogueAdditionsTest extends TestCase
         $this->assertSame([Relationship::Own, Relationship::ScopeSubject], Permission::MoneyInvoicePay->relationships(), 'A household\'s payer never charges another person\'s invoice to their saved method.');
     }
 
-    public function test_charging_a_saved_method_is_held_by_the_roles_at_money_edit_and_never_by_the_employee_role(): void
+    public function test_charging_a_saved_method_is_held_by_the_system_admin_and_the_roles_at_money_edit_and_never_by_the_employee_role(): void
     {
         $holders = [];
         foreach (StartingRoles::all() as $role) {
@@ -106,7 +106,7 @@ final class CatalogueAdditionsTest extends TestCase
             }
         }
 
-        $this->assertSame(['Membership', 'Treasurer', 'Events'], $holders);
+        $this->assertSame(['System admin', 'Membership', 'Treasurer', 'Events'], $holders, 'The system admin has all permissions.');
         $this->assertNotContains('Employee', $holders, 'The employee role changes a membership and orders no charge on a member\'s method.');
         $this->assertTrue(Permission::MoneyInvoicePay->personOnly(), 'An integration key is never given it.');
     }
@@ -121,7 +121,7 @@ final class CatalogueAdditionsTest extends TestCase
             }
         }
 
-        $this->assertSame(['Membership', 'Treasurer', 'Events'], $workers);
+        $this->assertSame(['System admin', 'Membership', 'Treasurer', 'Events'], $workers, 'The system admin has all permissions.');
         $this->assertFalse(Permission::MoneyRecoveryWork->personOnly(), 'A key may note a case and extend its grace.');
         $this->assertTrue(Permission::MoneyInvoicePay->personOnly(), 'The retry asks the permission that charges, which no key may hold.');
     }

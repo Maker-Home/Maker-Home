@@ -1,6 +1,6 @@
 {{--
     The roles (App\Http\Controllers\Admin\Roles\ListRoles): each with its level in every area, a page at a
-    time. The table cannot stack on a phone, since each row reads across the areas, so it scrolls sideways
+    time, and how many extra permissions it has: all, for a role with the global admin permission. The table cannot stack on a phone, since each row reads across the areas, so it scrolls sideways
     in its own box with the role's name kept in view, and never pushes the page sideways. New role opens
     its form in a modal; it and Give a role are offered where $mayChange says the person may.
 --}}
@@ -35,7 +35,7 @@
                         @foreach (Area::cases() as $area)
                             <td>{{ ucfirst(RoleForm::levelIn($role->levels, $area)) }}</td>
                         @endforeach
-                        <td>{{ count($role->permissionsApart) }}</td>
+                        <td>{{ RoleForm::hasAllPermissions($role->permissionsApart) ? 'All' : count($role->permissionsApart) }}</td>
                     </tr>
                 @endforeach
             </x-table>

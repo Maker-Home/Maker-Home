@@ -7,6 +7,7 @@ namespace Tests\Feature\Permissions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Models\Permissions\Role;
+use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -232,11 +233,12 @@ final class RolesOperationsTest extends PermissionsTestCase
         $this->assertInstanceOf(Role::class, $systemAdmin);
         $path = '/api/v1/roles/'.$held->public_id;
 
-        $this->callOperation('PATCH', '/api/v1/roles/'.$systemAdmin->public_id, ['levels' => [...self::NO_LEVELS, 'members' => 'manage', 'money' => 'manage', 'events' => 'manage', 'certifications' => 'manage', 'access' => 'manage', 'messages' => 'manage', 'reports' => 'manage', 'system' => 'manage']], $as)
+        $carried = array_map(static fn (Permission $permission): string => $permission->value, $this->app->make(RoleHoldings::class)->apartOf([$systemAdmin])[$systemAdmin->id] ?? []);
+        $this->callOperation('PATCH', '/api/v1/roles/'.$systemAdmin->public_id, ['permissionsApart' => [...$carried, 'members.person.suspend']], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
         $this->callOperation('PATCH', $path, ['levels' => [...self::NO_LEVELS, 'events' => 'manage']], $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
         $this->callOperation('PATCH', $path, ['permissionsApart' => ['members.person.suspend', 'reports.personalData.export']], $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
-        $this->assertSame('view', $systemAdmin->fresh()?->money_level);
+        $this->assertNotContains('members.person.suspend', DB::table('role_permissions_apart')->where('role_id', $systemAdmin->id)->pluck('permission')->all());
         $this->assertSame('edit', $held->fresh()?->events_level);
 
         $this->callOperation('PATCH', $path, ['levels' => [...self::NO_LEVELS, 'events' => 'view'], 'permissionsApart' => []], $as)

@@ -116,6 +116,7 @@ enum RefusalCode: string
     case PhoneCodeRanOut = 'phoneCodeRanOut';
     case AlreadySent = 'alreadySent';
     case LimitNotAllowed = 'limitNotAllowed';
+    case RoleHasAllPermissions = 'roleHasAllPermissions';
     case HandOverEnded = 'handOverEnded';
     case BillingDayConflict = 'billingDayConflict';
     case TermLengthChangesOnBillingDay = 'termLengthChangesOnBillingDay';

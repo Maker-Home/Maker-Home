@@ -62,13 +62,23 @@ final class LevelPermissionsTest extends TestCase
     public function test_a_role_gives_its_levels_and_only_the_permissions_apart_it_carries(): void
     {
         $everything = AreaLevels::everywhere(Level::Manage);
-        $given = $this->keys(LevelPermissions::givenBy($everything, [Permission::SystemGlobalAdmin, Permission::MembersPersonView]));
+        $given = $this->keys(LevelPermissions::givenBy($everything, [Permission::ReportsPersonalDataExport, Permission::MembersPersonView]));
 
         foreach (self::$catalogue as $key => $row) {
-            $expected = in_array($row['level'], ['view', 'edit', 'manage'], true) || $key === Permission::SystemGlobalAdmin->value;
+            $expected = in_array($row['level'], ['view', 'edit', 'manage'], true) || $key === Permission::ReportsPersonalDataExport->value;
             $this->assertSame($expected, in_array($key, $given, true), $key);
         }
         $this->assertSame([], LevelPermissions::givenBy(AreaLevels::everywhere(Level::None), []));
+    }
+
+    public function test_a_role_with_the_global_admin_permission_gives_every_level_and_every_permission_apart_whatever_its_levels(): void
+    {
+        $given = $this->keys(LevelPermissions::givenBy(AreaLevels::everywhere(Level::None), [Permission::SystemGlobalAdmin]));
+
+        foreach (self::$catalogue as $key => $row) {
+            $this->assertSame($row['level'] !== 'none', in_array($key, $given, true), $key);
+        }
+        $this->assertSame($given, $this->keys(LevelPermissions::givenByAnyRole()));
     }
 
     public function test_a_role_has_a_level_in_every_area_and_no_other(): void
