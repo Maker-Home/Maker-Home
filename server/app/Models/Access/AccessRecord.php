@@ -58,8 +58,12 @@ final class AccessRecord extends Model implements AuditedRecord
     use WritesMoments;
 
     /**
-     * Each column's audit class: nothing of the row is a secret, and who came in when is read through
-     * whoever may read the record.
+     * Each column's audit class. Nothing of the row is a secret. Who came in and where are read through
+     * the record's own operation alone, which asks its permission, a recent reauthentication and the
+     * steward's limit, and records each person it names as read (ACC-13, AUD-2): so the person, the class
+     * pass that names them, the tool and the area are sensitive, kept apart from the entry, and since they
+     * are no person's own fields the trail shows them to nobody. The rest is ordinary: the key that asked
+     * is the entry's actor already.
      *
      * @return array<string, AuditClass>
      */
@@ -69,14 +73,14 @@ final class AccessRecord extends Model implements AuditedRecord
         return [
             'public_id' => AuditClass::Ordinary,
             'integration_key_id' => AuditClass::Ordinary,
-            'person_id' => AuditClass::Ordinary,
+            'person_id' => AuditClass::Sensitive,
             'credential_type' => AuditClass::Ordinary,
             'allowed' => AuditClass::Ordinary,
             'reason' => AuditClass::Ordinary,
             'checked_at' => AuditClass::Ordinary,
-            'tool_id' => AuditClass::Ordinary,
-            'area_id' => AuditClass::Ordinary,
-            'class_pass_id' => AuditClass::Ordinary,
+            'tool_id' => AuditClass::Sensitive,
+            'area_id' => AuditClass::Sensitive,
+            'class_pass_id' => AuditClass::Sensitive,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];

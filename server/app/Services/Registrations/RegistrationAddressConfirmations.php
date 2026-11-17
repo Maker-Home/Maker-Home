@@ -22,8 +22,10 @@ use Illuminate\Database\ConnectionInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The press of the button in a purchase's confirmation that proves its address (docs/design.md EVT-4,
- * D214, SEC-32): once, for every registration of the same purchase, in one transaction under the lock of
+ * The press of the button that proves the address a registration's confirmation went to (docs/design.md
+ * EVT-4, EVT-34, D214, SEC-32). For a registration an admin made, which no purchase made, it marks that
+ * registration's address proven, once, and moves nothing: the person is on record already, so it answers
+ * `notLinked`. For a purchase's confirmation it does so once, for every registration of the same purchase, in one transaction under the lock of
  * the buyer's address as a sign-in address. It proves the address and moves the registrations to the one
  * record on file, and writes nothing typed into that record: what was typed, the children typed, every
  * signature and the payment stay on the record the purchase made, and only an admin's merge joins the two.
@@ -75,7 +77,14 @@ final readonly class RegistrationAddressConfirmations
      */
     public function press(Registration $registration): AddressConfirmed
     {
-        $purchase = $registration->purchase_id === null ? null : Purchase::query()->whereKey($registration->purchase_id)->first();
+        if ($registration->purchase_id === null) {
+            return $this->database->transaction(function () use ($registration): AddressConfirmed {
+                $this->registrations->markAddressConfirmed($registration);
+
+                return new AddressConfirmed($this->reader->byKey($registration->id)?->address_confirmed_at, RegistrationAccountOutcome::NotLinked);
+            });
+        }
+        $purchase = Purchase::query()->whereKey($registration->purchase_id)->first();
         $eventPurchase = $purchase === null ? null : EventPurchase::query()->where('purchase_id', $purchase->id)->first();
         if ($purchase === null || $eventPurchase === null) {
             return new AddressConfirmed($registration->address_confirmed_at, RegistrationAccountOutcome::NotLinked);

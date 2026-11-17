@@ -26,7 +26,8 @@ use App\Support\Refusal;
  * answer why someone was refused, and an area's steward to see what happened at their own area: a caller
  * whose holding is limited to an area is given the entries of that area, of every area inside it and of
  * the tools there, and no other. A filter that names a record the caller may not see, or none, keeps no
- * entry. Each reading is recorded as a sensitive read on each person it names. The admin's access record
+ * entry. Each reading is recorded as a sensitive read on each person it names, and on the person a filter
+ * looks up, whatever the page holds, but for the caller themselves. The admin's access record
  * page reads it when it opens, and again with each filter.
  */
 final readonly class ListAccessRecords
@@ -82,7 +83,7 @@ final readonly class ListAccessRecords
             return $page;
         }
 
-        return new AccessRecordList($this->records->answers($page->items, $caller), $page->nextCursor);
+        return new AccessRecordList($this->records->answers($page->items, $caller, $person), $page->nextCursor);
     }
 
     /**

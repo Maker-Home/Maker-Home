@@ -74,6 +74,28 @@ final class RegistrationAccessReaderTest extends EventPurchasesTestCase
         $this->assertFalse($reader->confirmedAround($signedOutPerson, $this->at(10))[0]->addressProven ?? true, 'Bought signed out, before the press.');
     }
 
+    public function test_a_seat_a_person_or_their_guardian_registered_signed_in_has_its_address_proven_and_an_admins_has_not(): void
+    {
+        $event = $this->openClass(seats: 5, nonmember: 0, member: 0);
+        $people = $this->app->make(PersonFixture::class);
+        $person = $people->person();
+        [, $as] = $this->signedIn(person: $person);
+        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', ['eventId' => $event->public_id], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->assertStatus(201);
+        $own = $this->stored(Registration::class)->where('person_id', $person->id)->sole();
+        $this->assertInstanceOf(Registration::class, $own);
+        $guardian = $people->person();
+        $child = $people->person();
+        $this->app->make(RegistrationFixture::class)->registered($this->openClass(seats: 5, nonmember: 0, member: 0), $child, registrar: $guardian);
+        $other = $people->person();
+        $this->app->make(RegistrationFixture::class)->byAdmin($event, $other, $people->person());
+        $reader = $this->app->make(AccessRegistrations::class);
+
+        $this->assertSame([null, null, null], [$own->purchase_id, $own->reason, $own->address_confirmed_at], 'Registered by the operation the Register button calls, with no button pressed.');
+        $this->assertTrue($reader->confirmedAround($person, $this->at(10))[0]->addressProven ?? false, 'Their own, signed in.');
+        $this->assertTrue($reader->confirmedAround($child, $this->at(10))[0]->addressProven ?? false, 'A child their guardian registered.');
+        $this->assertFalse($reader->confirmedAround($other, $this->at(10))[0]->addressProven ?? true, 'One an admin made, before the press.');
+    }
+
     public function test_a_replaced_pass_is_nobodys_and_a_working_one_is_its_registrations_person(): void
     {
         [, $registration] = $this->bought();

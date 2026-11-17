@@ -18,7 +18,8 @@ use App\Services\Registrations\RegistrationAddressConfirmations;
  * the registrations are now that record's (`linked`), and the two records stand for an admin to join.
  * Where more than one is, or the buyer's address is no longer the one the purchase was made with, nothing
  * moves (`notLinked`), and in the last case nothing is marked. It signs nobody in, and a second press
- * answers what the first did and does nothing.
+ * answers what the first did and does nothing. For a registration an admin made, whose notice carries
+ * the same button, it marks that registration's address proven and moves nothing (`notLinked`).
  */
 final readonly class ConfirmRegistrationAddress
 {

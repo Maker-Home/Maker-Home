@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Access;
 
+use App\Contracts\Permissions\LimitedReach;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Access\ListAccessRecordsRequest;
+use App\Http\Requests\Audit\ListAuditEntriesRequest;
+use App\Models\Access\AccessRecord;
 use App\Models\People\Person;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
@@ -16,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Areas\AreasTestCase;
+use Tests\Support\Access\WithheldReach;
 
 /**
  * Reading the access record (docs/design.md ACC-13, SEC-8, AUD-2, PRM-5, R608): every check made with
@@ -177,6 +181,73 @@ final class ListAccessRecordsTest extends AreasTestCase
         $this->assertSame($before + 1, $this->readsOf($person), 'A page that names nobody records nothing.');
     }
 
+    public function test_a_look_up_of_one_person_is_recorded_as_read_even_where_it_finds_nothing(): void
+    {
+        $admin = $this->recordReader();
+        [$person] = $this->member();
+        $before = $this->readsOf($person);
+        $ownBefore = $this->readsOf($admin['person']);
+        $from = now()->utc()->subDays(2)->format('Y-m-d\\TH:i:s\\Z');
+        $until = now()->utc()->subDay()->format('Y-m-d\\TH:i:s\\Z');
+
+        $this->assertSame([], $this->ids($this->list('personId='.$person->public_id.'&checkedAtFrom='.$from.'&checkedAtBefore='.$until, $admin['headers'])));
+        $this->assertSame($before + 1, $this->readsOf($person), 'The look-up is the act.');
+        $this->list('personId='.$admin['person']->public_id, $admin['headers'])->assertStatus(200);
+        $this->assertSame($ownBefore, $this->readsOf($admin['person']), 'Looking up oneself is not recorded.');
+        $steward = $this->admin([Area::Access->value => Level::Manage]);
+        $this->list('personId='.$person->public_id, $steward['headers'])->assertStatus(200);
+        $this->assertSame($before + 1, $this->readsOf($person), 'A person whose name the caller may not see is looked up as nobody, and nothing is recorded.');
+    }
+
+    public function test_the_place_and_the_hardware_are_held_back_from_a_caller_who_may_not_see_them(): void
+    {
+        $admin = $this->recordReader();
+        $areaId = $this->area($admin['headers']);
+        $toolId = $this->tool($admin['headers'], $areaId);
+        $atTool = $this->readerAt($admin['headers'], 'tool', $toolId);
+        $atArea = $this->readerAt($admin['headers'], 'area', $areaId);
+        [, $code] = $this->member();
+        $this->scan($code, $atTool['key']);
+        $this->scan($code, $atArea['key']);
+        // The levels give the three with the record's own, so the caller who holds the record's alone is made here.
+        $this->app->instance(LimitedReach::class, new WithheldReach($this->app->make(LimitedReach::class), [Permission::AccessToolView, Permission::AccessAreaView, Permission::AccessHardwareView]));
+
+        $held = $this->list('areaId='.$areaId, $admin['headers'])->json('items');
+
+        $this->assertIsArray($held);
+        $this->assertCount(2, $held, 'The record\'s own permission is held for every record.');
+        foreach ($held as $item) {
+            $this->assertSame([null, null, null], [$item['tool'], $item['area'], $item['hardware']], 'No access.tool.view, access.area.view or access.hardware.view.');
+            $this->assertNotNull($item['person']);
+        }
+    }
+
+    public function test_the_audit_trail_shows_nobody_who_came_in_or_where(): void
+    {
+        $admin = $this->recordReader();
+        $areaId = $this->area($admin['headers']);
+        $atArea = $this->readerAt($admin['headers'], 'area', $areaId);
+        [$person, $code] = $this->member();
+        $this->scan($code, $atArea['key']);
+        $record = $this->stored(AccessRecord::class)->where('person_id', $person->id)->sole();
+        $this->assertInstanceOf(AccessRecord::class, $record);
+        $auditor = $this->admin([Area::System->value => Level::Manage]);
+        $everything = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::Manage]);
+
+        foreach (['an auditor alone' => $auditor, 'an admin who may read the access record' => $everything] as $who => $caller) {
+            $response = $this->callOperation('GET', '/api/v1/auditEntries?recordType=accessRecord&recordId='.$record->public_id, headers: $caller['headers'])->assertStatus(200);
+            $changes = array_column((array) $response->json('items.0.changes'), null, 'field');
+            foreach (['personId', 'areaId', 'toolId', 'classPassId'] as $field) {
+                $this->assertSame(['sensitive', null, null], [$changes[$field]['auditClass'] ?? null, $changes[$field]['before'] ?? null, $changes[$field]['after'] ?? null], "{$field} to {$who}.");
+            }
+            $this->assertSame(true, $changes['allowed']['after'] ?? null, 'The answer is ordinary.');
+            $this->assertStringNotContainsString($person->public_id, (string) $response->getContent(), "Nobody is named to {$who}.");
+            $this->assertStringNotContainsString($areaId, (string) $response->getContent());
+            $about = $this->callOperation('GET', '/api/v1/auditEntries?aboutPersonId='.$person->public_id, headers: $caller['headers'])->assertStatus(200);
+            $this->assertNotContains('accessRecord', array_column(array_column((array) $about->json('items'), 'record'), 'type'), "Nor found by the person, to {$who}.");
+        }
+    }
+
     /**
      * Call an operation, as the base class does, forgetting this operation's form request after it.
      *
@@ -191,6 +262,7 @@ final class ListAccessRecordsTest extends AreasTestCase
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
         $this->app->forgetInstance(ListAccessRecordsRequest::class);
+        $this->app->forgetInstance(ListAuditEntriesRequest::class);
 
         return $response;
     }

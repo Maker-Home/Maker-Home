@@ -25,7 +25,7 @@ use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Registrations\ClassPasses;
-use App\Services\Registrations\Registrations;
+use App\Services\Registrations\RegistrationAddressConfirmations;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
@@ -270,6 +270,65 @@ final class ClassPassCheckTest extends AreasTestCase
         $this->assertTrue($this->scan($text, $atBuilding['key'])->json('allowed'), 'Once the site has a reader, the building\'s door is an inner door.');
     }
 
+    public function test_a_reader_above_counts_only_while_it_can_ask(): void
+    {
+        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $buildings = [];
+        foreach (['retired', 'never set up', 'revoked', 'at a tool above', 'two areas above', 'working'] as $case) {
+            $top = $this->area($admin['headers']);
+            $site = $case === 'two areas above' ? $this->area($admin['headers'], $top) : $top;
+            $building = $this->area($admin['headers'], $site);
+            $atBuilding = $this->readerAt($admin['headers'], 'area', $building);
+            match ($case) {
+                'retired' => $this->callOperation('DELETE', '/api/v1/hardware/'.$this->readerAt($admin['headers'], 'area', $site)['id'], null, $admin['headers'])->assertStatus(200),
+                'never set up' => $this->locate($admin['headers'], $this->addReader($admin['headers'])['id'], 'area', $site)->assertStatus(200),
+                'revoked' => $this->callOperation('DELETE', '/api/v1/hardware/'.$this->readerAt($admin['headers'], 'area', $site)['id'].'/key', null, $admin['headers'])->assertStatus(200),
+                'at a tool above' => $this->readerAt($admin['headers'], 'tool', $this->tool($admin['headers'], $site)),
+                'two areas above' => $this->readerAt($admin['headers'], 'area', $top),
+                'working' => $this->readerAt($admin['headers'], 'area', $site),
+            };
+            $buildings[$case] = [$building, $atBuilding['key']];
+            // A reader's set-up is counted by the address it comes from, so each case waits out the last one's count.
+            $this->travel(2)->minutes();
+        }
+        $start = CarbonImmutable::now()->utc()->addHours(3);
+        $doors = [];
+        foreach ($buildings as $case => [$building, $key]) {
+            [, , $text] = $this->classWithPass(new EventAccess([$this->areaKey($building)], [], 900, 900, true), $start);
+            $doors[$case] = [$text, $key];
+        }
+
+        $this->travelTo($start);
+        $answers = array_map(function (array $door): mixed {
+            $answer = $this->scan($door[0], $door[1]);
+
+            return $answer->json('allowed') === true ? 'allowed' : $answer->json('reason');
+        }, $doors);
+        $this->assertSame([
+            'retired' => 'instructorNotPresent',
+            'never set up' => 'instructorNotPresent',
+            'revoked' => 'instructorNotPresent',
+            'at a tool above' => 'instructorNotPresent',
+            'two areas above' => 'allowed',
+            'working' => 'allowed',
+        ], $answers, 'A reader above that cannot ask leaves the door an outside door; one that can makes it an inner door, however far above.');
+    }
+
+    public function test_every_door_waits_where_no_area_above_has_a_reader(): void
+    {
+        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $building = $this->area($admin['headers'], $this->area($admin['headers']));
+        $firstRoom = $this->area($admin['headers'], $building);
+        $secondRoom = $this->area($admin['headers'], $building);
+        $atFirstRoom = $this->readerAt($admin['headers'], 'area', $firstRoom);
+        $atSecondRoom = $this->readerAt($admin['headers'], 'area', $secondRoom);
+        $start = CarbonImmutable::now()->utc()->addHours(3);
+        [, , $text] = $this->classWithPass(new EventAccess([$this->areaKey($firstRoom), $this->areaKey($secondRoom)], [], 900, 900, true), $start);
+
+        $this->travelTo($start);
+        $this->assertSame(['instructorNotPresent', 'instructorNotPresent'], [$this->scan($text, $atFirstRoom['key'])->json('reason'), $this->scan($text, $atSecondRoom['key'])->json('reason')], 'Neither the site nor the building has a reader, so each room\'s door is a way in from outside, and each waits.');
+    }
+
     public function test_a_registration_an_admin_made_opens_no_door_until_its_address_is_proven(): void
     {
         $admin = $this->admin([Area::Access->value => Level::Manage]);
@@ -283,7 +342,7 @@ final class ClassPassCheckTest extends AreasTestCase
         $this->travelTo($start);
         $this->assertSame(['Email not confirmed', 'Use button in email'], [$this->scan($text, $atDoor['key'])->json('line1'), $this->scan($text, $atDoor['key'])->json('line2')], 'An admin\'s act proves nobody\'s address.');
         $this->assertTrue($this->scan($text, $atTool['key'])->json('allowed'), 'A tool asks nothing of the address.');
-        DB::transaction(fn (): bool => $this->app->make(Registrations::class)->markAddressConfirmed($registration));
+        $this->app->make(RegistrationAddressConfirmations::class)->press($registration);
         $this->assertTrue($this->scan($text, $atDoor['key'])->json('allowed'), 'The press proves it.');
     }
 
@@ -386,7 +445,7 @@ final class ClassPassCheckTest extends AreasTestCase
         $people = $this->app->make(PersonFixture::class);
         $registration = $this->app->make(RegistrationFixture::class)->byAdmin($event, $person ?? $people->person(), $people->person());
         if ($proven) {
-            DB::transaction(fn (): bool => $this->app->make(Registrations::class)->markAddressConfirmed($registration));
+            $this->app->make(RegistrationAddressConfirmations::class)->press($registration);
         }
         if (! ClassPasses::isFor($registration)) {
             return [$event, $registration, ''];

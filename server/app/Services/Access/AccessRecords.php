@@ -139,13 +139,15 @@ final readonly class AccessRecords
 
     /**
      * The answers for some entries, in their order, and one sensitive read recorded on each person they
-     * name to the caller, but for the caller themselves.
+     * name to the caller, and on the person a filter looked up whatever the page holds, but for the caller
+     * themselves (AUD-2): the look-up is the act.
      *
      * @param  list<AccessRecord>  $records  The entries, saved.
      * @param  Caller  $caller  Who is asking.
+     * @param  ?Person  $lookedUp  The person a filter named, whose name the caller may see; null where none was named.
      * @return list<AccessRecordAnswer>
      */
-    public function answers(array $records, Caller $caller): array
+    public function answers(array $records, Caller $caller, ?Person $lookedUp = null): array
     {
         $people = $this->byKey(Person::query(), array_map(static fn (AccessRecord $record): ?int => $record->person_id, $records));
         $named = $this->visible->visibleClassesOfMany($caller, array_values($people));
@@ -158,7 +160,7 @@ final readonly class AccessRecords
         $hardwareReach = $this->reach($caller, Permission::AccessHardwareView);
         $seesRegistrations = $this->permissions->forOperation($caller, Permission::EventsRegistrationViewAll) === true;
         $registrationIds = $this->registrations->registrationIdsOf(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->class_pass_id, $records), static fn (?int $key): bool => $key !== null)));
-        $shown = [];
+        $shown = $lookedUp === null ? [] : [$lookedUp->id => $lookedUp];
         $answers = [];
         foreach ($records as $record) {
             $person = $record->person_id === null ? null : $people[$record->person_id] ?? null;

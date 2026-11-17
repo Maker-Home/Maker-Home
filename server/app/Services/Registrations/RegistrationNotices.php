@@ -35,7 +35,9 @@ use App\Support\System\SystemSettings;
  *
  * The confirmation of a seat priced as a nonmember's carries its class pass (EVT-33), issued in the worker
  * that sends it, as a secret value: a send tried again issues one more, and the one sent before keeps
- * working. A wording that leaves the pass out still carries it, at its end.
+ * working. The confirmation of a registration an admin made carries the link to the button that proves
+ * the address it went to, as a purchase's confirmation does (EVT-4, EVT-34), made in the worker too. A
+ * wording that leaves either out still carries it, at its end.
  */
 final readonly class RegistrationNotices
 {
@@ -51,11 +53,17 @@ final readonly class RegistrationNotices
     /** A registration canceled because the organization canceled its event. */
     public const string CANCELED = 'events.registrationCanceled';
 
+    /** The parameter of the sentence that carries the link to the button that proves the address. */
+    public const string CONFIRM = 'confirm';
+
+    /** The sentence before that link. */
+    public const string CONFIRM_WORDS = 'To show this address is yours, open this link and press the button there:';
+
     /** Every key, in the catalogue's order. */
     private const array KEYS = [self::REGISTERED, self::NOT_PAID, self::CHANGED, self::CANCELED];
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['pass' => ClassPassSentences::SAMPLE, 'name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.'];
+    private const array SAMPLES = ['pass' => ClassPassSentences::SAMPLE, 'confirm' => self::CONFIRM_WORDS.' https://members.example.org'.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample', 'name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.'];
 
     /**
      * @param  Notifier  $notifier  Sends them.
@@ -66,6 +74,7 @@ final readonly class RegistrationNotices
      * @param  SettingsReader  $settings  The organization's name.
      * @param  Registrations  $registrations  The refund a cancel ordered.
      * @param  ClassPassSentences  $passes  The class pass a confirmation of a seat priced as a nonmember's carries.
+     * @param  RegistrationLinks  $links  The link to the button a confirmation of an admin's registration carries.
      */
     public function __construct(
         private Notifier $notifier,
@@ -76,6 +85,7 @@ final readonly class RegistrationNotices
         private SettingsReader $settings,
         private Registrations $registrations,
         private ClassPassSentences $passes,
+        private RegistrationLinks $links,
     ) {}
 
     /**
@@ -87,7 +97,7 @@ final readonly class RegistrationNotices
     {
         return [
             self::entry(self::REGISTERED, 'You are registered for {event}',
-                'Hello {name}. The registration of {person} for {event} with {organization} is confirmed. It starts {when}, at {where}. {pass}', [ClassPassSentences::PARAMETER]),
+                'Hello {name}. The registration of {person} for {event} with {organization} is confirmed. It starts {when}, at {where}. {pass} {confirm}', [ClassPassSentences::PARAMETER, self::CONFIRM]),
             self::entry(self::NOT_PAID, 'Your registration for {event} was canceled',
                 'Hello {name}. The payment for the registration of {person} for {event} with {organization} did not go through, so the registration was canceled and its seat released. Check your saved card, then register again if seats are left.'),
             self::entry(self::CHANGED, '{event} has moved',
@@ -141,7 +151,7 @@ final readonly class RegistrationNotices
         if ($key === self::CANCELED) {
             $parameters['refund'] = $this->refundWords($registration);
         }
-        $secrets = $key === self::REGISTERED ? [ClassPassSentences::PARAMETER => $this->passes->issued([$registration])] : [];
+        $secrets = $key === self::REGISTERED ? [ClassPassSentences::PARAMETER => $this->passes->issued([$registration]), self::CONFIRM => $this->confirmWords($registration)] : [];
         $this->notifier->send($key, new NotificationTarget(Recipient::person($to), $parameters, $secrets), $key.'.'.$registration->public_id.($cause === null ? '' : '.'.$cause));
 
         return true;
@@ -164,6 +174,19 @@ final readonly class RegistrationNotices
             'when' => $first === null ? 'at a time still to be set' : $this->days->local($first->starts_at)->format('l j F \a\t g:i a'),
             'where' => $this->where($event),
         ];
+    }
+
+    /**
+     * The sentence with the link to the button that proves the address, for a registration an admin made
+     * whose address is not proven yet; empty for any other, and where no link can be made.
+     *
+     * @param  Registration  $registration  The registration.
+     */
+    private function confirmWords(Registration $registration): string
+    {
+        $link = $registration->reason === null || $registration->purchase_id !== null || $registration->address_confirmed_at !== null ? null : $this->links->confirmAddressLink($registration);
+
+        return $link === null ? '' : self::CONFIRM_WORDS.' '.$link;
     }
 
     /**

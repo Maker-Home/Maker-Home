@@ -17,10 +17,11 @@ use App\Support\SignIn\LinkSubject;
 use App\Support\System\SystemSettings;
 
 /**
- * The two single-purpose links of a registration a purchase made (docs/design.md EVT-4, SEC-32): the link
- * that manages it, which reads and cancels that one registration, and the link that proves the address
- * its confirmation went to, which reads nothing. Each is issued for the registration and goes to whoever
- * registered it, and works until its event ends, a canceled registration's too, which it reads as canceled
+ * The two single-purpose links of a registration (docs/design.md EVT-4, EVT-34, SEC-32): the link that
+ * manages one a purchase made, which reads and cancels that one registration, and the link that proves
+ * the address its confirmation went to, which reads nothing. Each is issued for the registration and goes
+ * to whoever registered it, or, for one an admin made, to the person registered, whom its notice is sent
+ * to. Each works until its event ends, a canceled registration's too, which it reads as canceled
  * and cancels no more. Neither signs anybody in.
  *
  * Each opens a page of the frontend, at a fixed path under the frontend's address, with the secret in its
@@ -67,8 +68,8 @@ final readonly class RegistrationLinks
     }
 
     /**
-     * The address of a link that proves the address of a registration's purchase, made now; null where no
-     * frontend's address is set, or the registration no longer stands.
+     * The address of a link that proves the address of a registration's confirmation, made now; null where
+     * no frontend's address is set, or the registration no longer stands.
      *
      * @param  Registration  $registration  The registration.
      */
@@ -105,19 +106,20 @@ final readonly class RegistrationLinks
     }
 
     /**
-     * A registration a link is issued for, with whom it goes to: whoever registered it.
+     * A registration a link is issued for, with whom it goes to: whoever registered one a purchase made,
+     * and the person registered for one an admin made. A registration a person made signed in has none.
      *
      * @param  string  $registrationId  The registration's public id.
      */
     public function subject(string $registrationId): ?LinkSubject
     {
         $registration = $this->reader->find($registrationId);
-        if ($registration === null || $registration->purchase_id === null) {
+        if ($registration === null || ($registration->purchase_id === null && $registration->reason === null)) {
             return null;
         }
-        $registrar = Person::query()->whereKey($registration->registered_by_person_id)->first();
+        $to = Person::query()->whereKey($registration->purchase_id === null ? $registration->person_id : $registration->registered_by_person_id)->first();
 
-        return $registrar === null ? null : new LinkSubject($registration, $registrar);
+        return $to === null ? null : new LinkSubject($registration, $to);
     }
 
     /**

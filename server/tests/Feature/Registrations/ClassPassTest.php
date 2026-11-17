@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Contracts\Access\AccessRegistrations;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Resources\Registrations\Registration as RegistrationAnswer;
@@ -89,6 +90,7 @@ final class ClassPassTest extends EventPurchasesTestCase
 
         $sent = $this->sentOf(RegistrationNotices::REGISTERED, $registration->public_id);
         $this->assertSame('', $sent->secrets[ClassPassSentences::PARAMETER] ?? null, 'A member\'s confirmation carries no pass: they show their badge.');
+        $this->assertSame('', $sent->secrets[RegistrationNotices::CONFIRM] ?? null, 'Nor a button: they registered signed in.');
         $this->assertSame([], $this->passesOf($registration));
         [, $as] = $this->signedIn(person: $member);
         $refused = $this->callOperation('POST', $this->passesPath($registration), [], [...$as, 'Idempotency-Key' => 'pass-'.$this->unknownId()->value]);
@@ -114,6 +116,33 @@ final class ClassPassTest extends EventPurchasesTestCase
         $this->assertCount(2, $passes, 'A send tried again issues one more.');
         $this->assertSame(array_map(static fn (string $text): string => hash('sha256', $text), $texts), array_map(static fn (ClassPass $pass): string => $pass->fingerprint, $passes));
         $this->assertSame([null, null], array_map(static fn (ClassPass $pass): ?CarbonImmutable => $pass->replaced_at, $passes), 'The pass that was delivered first keeps working.');
+    }
+
+    public function test_a_nonmember_an_admin_registers_is_sent_the_button_that_proves_the_address_and_its_press_proves_it(): void
+    {
+        $person = $this->people->person();
+        $registration = $this->registrations->byAdmin($this->twoPriceClass(), $person, $this->people->person());
+        $this->assertCount(1, $this->runJobs(SendRegistrationNotice::class, $registration->public_id));
+        $sent = $this->sentOf(RegistrationNotices::REGISTERED, $registration->public_id);
+        $sentence = $sent->secrets[RegistrationNotices::CONFIRM] ?? '';
+        $this->assertStringStartsWith(RegistrationNotices::CONFIRM_WORDS.' '.self::FRONTEND.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=', $sentence);
+        $this->assertArrayNotHasKey(RegistrationNotices::CONFIRM, $sent->parameters, 'The link is a secret value, never a plain one.');
+        $token = $this->exchanged($this->secretIn($sentence, RegistrationLinks::CONFIRM_ADDRESS_PATH));
+        $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/addressConfirmation';
+        $reader = $this->app->make(AccessRegistrations::class);
+        $this->assertFalse($reader->confirmedAround($person, $this->at(10))[0]->addressProven ?? true, 'Not before the press.');
+
+        $first = $this->callOperation('PUT', $path, null, $token)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('account', 'notLinked');
+
+        $proven = $this->stored(Registration::class)->whereKey($registration->id)->sole();
+        $this->assertInstanceOf(Registration::class, $proven);
+        $this->assertNotNull($proven->address_confirmed_at, 'The press proves it, with no purchase.');
+        $this->assertSame($proven->address_confirmed_at->format('Y-m-d\\TH:i:s'), substr((string) $first->json('confirmedAt'), 0, 19));
+        $this->assertTrue($reader->confirmedAround($person, $this->at(10))[0]->addressProven ?? false);
+        $this->callOperation('PUT', $path, null, $token)->assertStatus(200)->assertJsonPath('confirmedAt', $first->json('confirmedAt'));
+        $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$this->registrations->byAdmin($this->twoPriceClass(), $this->people->person(), $this->people->person())->public_id.'/addressConfirmation', null, $token)->assertStatus(404);
+        $this->assertTrue($this->app->make(RegistrationNotices::class)->send(RegistrationNotices::REGISTERED, $registration->public_id, 'again'));
+        $this->assertSame('', $this->sentOf(RegistrationNotices::REGISTERED, $registration->public_id)->secrets[RegistrationNotices::CONFIRM] ?? null, 'Once proven, a confirmation sent again carries no button.');
     }
 
     public function test_a_new_pass_goes_to_the_address_the_confirmation_went_to_and_the_old_one_stops(): void
@@ -206,14 +235,14 @@ final class ClassPassTest extends EventPurchasesTestCase
         $this->assertSame(1, $this->jobsOf(SendNewClassPass::class, $registration->public_id));
     }
 
-    public function test_a_wording_that_leaves_the_pass_out_still_carries_it(): void
+    public function test_a_wording_that_leaves_the_pass_and_the_button_out_still_carries_them(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesNotificationManage]);
 
         $previewed = $this->callOperation('POST', '/api/v1/notifications/'.RegistrationNotices::REGISTERED.'/previews', ['version' => 'long', 'longVersion' => ['subject' => 'Registered', 'body' => 'Hello {name}. See you at {event}.']], $as);
 
         $previewed->assertStatus(200);
-        $this->assertSame('Hello Sample Person. See you at Sample class. '.ClassPassSentences::SAMPLE, $previewed->json('body'));
+        $this->assertSame('Hello Sample Person. See you at Sample class. '.ClassPassSentences::SAMPLE.' '.RegistrationNotices::CONFIRM_WORDS.' '.self::FRONTEND.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample', $previewed->json('body'), 'And the button that proves the address.');
     }
 
     /**

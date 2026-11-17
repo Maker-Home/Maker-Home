@@ -39,6 +39,12 @@ final class PersonFieldsTest extends TestCase
         'App\Models\Memberships\MembershipInvitation' => ['first_name' => 'the name a payer typed to invite someone, which no person\'s record holds until they accept', 'last_name' => 'as the first name', 'email' => 'the address a payer typed to invite someone, which is no person\'s on record until they accept'],
         'App\Models\Imports\ImportLink' => ['tied_chat_account' => 'the transport\'s id of the chat account an import last tied, kept so an untie by hand is not undone, which no answer gives'],
         'App\Models\LegacySubscriptions\LegacySubscription' => ['payer_email' => 'the payer\'s address at the payment company, which a notice is matched by, and which no answer gives yet'],
+        'App\Models\Access\AccessRecord' => [
+            'person_id' => 'who came in at a check, which only the access record\'s own read gives, under its permission, a recent reauthentication and the steward\'s limit',
+            'tool_id' => 'where a check was, read as the person is',
+            'area_id' => 'where a check was, read as the person is',
+            'class_pass_id' => 'the class pass shown, which names its registration and so the person, read as the person is',
+        ],
     ];
 
     public function test_every_sensitive_column_of_a_record_that_refers_to_a_person_is_declared_or_named_as_read_by_nobody(): void

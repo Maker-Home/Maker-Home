@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Enums\Events;
 
 /**
- * What the press that confirms the address of a purchase of seats did with the account (docs/design.md
- * EVT-4, D214, SEC-32): kept once, on the first press, and answered again on every later one.
+ * What the press that confirms the address of a registration's confirmation did with the account
+ * (docs/design.md EVT-4, D214, SEC-32): kept once, on the first press, and answered again on every later one.
  */
 enum RegistrationAccountOutcome: string
 {
@@ -16,6 +16,6 @@ enum RegistrationAccountOutcome: string
     /** One record is on file with the address, and the registrations are now that record's. */
     case Linked = 'linked';
 
-    /** More than one record is on file, or the buyer's address is no longer the one the purchase was made with: nothing moved. */
+    /** More than one record is on file, the buyer's address is no longer the one the purchase was made with, or the registration was one an admin made for a person on record: nothing moved. */
     case NotLinked = 'notLinked';
 }

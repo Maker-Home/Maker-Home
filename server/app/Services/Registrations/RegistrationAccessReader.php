@@ -25,8 +25,9 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * moment, each with its moments, its class's access and its class's meetings, read in a fixed number of
  * statements; and for an event's access record, the passes of its registrations and the registration
  * each pass is for. A registration's address is proven by the press of the button in its confirmation,
- * or where the purchase that made it was started by a person signed in, and by nothing else: a
- * registration an admin made for a person proves nothing of their address (EVT-4, EVT-34). It decides
+ * where the purchase that made it was started by a person signed in, or where the person or their
+ * guardian registered signed in, and by nothing else: a registration an admin made for a person is
+ * proven by the press alone (EVT-4, EVT-34). It decides
  * nothing, which {@see AccessDecision} does, and writes nothing.
  */
 final readonly class RegistrationAccessReader implements AccessRegistrations
@@ -140,7 +141,7 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
         $access = $this->events->accessOf($events);
         $meetings = $this->events->meetingsOf($events);
         $purchaseKeys = array_values(array_unique(array_filter(array_map(static fn (Registration $registration): ?int => $registration->purchase_id, $registrations), static fn (?int $key): bool => $key !== null)));
-        $signedIn = $purchaseKeys === [] ? [] : array_map(static fn (mixed $key): int => (int) (is_numeric($key) ? $key : 0), Purchase::query()->whereKey($purchaseKeys)->whereNotNull('started_by_person_id')->pluck('id')->all());
+        $signedIn = $purchaseKeys === [] ? [] : array_values(array_map(static fn (mixed $key): int => (int) (is_numeric($key) ? $key : 0), Purchase::query()->whereKey($purchaseKeys)->whereNotNull('started_by_person_id')->pluck('id')->all()));
         $answers = [];
         foreach ($registrations as $registration) {
             $event = $byKey[$registration->event_id] ?? null;
@@ -151,12 +152,28 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
                 $registration->id,
                 $registration->state(),
                 $event->canceled_at !== null,
-                $registration->address_confirmed_at !== null || ($registration->purchase_id !== null && in_array($registration->purchase_id, $signedIn, true)),
+                self::addressProven($registration, $signedIn),
                 $access[$event->id],
                 array_map(static fn (EventMeeting $meeting): MeetingSpan => new MeetingSpan($meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable()), $meetings[$event->id] ?? []),
             );
         }
 
         return $answers;
+    }
+
+    /**
+     * Whether a registration's address is proven: by the press of its confirmation's button; by a purchase a
+     * person signed in started; or where the person, or their guardian, registered signed in, which is a
+     * registration with no purchase and no admin's reason, since only they may register so and an admin's
+     * registration always carries its reason. An admin's registration is proven by the press alone.
+     *
+     * @param  Registration  $registration  The registration.
+     * @param  array<int>  $signedIn  The row keys of the purchases among them that a person signed in started.
+     */
+    private static function addressProven(Registration $registration, array $signedIn): bool
+    {
+        return $registration->address_confirmed_at !== null
+            || ($registration->purchase_id === null && $registration->reason === null)
+            || ($registration->purchase_id !== null && in_array($registration->purchase_id, $signedIn, true));
     }
 }

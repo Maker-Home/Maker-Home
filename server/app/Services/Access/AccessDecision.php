@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Access;
 
+use App\Contracts\Access\AccessDoors;
 use App\Contracts\Access\AccessRegistrations;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Enums\Access\AccessCredentialType;
@@ -39,9 +40,10 @@ use App\Support\Access\RegistrationAccess;
  * none; at an area, the address the confirmation went to is proven, else `addressNotConfirmed` (a tool
  * asks nothing of it); and where the place waits for an instructor, an instructor is there, else
  * `instructorNotPresent`. A tool waits where the class sets it to; an outside door, the way into the
- * outermost area that has a reader (D285), waits where the class sets its outside doors to (D122), as
- * the question says it is. Who is there is not recorded yet,
- * so a place that waits refuses every pass for now.
+ * outermost area that has a reader (D285), waits where the class sets its outside doors to (D122).
+ * Whether an area is an outside door is asked of {@see AccessDoors} here, and only where the class sets
+ * its outside doors to wait, so no asker can leave it out. Who is there is not recorded yet, so a place
+ * that waits refuses every pass for now.
  *
  * For any other credential, step 4 asks the membership first: standing at the moment, worked out by
  * {@see MembershipStandings::personAt()} alone, where good standing allows, grace allows and says the
@@ -63,10 +65,12 @@ final readonly class AccessDecision
     /**
      * @param  MembershipStandings  $standings  Where a person stands at a moment.
      * @param  AccessRegistrations  $registrations  A class pass's registration, and a person's registrations near a moment.
+     * @param  AccessDoors  $doors  Whether an area a reader is located at is an outside door.
      */
     public function __construct(
         private MembershipStandings $standings,
         private AccessRegistrations $registrations,
+        private AccessDoors $doors,
     ) {}
 
     /**
@@ -128,7 +132,7 @@ final readonly class AccessDecision
         if ($question->place instanceof Area && ! $registration->addressProven) {
             return AccessAnswer::refused(AccessReason::AddressNotConfirmed);
         }
-        if (self::waitsForInstructor($registration, $question)) {
+        if ($this->waitsForInstructor($registration, $question)) {
             return AccessAnswer::refused(AccessReason::InstructorNotPresent);
         }
 
@@ -151,7 +155,7 @@ final readonly class AccessDecision
                 || ! self::names($registration, $question->place) || ! self::inWindow($registration, $question->at)) {
                 continue;
             }
-            if (self::waitsForInstructor($registration, $question)) {
+            if ($this->waitsForInstructor($registration, $question)) {
                 $waits = true;
 
                 continue;
@@ -230,18 +234,19 @@ final readonly class AccessDecision
 
     /**
      * Whether the place waits for an instructor before a registration opens it: a tool the class sets so,
-     * or an outside door where the class sets its outside doors so.
+     * or an outside door where the class sets its outside doors so. Whether the area is an outside door is
+     * asked only then.
      *
      * @param  RegistrationAccess  $registration  The registration.
-     * @param  AccessQuestion  $question  Where the reader is located, and whether it is an outside door.
+     * @param  AccessQuestion  $question  Where the reader is located, and when.
      */
-    private static function waitsForInstructor(RegistrationAccess $registration, AccessQuestion $question): bool
+    private function waitsForInstructor(RegistrationAccess $registration, AccessQuestion $question): bool
     {
         $place = $question->place;
 
         return match (true) {
             $place instanceof Tool => $registration->access->tools[$place->id] ?? false,
-            $place instanceof Area => $question->outsideDoor && $registration->access->instructorFirstAtOutsideDoors,
+            $place instanceof Area => $registration->access->instructorFirstAtOutsideDoors && $this->doors->isOutsideDoor($place, $question->at),
             default => false,
         };
     }

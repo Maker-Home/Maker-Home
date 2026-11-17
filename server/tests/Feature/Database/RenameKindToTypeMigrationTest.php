@@ -46,7 +46,7 @@ final class RenameKindToTypeMigrationTest extends TestCase
     ];
 
     /** @var list<string> The indexes deferred steps build, which a migration alone does not: left out of the comparison. */
-    private const array DEFERRED_INDEXES = ['audit_entries_changes_index', 'audit_sensitive_values_audit_entry_id_index', 'security_events_subject_key_index'];
+    private const array DEFERRED_INDEXES = ['audit_entries_changes_index', 'audit_sensitive_values_audit_entry_id_index', 'security_events_subject_key_index', 'access_records_checked_at_id_index'];
 
     public function test_a_database_holding_the_old_names_reads_back_under_the_new_ones(): void
     {

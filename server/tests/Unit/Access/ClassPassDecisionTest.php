@@ -19,6 +19,7 @@ use App\Support\Access\RegistrationAccess;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\MeetingSpan;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\Access\ScriptedAccessDoors;
 use Tests\Support\Access\ScriptedAccessRegistrations;
 use Tests\Support\Access\ScriptedStandings;
 
@@ -42,6 +43,8 @@ final class ClassPassDecisionTest extends TestCase
 
     private ScriptedAccessRegistrations $registrations;
 
+    private ScriptedAccessDoors $doors;
+
     private AccessDecision $decision;
 
     private Area $inner;
@@ -61,7 +64,8 @@ final class ClassPassDecisionTest extends TestCase
         $this->start = new \DateTimeImmutable('@2000000000');
         $this->standings = new ScriptedStandings;
         $this->registrations = new ScriptedAccessRegistrations;
-        $this->decision = new AccessDecision($this->standings, $this->registrations);
+        $this->doors = new ScriptedAccessDoors;
+        $this->decision = new AccessDecision($this->standings, $this->registrations, $this->doors);
         $this->outside = $this->area(1, null);
         $this->inner = $this->area(2, 1);
         $this->elsewhere = $this->area(3, 1);
@@ -215,10 +219,20 @@ final class ClassPassDecisionTest extends TestCase
         $this->assertTrue($this->badge($this->inner, $this->start)->allowed, 'The same registration allows once nothing comes before it.');
     }
 
-    public function test_only_an_area_has_an_outside_door(): void
+    public function test_the_decider_asks_whether_a_door_is_an_outside_door_only_where_a_registration_there_sets_its_outside_doors_to_wait(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        new AccessQuestion(new Person, $this->start, true, null, AccessCredentialType::Badge, 3, $this->lathe, true);
+        $this->registrations->passes[self::PASS] = $this->registration(areas: [2], outsideWaits: false);
+        $this->doors->outside = [2];
+        $this->assertTrue($this->decision->decide(new AccessQuestion(new Person, $this->start, true, null, AccessCredentialType::ClassPass, self::PASS, $this->inner))->allowed);
+        $this->assertTrue($this->pass($this->lathe, $this->start, false)->allowed);
+        $this->standings->standing = Standing::Good;
+        $this->assertTrue($this->badge($this->inner, $this->start)->allowed);
+        $this->assertSame([], $this->doors->asked, 'Not for a class that opens its outside doors, a tool, or a member in good standing.');
+
+        $this->registrations->passes[self::PASS] = $this->registration(areas: [2]);
+        $this->doors->outside = [2];
+        $this->assertSame([AccessReason::InstructorNotPresent], $this->decision->decide(new AccessQuestion(new Person, $this->start, true, null, AccessCredentialType::ClassPass, self::PASS, $this->inner))->reasons, 'The question carries nothing of the door: the decider asks, and an outside door waits.');
+        $this->assertSame([2], $this->doors->asked);
     }
 
     public function test_a_member_in_good_standing_is_let_in_with_no_registration_asked(): void
@@ -236,11 +250,13 @@ final class ClassPassDecisionTest extends TestCase
      *
      * @param  Tool|Area|null  $place  Where the reader is.
      * @param  \DateTimeImmutable  $at  The moment.
-     * @param  bool  $outsideDoor  Whether the area is an outside door.
+     * @param  bool  $outsideDoor  Whether the area is at an outside door, as the doors answer.
      */
     private function pass(Tool|Area|null $place, \DateTimeImmutable $at, bool $outsideDoor = false): AccessAnswer
     {
-        return $this->decision->decide(new AccessQuestion(new Person, $at, true, null, AccessCredentialType::ClassPass, self::PASS, $place, $outsideDoor));
+        $this->doors->outside = $outsideDoor && $place instanceof Area ? [$place->id] : [];
+
+        return $this->decision->decide(new AccessQuestion(new Person, $at, true, null, AccessCredentialType::ClassPass, self::PASS, $place));
     }
 
     /**

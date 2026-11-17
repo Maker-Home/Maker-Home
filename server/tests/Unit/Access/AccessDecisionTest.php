@@ -12,6 +12,7 @@ use App\Services\Access\AccessDecision;
 use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessQuestion;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\Access\ScriptedAccessDoors;
 use Tests\Support\Access\ScriptedAccessRegistrations;
 use Tests\Support\Access\ScriptedStandings;
 
@@ -27,7 +28,7 @@ final class AccessDecisionTest extends TestCase
     {
         $standings = new ScriptedStandings;
 
-        $answer = (new AccessDecision($standings, new ScriptedAccessRegistrations))->decide(new AccessQuestion(null, new \DateTimeImmutable('@0'), true));
+        $answer = (new AccessDecision($standings, new ScriptedAccessRegistrations, new ScriptedAccessDoors))->decide(new AccessQuestion(null, new \DateTimeImmutable('@0'), true));
 
         $this->assertFalse($answer->allowed);
         $this->assertSame([AccessReason::CredentialUnknown], $answer->reasons);
@@ -38,7 +39,7 @@ final class AccessDecisionTest extends TestCase
     {
         $standings = new ScriptedStandings;
         $standings->standing = Standing::Suspended;
-        $decision = new AccessDecision($standings, new ScriptedAccessRegistrations);
+        $decision = new AccessDecision($standings, new ScriptedAccessRegistrations, new ScriptedAccessDoors);
 
         foreach ([AccessReason::BadgeExpired, AccessReason::BadgeReplayed, AccessReason::EnrollmentRevoked] as $reason) {
             $answer = $decision->decide(new AccessQuestion(new Person, new \DateTimeImmutable('@0'), false, $reason));
@@ -57,7 +58,7 @@ final class AccessDecisionTest extends TestCase
     public function test_each_standing_is_answered_with_its_reason_or_notice(): void
     {
         $standings = new ScriptedStandings;
-        $decision = new AccessDecision($standings, new ScriptedAccessRegistrations);
+        $decision = new AccessDecision($standings, new ScriptedAccessRegistrations, new ScriptedAccessDoors);
         $expected = [
             [Standing::Good, true, [], null],
             [Standing::Grace, true, [], AccessNotice::PaymentOverdue],
@@ -81,7 +82,7 @@ final class AccessDecisionTest extends TestCase
     public function test_a_place_out_of_service_refuses_after_a_suspension_and_before_the_membership(): void
     {
         $standings = new ScriptedStandings;
-        $decision = new AccessDecision($standings, new ScriptedAccessRegistrations);
+        $decision = new AccessDecision($standings, new ScriptedAccessRegistrations, new ScriptedAccessDoors);
         $expected = [
             [Standing::Good, AccessReason::OutOfService],
             [Standing::Grace, AccessReason::OutOfService],
@@ -108,7 +109,7 @@ final class AccessDecisionTest extends TestCase
         $standings->standing = Standing::Good;
         $past = new \DateTimeImmutable('@1000000');
 
-        (new AccessDecision($standings, new ScriptedAccessRegistrations))->decide(new AccessQuestion(new Person, $past, true));
+        (new AccessDecision($standings, new ScriptedAccessRegistrations, new ScriptedAccessDoors))->decide(new AccessQuestion(new Person, $past, true));
 
         $this->assertSame([$past], $standings->askedAt);
     }
