@@ -10,11 +10,13 @@ use App\Contracts\Memberships\MembershipStandings;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportRunState;
 use App\Enums\Integrations\PluginState;
+use App\Enums\LegacySubscriptions\LegacySubscriptionLinkedBy;
 use App\Enums\Memberships\Standing;
 use App\Models\Imports\ImportedPaymentDetail;
 use App\Models\Imports\ImportLink;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
+use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
@@ -51,7 +53,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
 {
     /** The field map the account is to be set with, whole. */
     private const string FIELD_MAP = <<<'JSON'
-        {"people":{"name":["FirstName","LastName"],"email":"Email","phone":"Phone","householdRef":"Bundle ID","householdPayer":{"from":"Member role","equals":"Bundle Administrator"},"chatAccount":{"from":"slackid","matches":"^U[A-Z0-9]{8,10}$"}},"memberships":{"planRef":"MembershipLevel.Id","paidThrough":"Renewal due","inForce":"MembershipEnabled","memberSince":"Member since","renewsAutomatically":{"from":"MemberRenewalType","equals":"Automatic"},"standing":{"from":"Status","values":{"Active":"good","PendingRenewal":"grace","Lapsed":"lapsed","PendingNew":"pending","PendingUpgrade":"good"}}},"invoices":{"personRef":"Contact.Id","raisedOn":"DocumentDate","paidAmount":"PaidAmount","total":"Value","invoiceType":{"from":"OrderType","values":{"MembershipRenewal":"renewal","MembershipApplication":"joining","MembershipLevelChange":"planChange","EventRegistration":"checkout","Undefined":"byHand"}}},"invoiceLines":{"words":"Notes","amount":"Value","type":{"from":"OrderDetailType","values":{"MemberLevel":"membershipTerm","EventRegistration":"classSeat","Unspecified":"fee"}}},"payments":{"personRef":"Contact.Id","amount":"Value","receivedOn":"DocumentDate","paymentMethod":{"from":"Tender.Name","values":{"8am Affinipay Recurring Payment":"plugin","8am Affinipay Payment":"plugin","PayPal":"plugin","PayPal Express Checkout":"plugin","Cash":"cash","Check":"check","Wire transfer":"transfer"}},"cardLastDigits":"PaymentMethodID","note":"PublicComment","refundedAmount":"RefundedAmount","paymentType":{"from":"Type","values":{"DonationPayment":"donation"}}}}
+        {"people":{"name":["FirstName","LastName"],"email":"Email","phone":"Phone","householdRef":"Bundle ID","householdPayer":{"from":"Member role","equals":"Bundle Administrator"},"chatAccount":{"from":"slackid","matches":"^U[A-Z0-9]{8,10}$"},"subscriptionReference":{"from":"Paypal Subscription ID","matches":"^I-[A-Z0-9]{12}$"},"subscriptionPayerEmail":"Paypal Email"},"memberships":{"planRef":"MembershipLevel.Id","paidThrough":"Renewal due","inForce":"MembershipEnabled","memberSince":"Member since","renewsAutomatically":{"from":"MemberRenewalType","equals":"Automatic"},"standing":{"from":"Status","values":{"Active":"good","PendingRenewal":"grace","Lapsed":"lapsed","PendingNew":"pending","PendingUpgrade":"good"}}},"invoices":{"personRef":"Contact.Id","raisedOn":"DocumentDate","paidAmount":"PaidAmount","total":"Value","invoiceType":{"from":"OrderType","values":{"MembershipRenewal":"renewal","MembershipApplication":"joining","MembershipLevelChange":"planChange","EventRegistration":"checkout","Undefined":"byHand"}}},"invoiceLines":{"words":"Notes","amount":"Value","type":{"from":"OrderDetailType","values":{"MemberLevel":"membershipTerm","EventRegistration":"classSeat","Unspecified":"fee"}}},"payments":{"personRef":"Contact.Id","amount":"Value","receivedOn":"DocumentDate","paymentMethod":{"from":"Tender.Name","values":{"8am Affinipay Recurring Payment":"plugin","8am Affinipay Payment":"plugin","PayPal":"plugin","PayPal Express Checkout":"plugin","Cash":"cash","Check":"check","Wire transfer":"transfer"}},"cardLastDigits":"PaymentMethodID","note":"PublicComment","refundedAmount":"RefundedAmount","paymentType":{"from":"Type","values":{"DonationPayment":"donation"}}}}
         JSON;
 
     /** The account's membership level the tests' contacts hold. */
@@ -138,6 +140,35 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         $changing = array_values(array_filter($this->account->requests(), static fn (Request $request): bool => $request->method() !== 'GET' && ! ($request->method() === 'POST' && $request->url() === AccountApi::TOKEN_ADDRESS)));
         $this->assertNotSame([], $this->account->requests());
         $this->assertSame([], array_map(static fn (Request $request): string => $request->method().' '.$request->url(), $changing), 'It only reads, which its dev mode rests on (D289): every call to the account is a read, and the one other is the exchange of its key for a token.');
+    }
+
+    public function test_a_contacts_subscription_id_and_payer_email_are_recorded_for_its_membership_once(): void
+    {
+        $source = $this->accountSource();
+        $company = $this->paymentPlugin();
+        $this->mapLevel($source, $this->memberships->plan(1, self::GRACE_DAYS));
+        $payer = $this->base + 1;
+        $without = $this->base + 2;
+        $reference = 'I-'.strtoupper(bin2hex(random_bytes(6)));
+        $email = 'payer-'.$payer.'@example.org';
+        $due = RecordedAccount::renewalDue(new \DateTimeImmutable($this->day(20)));
+        $this->account->hold(
+            RecordedAccount::contact($payer, 'Ivy', $this->clock->now(), self::LEVEL, ['Renewal due' => $due, 'Paypal Subscription ID' => $reference, 'Paypal Email' => $email]),
+            RecordedAccount::contact($without, 'Juniper', $this->clock->now(), self::LEVEL, ['Renewal due' => $due]),
+        );
+
+        $first = $this->importFrom($source);
+        $second = $this->importFrom($source);
+
+        $membership = $this->stored(Membership::class)->whereKey($this->linkOf($source, ImportLinkType::Membership, $payer.':'.self::LEVEL)->localId())->sole();
+        $recorded = $this->stored(LegacySubscription::class)->where('plugin_id', $company->recordId)->where('company_reference', $reference)->sole();
+        $this->assertSame([$this->personOf($source, (string) $payer)->id, $membership->id, $email, LegacySubscriptionLinkedBy::Import], [$recorded->person_id, $recorded->membership_id, $recorded->payer_email, $recorded->linked_by]);
+        $this->assertSame(0, $this->stored(LegacySubscription::class)->where('person_id', $this->personOf($source, (string) $without)->id)->count(), 'A contact with the field empty has none.');
+        foreach ([$first, $second] as $run) {
+            $this->assertSame([], $this->notPlacedOf($run));
+            $this->assertContains(['legacy subscriptions', 1, 1], $this->comparison($run));
+        }
+        $this->assertSame([0, 0], [$second->madeCount, $second->changedCount], 'A second run writes nothing.');
     }
 
     public function test_who_is_a_member_follows_the_switch_the_account_keeps_on_each_membership(): void

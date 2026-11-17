@@ -21,7 +21,9 @@ use App\Support\Imports\ImportFields;
  *         "email": "Email",
  *         "householdRef": "Bundle ID",
  *         "householdPayer": {"from": "Member role", "equals": "<the coordinator's role>"},
- *         "chatAccount": {"from": "<the field that holds the chat account's id>", "matches": "<the id's shape>"}
+ *         "chatAccount": {"from": "<the field that holds the chat account's id>", "matches": "<the id's shape>"},
+ *         "subscriptionReference": {"from": "<the field that holds the subscription's id>", "matches": "<the id's shape>"},
+ *         "subscriptionPayerEmail": "<the field that holds the payer's email address there>"
  *       },
  *       "memberships": {
  *         "planRef": "MembershipLevel.Id",
@@ -66,7 +68,10 @@ use App\Support\Imports\ImportFields;
  * `memberships`, where it is given, where the plan does; a contact with no value there holds no
  * membership. `householdRef` is the bundle a contact is in, which is a household here, and
  * `householdPayer` whether the contact is its coordinator, who pays for it (D194); a contact in no bundle
- * is in no household.
+ * is in no household. `subscriptionReference` is the payment company's id for a subscription the company
+ * runs itself for the contact's membership, which the account keeps in a field of the contact, and
+ * `subscriptionPayerEmail` the payer's email address there (MIG-33, MIG-36); the fields' names are the
+ * map's to say, as every other field's are.
  *
  * The account gives a membership record for every contact that carries a level, and says whether it is
  * switched on: the source counts a membership as held only while it is (`inForce`). A contact whose

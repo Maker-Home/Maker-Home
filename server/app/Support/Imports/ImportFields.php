@@ -18,8 +18,9 @@ use App\Enums\Memberships\Standing;
  * A record of people ({@see ImportedRecord} of the type `people`): its name, required, and where the
  * source has them its email address, its phone number, its day of birth (`Y-m-d`), the source's id for
  * the group of people paid for together that it is in, which is a household here, whether it is the one
- * who pays for that group, the first day it was in that group (`Y-m-d`), and the id of its account at a
- * chat transport. A record that gives the group's field empty puts the person in no household; one that
+ * who pays for that group, the first day it was in that group (`Y-m-d`), the id of its account at a
+ * chat transport, and the payment company's own id for a subscription the company runs itself for the
+ * person's membership, with the payer's email address there. A record that gives the group's field empty puts the person in no household; one that
  * does not carry the field says nothing of a household, and the person stays where they are. A record of
  * memberships: the source's
  * id for the person who holds it and for its plan, both required, the first day of its paid span and its
@@ -65,6 +66,12 @@ final readonly class ImportFields
     public const string HOUSEHOLD_SINCE = 'householdSince';
 
     public const string CHAT_ACCOUNT = 'chatAccount';
+
+    /** The payment company's own id for a subscription it runs itself for the person's membership (MIG-36). */
+    public const string SUBSCRIPTION_REFERENCE = 'subscriptionReference';
+
+    /** The payer's email address at the payment company, for that subscription. */
+    public const string SUBSCRIPTION_PAYER_EMAIL = 'subscriptionPayerEmail';
 
     public const string PERSON_REFERENCE = 'personRef';
 
@@ -159,7 +166,7 @@ final readonly class ImportFields
     public const int MOST_ITEMS = 200;
 
     /** Every name a record of people may carry. */
-    public const array PEOPLE = [self::NAME, self::EMAIL, self::PHONE, self::DATE_OF_BIRTH, self::HOUSEHOLD_REFERENCE, self::HOUSEHOLD_PAYER, self::HOUSEHOLD_SINCE, self::CHAT_ACCOUNT];
+    public const array PEOPLE = [self::NAME, self::EMAIL, self::PHONE, self::DATE_OF_BIRTH, self::HOUSEHOLD_REFERENCE, self::HOUSEHOLD_PAYER, self::HOUSEHOLD_SINCE, self::CHAT_ACCOUNT, self::SUBSCRIPTION_REFERENCE, self::SUBSCRIPTION_PAYER_EMAIL];
 
     /** Every name a record of memberships may carry. */
     public const array MEMBERSHIPS = [self::PERSON_REFERENCE, self::PLAN_REFERENCE, self::STARTS_ON, self::PAID_THROUGH, self::STANDING, self::IN_FORCE, self::MEMBER_SINCE, self::RENEWS_AUTOMATICALLY];

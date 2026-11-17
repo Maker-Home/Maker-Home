@@ -7,13 +7,16 @@ namespace Tests\Feature\Imports;
 use App\Contracts\ActorContext;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\Capabilities\ImportedRecord;
+use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
+use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\ImportType;
+use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PluginState;
 use App\Http\Requests\Imports\ListImportRunsRequest;
 use App\Http\Requests\Imports\StartImportRunRequest;
@@ -53,6 +56,7 @@ use Tests\Support\Imports\HeldImportSource;
 use Tests\Support\Imports\HeldRecords;
 use Tests\Support\Imports\ImportsPermissions;
 use Tests\Support\Imports\RecordingReadPause;
+use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\StaticSettings;
 
@@ -176,6 +180,40 @@ abstract class ImportsTestCase extends ApiTestCase
         $this->assertInstanceOf(InstalledPlugin::class, $enabled);
 
         return $enabled;
+    }
+
+    /**
+     * Place a payment plugin of the test's own, in use, declaring some abilities: by default, that it reports
+     * the subscriptions its company runs itself.
+     *
+     * @param  list<PaymentAbility>  $abilities  What it declares.
+     */
+    protected function paymentPlugin(array $abilities = [PaymentAbility::ReportsSubscriptions]): InstalledPlugin
+    {
+        $name = $this->folders->place([
+            'capability' => Capability::PaymentInterface->value,
+            'contractVersion' => PaymentInterface::VERSION,
+            'class' => FakePaymentPlugin::class,
+            'abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, $abilities),
+            'presents' => 'fields',
+            'checkoutScript' => 'checkout.js',
+        ]);
+        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->app->forgetInstance(PluginRegistry::class);
+        foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {
+            if ($plugin->name() === $name) {
+                $administration = $this->app->make(PluginAdministration::class);
+                $enabled = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static function () use ($administration, $plugin): mixed {
+                    $set = $administration->changeSettings($plugin, [FakePaymentPlugin::SECRET_SETTING => 'a sample signing secret']);
+
+                    return $set instanceof InstalledPlugin ? $administration->changeState($set, PluginState::InUse) : $set;
+                }));
+                $this->assertInstanceOf(InstalledPlugin::class, $enabled);
+
+                return $enabled;
+            }
+        }
+        $this->fail("No plugin {$name} is installed.");
     }
 
     /**

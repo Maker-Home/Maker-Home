@@ -9,6 +9,7 @@ use App\Contracts\NamedLock;
 use App\Enums\Integrations\SubscriptionReportType;
 use App\Enums\LegacySubscriptions\HeldPaymentReason;
 use App\Enums\LegacySubscriptions\LegacySubscriptionLinkedBy;
+use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
 use App\Enums\Memberships\Standing;
 use App\Enums\People\ContactPointType;
 use App\Models\LegacySubscriptions\LegacySubscription;
@@ -26,7 +27,8 @@ use Psr\Log\LoggerInterface;
  * its plugin and the payment company's own id for it, or, where none has that id, by the payer's email
  * address when exactly one person is known by it, as their sign-in address or as the address the import
  * brought for the subscription (R242). That match keeps the company's id on the record, marked as linked by
- * email, so the next notice matches directly, and the audit trail has it. It works out what a
+ * email, so the next notice matches directly, and the audit trail has it. It records the subscription an
+ * import source names for a person, linked by the import, and brings it up to date (MIG-36). It works out what a
  * subscription's history says of it now, and whether one is a second subscription of its membership.
  */
 final readonly class LegacySubscriptions
@@ -133,6 +135,72 @@ final readonly class LegacySubscriptions
         $membership = Membership::query()->whereKey($subscription->membership_id)->first();
 
         return $membership !== null && $this->standings->membershipAt($membership, $this->days->now()) !== Standing::Ended ? $membership : null;
+    }
+
+    /**
+     * The membership in force that covers a person, which a subscription made for them pays for; null for
+     * none.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function membershipCovering(Person $person): ?Membership
+    {
+        return $this->inForceFor($person);
+    }
+
+    /**
+     * Record the subscription an import source names for a person (MIG-36), linked by the import, with
+     * the company's id and the payer's email address the source holds. Must be called inside a
+     * transaction that holds the person's lock ({@see personLock()}), where no subscription of the plugin
+     * has the id.
+     *
+     * @param  int  $pluginKey  The plugin's row key.
+     * @param  Person  $person  The person it pays for.
+     * @param  Membership  $membership  The membership it pays for.
+     * @param  string  $companyReference  The payment company's own id for it.
+     * @param  ?string  $payerEmail  The payer's email address at the company; null where the source holds none.
+     */
+    public function recordFromImport(int $pluginKey, Person $person, Membership $membership, string $companyReference, ?string $payerEmail): LegacySubscription
+    {
+        $made = new LegacySubscription([
+            'plugin_id' => $pluginKey,
+            'company_reference' => $companyReference,
+            'payer_email' => $payerEmail,
+            'person_id' => $person->id,
+            'membership_id' => $membership->id,
+            'amount' => null,
+            'currency' => null,
+            'interval_months' => null,
+            'linked_by' => LegacySubscriptionLinkedBy::Import,
+            'moved_at' => null,
+            'ended_at' => null,
+        ]);
+        $made->save();
+
+        return $made;
+    }
+
+    /**
+     * Bring a subscription the import made up to date with its source: the payer's email address follows
+     * the source's. One linked another way, moved or ended is left as it is. Must be called inside a
+     * transaction.
+     *
+     * @param  LegacySubscription  $subscription  The subscription, locked.
+     * @param  ?string  $payerEmail  The payer's email address the source holds now; null for none.
+     * @return bool Whether anything was written.
+     */
+    public function followImport(LegacySubscription $subscription, ?string $payerEmail): bool
+    {
+        if ($subscription->linked_by !== LegacySubscriptionLinkedBy::Import || $subscription->status() !== LegacySubscriptionStatus::Active) {
+            return false;
+        }
+        $subscription->payer_email = $payerEmail;
+        if (! $subscription->isDirty()) {
+            return false;
+        }
+        $subscription->save();
+
+        return true;
     }
 
     /**

@@ -86,10 +86,12 @@ final class RecordedAccount
         'Level last changed' => 'LevelLastChanged',
         'slackid' => 'custom-30000001',
         'Note' => 'custom-30000002',
+        'Paypal Subscription ID' => 'custom-30000003',
+        'Paypal Email' => 'custom-30000004',
     ];
 
     /** The fields a contact that never had a level does not carry at all (the account's answers). */
-    public const array MEMBER_FIELDS = ['Membership level ID', 'Membership enabled', 'Renewal type', 'Member role', 'Member since', 'Renewal due', 'Bundle ID', 'Level last changed', 'slackid', 'Note'];
+    public const array MEMBER_FIELDS = ['Membership level ID', 'Membership enabled', 'Renewal type', 'Member role', 'Member since', 'Renewal due', 'Bundle ID', 'Level last changed', 'slackid', 'Note', 'Paypal Subscription ID', 'Paypal Email'];
 
     /** The HTTP client, faked. */
     public readonly Factory $http;

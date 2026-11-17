@@ -90,6 +90,27 @@ final class FieldMapTest extends TestCase
     }
 
     /**
+     * The map of the plugin test gives a subscription's id only where the whole value has its shape, and
+     * the payer's email address beside it as the account holds it.
+     */
+    public function test_a_subscriptions_id_is_given_only_in_its_shape_with_the_payers_email(): void
+    {
+        $map = FieldMap::read(WildApricotImportSourceTest::FIELD_MAP);
+        $this->assertInstanceOf(FieldMap::class, $map);
+        $contact = static fn (string $id): array => ['Id' => 5, 'FirstName' => 'Wren', 'LastName' => 'Sample', 'FieldValues' => [
+            ['FieldName' => 'Paypal Subscription ID', 'SystemCode' => 'custom-30000003', 'Value' => $id],
+            ['FieldName' => 'Paypal Email', 'SystemCode' => 'custom-30000004', 'Value' => 'wren-payer@example.org'],
+        ]];
+
+        $given = $map->person($contact('I-SAMPLE0WREN2'));
+        $this->assertSame('I-SAMPLE0WREN2', $given[ImportFields::SUBSCRIPTION_REFERENCE] ?? null);
+        $this->assertSame('wren-payer@example.org', $given[ImportFields::SUBSCRIPTION_PAYER_EMAIL] ?? null);
+        foreach (['I-SAMPLE0WREN', 'I-SAMPLE0WREN23', 'I-sample0wren2', 'B-SAMPLE0WREN2'] as $other) {
+            $this->assertArrayNotHasKey(ImportFields::SUBSCRIPTION_REFERENCE, $map->person($contact($other)), "{$other} has not the id's shape, and is not given.");
+        }
+    }
+
+    /**
      * A map that reads no memberships gives none.
      */
     public function test_a_map_that_reads_no_memberships_gives_none(): void

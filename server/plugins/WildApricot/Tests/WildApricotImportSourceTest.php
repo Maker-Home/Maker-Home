@@ -46,7 +46,9 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             "phone": "Phone",
             "householdRef": "Bundle ID",
             "householdPayer": {"from": "Member role", "equals": "Bundle Administrator"},
-            "chatAccount": {"from": "slackid", "matches": "^U[A-Z0-9]{8,10}$"}
+            "chatAccount": {"from": "slackid", "matches": "^U[A-Z0-9]{8,10}$"},
+            "subscriptionReference": {"from": "Paypal Subscription ID", "matches": "^I-[A-Z0-9]{12}$"},
+            "subscriptionPayerEmail": "Paypal Email"
           },
           "memberships": {
             "planRef": "MembershipLevel.Id",
@@ -211,6 +213,8 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             'Bundle ID' => 55,
             'Member role' => 'Bundle Administrator',
             'slackid' => 'U07QX4RT2L',
+            'Paypal Subscription ID' => 'I-SAMPLE0REED1',
+            'Paypal Email' => 'reed-payer@example.org',
             'Member since' => RecordedAccount::memberSince($this->clock->now()->modify('-900 days')),
             'Renewal due' => RecordedAccount::renewalDue($this->clock->now()->modify('+27 days')),
         ], renewal: 'Automatic'));
@@ -234,6 +238,8 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             ImportFields::HOUSEHOLD_REFERENCE => '55',
             ImportFields::HOUSEHOLD_PAYER => true,
             ImportFields::CHAT_ACCOUNT => 'U07QX4RT2L',
+            ImportFields::SUBSCRIPTION_REFERENCE => 'I-SAMPLE0REED1',
+            ImportFields::SUBSCRIPTION_PAYER_EMAIL => 'reed-payer@example.org',
         ], $people->records[self::CONTACTS]->fields);
         $this->assertNotNull($people->records[self::CONTACTS]->changedAt);
         $this->assertNull($people->nextCursor, 'The page that reads the last id is the last.');

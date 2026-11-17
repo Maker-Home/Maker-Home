@@ -23,6 +23,10 @@ final readonly class ImportedPerson
      * @param  bool  $householdGiven  Whether the record carried the household's field at all: one that did
      *                                not says nothing of a household, and is never read as leaving one.
      * @param  ?string  $householdSince  The first day of their place in the household, `Y-m-d`, where the source gives one.
+     * @param  ?string  $subscriptionReference  The payment company's own id for a subscription it runs itself
+     *                                          for their membership, where the source has one.
+     * @param  ?string  $subscriptionPayerEmail  The payer's email address at the payment company, as the
+     *                                           source gives it, where it has one; not yet checked.
      */
     public function __construct(
         public string $outsideId,
@@ -35,6 +39,8 @@ final readonly class ImportedPerson
         public ?string $chatAccount = null,
         public bool $householdGiven = true,
         public ?string $householdSince = null,
+        public ?string $subscriptionReference = null,
+        public ?string $subscriptionPayerEmail = null,
     ) {}
 
     /**
@@ -74,6 +80,8 @@ final readonly class ImportedPerson
             ImportFields::text($fields, ImportFields::CHAT_ACCOUNT),
             array_key_exists(ImportFields::HOUSEHOLD_REFERENCE, $fields),
             $since,
+            ImportFields::text($fields, ImportFields::SUBSCRIPTION_REFERENCE),
+            ImportFields::text($fields, ImportFields::SUBSCRIPTION_PAYER_EMAIL),
         );
     }
 }

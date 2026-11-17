@@ -22,6 +22,9 @@ final class ImportTally
     /** The type a household is listed under when it cannot be placed. */
     public const string HOUSEHOLD_TYPE = 'households';
 
+    /** The type a subscription a payment company runs itself is listed under when it cannot be placed. */
+    public const string LEGACY_SUBSCRIPTION_TYPE = 'legacySubscriptions';
+
     /** @var array<string, int> Each outcome's count, by its value. */
     private array $outcomes = [];
 
@@ -41,6 +44,11 @@ final class ImportTally
     private int $chatAccountsRead = 0;
 
     private int $chatAccountsTied = 0;
+
+    /** How many records of people carried a subscription at a payment company, and how many of those are on record here. */
+    private int $legacySubscriptionsRead = 0;
+
+    private int $legacySubscriptionsRecorded = 0;
 
     /** @var list<array{reference: string, planId: ?int, membershipId: ?int, standing: ?Standing, personReference: ?string, inForce: bool}> Each membership read. */
     private array $memberships = [];
@@ -291,6 +299,27 @@ final class ImportTally
     public function chatAccounts(): array
     {
         return ['read' => $this->chatAccountsRead, 'tied' => $this->chatAccountsTied];
+    }
+
+    /**
+     * Note a subscription at a payment company a record of people carried.
+     *
+     * @param  bool  $recorded  Whether the person's subscription with that id is on record here after the run.
+     */
+    public function legacySubscription(bool $recorded): void
+    {
+        $this->legacySubscriptionsRead++;
+        $this->legacySubscriptionsRecorded += $recorded ? 1 : 0;
+    }
+
+    /**
+     * How many subscriptions the records of people carried, and how many of them are on record here.
+     *
+     * @return array{read: int, recorded: int}
+     */
+    public function legacySubscriptions(): array
+    {
+        return ['read' => $this->legacySubscriptionsRead, 'recorded' => $this->legacySubscriptionsRecorded];
     }
 
     /**

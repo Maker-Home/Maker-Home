@@ -130,6 +130,7 @@ final readonly class ImportEngine
      * @param  ImportLinks  $links  The link of the person a refresh is about.
      * @param  ImportComparison  $comparison  The comparison.
      * @param  ImportedChatAccounts  $chatAccounts  The chat transport of the source's chat accounts.
+     * @param  ImportedLegacySubscriptions  $legacySubscriptions  Records the subscriptions the people's records name.
      * @param  Households  $households  The household of a person refreshed, whose payer's records come too.
      * @param  ImportedDocuments  $documents  What was read in full before, from a source that gives outlines.
      * @param  ReadPause  $pause  The wait before a page refused as unavailable is asked for again.
@@ -149,6 +150,7 @@ final readonly class ImportEngine
         private ImportLinks $links,
         private ImportComparison $comparison,
         private ImportedChatAccounts $chatAccounts,
+        private ImportedLegacySubscriptions $legacySubscriptions,
         private Households $households,
         private ImportedDocuments $documents,
         private ReadPause $pause,
@@ -498,6 +500,10 @@ final readonly class ImportEngine
         }
         if ($plugin->can(ImportType::Memberships->ability())) {
             $this->memberships->placeAll($pluginId, $memberships, $this->memberships->planMap($plugin->name()), $tally);
+        }
+        if ($plugin->can(ImportType::People->ability())) {
+            // After the memberships, since a subscription pays for the membership in force that covers its person.
+            $this->legacySubscriptions->placeAll($pluginId, $people, $tally);
         }
 
         $money = $this->money->placeAll($pluginId, $invoices, $payments, $tally, $only === null, $paymentsWhole, $run->dryRun, $outlines);
