@@ -276,13 +276,13 @@ final class SampleSetWords
     ];
 
     /**
-     * The donations, by key, each anyone may give to: name, description, and its prices by term, an amount
-     * of null being the giver's choice.
+     * The donations, by key, each anyone may give to: name, description, and its prices, each a term and
+     * an amount, a term more than once at different amounts, an amount of null being the giver's choice.
      */
     public const array DONATIONS = [
-        'giving' => ['Give to the space', 'Keeps the lights on and the tools sharp. Give what you like, once or each month.', ['once' => null, 'monthly' => null]],
-        'snacks' => ['Snacks for the space', 'Stocks the snack shelf by the front desk.', ['once' => 500]],
-        'drinks' => ['Drinks for the fridge', 'Keeps the fridge full of water and soda.', ['once' => 300, 'monthly' => 300]],
+        'giving' => ['Give to the space', 'Keeps the lights on and the tools sharp. Give what you like, once or each month.', [['once', null], ['monthly', null]]],
+        'snacks' => ['Snacks for the space', 'Stocks the snack shelf by the front desk.', [['once', 100], ['once', 150], ['once', 200], ['once', 500]]],
+        'drinks' => ['Drinks for the fridge', 'Keeps the fridge full of water and soda.', [['once', 300], ['monthly', 300]]],
     ];
 
     /** The agreements: key, name, the first version's text, and for the waiver the text of its second. */

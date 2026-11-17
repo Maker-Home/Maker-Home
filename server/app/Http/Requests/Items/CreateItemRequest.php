@@ -23,7 +23,7 @@ use Illuminate\Validation\Validator;
 #[Describes('What the item is called.', field: 'name')]
 #[Describes('What it is, in a sentence or two; left out or null for none.', field: 'description', checkedBeyondRules: true)]
 #[Describes('Whether it is a donation, toward a purpose or of any amount. It never changes once the item is made. A donation hands out no numbered units, or it is refused with malformed.', field: 'donation')]
-#[Describes('The prices it is offered at, at most one for each term: once, by the month or by the year, in any mix: a sticker pack may be sold once, a small item offered by the year alone. An item with numbered units is offered by the month or by the year, and only a donation at an amount the giver chooses; anything else is refused with malformed.', field: 'prices', checkedBeyondRules: true)]
+#[Describes('The prices it is offered at: once, by the month or by the year, in any mix, a term more than once at different amounts: a sticker pack may be sold once, a small item offered by the year alone, a donation given once at several small amounts. The same term at the same amount twice, or with no amount twice, is refused with malformed. An item with numbered units is offered by the month or by the year, and only a donation at an amount the giver chooses; anything else is refused with malformed.', field: 'prices', checkedBeyondRules: true)]
 #[Describes('How the price is paid: once, or each month or each year while it recurs.', field: 'prices.*.term')]
 #[Describes('The amount of one term, a count of minor units of the organization\'s currency, nothing or more; null where the giver chooses the amount, which only a donation may.', field: 'prices.*.price')]
 #[Describes('Whether it hands out numbered units, such as totes, so that it is limited to them. It never changes once the item is made.', field: 'numbered')]
@@ -64,7 +64,7 @@ final class CreateItemRequest extends ApiRequest
     {
         return [
             'description' => ItemFields::notEmpty($this->input('description') === '', 'description', 'A description says something, or is null.'),
-            'prices' => ItemFields::termsOnceEach($this->input('prices')),
+            'prices' => ItemFields::pricesOnceEach($this->input('prices')),
         ];
     }
 

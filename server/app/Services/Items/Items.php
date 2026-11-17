@@ -9,7 +9,6 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Items\ItemPriceTerm;
 use App\Models\Items\Item;
 use App\Models\Items\ItemPrice;
-use App\Models\Items\RecurringItem;
 use App\Models\Pricing\TaxClass;
 use App\Services\Pricing\TaxTable;
 use App\Support\Api\CursorPager;
@@ -34,8 +33,12 @@ use Illuminate\Database\Eloquent\Model;
  * plan's decision 3). A donation's price may have no amount, so the giver chooses it. A donation hands out
  * no numbered units. Any item without numbered units may be paid once, beside any recurring prices it has;
  * an item with numbered units is offered by the month or by the year, since a unit is held for a term.
- * Setting the prices sets them whole: each term given is offered at its amount, and
- * each term not given is taken off and kept as not offered, since a recurring item may name it. The tax
+ * An item may have several prices on one term, at different amounts, and at most one with no amount on a
+ * term. A price is its term and its amount, and its amount is never changed in place. Setting the prices
+ * sets them whole: a price whose term and amount are both given stays, with its id; one not given is taken
+ * off and kept as not offered, since a recurring item or a paid line may name it; one that is new is made.
+ * A recurring item standing at a price taken off goes on at that price's amount, so it is billed what it
+ * was bought at, while a new buyer pays the price offered now. The tax
  * class an item's lines are set apart in is set apart from its other facts, through the tax table, under
  * the tax table's own permission and on advice where the class is taxed (PAY-72); a donation's lines are in
  * the class of the type `donation`, and are never set apart. A change takes the item's row for update, so
@@ -64,7 +67,7 @@ final readonly class Items
      * @param  NewItem  $item  Its facts.
      * @return Item|Refusal A refusal with code `malformed`: naming `numbered` for a donation that hands out
      *                      numbered units; naming `prices` for a price paid once on an item with numbered
-     *                      units, or one with no amount on an item that is no donation.
+     *                      units, one with no amount on an item that is no donation, or one given twice.
      */
     public function create(NewItem $item): Item|Refusal
     {
@@ -99,9 +102,9 @@ final readonly class Items
      * @param  Item  $item  The item; it is given the stored values after the change.
      * @param  ItemChange  $change  What changes.
      * @return Item|Refusal A refusal with code `malformed` naming `prices` for a price paid once on an item
-     *                      with numbered units, or one with no amount on an item that is no donation;
-     *                      naming `pictureIds` for a list that is not exactly the item's pictures; and
-     *                      nothing changed.
+     *                      with numbered units, one with no amount on an item that is no donation, or one
+     *                      given twice; naming `pictureIds` for a list that is not exactly the item's
+     *                      pictures; and nothing changed.
      */
     public function change(Item $item, ItemChange $change): Item|Refusal
     {
@@ -201,7 +204,8 @@ final readonly class Items
     }
 
     /**
-     * The prices of each item, once before monthly before yearly, those taken off included.
+     * The prices of each item, once before monthly before yearly, within a term the smaller amount first and
+     * a price with no amount last, those taken off included.
      *
      * @param  list<Item>  $items  The items.
      * @return array<int, list<ItemPrice>> By the items' row keys; an item with no term has an empty list.
@@ -216,7 +220,8 @@ final readonly class Items
             return [];
         }
         $rows = ItemPrice::query()->whereIn('item_id', array_keys($terms))->orderBy('id')->get()->all();
-        usort($rows, static fn (ItemPrice $a, ItemPrice $b): int => [$a->item_id, self::termOrder($a->term)] <=> [$b->item_id, self::termOrder($b->term)]);
+        usort($rows, static fn (ItemPrice $a, ItemPrice $b): int => [$a->item_id, self::termOrder($a->term), $a->price_amount === null, $a->price_amount ?? 0, $a->id]
+            <=> [$b->item_id, self::termOrder($b->term), $b->price_amount === null, $b->price_amount ?? 0, $b->id]);
         foreach ($rows as $row) {
             $terms[$row->item_id][] = $row;
         }
@@ -242,66 +247,49 @@ final readonly class Items
     }
 
     /**
-     * Set an item's prices whole: each term given offered at its amount, in the organization's currency,
-     * each other term taken off. A price that does not change is not written.
+     * Set an item's prices whole, in the organization's currency: a price whose term and amount are both
+     * given is offered, and keeps its row and id; one not given is taken off and kept; one that is new is
+     * made. An amount is never changed in place, so a recurring item at a price taken off goes on at its
+     * amount. A price that does not change is not written.
      *
      * @param  Item  $item  The item, saved.
-     * @param  list<ItemPriceInput>  $terms  The prices it is offered at from now.
+     * @param  list<ItemPriceInput>  $terms  The prices it is offered at from now, none given twice.
      */
     private function setTerms(Item $item, array $terms): void
     {
         $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
         $given = [];
         foreach ($terms as $term) {
-            $given[$term->term->value] = $term;
+            $given[self::priceKey($term->term, $term->amount)] = $term;
         }
-        /** @var array<string, ItemPrice> $stored */
-        $stored = [];
-        foreach (ItemPrice::query()->where('item_id', $item->id)->lockForUpdate()->get()->all() as $row) {
-            $stored[$row->term->value] = $row;
-        }
-        foreach (ItemPriceTerm::cases() as $length) {
-            $price = $given[$length->value] ?? null;
-            $row = $stored[$length->value] ?? null;
-            if ($price === null) {
-                if ($row !== null && $row->offered) {
-                    $row->offered = false;
-                    $row->save();
-                }
-
-                continue;
-            }
-            $before = $row?->price_amount;
-            $row ??= new ItemPrice(['item_id' => $item->id, 'term' => $length]);
-            $row->fill(['price_amount' => $price->amount, 'price_currency' => $currency, 'offered' => true]);
+        foreach (ItemPrice::query()->where('item_id', $item->id)->lockForUpdate()->orderBy('id')->get()->all() as $row) {
+            $key = self::priceKey($row->term, $row->price_amount);
+            $row->offered = isset($given[$key]);
+            unset($given[$key]);
             if ($row->isDirty()) {
-                if ($item->donation && $row->exists && $before !== null && $row->isDirty('price_amount')) {
-                    $this->keepAmountOf($row, $before);
-                }
                 $row->save();
             }
+        }
+        foreach ($given as $price) {
+            (new ItemPrice(['item_id' => $item->id, 'term' => $price->term, 'price_amount' => $price->amount, 'price_currency' => $currency, 'offered' => true]))->save();
         }
     }
 
     /**
-     * Give each recurring item of a donation that stands at a price whose amount changes, and holds no
-     * amount of its own, the amount it was given at, inside the change's transaction: a donor goes on giving
-     * what they agreed to (PAY-18). Each is written through the one audit path.
+     * What makes a price the one it is among an item's: its term and its amount.
      *
-     * @param  ItemPrice  $price  The price, its row locked, before its new amount is saved.
-     * @param  int  $amount  Its amount before the change, in minor units.
+     * @param  ItemPriceTerm  $term  The term.
+     * @param  ?int  $amount  The amount in minor units; null where the giver chooses it.
      */
-    private function keepAmountOf(ItemPrice $price, int $amount): void
+    private static function priceKey(ItemPriceTerm $term, ?int $amount): string
     {
-        foreach (RecurringItem::query()->where('item_price_id', $price->id)->whereNull('amount')->lockForUpdate()->orderBy('id')->get() as $holding) {
-            $holding->amount = $amount;
-            $holding->save();
-        }
+        return $term->value.':'.($amount === null ? 'any' : (string) $amount);
     }
 
     /**
      * The refusal of prices an item may not be offered at, if they are: a price paid once on an item with
-     * numbered units, whose unit is held for a term; a price with no amount on an item that is no donation.
+     * numbered units, whose unit is held for a term; a price with no amount on an item that is no donation;
+     * a price given twice, the same term at the same amount or with no amount.
      *
      * @param  bool  $donation  Whether the item is a donation.
      * @param  bool  $numbered  Whether the item hands out numbered units.
@@ -309,7 +297,13 @@ final readonly class Items
      */
     private function pricesRefusal(bool $donation, bool $numbered, array $terms): ?Refusal
     {
+        $seen = [];
         foreach ($terms as $term) {
+            $key = self::priceKey($term->term, $term->amount);
+            if (isset($seen[$key])) {
+                return new Refusal(RefusalCode::Malformed, $term->amount === null ? 'A term has Any amount once at most.' : 'Each amount is given once on a term.', 'Two prices have the same term and the same amount, or no amount.', ['prices' => 'Each price is given once.']);
+            }
+            $seen[$key] = true;
             if ($numbered && $term->term === ItemPriceTerm::Once) {
                 return new Refusal(RefusalCode::Malformed, 'An item with numbered units is offered by the month or by the year.', 'A unit is held for a term, so an item with numbered units has no price paid once.', ['prices' => 'Monthly or yearly, for an item with numbered units.']);
             }

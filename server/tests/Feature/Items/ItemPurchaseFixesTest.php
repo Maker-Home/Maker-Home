@@ -37,14 +37,15 @@ use Tests\Support\FakeActorContext;
 
 /**
  * What a review of an item bought with a card entered found (docs/design.md PAY-18, POR-20, SEC-32): a
- * donation's price changed keeps each donor at what they gave; an item taken off offer is charged nothing;
+ * donation's price taken off keeps each donor at what they gave, and a purchase opened at it is refused at
+ * payment; an item taken off offer is charged nothing;
  * a receipt states what was paid and none goes for nothing; the stop link keeps nothing outside a request;
  * a buyer with a saved method keeps it; a yearly donation's receipt carries the stop link; a payment reported twice makes one
  * of each; the stop link reaches no other donation of the same donor; and an expired purchase makes nothing.
  */
 final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
 {
-    public function test_a_donation_s_price_cleared_keeps_each_donor_at_what_they_gave_and_they_can_still_stop_it(): void
+    public function test_a_donation_s_price_taken_off_keeps_each_donor_at_what_they_gave_and_they_can_still_stop_it(): void
     {
         $donation = $this->items->donation(once: null, monthly: 500);
         $donor = $this->people->withSignIn();
@@ -59,17 +60,14 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
 
         [, $admin] = $this->signedIn([Permission::MoneyItemManage]);
         $this->callOperation('PATCH', '/api/v1/items/'.$donation->public_id, ['prices' => [['term' => 'once', 'price' => null], ['term' => 'monthly', 'price' => null]]], $admin)->assertStatus(200)
-            ->assertJsonPath('prices.1.price', null);
-        $this->payFor($purchaseId, $secret);
+            ->assertJsonPath('prices.1.price.amount', 500)->assertJsonPath('prices.1.offered', false)->assertJsonPath('prices.2.price', null)->assertJsonPath('prices.2.offered', true);
+        $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+            ->assertStatus(409)->assertJsonPath('error.code', 'itemNotOffered');
 
         $this->callOperation('GET', '/api/v1/recurringItems/'.$holdingId, headers: $as)->assertStatus(200)->assertJsonPath('amount.amount', 500);
-        $bought = $this->stored(RecurringItem::class)->whereKey($this->stored(RecurringItem::class)->where('item_id', $donation->id)->where('holder_person_id', $this->purchase($purchaseId)->buyer_person_id)->value('id'))->sole();
-        $this->assertInstanceOf(RecurringItem::class, $bought);
-        $this->assertSame(500, $bought->amount, 'A purchase opened at a fixed price gives at the amount it was priced at.');
-
         $holding = $this->stored(RecurringItem::class)->where('public_id', $holdingId)->sole();
         $this->assertInstanceOf(RecurringItem::class, $holding);
-        $this->assertSame(500, $holding->amount);
+        $this->assertNull($holding->amount, 'The donor stands at the price taken off, whose amount is kept.');
         $next = (string) $this->app->make(RecurringItemReader::class)->view($holding)->facts->nextDueOn();
         $due = $this->app->make(RecurringItemDues::class)->itemsDue($donor->public_id, $next, MembershipBiller::Here);
         $this->assertSame([[InvoiceLineType::Donation, $holdingId, 500]], array_map(static fn (DueItem $item): array => [$item->type, $item->forId, $item->amount->amount], $due));
@@ -80,6 +78,18 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
         $this->assertSame(2, $this->stored(Charge::class)->where('person_id', $donor->id)->where('amount', 500)->count(), 'The billing run raises its line at 500.');
 
         $this->callOperation('PUT', '/api/v1/recurringItems/'.$holdingId.'/ending', [], $as)->assertStatus(200)->assertJsonPath('state', 'ended');
+    }
+
+    public function test_a_purchase_by_a_term_with_several_prices_offered_is_refused_and_opens_nothing(): void
+    {
+        $donation = $this->items->donation(once: 100);
+        [, $admin] = $this->signedIn([Permission::MoneyItemManage]);
+        $this->callOperation('PATCH', '/api/v1/items/'.$donation->public_id, ['prices' => [['term' => 'once', 'price' => 100], ['term' => 'once', 'price' => 150], ['term' => 'monthly', 'price' => null]]], $admin)->assertStatus(200);
+        $before = DB::table('purchases')->count();
+
+        $this->buy($donation, $this->visitor(['term' => 'once']))->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['term']]]);
+        $this->assertSame($before, DB::table('purchases')->count());
+        $this->buy($donation, $this->visitor(['term' => 'monthly', 'amount' => 700]))->assertStatus(201);
     }
 
     public function test_an_item_taken_off_offer_after_its_purchase_was_opened_is_charged_nothing(): void

@@ -88,7 +88,7 @@ final readonly class ItemPurchases
      * @param  string  $callerAddress  The caller's address.
      * @param  ?Purchase  $replacing  The earlier purchase of the item whose secret the caller proved; null for none.
      * @return StartedPurchase|Refusal A refusal with code `unknownReference` naming `term` for a term the
-     *                                 item is not offered at; `malformed` naming `amount` for an amount
+     *                                 item is not offered at, or offered at several prices; `malformed` naming `amount` for an amount
      *                                 left out where the price has none or given where it has one;
      *                                 `paymentUnderWay` while a charge for an earlier purchase let go is not
      *                                 settled; `overLimit` past the bounds on open purchases; and what the
@@ -101,10 +101,11 @@ final readonly class ItemPurchases
         if (! self::sold($item) || (($buyer === null) === ($name === null || $email === null))) {
             throw new \LogicException('An item anyone may take is bought by a buyer signed in or by a visitor\'s details, never both.');
         }
-        $price = ItemPrice::query()->where('item_id', $item->id)->where('term', $term->value)->where('offered', true)->first();
-        if ($price === null) {
-            return new Refusal(RefusalCode::UnknownReference, 'This item is not offered that way.', 'The item has no offered price of that term.', ['term' => 'Not a way this item is offered now.']);
+        $prices = ItemPrice::query()->where('item_id', $item->id)->where('term', $term->value)->where('offered', true)->limit(2)->get()->all();
+        if (count($prices) !== 1) {
+            return new Refusal(RefusalCode::UnknownReference, 'This item is not offered that way.', 'The item has no offered price of that term, or several, which a term alone does not choose between.', ['term' => 'Not a way this item is offered now.']);
         }
+        $price = $prices[0];
         if ($price->price_amount === null && $amount === null) {
             return new Refusal(RefusalCode::Malformed, 'Give the amount you choose.', 'The price has no amount of its own, so amount is needed.', ['amount' => 'Needed for this price.']);
         }

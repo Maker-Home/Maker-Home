@@ -21,7 +21,7 @@ final class ItemInputTest extends TestCase
     private static function form(array $fields = [], string $currency = 'USD'): ItemInput
     {
         return new ItemInput(Request::create('/admin/store', 'POST', [
-            'name' => 'Storage tote', 'description' => '  A tote on the rack.  ', 'donation' => '0', 'price' => ['monthly' => '5', 'yearly' => '50.50'], 'takenBy' => 'membersInGoodStanding',
+            'name' => 'Storage tote', 'description' => '  A tote on the rack.  ', 'donation' => '0', 'prices' => [['term' => 'monthly', 'amount' => '5'], ['term' => 'yearly', 'amount' => '50.50'], ['term' => 'once', 'amount' => '']], 'takenBy' => 'membersInGoodStanding',
             'gracePeriodDays' => '14', 'numbered' => '1', 'offered' => '1', ...$fields,
         ]), $currency);
     }
@@ -38,19 +38,20 @@ final class ItemInputTest extends TestCase
 
     public function test_a_donation_of_any_amount_is_sent_with_no_amount_for_each_term_ticked(): void
     {
-        $made = self::form(['donation' => '1', 'numbered' => '0', 'price' => ['once' => '', 'monthly' => '', 'yearly' => ''], 'anyAmount' => ['once' => '1', 'monthly' => '1'], 'takenBy' => 'anyone'])->toCreate();
+        $made = self::form(['donation' => '1', 'numbered' => '0', 'prices' => [['term' => 'once', 'amount' => '', 'anyAmount' => '1'], ['term' => 'once', 'amount' => '1.50'], ['term' => 'once', 'amount' => '1'],
+            ['term' => 'monthly', 'amount' => '', 'anyAmount' => '1'], ['term' => 'yearly', 'amount' => '']], 'takenBy' => 'anyone'])->toCreate();
 
         $this->assertInstanceOf(CreateItemRequest::class, $made);
         $sent = $made->toArray();
-        $this->assertSame([['term' => 'once', 'price' => null], ['term' => 'monthly', 'price' => null]], $sent['prices']);
+        $this->assertSame([['term' => 'once', 'price' => null], ['term' => 'once', 'price' => 150], ['term' => 'once', 'price' => 100], ['term' => 'monthly', 'price' => null]], $sent['prices'], 'A term may stand more than once, and an empty row is ignored.');
         $this->assertTrue($sent['donation']);
         $this->assertFalse($sent['numbered']);
         $this->assertSame('anyone', $sent['takenBy']);
     }
 
-    public function test_a_change_sends_every_field_but_the_donation_and_numbered_and_a_price_left_empty_takes_its_term_off(): void
+    public function test_a_change_sends_every_field_but_the_donation_and_numbered_and_a_row_removed_or_left_empty_is_left_out(): void
     {
-        $change = self::form(['price' => ['monthly' => '', 'yearly' => '50'], 'offered' => null, 'description' => ''])->toChange();
+        $change = self::form(['prices' => [['term' => 'monthly', 'amount' => '5', 'remove' => '1'], ['term' => 'yearly', 'amount' => '50'], ['term' => 'monthly', 'amount' => '']], 'offered' => null, 'description' => ''])->toChange();
 
         $this->assertNotInstanceOf(Refusal::class, $change);
         $this->assertSame(['name' => 'Storage tote', 'description' => null, 'prices' => [['term' => 'yearly', 'price' => 5000]], 'takenBy' => 'membersInGoodStanding',
@@ -60,9 +61,10 @@ final class ItemInputTest extends TestCase
     public function test_what_cannot_be_sent_is_answered_as_malformed_on_its_field(): void
     {
         $cases = [
-            'prices' => ['price' => ['monthly' => '', 'yearly' => '']],
-            'price.monthly' => ['price' => ['monthly' => '5.001']],
-            'price.yearly' => ['price' => ['yearly' => '5'], 'anyAmount' => ['yearly' => '1']],
+            'prices' => ['prices' => [['term' => 'monthly', 'amount' => ''], ['term' => 'yearly', 'amount' => '5', 'remove' => '1']]],
+            'prices.0.amount' => ['prices' => [['term' => 'monthly', 'amount' => '5.001']]],
+            'prices.1.amount' => ['prices' => [['term' => 'monthly', 'amount' => '5'], ['term' => 'yearly', 'amount' => '5', 'anyAmount' => '1']]],
+            'prices.0.term' => ['prices' => [['term' => 'weekly', 'amount' => '5']]],
             'gracePeriodSeconds' => ['gracePeriodDays' => '366'],
             'takenBy' => ['takenBy' => 'everyone'],
         ];

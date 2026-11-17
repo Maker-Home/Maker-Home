@@ -235,9 +235,9 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
 
         $this->callOperation('GET', '/api/v1/recurringItems/'.$tote->public_id, headers: $as)->assertJsonPath('amount.amount', 3000)->assertJsonPath('item.donation', false)->assertJsonPath('item.id', $item->public_id);
         $this->callOperation('PATCH', '/api/v1/items/'.$item->public_id, ['prices' => [['term' => 'yearly', 'price' => 3500]]], $admin)->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/recurringItems/'.$tote->public_id, headers: $as)->assertJsonPath('amount.amount', 3500);
+        $this->callOperation('GET', '/api/v1/recurringItems/'.$tote->public_id, headers: $as)->assertJsonPath('amount.amount', 3000);
         $this->callOperation('GET', '/api/v1/recurringItems/'.$donation->public_id, headers: $as)->assertJsonPath('amount.amount', 450)->assertJsonPath('item.donation', true);
-        $this->assertNull($this->stored(RecurringItem::class)->whereKey($tote->id)->value('amount'), 'An amount that is the price is not stored.');
+        $this->assertNull($this->stored(RecurringItem::class)->whereKey($tote->id)->value('amount'), 'An amount that is the price is not stored: the price taken off keeps it.');
     }
 
     public function test_an_admin_assigns_neither_a_donation_nor_a_price_paid_once(): void

@@ -127,6 +127,16 @@ final class DonateTest extends CheckoutTestCase
         $this->assertStringNotContainsString('name="amount', $html);
     }
 
+    public function test_a_donation_with_several_amounts_on_one_term_draws_a_button_for_each_in_the_order_answered(): void
+    {
+        $this->listing([self::donation('snacks', 'Snacks for the space', [self::price('snackA', 'once', 100), self::price('snackB', 'once', 150), self::price('snackC', 'once', 200), self::price('snackD', 'once', 500)])]);
+
+        $html = (string) $this->get('/donate')->assertOk()->getContent();
+
+        $this->assertInOrder($html, ['Snacks for the space', '>Give $1.00</button>', '>Give $1.50</button>', '>Give $2.00</button>', '>Give $5.00</button>']);
+        $this->assertSame(4, substr_count($html, 'data-testid="donateGive"'));
+    }
+
     public function test_where_the_giver_chooses_with_two_terms_the_page_offers_an_amount_one_time_and_monthly_and_give(): void
     {
         $this->listing([self::donation('fund', 'Space fund', [self::price('fundOnce', 'once', null), self::price('fundMonthly', 'monthly', null)])]);

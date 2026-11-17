@@ -189,6 +189,21 @@ final class StoreTest extends CheckoutTestCase
         $this->assertSame(0, preg_match(self::NEVER_SHOWN, self::textOf((string) $page->getContent()), $found), 'The Store says '.($found[0] ?? '').'.');
     }
 
+    public function test_a_donation_with_several_amounts_on_one_term_draws_a_button_for_each_in_the_order_answered(): void
+    {
+        $this->signInAsMember();
+        $this->scriptStore([], [self::unnumbered('snacks', 'Snacks for the space', true, [self::price('snackA', 'once', 100), self::price('snackB', 'once', 150),
+            self::price('snackC', 'once', 200), self::price('snackD', 'once', 500)])]);
+
+        $page = $this->get('/portal/store');
+
+        $page->assertSeeInOrder(['Snacks for the space', 'Give $1.00', 'Give $1.50', 'Give $2.00', 'Give $5.00']);
+        $this->assertSame(4, substr_count((string) $page->getContent(), 'data-testid="storeBuy"'));
+        foreach (['snackA', 'snackB', 'snackC', 'snackD'] as $word) {
+            $page->assertSee('/prices/'.A::id($word), false);
+        }
+    }
+
     public function test_with_nothing_recurring_and_the_items_refused_the_store_says_so_and_draws_the_rest(): void
     {
         $this->signInAsMember();

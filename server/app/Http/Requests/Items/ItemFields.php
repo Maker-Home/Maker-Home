@@ -21,6 +21,9 @@ final class ItemFields
     /** The longest description of an item. */
     public const int DESCRIPTION_LENGTH = 2000;
 
+    /** The most prices one item may be offered at. */
+    public const int MOST_PRICES = 20;
+
     /** The highest price of one term, in minor units. */
     public const int MOST_MINOR_UNITS = 100_000_000_000;
 
@@ -39,7 +42,7 @@ final class ItemFields
 
     /**
      * The rules of the list of prices, each a term and the amount of one term of it, or null for an amount
-     * the giver chooses.
+     * the giver chooses. A term may stand more than once, at different amounts.
      *
      * @param  bool  $required  Whether the list must be sent.
      * @return array<string, list<mixed>>
@@ -47,7 +50,7 @@ final class ItemFields
     public static function priceRules(bool $required): array
     {
         return [
-            'prices' => [$required ? 'required' : 'sometimes', 'list', 'min:1', 'max:'.count(ItemPriceTerm::cases())],
+            'prices' => [$required ? 'required' : 'sometimes', 'list', 'min:1', 'max:'.self::MOST_PRICES],
             'prices.*' => ['array'],
             'prices.*.term' => ['required', Rule::enum(ItemPriceTerm::class)],
             'prices.*.price' => ['present', 'nullable', 'integer:strict', 'min:0', 'max:'.self::MOST_MINOR_UNITS],
@@ -55,24 +58,33 @@ final class ItemFields
     }
 
     /**
-     * The check that no term is given twice among the prices.
+     * The check that no price is given twice among the prices: a term may stand more than once, at
+     * different amounts, and at most once with no amount.
      *
      * @param  array<mixed>|string|int|float|bool|null  $terms  The list as sent: an array once the rules
      *                                                          have passed.
      * @return \Closure(Validator): void
      */
-    public static function termsOnceEach(array|string|int|float|bool|null $terms): \Closure
+    public static function pricesOnceEach(array|string|int|float|bool|null $terms): \Closure
     {
         return static function (Validator $validator) use ($terms): void {
             if (! is_array($terms)) {
                 return;
             }
-            $lengths = [];
+            $seen = [];
             foreach ($terms as $term) {
-                $lengths[] = is_array($term) && is_string($term['term'] ?? null) ? $term['term'] : '';
-            }
-            if (count($lengths) !== count(array_unique($lengths))) {
-                $validator->errors()->add('prices', 'Each term is given once.');
+                $term = is_array($term) ? $term : [];
+                $length = is_string($term['term'] ?? null) ? $term['term'] : '';
+                $amount = $term['price'] ?? null;
+                $key = $length.':'.(is_int($amount) ? (string) $amount : (is_null($amount) ? 'any' : '?'));
+                if (isset($seen[$key])) {
+                    $validator->errors()->add('prices', is_null($amount)
+                        ? 'A term has Any amount once at most.'
+                        : 'Each amount is given once on a term.');
+
+                    return;
+                }
+                $seen[$key] = true;
             }
         };
     }

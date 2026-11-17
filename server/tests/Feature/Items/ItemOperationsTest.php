@@ -170,15 +170,16 @@ final class ItemOperationsTest extends ItemsTestCase
 
         $this->callOperation('PATCH', $path, ['prices' => [['term' => 'yearly', 'price' => 6500]], 'takenBy' => 'adminsAssign', 'offered' => false], $as)->assertStatus(200)
             ->assertJsonPath('prices.0.id', $monthly->public_id)->assertJsonPath('prices.0.offered', false)->assertJsonPath('prices.0.price.amount', 600)
-            ->assertJsonPath('prices.1.price.amount', 6500)->assertJsonPath('prices.1.offered', true)
+            ->assertJsonPath('prices.1.price.amount', 6000)->assertJsonPath('prices.1.offered', false)
+            ->assertJsonPath('prices.2.price.amount', 6500)->assertJsonPath('prices.2.offered', true)
             ->assertJsonPath('takenBy', 'adminsAssign')->assertJsonPath('taxClassKey', null)->assertJsonPath('offered', false)->assertJsonPath('numbered', true);
-        $this->callOperation('PATCH', $path, ['prices' => [['term' => 'monthly', 'price' => 700]]], $as)->assertStatus(200)
-            ->assertJsonPath('prices.0.id', $monthly->public_id)->assertJsonPath('prices.0.offered', true)->assertJsonPath('prices.0.price.amount', 700)
-            ->assertJsonPath('prices.1.offered', false);
+        $this->callOperation('PATCH', $path, ['prices' => [['term' => 'monthly', 'price' => 600]]], $as)->assertStatus(200)
+            ->assertJsonPath('prices.0.id', $monthly->public_id)->assertJsonPath('prices.0.offered', true)->assertJsonPath('prices.0.price.amount', 600)
+            ->assertJsonPath('prices.1.offered', false)->assertJsonPath('prices.2.offered', false);
         $this->callOperation('PATCH', $path, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('PATCH', $path, ['name' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
 
-        $this->assertSame(2, $this->stored(ItemPrice::class)->where('item_id', $item->id)->count());
+        $this->assertSame(3, $this->stored(ItemPrice::class)->where('item_id', $item->id)->count(), 'A price taken off is kept, and an amount is never changed in place.');
         $entries = $this->auditEntries();
         $this->callOperation('PATCH', $path, ['name' => $item->name], $as)->assertStatus(200);
         $this->assertSame($entries, $this->auditEntries(), 'A change that changes nothing writes nothing.');

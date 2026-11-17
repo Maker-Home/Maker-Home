@@ -23,7 +23,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Only the properties sent are changed. Whether an item hands out numbered units, and whether it is a donation, are never changed.')]
 #[Describes('What the item is called; an item always has a name.', field: 'name', checkedBeyondRules: true)]
 #[Describes('What it is, in a sentence or two; null clears it.', field: 'description', checkedBeyondRules: true)]
-#[Describes('The prices it is offered at from now, at most one for each term, each as given. A term left out is taken off, and kept as not offered. An item with numbered units is offered by the month or by the year, and only a donation at an amount the giver chooses; anything else is refused with malformed.', field: 'prices', checkedBeyondRules: true)]
+#[Describes('The prices it is offered at from now, the whole list, a term more than once at different amounts. A price whose term and amount are both in the list keeps its id; one left out is taken off, and kept as not offered; one that is new gets an id of its own. The same term at the same amount twice, or with no amount twice, is refused with malformed. An item with numbered units is offered by the month or by the year, and only a donation at an amount the giver chooses; anything else is refused with malformed.', field: 'prices', checkedBeyondRules: true)]
 #[Describes('How the price is paid: once, or each month or each year while it recurs.', field: 'prices.*.term')]
 #[Describes('The amount of one term, a count of minor units of the organization\'s currency, nothing or more; null where the giver chooses the amount, which only a donation may.', field: 'prices.*.price')]
 #[Describes('Who may take it.', field: 'takenBy')]
@@ -64,7 +64,7 @@ final class ChangeItemRequest extends ApiRequest
         return [
             'name' => ItemFields::notEmpty($this->input('name') === '', 'name', 'An item has a name.'),
             'description' => ItemFields::notEmpty($this->input('description') === '', 'description', 'A description says something, or is null.'),
-            'prices' => ItemFields::termsOnceEach($this->input('prices')),
+            'prices' => ItemFields::pricesOnceEach($this->input('prices')),
             'pictureIds' => function (Validator $validator): void {
                 $ids = $this->input('pictureIds');
                 if (is_array($ids) && count($ids) !== count(array_unique(array_map(serialize(...), $ids)))) {

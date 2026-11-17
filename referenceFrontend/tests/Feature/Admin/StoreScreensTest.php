@@ -128,14 +128,15 @@ final class StoreScreensTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         self::assertStoreWords($form);
         $form->assertSeeInOrder(['New item', 'Name', 'Description', 'This is a donation', 'Who can buy it', 'Members in good standing', 'Admins only', 'Anyone', 'Numbered units',
-            'Prices, in USD', 'One time', 'Amount', 'Any amount', 'Monthly', 'Amount', 'Yearly', 'Amount', 'Grace period, in days', 'Tax class', 'Default', 'Goods (not taxed)', 'Advised by',
+            'Prices, in USD', 'Term', 'One time', 'Monthly', 'Yearly', 'Amount', 'Any amount', 'Remove', 'Grace period, in days', 'Tax class', 'Default', 'Goods (not taxed)', 'Advised by',
             'Offered in the Store', 'Save']);
         $form->assertDontSee('name="currency"', false);
         $form->assertSee('value="membersInGoodStanding" required checked', false)->assertSee('name="donation" value="0" checked', false);
         $content = (string) $form->getContent();
-        $this->assertMatchesRegularExpression('/data-testid="price-once"\s+data-mh-shown-when="numbered:0"\s*>/', $content, 'Any item but one with numbered units is offered one time.');
-        $this->assertMatchesRegularExpression('/data-testid="price-monthly"\s*>/', $content, 'Every item may be offered monthly.');
-        $this->assertMatchesRegularExpression('/data-testid="price-yearly"\s*>/', $content, 'Every item, a donation among them, may be offered yearly.');
+        $this->assertSame(3, substr_count($content, 'data-testid="priceRow"'), 'A new item has three empty rows of prices.');
+        $this->assertSame(3, preg_match_all('/<option value="once"\s+data-mh-shown-when="numbered:0"\s*>One time</', $content), 'Any item but one with numbered units is offered one time.');
+        $this->assertSame(3, substr_count($content, '<option value="yearly"'), 'Every item, a donation among them, may be offered monthly and yearly.');
+        $this->assertSame(3, substr_count($content, '<span class="form-check-label">Remove</span>'), 'Each row has Remove.');
         $this->assertMatchesRegularExpression('/data-mh-shown-when="donation:0"\s+data-testid="numberedField"/', $content, 'A donation has no numbered units.');
         $this->assertMatchesRegularExpression('/data-mh-shown-when="donation:0"\s+data-testid="taxClassField"/', $content, 'A donation has no tax class of its own.');
         $this->assertSame(3, preg_match_all('/<label class="form-check"\s+data-mh-shown-when="donation:1"\s*>/', $content), 'Any amount is for a donation, at each term.');
@@ -156,7 +157,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/items', 201, S::item('kit', 'Starter kit', ['numbered' => false, 'units' => null, 'freeUnits' => null]));
 
         $this->post('/admin/store', ['name' => 'Starter kit', 'description' => 'Gloves and glasses.', 'donation' => '0', 'numbered' => '0', 'takenBy' => 'membersInGoodStanding',
-            'price' => ['once' => '20', 'monthly' => '', 'yearly' => ''], 'gracePeriodDays' => '0', 'offered' => '1'])->assertRedirect('/admin/store/'.A::id('kit'));
+            'prices' => [['term' => 'once', 'amount' => '20'], ['term' => 'once', 'amount' => ''], ['term' => 'once', 'amount' => '']], 'gracePeriodDays' => '0', 'offered' => '1'])->assertRedirect('/admin/store/'.A::id('kit'));
 
         $this->assertSame(['name' => 'Starter kit', 'prices' => [['term' => 'once', 'price' => 2000]], 'numbered' => false, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0,
             'description' => 'Gloves and glasses.', 'donation' => false, 'offered' => true], $this->api->callsTo('POST', '/api/v1/items')[0]['body']);
@@ -170,7 +171,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('PUT', '/api/v1/items/'.A::id('tote').'/taxClass', 200, ['itemId' => A::id('tote'), 'taxClassKey' => 'goods']);
 
         $this->post('/admin/store', ['name' => 'Storage tote', 'description' => '', 'donation' => '0', 'numbered' => '1', 'takenBy' => 'membersInGoodStanding',
-            'price' => ['once' => '', 'monthly' => '5', 'yearly' => '50'], 'gracePeriodDays' => '14', 'taxClassKey' => 'goods', 'advisedBy' => 'The accountant', 'offered' => '1'])
+            'prices' => [['term' => 'monthly', 'amount' => '5'], ['term' => 'yearly', 'amount' => '50'], ['term' => 'once', 'amount' => '']], 'gracePeriodDays' => '14', 'taxClassKey' => 'goods', 'advisedBy' => 'The accountant', 'offered' => '1'])
             ->assertRedirect('/admin/store/'.A::id('tote'));
 
         $this->assertSame(['name' => 'Storage tote', 'prices' => [['term' => 'monthly', 'price' => 500], ['term' => 'yearly', 'price' => 5000]], 'numbered' => true,
@@ -185,7 +186,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $toteId = A::id('tote');
         $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote', ['taxClassKey' => 'goods']));
 
-        $this->patch('/admin/store/'.$toteId, ['name' => 'Storage tote', 'takenBy' => 'membersInGoodStanding', 'price' => ['monthly' => '5'], 'gracePeriodDays' => '14', 'taxClassKey' => 'goods'])
+        $this->patch('/admin/store/'.$toteId, ['name' => 'Storage tote', 'takenBy' => 'membersInGoodStanding', 'prices' => [['term' => 'monthly', 'amount' => '5']], 'gracePeriodDays' => '14', 'taxClassKey' => 'goods'])
             ->assertRedirect('/admin/store/'.$toteId);
 
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/items/'.$toteId.'/taxClass'));
@@ -197,7 +198,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/items', 201, self::donation());
 
         $this->post('/admin/store', ['name' => 'Tool fund', 'description' => 'Toward new tools.', 'donation' => '1', 'numbered' => '0', 'takenBy' => 'anyone',
-            'price' => ['once' => '', 'monthly' => '', 'yearly' => ''], 'anyAmount' => ['once' => '1', 'monthly' => '1'], 'gracePeriodDays' => '7', 'taxClassKey' => 'goods', 'offered' => '1'])
+            'prices' => [['term' => 'once', 'amount' => '', 'anyAmount' => '1'], ['term' => 'monthly', 'amount' => '', 'anyAmount' => '1'], ['term' => 'yearly', 'amount' => '']], 'gracePeriodDays' => '7', 'taxClassKey' => 'goods', 'offered' => '1'])
             ->assertRedirect('/admin/store/'.A::id('fund'));
 
         $this->assertSame(['name' => 'Tool fund', 'prices' => [['term' => 'once', 'price' => null], ['term' => 'monthly', 'price' => null]], 'numbered' => false, 'takenBy' => 'anyone',
@@ -210,12 +211,12 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->signInHolding(['money.item.manage']);
         $fields = ['name' => 'Storage tote', 'donation' => '0', 'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '14'];
 
-        $this->assertBackWithRefusal($this->post('/admin/store', [...$fields, 'price' => ['monthly' => '', 'yearly' => '']]), '/admin/store/new',
-            'Some of what you entered is not right.', 'item-price-once');
-        $this->assertBackWithRefusal($this->post('/admin/store', [...$fields, 'price' => ['monthly' => '5.001']]), '/admin/store/new',
-            'Some of what you entered is not right.', 'item-price-monthly');
-        $this->assertBackWithRefusal($this->post('/admin/store', [...$fields, 'price' => ['yearly' => '5'], 'anyAmount' => ['yearly' => '1']]), '/admin/store/new',
-            'Some of what you entered is not right.', 'item-price-yearly');
+        $this->assertBackWithRefusal($this->post('/admin/store', [...$fields, 'prices' => [['term' => 'monthly', 'amount' => ''], ['term' => 'yearly', 'amount' => '']]]), '/admin/store/new',
+            'Some of what you entered is not right.', 'item-prices-0-term');
+        $this->assertBackWithRefusal($this->post('/admin/store', [...$fields, 'prices' => [['term' => 'monthly', 'amount' => '5.001']]]), '/admin/store/new',
+            'Some of what you entered is not right.', 'item-prices-0-amount');
+        $this->assertBackWithRefusal($this->post('/admin/store', [...$fields, 'prices' => [['term' => 'monthly', 'amount' => '5'], ['term' => 'yearly', 'amount' => '5', 'anyAmount' => '1']]]), '/admin/store/new',
+            'Some of what you entered is not right.', 'item-prices-1-amount');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/items'));
     }
 
@@ -224,8 +225,11 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->signInHolding(['money.item.manage']);
         $this->api->answer('POST', '/api/v1/items', 400, A::refusal('malformed', 'An item with numbered units is offered by the month or by the year.', ['prices' => 'Monthly or yearly, for an item with numbered units.']));
 
-        $this->assertBackWithRefusal($this->post('/admin/store', ['name' => 'Tote', 'donation' => '0', 'numbered' => '1', 'price' => ['once' => '5'], 'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '0']),
-            '/admin/store/new', 'An item with numbered units is offered by the month or by the year.', 'item-price-once');
+        $this->post('/admin/store', ['name' => 'Tote', 'donation' => '0', 'numbered' => '1', 'prices' => [['term' => 'once', 'amount' => '5']], 'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '0'])
+            ->assertRedirect('/admin/store/new');
+        $page = $this->get('/admin/store/new')->assertSee('An item with numbered units is offered by the month or by the year.')->assertSee('Monthly or yearly, for an item with numbered units.');
+        $this->assertMatchesRegularExpression('/<select class="[^"]*is-invalid[^"]*" id="item-prices-0-term"/', (string) $page->getContent(), 'The refusal is shown at the rows.');
+        $this->assertMatchesRegularExpression('/<option value="once"\s+selected/', (string) $page->getContent(), 'What was typed is put back.');
     }
 
     public function test_a_refused_tax_class_is_shown_on_the_form_of_the_item_added_in_the_apis_words(): void
@@ -238,7 +242,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/taxTable', 200, B::taxTable(['taxed' => true]));
 
         $this->assertBackWithRefusal($this->post('/admin/store', ['name' => 'Storage tote', 'donation' => '0', 'numbered' => '1', 'takenBy' => 'membersInGoodStanding',
-            'price' => ['monthly' => '5'], 'gracePeriodDays' => '14', 'taxClassKey' => 'goods']), '/admin/store/'.$toteId.'/edit', 'Say who advised a taxed class.', 'item-advisedBy');
+            'prices' => [['term' => 'monthly', 'amount' => '5']], 'gracePeriodDays' => '14', 'taxClassKey' => 'goods']), '/admin/store/'.$toteId.'/edit', 'Say who advised a taxed class.', 'item-advisedBy');
     }
 
     public function test_an_unreadable_currency_saves_nothing(): void
@@ -248,7 +252,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->get('/admin/store/new')->assertSee('Prices, in USD');
         $this->app->forgetInstance(OrganizationTime::class);
 
-        $this->assertBackWithRefusal($this->post('/admin/store', ['name' => 'Tote', 'donation' => '0', 'price' => ['monthly' => '5'], 'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '0']),
+        $this->assertBackWithRefusal($this->post('/admin/store', ['name' => 'Tote', 'donation' => '0', 'prices' => [['term' => 'monthly', 'amount' => '5']], 'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '0']),
             '/admin/store/new', 'Nothing was saved: the organization\'s currency could not be read. Try again in a minute.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/items'));
     }
@@ -264,9 +268,11 @@ final class StoreScreensTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         self::assertStoreWords($form);
         $form->assertSee('Edit Storage tote')->assertSee('A tote on the rack.')->assertSee('value="5.00"', false)->assertSee('value="50.00"', false)->assertSee('value="14"', false);
-        $form->assertDontSee('name="numbered"', false)->assertDontSee('name="donation"', false)->assertDontSee('name="price[once]"', false)->assertDontSee('Any amount');
+        $form->assertDontSee('name="numbered"', false)->assertDontSee('name="donation"', false)->assertDontSee('<option value="once"', false)->assertDontSee('Any amount');
+        $form->assertSeeInOrder(['value="monthly" selected', 'value="5.00"', 'value="yearly" selected', 'value="50.00"', 'id="item-prices-2-amount"', 'id="item-prices-4-amount"'], false);
+        $this->assertSame(5, substr_count((string) $form->getContent(), 'data-testid="priceRow"'), 'A row for each price, and three empty rows.');
         $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote'));
-        $this->patch('/admin/store/'.$toteId, ['name' => 'Storage tote', 'description' => 'A tote.', 'price' => ['monthly' => '6', 'yearly' => ''], 'takenBy' => 'adminsAssign', 'gracePeriodDays' => '7'])
+        $this->patch('/admin/store/'.$toteId, ['name' => 'Storage tote', 'description' => 'A tote.', 'prices' => [['term' => 'monthly', 'amount' => '6'], ['term' => 'yearly', 'amount' => '50', 'remove' => '1'], ['term' => 'monthly', 'amount' => '']], 'takenBy' => 'adminsAssign', 'gracePeriodDays' => '7'])
             ->assertRedirect('/admin/store/'.$toteId);
 
         $this->assertSame(['name' => 'Storage tote', 'description' => 'A tote.', 'prices' => [['term' => 'monthly', 'price' => 600]], 'takenBy' => 'adminsAssign',
@@ -283,13 +289,13 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         $form = $this->get('/admin/store/'.$kitId.'/edit');
 
-        $form->assertSeeInOrder(['One time', 'value="25.00"', 'Monthly', 'value="3.00"', 'Yearly'], false)->assertSee('name="price[once]"', false)->assertDontSee('Any amount');
+        $form->assertSeeInOrder(['value="once" selected', 'value="25.00"', 'value="monthly" selected', 'value="3.00"'], false)->assertSee('<option value="once"', false)->assertDontSee('Any amount');
         $form->assertDontSee('data-mh-shown-when="numbered', false);
         $this->api->answer('PATCH', '/api/v1/items/'.$kitId, 200, S::item('kit', 'Sticker pack', ['numbered' => false]));
-        $this->patch('/admin/store/'.$kitId, ['name' => 'Sticker pack', 'price' => ['once' => '20', 'monthly' => '', 'yearly' => ''], 'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '0', 'offered' => '1'])
-            ->assertRedirect('/admin/store/'.$kitId);
+        $this->patch('/admin/store/'.$kitId, ['name' => 'Sticker pack', 'prices' => [['term' => 'once', 'amount' => '25.00'], ['term' => 'monthly', 'amount' => '3.00', 'remove' => '1'], ['term' => 'once', 'amount' => '20'], ['term' => 'once', 'amount' => '']],
+            'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '0', 'offered' => '1'])->assertRedirect('/admin/store/'.$kitId);
 
-        $this->assertSame(['name' => 'Sticker pack', 'description' => null, 'prices' => [['term' => 'once', 'price' => 2000]], 'takenBy' => 'membersInGoodStanding',
+        $this->assertSame(['name' => 'Sticker pack', 'description' => null, 'prices' => [['term' => 'once', 'price' => 2500], ['term' => 'once', 'price' => 2000]], 'takenBy' => 'membersInGoodStanding',
             'gracePeriodSeconds' => 0, 'offered' => true], $this->api->callsTo('PATCH', '/api/v1/items/'.$kitId)[0]['body']);
     }
 
@@ -300,10 +306,30 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         $form = $this->get('/admin/store/'.A::id('fund').'/edit');
 
-        $form->assertSeeInOrder(['One time', 'Any amount', 'Monthly', 'value="5.00"', 'Any amount', 'Yearly', 'Any amount'], false)->assertSee('data-testid="price-yearly"', false);
-        $form->assertSee('name="anyAmount[once]" value="1" checked', false)->assertDontSee('name="anyAmount[monthly]" value="1" checked', false);
+        $form->assertSeeInOrder(['value="once" selected', 'Any amount', 'value="monthly" selected', 'value="5.00"', 'Any amount', '<option value="yearly"', 'Any amount'], false);
+        $form->assertSee('name="prices[0][anyAmount]" value="1" checked', false)->assertDontSee('name="prices[1][anyAmount]" value="1" checked', false);
         $form->assertDontSee('Tax class')->assertDontSee('data-mh-shown-when', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/taxTable'));
+    }
+
+    public function test_a_donation_is_sent_with_several_amounts_on_one_term_and_a_refusal_of_its_prices_is_shown_at_the_rows(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $fundId = A::id('fund');
+        $this->api->answer('PATCH', '/api/v1/items/'.$fundId, 200, self::donation());
+        $this->api->answer('PATCH', '/api/v1/items/'.$fundId, 400, A::refusal('malformed', 'Each amount is given once on a term.', ['prices' => 'Each price is given once.']));
+        $rows = [['term' => 'once', 'amount' => '1'], ['term' => 'once', 'amount' => '1.50'], ['term' => 'once', 'amount' => '', 'anyAmount' => '1'], ['term' => 'monthly', 'amount' => '5']];
+
+        $this->patch('/admin/store/'.$fundId, ['name' => 'Tool fund', 'prices' => $rows, 'takenBy' => 'anyone', 'gracePeriodDays' => '0', 'offered' => '1'])->assertRedirect('/admin/store/'.$fundId);
+
+        $this->assertSame([['term' => 'once', 'price' => 100], ['term' => 'once', 'price' => 150], ['term' => 'once', 'price' => null], ['term' => 'monthly', 'price' => 500]],
+            ((array) $this->api->callsTo('PATCH', '/api/v1/items/'.$fundId)[0]['body'])['prices'] ?? null);
+        $this->api->fallback('GET', '/api/v1/items/'.$fundId, 200, self::donation());
+        $this->patch('/admin/store/'.$fundId, ['name' => 'Tool fund', 'prices' => [...$rows, ['term' => 'once', 'amount' => '1']], 'takenBy' => 'anyone', 'gracePeriodDays' => '0'])
+            ->assertRedirect('/admin/store/'.$fundId.'/edit');
+        $page = $this->get('/admin/store/'.$fundId.'/edit')->assertSee('Each amount is given once on a term.')->assertSee('Each price is given once.')
+            ->assertSee('name="prices[2][anyAmount]" value="1" checked', false)->assertSee('value="1.50"', false);
+        $this->assertMatchesRegularExpression('/<select class="[^"]*is-invalid[^"]*" id="item-prices-4-term"/', (string) $page->getContent(), 'The refusal is shown at the rows.');
     }
 
     public function test_an_items_page_shows_its_units_its_recurring_items_and_its_waitlist(): void

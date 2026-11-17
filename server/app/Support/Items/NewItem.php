@@ -14,7 +14,7 @@ final readonly class NewItem
 {
     /**
      * @param  string  $name  What it is called.
-     * @param  list<ItemPriceInput>  $terms  The prices it is offered at, at most one for each term.
+     * @param  list<ItemPriceInput>  $terms  The prices it is offered at, a term more than once at different amounts.
      * @param  bool  $numbered  Whether it hands out numbered units, so that it is limited to them.
      * @param  ItemTakenBy  $takenBy  Who may take it.
      * @param  int  $gracePeriodSeconds  How long past the last paid day a holding of it is in grace.

@@ -4,9 +4,11 @@
     currency, every amount's, or null where it could not be read; $classes the tax classes where the person
     may set one, or null, with $classesRefusal where they could not be read. In order: the name, the
     description, whether it is a donation (a new one alone), who can buy it, whether it has numbered units (a
-    new one alone), a price for each term with its amount or, for a donation, Any amount (every item, a
-    donation or not, may be offered one time, monthly and yearly, and an item with numbered units monthly and
-    yearly alone, as a unit is held for a term), the grace in days, the tax class with on whose advice (not
+    new one alone), the prices, one row for each price the item has and three empty rows under them, each
+    row a term, an amount or, for a donation, Any amount, and Remove (every item, a donation or not, may be
+    offered one time, monthly and yearly, a term more than once at different amounts, and an item with
+    numbered units monthly and yearly alone, as a unit is held for a term; an empty row is ignored, and more
+    rows are had by saving and opening the form again), the grace in days, the tax class with on whose advice (not
     for a donation), and whether it is offered in the Store. Each field is named as
     App\Http\Controllers\Admin\Store\ItemInput reads it. A field that does not fit the choice of donation or
     of numbered units is hidden by formFits.js (data-mh-shown-when); with script off every field shows and
@@ -23,16 +25,30 @@
     $form = SaveItem::FORM;
     $title = $item === null ? 'New item' : 'Edit '.$item->name;
     $typed = $faults->form === $form;
-    $amounts = [];
-    $any = [];
-    foreach ($item?->prices ?? [] as $price) {
-        $term = $price->term instanceof \BackedEnum ? $price->term->value : $price->term;
-        if ($price->offered && $price->price !== null) {
-            $amounts[$term] = MoneyAmount::typed($price->price->amount, $price->price->currency);
-        } elseif ($price->offered) {
-            $any[$term] = true;
+    $rows = [];
+    if ($typed) {
+        foreach ((array) old(ItemInput::PRICES, []) as $place => $typedRow) {
+            $typedRow = is_array($typedRow) ? $typedRow : [];
+            $rows[(int) $place] = [
+                'term' => is_string($typedRow[ItemInput::TERM] ?? null) ? $typedRow[ItemInput::TERM] : '',
+                'amount' => is_string($typedRow[ItemInput::AMOUNT] ?? null) ? $typedRow[ItemInput::AMOUNT] : '',
+                'any' => ($typedRow[ItemInput::ANY_AMOUNT] ?? null) === '1',
+                'remove' => ($typedRow[ItemInput::REMOVE] ?? null) === '1',
+            ];
         }
     }
+    if (! $typed || $rows === []) {
+        foreach ($typed ? [] : ($item?->prices ?? []) as $price) {
+            if ($price->offered) {
+                $rows[] = ['term' => $price->term instanceof \BackedEnum ? $price->term->value : $price->term,
+                    'amount' => $price->price === null ? '' : MoneyAmount::typed($price->price->amount, $price->price->currency), 'any' => $price->price === null, 'remove' => false];
+            }
+        }
+        for ($empty = 0; $empty < ItemInput::EMPTY_ROWS; $empty++) {
+            $rows[] = ['term' => '', 'amount' => '', 'any' => false, 'remove' => false];
+        }
+    }
+    $pricesFault = $faults->fieldFor($form, ItemInput::PRICES);
     $takenBy = $item === null ? ItemTakenBy::MembersInGoodStanding->value : ($item->takenBy instanceof \BackedEnum ? $item->takenBy->value : $item->takenBy);
     $takenBy = $typed ? old('takenBy', $takenBy) : $takenBy;
     $offered = $typed ? old('offered') === '1' : ($item?->offered ?? true);
@@ -92,22 +108,43 @@
         @endif
         <fieldset class="mb-3" data-testid="pricesField">
             <legend class="form-label">Prices{{ $currency !== null ? ', in '.$currency : '' }}</legend>
-            @foreach ($terms as $place => $term)
+            @if ($pricesFault !== null)
+                <div class="invalid-feedback d-block mb-2" id="{{ $form }}-prices-error">{{ $pricesFault }}</div>
+            @endif
+            @foreach ($rows as $place => $row)
                 @php
-                    $anyTicked = $typed ? old(ItemInput::ANY_AMOUNT.'.'.$term->value) === '1' : isset($any[$term->value]);
-                    $anyId = $form.'-anyAmount-'.$term->value;
+                    $rowId = $form.'-prices-'.$place;
+                    $termFault = $faults->fieldFor($form, ItemInput::PRICES.'.'.$place.'.'.ItemInput::TERM);
                 @endphp
-                <fieldset class="mb-2" data-testid="price-{{ $term->value }}" @if ($item === null && $term === ItemPriceTerm::Once) data-mh-shown-when="numbered:0" @endif>
-                    <legend class="fw-bold fs-5 mb-1">{{ StoreWords::term($term) }}</legend>
-                    @include('admin.shared.field', ['form' => $form, 'field' => ItemInput::PRICE.'.'.$term->value, 'apiField' => $place === 0 && $faults->fieldFor($form, 'prices') !== null ? 'prices' : null,
-                        'name' => ItemInput::PRICE.'['.$term->value.']', 'label' => 'Amount', 'autocomplete' => 'off', 'value' => $amounts[$term->value] ?? ''])
-                    @if ($item === null || $item->donation)
-                        <label class="form-check" @if ($item === null) data-mh-shown-when="donation:1" @endif>
-                            <input class="form-check-input" type="checkbox" id="{{ $anyId }}" name="{{ ItemInput::ANY_AMOUNT }}[{{ $term->value }}]" value="1" @checked($anyTicked)>
-                            <span class="form-check-label">{{ StoreWords::ANY_AMOUNT }}</span>
+                <div class="row g-2 align-items-end mb-2" data-testid="priceRow">
+                    <div class="col-sm-4">
+                        <label class="form-label" for="{{ $rowId }}-term">Term</label>
+                        <select @class(['form-select', 'is-invalid' => $termFault !== null || $pricesFault !== null]) id="{{ $rowId }}-term" name="{{ ItemInput::PRICES }}[{{ $place }}][{{ ItemInput::TERM }}]">
+                            @foreach ($terms as $term)
+                                <option value="{{ $term->value }}" @selected($row['term'] === $term->value) @if ($item === null && $term === ItemPriceTerm::Once) data-mh-shown-when="numbered:0" @endif>{{ StoreWords::term($term) }}</option>
+                            @endforeach
+                        </select>
+                        @if ($termFault !== null)
+                            <div class="invalid-feedback">{{ $termFault }}</div>
+                        @endif
+                    </div>
+                    <div class="col-sm-4">
+                        @include('admin.shared.field', ['form' => $form, 'field' => ItemInput::PRICES.'.'.$place.'.'.ItemInput::AMOUNT,
+                            'name' => ItemInput::PRICES.'['.$place.']['.ItemInput::AMOUNT.']', 'label' => 'Amount', 'autocomplete' => 'off', 'value' => $row['amount'] === '' || $row['any'] ? '' : $row['amount']])
+                    </div>
+                    <div class="col-sm-4 mb-3">
+                        @if ($item === null || $item->donation)
+                            <label class="form-check" @if ($item === null) data-mh-shown-when="donation:1" @endif>
+                                <input class="form-check-input" type="checkbox" name="{{ ItemInput::PRICES }}[{{ $place }}][{{ ItemInput::ANY_AMOUNT }}]" value="1" @checked($row['any'])>
+                                <span class="form-check-label">{{ StoreWords::ANY_AMOUNT }}</span>
+                            </label>
+                        @endif
+                        <label class="form-check">
+                            <input class="form-check-input" type="checkbox" name="{{ ItemInput::PRICES }}[{{ $place }}][{{ ItemInput::REMOVE }}]" value="1" @checked($row['remove'])>
+                            <span class="form-check-label">Remove</span>
                         </label>
-                    @endif
-                </fieldset>
+                    </div>
+                </div>
             @endforeach
         </fieldset>
         @include('admin.shared.field', ['form' => $form, 'field' => 'gracePeriodDays', 'apiField' => 'gracePeriodSeconds', 'name' => 'gracePeriodDays', 'label' => 'Grace period, in days', 'type' => 'number', 'required' => true, 'value' => $graceDays])

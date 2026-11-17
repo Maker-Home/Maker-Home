@@ -228,7 +228,7 @@ final readonly class RestSamples implements SampleChapter
                 continue;
             }
             $terms = [];
-            foreach ($prices as $term => $amount) {
+            foreach ($prices as [$term, $amount]) {
                 $terms[] = new ItemPriceInput(ItemPriceTerm::from($term), $amount);
             }
             $donation = self::accepted($this->items->create(new NewItem($name, $terms, false, ItemTakenBy::Anyone, self::ITEM_GRACE_SECONDS, true, $description, true)));
