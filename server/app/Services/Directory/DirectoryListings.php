@@ -6,10 +6,8 @@ namespace App\Services\Directory;
 
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\PersonAges;
-use App\Enums\People\ContactPointType;
 use App\Enums\People\DirectoryAgeReason;
 use App\Models\Directory\DirectoryListing;
-use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Models\People\ProfileField;
 use App\Models\People\ProfileFieldValue;
@@ -31,10 +29,10 @@ use Illuminate\Database\Eloquent\Builder;
  * and an entry's photo cannot disagree.
  *
  * A person shows only while they chose to be listed and stand in good standing or grace now (DIR-4), and
- * then shows their name and what they chose of the rest: their photo, the email address their messages
- * go to while it works, and their values of the fields offered in the directory that they chose. A
- * person not known to be an adult, under 18 or with no date of birth on record, shows nothing at all,
- * whatever they chose (D231): {@see ageReasonOf()} says why, to them alone, and their choices are kept,
+ * then shows their name and what they chose of the rest: their photo and their values of the fields
+ * offered in the directory that they chose, among them pronouns where the organization offers such a field.
+ * It never shows an email address (D298). A person not known to be an adult, under 18 or with no date of
+ * birth on record, shows nothing at all, whatever they chose (D231): {@see ageReasonOf()} says why, to them alone, and their choices are kept,
  * so they show as they chose the day they are known to be 18. Anyone not shown is shown nowhere, and
  * nothing says they exist: a search leaves them out before a page is cut, and gives no count.
  *
@@ -80,7 +78,7 @@ final readonly class DirectoryListings
             return ListingChoices::none();
         }
 
-        return new ListingChoices($listing->listed, $listing->show_photo, $listing->show_email, $listing->show_certifications, $this->shownKeys($person));
+        return new ListingChoices($listing->listed, $listing->show_photo, $listing->show_certifications, $this->shownKeys($person));
     }
 
     /**
@@ -112,7 +110,7 @@ final readonly class DirectoryListings
                 return StandardRefusals::malformed($problems);
             }
             $listing = DirectoryListing::query()->where('person_id', $person->id)->first() ?? new DirectoryListing(['person_id' => $person->id]);
-            $listing->fill(['listed' => $choices->listed, 'show_photo' => $choices->showPhoto, 'show_email' => $choices->showEmail, 'show_certifications' => $choices->showCertifications]);
+            $listing->fill(['listed' => $choices->listed, 'show_photo' => $choices->showPhoto, 'show_certifications' => $choices->showCertifications]);
             if (! $listing->exists || $listing->isDirty()) {
                 $listing->save();
             }
@@ -149,7 +147,6 @@ final readonly class DirectoryListings
         $standings = $this->standings->peopleNow($listed);
         $listedKeys = array_map(static fn (Person $person): int => $person->id, $listed);
         $photos = $this->photos->holders($listedKeys);
-        $emails = $this->emailsOf($listedKeys);
         $fields = $this->shownFieldsOf($listedKeys);
         $shown = [];
         foreach ($listed as $person) {
@@ -161,7 +158,6 @@ final readonly class DirectoryListings
             $shown[$person->id] = new ShownEntry(
                 $person,
                 $listing->show_photo && isset($photos[$person->id]),
-                $listing->show_email ? ($emails[$person->id] ?? null) : null,
                 $fields[$person->id] ?? [],
             );
         }
@@ -315,22 +311,5 @@ final readonly class DirectoryListings
         }
 
         return $shown;
-    }
-
-    /**
-     * The email address each of some people's messages go to, where it works.
-     *
-     * @param  list<int>  $personKeys  The people's row keys.
-     * @return array<int, string> By the people's row keys.
-     */
-    private function emailsOf(array $personKeys): array
-    {
-        $emails = [];
-        foreach (ContactPoint::query()->whereIn('person_id', $personKeys)->where('type', ContactPointType::Email->value)
-            ->where('for_messages', true)->whereNull('not_working_reason')->orderBy('id')->get() as $point) {
-            $emails[$point->person_id] ??= $point->value;
-        }
-
-        return $emails;
     }
 }

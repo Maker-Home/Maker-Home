@@ -26,7 +26,6 @@ final readonly class DirectoryListing implements PersonRecordAnswer
      * @param  PublicId  $personId  The person.
      * @param  bool  $listed  Whether they chose to be in the directory.
      * @param  bool  $showPhoto  Whether their photo shows.
-     * @param  bool  $showEmail  Whether the email address their messages go to shows.
      * @param  bool  $showCertifications  Whether their certifications show.
      * @param  list<string>  $shownFields  The keys of the fields whose values they chose to show, in key order: fields offered in the directory now that they have a value of.
      * @param  bool  $shown  Whether the directory shows them now: listed, and in good standing or grace.
@@ -36,7 +35,6 @@ final readonly class DirectoryListing implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $personId,
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public bool $listed,
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public bool $showPhoto,
-        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public bool $showEmail,
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public bool $showCertifications,
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public array $shownFields,
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public bool $shown,
@@ -53,7 +51,7 @@ final readonly class DirectoryListing implements PersonRecordAnswer
      */
     public static function of(Person $person, ListingChoices $choices, ?ShownEntry $shown, ?DirectoryAgeReason $ageReason): self
     {
-        return new self($person->publicId(), $choices->listed, $choices->showPhoto, $choices->showEmail, $choices->showCertifications, $choices->shownFields, $shown !== null, $ageReason);
+        return new self($person->publicId(), $choices->listed, $choices->showPhoto, $choices->showCertifications, $choices->shownFields, $shown !== null, $ageReason);
     }
 
     /**

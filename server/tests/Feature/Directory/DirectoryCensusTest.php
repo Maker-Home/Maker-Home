@@ -56,7 +56,7 @@ final class DirectoryCensusTest extends DirectoryTestCase
         $keptPicture = $this->photo($kept);
         $this->photo($merged);
         $mergedPhoto = $this->stored(PersonPhoto::class)->where('person_id', $merged->id)->sole();
-        $this->choose($merged, new ListingChoices(true, true, false, false, [$own->key]));
+        $this->choose($merged, new ListingChoices(true, true, false, [$own->key]));
 
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
 

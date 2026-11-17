@@ -1,0 +1,125 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Portal;
+
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * The page that reads an agreement the person signed, opened from their profile (docs/design.md POR-9,
+ * AGR-2, D297), with the client faked: the text of the version they signed, an earlier one included, with
+ * the version, when and the name they signed with, and no form; a guardian's signature and a voided one
+ * said as such; a signature that is not the person's own, or a version the server does not have, is not
+ * found; a refusal of the list is drawn in the server's words; and a visitor is sent to sign in.
+ */
+final class SignedAgreementPageTest extends PortalTestCase
+{
+    public function test_the_page_shows_the_text_of_an_earlier_version_signed_with_when_and_the_name_and_no_form(): void
+    {
+        $this->signInAsMember();
+        $this->standing([self::signature('newer', 3), self::signature('older', 1)]);
+        $this->version(1, "You take part at your own <b>risk</b>.\n\nThe first version.", false);
+
+        $page = $this->get('/portal/profile/agreements/'.A::id('older'));
+
+        self::assertPortalPage($page);
+        $html = (string) $page->getContent();
+        $page->assertSeeInOrder(['href="http://localhost/portal/profile"', 'Liability waiver', 'Version', '>1<', 'Signed', '15 Jan 2030 at ', 'Signed as', 'Sample Member',
+            'You take part at your own &lt;b&gt;risk&lt;/b&gt;.</p>', 'The first version.</p>'], false);
+        $this->assertStringNotContainsString('<form', $this->main($html), 'The page signs nothing.');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/agreements/liabilityWaiver/versions/1'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/agreements/liabilityWaiver/versions/3'), 'Only the version signed is read.');
+    }
+
+    public function test_a_guardians_signature_and_a_voided_one_are_said_as_such(): void
+    {
+        $this->signInAsMember();
+        $this->standing([[...self::signature('forChild', 2), 'guardianPersonId' => A::id('guardian'), 'nameAsSigned' => 'Sample Guardian', 'voided' => true]]);
+        $this->version(2, 'The text.', true);
+
+        $this->get('/portal/profile/agreements/'.A::id('forChild'))->assertOk()
+            ->assertSeeInOrder(['Signed for you by your guardian as', 'Sample Guardian', 'Not counted: signed before the email address was confirmed.']);
+    }
+
+    public function test_a_signature_not_among_the_persons_own_and_a_version_not_on_file_are_not_found(): void
+    {
+        $this->signInAsMember();
+        $this->standing([self::signature('mine', 2)]);
+        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/2', 404, A::refusal('notFound', 'There is no such version.'));
+
+        $this->get('/portal/profile/agreements/'.A::id('someoneElses'))->assertNotFound();
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/agreements/liabilityWaiver/versions/2'), 'Nothing is read for a signature that is not theirs.');
+        $this->get('/portal/profile/agreements/'.A::id('mine'))->assertNotFound();
+    }
+
+    public function test_a_refusal_of_the_list_is_drawn_in_the_servers_words(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 403, A::refusal('scopeExcludes', 'This sign-in cannot read your agreements.'));
+
+        $page = $this->get('/portal/profile/agreements/'.A::id('mine'));
+
+        self::assertPortalPage($page, 403);
+        $page->assertSeeText('This sign-in cannot read your agreements.');
+    }
+
+    public function test_a_visitor_is_sent_to_sign_in(): void
+    {
+        $this->get('/portal/profile/agreements/'.A::id('mine'))->assertRedirect();
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/agreements/liabilityWaiver/versions/2'));
+    }
+
+    /**
+     * Answer the person's agreements: the waiver, with these signatures of it.
+     *
+     * @param  list<array<string, mixed>>  $signatures  The signatures, newest first.
+     */
+    private function standing(array $signatures): void
+    {
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([[
+            'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'name' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => true, 'signatures' => $signatures,
+        ]]));
+    }
+
+    /**
+     * Answer one version of the waiver.
+     *
+     * @param  int  $number  Its number.
+     * @param  string  $text  Its text.
+     * @param  bool  $current  Whether it is the current one.
+     */
+    private function version(int $number, string $text, bool $current): void
+    {
+        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/'.$number, 200, [
+            'agreementKey' => 'liabilityWaiver', 'number' => $number, 'text' => $text, 'takesEffectAt' => A::MOMENT, 'current' => $current,
+        ]);
+    }
+
+    /**
+     * A signature of the waiver by the person, as the server answers it.
+     *
+     * @param  string  $word  A word its id is made from.
+     * @param  int  $versionNumber  The version it signed.
+     * @return array<string, mixed>
+     */
+    private static function signature(string $word, int $versionNumber): array
+    {
+        return ['id' => A::id($word), 'personId' => A::id('signedIn'), 'agreementKey' => 'liabilityWaiver', 'versionNumber' => $versionNumber, 'guardianPersonId' => null, 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false];
+    }
+
+    /**
+     * The page's main part, without the shell's own forms.
+     *
+     * @param  string  $html  The page.
+     */
+    private function main(string $html): string
+    {
+        $start = strpos($html, '<main');
+        $end = strpos($html, '</main>');
+        $this->assertNotFalse($start);
+        $this->assertNotFalse($end);
+
+        return substr($html, $start, $end - $start);
+    }
+}

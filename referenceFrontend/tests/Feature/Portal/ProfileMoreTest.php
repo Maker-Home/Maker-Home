@@ -10,7 +10,8 @@ use Tests\Support\Admin\ContractAnswers as A;
 /**
  * The profile's photo and the organization's own fields (docs/design.md MEM-13, DIR-1), with the client
  * faked: the profile draws the photo into the page, or offers to add one, and the values on record; the
- * photo is sent as the bytes chosen and removed; and the fields' form starts from the values on record,
+ * photo is sent as the bytes chosen and removed, and its form offers the device's camera, which fills the
+ * one field; and the fields' form starts from the values on record,
  * leaves out the fields admins keep, and sends every value, an empty one cleared.
  */
 final class ProfileMoreTest extends PortalTestCase
@@ -64,6 +65,31 @@ final class ProfileMoreTest extends PortalTestCase
         $this->put('/portal/profile/photo', ['photo' => UploadedFile::fake()->createWithContent('me.png', self::PICTURE)])->assertRedirect('/portal/profile');
 
         $this->assertSame(self::PICTURE, $this->api->callsTo('PUT', $this->person().'/photo')[0]['body']);
+    }
+
+    public function test_the_photo_form_offers_the_camera_hidden_until_its_script_shows_it_and_the_picture_goes_into_the_one_field(): void
+    {
+        $this->signInAsMember();
+
+        $html = (string) $this->get('/portal/profile/photo/edit')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<script src="/assets/camera\.js\?v=\d+" defer></script>#', $html);
+        $this->assertSame(1, preg_match('#<div class="mt-3" data-mh-camera="photo-file" data-testid="photoCamera" hidden>(.*?)<p class="form-hint mb-0" data-mh-camera-status#s', $html, $found), 'The camera\'s part is drawn hidden and names the field it fills.');
+        $camera = $found[1] ?? '';
+        $this->assertStringContainsString('id="photo-file" name="photo"', $html, 'The picture taken goes into the field a chosen file goes into.');
+        $this->assertSame(1, preg_match_all('#<input type="file"[^>]* name="#', $this->part($html)), 'The form sends one file field, and the camera\'s own field has no name.');
+        $this->assertStringContainsString('capture="user"', $camera, 'On a phone the camera opens through a file field that asks for it.');
+        foreach (['>Take a picture</button>', '<video ', '>Capture</button>', '>Cancel</button>', '<canvas ', '>Retake</button>'] as $part) {
+            $this->assertStringContainsString($part, $camera);
+        }
+        $this->assertDoesNotMatchRegularExpression('# style=|<script>|<style#', $this->part($html));
+    }
+
+    public function test_the_profile_loads_the_camera_for_the_photo_form_in_its_modal(): void
+    {
+        $this->signInAsMember();
+
+        $this->assertMatchesRegularExpression('#<script src="/assets/camera\.js\?v=\d+" defer></script>#', (string) $this->get('/portal/profile')->assertOk()->getContent());
     }
 
     public function test_a_photo_form_sent_with_no_picture_is_refused_here_and_asks_nothing(): void
@@ -138,5 +164,17 @@ final class ProfileMoreTest extends PortalTestCase
         $field = ['key' => 'skills', 'name' => 'Skills', 'visibility' => 'name', 'inDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
         $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([$field]));
         $this->get('/portal/profile/fields/edit')->assertSeeText('That field is not one you can fill in.')->assertSee('value="Typed here"', false);
+    }
+
+    /**
+     * The form of the page, from its opening tag to its closing one.
+     *
+     * @param  string  $html  The page.
+     */
+    private function part(string $html): string
+    {
+        $this->assertSame(1, preg_match('#<form class="mh-modal__form".*?</form>#s', $html, $form));
+
+        return $form[0] ?? '';
     }
 }

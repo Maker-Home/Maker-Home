@@ -62,7 +62,7 @@ Built: 10 of 31.
 | The voting roll for any date | Launch | Hand | MEM-17 | Part: standing for a past day; no list of who may vote or stand |
 | Running board elections | Future | WA | `design.md` section 22.1 | |
 | Nonmember sign-in at a visit, and nonmembers a member brings | Next | Useful | MEM-15 | |
-| Member directory in the portal, by each member's choice: a list of members' names, and for each member an entry that shows their photo, name, pronouns and completed courses. It shows no email address. A member under 18, or one whose date of birth is not on record, is not shown in it | Launch | Asked | DIR-1 to DIR-5, POR-14, D231, D298 | Part: the list of names with its search, and an entry with the name and the photo; an entry still shows an email address where its person chose to, and pronouns and completed courses are not built |
+| Member directory in the portal, by each member's choice: a list of members' names, and for each member an entry that shows their photo, name, pronouns and completed courses. It shows no email address. A member under 18, or one whose date of birth is not on record, is not shown in it | Launch | Asked | DIR-1 to DIR-5, POR-14, D231, D298 | Part: the list of names and the entry, with no email address; completed courses wait for completion to be recorded |
 | Finding a member by skill or certification | Launch | Useful | DIR-3 | Part: by name, skill or interest; not by certification |
 
 ### Liability waiver and agreements
@@ -270,7 +270,7 @@ Built: 0 of 7.
 | Propose a brand-new course to teach | Next | Hand | EVT-19 | |
 
 ### Member portal
-Built: 9 of 17.
+Built: 10 of 17.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -283,7 +283,7 @@ Built: 9 of 17.
 | Sign-in and security, on the portal's own pages: seeing where they are signed in and ending any one or all, changing a password or the sign-in address, turning a second factor on or off | Launch | Safe | POR-16, SEC-21 | ✓ |
 | Membership, services, payments, receipts | Launch | WA | POR-6 | ✓ |
 | Events, registrations, class requests | Launch | WA | POR-8 | Part: the calendar and registrations; no class requests |
-| Profile, agreements, notification choices. A profile photo is chosen from a file or taken with the device's camera, a phone's or a webcam. A person opens and reads each agreement they signed, from their profile: the text of the version they signed, and when | Launch | Asked | POR-9, MEM-13, D296, D297 | Part: the profile with a photo chosen from a file, each agreement signed with its day, and notification choices; taking a photo with the camera and reading a signed agreement are not built |
+| Profile, agreements, notification choices. A profile photo is chosen from a file or taken with the device's camera, a phone's or a webcam. A person opens and reads each agreement they signed, from their profile: the text of the version they signed, and when | Launch | Asked | POR-9, MEM-13, D296, D297 | ✓ |
 | A person who is not signed in and opens something that is for members sees the two sides of the registration panel: the reasons to join on the left, and the sign-in on the right | Launch | Asked | POR-18, D299, question 99 | Part: an event for members shows the sign-in side alone; the reasons to join are not built, and nothing else for members shows the panel |
 | Members-only pages and files | Launch | WA | POR-15, CNT-1 to CNT-6 | Part: the server, and reading in the portal; no admin screen writes a page |
 | Accessible, to the WCAG 2.1 AA standard | Launch | Safe | POR-11 | Part: an automated check in the browser tests; no review by a person |

@@ -14,14 +14,12 @@ final readonly class ChangeDirectoryListingRequest
      *
      * @param  bool  $listed  True to be in the directory, by name, while in good standing or grace.
      * @param  bool|Omitted  $showPhoto  Whether the photo shows.
-     * @param  bool|Omitted  $showEmail  Whether the email address messages go to shows, while it works.
      * @param  bool|Omitted  $showCertifications  Whether certifications show, once they are recorded.
      * @param  list<string>|Omitted  $shownFields  The keys of the fields whose values show, each a field offered in the directory that the person has a value of; any other is refused as malformed naming it. The person's other values are not shown, and left out, none is.
      */
     public function __construct(
         public bool $listed,
         public bool|Omitted $showPhoto = Omitted::Field,
-        public bool|Omitted $showEmail = Omitted::Field,
         public bool|Omitted $showCertifications = Omitted::Field,
         public array|Omitted $shownFields = Omitted::Field,
     ) {}
@@ -38,7 +36,6 @@ final readonly class ChangeDirectoryListingRequest
         return new self(
             listed: Decode::asBool(Decode::field($data, 'listed')),
             showPhoto: array_key_exists('showPhoto', $data) ? (Decode::asBool($data['showPhoto'])) : Omitted::Field,
-            showEmail: array_key_exists('showEmail', $data) ? (Decode::asBool($data['showEmail'])) : Omitted::Field,
             showCertifications: array_key_exists('showCertifications', $data) ? (Decode::asBool($data['showCertifications'])) : Omitted::Field,
             shownFields: array_key_exists('shownFields', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['shownFields']))) : Omitted::Field,
         );
@@ -55,9 +52,6 @@ final readonly class ChangeDirectoryListingRequest
         $fields['listed'] = $this->listed;
         if ($this->showPhoto !== Omitted::Field) {
             $fields['showPhoto'] = $this->showPhoto;
-        }
-        if ($this->showEmail !== Omitted::Field) {
-            $fields['showEmail'] = $this->showEmail;
         }
         if ($this->showCertifications !== Omitted::Field) {
             $fields['showCertifications'] = $this->showCertifications;

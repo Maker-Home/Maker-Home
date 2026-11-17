@@ -292,6 +292,19 @@ final class ProfileTest extends PortalTestCase
             ->assertSeeInOrder(['Agreements', 'Liability waiver:', 'signed on 15 Jan 2030', 'Tool rules:', 'not signed.', 'href="/portal/agreements/toolRules/versions/2">Sign it</a>'], false);
     }
 
+    public function test_each_signature_links_to_the_page_that_shows_what_it_signed(): void
+    {
+        $olderAt = (new \DateTimeImmutable(A::MOMENT))->modify('-1 year');
+        $older = ['id' => A::id('olderSignature'), 'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 1, 'guardianPersonId' => null, 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => $olderAt->format(\DATE_ATOM), 'voided' => false];
+        $line = $this->agreementLine('liabilityWaiver', 'Liability waiver', true);
+        $this->signInReadEveryTime(self::agreementsIncluded([[...$line, 'signatures' => [...$line['signatures'], $older]]]));
+
+        $this->get('/portal/profile')->assertOk()->assertSeeInOrder([
+            'Liability waiver:', 'href="/portal/profile/agreements/'.A::id('signature').'"', 'View version 2, signed on 15 Jan 2030',
+            'href="/portal/profile/agreements/'.A::id('olderSignature').'"', 'View version 1, signed on '.$olderAt->format('j M Y'),
+        ], false);
+    }
+
     public function test_a_waiver_not_signed_or_run_out_links_to_the_page_that_signs_it_and_says_no_day(): void
     {
         $this->signInReadEveryTime(self::agreementsIncluded([$this->agreementLine('liabilityWaiver', 'Liability waiver', false)]));

@@ -10,7 +10,8 @@ use Tests\Support\Admin\ContractAnswers as A;
  * The member directory (docs/design.md POR-14, DIR-1 to DIR-3), with the client faked: the menu offers it
  * only to a person who may search it; the page searches with the words typed and shows the person's own
  * listing, from two calls; a person who may not see it is shown the server's refusal; an entry with its
- * photo drawn into the page; a person the directory does not show is not found; and the listing's form
+ * photo drawn into the page, their pronouns and the courses they completed, and never an email address;
+ * a person the directory does not show is not found; and the listing's form
  * and its save.
  */
 final class DirectoryTest extends PortalTestCase
@@ -26,7 +27,7 @@ final class DirectoryTest extends PortalTestCase
      */
     private function listing(array $fields = []): array
     {
-        return ['personId' => $this->personId, 'listed' => true, 'showPhoto' => true, 'showEmail' => false, 'showCertifications' => false,
+        return ['personId' => $this->personId, 'listed' => true, 'showPhoto' => true, 'showCertifications' => false,
             'shownFields' => [], 'shown' => true, 'ageReason' => null, ...$fields];
     }
 
@@ -40,8 +41,22 @@ final class DirectoryTest extends PortalTestCase
      */
     private static function entry(string $word, string $name, bool $hasPhoto = false): array
     {
-        return ['personId' => A::id($word), 'name' => $name, 'hasPhoto' => $hasPhoto, 'email' => 'shown@example.org',
-            'fields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'value' => 'Laser cutting']]];
+        return ['personId' => A::id($word), 'name' => $name, 'hasPhoto' => $hasPhoto,
+            'fields' => [['fieldKey' => 'pronouns', 'name' => 'Pronouns', 'value' => 'they/them'], ['fieldKey' => 'skills', 'name' => 'Skills', 'value' => 'Laser cutting']]];
+    }
+
+    /**
+     * One person as the read of their entry gives them, with the courses they completed.
+     *
+     * @param  string  $word  A word their id is made from.
+     * @param  string  $name  Their name.
+     * @param  list<string>  $courses  The names of the courses they completed.
+     * @param  bool  $hasPhoto  Whether their photo shows.
+     * @return array<string, mixed>
+     */
+    private static function read(string $word, string $name, array $courses = [], bool $hasPhoto = false): array
+    {
+        return [...self::entry($word, $name, $hasPhoto), 'completedCourses' => array_map(static fn (string $course): array => ['id' => A::id($course), 'name' => $course], $courses)];
     }
 
     /**
@@ -64,8 +79,11 @@ final class DirectoryTest extends PortalTestCase
 
         self::assertPortalPage($page);
         $this->assertStringContainsString('<span class="nav-link-title">Directory</span>', self::barOf($page), 'The menu offers the directory.');
-        $page->assertSeeText('Sample Maker')->assertSeeText('Skills: Laser cutting')->assertSeeText('You are in the directory.')
+        $page->assertSeeText('Sample Maker')->assertSeeText('You are in the directory.')
             ->assertSee('href="'.url('/portal/directory/'.A::id('maker')).'"', false)->assertSee('Show more members');
+        preg_match_all('#<a [^>]*data-testid="directoryPerson">([^<]*)</a>#', (string) $page->getContent(), $names);
+        $this->assertSame(['Sample Maker'], $names[1], 'The list is of names, each a link.');
+        $page->assertDontSeeText('Laser cutting')->assertDontSeeText('they/them')->assertDontSee('mailto:', false);
         $search = $this->api->callsTo('GET', '/api/v1/directoryListings');
         $this->assertCount(1, $search);
         $this->assertSame('laser', $search[0]['query']['words']);
@@ -97,20 +115,30 @@ final class DirectoryTest extends PortalTestCase
     public function test_an_entry_shows_what_they_chose_with_their_photo_drawn_into_the_page(): void
     {
         $this->signInAsSearcher();
-        $this->api->answer('GET', '/api/v1/directoryListings/'.A::id('maker'), 200, self::entry('maker', 'Sample Maker', true));
+        $this->api->answer('GET', '/api/v1/directoryListings/'.A::id('maker'), 200, self::read('maker', 'Sample Maker', ['Laser safety', 'Intro to welding'], true));
         $this->api->answerFile('GET', '/api/v1/directoryListings/'.A::id('maker').'/photo', self::PICTURE, 'image/png', 'photo.png');
 
         $page = $this->get('/portal/directory/'.A::id('maker'));
 
         self::assertPortalPage($page);
-        $page->assertSeeText('Sample Maker')->assertSeeText('Laser cutting')
-            ->assertSee('src="data:image/png;base64,'.base64_encode(self::PICTURE).'"', false);
+        $page->assertSeeText('Sample Maker')->assertSeeText('Pronouns')->assertSeeText('they/them')->assertSeeText('Laser cutting')
+            ->assertSee('src="data:image/png;base64,'.base64_encode(self::PICTURE).'"', false)->assertDontSee('mailto:', false);
+        $page->assertSeeTextInOrder(['Completed courses', 'Laser safety', 'Intro to welding']);
+    }
+
+    public function test_an_entry_with_no_completed_course_draws_nothing_of_them(): void
+    {
+        $this->signInAsSearcher();
+        $this->api->answer('GET', '/api/v1/directoryListings/'.A::id('maker'), 200, self::read('maker', 'Sample Maker'));
+
+        $this->get('/portal/directory/'.A::id('maker'))->assertOk()->assertSeeText('they/them')
+            ->assertDontSeeText('Completed courses')->assertDontSee('data-testid="completedCourses"', false);
     }
 
     public function test_an_entry_without_a_photo_asks_for_none(): void
     {
         $this->signInAsSearcher();
-        $this->api->answer('GET', '/api/v1/directoryListings/'.A::id('maker'), 200, self::entry('maker', 'Sample Maker'));
+        $this->api->answer('GET', '/api/v1/directoryListings/'.A::id('maker'), 200, self::read('maker', 'Sample Maker'));
 
         $this->get('/portal/directory/'.A::id('maker'))->assertOk()->assertDontSee('data-testid="directoryPhoto"', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/directoryListings/'.A::id('maker').'/photo'));
@@ -119,7 +147,7 @@ final class DirectoryTest extends PortalTestCase
     public function test_a_photo_that_is_no_picture_is_not_drawn(): void
     {
         $this->signInAsSearcher();
-        $this->api->answer('GET', '/api/v1/directoryListings/'.A::id('maker'), 200, self::entry('maker', 'Sample Maker', true));
+        $this->api->answer('GET', '/api/v1/directoryListings/'.A::id('maker'), 200, self::read('maker', 'Sample Maker', [], true));
         $this->api->answerFile('GET', '/api/v1/directoryListings/'.A::id('maker').'/photo', '<svg onload="alert(1)"/>', 'image/svg+xml', 'photo.svg');
 
         $this->get('/portal/directory/'.A::id('maker'))->assertOk()->assertDontSee('data-testid="directoryPhoto"', false)->assertDontSee('onload', false);
@@ -153,9 +181,9 @@ final class DirectoryTest extends PortalTestCase
         $this->signInAsSearcher();
         $this->api->answer('PUT', '/api/v1/people/'.$this->personId.'/directoryListing', 200, $this->listing());
 
-        $this->put('/portal/directory/listing', ['listed' => '1', 'showEmail' => '1', 'shownFields' => ['skills', 'skills']])->assertRedirect('/portal/directory');
+        $this->put('/portal/directory/listing', ['listed' => '1', 'showCertifications' => '1', 'showEmail' => '1', 'shownFields' => ['skills', 'skills']])->assertRedirect('/portal/directory');
 
-        $this->assertSame(['listed' => true, 'showPhoto' => false, 'showEmail' => true, 'showCertifications' => false, 'shownFields' => ['skills']],
+        $this->assertSame(['listed' => true, 'showPhoto' => false, 'showCertifications' => true, 'shownFields' => ['skills']],
             $this->api->callsTo('PUT', '/api/v1/people/'.$this->personId.'/directoryListing')[0]['body']);
     }
 

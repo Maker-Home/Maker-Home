@@ -12,8 +12,8 @@ use App\Support\Refusal;
 
 /**
  * Make a person's own choices for the member directory, in place of those they had (docs/design.md DIR-1):
- * whether they are listed, and what of their photo, their email address, their certifications and their
- * own fields' values shows. Only the person chooses. The directory shows them only while they are in good
+ * whether they are listed, and what of their photo, their certifications and their own fields' values
+ * shows. Only the person chooses. The directory shows them only while they are in good
  * standing or grace (DIR-4).
  */
 final readonly class ChangeDirectoryListing

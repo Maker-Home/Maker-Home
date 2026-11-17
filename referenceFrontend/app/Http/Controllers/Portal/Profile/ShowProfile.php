@@ -17,6 +17,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\MembershipWords;
 use App\Support\Portal\AgreementDays;
 use App\Support\Portal\PictureData;
 use App\Support\Portal\PortalRefusals;
@@ -34,7 +35,9 @@ use Illuminate\Http\Response;
  *
  * Their agreements, the liability waiver among them, each on one line (AGR-5, `listPersonAgreements`):
  * signed, with the day of their newest signature, or not signed, with a link to the page that signs it,
- * which comes back here. Where the list is refused, the card says so in the server's words.
+ * which comes back here; under it each signature they gave, newest first, as a link to the page that
+ * shows the text of the version signed and when (POR-9, D297). Where the list is refused, the card says
+ * so in the server's words.
  *
  * Their photo, drawn into the page (`readPersonPhoto`, which answers not found where there is none), with
  * Change and Remove, or Add a photo; and their values of the fields the organization defines for itself,
@@ -91,11 +94,12 @@ final readonly class ShowProfile
     }
 
     /**
-     * One agreement's line: its name, the day it was signed or the page that signs it, and whether a
-     * signature of it is not counted, since it was typed before the email address was confirmed.
+     * One agreement's line: its name, the day it was signed or the page that signs it, whether a
+     * signature of it is not counted, since it was typed before the email address was confirmed, and each
+     * signature, newest first, with its version, its day and the page that shows what it signed.
      *
      * @param  PersonAgreement  $agreement  Where the person stands in it.
-     * @return array{name: string, signedOn: ?string, sign: ?string, voided: bool}
+     * @return array{name: string, signedOn: ?string, sign: ?string, voided: bool, signatures: list<array{versionNumber: int, day: string, href: string}>}
      */
     private function agreementLine(PersonAgreement $agreement): array
     {
@@ -106,6 +110,11 @@ final readonly class ShowProfile
             'signedOn' => $signedOn,
             'voided' => array_filter($agreement->signatures, static fn (AgreementSignature $signature): bool => $signature->voided) !== [],
             'sign' => $agreement->current ? null : $this->urls->route('portal.agreements.sign', ['agreementKey' => $agreement->agreementKey, 'versionNumber' => $agreement->currentVersionNumber], false),
+            'signatures' => array_map(fn (AgreementSignature $signature): array => [
+                'versionNumber' => $signature->versionNumber,
+                'day' => MembershipWords::day($signature->signedAt->setTimezone($this->time->zone())->format('Y-m-d')),
+                'href' => $this->urls->route('portal.profile.agreement', ['signatureId' => $signature->id], false),
+            ], $agreement->signatures),
         ];
     }
 }

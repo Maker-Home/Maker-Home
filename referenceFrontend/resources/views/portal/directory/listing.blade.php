@@ -1,9 +1,9 @@
 {{--
     The form that chooses whether the person is in the directory and what of them it shows
     (App\Http\Controllers\Portal\Directory\ShowListingForm): a form's own page (<x-modal-page>), which the
-    directory opens in a modal over itself. A box to be listed, which shows the name; a box for the photo,
-    the email address and the certifications; and a box for each value of the organization's own fields
-    that may show ($offered), named and with the value. Each starts as the listing stands, or after a
+    directory opens in a modal over itself. A box to be listed, which shows the name; a box for the photo
+    and one for the certifications; and a box for each value of the organization's own fields that may
+    show ($offered), named and with the value. Each starts as the listing stands, or after a
     refusal as it was sent. A refusal comes back here in the API's words.
 --}}
 @use('App\Http\Controllers\Portal\Directory\ChangeListing')
@@ -14,7 +14,6 @@
     $shownFields = $refusedHere ? (array) old(ChangeListing::FIELDS_FIELD, []) : $listing->shownFields;
     $boxes = [
         ChangeListing::PHOTO_FIELD => ['Show my photo', $listing->showPhoto],
-        ChangeListing::EMAIL_FIELD => ['Show my email address', $listing->showEmail],
         ChangeListing::CERTIFICATIONS_FIELD => ['Show my certifications', $listing->showCertifications],
     ];
 @endphp

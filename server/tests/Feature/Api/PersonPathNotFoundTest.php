@@ -437,7 +437,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $this->hiding()->hide($self->publicId(), VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Messages);
         $calls = [
             'readDirectoryListing' => ['GET', '/directoryListing', null],
-            'changeDirectoryListing' => ['PUT', '/directoryListing', ['listed' => true, 'showPhoto' => true, 'showEmail' => true, 'shownFields' => []]],
+            'changeDirectoryListing' => ['PUT', '/directoryListing', ['listed' => true, 'showPhoto' => true, 'shownFields' => []]],
             'changePersonNotificationPreference' => ['PUT', '/notificationPreferences/'.$notification, ['channels' => ['chatDirectMessage']]],
             'giveTextConsent' => ['PUT', '/textConsent', ['phone' => '+1 555 010 4477', 'wordingVersion' => '3f9a0c1d2b4e5f60']],
             'beginPhoneConfirmation' => ['POST', '/phoneConfirmations', null],

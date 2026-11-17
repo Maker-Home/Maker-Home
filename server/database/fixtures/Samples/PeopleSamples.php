@@ -395,7 +395,7 @@ final readonly class PeopleSamples implements SampleChapter
         }
         $shown = array_values(array_map(static fn (ProfileFieldValueToSet $value): string => $value->fieldKey, array_filter($values, static fn (ProfileFieldValueToSet $value): bool => SampleSetWords::PROFILE_FIELDS[$value->fieldKey][2] === true)));
         sort($shown);
-        self::accepted($this->directory->choose($person, new ListingChoices(true, $photo, $sample->number % 2 === 0, false, $shown)));
+        self::accepted($this->directory->choose($person, new ListingChoices(true, $photo, false, $shown)));
     }
 
     /**

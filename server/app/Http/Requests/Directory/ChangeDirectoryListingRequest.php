@@ -17,12 +17,10 @@ use App\Support\Directory\ListingChoices;
 #[Describes('True to be in the directory, by name, while in good standing or grace.', field: 'listed')]
 #[Describes('Whether the photo shows.', field: 'showPhoto')]
 #[InputDefault('showPhoto', false)]
-#[Describes('Whether the email address messages go to shows, while it works.', field: 'showEmail')]
-#[InputDefault('showEmail', false)]
 #[Describes('Whether certifications show, once they are recorded.', field: 'showCertifications')]
 #[InputDefault('showCertifications', false)]
 #[Describes('The keys of the fields whose values show, each a field offered in the directory that the person has a value of; any other is refused as malformed naming it. The person\'s other values are not shown, and left out, none is.', field: 'shownFields')]
-#[Example(['listed' => true, 'showPhoto' => true, 'showEmail' => false, 'shownFields' => ['skills']])]
+#[Example(['listed' => true, 'showPhoto' => true, 'shownFields' => ['skills']])]
 final class ChangeDirectoryListingRequest extends ApiRequest
 {
     /**
@@ -36,7 +34,6 @@ final class ChangeDirectoryListingRequest extends ApiRequest
         return [
             'listed' => ['required', 'boolean:strict'],
             'showPhoto' => ['sometimes', 'boolean:strict'],
-            'showEmail' => ['sometimes', 'boolean:strict'],
             'showCertifications' => ['sometimes', 'boolean:strict'],
             'shownFields' => ['sometimes', 'list', 'max:'.ProfileFieldRules::MOST_VALUES],
             'shownFields.*' => ['string', 'distinct', ProfileFieldRules::KEY_PATTERN],
@@ -53,7 +50,6 @@ final class ChangeDirectoryListingRequest extends ApiRequest
         return new ListingChoices(
             $this->validated('listed') === true,
             $this->validated('showPhoto', InputDefault::of(self::class, 'showPhoto')) === true,
-            $this->validated('showEmail', InputDefault::of(self::class, 'showEmail')) === true,
             $this->validated('showCertifications', InputDefault::of(self::class, 'showCertifications')) === true,
             array_values(array_map('strval', is_array($fields) ? $fields : [])),
         );

@@ -33,9 +33,6 @@ final readonly class ChangeListing
     /** The box that shows the photo. */
     public const string PHOTO_FIELD = 'showPhoto';
 
-    /** The box that shows the email address. */
-    public const string EMAIL_FIELD = 'showEmail';
-
     /** The box that shows the certifications. */
     public const string CERTIFICATIONS_FIELD = 'showCertifications';
 
@@ -71,7 +68,6 @@ final readonly class ChangeListing
         $changed = $this->api->changeDirectoryListing($token->personId, new ChangeDirectoryListingRequest(
             $listed,
             FormInput::ticked($request, self::PHOTO_FIELD),
-            FormInput::ticked($request, self::EMAIL_FIELD),
             FormInput::ticked($request, self::CERTIFICATIONS_FIELD),
             array_values(array_unique(FormInput::values($request, self::FIELDS_FIELD))),
         ));

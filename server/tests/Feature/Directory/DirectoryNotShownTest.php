@@ -38,9 +38,9 @@ final class DirectoryNotShownTest extends DirectoryTestCase
             $this->setValue($person, $field, 'Welding '.$person->public_id);
             $this->photo($person);
         }
-        $this->choose($choseNot, new ListingChoices(false, true, true, false, [$field->key]));
+        $this->choose($choseNot, new ListingChoices(false, true, false, [$field->key]));
         foreach ([$lapsed, $young, $undated] as $person) {
-            $this->choose($person, new ListingChoices(true, true, true, false, [$field->key]));
+            $this->choose($person, new ListingChoices(true, true, false, [$field->key]));
         }
 
         foreach (['never chose' => $neverChose, 'chose not to be listed' => $choseNot, 'lapsed' => $lapsed, 'is under 18' => $young, 'has no date of birth on record' => $undated] as $who => $person) {
@@ -58,8 +58,8 @@ final class DirectoryNotShownTest extends DirectoryTestCase
         foreach ([$noPhotoChosen, $young] as $person) {
             $this->photo($person);
         }
-        $this->choose($noPhotoChosen, new ListingChoices(true, false, true, false, []));
-        $this->choose($young, new ListingChoices(true, true, true, false, []));
+        $this->choose($noPhotoChosen, new ListingChoices(true, false, false, []));
+        $this->choose($young, new ListingChoices(true, true, false, []));
 
         $this->callOperation('GET', '/api/v1/directoryListings/'.$noPhotoChosen->public_id, headers: $as)->assertStatus(200)->assertJsonPath('hasPhoto', false);
         $this->assertAnsweredAsNobody($searcher, $as, $noPhotoChosen, '/photo', 'A listed person who did not choose to show their photo');

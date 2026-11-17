@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A person's choices for the member directory (docs/design.md DIR-1): whether they are listed, and
- * whether their photo, their email address and their certifications are shown. Which of their own
+ * whether their photo and their certifications are shown. Which of their own
  * fields are shown is kept on each value. A person with no row has chosen nothing, and is not listed.
  * Whether the listing shows now is derived when asked, from these choices and the person's standing
  * (DIR-4), never stored. Written only through {@see DirectoryListings}.
@@ -29,13 +29,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $person_id Whose choices they are.
  * @property bool $listed
  * @property bool $show_photo
- * @property bool $show_email
  * @property bool $show_certifications Kept for the certifications a later phase shows; nothing reads it yet.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('directory_listings')]
-#[Fillable(['person_id', 'listed', 'show_photo', 'show_email', 'show_certifications'])]
+#[Fillable(['person_id', 'listed', 'show_photo', 'show_certifications'])]
 final class DirectoryListing extends Model implements AuditedRecord
 {
     use Audited;
@@ -55,7 +54,6 @@ final class DirectoryListing extends Model implements AuditedRecord
             'person_id' => AuditClass::Ordinary,
             'listed' => AuditClass::Ordinary,
             'show_photo' => AuditClass::Ordinary,
-            'show_email' => AuditClass::Ordinary,
             'show_certifications' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -85,7 +83,6 @@ final class DirectoryListing extends Model implements AuditedRecord
             'person_id' => 'integer',
             'listed' => 'boolean',
             'show_photo' => 'boolean',
-            'show_email' => 'boolean',
             'show_certifications' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

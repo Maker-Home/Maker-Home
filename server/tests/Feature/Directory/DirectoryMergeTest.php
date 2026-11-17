@@ -35,9 +35,9 @@ final class DirectoryMergeTest extends DirectoryTestCase
         $word = 'Merged'.bin2hex(random_bytes(4));
         [$kept] = $this->member();
         [$merged] = $this->member();
-        $this->choose($kept, new ListingChoices(true, false, false, false, []));
+        $this->choose($kept, new ListingChoices(true, false, false, []));
         $this->setValue($merged, $skills, $word);
-        $this->choose($merged, new ListingChoices(true, false, false, false, [$skills->key]));
+        $this->choose($merged, new ListingChoices(true, false, false, [$skills->key]));
 
         $this->merged($kept, $merged);
 
@@ -55,7 +55,7 @@ final class DirectoryMergeTest extends DirectoryTestCase
         [$kept] = $this->member();
         [$merged] = $this->member();
         $this->setValue($merged, $skills, $word);
-        $this->choose($merged, new ListingChoices(true, false, false, false, [$skills->key]));
+        $this->choose($merged, new ListingChoices(true, false, false, [$skills->key]));
 
         $this->merged($kept, $merged);
 
@@ -75,7 +75,7 @@ final class DirectoryMergeTest extends DirectoryTestCase
 
         $this->merged($kept, $merged);
 
-        $this->assertSame('notFound', $this->refusalCode($this->directory->choose($merged, new ListingChoices(true, false, false, false, []))));
+        $this->assertSame('notFound', $this->refusalCode($this->directory->choose($merged, new ListingChoices(true, false, false, []))));
         $this->assertSame('notFound', $this->refusalCode($this->fields->set($merged, [new ProfileFieldValueToSet($field->key, 'Too late')], [VisibilityClass::Profile])));
         $this->assertSame('notFound', $this->refusalCode(DB::transaction(static fn (): StoredFile|FileRefused|Refusal => $photos->put($merged, $picture))));
         $this->assertFalse($photos->remove($merged));

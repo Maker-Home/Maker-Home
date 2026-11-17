@@ -2,17 +2,22 @@
     The person's profile (App\Http\Controllers\Portal\Profile\ShowProfile), a page to read: their contact
     details and emergency contact, their guardians when the record names any, and their children when they
     are a guardian, and their agreements, the liability waiver among them, each on one line: signed, with
-    the day, or not signed, with a link to the page that signs it ($agreements), as cards that stand side
-    by side on a wide screen. The page's action, Edit your details, opens the form's own page
+    the day, or not signed, with a link to the page that signs it, and under it a link for each signature
+    to the page that shows the text it signed ($agreements), as cards that stand side by side on a wide
+    screen. The page's action, Edit your details, opens the form's own page
     (portal.profile.edit) in a modal over this one, and is that page with script off; it is not offered
     while the old member system still keeps the details (MIG-25). The sentence that says a change was
     saved, or that an agreement was signed, is shown here. The photo and the organization's own fields
-    are two cards of their own (portal.profile.more).
+    are two cards of their own (portal.profile.more). The page loads public/assets/camera.js, which takes
+    a picture with the device's camera on the photo's form when that form opens in the modal here.
 --}}
 @php
     $edit = $person->inChargeElsewhere === true ? null : route('portal.profile.edit');
 @endphp
 <x-layouts.portal title="Profile">
+    <x-slot:scripts>
+        <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-page-header title="Profile">
         <x-slot:actions>
             @if ($edit !== null)
@@ -41,6 +46,9 @@
                                 @if ($agreement['voided'])
                                     <div class="text-secondary" data-testid="agreementVoided">Not counted: signed before the email address was confirmed.</div>
                                 @endif
+                                @foreach ($agreement['signatures'] as $signature)
+                                    <div><a href="{{ $signature['href'] }}" data-testid="signedAgreementLink">View version {{ $signature['versionNumber'] }}, signed on {{ $signature['day'] }}</a></div>
+                                @endforeach
                             </div>
                         @endforeach
                     </div>

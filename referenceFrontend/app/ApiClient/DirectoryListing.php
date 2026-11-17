@@ -17,7 +17,6 @@ final readonly class DirectoryListing
      * @param  string  $personId  The person.
      * @param  bool  $listed  Whether they chose to be in the directory.
      * @param  bool  $showPhoto  Whether their photo shows.
-     * @param  bool  $showEmail  Whether the email address their messages go to shows.
      * @param  bool  $showCertifications  Whether their certifications show.
      * @param  list<string>  $shownFields  The keys of the fields whose values they chose to show, in key order: fields offered in the directory now that they have a value of.
      * @param  bool  $shown  Whether the directory shows them now: listed, and in good standing or grace.
@@ -27,7 +26,6 @@ final readonly class DirectoryListing
         public string $personId,
         public bool $listed,
         public bool $showPhoto,
-        public bool $showEmail,
         public bool $showCertifications,
         public array $shownFields,
         public bool $shown,
@@ -47,7 +45,6 @@ final readonly class DirectoryListing
             personId: Decode::asString(Decode::field($data, 'personId')),
             listed: Decode::asBool(Decode::field($data, 'listed')),
             showPhoto: Decode::asBool(Decode::field($data, 'showPhoto')),
-            showEmail: Decode::asBool(Decode::field($data, 'showEmail')),
             showCertifications: Decode::asBool(Decode::field($data, 'showCertifications')),
             shownFields: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'shownFields'))),
             shown: Decode::asBool(Decode::field($data, 'shown')),
@@ -66,7 +63,6 @@ final readonly class DirectoryListing
         $fields['personId'] = $this->personId;
         $fields['listed'] = $this->listed;
         $fields['showPhoto'] = $this->showPhoto;
-        $fields['showEmail'] = $this->showEmail;
         $fields['showCertifications'] = $this->showCertifications;
         $fields['shownFields'] = $this->shownFields;
         $fields['shown'] = $this->shown;

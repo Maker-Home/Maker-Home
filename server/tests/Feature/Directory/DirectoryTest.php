@@ -38,11 +38,11 @@ final class DirectoryTest extends DirectoryTestCase
         $this->callOperation('GET', '/api/v1/directoryListings/'.$quiet->public_id, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', '/api/v1/directoryListings/'.$quiet->public_id.'/photo', headers: $as)->assertStatus(404);
 
-        $this->choose($quiet, new ListingChoices(true, false, false, false, []));
+        $this->choose($quiet, new ListingChoices(true, false, false, []));
         $this->assertSame([$quiet->public_id], array_column($this->found($word, $as), 'personId'));
     }
 
-    public function test_an_entry_shows_the_name_and_only_what_was_chosen(): void
+    public function test_an_entry_shows_the_name_and_only_what_was_chosen_and_never_an_email_address(): void
     {
         [, $as] = $this->member();
         [$listed] = $this->member();
@@ -53,23 +53,40 @@ final class DirectoryTest extends DirectoryTestCase
         $this->setValue($listed, $hidden, 'Kept to myself');
         $this->setValue($listed, $notOffered, 'Not for the directory');
         $picture = $this->photo($listed);
-        $this->choose($listed, new ListingChoices(true, false, true, false, [$skills->key]));
+        $this->choose($listed, new ListingChoices(true, false, false, [$skills->key]));
 
         $entry = $this->callOperation('GET', '/api/v1/directoryListings/'.$listed->public_id, headers: $as)->assertStatus(200);
 
         $this->assertSame('no-store', $entry->headers->get('Cache-Control'));
-        $this->assertSame(['personId', 'name', 'hasPhoto', 'email', 'fields'], array_keys((array) $entry->json()));
-        $email = $this->stored(ContactPoint::class)->where('person_id', $listed->id)->where('type', ContactPointType::Email->value)->where('for_messages', true)->value('value');
-        $entry->assertJsonPath('name', $listed->name)->assertJsonPath('hasPhoto', false)->assertJsonPath('email', $email)
+        $this->assertSame(['personId', 'name', 'hasPhoto', 'fields', 'completedCourses'], array_keys((array) $entry->json()));
+        $entry->assertJsonPath('name', $listed->name)->assertJsonPath('hasPhoto', false)->assertJsonPath('completedCourses', [])
             ->assertJsonPath('fields', [['fieldKey' => $skills->key, 'name' => 'A sample field', 'value' => 'Laser cutting']]);
+        $email = $this->stored(ContactPoint::class)->where('person_id', $listed->id)->where('type', ContactPointType::Email->value)->value('value');
+        $this->assertIsString($email);
+        $this->assertStringNotContainsString($email, (string) $entry->getContent(), 'An entry carries no email address.');
         $this->callOperation('GET', '/api/v1/directoryListings/'.$listed->public_id.'/photo', headers: $as)->assertStatus(404);
         $this->assertSame([], $this->found('myself', $as), 'A value not chosen is not searched.');
 
-        $this->choose($listed, new ListingChoices(true, true, false, false, [$skills->key]));
-        $this->callOperation('GET', '/api/v1/directoryListings/'.$listed->public_id, headers: $as)->assertStatus(200)->assertJsonPath('hasPhoto', true)->assertJsonPath('email', null);
+        $this->choose($listed, new ListingChoices(true, true, false, [$skills->key]));
+        $this->callOperation('GET', '/api/v1/directoryListings/'.$listed->public_id, headers: $as)->assertStatus(200)->assertJsonPath('hasPhoto', true);
         $photo = $this->callOperation('GET', '/api/v1/directoryListings/'.$listed->public_id.'/photo', headers: $as)->assertStatus(200);
         $this->assertSame($picture, $photo->streamedContent());
         $this->assertSame('no-store', $photo->headers->get('Cache-Control'));
+    }
+
+    public function test_a_row_of_a_search_carries_no_email_address_and_leaves_out_the_courses_completed(): void
+    {
+        [, $as] = $this->member();
+        [$listed] = $this->member();
+        $this->choose($listed, new ListingChoices(true, false, false, []));
+
+        $search = $this->callOperation('GET', '/api/v1/directoryListings?words='.urlencode($listed->name), headers: $as)->assertStatus(200);
+
+        $rows = array_values(array_filter((array) $search->json('items'), static fn (array $row): bool => $row['personId'] === $listed->public_id));
+        $this->assertSame([['personId', 'name', 'hasPhoto', 'fields']], array_map(static fn (array $row): array => array_keys($row), $rows));
+        $email = $this->stored(ContactPoint::class)->where('person_id', $listed->id)->where('type', ContactPointType::Email->value)->value('value');
+        $this->assertIsString($email);
+        $this->assertStringNotContainsString($email, (string) $search->getContent());
     }
 
     public function test_a_search_finds_by_name_and_by_a_value_shown_in_small_pages_in_name_order(): void
@@ -81,7 +98,7 @@ final class DirectoryTest extends DirectoryTestCase
         foreach (['Bea', 'Abe', 'Cal'] as $first) {
             $person = $this->inGoodStanding("{$first} Sample");
             $this->setValue($person, $skills, "{$word} and woodwork");
-            $this->choose($person, new ListingChoices(true, false, false, false, [$skills->key]));
+            $this->choose($person, new ListingChoices(true, false, false, [$skills->key]));
             $people[$first] = $person;
         }
 
@@ -101,7 +118,7 @@ final class DirectoryTest extends DirectoryTestCase
     {
         [, $as] = $this->member();
         $lapsed = $this->stored(Person::class)->whereKey($this->fixture->lapsed()->person_id)->firstOrFail();
-        $this->choose($lapsed, new ListingChoices(true, false, false, false, []));
+        $this->choose($lapsed, new ListingChoices(true, false, false, []));
         [, $asLapsed] = $this->signedIn(person: $lapsed);
 
         $this->callOperation('GET', '/api/v1/directoryListings', headers: $asLapsed)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -130,7 +147,7 @@ final class DirectoryTest extends DirectoryTestCase
         $skills = $this->field();
         $this->setValue($young, $skills, 'Robotics');
         $this->photo($young);
-        $this->choose($young, new ListingChoices(true, true, true, true, [$skills->key]));
+        $this->choose($young, new ListingChoices(true, true, true, [$skills->key]));
         [, $own] = $this->signedIn(person: $young);
 
         $this->callOperation('GET', '/api/v1/directoryListings/'.$young->public_id, headers: $as)->assertStatus(404);
@@ -148,7 +165,7 @@ final class DirectoryTest extends DirectoryTestCase
         [, $as] = $this->member();
         [$young] = $this->member(age: 30);
         $this->app->make(PersonRecords::class)->correctDateOfBirth($young, $start->startOfDay()->subYears(18)->addDay());
-        $this->choose($young, new ListingChoices(true, false, false, false, []));
+        $this->choose($young, new ListingChoices(true, false, false, []));
         [, $own] = $this->signedIn(person: $young);
         $rows = DB::table('directory_listings')->where('person_id', $young->id)->get()->all();
         $this->travelTo($start->setTime(20, 0));
@@ -187,7 +204,7 @@ final class DirectoryTest extends DirectoryTestCase
         [, $another] = $this->member();
         [$listed] = $this->member();
         $this->photo($listed);
-        $this->choose($listed, new ListingChoices(true, true, false, false, []));
+        $this->choose($listed, new ListingChoices(true, true, false, []));
         $entry = '/api/v1/directoryListings/'.$listed->public_id;
 
         $this->callOperation('GET', $entry, headers: $reader)->assertStatus(200);
@@ -211,14 +228,15 @@ final class DirectoryTest extends DirectoryTestCase
         $path = $this->personPath($person, 'directoryListing');
 
         $before = $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
-        $this->assertSame(['personId', 'listed', 'showPhoto', 'showEmail', 'showCertifications', 'shownFields', 'shown', 'ageReason'], array_keys((array) $before->json()));
+        $this->assertSame(['personId', 'listed', 'showPhoto', 'showCertifications', 'shownFields', 'shown', 'ageReason'], array_keys((array) $before->json()));
         $before->assertJsonPath('listed', false)->assertJsonPath('shown', false);
 
         $this->callOperation('PUT', $path, ['listed' => true, 'shownFields' => [$skills->key]], $as)->assertStatus(200)
-            ->assertJsonPath('listed', true)->assertJsonPath('shownFields', [$skills->key])->assertJsonPath('shown', true)->assertJsonPath('showEmail', false);
+            ->assertJsonPath('listed', true)->assertJsonPath('shownFields', [$skills->key])->assertJsonPath('shown', true);
         $this->callOperation('PUT', $path, ['listed' => true, 'shownFields' => [$unset->key, $adminNotes->key]], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['shownFields.0', 'shownFields.1']]]);
         $this->callOperation('PUT', $path, ['listed' => true, 'showRoles' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['showRoles']]]);
+        $this->callOperation('PUT', $path, ['listed' => true, 'showEmail' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['showEmail']]]);
         $this->callOperation('PUT', $path, ['showPhoto' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['listed']]]);
 
         [, $other] = $this->member();

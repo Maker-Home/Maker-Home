@@ -85,7 +85,7 @@ final class DirectorySearchTest extends DirectoryTestCase
             $words[$how] = 'Value'.bin2hex(random_bytes(5));
             $this->setValue($person, $field, $words[$how]);
         }
-        $this->choose($person, new ListingChoices(true, false, false, false, array_values(array_map(static fn (ProfileField $field): string => $field->key, $fields))));
+        $this->choose($person, new ListingChoices(true, false, false, array_values(array_map(static fn (ProfileField $field): string => $field->key, $fields))));
         $entry = '/api/v1/directoryListings/'.$person->public_id;
         $this->assertCount(3, (array) $this->callOperation('GET', $entry, headers: $as)->assertStatus(200)->json('fields'));
 
@@ -107,7 +107,7 @@ final class DirectorySearchTest extends DirectoryTestCase
         $lapsed = $this->stored(Person::class)->whereKey($this->fixture->lapsed()->person_id)->firstOrFail();
 
         foreach (['suspended' => $suspended, 'lapsed' => $lapsed] as $how => $person) {
-            $this->choose($person, new ListingChoices(true, false, false, false, []));
+            $this->choose($person, new ListingChoices(true, false, false, []));
             $this->assertSame([], $this->search($person->name, 25, $as)->json('items'), "A {$how} person is not found by name.");
             $this->callOperation('GET', '/api/v1/directoryListings/'.$person->public_id, headers: $as)->assertStatus(404);
         }
@@ -122,7 +122,7 @@ final class DirectorySearchTest extends DirectoryTestCase
         $word = 'Undated'.bin2hex(random_bytes(4));
         $this->setValue($person, $skills, $word);
         $this->photo($person);
-        $this->choose($person, new ListingChoices(true, true, true, true, [$skills->key]));
+        $this->choose($person, new ListingChoices(true, true, true, [$skills->key]));
         [, $own] = $this->signedIn(person: $person);
 
         $this->callOperation('GET', '/api/v1/directoryListings/'.$person->public_id, headers: $as)->assertStatus(404);
@@ -183,7 +183,7 @@ final class DirectorySearchTest extends DirectoryTestCase
             $this->setValue($person, $field, $shownValue);
             $shown[] = $field->key;
         }
-        $this->choose($person, new ListingChoices(true, false, false, false, $shown));
+        $this->choose($person, new ListingChoices(true, false, false, $shown));
 
         return $person;
     }

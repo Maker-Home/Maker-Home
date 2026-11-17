@@ -1,15 +1,14 @@
 {{--
     The member directory (App\Http\Controllers\Portal\Directory\ShowDirectory): a search box, a plain form
-    that sends the words in the query, and the people found, as a table that stacks on a phone, each name
-    a link to the person's entry, with what they chose to show; a link to the next page where there is
-    one. With nothing found it says so. Beside it a card with the person's own listing and Change, which
+    that sends the words in the query, and the people found as a list of their names, each a link to the
+    person's entry, and nothing else of them; a link to the next page where there is one. With nothing found it says so. Beside it a card with the person's own listing and Change, which
     opens its form's own page in a modal. A part the API refused says so in its place.
 --}}
 @use('App\ApiClient\DirectoryAgeReason')
 @use('App\Http\Controllers\Portal\Directory\ShowDirectory')
 @use('App\Support\Search\TypedWords')
 <x-layouts.portal :title="ShowDirectory::TITLE">
-    <x-page-header :title="ShowDirectory::TITLE">Members who chose to be listed, and what each of them shows. Find who can help with a tool or a skill.</x-page-header>
+    <x-page-header :title="ShowDirectory::TITLE">Members who chose to be listed. Open a name to see what they show, or find who can help with a tool or a skill.</x-page-header>
     @include('admin.shared.done')
 
     <x-card title="Your listing" id="listingTitle" testid="ownListing">
@@ -48,21 +47,11 @@
                 <x-empty icon="search" testid="directoryNone">{{ $words === '' ? 'Nobody is listed yet.' : 'Nobody listed matches those words.' }}</x-empty>
             </div>
         @else
-            <x-table :headings="['Name', 'Email', 'Also shows']" label="Members found">
+            <div class="list-group list-group-flush" data-testid="directoryPeople">
                 @foreach ($people as $person)
-                    <tr data-testid="directoryPerson">
-                        <td><a href="{{ route('portal.directory.entry', ['personId' => $person->personId]) }}">{{ $person->name }}</a></td>
-                        <td>
-                            @if ($person->email !== null)
-                                <a href="mailto:{{ $person->email }}">{{ $person->email }}</a>
-                            @else
-                                —
-                            @endif
-                        </td>
-                        <td>{{ $person->fields === [] ? '—' : implode('; ', array_map(static fn (\App\ApiClient\DirectoryEntryField $field): string => $field->name.': '.$field->value, $person->fields)) }}</td>
-                    </tr>
+                    <a class="list-group-item list-group-item-action" href="{{ route('portal.directory.entry', ['personId' => $person->personId]) }}" data-testid="directoryPerson">{{ $person->name }}</a>
                 @endforeach
-            </x-table>
+            </div>
             @if ($nextCursor !== null)
                 <div class="card-footer">
                     <a href="{{ route('portal.directory', [TypedWords::FIELD => $words, ShowDirectory::CURSOR_FIELD => $nextCursor]) }}" data-testid="directoryMore">Show more members</a>

@@ -88,7 +88,7 @@ final class ConcurrentDirectoryWrite
         $person = self::person($values[0]);
         $act = match ($write) {
             'choose' => static function () use ($app, $person): string {
-                $chosen = $app->make(DirectoryListings::class)->choose($person, new ListingChoices(true, false, false, false, []));
+                $chosen = $app->make(DirectoryListings::class)->choose($person, new ListingChoices(true, false, false, []));
 
                 return $chosen instanceof Refusal ? $chosen->code->value : 'chosen';
             },
