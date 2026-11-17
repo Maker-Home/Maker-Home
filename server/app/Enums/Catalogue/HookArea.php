@@ -18,7 +18,7 @@ enum HookArea: string
     // The services part.
 
     /** An extra service a member holds: started, renewed, expiring, expired, ended (SVC-6). */
-    case Services = 'services';
+    case Store = 'store';
 
     // The payments part.
 

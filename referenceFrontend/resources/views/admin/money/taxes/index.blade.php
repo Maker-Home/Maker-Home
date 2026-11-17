@@ -1,6 +1,6 @@
 {{--
     The Tax rates page (App\Http\Controllers\Admin\Money\Taxes\ShowTaxTable, PAY-65 to PAY-72): $table as
-    read, $services the services with the class each is set apart in, their refusal, or null for a person
+    read, $items the services with the class each is set apart in, their refusal, or null for a person
     who may not manage services, $today the organization's day, and $mayManage whether the person may
     change the table. It leads with what is taxed now: nothing, until a class is taxed and a rate of it is
     in force. Each class is a card: taxed or not, on whose advice, and its rates, each with the day it
@@ -91,22 +91,22 @@
             @endforeach
         </x-table>
     </x-card>
-    <x-card title="Services" id="servicesTitle" flush testid="serviceClasses">
-        @if ($services === null)
-            <div class="card-body text-secondary" data-testid="servicesHidden">Which class each service is in is shown to a person who may manage services.</div>
-        @elseif ($services instanceof ShownRefusal)
-            <div class="card-body"><x-refusal :refusal="$services" /></div>
-        @elseif ($services->items === [])
-            <x-empty testid="noServices">No service is offered.</x-empty>
+    <x-card title="Services" id="itemsTitle" flush testid="itemClasses">
+        @if ($items === null)
+            <div class="card-body text-secondary" data-testid="itemsHidden">Which class each service is in is shown to a person who may manage services.</div>
+        @elseif ($items instanceof ShownRefusal)
+            <div class="card-body"><x-refusal :refusal="$items" /></div>
+        @elseif ($items->items === [])
+            <x-empty testid="noItems">No service is offered.</x-empty>
         @else
             <x-table label="Services" :headings="['Service', 'Class', '']" actions>
-                @foreach ($services->items as $service)
-                    <tr data-testid="serviceRow">
-                        <td>{{ $service->name }}</td>
-                        <td>{{ $service->taxClassKey === null ? 'As extra services' : $className($service->taxClassKey) }}</td>
+                @foreach ($items->items as $item)
+                    <tr data-testid="itemRow">
+                        <td>{{ $item->name }}</td>
+                        <td>{{ $item->taxClassKey === null ? 'As extra services' : $className($item->taxClassKey) }}</td>
                         <td>
                             @if ($mayManage)
-                                <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.taxes.services.edit', ['serviceId' => $service->id]) }}" data-mh-modal data-testid="editService">Edit</a>
+                                <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.taxes.items.edit', ['itemId' => $item->id]) }}" data-mh-modal data-testid="editItem">Edit</a>
                             @endif
                         </td>
                     </tr>

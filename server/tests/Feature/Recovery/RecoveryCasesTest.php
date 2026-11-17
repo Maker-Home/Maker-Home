@@ -80,7 +80,7 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $this->assertSame(1, $this->hooksOfCase(HookName::RecoveryCaseNeedsContact, $case->public_id), 'The day for a personal contact is announced once.');
         $this->assertSame(RecoveryCaseStanding::WithAdmins, $this->standing($case));
         $this->assertCount(1, $this->sentTo(RecoveryNotices::PAYMENT_FAILED, $payer));
-        $this->assertSame(['sent', 'sent', 'sent'], $this->app->make(SequenceStepSends::class)->statesOf(RecoveryNotices::SERVICE, $case->public_id));
+        $this->assertSame(['sent', 'sent', 'sent'], $this->app->make(SequenceStepSends::class)->statesOf(RecoveryNotices::ITEM, $case->public_id));
     }
 
     public function test_every_message_carries_the_case_s_own_link_which_is_kept_nowhere(): void
@@ -123,7 +123,7 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $this->assertSame(RecoveryCaseStanding::Recovered, $this->standing($case));
         $this->assertSame([PaymentsChargeState::Failed], $this->chargeStates($case), 'Nothing paid is retried.');
         $this->assertSame([], $this->sentTo(RecoveryNotices::PAYMENT_PROBLEM, $payer));
-        $this->assertSame(['sent', 'stopped'], $this->app->make(SequenceStepSends::class)->statesOf(RecoveryNotices::SERVICE, $case->public_id));
+        $this->assertSame(['sent', 'stopped'], $this->app->make(SequenceStepSends::class)->statesOf(RecoveryNotices::ITEM, $case->public_id));
         $this->assertSame(1, $this->hooksOfCase(HookName::RecoveryCaseClosed, $case->public_id));
         $this->assertSame(0, $this->hooksOfCase(HookName::RecoveryCaseNeedsContact, $case->public_id));
     }
@@ -133,7 +133,7 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $payer = $this->people->person();
         $this->savedFake($payer, $this->plugin, 'neverWorks');
         $dues = $this->ledgerRows->invoice($payer, [2500], InvoiceLineType::MembershipTerm, forId: $this->unknownId()->value);
-        $tote = $this->ledgerRows->invoice($payer, [800], InvoiceLineType::ServiceTerm, forId: $this->unknownId()->value);
+        $tote = $this->ledgerRows->invoice($payer, [800], InvoiceLineType::ItemTerm, forId: $this->unknownId()->value);
         $reader = $this->app->make(LedgerReader::class);
         $lines = [...$reader->linesOf($dues), ...$reader->linesOf($tote)];
         $charge = DB::transaction(fn (): Charge|Refusal => $this->app->make(Charger::class)->chargeSavedMethod(new ChargeOrder($payer, $lines, PaymentsChargeOrigin::Renewal, 'Sample renewal', false, 'sample:'.$this->unknownId()->value)));
@@ -150,7 +150,7 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $this->assertTrue($this->standing($duesCase)->isOpen(), 'The dues stay open while the tote is put right.');
         $this->assertSame(1, $this->stored(RecoveryCaseLine::class)->where('recovery_case_id', $duesCase->id)->count());
         $this->assertSame($duesCase->public_id, $this->app->make(RecoveryCases::class)->openCaseOf(InvoiceLineType::MembershipTerm, $duesCase->for_record));
-        $this->assertNull($this->app->make(RecoveryCases::class)->openCaseOf(InvoiceLineType::ServiceTerm, $toteCase->for_record));
+        $this->assertNull($this->app->make(RecoveryCases::class)->openCaseOf(InvoiceLineType::ItemTerm, $toteCase->for_record));
     }
 
     public function test_a_method_that_will_never_work_is_not_retried(): void
@@ -175,7 +175,7 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $payer = $this->people->person();
         ['invoice' => $first, 'charge' => $charge, 'forId' => $forId] = $this->chargedInvoice($payer, 'neverWorks');
         $case = $this->openCase($first, $charge);
-        $second = $this->ledgerRows->invoice($payer, [2500], InvoiceLineType::ServiceTerm, forId: $forId);
+        $second = $this->ledgerRows->invoice($payer, [2500], InvoiceLineType::ItemTerm, forId: $forId);
         $again = $this->payments->charge($second);
         $this->work();
 
@@ -218,7 +218,7 @@ final class RecoveryCasesTest extends RecoveryTestCase
     {
         $payer = $this->people->person();
         $this->savedFake($payer, $this->plugin, 'tryAgainLater');
-        $invoice = $this->ledgerRows->invoice($payer, [900], InvoiceLineType::ServiceTerm, forId: $this->unknownId()->value);
+        $invoice = $this->ledgerRows->invoice($payer, [900], InvoiceLineType::ItemTerm, forId: $this->unknownId()->value);
         $ordered = $this->payments->charge($invoice);
         $line = $this->app->make(LedgerReader::class)->linesOf($invoice)[0];
         $opening = static fn (RecoveryCause $cause, ?string $chargeId): RecoveryOpening => new RecoveryOpening($line->type, $line->for_record, $payer->public_id, [$line->public_id], $cause, $chargeId);
@@ -237,7 +237,7 @@ final class RecoveryCasesTest extends RecoveryTestCase
     public function test_a_payer_with_no_saved_method_gets_a_case_that_waits_on_them(): void
     {
         $payer = $this->people->person();
-        $invoice = $this->ledgerRows->invoice($payer, [1200], InvoiceLineType::ServiceTerm, forId: $this->unknownId()->value);
+        $invoice = $this->ledgerRows->invoice($payer, [1200], InvoiceLineType::ItemTerm, forId: $this->unknownId()->value);
 
         $case = $this->openCase($invoice, null);
         $this->travel(3)->days();

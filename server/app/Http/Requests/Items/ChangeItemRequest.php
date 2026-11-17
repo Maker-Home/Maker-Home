@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Items;
+
+use App\Enums\Items\ItemTakenBy;
+use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
+use App\Support\Contract\MinimumFields;
+use App\Support\Items\ItemChange;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
+
+/**
+ * The input of changing an extra item (docs/design.md SVC-1, SVC-3, PAY-67): only the fields sent are
+ * changed, and a change that sends none is refused. The terms sent are the terms it is offered on from
+ * then, whole. Whether it hands out numbered units is never changed, and its tax class is set by the tax
+ * table's own operation.
+ */
+#[MinimumFields(1)]
+#[Describes('Only the properties sent are changed. Whether a service hands out numbered units is never changed.')]
+#[Describes('What the service is called; a service always has a name.', field: 'name', checkedBeyondRules: true)]
+#[Describes('The terms it is offered on from now, at most one of each length, the price of each as given. A length left out is taken off, and kept as not offered.', field: 'terms', checkedBeyondRules: true)]
+#[Describes('The length of the term.', field: 'terms.*.term')]
+#[Describes('The price of one term of that length, a count of minor units, nothing or more.', field: 'terms.*.price.amount')]
+#[Describes('An ISO 4217 currency code: the organization\'s own, or the change is refused with currencyRefused.', field: 'terms.*.price.currency')]
+#[Describes('Who may take it.', field: 'takenBy')]
+#[Describes('How long past the last paid day a holding of it is in grace, in seconds.', field: 'gracePeriodSeconds')]
+#[Describes('Whether it may be taken now. A holding of it already made is not ended by this.', field: 'offered')]
+final class ChangeItemRequest extends ApiRequest
+{
+    /**
+     * The fields, each optional.
+     *
+     * @return array<string, list<mixed>>
+     */
+    #[\Override]
+    public function rules(): array
+    {
+        return [
+            'name' => ['sometimes', 'string', 'min:1', 'max:'.ItemFields::NAME_LENGTH],
+            ...ItemFields::termRules(false),
+            'takenBy' => ['sometimes', Rule::enum(ItemTakenBy::class)],
+            'gracePeriodSeconds' => ['sometimes', 'integer:strict', 'min:0', 'max:'.ItemFields::MOST_GRACE_SECONDS],
+            'offered' => ['sometimes', 'boolean:strict'],
+        ];
+    }
+
+    /**
+     * The checks the rules cannot state: a name sent is not empty, and no length is given twice.
+     *
+     * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
+     */
+    public function after(): array
+    {
+        return [
+            'name' => ItemFields::notEmpty($this->input('name') === '', 'name', 'A service has a name.'),
+            'terms' => ItemFields::termsOnceEach($this->input('terms')),
+        ];
+    }
+
+    /**
+     * The change asked for.
+     */
+    public function change(): ItemChange
+    {
+        $name = $this->validated('name');
+        $takenBy = $this->validated('takenBy');
+        $grace = $this->validated('gracePeriodSeconds');
+        $offered = $this->validated('offered');
+
+        return new ItemChange(
+            name: is_string($name) ? $name : null,
+            terms: $this->has('terms') ? ItemFields::terms((array) $this->validated('terms')) : null,
+            takenBy: is_string($takenBy) ? ItemTakenBy::from($takenBy) : null,
+            gracePeriodSeconds: is_int($grace) ? $grace : null,
+            offered: is_bool($offered) ? $offered : null,
+        );
+    }
+}

@@ -6,9 +6,9 @@ namespace App\Http\Controllers\Portal\Membership;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Person;
+use App\ApiClient\RecurringItem;
+use App\ApiClient\RecurringItemState;
 use App\ApiClient\Refusal;
-use App\ApiClient\ServiceHolding;
-use App\ApiClient\ServiceHoldingState;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
@@ -24,7 +24,7 @@ use Illuminate\Http\Response;
  * `GET /portal/membership/cancel`: what canceling the membership means, before it is done (docs/design.md
  * MEM-9, SVC-5): the day it would end, its last paid day while it is in good standing and today otherwise,
  * and that nothing more is charged; the extra services the person still holds, from
- * `listPersonServiceHoldings`, which stop renewing once the membership ends; then "Cancel membership", which
+ * `listPersonRecurringItems`, which stop renewing once the membership ends; then "Cancel membership", which
  * sends it ({@see CancelMembership}), and "Keep membership", which leads back with nothing done. A membership
  * that cannot be canceled, or none, leads back to Manage membership.
  */
@@ -67,13 +67,13 @@ final readonly class ShowCancelMembership
         if ($told === null || ! MembershipChoices::mayCancel($told)) {
             return new RedirectResponse($this->urls->route('portal.membership'), 303);
         }
-        $holdings = $this->api->listPersonServiceHoldings($record->id, null, self::HOLDINGS_READ);
+        $holdings = $this->api->listPersonRecurringItems($record->id, null, self::HOLDINGS_READ);
 
         return new Response($this->views->make('portal.membership.cancel', [
             'membership' => $told,
             'lastDay' => MembershipChoices::lastDayIfCanceled($told),
-            'holdings' => $holdings instanceof Refusal ? [] : array_values(array_filter($holdings->items, static fn (ServiceHolding $holding): bool => in_array($holding->state, [ServiceHoldingState::Active, ServiceHoldingState::Grace], true))),
-            'holdingsRefused' => $holdings instanceof Refusal ? $this->refusals->forPerson($holdings, 'listPersonServiceHoldings') : null,
+            'holdings' => $holdings instanceof Refusal ? [] : array_values(array_filter($holdings->items, static fn (RecurringItem $holding): bool => in_array($holding->state, [RecurringItemState::Active, RecurringItemState::Grace], true))),
+            'holdingsRefused' => $holdings instanceof Refusal ? $this->refusals->forPerson($holdings, 'listPersonRecurringItems') : null,
         ])->render());
     }
 }

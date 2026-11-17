@@ -308,16 +308,16 @@ enum RefusalCode: string
     case UnitHeld = 'unitHeld';
 
     /** The service hands out no numbered units, so it has none to add (SVC-1). */
-    case ServiceNotNumbered = 'serviceNotNumbered';
+    case ItemNotNumbered = 'itemNotNumbered';
 
     /** A unit of the service is free, so it is taken at once and there is no waitlist to join (SVC-10). */
-    case ServiceNotFull = 'serviceNotFull';
+    case ItemNotFull = 'itemNotFull';
 
     /** No holding holds the unit, so it is free already and there is nothing to find empty (SVC-8). */
     case UnitNotHeld = 'unitNotHeld';
 
     /** The unit's holding is active or in grace, so the unit is found empty only once it has ended or expired (SVC-8). */
-    case HoldingStillRuns = 'holdingStillRuns';
+    case RecurringItemStillRuns = 'recurringItemStillRuns';
 
     // The reports part.
 
@@ -810,9 +810,9 @@ enum RefusalCode: string
             self::UnitNumberTaken,
             self::UnitHeld,
             self::UnitNotHeld,
-            self::HoldingStillRuns,
-            self::ServiceNotFull => RefusalType::Conflict,
-            self::ServiceNotNumbered => RefusalType::Rule,
+            self::RecurringItemStillRuns,
+            self::ItemNotFull => RefusalType::Conflict,
+            self::ItemNotNumbered => RefusalType::Rule,
             // The reports part.
             self::SavedViewNameTaken => RefusalType::Conflict,
             self::RunTruncated => RefusalType::Rule,

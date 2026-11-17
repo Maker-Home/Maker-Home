@@ -496,49 +496,49 @@ enum Permission: string
      *
      * @see docs/design.md SVC-2, SVC-12
      */
-    case MembersServiceHoldingView = 'members.serviceHolding.view';
+    case MembersRecurringItemView = 'members.recurringItem.view';
 
     /**
      * List and search the holdings of extra services.
      *
      * @see docs/design.md SVC-7
      */
-    case MembersServiceHoldingList = 'members.serviceHolding.list';
+    case MembersRecurringItemList = 'members.recurringItem.list';
 
     /**
      * Take an extra service, or keep an included unit by paying for it.
      *
      * @see docs/design.md SVC-2, SVC-11
      */
-    case MembersServiceHoldingTake = 'members.serviceHolding.take';
+    case MembersRecurringItemTake = 'members.recurringItem.take';
 
     /**
      * Assign a unit of an extra service to a person, end a holding or move it.
      *
      * @see docs/design.md SVC-8, SVC-12
      */
-    case MembersServiceHoldingAssign = 'members.serviceHolding.assign';
+    case MembersRecurringItemAssign = 'members.recurringItem.assign';
 
     /**
      * Read the units of the extra services and who has each.
      *
      * @see docs/design.md SVC-12
      */
-    case MembersServiceUnitView = 'members.serviceUnit.view';
+    case MembersItemUnitView = 'members.itemUnit.view';
 
     /**
      * Add, change or retire a unit of an extra service.
      *
      * @see docs/design.md SVC-1
      */
-    case MembersServiceUnitManage = 'members.serviceUnit.manage';
+    case MembersItemUnitManage = 'members.itemUnit.manage';
 
     /**
      * Join the waitlist of an extra service: for oneself, or for the person one pays for.
      *
      * @see docs/design.md SVC-10
      */
-    case MembersServiceWaitlistJoin = 'members.serviceWaitlist.join';
+    case MembersItemWaitlistJoin = 'members.itemWaitlist.join';
 
     /**
      * Read the entries on the waitlists of extra services: one's own, those of the person one pays for and
@@ -546,7 +546,7 @@ enum Permission: string
      *
      * @see docs/design.md SVC-10
      */
-    case MembersServiceWaitlistView = 'members.serviceWaitlist.view';
+    case MembersItemWaitlistView = 'members.itemWaitlist.view';
 
     /**
      * Leave the waitlist of an extra service, which declines a unit offered: one's own, that of the person
@@ -554,14 +554,14 @@ enum Permission: string
      *
      * @see docs/design.md SVC-10
      */
-    case MembersServiceWaitlistLeave = 'members.serviceWaitlist.leave';
+    case MembersItemWaitlistLeave = 'members.itemWaitlist.leave';
 
     /**
      * Define an extra service and its price, change it or retire it.
      *
      * @see docs/design.md SVC-1
      */
-    case MoneyServiceManage = 'money.service.manage';
+    case MoneyItemManage = 'money.item.manage';
 
     // The ledger part.
 
@@ -1524,16 +1524,16 @@ enum Permission: string
             self::MembersDirectoryOwn,
             self::MembersDirectorySearch => Area::Members,
             // The services part.
-            self::MembersServiceHoldingView,
-            self::MembersServiceHoldingList,
-            self::MembersServiceHoldingTake,
-            self::MembersServiceHoldingAssign,
-            self::MembersServiceUnitView,
-            self::MembersServiceUnitManage,
-            self::MembersServiceWaitlistJoin,
-            self::MembersServiceWaitlistView,
-            self::MembersServiceWaitlistLeave => Area::Members,
-            self::MoneyServiceManage => Area::Money,
+            self::MembersRecurringItemView,
+            self::MembersRecurringItemList,
+            self::MembersRecurringItemTake,
+            self::MembersRecurringItemAssign,
+            self::MembersItemUnitView,
+            self::MembersItemUnitManage,
+            self::MembersItemWaitlistJoin,
+            self::MembersItemWaitlistView,
+            self::MembersItemWaitlistLeave => Area::Members,
+            self::MoneyItemManage => Area::Money,
             // The ledger part.
             self::MoneyInvoiceList,
             self::MoneyInvoiceView,
@@ -1762,16 +1762,16 @@ enum Permission: string
             self::MembersDirectoryOwn,
             self::MembersDirectorySearch => Level::None,
             // The services part.
-            self::MembersServiceHoldingView,
-            self::MembersServiceHoldingList,
-            self::MembersServiceUnitView,
-            self::MembersServiceWaitlistView => Level::View,
-            self::MembersServiceHoldingTake,
-            self::MembersServiceWaitlistJoin => Level::None,
-            self::MembersServiceHoldingAssign,
-            self::MembersServiceUnitManage,
-            self::MembersServiceWaitlistLeave => Level::Edit,
-            self::MoneyServiceManage => Level::Manage,
+            self::MembersRecurringItemView,
+            self::MembersRecurringItemList,
+            self::MembersItemUnitView,
+            self::MembersItemWaitlistView => Level::View,
+            self::MembersRecurringItemTake,
+            self::MembersItemWaitlistJoin => Level::None,
+            self::MembersRecurringItemAssign,
+            self::MembersItemUnitManage,
+            self::MembersItemWaitlistLeave => Level::Edit,
+            self::MoneyItemManage => Level::Manage,
             // The ledger part.
             self::MoneyInvoiceList,
             self::MoneyInvoiceView,
@@ -1954,11 +1954,11 @@ enum Permission: string
             // The directory part.
             self::MembersDirectoryOwn => [Relationship::Own],
             // The services part.
-            self::MembersServiceHoldingView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
-            self::MembersServiceHoldingTake => [Relationship::Own, Relationship::Payer],
-            self::MembersServiceWaitlistJoin,
-            self::MembersServiceWaitlistLeave => [Relationship::Own, Relationship::Payer],
-            self::MembersServiceWaitlistView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
+            self::MembersRecurringItemView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
+            self::MembersRecurringItemTake => [Relationship::Own, Relationship::Payer],
+            self::MembersItemWaitlistJoin,
+            self::MembersItemWaitlistLeave => [Relationship::Own, Relationship::Payer],
+            self::MembersItemWaitlistView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
             // The ledger part.
             self::MoneyInvoiceView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult, Relationship::ScopeSubject],
             self::MoneyInvoicePay => [Relationship::Own, Relationship::ScopeSubject],
@@ -2069,10 +2069,10 @@ enum Permission: string
             // The directory part.
             self::MembersDirectorySearch => true,
             // The services part.
-            self::MembersServiceHoldingView,
-            self::MembersServiceHoldingList,
-            self::MembersServiceUnitView,
-            self::MembersServiceWaitlistView => true,
+            self::MembersRecurringItemView,
+            self::MembersRecurringItemList,
+            self::MembersItemUnitView,
+            self::MembersItemWaitlistView => true,
             // The ledger part.
             self::MoneyInvoiceList,
             self::MoneyInvoiceView,
@@ -2318,16 +2318,16 @@ enum Permission: string
             self::MembersProfileFieldManage,
             self::MembersDirectoryOwn => false,
             // The services part.
-            self::MembersServiceHoldingView,
-            self::MembersServiceHoldingList,
-            self::MembersServiceHoldingTake,
-            self::MembersServiceHoldingAssign,
-            self::MembersServiceUnitView,
-            self::MembersServiceUnitManage,
-            self::MembersServiceWaitlistJoin,
-            self::MembersServiceWaitlistView,
-            self::MembersServiceWaitlistLeave,
-            self::MoneyServiceManage => false,
+            self::MembersRecurringItemView,
+            self::MembersRecurringItemList,
+            self::MembersRecurringItemTake,
+            self::MembersRecurringItemAssign,
+            self::MembersItemUnitView,
+            self::MembersItemUnitManage,
+            self::MembersItemWaitlistJoin,
+            self::MembersItemWaitlistView,
+            self::MembersItemWaitlistLeave,
+            self::MoneyItemManage => false,
             // The ledger part.
             // Charging an invoice to a saved method: a payer pays their own and an admin charges one (D197),
             // and a key alone never charges a payer's method.

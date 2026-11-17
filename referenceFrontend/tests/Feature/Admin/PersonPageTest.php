@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Services\Admin\Reauthentications;
-use Tests\Support\ServiceAnswers;
+use Tests\Support\ItemAnswers;
 
 /**
  * The actions of a person's page beyond the record's own forms (docs/design.md ADM-2, MEM-21, SLK-2,
@@ -267,7 +267,7 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(...PermissionKey::cases());
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['householdId' => 'HouseHouseHouseHouse01', 'contactPoints' => [self::chatPoint()], 'household' => ['id' => 'HouseHouseHouseHouse01', 'payer' => ['id' => self::OTHER, 'name' => 'Sample Person'], 'people' => [['id' => self::OTHER, 'name' => 'Sample Person']], 'plan' => null], 'roles' => [], 'memberships' => [], ...self::included(['messages' => self::page([])])]));
         $this->api->answer('GET', '/api/v1/chatTransports', 200, self::page([self::chatTransport(self::TRANSPORT, 'Sample chat', true)]));
-        $this->api->answer('GET', self::PERSON.'/serviceHoldings', 200, self::page([]));
+        $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([]));
 
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="history"', false)->assertSee('Sample chat: U0SAMPLE01');
 
@@ -275,7 +275,7 @@ final class PersonPageTest extends AdminTestCase
         $this->assertSame([
             'GET /api/v1/people/'.self::OTHER,
             'GET /api/v1/tokens/current',
-            'GET /api/v1/people/'.self::OTHER.'/serviceHoldings',
+            'GET /api/v1/people/'.self::OTHER.'/recurringItems',
             'GET /api/v1/chatTransports',
             'GET /api/v1/organization',
         ], $asked);
@@ -295,25 +295,25 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_the_services_the_person_holds_are_shown_where_the_admin_may_see_them_with_give_a_service_where_they_may_give_one(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersServiceHoldingView, PermissionKey::MembersServiceHoldingAssign);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersRecurringItemView, PermissionKey::MembersRecurringItemAssign);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::PERSON.'/serviceHoldings', 200, self::page([ServiceAnswers::holding('holding', 'other', 'Sample Person')]));
+        $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([ItemAnswers::holding('holding', 'other', 'Sample Person')]));
 
         $page = $this->get(self::PAGE)->assertOk();
 
         $page->assertSeeInOrder(['Services', 'Assign a service', 'Service', 'Unit', 'Status', 'Paid through', 'Next', 'Storage tote', '14, Rack B', 'Active']);
         $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/services/new" data-mh-modal', false);
-        $page->assertSee('href="http://localhost/admin/services/holdings/'.ServiceAnswers::holding('holding', 'other', 'Sample Person')['id'].'"', false);
-        $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/serviceHoldings'));
+        $page->assertSee('href="http://localhost/admin/services/holdings/'.ItemAnswers::holding('holding', 'other', 'Sample Person')['id'].'"', false);
+        $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/recurringItems'));
     }
 
     public function test_an_admin_who_may_not_see_holdings_is_shown_no_services_and_none_are_read(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersServiceHoldingAssign);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersRecurringItemAssign);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
-        $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="serviceHoldings"', false)->assertDontSee('Assign a service');
-        $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/serviceHoldings'));
+        $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="recurringItems"', false)->assertDontSee('Assign a service');
+        $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/recurringItems'));
     }
 
     public function test_a_later_page_of_the_messages_reads_ten_messages_from_their_list(): void

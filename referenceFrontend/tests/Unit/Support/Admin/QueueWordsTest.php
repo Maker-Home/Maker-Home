@@ -20,7 +20,7 @@ final class QueueWordsTest extends TestCase
 
     public function test_a_queue_with_no_words_here_reads_as_its_key_in_words(): void
     {
-        $this->assertSame('Expired services', QueueWords::title(QueueKey::ExpiredServices, 2));
+        $this->assertSame('Expired items', QueueWords::title(QueueKey::ExpiredItems, 2));
         $this->assertSame('Later queue', QueueWords::title('laterQueue', 1));
     }
 }

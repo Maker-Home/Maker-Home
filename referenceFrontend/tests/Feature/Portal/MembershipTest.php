@@ -52,8 +52,8 @@ final class MembershipTest extends PortalTestCase
      */
     private function holding(): array
     {
-        return ['id' => A::id('holding'), 'holder' => A::personSummary('signedIn', 'Sample Member'), 'payer' => null, 'serviceId' => A::id('service'),
-            'serviceName' => 'Sample storage', 'term' => 'monthly', 'unit' => ['id' => A::id('unit'), 'number' => 'T-12', 'location' => 'the sample rack'],
+        return ['id' => A::id('holding'), 'holder' => A::personSummary('signedIn', 'Sample Member'), 'payer' => null, 'itemId' => A::id('service'),
+            'itemName' => 'Sample storage', 'term' => 'monthly', 'unit' => ['id' => A::id('unit'), 'number' => 'T-12', 'location' => 'the sample rack'],
             'state' => 'active', 'startedOn' => self::day('-10 days'), 'paidThrough' => self::day('+20 days'), 'nextDueOn' => self::day('+21 days'),
             'endingAskedAt' => null, 'unitReleasedAt' => null, 'billedBy' => 'here', 'assignedWithoutCharge' => false, 'assignmentReason' => null,
             'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
@@ -143,7 +143,7 @@ final class MembershipTest extends PortalTestCase
     public function test_the_cancel_page_says_the_last_paid_day_and_what_is_still_held_before_anything_is_done(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/serviceHoldings', 200, A::list([$this->holding()]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/recurringItems', 200, A::list([$this->holding()]));
 
         $page = $this->get('/portal/membership/cancel');
 
@@ -158,7 +158,7 @@ final class MembershipTest extends PortalTestCase
     public function test_canceled_in_grace_it_ends_today(): void
     {
         $this->signInAsMember([], [['paidThrough' => self::day('-3 days')] + self::membershipAnswer('grace')]);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/serviceHoldings', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/recurringItems', 200, A::list([]));
 
         $this->get('/portal/membership/cancel')->assertOk()->assertSeeText('Your membership will end on today. You will not be charged again.')->assertDontSee('data-testid="cancelHoldings"', false);
     }

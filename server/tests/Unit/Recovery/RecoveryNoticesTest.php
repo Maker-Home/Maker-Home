@@ -65,7 +65,7 @@ final class RecoveryNoticesTest extends TestCase
             }
         }
         $this->assertSame(RecoveryNotices::DUES, RecoveryNotices::sequenceOf(InvoiceLineType::MembershipTerm));
-        $this->assertSame(RecoveryNotices::SERVICE, RecoveryNotices::sequenceOf(InvoiceLineType::ServiceTerm));
+        $this->assertSame(RecoveryNotices::ITEM, RecoveryNotices::sequenceOf(InvoiceLineType::ItemTerm));
         $this->assertSame(RecoveryNotices::DONATION, RecoveryNotices::sequenceOf(InvoiceLineType::Donation));
         $this->assertTrue(RecoveryNotices::carriesLink(RecoveryNotices::DUES));
         $this->assertFalse(RecoveryNotices::carriesLink(RecoveryNotices::COME_BACK_SEQUENCE));

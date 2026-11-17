@@ -203,8 +203,8 @@ final class CheckoutFlowsTest extends CheckoutsTestCase
         $plugin = $this->fakePlugin();
         $payer = $this->people->person();
         $old = $this->savedFake($payer, $plugin, 'tryAgainLater');
-        $invoice = $this->ledgerRows->invoice($payer, [2100], InvoiceLineType::ServiceTerm, forId: $this->unknownId()->value);
-        $other = $this->ledgerRows->invoice($payer, [900], InvoiceLineType::ServiceTerm, forId: $this->unknownId()->value);
+        $invoice = $this->ledgerRows->invoice($payer, [2100], InvoiceLineType::ItemTerm, forId: $this->unknownId()->value);
+        $other = $this->ledgerRows->invoice($payer, [900], InvoiceLineType::ItemTerm, forId: $this->unknownId()->value);
         $failed = $this->payments->charge($invoice);
         $otherFailed = $this->payments->charge($other);
         $this->work();
@@ -238,7 +238,7 @@ final class CheckoutFlowsTest extends CheckoutsTestCase
     {
         $plugin = $this->fakePlugin();
         $payer = $this->people->person();
-        $invoice = $this->ledgerRows->invoice($payer, [500], InvoiceLineType::ServiceTerm, forId: $this->unknownId()->value);
+        $invoice = $this->ledgerRows->invoice($payer, [500], InvoiceLineType::ItemTerm, forId: $this->unknownId()->value);
         $token = $this->linkToken($this->openCase($invoice, null));
         [$member, $as] = $this->signedIn();
         DB::transaction(fn (): mixed => $this->app->make(CheckoutPauses::class)->pauseByHand('A test pauses checkout.'));

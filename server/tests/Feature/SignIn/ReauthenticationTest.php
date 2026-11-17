@@ -114,7 +114,7 @@ final class ReauthenticationTest extends SignInTestCase
         $membership = ['membershipId' => 'Membership000000000000a'];
 
         $this->ask($signedIn, 'payInvoiceWithSavedMethod', ['invoiceId' => 'Invoice00000000000000a'])->assertStatus(201);
-        $this->ask($signedIn, 'takeService', ['personId' => $signedIn['person']->public_id])->assertStatus(201);
+        $this->ask($signedIn, 'takeItem', ['personId' => $signedIn['person']->public_id])->assertStatus(201);
         $this->ask($signedIn, 'reactivateMembership', $membership)->assertStatus(201);
         $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Recent, 'cancelMembership', array_values($membership)), 'Asked for and not given, it counts for nothing.');
 

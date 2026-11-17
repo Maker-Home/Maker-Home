@@ -34,8 +34,8 @@ use App\Support\Reports\ReportRowValues;
 use App\Support\Seams\RenewalHolds;
 use App\Support\ShadowBilling\ComparedCharge;
 use Carbon\CarbonImmutable;
-use Database\Fixtures\ServiceFixture;
-use Database\Fixtures\ServiceHoldingFixture;
+use Database\Fixtures\ItemFixture;
+use Database\Fixtures\RecurringItemFixture;
 use Database\Fixtures\ShadowBillingFixture;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
@@ -139,9 +139,9 @@ final class ShadowBillingTest extends BillingTestCase
         $today = $this->billingToday();
         [$held, $heldMembership] = $this->sourceMember();
         [$withTote, $membership] = $this->sourceMember();
-        $services = $this->app->make(ServiceFixture::class);
-        $service = $services->service(monthly: 700);
-        $holding = $this->app->make(ServiceHoldingFixture::class)->brought($withTote, $services->term($service, PlanTerm::Monthly), $services->unit($service), -1);
+        $items = $this->app->make(ItemFixture::class);
+        $item = $items->item(monthly: 700);
+        $holding = $this->app->make(RecurringItemFixture::class)->brought($withTote, $items->term($item, PlanTerm::Monthly), $items->unit($item), -1);
         $pluginKey = $this->plugin->recordId;
         $this->assertNotNull($pluginKey);
         $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(function () use ($pluginKey, $held, $heldMembership): LegacySubscription {

@@ -264,7 +264,7 @@ final class SampleSetWords
     public const string PHOTO_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mNwy1tAEmIY1TCqYfhqAABniFQQG2DVogAAAABJRU5ErkJggg==';
 
     /** The services, by key: name, yearly price, monthly price, how many units, where they are. */
-    public const array SERVICES = [
+    public const array ITEMS = [
         'totes' => ['Storage tote', 6000, null, 40, 'The tote shelves in unit 4933'],
         'pallets' => ['Pallet space', null, 3000, 6, 'The pallet racks out back'],
     ];

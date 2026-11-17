@@ -88,7 +88,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $this->assertSame([$retrying->public_id], $ids('standing=retrying'));
         $this->assertSame([$waiting->public_id, $retrying->public_id, $contacted->public_id], $ids('standing=retrying,waitingOnMember'));
         $this->assertSame([$held->public_id], $ids('standing=withAdmins'));
-        $this->assertSame([$retrying->public_id], $ids('type=serviceTerm'));
+        $this->assertSame([$retrying->public_id], $ids('type=itemTerm'));
         $this->assertSame([$held->public_id], $ids('held=true'));
         $this->assertSame([$waiting->public_id, $retrying->public_id, $contacted->public_id], $ids('held=false'));
         $this->assertSame([$contacted->public_id], $ids('contacted=true'));

@@ -19,7 +19,7 @@ enum QueueKey: string
     case PaymentsToRecover = 'paymentsToRecover';
     case Leaving = 'leaving';
     case SourceOutOfStep = 'sourceOutOfStep';
-    case ExpiredServices = 'expiredServices';
+    case ExpiredItems = 'expiredItems';
     case Disputes = 'disputes';
     case PaymentsWithNoMember = 'paymentsWithNoMember';
 }

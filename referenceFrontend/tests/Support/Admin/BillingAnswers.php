@@ -160,14 +160,14 @@ final class BillingAnswers
      * @param  ?string  $taxClassKey  The class it is set apart in; null for none.
      * @return array<string, mixed>
      */
-    public static function service(?string $taxClassKey = null): array
+    public static function item(?string $taxClassKey = null): array
     {
-        $service = [
-            'id' => A::id('service'), 'name' => 'Sample Locker', 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0,
+        $item = [
+            'id' => A::id('item'), 'name' => 'Sample Locker', 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0,
             'offered' => true, 'terms' => [], 'units' => 4, 'freeUnits' => 2, 'waitlistLength' => 0, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
 
-        return $taxClassKey === null ? $service : [...$service, 'taxClassKey' => $taxClassKey];
+        return $taxClassKey === null ? $item : [...$item, 'taxClassKey' => $taxClassKey];
     }
 
     /**

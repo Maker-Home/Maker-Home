@@ -44,7 +44,7 @@ enum QueueKey: string
     // The services part.
 
     /** A holding of an extra service that has expired with its unit still held (SVC-4, SVC-6). */
-    case ExpiredServices = 'expiredServices';
+    case ExpiredItems = 'expiredItems';
 
     // The payment reports part.
 
@@ -80,7 +80,7 @@ enum QueueKey: string
             // The billing switch part.
             self::SourceOutOfStep => [VisibilityClass::Name, VisibilityClass::Account],
             // The services part.
-            self::ExpiredServices => [VisibilityClass::Name, VisibilityClass::Account],
+            self::ExpiredItems => [VisibilityClass::Name, VisibilityClass::Account],
             // The payment reports part.
             self::Disputes => [VisibilityClass::Name, VisibilityClass::Money],
             // The legacy subscriptions part.
@@ -106,7 +106,7 @@ enum QueueKey: string
             // The billing switch part.
             self::SourceOutOfStep => 'Membership',
             // The services part.
-            self::ExpiredServices => 'Membership',
+            self::ExpiredItems => 'Membership',
             // The payment reports part.
             self::Disputes => 'Treasurer',
             // The legacy subscriptions part.

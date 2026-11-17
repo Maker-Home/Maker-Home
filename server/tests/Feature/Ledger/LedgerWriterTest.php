@@ -683,11 +683,11 @@ final class LedgerWriterTest extends LedgerTestCase
 
     public function test_the_open_lines_for_a_thing_are_those_still_owing(): void
     {
-        $paid = $this->ledgerRows->invoice(amounts: [400], type: InvoiceLineType::ServiceTerm, forId: 'SampleHolding000000000b');
+        $paid = $this->ledgerRows->invoice(amounts: [400], type: InvoiceLineType::ItemTerm, forId: 'SampleHolding000000000b');
         $this->ledgerRows->pay($paid);
-        $open = $this->ledgerRows->invoice(amounts: [400], type: InvoiceLineType::ServiceTerm, forId: 'SampleHolding000000000b');
+        $open = $this->ledgerRows->invoice(amounts: [400], type: InvoiceLineType::ItemTerm, forId: 'SampleHolding000000000b');
 
-        $lines = $this->app->make(LedgerReader::class)->openLinesFor(InvoiceLineType::ServiceTerm, 'SampleHolding000000000b');
+        $lines = $this->app->make(LedgerReader::class)->openLinesFor(InvoiceLineType::ItemTerm, 'SampleHolding000000000b');
 
         $this->assertSame([$this->linesOf($open)[0]->id], array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
     }

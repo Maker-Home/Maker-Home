@@ -36,7 +36,7 @@ use Illuminate\Http\Response;
  * from listPersonMessages, ten at a time, where the read says the caller may be given them. The people a person looks like are
  * not read here: they are asked for where a person is added and where two records are merged. Every membership ever held (listPersonMemberships) is read only when the page is opened to show
  * the memberships that have ended (`memberships=all`), or at a later page of them. The extra services the
- * person holds, ended ones among them (listPersonServiceHoldings), are read where the caller may see
+ * person holds, ended ones among them (listPersonRecurringItems), are read where the caller may see
  * holdings (docs/design.md SVC-12). A part the API refuses shows its refusal in its place.
  *
  * The actions are offered as the person's permissions allow: their details changed, the link that
@@ -149,8 +149,8 @@ final readonly class ShowPerson
             'memberships' => $allMemberships && $seesMemberships
                 ? $this->part($this->api->listPersonMemberships($personId, $cursors['memberships']), 'listPersonMemberships') : null,
             'membershipsNow' => $person->memberships,
-            'serviceHoldings' => $this->access->holds(PermissionKey::MembersServiceHoldingView)
-                ? $this->part($this->api->listPersonServiceHoldings($personId), 'listPersonServiceHoldings') : null,
+            'recurringItems' => $this->access->holds(PermissionKey::MembersRecurringItemView)
+                ? $this->part($this->api->listPersonRecurringItems($personId), 'listPersonRecurringItems') : null,
             'roles' => $person->roles,
             'messages' => $messages,
             'agreements' => self::included($person, PersonInclude::Agreements, $person->included?->agreements),

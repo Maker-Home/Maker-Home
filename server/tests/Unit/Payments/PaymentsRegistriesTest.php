@@ -33,7 +33,7 @@ final class PaymentsRegistriesTest extends TestCase
 
         $this->assertTrue($billed->bills($this->line(InvoiceLineType::MembershipTerm, 'elsewhere')));
         $this->assertFalse($billed->bills($this->line(InvoiceLineType::MembershipTerm, 'here')));
-        $this->assertFalse($billed->bills($this->line(InvoiceLineType::ServiceTerm, 'elsewhere')));
+        $this->assertFalse($billed->bills($this->line(InvoiceLineType::ItemTerm, 'elsewhere')));
         $this->assertSame([InvoiceLineType::MembershipTerm], $billed->types());
         $this->expectException(\LogicException::class);
         $billed->add(InvoiceLineType::MembershipTerm, static fn (string $forId): bool => true);

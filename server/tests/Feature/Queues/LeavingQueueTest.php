@@ -11,22 +11,22 @@ use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\Queues\HeldType;
 use App\Models\Badges\BadgeEnrollment;
+use App\Models\Items\UnitRelease;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\People\Person;
-use App\Models\Services\UnitRelease;
 use App\Services\Badges\BadgeEnrollments;
+use App\Services\Items\RecurringItems;
 use App\Services\Memberships\MembershipDays;
 use App\Services\PrintedCodes\PrintedCodes;
-use App\Services\Services\ServiceHoldings;
 use App\Support\Queues\HeldCount;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Queues\QueueFact;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\ItemFixture;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PrintedCodeFixture;
-use Database\Fixtures\ServiceFixture;
-use Database\Fixtures\ServiceHoldingFixture;
+use Database\Fixtures\RecurringItemFixture;
 use Tests\Feature\Registrations\RegistrationsTestCase;
 use Tests\Support\Badges\PhoneKey;
 
@@ -42,10 +42,10 @@ final class LeavingQueueTest extends RegistrationsTestCase
     {
         $admin = $this->people->person();
         $person = $this->holderOf($this->fixture->lapsed());
-        $service = $this->app->make(ServiceFixture::class);
-        $kept = $service->service();
-        $unit = $service->unit($kept);
-        $this->app->make(ServiceHoldingFixture::class)->brought($person, $service->term($kept, PlanTerm::Yearly), $unit, -25);
+        $item = $this->app->make(ItemFixture::class);
+        $kept = $item->item();
+        $unit = $item->unit($kept);
+        $this->app->make(RecurringItemFixture::class)->brought($person, $item->term($kept, PlanTerm::Yearly), $unit, -25);
         $registration = $this->registrations->byAdmin($this->twoPriceClass(), $person, $admin);
         $code = $this->app->make(PrintedCodeFixture::class)->code($person)->code;
         $phone = $this->app->make(BadgeEnrollments::class)->enroll($person, PhoneKey::make()->publicKey(), 'Sample phone');
@@ -53,7 +53,7 @@ final class LeavingQueueTest extends RegistrationsTestCase
 
         $this->assertSame([HeldType::Unit->value => 1, HeldType::Registration->value => 1, HeldType::PrintedCode->value => 1, HeldType::Phone->value => 1], $this->heldOf($person));
 
-        $this->assertInstanceOf(UnitRelease::class, $this->app->make(ServiceHoldings::class)->confirmEmpty($unit, $admin));
+        $this->assertInstanceOf(UnitRelease::class, $this->app->make(RecurringItems::class)->confirmEmpty($unit, $admin));
         $this->assertSame([HeldType::Registration->value => 1, HeldType::PrintedCode->value => 1, HeldType::Phone->value => 1], $this->heldOf($person), 'A unit found empty is held no more.');
         $this->registrations->canceled($registration, $admin);
         $this->assertSame([HeldType::PrintedCode->value => 1, HeldType::Phone->value => 1], $this->heldOf($person), 'A canceled registration is held no more.');

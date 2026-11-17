@@ -129,7 +129,7 @@ final class Pricing
             'idempotencyKey' => false,
             'refusals' => ['unknownReference'],
         ],
-        'setServiceTaxClass' => [
+        'setItemTaxClass' => [
             'permission' => 'money.taxTable.manage',
             'rateLimitClass' => 'admin',
             'reauthentication' => 'recent',

@@ -15,7 +15,7 @@ enum InvoiceLineType: string
     case MembershipTerm = 'membershipTerm';
 
     /** A term of an extra service (SVC-3). */
-    case ServiceTerm = 'serviceTerm';
+    case ItemTerm = 'itemTerm';
 
     /** A seat in a class. */
     case ClassSeat = 'classSeat';
@@ -47,7 +47,7 @@ enum InvoiceLineType: string
     public function billedOnSchedule(): bool
     {
         return match ($this) {
-            self::MembershipTerm, self::ServiceTerm, self::Donation => true,
+            self::MembershipTerm, self::ItemTerm, self::Donation => true,
             self::ClassSeat, self::MaterialsFee, self::NoShowFee, self::Fee, self::PlanChangeCredit, self::PlanChangeCharge => false,
         };
     }

@@ -1,0 +1,198 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Items;
+
+use App\Contracts\Notifications\Notifier;
+use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\QueueKey;
+use App\Enums\Items\RecurringItemState;
+use App\Enums\Notifications\Audience;
+use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\Timing;
+use App\Services\Memberships\MembershipDays;
+use App\Services\Notifications\NoticeValues;
+use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
+use App\Support\Items\RecurringItemView;
+use App\Support\Notifications\NotificationEntry;
+use App\Support\Notifications\NotificationTarget;
+use App\Support\Notifications\Recipient;
+use App\Support\Notifications\Wording;
+use App\Support\Permissions\StartingRoles;
+use App\Support\System\SystemSettings;
+
+/**
+ * The notices of holdings of extra items (docs/design.md MSG-2, SVC-2, SVC-6): to the holder, a
+ * item taken, or taken with its unit assigned, which says which unit and where; a holding that will
+ * expire soon and will not renew; and one that expired. Each is sent by a job the part pushes in the
+ * transaction that caused it, so a change rolled back tells nobody, and checks when it is sent that its
+ * reason still holds: a take undone since tells nothing, nor does a holding renewed or ended since it was
+ * found expiring or expired. None may be switched off, as each is about the holder's own money or their
+ * things in the building (NTF-3). The notifier sends nothing twice for one cause.
+ *
+ * Admins are told at expiry by a notice to a role (NTF-5): the hook `recurringItem.expired` tells every holder of
+ * the starting role that works the queue of expired items, found by the key it keeps (R108), with the
+ * holder's name and the holding, its item and its unit; the item then waits in that queue until the
+ * unit is found empty or the holding is paid for.
+ */
+final readonly class RecurringItemNotices
+{
+    /** An item taken, with no unit. */
+    public const string TAKEN = 'item.taken';
+
+    /** An item taken, with its unit assigned. */
+    public const string UNIT_ASSIGNED = 'item.unitAssigned';
+
+    /** A holding that will expire soon and will not renew. */
+    public const string EXPIRING = 'item.expiring';
+
+    /** A holding that expired, to its holder. */
+    public const string EXPIRED = 'item.expired';
+
+    /** A holding that expired, to the role that works the queue of expired items. */
+    public const string EXPIRED_FOR_ADMINS = 'item.expiredForAdmins';
+
+    /** The made-up values a preview and a test send are filled with. */
+    private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'service' => 'Sample service, by the year', 'unit' => 'T-12', 'location' => 'the tote rack', 'paidThrough' => 'the last day paid for'];
+
+    /**
+     * @param  Notifier  $notifier  Sends them.
+     * @param  RecurringItemReader  $reader  The holding as it stands when the notice is sent.
+     * @param  SettingsReader  $settings  The organization's name.
+     * @param  MembershipDays  $days  Today.
+     */
+    public function __construct(
+        private Notifier $notifier,
+        private RecurringItemReader $reader,
+        private SettingsReader $settings,
+        private MembershipDays $days,
+    ) {}
+
+    /**
+     * The five, as the catalogue of notifications holds them: four to the holder and one to a role.
+     *
+     * @return list<NotificationEntry>
+     */
+    public static function entries(): array
+    {
+        return [
+            self::toHolder(self::TAKEN, 'Your {service} with {organization}',
+                'Hello {name}. You now have {service} with {organization}, paid through {paidThrough}.'),
+            self::toHolder(self::UNIT_ASSIGNED, 'Your unit for {service} with {organization}',
+                'Hello {name}. You now have {service} with {organization}. Your unit is {unit}, at {location}, paid through {paidThrough}.'),
+            self::toHolder(self::EXPIRING, 'Your {service} with {organization} ends soon',
+                'Hello {name}. Your {service} with {organization} is paid through {paidThrough} and will not renew. Please clear out anything of yours before then.'),
+            self::toHolder(self::EXPIRED, 'Your {service} with {organization} has expired',
+                'Hello {name}. Your {service} with {organization} was paid through {paidThrough} and has expired. Please clear out anything of yours, or ask the membership team to renew it.'),
+            self::toAdmins(),
+        ];
+    }
+
+    /**
+     * Send one notice about a holding, where its reason still holds.
+     *
+     * @param  string  $key  One of the four keys.
+     * @param  string  $holdingId  The holding's public id.
+     * @return bool Whether it was handed to the notifier: false for a holding gone, a take undone, and a
+     *              holding that no longer stands as the notice says.
+     *
+     * @throws \LogicException For a key that is not one of the four, or a transaction open.
+     */
+    public function send(string $key, string $holdingId): bool
+    {
+        if (! in_array($key, [self::TAKEN, self::UNIT_ASSIGNED, self::EXPIRING, self::EXPIRED], true)) {
+            throw new \LogicException("The holdings send no notice {$key}.");
+        }
+        $holding = $this->reader->find($holdingId);
+        if ($holding === null || $holding->isUndone()) {
+            return false;
+        }
+        $view = $this->reader->view($holding);
+        if (! $this->stillHolds($key, $view)) {
+            return false;
+        }
+        $parameters = [
+            'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
+            'service' => $view->words(),
+            'unit' => $view->unit->number ?? 'none',
+            'location' => $view->unit->location ?? 'none',
+            'paidThrough' => $view->facts->paidThrough ?? 'not yet paid',
+        ];
+        $this->notifier->send($key, new NotificationTarget(Recipient::person($view->holder), ['name' => $view->holder->name, ...$parameters]), $key.'.'.$holdingId.'.'.($view->facts->paidThrough ?? 'unpaid'));
+
+        return true;
+    }
+
+    /**
+     * Whether a holding still stands as a notice says.
+     *
+     * @param  string  $key  The notice.
+     * @param  RecurringItemView  $view  The holding.
+     */
+    private function stillHolds(string $key, RecurringItemView $view): bool
+    {
+        $state = $view->stateOn($this->days->today());
+
+        return match ($key) {
+            self::TAKEN, self::UNIT_ASSIGNED => $view->facts->paidThrough !== null,
+            self::EXPIRING => $state === RecurringItemState::Active,
+            default => $state === RecurringItemState::Expired,
+        };
+    }
+
+    /**
+     * The notice to the role that works the queue of expired items, caused by the hook `recurringItem.expired`.
+     *
+     * @throws \LogicException When that role is no starting role with a key.
+     */
+    private static function toAdmins(): NotificationEntry
+    {
+        $subject = 'The {record} of {person} has expired';
+        $body = 'Hello {name}. The {record} of {person} with {organization} has expired, and its unit is still held. Please check the unit, and confirm it empty once it is cleared.';
+
+        return new NotificationEntry(
+            key: self::EXPIRED_FOR_ADMINS,
+            hook: HookName::RecurringItemExpired,
+            receivers: RoleHoldersOfEntry::class,
+            audience: Audience::Role,
+            channels: [Channel::Email, Channel::ChatDirectMessage],
+            canBeTurnedOff: false,
+            everywhere: false,
+            timing: Timing::AtOnce,
+            defaults: [Wording::long($subject, $body), Wording::short($body)],
+            samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'Sample service, by the year, unit T-12 (h4Tq9ZsLw2RxK7nVb5McJp)'],
+            startingRoleKeys: [StartingRoles::keyOf(QueueKey::ExpiredItems->startingRole()) ?? throw new \LogicException('The role that works the queue of expired services is a starting role with a key.')],
+            typedParameters: [...NoticeValues::TYPED, RoleHoldersOfEntry::PERSON => 'A person', RoleHoldersOfEntry::RECORD => 'holding named on its page'],
+            namesRecord: 'recurringItemId',
+        );
+    }
+
+    /**
+     * One notice to a holder, by email or a direct chat message.
+     *
+     * @param  string  $key  Its key.
+     * @param  string  $subject  Its email's subject.
+     * @param  string  $body  Its words.
+     */
+    private static function toHolder(string $key, string $subject, string $body): NotificationEntry
+    {
+        $named = [];
+        preg_match_all('/\{([a-zA-Z]+)\}/', $subject.' '.$body, $named);
+
+        return new NotificationEntry(
+            key: $key,
+            hook: null,
+            receivers: null,
+            audience: Audience::Person,
+            channels: [Channel::Email, Channel::ChatDirectMessage],
+            canBeTurnedOff: false,
+            everywhere: false,
+            timing: Timing::AtOnce,
+            defaults: [Wording::long($subject, $body), Wording::short($body)],
+            samples: array_intersect_key(self::SAMPLES, array_flip($named[1])),
+            typedParameters: ['name' => 'there'],
+        );
+    }
+}

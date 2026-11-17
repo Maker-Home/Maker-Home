@@ -29,7 +29,7 @@ use App\Support\Recovery\RecoveryNextStep;
 final readonly class RecoveryFollowUps
 {
     /** The sequences about a case or a hold of it, each of which sends the case's messages. */
-    private const array CASE_SEQUENCES = [RecoveryNotices::DUES, RecoveryNotices::SERVICE, RecoveryNotices::DONATION, RecoveryNotices::LEGACY_SUBSCRIPTION, RecoveryNotices::INVOICE_NOT_PAID];
+    private const array CASE_SEQUENCES = [RecoveryNotices::DUES, RecoveryNotices::ITEM, RecoveryNotices::DONATION, RecoveryNotices::LEGACY_SUBSCRIPTION, RecoveryNotices::INVOICE_NOT_PAID];
 
     /**
      * @param  RecoveryReader  $reader  The day a case comes to the admins.

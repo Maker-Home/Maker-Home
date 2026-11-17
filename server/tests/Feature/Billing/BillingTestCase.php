@@ -223,7 +223,7 @@ abstract class BillingTestCase extends PaymentsTestCase
         $source = new SampleDueItemSource;
         $sources = new DueItemSources;
         $sources->add('memberships', [InvoiceLineType::MembershipTerm], fn (): MembershipDueItems => $this->app->make(MembershipDueItems::class));
-        $sources->add('sampleTotes', [InvoiceLineType::ServiceTerm], static fn (): SampleDueItemSource => $source);
+        $sources->add('sampleTotes', [InvoiceLineType::ItemTerm], static fn (): SampleDueItemSource => $source);
         $this->app->instance(DueItemSources::class, $sources);
         $this->app->forgetInstance(BillingSchedule::class);
 

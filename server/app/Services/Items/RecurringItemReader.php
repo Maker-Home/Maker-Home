@@ -1,0 +1,220 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Items;
+
+use App\Models\Items\Item;
+use App\Models\Items\ItemPrice;
+use App\Models\Items\ItemUnit;
+use App\Models\Items\RecurringItem;
+use App\Models\Items\RecurringItemPeriod;
+use App\Models\Items\UnitRelease;
+use App\Models\People\Person;
+use App\Services\Memberships\MembershipDays;
+use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Items\RecurringItemFacts;
+use App\Support\Items\RecurringItemFilter;
+use App\Support\Items\RecurringItemView;
+use App\Support\Refusal;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Reads the holdings of extra items (docs/design.md SVC-4, SVC-7, SVC-8, SVC-12): one by its id, a
+ * page of them, and each read whole with the facts it stands on, a page read together, one query for each
+ * type of fact. It writes nothing.
+ *
+ * Which units are held is answered here too: a unit is held by a holding whose take was not undone and
+ * whose unit was not found empty, whatever the state of its payment (SVC-8).
+ */
+final readonly class RecurringItemReader
+{
+    /**
+     * @param  CursorPager  $pager  Pages the lists.
+     * @param  MembershipDays  $days  Today, for a list by state.
+     */
+    public function __construct(
+        private CursorPager $pager,
+        private MembershipDays $days,
+    ) {}
+
+    /**
+     * A holding by its public id, or null.
+     *
+     * @param  string  $publicId  The id as it arrived.
+     */
+    public function find(string $publicId): ?RecurringItem
+    {
+        return RecurringItem::query()->where('public_id', $publicId)->first();
+    }
+
+    /**
+     * Each holding read whole, in the order given.
+     *
+     * @param  list<RecurringItem>  $holdings  The holdings.
+     * @return list<RecurringItemView>
+     */
+    public function views(array $holdings): array
+    {
+        if ($holdings === []) {
+            return [];
+        }
+        $keys = array_map(static fn (RecurringItem $holding): int => $holding->id, $holdings);
+        /** @var array<int, Item> $items */
+        $items = Item::query()->whereIn('id', array_unique(array_map(static fn (RecurringItem $holding): int => $holding->item_id, $holdings)))->get()->keyBy('id')->all();
+        /** @var array<int, ItemPrice> $terms */
+        $terms = ItemPrice::query()->whereIn('id', array_unique(array_map(static fn (RecurringItem $holding): int => $holding->item_price_id, $holdings)))->get()->keyBy('id')->all();
+        $unitKeys = array_values(array_filter(array_map(static fn (RecurringItem $holding): ?int => $holding->item_unit_id, $holdings), static fn (?int $key): bool => $key !== null));
+        /** @var array<int, ItemUnit> $units */
+        $units = $unitKeys === [] ? [] : ItemUnit::query()->whereIn('id', $unitKeys)->get()->keyBy('id')->all();
+        $personKeys = array_unique([...array_map(static fn (RecurringItem $holding): int => $holding->holder_person_id, $holdings), ...array_map(static fn (RecurringItem $holding): int => $holding->payer_person_id, $holdings)]);
+        /** @var array<int, Person> $people */
+        $people = Person::query()->whereIn('id', $personKeys)->get()->keyBy('id')->all();
+        $paidThrough = $this->paidThroughOf($keys);
+        /** @var array<int, UnitRelease> $releases */
+        $releases = UnitRelease::query()->whereIn('recurring_item_id', $keys)->get()->keyBy('recurring_item_id')->all();
+
+        return array_map(static function (RecurringItem $holding) use ($items, $terms, $units, $people, $paidThrough, $releases): RecurringItemView {
+            $item = $items[$holding->item_id];
+            $release = $releases[$holding->id] ?? null;
+
+            return new RecurringItemView(
+                $holding,
+                $item,
+                $terms[$holding->item_price_id],
+                $holding->item_unit_id === null ? null : $units[$holding->item_unit_id],
+                $people[$holding->holder_person_id],
+                $people[$holding->payer_person_id],
+                new RecurringItemFacts($holding->isUndone(), $holding->ending_asked_at !== null, $release !== null, $paidThrough[$holding->id] ?? null, $item->graceDays()),
+                $release,
+            );
+        }, $holdings);
+    }
+
+    /**
+     * One holding read whole.
+     *
+     * @param  RecurringItem  $holding  The holding.
+     */
+    public function view(RecurringItem $holding): RecurringItemView
+    {
+        return $this->views([$holding])[0];
+    }
+
+    /**
+     * The last paid day of each holding.
+     *
+     * @param  list<int>  $holdingKeys  The holdings' row keys.
+     * @return array<int, string> `Y-m-d`, by the holdings' row keys; a holding with nothing paid is left out.
+     */
+    public function paidThroughOf(array $holdingKeys): array
+    {
+        if ($holdingKeys === []) {
+            return [];
+        }
+        $paid = [];
+        foreach (RecurringItemPeriod::query()->whereIn('recurring_item_id', $holdingKeys)->groupBy('recurring_item_id')->selectRaw('recurring_item_id, max(ends_on) as paid_through')->toBase()->get() as $row) {
+            $paid[(int) $row->recurring_item_id] = (string) $row->paid_through;
+        }
+
+        return $paid;
+    }
+
+    /**
+     * Which of some units are held: taken by a holding whose take was not undone and whose unit was not
+     * found empty.
+     *
+     * @param  list<int>  $unitKeys  The units' row keys.
+     * @return list<int> The row keys of those held.
+     */
+    public function heldUnitKeys(array $unitKeys): array
+    {
+        if ($unitKeys === []) {
+            return [];
+        }
+
+        return array_values(array_unique(array_map('intval', $this->holding()->whereIn('item_unit_id', $unitKeys)->pluck('item_unit_id')->all())));
+    }
+
+    /**
+     * The holdings that hold a unit now, of some holders or of everyone, the oldest first: those whose
+     * unit is still to be found empty, whatever became of the holding (MEM-19).
+     *
+     * @param  ?list<int>  $holderKeys  The holders' row keys; null for every holder.
+     * @return list<RecurringItem>
+     */
+    public function holdingUnits(?array $holderKeys): array
+    {
+        $query = $this->holding();
+        if ($holderKeys !== null) {
+            $query->whereIn('holder_person_id', $holderKeys);
+        }
+
+        return array_values($query->orderBy('id')->get()->all());
+    }
+
+    /**
+     * The holding that holds a unit now; null where none does.
+     *
+     * @param  ItemUnit  $unit  The unit.
+     */
+    public function holdingOfUnit(ItemUnit $unit): ?RecurringItem
+    {
+        return $this->holding()->where('item_unit_id', $unit->id)->orderByDesc('id')->first();
+    }
+
+    /**
+     * One page of the holdings a filter keeps, the oldest first. Where a holding stands is derived, so the
+     * holdings are kept to the filter as their facts are read, and the page is cut from those kept.
+     *
+     * @param  RecurringItemFilter  $filter  What to keep to.
+     * @param  PageRequest  $page  The page asked for.
+     * @return Page<RecurringItem>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function page(RecurringItemFilter $filter, PageRequest $page): Page|Refusal
+    {
+        $query = RecurringItem::query()->orderBy('id');
+        if ($filter->itemKey !== null) {
+            $query->where('item_id', $filter->itemKey);
+        }
+        if ($filter->holderKey !== null) {
+            $query->where('holder_person_id', $filter->holderKey);
+        }
+        if ($filter->state !== null || $filter->expiringBefore !== null) {
+            $today = $this->days->today();
+            $kept = [];
+            foreach ((clone $query)->get()->chunk(200) as $chunk) {
+                /** @var list<RecurringItem> $holdings */
+                $holdings = array_values($chunk->all());
+                foreach ($this->views($holdings) as $view) {
+                    if ($filter->keeps($view, $today)) {
+                        $kept[] = $view->holding->id;
+                    }
+                }
+            }
+            $query->whereIn('id', $kept);
+        }
+
+        /** @var Builder<Model> $paged The pager takes any model's query. */
+        $paged = $query;
+
+        /** @var Page<RecurringItem>|Refusal */
+        return $this->pager->page($paged, $page);
+    }
+
+    /**
+     * The holdings that hold their unit: not undone and not found empty.
+     *
+     * @return Builder<RecurringItem>
+     */
+    private function holding(): Builder
+    {
+        return RecurringItem::query()
+            ->whereNotNull('item_unit_id')
+            ->whereNull('undone_at')
+            ->whereNotIn('id', UnitRelease::query()->select('recurring_item_id'));
+    }
+}

@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\RecurringItems;
+
+use App\Http\Resources\RecurringItems\RecurringItem;
+use App\Models\Items\RecurringItem as RecurringItemRecord;
+use App\Services\Items\RecurringItemAnswers;
+
+/**
+ * Read a holding of an extra item (docs/design.md SVC-4, SVC-8, SVC-12): who holds it and who pays for
+ * it, its unit, where it stands today, its last paid day and the next it falls due. It is its holder's
+ * account: a holding the caller may not reach is answered not found, as an id that names nothing (SEC-10).
+ */
+final readonly class ReadRecurringItem
+{
+    /**
+     * @param  RecurringItemAnswers  $answers  The answer.
+     */
+    public function __construct(private RecurringItemAnswers $answers) {}
+
+    /**
+     * The holding.
+     *
+     * @param  RecurringItemRecord  $recurringItemId  The holding the path names.
+     */
+    public function __invoke(RecurringItemRecord $recurringItemId): RecurringItem
+    {
+        return $this->answers->holding($recurringItemId);
+    }
+}

@@ -61,7 +61,7 @@ final readonly class RecoveryNotices
     public const string DUES = 'recovery.dues';
 
     /** The sequence of an extra service (PAY-30). */
-    public const string SERVICE = 'recovery.service';
+    public const string ITEM = 'recovery.item';
 
     /** The sequence of a recurring donation. */
     public const string DONATION = 'recovery.donation';
@@ -166,7 +166,7 @@ final readonly class RecoveryNotices
 
         return [
             new NotificationSequence(self::DUES, RecoveryCaseReceivers::class, $caseSteps),
-            new NotificationSequence(self::SERVICE, RecoveryCaseReceivers::class, $caseSteps),
+            new NotificationSequence(self::ITEM, RecoveryCaseReceivers::class, $caseSteps),
             new NotificationSequence(self::DONATION, RecoveryCaseReceivers::class, [
                 new SequenceStep(0, self::PAYMENT_FAILED, [Channel::Email]),
                 new SequenceStep(3, self::PAYMENT_PROBLEM, [Channel::Email, Channel::ChatDirectMessage]),
@@ -209,7 +209,7 @@ final readonly class RecoveryNotices
         }
 
         return match ($type) {
-            InvoiceLineType::ServiceTerm => self::SERVICE,
+            InvoiceLineType::ItemTerm => self::ITEM,
             InvoiceLineType::Donation => self::DONATION,
             default => self::DUES,
         };
@@ -222,7 +222,7 @@ final readonly class RecoveryNotices
      */
     public static function carriesLink(string $sequenceKey): bool
     {
-        return in_array($sequenceKey, [self::DUES, self::SERVICE, self::DONATION, self::LEGACY_SUBSCRIPTION, self::INVOICE_NOT_PAID], true);
+        return in_array($sequenceKey, [self::DUES, self::ITEM, self::DONATION, self::LEGACY_SUBSCRIPTION, self::INVOICE_NOT_PAID], true);
     }
 
     /**

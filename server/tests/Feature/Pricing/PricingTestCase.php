@@ -12,8 +12,8 @@ use App\Http\Requests\Pricing\ChangeTaxClassRequest;
 use App\Http\Requests\Pricing\CreateDiscountCodeRequest;
 use App\Http\Requests\Pricing\ListDiscountCodeClaimsRequest;
 use App\Http\Requests\Pricing\QuotePriceRequest;
+use App\Http\Requests\Pricing\SetItemTaxClassRequest;
 use App\Http\Requests\Pricing\SetLineTypeTaxClassRequest;
-use App\Http\Requests\Pricing\SetServiceTaxClassRequest;
 use App\Services\Pricing\DiscountCodes;
 use App\Support\System\SystemSettings;
 use Database\Fixtures\PricingFixture;
@@ -29,7 +29,7 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 abstract class PricingTestCase extends MembershipsTestCase
 {
     /** The form requests an operation of the tag binds, forgotten after each call. */
-    private const array FORM_REQUESTS = [ChangeTaxClassRequest::class, SetLineTypeTaxClassRequest::class, SetServiceTaxClassRequest::class, AddTaxRateRequest::class, CreateDiscountCodeRequest::class, ChangeDiscountCodeRequest::class, ListDiscountCodeClaimsRequest::class, QuotePriceRequest::class];
+    private const array FORM_REQUESTS = [ChangeTaxClassRequest::class, SetLineTypeTaxClassRequest::class, SetItemTaxClassRequest::class, AddTaxRateRequest::class, CreateDiscountCodeRequest::class, ChangeDiscountCodeRequest::class, ListDiscountCodeClaimsRequest::class, QuotePriceRequest::class];
 
     protected PricingFixture $pricing;
 

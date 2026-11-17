@@ -59,7 +59,7 @@ final readonly class EndedTermVoids
         $voided = 0;
         $after = 0;
         do {
-            $batch = $this->reader->owingLinesAfter([InvoiceLineType::MembershipTerm, InvoiceLineType::ServiceTerm], $after, self::BATCH);
+            $batch = $this->reader->owingLinesAfter([InvoiceLineType::MembershipTerm, InvoiceLineType::ItemTerm], $after, self::BATCH);
             foreach ($batch as $line) {
                 $after = $line->id;
                 $voided += $this->voidIfEnded($line) ? 1 : 0;

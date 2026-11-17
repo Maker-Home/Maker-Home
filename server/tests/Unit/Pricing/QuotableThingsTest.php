@@ -41,9 +41,9 @@ final class QuotableThingsTest extends TestCase
     public function test_an_entry_that_answers_another_type_is_a_defect(): void
     {
         $things = new QuotableThings;
-        $things->add(InvoiceLineType::ServiceTerm, static fn (QuoteAsk $ask): DueItem => new DueItem(InvoiceLineType::Fee, 'sampleFee', 'A fee', new Money(100, 'USD')));
+        $things->add(InvoiceLineType::ItemTerm, static fn (QuoteAsk $ask): DueItem => new DueItem(InvoiceLineType::Fee, 'sampleFee', 'A fee', new Money(100, 'USD')));
 
         $this->expectException(\LogicException::class);
-        $things->find(InvoiceLineType::ServiceTerm, new QuoteAsk('sampleId', null, date('Y-m-d')));
+        $things->find(InvoiceLineType::ItemTerm, new QuoteAsk('sampleId', null, date('Y-m-d')));
     }
 }

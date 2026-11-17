@@ -6,29 +6,32 @@ namespace Database\Fixtures\Samples;
 
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\SettingsReader;
+use App\Enums\Items\ItemTakenBy;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\Memberships\Standing;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Enums\PeopleSets\PeopleSetKey;
-use App\Enums\Services\ServiceTakenBy;
+use App\Models\Items\Item;
 use App\Models\Pages\Page;
 use App\Models\People\Person;
-use App\Models\Services\Service;
 use App\Services\Agreements\AgreementBook;
+use App\Services\Items\Items;
+use App\Services\Items\ItemUnits;
+use App\Services\Items\ItemWaitlistReader;
+use App\Services\Items\ItemWaitlists;
+use App\Services\Items\RecurringItems;
 use App\Services\Pages\PageBook;
 use App\Services\People\ProfileFields;
 use App\Services\Pricing\DiscountCodes;
 use App\Services\Reports\ReportDefinitions;
 use App\Services\Reports\SavedViews;
-use App\Services\Services\ServiceHoldings;
-use App\Services\Services\Services;
-use App\Services\Services\ServiceUnits;
-use App\Services\Services\ServiceWaitlistReader;
-use App\Services\Services\ServiceWaitlists;
 use App\Support\Agreements\NewAgreement;
 use App\Support\Api\Page as ListPage;
 use App\Support\Api\PageRequest;
+use App\Support\Items\ItemPriceInput;
+use App\Support\Items\ItemTake;
+use App\Support\Items\NewItem;
 use App\Support\Memberships\Money;
 use App\Support\Pages\PageChange;
 use App\Support\Pages\PageWriting;
@@ -36,9 +39,6 @@ use App\Support\People\NewProfileField;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Pricing\NewDiscountCode;
 use App\Support\Refusal;
-use App\Support\Services\NewService;
-use App\Support\Services\ServiceTake;
-use App\Support\Services\ServiceTermPrice;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 
@@ -56,17 +56,17 @@ use Carbon\CarbonImmutable;
 final readonly class RestSamples implements SampleChapter
 {
     /** How long a service's holding stays in grace past its last paid day, in seconds: two weeks. */
-    private const int SERVICE_GRACE_SECONDS = 1_209_600;
+    private const int ITEM_GRACE_SECONDS = 1_209_600;
 
     /** The service that is full, with people waiting, by its key in the set's words. */
-    private const string FULL_SERVICE = 'pallets';
+    private const string FULL_ITEM = 'pallets';
 
     /** How many members wait for a unit of it. */
     private const int WAITING = 3;
 
     /**
-     * @param  Services  $services  The services.
-     * @param  ServiceUnits  $units  Their units.
+     * @param  Items  $items  The services.
+     * @param  ItemUnits  $units  Their units.
      * @param  AgreementBook  $agreements  The agreements.
      * @param  ProfileFields  $fields  The profile fields.
      * @param  PageBook  $pages  The pages.
@@ -75,14 +75,14 @@ final readonly class RestSamples implements SampleChapter
      * @param  ReportDefinitions  $reports  The reports a view is of.
      * @param  PeopleSamples  $people  Signs the waiver's second version.
      * @param  SettingsReader  $settings  The organization's currency.
-     * @param  ServiceHoldings  $holdings  Gives the full service's units.
-     * @param  ServiceWaitlists  $waitlists  Puts members on its waitlist.
-     * @param  ServiceWaitlistReader  $waitlist  Whether anyone waits for it already.
+     * @param  RecurringItems  $holdings  Gives the full service's units.
+     * @param  ItemWaitlists  $waitlists  Puts members on its waitlist.
+     * @param  ItemWaitlistReader  $waitlist  Whether anyone waits for it already.
      * @param  MembershipStandings  $standings  Who is in good standing at the real now.
      */
     public function __construct(
-        private Services $services,
-        private ServiceUnits $units,
+        private Items $items,
+        private ItemUnits $units,
         private AgreementBook $agreements,
         private ProfileFields $fields,
         private PageBook $pages,
@@ -91,9 +91,9 @@ final readonly class RestSamples implements SampleChapter
         private ReportDefinitions $reports,
         private PeopleSamples $people,
         private SettingsReader $settings,
-        private ServiceHoldings $holdings,
-        private ServiceWaitlists $waitlists,
-        private ServiceWaitlistReader $waitlist,
+        private RecurringItems $holdings,
+        private ItemWaitlists $waitlists,
+        private ItemWaitlistReader $waitlist,
         private MembershipStandings $standings,
     ) {}
 
@@ -123,7 +123,7 @@ final readonly class RestSamples implements SampleChapter
     #[\Override]
     public function start(SampleContext $context): int
     {
-        return $this->services() + $this->agreementsMade($context) + $this->fieldsMade() + $this->codesMade($context) + $this->viewsMade($context);
+        return $this->items() + $this->agreementsMade($context) + $this->fieldsMade() + $this->codesMade($context) + $this->viewsMade($context);
     }
 
     /**
@@ -198,35 +198,35 @@ final readonly class RestSamples implements SampleChapter
     #[\Override]
     public function catchUp(SampleContext $context): int
     {
-        return $this->fullServiceMade($context);
+        return $this->fullItemMade($context);
     }
 
     /**
      * The services and their units.
      */
-    private function services(): int
+    private function items(): int
     {
         $named = [];
-        foreach (AreaSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->services->page($page, false)) as $service) {
-            $named[$service->name] = true;
+        foreach (AreaSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->items->page($page, false)) as $item) {
+            $named[$item->name] = true;
         }
         $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
         $made = 0;
-        foreach (SampleSetWords::SERVICES as [$name, $yearly, $monthly, $units, $where]) {
+        foreach (SampleSetWords::ITEMS as [$name, $yearly, $monthly, $units, $where]) {
             if (isset($named[$name])) {
                 continue;
             }
             $terms = [];
             if ($monthly !== null) {
-                $terms[] = new ServiceTermPrice(PlanTerm::Monthly, new Money($monthly, $currency));
+                $terms[] = new ItemPriceInput(PlanTerm::Monthly, new Money($monthly, $currency));
             }
             if ($yearly !== null) {
-                $terms[] = new ServiceTermPrice(PlanTerm::Yearly, new Money($yearly, $currency));
+                $terms[] = new ItemPriceInput(PlanTerm::Yearly, new Money($yearly, $currency));
             }
-            $service = self::accepted($this->services->create(new NewService($name, $terms, true, ServiceTakenBy::MembersInGoodStanding, self::SERVICE_GRACE_SECONDS, true)));
+            $item = self::accepted($this->items->create(new NewItem($name, $terms, true, ItemTakenBy::MembersInGoodStanding, self::ITEM_GRACE_SECONDS, true)));
             $made++;
             for ($unit = 1; $unit <= $units; $unit++) {
-                self::accepted($this->units->add($service, (string) $unit, $where));
+                self::accepted($this->units->add($item, (string) $unit, $where));
                 $made++;
             }
         }
@@ -242,19 +242,19 @@ final readonly class RestSamples implements SampleChapter
      * @param  SampleContext  $context  The load.
      * @return int How many holdings and entries were made.
      */
-    private function fullServiceMade(SampleContext $context): int
+    private function fullItemMade(SampleContext $context): int
     {
-        $name = SampleSetWords::SERVICES[self::FULL_SERVICE][0];
-        $service = null;
-        foreach (AreaSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->services->page($page, false)) as $found) {
+        $name = SampleSetWords::ITEMS[self::FULL_ITEM][0];
+        $item = null;
+        foreach (AreaSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->items->page($page, false)) as $found) {
             if ($found->name === $name) {
-                $service = $found;
+                $item = $found;
             }
         }
-        if (! $service instanceof Service || ($this->waitlist->lengthsOf([$service->id])[$service->id] ?? 0) > 0) {
+        if (! $item instanceof Item || ($this->waitlist->lengthsOf([$item->id])[$item->id] ?? 0) > 0) {
             return 0;
         }
-        $term = $this->services->termsOf([$service])[$service->id][0] ?? null;
+        $term = $this->items->termsOf([$item])[$item->id][0] ?? null;
         if ($term === null) {
             return 0;
         }
@@ -268,13 +268,13 @@ final readonly class RestSamples implements SampleChapter
         $standings = $this->standings->peopleNow($people);
         $members = array_values(array_filter($people, static fn (Person $person): bool => ($standings[$person->id] ?? null) === Standing::Good));
         $made = 0;
-        $free = $this->waitlist->unheld($service);
+        $free = $this->waitlist->unheld($item);
         foreach (array_splice($members, 0, $free) as $member) {
-            self::accepted($this->holdings->take(new ServiceTake($member, $term, $context->admin(), true, true, 'A sample assignment.')));
+            self::accepted($this->holdings->take(new ItemTake($member, $term, $context->admin(), true, true, 'A sample assignment.')));
             $made++;
         }
         foreach (array_slice($members, 0, self::WAITING) as $member) {
-            self::accepted($this->waitlists->join($service, $member));
+            self::accepted($this->waitlists->join($item, $member));
             $made++;
         }
 

@@ -95,10 +95,10 @@ enum RefusalCode: string
     case OfferRanOut = 'offerRanOut';
     case UnitNumberTaken = 'unitNumberTaken';
     case UnitHeld = 'unitHeld';
-    case ServiceNotNumbered = 'serviceNotNumbered';
-    case ServiceNotFull = 'serviceNotFull';
+    case ItemNotNumbered = 'itemNotNumbered';
+    case ItemNotFull = 'itemNotFull';
     case UnitNotHeld = 'unitNotHeld';
-    case HoldingStillRuns = 'holdingStillRuns';
+    case RecurringItemStillRuns = 'recurringItemStillRuns';
     case SavedViewNameTaken = 'savedViewNameTaken';
     case RunTruncated = 'runTruncated';
     case NotInGoodStanding = 'notInGoodStanding';

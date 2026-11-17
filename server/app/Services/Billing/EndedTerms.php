@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Services\Billing;
 
 use App\Contracts\Memberships\MembershipStandings;
+use App\Enums\Items\RecurringItemState;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\Standing;
-use App\Enums\Services\ServiceHoldingState;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Memberships\Membership;
+use App\Services\Items\RecurringItemReader;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Services\ServiceHoldingReader;
 use App\Support\Memberships\MembershipFacts;
 
 /**
@@ -39,17 +39,17 @@ final readonly class EndedTerms
     private const array ENDED = [Standing::Lapsed, Standing::Ended];
 
     /** The states of a holding whose term has ended. */
-    private const array HOLDING_ENDED = [ServiceHoldingState::Expired, ServiceHoldingState::Ended];
+    private const array HOLDING_ENDED = [RecurringItemState::Expired, RecurringItemState::Ended];
 
     /**
      * @param  MembershipStandings  $standings  A membership's own standing now.
-     * @param  ServiceHoldingReader  $holdings  A holding's state today.
+     * @param  RecurringItemReader  $holdings  A holding's state today.
      * @param  MembershipDays  $days  Now and today, in the organization's days.
      * @param  LedgerReader  $ledger  Whether a line is paid in full.
      */
     public function __construct(
         private MembershipStandings $standings,
-        private ServiceHoldingReader $holdings,
+        private RecurringItemReader $holdings,
         private MembershipDays $days,
         private LedgerReader $ledger,
     ) {}
@@ -84,13 +84,13 @@ final readonly class EndedTerms
      */
     private function ended(InvoiceLine $line, bool $forGood): bool
     {
-        if ($line->type !== InvoiceLineType::MembershipTerm && $line->type !== InvoiceLineType::ServiceTerm) {
+        if ($line->type !== InvoiceLineType::MembershipTerm && $line->type !== InvoiceLineType::ItemTerm) {
             return false;
         }
         if (Invoice::query()->whereKey($line->invoice_id)->where('brought_by_import', true)->exists()) {
             return false;
         }
-        if ($line->type === InvoiceLineType::ServiceTerm) {
+        if ($line->type === InvoiceLineType::ItemTerm) {
             $holding = $this->holdings->find($line->for_record);
 
             return $holding !== null && in_array($this->holdings->view($holding)->stateOn($this->days->today()), self::HOLDING_ENDED, true);

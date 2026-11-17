@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Money\Taxes;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Refusal;
+use App\Services\Admin\AdminAnswers;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /admin/taxes/items/{itemId}/edit`: the form that sets an item's lines apart in a tax class,
+ * or puts them back in the class of extra items (docs/design.md PAY-67, PAY-72, setItemTaxClass), a
+ * form's own page that opens in a modal, with on whose advice, which a taxed class needs. It makes two
+ * calls, the item, for its name and its class, and the table.
+ */
+final readonly class ShowSetItemClass
+{
+    /** The form's name on its page. */
+    public const string FORM = 'setItemTaxClass';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  TaxForms  $forms  The table and the page.
+     * @param  AdminAnswers  $pages  The page when the API refuses.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private TaxForms $forms,
+        private AdminAnswers $pages,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  string  $itemId  The item's id, from the path.
+     */
+    public function __invoke(string $itemId): Response
+    {
+        $item = $this->api->readItem($itemId);
+        if ($item instanceof Refusal) {
+            return $this->pages->refusedPage($item, 'readItem', 'Tax class');
+        }
+        $table = $this->forms->table('Tax class');
+        if ($table instanceof Response) {
+            return $table;
+        }
+
+        return $this->forms->page('admin.money.taxes.item', ['item' => $item, 'classes' => $table->classes]);
+    }
+}

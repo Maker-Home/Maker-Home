@@ -12,7 +12,7 @@ namespace App\ApiClient;
 enum CreateDiscountCodeRequestLineType: string
 {
     case MembershipTerm = 'membershipTerm';
-    case ServiceTerm = 'serviceTerm';
+    case ItemTerm = 'itemTerm';
     case ClassSeat = 'classSeat';
     case MaterialsFee = 'materialsFee';
     case NoShowFee = 'noShowFee';

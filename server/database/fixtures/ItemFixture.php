@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Fixtures;
+
+use App\Contracts\RandomSource;
+use App\Enums\Items\ItemTakenBy;
+use App\Enums\Memberships\PlanTerm;
+use App\Models\Items\Item;
+use App\Models\Items\ItemPrice;
+use App\Models\Items\ItemUnit;
+use App\Services\Items\Items;
+use App\Services\Items\ItemUnits;
+use App\Support\Items\ItemPriceInput;
+use App\Support\Items\NewItem;
+use App\Support\Memberships\Money;
+use App\Support\Refusal;
+
+/**
+ * Extra items, their terms and their units for tests (docs/codingStandards.md, Tests), built through
+ * the items part's items as an operation would build them, never by writing rows.
+ *
+ * Every item's name and every unit's number carries a random tail, so what one test makes never meets
+ * what another made. The caller sets who is acting and the organization's currency, which every price
+ * here is in.
+ */
+final readonly class ItemFixture
+{
+    /**
+     * @param  Items  $items  The items.
+     * @param  ItemUnits  $units  The units.
+     * @param  RandomSource  $random  The tail of every name and number.
+     */
+    public function __construct(
+        private Items $items,
+        private ItemUnits $units,
+        private RandomSource $random,
+    ) {}
+
+    /**
+     * An item offered by the year, and by the month where a monthly price is given.
+     *
+     * @param  int  $yearly  The price of a year, in minor units.
+     * @param  ?int  $monthly  The price of a month; null for no monthly term.
+     * @param  bool  $numbered  Whether it hands out numbered units.
+     * @param  ItemTakenBy  $takenBy  Who may take it.
+     * @param  ?string  $taxClassKey  The tax class its lines are set apart in, through the tax table on a
+     *                                sample accountant's advice; null for its type's.
+     * @param  string  $currency  The currency of its prices: the organization's.
+     */
+    public function item(int $yearly = 6000, ?int $monthly = null, bool $numbered = true, ItemTakenBy $takenBy = ItemTakenBy::MembersInGoodStanding, ?string $taxClassKey = null, string $currency = 'USD'): Item
+    {
+        $terms = [new ItemPriceInput(PlanTerm::Yearly, new Money($yearly, $currency))];
+        if ($monthly !== null) {
+            array_unshift($terms, new ItemPriceInput(PlanTerm::Monthly, new Money($monthly, $currency)));
+        }
+
+        $item = $this->accepted($this->items->create(new NewItem('Sample service '.bin2hex($this->random->bytes(4)), $terms, $numbered, $takenBy, 1_209_600, true)));
+
+        return $taxClassKey === null ? $item : $this->accepted($this->items->setTaxClass($item, $taxClassKey, PricingFixture::ADVICE));
+    }
+
+    /**
+     * A unit added to an item.
+     *
+     * @param  Item  $item  The item, one that hands out numbered units.
+     * @param  ?string  $number  Its number; a random one when null.
+     */
+    public function unit(Item $item, ?string $number = null): ItemUnit
+    {
+        return $this->accepted($this->units->add($item, $number ?? 'U-'.bin2hex($this->random->bytes(3)), 'The sample rack'));
+    }
+
+    /**
+     * A term an item is offered on.
+     *
+     * @param  Item  $item  The item.
+     * @param  PlanTerm  $length  The term's length.
+     *
+     * @throws \LogicException When the item has no term of that length.
+     */
+    public function term(Item $item, PlanTerm $length): ItemPrice
+    {
+        foreach ($this->items->termsOf([$item])[$item->id] as $term) {
+            if ($term->term === $length) {
+                return $term;
+            }
+        }
+        throw new \LogicException("The service has no {$length->value} term.");
+    }
+
+    /**
+     * The record an item answered, where it did not refuse.
+     *
+     * @template TRecord of object
+     *
+     * @param  TRecord|Refusal  $answer  The answer.
+     * @return TRecord
+     *
+     * @throws \LogicException When the answer is a refusal.
+     */
+    private function accepted(object $answer): object
+    {
+        if ($answer instanceof Refusal) {
+            throw new \LogicException("The fixture was refused: {$answer->code->value}, {$answer->devMessage}");
+        }
+
+        return $answer;
+    }
+}

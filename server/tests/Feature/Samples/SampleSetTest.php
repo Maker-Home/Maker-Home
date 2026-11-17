@@ -116,7 +116,7 @@ final class SampleSetTest extends ApiTestCase
         $titles = array_column(SampleSetWords::EVENTS, 'title');
         $this->assertGreaterThan(60, DB::table('events')->leftJoin('courses', 'courses.id', '=', 'events.course_id')
             ->where(static fn (Builder $named): Builder => $named->whereIn('events.title', $titles)->orWhereIn('courses.name', $titles))->count());
-        $this->assertSame(2, DB::table('services')->whereIn('name', array_column(SampleSetWords::SERVICES, 0))->count());
+        $this->assertSame(2, DB::table('items')->whereIn('name', array_column(SampleSetWords::ITEMS, 0))->count());
         $this->assertSame(2, DB::table('agreements')->whereIn('key', array_keys(SampleSetWords::AGREEMENTS))->count());
         $this->assertGreaterThanOrEqual(2, DB::table('invoices')->where('payer_person_id', $this->person('Ada')->id)->count(), 'Eight weeks of dues are behind the sample member.');
     }
@@ -140,15 +140,15 @@ final class SampleSetTest extends ApiTestCase
 
     public function test_the_pallets_are_all_held_and_members_wait_for_one(): void
     {
-        $service = DB::table('services')->where('name', SampleSetWords::SERVICES['pallets'][0])->first();
-        $this->assertNotNull($service);
-        $units = DB::table('service_units')->where('service_id', $service->id)->whereNull('retired_at')->pluck('id')->all();
+        $item = DB::table('items')->where('name', SampleSetWords::ITEMS['pallets'][0])->first();
+        $this->assertNotNull($item);
+        $units = DB::table('item_units')->where('item_id', $item->id)->whereNull('retired_at')->pluck('id')->all();
 
-        $this->assertSame(count($units), DB::table('service_holdings')->whereIn('service_unit_id', $units)->whereNull('undone_at')->count(), 'Every pallet is held.');
-        $waiting = DB::table('service_waitlist_entries')->where('service_id', $service->id)->whereNull('ended_at')->count();
+        $this->assertSame(count($units), DB::table('recurring_items')->whereIn('item_unit_id', $units)->whereNull('undone_at')->count(), 'Every pallet is held.');
+        $waiting = DB::table('item_waitlist_entries')->where('item_id', $item->id)->whereNull('ended_at')->count();
         $this->assertGreaterThanOrEqual(2, $waiting, 'Members wait for a pallet, as many as the set has left over, up to three.');
         $this->assertLessThanOrEqual(3, $waiting);
-        $this->assertSame(0, $this->callOperation('GET', '/api/v1/services/'.$service->public_id)->json('freeUnits'));
+        $this->assertSame(0, $this->callOperation('GET', '/api/v1/items/'.$item->public_id)->json('freeUnits'));
     }
 
     public function test_a_load_a_week_on_adds_only_events_and_paid_days(): void
@@ -161,7 +161,7 @@ final class SampleSetTest extends ApiTestCase
         $after = $this->counts();
         $changed = array_keys(array_filter($after, static fn (int $count, string $table): bool => $count !== ($before[$table] ?? 0), ARRAY_FILTER_USE_BOTH));
         $this->assertGreaterThan($before['events'], $after['events'], 'The events of the new week are added.');
-        foreach (['people', 'contact_points', 'memberships', 'households', 'areas', 'event_categories', 'courses', 'plans', 'agreements', 'agreement_signatures', 'pages', 'services', 'service_units', 'discount_codes', 'saved_views', 'role_grants', 'printed_codes', 'settings', 'suspensions'] as $table) {
+        foreach (['people', 'contact_points', 'memberships', 'households', 'areas', 'event_categories', 'courses', 'plans', 'agreements', 'agreement_signatures', 'pages', 'items', 'item_units', 'discount_codes', 'saved_views', 'role_grants', 'printed_codes', 'settings', 'suspensions'] as $table) {
             $this->assertNotContains($table, $changed, "A load a week on changes no {$table}.");
         }
     }

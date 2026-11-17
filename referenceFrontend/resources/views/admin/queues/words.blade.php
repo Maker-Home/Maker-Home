@@ -29,7 +29,7 @@
             'logEntry' => 'An error in the system log',
             'recoveryCase' => 'A failed payment',
             'methodRequest' => 'A request to save a payment method',
-            'serviceHolding' => 'An extra service',
+            'recurringItem' => 'An extra service',
             'dispute' => 'A payment dispute',
             'heldPayment' => 'Unmatched payment',
             'payment' => 'A payment waiting for a decision',

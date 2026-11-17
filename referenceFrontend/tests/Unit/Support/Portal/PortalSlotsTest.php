@@ -12,12 +12,12 @@ final class PortalSlotsTest extends TestCase
     public function test_cards_and_banners_stand_by_position_and_then_by_name(): void
     {
         $slots = new PortalSlots;
-        $slots->addCard('portal.services.card', 30);
+        $slots->addCard('portal.items.card', 30);
         $slots->addCard('portal.membership.card', 20);
         $slots->addCard('portal.donations.card', 30);
         $slots->addBanner('portal.payments.banner', 10);
 
-        $this->assertSame(['portal.membership.card', 'portal.donations.card', 'portal.services.card'], $slots->cards());
+        $this->assertSame(['portal.membership.card', 'portal.donations.card', 'portal.items.card'], $slots->cards());
         $this->assertSame(['portal.payments.banner'], $slots->banners());
     }
 

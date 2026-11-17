@@ -275,7 +275,7 @@ final readonly class SourceTaxReport implements ReportDefinition
     {
         return match ($type) {
             InvoiceLineType::MembershipTerm => 'Membership',
-            InvoiceLineType::ServiceTerm => 'Service',
+            InvoiceLineType::ItemTerm => 'Service',
             InvoiceLineType::ClassSeat => 'Class seat',
             InvoiceLineType::MaterialsFee => 'Materials fee',
             InvoiceLineType::NoShowFee => 'No-show fee',

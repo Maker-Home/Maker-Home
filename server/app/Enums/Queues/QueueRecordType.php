@@ -51,7 +51,7 @@ enum QueueRecordType: string
     // The services part.
 
     /** A holding of an extra service (SVC-12). */
-    case ServiceHolding = 'serviceHolding';
+    case RecurringItem = 'recurringItem';
 
     // The payment reports part.
 

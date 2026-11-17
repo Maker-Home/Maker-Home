@@ -22,8 +22,8 @@ use App\Http\Controllers\Api\Pricing\QuotePrice;
 use App\Http\Controllers\Api\Pricing\ReadDiscountCode;
 use App\Http\Controllers\Api\Pricing\ReadTaxTable;
 use App\Http\Controllers\Api\Pricing\ReleaseDiscountCodeClaim;
+use App\Http\Controllers\Api\Pricing\SetItemTaxClass;
 use App\Http\Controllers\Api\Pricing\SetLineTypeTaxClass;
-use App\Http\Controllers\Api\Pricing\SetServiceTaxClass;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -52,7 +52,7 @@ Route::put('/lineTypes/{lineType}/taxClass', [SetLineTypeTaxClass::class, '__inv
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
-Route::put('/services/{serviceId}/taxClass', [SetServiceTaxClass::class, '__invoke'])->middleware([
+Route::put('/items/{itemId}/taxClass', [SetItemTaxClass::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyTaxTableManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),

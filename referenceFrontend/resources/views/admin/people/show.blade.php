@@ -206,7 +206,7 @@
                 </section>
             @endif
 
-            @include('admin.services.personCard', ['holdings' => $serviceHoldings, 'personId' => $person->id, 'mayGive' => $may['members.serviceHolding.assign']])
+            @include('admin.items.personCard', ['holdings' => $recurringItems, 'personId' => $person->id, 'mayGive' => $may['members.recurringItem.assign']])
 
             @include('admin.people.agreementsCard', ['agreements' => $agreements, 'personId' => $person->id, 'mayRecord' => $may['members.agreement.recordPaper'], 'zone' => $zone])
 

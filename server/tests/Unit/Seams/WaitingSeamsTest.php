@@ -29,6 +29,7 @@ use App\Models\Memberships\Plan;
 use App\Services\Seams\PlanOnRecordTermPlans;
 use App\Support\Integrations\RefusingPaymentReports;
 use App\Support\Integrations\RefusingSubscriptionReports;
+use App\Support\Items\NoUnitsHeld;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
@@ -50,11 +51,11 @@ use App\Support\Seams\SeamDefaultsMade;
 use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\Seams\WaitingSeams;
 use App\Support\Search\SearchSources;
-use App\Support\Services\NoUnitsHeld;
 use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
 use Tests\Support\Integrations\RecordingPaymentReports;
 use Tests\Support\Integrations\RecordingSubscriptionReports;
+use Tests\Support\Items\FakeUnitOccupancy;
 use Tests\Support\Permissions\FixedScopeSubjects;
 use Tests\Support\Purchases\TestPurchaseType;
 use Tests\Support\Seams\FakeCheckoutGuard;
@@ -66,7 +67,6 @@ use Tests\Support\Seams\FakeSinglePurposeLinks;
 use Tests\Support\Seams\FakeTermPlans;
 use Tests\Support\Seams\SampleDueItemSource;
 use Tests\Support\Search\SampleSearchSource;
-use Tests\Support\Services\FakeUnitOccupancy;
 use Tests\TestCase;
 
 /**
@@ -89,7 +89,7 @@ final class WaitingSeamsTest extends TestCase
         $this->assertSame('The seam App\Contracts\Payments\CheckoutGuard is still answered by its default, App\Support\Seams\PausedCheckoutGuard.', $waiting[0]);
         $this->assertContains('The seam App\Contracts\Capabilities\PaymentReports is still answered by its default, App\Support\Integrations\RefusingPaymentReports.', $waiting);
         $this->assertContains('The seam App\Contracts\Capabilities\SubscriptionReports is still answered by its default, App\Support\Integrations\RefusingSubscriptionReports.', $waiting);
-        $this->assertContains('The seam App\Contracts\Services\UnitOccupancy is still answered by its default, App\Support\Services\NoUnitsHeld.', $waiting);
+        $this->assertContains('The seam App\Contracts\Items\UnitOccupancy is still answered by its default, App\Support\Items\NoUnitsHeld.', $waiting);
         $this->assertContains('No source of things to bill answers the type of line membershipTerm, so the schedule never bills it.', $waiting);
         $this->assertContains('No hold is registered for the reason legacySubscription, so the schedule renews a membership it should hold.', $waiting);
         $this->assertContains('No part owns the type of link stopDonation, so a link of it works for no record.', $waiting);
@@ -175,7 +175,7 @@ final class WaitingSeamsTest extends TestCase
         $sources->add('sampleSource', [InvoiceLineType::MembershipTerm, InvoiceLineType::Fee], static fn (): SampleDueItemSource => new SampleDueItemSource);
 
         $this->assertSame([
-            'No source of things to bill answers the type of line serviceTerm, so the schedule never bills it.',
+            'No source of things to bill answers the type of line itemTerm, so the schedule never bills it.',
             'No source of things to bill answers the type of line donation, so the schedule never bills it.',
         ], $this->whole(dueItems: $sources)->waiting());
         $holds = new RenewalHolds;
@@ -289,8 +289,8 @@ final class WaitingSeamsTest extends TestCase
         $this->assertNotContains('The seam App\Contracts\Permissions\ScopeSubjects is still answered by its default, App\Support\Permissions\NoScopeSubjects.', $waiting, 'The links part fulfils the subjects of a scope.');
         $this->assertNotContains('The seam App\Contracts\Recovery\RecoveryCases is still answered by its default, App\Support\Seams\RefusingRecoveryCases.', $waiting, 'The recovery part fulfils the cases of failed payments.');
         $this->assertNotContains('The seam App\Contracts\Capabilities\PaymentReports is still answered by its default, App\Support\Integrations\RefusingPaymentReports.', $waiting, 'The payment reports part takes what payment plugins report.');
-        $this->assertNotContains('The seam App\Contracts\Services\UnitOccupancy is still answered by its default, App\Support\Services\NoUnitsHeld.', $waiting, 'The holdings part answers which units are held.');
-        foreach (['membershipTerm' => 'The billing part', 'serviceTerm' => 'The holdings part'] as $type => $part) {
+        $this->assertNotContains('The seam App\Contracts\Items\UnitOccupancy is still answered by its default, App\Support\Items\NoUnitsHeld.', $waiting, 'The holdings part answers which units are held.');
+        foreach (['membershipTerm' => 'The billing part', 'itemTerm' => 'The holdings part'] as $type => $part) {
             $this->assertNotContains("No source of things to bill answers the type of line {$type}, so the schedule never bills it.", $waiting, "{$part} is the source of {$type}.");
         }
         foreach (['payOverdue' => 'The recovery part', 'confirmSubscription' => 'The mailing lists part', 'manageSubscriptions' => 'The mailing lists part'] as $type => $part) {
@@ -363,7 +363,7 @@ final class WaitingSeamsTest extends TestCase
     ): WaitingSeams {
         if ($dueItems === null) {
             $dueItems = new DueItemSources;
-            $dueItems->add('sampleSource', [InvoiceLineType::MembershipTerm, InvoiceLineType::ServiceTerm, InvoiceLineType::Donation], static fn (): SampleDueItemSource => new SampleDueItemSource);
+            $dueItems->add('sampleSource', [InvoiceLineType::MembershipTerm, InvoiceLineType::ItemTerm, InvoiceLineType::Donation], static fn (): SampleDueItemSource => new SampleDueItemSource);
         }
 
         return new WaitingSeams(

@@ -32,7 +32,7 @@ final class RecoverySequencesJoinTest extends RecoveryTestCase
         $lines = $this->app->make(LedgerReader::class)->linesOf($invoice);
         $opening = new RecoveryOpening($lines[0]->type, $lines[0]->for_record, $payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $lines), RecoveryCause::ofFailure($charge->failure_reason ?? throw new \LogicException('The charge failed with a reason.')), $charge->public_id);
         $sends = $this->app->make(SequenceStepSends::class);
-        $sequence = RecoveryNotices::sequenceOf(InvoiceLineType::ServiceTerm);
+        $sequence = RecoveryNotices::sequenceOf(InvoiceLineType::ItemTerm);
         $opened = '';
         $inside = [];
 

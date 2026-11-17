@@ -18,7 +18,7 @@ use App\Support\Recovery\RecoveryCaseFilter;
  * kept to, each if wanted, and the page.
  */
 #[Describes('Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.', field: 'standing')]
-#[Describes('Only cases for things of one of these types, by their values with a comma between, as `membershipTerm,serviceTerm`. Left out for every type.', field: 'type')]
+#[Describes('Only cases for things of one of these types, by their values with a comma between, as `membershipTerm,itemTerm`. Left out for every type.', field: 'type')]
 #[Describes('Only cases whose first line was due on this day or later, in the organization\'s time zone.', field: 'from')]
 #[Describes('Only cases whose first line was due on this day or earlier, in the organization\'s time zone.', field: 'until')]
 #[Describes('Only cases on which a personal contact with the payer was logged, or, with false, on which none was.', field: 'contacted')]

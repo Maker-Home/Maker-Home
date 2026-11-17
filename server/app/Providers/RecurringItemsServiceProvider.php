@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\Billing\DueItemSource;
+use App\Contracts\Items\UnitOccupancy;
+use App\Contracts\Ledger\PaidLineHandler;
+use App\Contracts\PathRecordResolver;
+use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\Queues\LeavingSource;
+use App\Contracts\Queues\QueueReader;
+use App\Enums\Catalogue\QueueKey;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Memberships\MembershipBiller;
+use App\Enums\Payments\PaymentsChargeOrigin;
+use App\Enums\Queues\HeldType;
+use App\Jobs\Items\AnnounceItemMoments;
+use App\Models\Payments\Charge;
+use App\Services\Items\ExpiredItemsQueue;
+use App\Services\Items\HeldUnits;
+use App\Services\Items\LeavingUnits;
+use App\Services\Items\RecurringItemDues;
+use App\Services\Items\RecurringItemNotices;
+use App\Services\Items\RecurringItemPaidLines;
+use App\Services\Items\RecurringItemPathResolver;
+use App\Services\Items\RecurringItemReader;
+use App\Services\Items\RecurringItems;
+use App\Services\Items\RecurringItemsReferenceHolder;
+use App\Services\Ledger\PaidLineHandlers;
+use App\Services\Queues\Facts\LeavingSources;
+use App\Support\Api\PathRecords;
+use App\Support\Items\RecurringItemSettings;
+use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Notifications\RecordNames;
+use App\Support\Payments\BilledElsewhere;
+use App\Support\Payments\ChargeFollowUps;
+use App\Support\People\PersonReferenceHolders;
+use App\Support\Queues\QueueDeclaration;
+use App\Support\Queues\QueueDeclarations;
+use App\Support\Seams\DueItemSources;
+use App\Support\SettingDeclarations;
+use App\Support\Settings\SettingChecks;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * The holdings of extra items (docs/design.md SVC-2 to SVC-6, SVC-8, SVC-12, MSG-2, MIG-28): who holds a
+ * item and who pays for it, its unit, its paid spans, and a unit found empty.
+ *
+ * It fulfils the items part's seam {@see UnitOccupancy} with {@see HeldUnits}, bound with `singleton()`,
+ * so it stands over the default whichever service provider runs first. It registers the holdings as the
+ * source of the type of line `itemTerm` for the billing schedule, the handler that records a paid span,
+ * who bills a holding for the charger, and what follows a charge of the origin `itemTaken`: a take whose
+ * charge failed or was dropped is undone, and no recovery case is opened. It resolves the path parameter
+ * `recurringItemId`, registers its holder of references to people for a merge, declares its setting, its
+ * five notices and how a notice to a role names a holding, declares the queue of expired items with its
+ * reader (QUE-3, SVC-6), and runs `AnnounceItemMoments` daily.
+ */
+final class RecurringItemsServiceProvider extends ServiceProvider
+{
+    /**
+     * Fulfil the seam of which units are held.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(UnitOccupancy::class, HeldUnits::class);
+    }
+
+    /**
+     * Register with the billing schedule, the ledger and the charger, and declare the part's path
+     * parameter, holder, setting, notices, queue and daily job.
+     */
+    public function boot(): void
+    {
+        $this->app->make(DueItemSources::class)->add('recurringItems', [InvoiceLineType::ItemTerm], fn (): DueItemSource => $this->app->make(RecurringItemDues::class));
+        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::ItemTerm, fn (): PaidLineHandler => $this->app->make(RecurringItemPaidLines::class));
+        $this->app->make(BilledElsewhere::class)->add(InvoiceLineType::ItemTerm, fn (string $holdingId): bool => $this->app->make(RecurringItemReader::class)->find($holdingId)?->billed_by === MembershipBiller::ImportSource);
+        $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::ItemTaken, function (Charge $charge): void {
+            $this->app->make(RecurringItems::class)->undoFailedTakes($charge);
+        });
+
+        $this->app->make(PathRecords::class)->register('recurringItemId', fn (): PathRecordResolver => $this->app->make(RecurringItemPathResolver::class));
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(RecurringItemsReferenceHolder::class));
+        $this->app->make(LeavingSources::class)->add(HeldType::Unit, fn (): LeavingSource => $this->app->make(LeavingUnits::class));
+
+        foreach (RecurringItemSettings::declarations() as $declaration) {
+            $this->app->make(SettingDeclarations::class)->declare($declaration);
+            $this->app->make(SettingChecks::class)->add($declaration->name, SettingChecks::atLeast(1));
+        }
+        $catalogue = $this->app->make(NotificationCatalogue::class);
+        foreach (RecurringItemNotices::entries() as $entry) {
+            $catalogue->declare($entry);
+        }
+        $this->app->make(RecordNames::class)->add('recurringItemId', function (string $id): ?string {
+            $reader = $this->app->make(RecurringItemReader::class);
+            $holding = $reader->find($id);
+
+            return $holding === null ? null : $reader->view($holding)->words();
+        });
+        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::ExpiredItems, 'Expired services', [QueueKey::ExpiredItems->startingRole()], fn (): QueueReader => $this->app->make(ExpiredItemsQueue::class)));
+
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            $schedule->job(AnnounceItemMoments::class)->daily();
+        });
+    }
+}

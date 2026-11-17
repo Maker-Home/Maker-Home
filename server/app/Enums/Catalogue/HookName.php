@@ -124,22 +124,22 @@ enum HookName: string
     // The services part.
 
     /** A person began to hold an extra service (SVC-2). */
-    case ServiceStarted = 'service.started';
+    case RecurringItemStarted = 'recurringItem.started';
 
     /** A holding of an extra service was paid for another term (SVC-3). */
-    case ServiceRenewed = 'service.renewed';
+    case RecurringItemRenewed = 'recurringItem.renewed';
 
     /** A holding of an extra service will expire soon (SVC-6). */
-    case ServiceExpiring = 'service.expiring';
+    case RecurringItemExpiring = 'recurringItem.expiring';
 
     /** A holding of an extra service expired (SVC-4). */
-    case ServiceExpired = 'service.expired';
+    case RecurringItemExpired = 'recurringItem.expired';
 
     /** A holding of an extra service ended and its unit is free (SVC-8). */
-    case ServiceEnded = 'service.ended';
+    case RecurringItemEnded = 'recurringItem.ended';
 
     /** A unit of an extra service was offered to a person on its waitlist, held for them for a while (SVC-10). */
-    case ServiceWaitlistOffered = 'service.waitlistOffered';
+    case ItemWaitlistOffered = 'item.waitlistOffered';
 
     // The payments part.
 
@@ -324,12 +324,12 @@ enum HookName: string
             self::AgreementSigned,
             self::AgreementVersionPublished => HookArea::People,
             // The services part.
-            self::ServiceStarted,
-            self::ServiceRenewed,
-            self::ServiceExpiring,
-            self::ServiceExpired,
-            self::ServiceEnded,
-            self::ServiceWaitlistOffered => HookArea::Services,
+            self::RecurringItemStarted,
+            self::RecurringItemRenewed,
+            self::RecurringItemExpiring,
+            self::RecurringItemExpired,
+            self::RecurringItemEnded,
+            self::ItemWaitlistOffered => HookArea::Store,
             // The payments part.
             self::PaymentSucceeded,
             self::PaymentFailed,

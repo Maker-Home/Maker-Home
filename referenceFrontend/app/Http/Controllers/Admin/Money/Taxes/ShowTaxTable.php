@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
  * taxed until a class is taxed and one of its rates is in force; each class, taxed or not, on whose advice,
  * with every rate of its taxes, the day each starts and whether it is in force today; the class each type
  * of invoice line is in; and the class each service's lines are set apart in, read from the services
- * (listServices), which give it only to a person who may manage services, so for anyone else the page
+ * (listItems), which give it only to a person who may manage services, so for anyone else the page
  * says so in place of the services. A person who may manage the table is offered Add a class, Edit and
  * Add a rate on each class, and Edit on each type and service, each a form in a modal. It makes one call,
  * and a second, the services, for a person who may manage them.
@@ -52,15 +52,15 @@ final readonly class ShowTaxTable
         if ($table instanceof Refusal) {
             return $this->pages->refusedPage($table, 'readTaxTable', 'Tax rates');
         }
-        $services = null;
-        if ($this->access->holds(PermissionKey::MoneyServiceManage)) {
-            $read = $this->api->listServices();
-            $services = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listServices') : $read;
+        $items = null;
+        if ($this->access->holds(PermissionKey::MoneyItemManage)) {
+            $read = $this->api->listItems();
+            $items = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listItems') : $read;
         }
 
         return new Response($this->views->make('admin.money.taxes.index', [
             'table' => $table,
-            'services' => $services,
+            'items' => $items,
             'today' => $this->days->today(),
             'mayManage' => $this->access->holds(PermissionKey::MoneyTaxTableManage),
         ])->render());

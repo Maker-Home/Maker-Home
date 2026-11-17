@@ -1,0 +1,37 @@
+{{--
+    What a person holds, on their page (App\Http\Controllers\Admin\People\ShowPerson, SVC-2, SVC-5, SVC-12):
+    $holdings is the first page of listPersonRecurringItems, a refusal where it was refused, or null where the
+    admin may not see holdings, which draws nothing. Each row names the service with a link to the holding, the
+    unit, where it stands, its last paid day and what comes next. $mayGive draws Give a service, which opens
+    its form in a modal.
+--}}
+@use('App\Support\Admin\MembershipWords')
+@use('App\Support\Admin\ItemWords')
+@use('App\Support\Api\ShownRefusal')
+@if ($holdings !== null)
+    <section class="card" aria-labelledby="recurringItemsTitle" data-testid="recurringItems">
+        <div class="card-header">
+            <h2 class="card-title" id="recurringItemsTitle">Services</h2>
+            @if ($mayGive)
+                <div class="card-actions"><a class="btn btn-outline-primary" href="{{ route('admin.people.items.create', ['personId' => $personId]) }}" data-mh-modal data-testid="giveItem">Assign a service</a></div>
+            @endif
+        </div>
+        @if ($holdings instanceof ShownRefusal)
+            <div class="card-body"><x-refusal :refusal="$holdings" /></div>
+        @elseif ($holdings->items === [])
+            <x-empty testid="noRecurringItems">No service, now or before.</x-empty>
+        @else
+            <x-table label="Services" :headings="['Service', 'Unit', 'Status', 'Paid through', 'Next']">
+                @foreach ($holdings->items as $holding)
+                    <tr data-testid="personHolding">
+                        <td><a href="{{ route('admin.items.holding', ['recurringItemId' => $holding->id]) }}">{{ $holding->itemName }}</a></td>
+                        <td>{{ $holding->unit !== null ? ItemWords::unit($holding->unit) : '—' }}</td>
+                        <td><span class="badge {{ ItemWords::stateBadge($holding->state) }}">{{ ItemWords::state($holding->state) }}</span></td>
+                        <td>{{ MembershipWords::day($holding->paidThrough) }}</td>
+                        <td>{{ ItemWords::next($holding) }}</td>
+                    </tr>
+                @endforeach
+            </x-table>
+        @endif
+    </section>
+@endif

@@ -18,7 +18,7 @@ use Tests\Support\Admin\MoneyAnswers as M;
 final class TaxScreensTest extends AdminScreenTestCase
 {
     /** Everything the treasurer does with the tax table. */
-    private const array TREASURER = ['money.taxTable.view', 'money.taxTable.manage', 'money.service.manage'];
+    private const array TREASURER = ['money.taxTable.view', 'money.taxTable.manage', 'money.item.manage'];
 
     public function test_the_table_says_nothing_is_taxed_and_shows_each_class_its_rates_and_the_class_of_each_type_and_service(): void
     {
@@ -28,7 +28,7 @@ final class TaxScreensTest extends AdminScreenTestCase
             ['name' => 'State sales tax', 'rateMillionths' => 60000, 'startsOn' => '2000-01-01'],
             ['name' => 'State sales tax', 'rateMillionths' => 75000, 'startsOn' => '2030-02-01'],
         ]]));
-        $this->api->answer('GET', '/api/v1/services', 200, A::list([B::service('goods')]));
+        $this->api->answer('GET', '/api/v1/items', 200, A::list([B::item('goods')]));
 
         $page = $this->get('/admin/taxes');
 
@@ -50,7 +50,7 @@ final class TaxScreensTest extends AdminScreenTestCase
         $page->assertSee('Tax is charged now on the lines of: Goods.')->assertSee('Set on the advice of The accountant.');
         $page->assertSee('Which class each service is in is shown to a person who may manage services.');
         $page->assertDontSee('data-testid="editClass"', false)->assertDontSee('data-testid="addClass"', false);
-        $this->assertCount(0, $this->api->callsTo('GET', '/api/v1/services'));
+        $this->assertCount(0, $this->api->callsTo('GET', '/api/v1/items'));
     }
 
     public function test_the_table_is_refused_in_the_apis_words(): void
@@ -146,15 +146,15 @@ final class TaxScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/taxTable', 200, B::taxTable());
-        $this->api->fallback('GET', '/api/v1/services/'.A::id('service'), 200, B::service());
-        $this->api->answer('PUT', '/api/v1/services/'.A::id('service').'/taxClass', 200, ['serviceId' => A::id('service'), 'taxClassKey' => 'goods']);
+        $this->api->fallback('GET', '/api/v1/items/'.A::id('item'), 200, B::item());
+        $this->api->answer('PUT', '/api/v1/items/'.A::id('item').'/taxClass', 200, ['itemId' => A::id('item'), 'taxClassKey' => 'goods']);
 
-        $form = $this->get('/admin/taxes/services/'.A::id('service').'/edit');
+        $form = $this->get('/admin/taxes/services/'.A::id('item').'/edit');
         self::assertAdminPage($form);
         $form->assertSee('Tax class of Sample Locker')->assertSee('<option value="" selected>As extra services</option>', false);
 
-        $this->post('/admin/taxes/services/'.A::id('service'), ['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'])->assertRedirect('http://localhost/admin/taxes');
-        $this->assertSame(['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'], $this->api->callsTo('PUT', '/api/v1/services/'.A::id('service').'/taxClass')[0]['body']);
+        $this->post('/admin/taxes/services/'.A::id('item'), ['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'])->assertRedirect('http://localhost/admin/taxes');
+        $this->assertSame(['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'], $this->api->callsTo('PUT', '/api/v1/items/'.A::id('item').'/taxClass')[0]['body']);
         $this->assertSame('The service\'s lines are set apart in their own class.', session('admin.done'));
     }
 }

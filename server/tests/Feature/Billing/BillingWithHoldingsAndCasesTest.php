@@ -7,36 +7,36 @@ namespace Tests\Feature\Billing;
 use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\Recovery\RecoveryCases;
+use App\Enums\Items\RecurringItemState;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\Memberships\Standing;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Recovery\RecoveryCaseStanding;
-use App\Enums\Services\ServiceHoldingState;
 use App\Jobs\Recovery\RetryFailedCharges;
+use App\Models\Items\RecurringItem;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
 use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
-use App\Models\Services\ServiceHolding;
 use App\Services\Billing\RenewalCases;
+use App\Services\Items\RecurringItemPaidLines;
+use App\Services\Items\RecurringItemReader;
+use App\Services\Items\RecurringItems;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Payments\PaymentMethods;
 use App\Services\Recovery\RecoveryReader;
 use App\Services\Recovery\RecoveryRetries;
-use App\Services\Services\ServiceHoldingPaidLines;
-use App\Services\Services\ServiceHoldingReader;
-use App\Services\Services\ServiceHoldings;
 use App\Support\Billing\BillingDay;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\Recovery\RecoveryRetryKeys;
-use Database\Fixtures\ServiceFixture;
-use Database\Fixtures\ServiceHoldingFixture;
+use Database\Fixtures\ItemFixture;
+use Database\Fixtures\RecurringItemFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
@@ -54,9 +54,9 @@ use Tests\Support\FakeActorContext;
  */
 final class BillingWithHoldingsAndCasesTest extends BillingTestCase
 {
-    private ServiceFixture $services;
+    private ItemFixture $items;
 
-    private ServiceHoldingFixture $holdings;
+    private RecurringItemFixture $holdings;
 
     #[\Override]
     protected function setUp(): void
@@ -64,16 +64,16 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
         parent::setUp();
         $this->app->forgetInstance(RecoveryCases::class);
         $this->app->forgetInstance(RenewalCases::class);
-        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::ServiceTerm, fn (): PaidLineHandler => $this->app->make(ServiceHoldingPaidLines::class));
+        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::ItemTerm, fn (): PaidLineHandler => $this->app->make(RecurringItemPaidLines::class));
         $followUps = $this->app->make(ChargeFollowUps::class);
-        $followUps->add(PaymentsChargeOrigin::ServiceTaken, function (Charge $charge): void {
-            $this->app->make(ServiceHoldings::class)->undoFailedTakes($charge);
+        $followUps->add(PaymentsChargeOrigin::ItemTaken, function (Charge $charge): void {
+            $this->app->make(RecurringItems::class)->undoFailedTakes($charge);
         });
         $followUps->add(PaymentsChargeOrigin::RecoveryRetry, function (Charge $charge): void {
             $this->app->make(RecoveryRetries::class)->followUp($charge);
         });
-        $this->services = $this->app->make(ServiceFixture::class);
-        $this->holdings = $this->app->make(ServiceHoldingFixture::class);
+        $this->items = $this->app->make(ItemFixture::class);
+        $this->holdings = $this->app->make(RecurringItemFixture::class);
     }
 
     public function test_a_year_of_dues_and_a_monthly_tote_is_one_charge_each_month_and_the_holding_is_paid_through_with_it(): void
@@ -96,12 +96,12 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
             $this->assertSame([2500 + 3000, PaymentsChargeState::Succeeded], [$charge->amount, $charge->state], 'Dues and the tote are one charge.');
         }
         foreach ($this->renewals($payer) as $invoice) {
-            $this->assertSame([InvoiceLineType::MembershipTerm, InvoiceLineType::ServiceTerm], array_map(static fn (InvoiceLine $line): InvoiceLineType => $line->type, $this->linesOf($invoice)));
+            $this->assertSame([InvoiceLineType::MembershipTerm, InvoiceLineType::ItemTerm], array_map(static fn (InvoiceLine $line): InvoiceLineType => $line->type, $this->linesOf($invoice)));
         }
         $this->assertCount(count($taken) + 12, $this->charges($payer), 'Nothing but the take and the twelve renewals was charged.');
         $last = $billingDay->monthsAfter($today, 12);
         $this->assertSame(MembershipTermDays::lastOf($billingDay, $last), $this->stateOf($holding, $last)['paidThrough']);
-        $this->assertSame(ServiceHoldingState::Active, $this->stateOf($holding, $last)['state']);
+        $this->assertSame(RecurringItemState::Active, $this->stateOf($holding, $last)['state']);
     }
 
     public function test_a_failed_renewal_of_dues_and_a_tote_opens_a_real_case_for_each_and_each_retry_is_ordered_on_its_day(): void
@@ -121,7 +121,7 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
         $this->assertCount(1, $failed);
         $this->assertSame(PaymentsChargeState::Failed, $failed[0]->state);
         $cases = $this->openCases($payer);
-        $this->assertSame([[InvoiceLineType::MembershipTerm, $membership->public_id], [InvoiceLineType::ServiceTerm, $holding->public_id]], array_map(static fn (RecoveryCase $case): array => [$case->type, $case->for_record], $cases), 'One real case for each thing on the charge.');
+        $this->assertSame([[InvoiceLineType::MembershipTerm, $membership->public_id], [InvoiceLineType::ItemTerm, $holding->public_id]], array_map(static fn (RecoveryCase $case): array => [$case->type, $case->for_record], $cases), 'One real case for each thing on the charge.');
 
         $this->onDay(MembershipTermDays::after($due, 2));
         $this->runRetries();
@@ -153,8 +153,8 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
 
         $failed = $this->charges($payer, PaymentsChargeOrigin::Renewal);
         $this->assertSame([[3000, PaymentsChargeState::Failed]], array_map(static fn (Charge $charge): array => [$charge->amount, $charge->state], $failed), 'The tote is charged alone, once.');
-        $this->assertSame([[InvoiceLineType::ServiceTerm, $holding->public_id]], array_map(static fn (RecoveryCase $case): array => [$case->type, $case->for_record], $this->openCases($payer)));
-        $this->assertSame(ServiceHoldingState::Grace, $this->stateOf($holding, MembershipFacts::addDays($due, 1))['state']);
+        $this->assertSame([[InvoiceLineType::ItemTerm, $holding->public_id]], array_map(static fn (RecoveryCase $case): array => [$case->type, $case->for_record], $this->openCases($payer)));
+        $this->assertSame(RecurringItemState::Grace, $this->stateOf($holding, MembershipFacts::addDays($due, 1))['state']);
         $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($payer)->standing, 'The membership stays in good standing.');
         $this->payAll($payer);
     }
@@ -174,7 +174,7 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
 
         $later = MembershipFacts::addDays($due, 120);
         $this->onDay($later);
-        $this->assertSame(ServiceHoldingState::Expired, $this->stateOf($holding, $later)['state']);
+        $this->assertSame(RecurringItemState::Expired, $this->stateOf($holding, $later)['state']);
         $charges = count($this->charges($payer));
         $method = $this->app->make(PaymentMethods::class)->savedFor($payer);
         $this->assertInstanceOf(PaymentMethod::class, $method);
@@ -193,9 +193,9 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
      *
      * @param  Person  $payer  Who takes it and pays.
      */
-    private function tote(Person $payer): ServiceHolding
+    private function tote(Person $payer): RecurringItem
     {
-        $term = $this->services->term($this->services->service(yearly: 30000, monthly: 3000, numbered: false), PlanTerm::Monthly);
+        $term = $this->items->term($this->items->item(yearly: 30000, monthly: 3000, numbered: false), PlanTerm::Monthly);
         $taken = $this->holdings->taken($payer, $term);
         $this->work();
 
@@ -233,13 +233,13 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
     /**
      * Where a holding stands on a day, and its last paid day.
      *
-     * @param  ServiceHolding  $holding  The holding.
+     * @param  RecurringItem  $holding  The holding.
      * @param  string  $day  The day, `Y-m-d`.
-     * @return array{state: ServiceHoldingState, paidThrough: ?string}
+     * @return array{state: RecurringItemState, paidThrough: ?string}
      */
-    private function stateOf(ServiceHolding $holding, string $day): array
+    private function stateOf(RecurringItem $holding, string $day): array
     {
-        $facts = $this->app->make(ServiceHoldingReader::class)->view($holding)->facts;
+        $facts = $this->app->make(RecurringItemReader::class)->view($holding)->facts;
 
         return ['state' => $facts->stateOn($day), 'paidThrough' => $facts->paidThrough];
     }

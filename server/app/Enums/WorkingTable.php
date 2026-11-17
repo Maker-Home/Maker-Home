@@ -72,7 +72,7 @@ enum WorkingTable: string
     case RecoveryAnnouncements = 'recovery_announcements';
 
     // The services part.
-    case ServiceAnnouncements = 'service_announcements';
+    case ItemAnnouncements = 'item_announcements';
 
     // The purchases part.
     case PurchaseDetails = 'purchase_details';
@@ -166,7 +166,7 @@ enum WorkingTable: string
             // The recovery part.
             self::RecoveryAnnouncements => 'Which moment of a case of a failed payment was announced, so each is announced once (PAY-23).',
             // The services part.
-            self::ServiceAnnouncements => 'Which moment of a holding of an extra service was announced, so each is announced once (SVC-6).',
+            self::ItemAnnouncements => 'Which moment of a holding of an extra service was announced, so each is announced once (SVC-6).',
             // The purchases part.
             self::PurchaseDetails => 'What was typed for a purchase not yet completed, under the keyring: deleted when it is completed or canceled and purged by age otherwise, since only completing it makes records (PAY-2, MEM-4).',
             // The legacy subscriptions part.

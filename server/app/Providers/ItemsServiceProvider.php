@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\Items\UnitOccupancy;
+use App\Contracts\PathRecordResolver;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Services\Items\ItemPathResolver;
+use App\Services\Items\ItemQuotes;
+use App\Services\Items\ItemUnitPathResolver;
+use App\Support\Api\PathRecords;
+use App\Support\Items\NoUnitsHeld;
+use App\Support\Ledger\DueItem;
+use App\Support\Pricing\QuotableThings;
+use App\Support\Pricing\QuoteAsk;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * The items part (docs/design.md SVC-1 to SVC-3): extra items, the terms each is offered on, and
+ * their numbered units.
+ *
+ * It declares the seam {@see UnitOccupancy}, which units are held, and binds its default with
+ * `singletonIf()`, so the holdings part's own, bound with `singleton()` in its own service provider,
+ * stands whichever runs first. It registers a term of an item in {@see QuotableThings}, under the type
+ * of line `itemTerm`, and resolves the path parameters `itemId` and `itemUnitId`. No column of
+ * its tables refers to a person, so it holds nothing a merge moves.
+ */
+final class ItemsServiceProvider extends ServiceProvider
+{
+    /**
+     * Bind the default of the part's seam. Its items hold nothing between calls, so each is made where
+     * it is asked for.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singletonIf(UnitOccupancy::class, NoUnitsHeld::class);
+    }
+
+    /**
+     * Register an item's term as a thing to quote, and the part's path parameters.
+     */
+    public function boot(): void
+    {
+        $this->app->make(QuotableThings::class)->add(InvoiceLineType::ItemTerm, fn (QuoteAsk $ask): ?DueItem => $this->app->make(ItemQuotes::class)->dueItem($ask));
+
+        $paths = $this->app->make(PathRecords::class);
+        $paths->register('itemId', fn (): PathRecordResolver => $this->app->make(ItemPathResolver::class));
+        $paths->register('itemUnitId', fn (): PathRecordResolver => $this->app->make(ItemUnitPathResolver::class));
+    }
+}

@@ -91,7 +91,7 @@ final class BillingScreensTest extends AdminScreenTestCase
     public function test_a_payers_billing_page_shows_each_thing_and_offers_the_acts_of_a_membership(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->scriptPayer([B::billedThing(), B::billedThing(['type' => 'serviceTerm', 'forId' => A::id('holding'), 'words' => 'Sample Locker', 'renewsByInvoice' => true])], ['termRefunded']);
+        $this->scriptPayer([B::billedThing(), B::billedThing(['type' => 'itemTerm', 'forId' => A::id('holding'), 'words' => 'Sample Locker', 'renewsByInvoice' => true])], ['termRefunded']);
 
         $page = $this->get('/admin/people/'.A::id('payer').'/billing');
 

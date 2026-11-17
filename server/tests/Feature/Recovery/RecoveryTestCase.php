@@ -101,7 +101,7 @@ abstract class RecoveryTestCase extends PaymentsTestCase
      * @param  int  $amount  The line's price, in minor units.
      * @return array{invoice: Invoice, charge: Charge, forId: string}
      */
-    protected function chargedInvoice(Person $payer, string $word = 'tryAgainLater', InvoiceLineType $type = InvoiceLineType::ServiceTerm, ?string $forId = null, int $amount = 2500): array
+    protected function chargedInvoice(Person $payer, string $word = 'tryAgainLater', InvoiceLineType $type = InvoiceLineType::ItemTerm, ?string $forId = null, int $amount = 2500): array
     {
         $this->savedFake($payer, $this->plugin, $word);
         $forId ??= $this->unknownId()->value;
