@@ -132,6 +132,9 @@ enum HookName: string
     /** A holding of an extra service ended and its unit is free (SVC-8). */
     case ServiceEnded = 'service.ended';
 
+    /** A unit of an extra service was offered to a person on its waitlist, held for them for a while (SVC-10). */
+    case ServiceWaitlistOffered = 'service.waitlistOffered';
+
     // The payments part.
 
     /** A payment was taken (PAY-5). */
@@ -295,7 +298,8 @@ enum HookName: string
             self::ServiceRenewed,
             self::ServiceExpiring,
             self::ServiceExpired,
-            self::ServiceEnded => HookArea::Services,
+            self::ServiceEnded,
+            self::ServiceWaitlistOffered => HookArea::Services,
             // The payments part.
             self::PaymentSucceeded,
             self::PaymentFailed,

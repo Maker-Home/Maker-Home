@@ -49,6 +49,7 @@ final class Hooks
         'service.expiring' => 'services',
         'service.expired' => 'services',
         'service.ended' => 'services',
+        'service.waitlistOffered' => 'services',
         'payment.succeeded' => 'payments',
         'payment.failed' => 'payments',
         'payment.refunded' => 'payments',

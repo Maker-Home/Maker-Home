@@ -46,7 +46,7 @@ Route::post('/serviceHoldings', [AssignService::class, '__invoke'])->middleware(
     CheckScope::using(TokenScope::Everything),
     // A person whose account the caller may not see is unknownReference, as one not on file (R129);
     // notFound is the charger's, for a payer merged away while the charge was on its way.
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::NoUnitFree, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::NotFound),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::NoUnitFree, RefusalCode::OfferRanOut, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::NotFound),
     KeepIdempotency::class,
     // A repeat sent without a key would assign the service, and charge for it, twice (PAY-16).
     RequireIdempotencyKey::class,
@@ -85,7 +85,7 @@ Route::post('/people/{personId}/serviceHoldings', [TakeService::class, '__invoke
     // Only a caller who is not the holder and does not pay for them is asked a recent reauthentication.
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::NotInGoodStanding, RefusalCode::NoUnitFree, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::NotFound),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::NotInGoodStanding, RefusalCode::NoUnitFree, RefusalCode::OfferRanOut, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::NotFound),
     KeepIdempotency::class,
     // A repeat sent without a key would take the service, and charge for it, twice (PAY-16).
     RequireIdempotencyKey::class,

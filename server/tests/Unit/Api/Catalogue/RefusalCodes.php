@@ -97,6 +97,7 @@ final class RefusalCodes
         'unitNumberTaken' => 409,
         'unitHeld' => 409,
         'serviceNotNumbered' => 422,
+        'serviceNotFull' => 409,
         'unitNotHeld' => 409,
         'holdingStillRuns' => 409,
         'savedViewNameTaken' => 409,

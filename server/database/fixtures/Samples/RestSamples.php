@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
+use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\SettingsReader;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\PlanTerm;
+use App\Enums\Memberships\Standing;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Enums\Services\ServiceTakenBy;
 use App\Models\Pages\Page;
+use App\Models\People\Person;
 use App\Models\Services\Service;
 use App\Services\Agreements\AgreementBook;
 use App\Services\Pages\PageBook;
@@ -18,8 +21,11 @@ use App\Services\People\ProfileFields;
 use App\Services\Pricing\DiscountCodes;
 use App\Services\Reports\ReportDefinitions;
 use App\Services\Reports\SavedViews;
+use App\Services\Services\ServiceHoldings;
 use App\Services\Services\Services;
 use App\Services\Services\ServiceUnits;
+use App\Services\Services\ServiceWaitlistReader;
+use App\Services\Services\ServiceWaitlists;
 use App\Support\Agreements\NewAgreement;
 use App\Support\Api\Page as ListPage;
 use App\Support\Api\PageRequest;
@@ -31,13 +37,16 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Pricing\NewDiscountCode;
 use App\Support\Refusal;
 use App\Support\Services\NewService;
+use App\Support\Services\ServiceTake;
 use App\Support\Services\ServiceTermPrice;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 
 /**
  * The last chapter of the sample set: the rest of what an admin keeps. Two services, totes by the year
- * and pallets by the month, each with its numbered units, none held yet. The liability waiver, whose second
+ * and pallets by the month, each with its numbered units. At the real now every pallet is given to a member
+ * in good standing, without charge, and the next few members wait for one on the waitlist, so the set has
+ * a full service with people waiting. The liability waiver, whose second
  * version is published three months before the real now, when everyone who signed the first signs it
  * again, and the member agreement. The organization's three profile fields. Six pages, one of them
  * retired and one given a second version. Three discount codes: one live, one for an amount, one ended.
@@ -48,6 +57,12 @@ final readonly class RestSamples implements SampleChapter
 {
     /** How long a service's holding stays in grace past its last paid day, in seconds: two weeks. */
     private const int SERVICE_GRACE_SECONDS = 1_209_600;
+
+    /** The service that is full, with people waiting, by its key in the set's words. */
+    private const string FULL_SERVICE = 'pallets';
+
+    /** How many members wait for a unit of it. */
+    private const int WAITING = 3;
 
     /**
      * @param  Services  $services  The services.
@@ -60,6 +75,10 @@ final readonly class RestSamples implements SampleChapter
      * @param  ReportDefinitions  $reports  The reports a view is of.
      * @param  PeopleSamples  $people  Signs the waiver's second version.
      * @param  SettingsReader  $settings  The organization's currency.
+     * @param  ServiceHoldings  $holdings  Gives the full service's units.
+     * @param  ServiceWaitlists  $waitlists  Puts members on its waitlist.
+     * @param  ServiceWaitlistReader  $waitlist  Whether anyone waits for it already.
+     * @param  MembershipStandings  $standings  Who is in good standing at the real now.
      */
     public function __construct(
         private Services $services,
@@ -72,6 +91,10 @@ final readonly class RestSamples implements SampleChapter
         private ReportDefinitions $reports,
         private PeopleSamples $people,
         private SettingsReader $settings,
+        private ServiceHoldings $holdings,
+        private ServiceWaitlists $waitlists,
+        private ServiceWaitlistReader $waitlist,
+        private MembershipStandings $standings,
     ) {}
 
     /**
@@ -175,7 +198,7 @@ final readonly class RestSamples implements SampleChapter
     #[\Override]
     public function catchUp(SampleContext $context): int
     {
-        return 0;
+        return $this->fullServiceMade($context);
     }
 
     /**
@@ -206,6 +229,53 @@ final readonly class RestSamples implements SampleChapter
                 self::accepted($this->units->add($service, (string) $unit, $where));
                 $made++;
             }
+        }
+
+        return $made;
+    }
+
+    /**
+     * The full service: each unit of it free at the real now given to a member in good standing without
+     * charge, by the sample admin, and the next members put on its waitlist. A service someone waits for
+     * already is left as it is.
+     *
+     * @param  SampleContext  $context  The load.
+     * @return int How many holdings and entries were made.
+     */
+    private function fullServiceMade(SampleContext $context): int
+    {
+        $name = SampleSetWords::SERVICES[self::FULL_SERVICE][0];
+        $service = null;
+        foreach (RoomSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->services->page($page, false)) as $found) {
+            if ($found->name === $name) {
+                $service = $found;
+            }
+        }
+        if (! $service instanceof Service || ($this->waitlist->lengthsOf([$service->id])[$service->id] ?? 0) > 0) {
+            return 0;
+        }
+        $term = $this->services->termsOf([$service])[$service->id][0] ?? null;
+        if ($term === null) {
+            return 0;
+        }
+        $people = [];
+        foreach (SampleRoster::of($context->size) as $sample) {
+            $person = $context->people[$sample->number] ?? null;
+            if ($person !== null && $sample->age >= 18) {
+                $people[] = $person;
+            }
+        }
+        $standings = $this->standings->peopleNow($people);
+        $members = array_values(array_filter($people, static fn (Person $person): bool => ($standings[$person->id] ?? null) === Standing::Good));
+        $made = 0;
+        $free = $this->waitlist->unheld($service);
+        foreach (array_splice($members, 0, $free) as $member) {
+            self::accepted($this->holdings->take(new ServiceTake($member, $term, $context->admin(), true, true, 'A sample assignment.')));
+            $made++;
+        }
+        foreach (array_slice($members, 0, self::WAITING) as $member) {
+            self::accepted($this->waitlists->join($service, $member));
+            $made++;
         }
 
         return $made;

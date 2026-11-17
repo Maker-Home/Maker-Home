@@ -526,6 +526,29 @@ enum Permission: string
     case MembersServiceUnitManage = 'members.serviceUnit.manage';
 
     /**
+     * Join the waitlist of an extra service: for oneself, or for the person one pays for.
+     *
+     * @see docs/design.md SVC-10
+     */
+    case MembersServiceWaitlistJoin = 'members.serviceWaitlist.join';
+
+    /**
+     * Read the entries on the waitlists of extra services: one's own, those of the person one pays for and
+     * of one's household, or any for a role that sees people's accounts.
+     *
+     * @see docs/design.md SVC-10
+     */
+    case MembersServiceWaitlistView = 'members.serviceWaitlist.view';
+
+    /**
+     * Leave the waitlist of an extra service, which declines a unit offered: one's own, that of the person
+     * one pays for, or any for a role that edits people's records.
+     *
+     * @see docs/design.md SVC-10
+     */
+    case MembersServiceWaitlistLeave = 'members.serviceWaitlist.leave';
+
+    /**
      * Define an extra service and its price, change it or retire it.
      *
      * @see docs/design.md SVC-1
@@ -1475,7 +1498,10 @@ enum Permission: string
             self::MembersServiceHoldingTake,
             self::MembersServiceHoldingAssign,
             self::MembersServiceUnitView,
-            self::MembersServiceUnitManage => Area::Members,
+            self::MembersServiceUnitManage,
+            self::MembersServiceWaitlistJoin,
+            self::MembersServiceWaitlistView,
+            self::MembersServiceWaitlistLeave => Area::Members,
             self::MoneyServiceManage => Area::Money,
             // The ledger part.
             self::MoneyInvoiceList,
@@ -1704,10 +1730,13 @@ enum Permission: string
             // The services part.
             self::MembersServiceHoldingView,
             self::MembersServiceHoldingList,
-            self::MembersServiceUnitView => Level::View,
-            self::MembersServiceHoldingTake => Level::None,
+            self::MembersServiceUnitView,
+            self::MembersServiceWaitlistView => Level::View,
+            self::MembersServiceHoldingTake,
+            self::MembersServiceWaitlistJoin => Level::None,
             self::MembersServiceHoldingAssign,
-            self::MembersServiceUnitManage => Level::Edit,
+            self::MembersServiceUnitManage,
+            self::MembersServiceWaitlistLeave => Level::Edit,
             self::MoneyServiceManage => Level::Manage,
             // The ledger part.
             self::MoneyInvoiceList,
@@ -1887,6 +1916,9 @@ enum Permission: string
             // The services part.
             self::MembersServiceHoldingView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
             self::MembersServiceHoldingTake => [Relationship::Own, Relationship::Payer],
+            self::MembersServiceWaitlistJoin,
+            self::MembersServiceWaitlistLeave => [Relationship::Own, Relationship::Payer],
+            self::MembersServiceWaitlistView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
             // The ledger part.
             self::MoneyInvoiceView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult, Relationship::ScopeSubject],
             self::MoneyInvoicePay => [Relationship::Own, Relationship::ScopeSubject],
@@ -1993,7 +2025,8 @@ enum Permission: string
             // The services part.
             self::MembersServiceHoldingView,
             self::MembersServiceHoldingList,
-            self::MembersServiceUnitView => true,
+            self::MembersServiceUnitView,
+            self::MembersServiceWaitlistView => true,
             // The ledger part.
             self::MoneyInvoiceList,
             self::MoneyInvoiceView,
@@ -2231,6 +2264,9 @@ enum Permission: string
             self::MembersServiceHoldingAssign,
             self::MembersServiceUnitView,
             self::MembersServiceUnitManage,
+            self::MembersServiceWaitlistJoin,
+            self::MembersServiceWaitlistView,
+            self::MembersServiceWaitlistLeave,
             self::MoneyServiceManage => false,
             // The ledger part.
             // Charging an invoice to a saved method: a payer pays their own and an admin charges one (D197),

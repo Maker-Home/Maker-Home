@@ -9,7 +9,9 @@ use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\LeavingSource;
+use App\Contracts\Queues\QueueReader;
 use App\Contracts\Services\UnitOccupancy;
+use App\Enums\Catalogue\QueueKey;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Payments\PaymentsChargeOrigin;
@@ -18,6 +20,7 @@ use App\Jobs\Services\AnnounceServiceMoments;
 use App\Models\Payments\Charge;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Queues\Facts\LeavingSources;
+use App\Services\Services\ExpiredServicesQueue;
 use App\Services\Services\HeldUnits;
 use App\Services\Services\LeavingUnits;
 use App\Services\Services\ServiceHoldingDues;
@@ -29,9 +32,12 @@ use App\Services\Services\ServiceHoldings;
 use App\Services\Services\ServiceHoldingsReferenceHolder;
 use App\Support\Api\PathRecords;
 use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Notifications\RecordNames;
 use App\Support\Payments\BilledElsewhere;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\Queues\QueueDeclaration;
+use App\Support\Queues\QueueDeclarations;
 use App\Support\Seams\DueItemSources;
 use App\Support\Services\ServiceHoldingSettings;
 use App\Support\SettingDeclarations;
@@ -48,8 +54,9 @@ use Illuminate\Support\ServiceProvider;
  * source of the type of line `serviceTerm` for the billing schedule, the handler that records a paid span,
  * who bills a holding for the charger, and what follows a charge of the origin `serviceTaken`: a take whose
  * charge failed or was dropped is undone, and no recovery case is opened. It resolves the path parameter
- * `serviceHoldingId`, registers its holder of references to people for a merge, declares its setting and
- * its four notices, and runs `AnnounceServiceMoments` daily.
+ * `serviceHoldingId`, registers its holder of references to people for a merge, declares its setting, its
+ * five notices and how a notice to a role names a holding, declares the queue of expired services with its
+ * reader (QUE-3, SVC-6), and runs `AnnounceServiceMoments` daily.
  */
 final class ServiceHoldingsServiceProvider extends ServiceProvider
 {
@@ -64,7 +71,7 @@ final class ServiceHoldingsServiceProvider extends ServiceProvider
 
     /**
      * Register with the billing schedule, the ledger and the charger, and declare the part's path
-     * parameter, holder, setting, notices and daily job.
+     * parameter, holder, setting, notices, queue and daily job.
      */
     public function boot(): void
     {
@@ -87,6 +94,13 @@ final class ServiceHoldingsServiceProvider extends ServiceProvider
         foreach (ServiceHoldingNotices::entries() as $entry) {
             $catalogue->declare($entry);
         }
+        $this->app->make(RecordNames::class)->add('serviceHoldingId', function (string $id): ?string {
+            $reader = $this->app->make(ServiceHoldingReader::class);
+            $holding = $reader->find($id);
+
+            return $holding === null ? null : $reader->view($holding)->words();
+        });
+        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::ExpiredServices, 'Expired services', [QueueKey::ExpiredServices->startingRole()], fn (): QueueReader => $this->app->make(ExpiredServicesQueue::class)));
 
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(AnnounceServiceMoments::class)->daily();

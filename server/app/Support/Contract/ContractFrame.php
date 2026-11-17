@@ -252,7 +252,7 @@ TEXT;
         'metrics' => 'The numbers to watch, each one count with its written definition, worked out when asked (REP-1, REP-6).',
         'services' => 'Extra services and their units (SVC-1, SVC-12).',
         'serviceHoldings' => 'Who holds an extra service, taking one and ending one (SVC-2 to SVC-8).',
-        'serviceWaits' => 'Waiting for a unit of an extra service, offers and included units (SVC-10, SVC-11).',
+        'serviceWaitlists' => 'Waiting for a unit of an extra service, and the offer of a unit that frees (SVC-10).',
         'billing' => 'A payer\'s account, the billing day and the billing runs (PAY-6 to PAY-8, PAY-32, PAY-33).',
         'membershipChanges' => 'Changing a plan, canceling and the people a membership covers (MEM-2, MEM-7, MEM-9).',
         'recovery' => 'Cases of failed payments and requests to save a method, as a member reads them (PAY-21 to PAY-31).',

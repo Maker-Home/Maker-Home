@@ -133,6 +133,19 @@ final class SampleSetTest extends ApiTestCase
         $this->assertGreaterThan(0, DB::table('shadow_charges')->whereIn('payer_person_id', $people)->count());
     }
 
+    public function test_the_pallets_are_all_held_and_members_wait_for_one(): void
+    {
+        $service = DB::table('services')->where('name', SampleSetWords::SERVICES['pallets'][0])->first();
+        $this->assertNotNull($service);
+        $units = DB::table('service_units')->where('service_id', $service->id)->whereNull('retired_at')->pluck('id')->all();
+
+        $this->assertSame(count($units), DB::table('service_holdings')->whereIn('service_unit_id', $units)->whereNull('undone_at')->count(), 'Every pallet is held.');
+        $waiting = DB::table('service_waitlist_entries')->where('service_id', $service->id)->whereNull('ended_at')->count();
+        $this->assertGreaterThanOrEqual(2, $waiting, 'Members wait for a pallet, as many as the set has left over, up to three.');
+        $this->assertLessThanOrEqual(3, $waiting);
+        $this->assertSame(0, $this->callOperation('GET', '/api/v1/services/'.$service->public_id)->json('freeUnits'));
+    }
+
     public function test_a_load_a_week_on_adds_only_events_and_paid_days(): void
     {
         $before = $this->counts();

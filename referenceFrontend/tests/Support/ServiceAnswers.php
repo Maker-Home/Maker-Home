@@ -47,7 +47,7 @@ final class ServiceAnswers
         return [
             'id' => A::id($word), 'name' => $name, 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 14 * 86400,
             'offered' => true, 'terms' => [self::term($word.'M', 'monthly', 500), self::term($word.'Y', 'yearly', 5000)],
-            'units' => 10, 'freeUnits' => 3, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields,
+            'units' => 10, 'freeUnits' => 3, 'waitlistLength' => 0, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields,
         ];
     }
 

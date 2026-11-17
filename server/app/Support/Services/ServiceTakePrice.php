@@ -21,7 +21,7 @@ final readonly class ServiceTakePrice
      * @param  PricedLine  $line  Those days as the price quote priced them.
      * @param  Person  $payer  Who would pay.
      * @param  BillingDay  $billingDay  The billing day its terms are counted from.
-     * @param  ?int  $freeUnits  How many units are free; null for a service with no numbered units.
+     * @param  ?int  $freeUnits  How many units are free to the holder, as the waitlist answers it; null for a service with no numbered units.
      */
     public function __construct(
         public LineTerm $days,

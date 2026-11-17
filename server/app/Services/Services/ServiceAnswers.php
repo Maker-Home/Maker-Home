@@ -15,7 +15,7 @@ use App\Support\Api\Caller;
 
 /**
  * The answers of the services operations, each read with what it carries beside the record: a service with
- * its terms and its counts of units, a unit with its service's id and whether it is held. A page is read
+ * its terms, its counts of units and the length of its waitlist, a unit with its service's id and whether it is held. A page is read
  * together, one query for each type of fact.
  *
  * A service is answered whole only to a caller who may manage services, for every service (SVC-1, SVC-2).
@@ -28,11 +28,13 @@ final readonly class ServiceAnswers
     /**
      * @param  Services  $services  The services' terms.
      * @param  ServiceUnits  $units  The units, their counts and which are held.
+     * @param  ServiceWaitlistReader  $waitlists  The units each waitlist asks, and its length.
      * @param  PermissionAnswer  $permissions  Whether a caller may manage every service.
      */
     public function __construct(
         private Services $services,
         private ServiceUnits $units,
+        private ServiceWaitlistReader $waitlists,
         private PermissionAnswer $permissions,
     ) {}
 
@@ -59,13 +61,19 @@ final readonly class ServiceAnswers
     {
         $terms = $this->services->termsOf($services);
         $counts = $this->units->countsOf($services);
+        $asked = $this->waitlists->askedOf($services);
+        $lengths = $this->waitlists->lengthsOf(array_map(static fn (Service $service): int => $service->id, $services));
 
-        return array_map(static fn (Service $service): ServiceAnswer => ServiceAnswer::of(
-            $service,
-            $whole ? $terms[$service->id] : array_values(array_filter($terms[$service->id], static fn (ServiceTerm $term): bool => $term->offered)),
-            $counts[$service->id],
-            $whole,
-        ), $services);
+        return array_map(static function (Service $service) use ($terms, $counts, $asked, $lengths, $whole): ServiceAnswer {
+            $count = $counts[$service->id];
+
+            return ServiceAnswer::of(
+                $service,
+                $whole ? $terms[$service->id] : array_values(array_filter($terms[$service->id], static fn (ServiceTerm $term): bool => $term->offered)),
+                $count === null ? null : ['units' => $count['units'], 'free' => max(0, $count['free'] - ($asked[$service->id] ?? 0)), 'waiting' => $lengths[$service->id] ?? 0],
+                $whole,
+            );
+        }, $services);
     }
 
     /**

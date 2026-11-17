@@ -33,7 +33,7 @@ final class ServiceOperationsTest extends ServicesTestCase
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'name', 'numbered', 'takenBy', 'gracePeriodSeconds', 'offered', 'terms', 'units', 'freeUnits', 'createdAt', 'updatedAt'], array_keys((array) $response->json()), 'A service in its type\'s default tax class leaves the class out.');
+        $this->assertSame(['id', 'name', 'numbered', 'takenBy', 'gracePeriodSeconds', 'offered', 'terms', 'units', 'freeUnits', 'waitlistLength', 'createdAt', 'updatedAt'], array_keys((array) $response->json()), 'A service in its type\'s default tax class leaves the class out.');
         $response->assertJsonPath('name', 'Storage tote')->assertJsonPath('numbered', true)->assertJsonPath('takenBy', 'membersInGoodStanding')
             ->assertJsonPath('offered', true)->assertJsonPath('units', 0)->assertJsonPath('freeUnits', 0)
             ->assertJsonPath('terms.0.term', 'monthly')->assertJsonPath('terms.0.price', ['amount' => 600, 'currency' => 'USD'])

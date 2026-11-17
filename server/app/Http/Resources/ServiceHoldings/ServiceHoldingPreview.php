@@ -24,7 +24,7 @@ final readonly class ServiceHoldingPreview
      * @param  Money  $tax  The tax on it.
      * @param  Money  $total  What would be charged.
      * @param  bool  $charges  Whether a charge would be ordered; false where it is priced at nothing.
-     * @param  ?int  $freeUnits  How many units are free now; null for a service with no numbered units.
+     * @param  ?int  $freeUnits  How many units are free to the person now: those neither retired nor held, less those the waitlist asks, or for a person offered a unit, less the other offers alone; null for a service with no numbered units.
      */
     public function __construct(
         #[Format(StringFormat::Date)] public string $startsOn,

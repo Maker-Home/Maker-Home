@@ -27,7 +27,8 @@ use Illuminate\Database\Eloquent\Model;
  * take turns, and an index holds the rule beneath. A unit is free while it is neither retired nor held,
  * and whether it is held is {@see UnitOccupancy}'s answer, so the free units are right before holdings
  * exist and after. A held unit is not retired: the holding ends and the unit is found empty first. A unit
- * retired stays retired.
+ * retired stays retired. A unit added is offered to the service's waitlist under the service's lock
+ * (SVC-10).
  */
 final readonly class ServiceUnits
 {
@@ -36,16 +37,18 @@ final readonly class ServiceUnits
      * @param  CursorPager  $pager  Pages the list.
      * @param  UnitOccupancy  $occupancy  Which units are held.
      * @param  MembershipDays  $days  The moment a unit is retired.
+     * @param  ServiceWaitlists  $waitlists  Offers a unit added.
      */
     public function __construct(
         private ConnectionInterface $database,
         private CursorPager $pager,
         private UnitOccupancy $occupancy,
         private MembershipDays $days,
+        private ServiceWaitlists $waitlists,
     ) {}
 
     /**
-     * Add a unit to a service that hands out numbered units.
+     * Add a unit to a service that hands out numbered units, and offer it to the service's waitlist.
      *
      * @param  Service  $service  The service.
      * @param  string  $number  Its number.
@@ -61,12 +64,13 @@ final readonly class ServiceUnits
         }
 
         return $this->database->transaction(function () use ($service, $number, $location): ServiceUnit|Refusal {
-            Service::query()->whereKey($service->id)->lockForUpdate()->firstOrFail();
+            $locked = Service::query()->whereKey($service->id)->lockForUpdate()->firstOrFail();
             if ($this->numberTaken($service->id, $number, null)) {
                 return self::numberTakenRefusal($number);
             }
             $unit = new ServiceUnit(['service_id' => $service->id, 'number' => $number, 'location' => $location]);
             $unit->save();
+            $this->waitlists->offer($locked);
 
             return $unit;
         });

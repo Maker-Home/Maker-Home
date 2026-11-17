@@ -70,7 +70,10 @@ use Psr\Log\LoggerInterface;
  * A take locks its service's row and then its unit's, so two takes of one service take turns and a unit is
  * never retired as it is taken; the unit is held from the moment the take is written, inside the
  * transaction that orders its charge, so of two people taking the last unit one holds it and the other is
- * refused before any charge is ordered (decision 11). The payer's lock comes after, taken by the ledger
+ * refused before any charge is ordered (decision 11). The units the service's waitlist asks are free to
+ * nobody else, and a person holding a live offer takes the unit held for them; a take by a person on the
+ * waitlist ends their entry, whether or not its charge then succeeds (SVC-10). A unit found empty is
+ * offered to the waitlist under the same lock. The payer's lock comes after, taken by the ledger
  * and the charger, so the order of locks is the one every path keeps. A take charges the days up to the
  * day before the next billing day of the holder's account, prorated (PAY-33), so the holding then falls
  * into step and renews with whatever else is due on that day; a take the price quote prices at nothing
@@ -88,6 +91,7 @@ final readonly class ServiceHoldings
      * @param  ConnectionInterface  $database  The transaction every change runs in.
      * @param  ServiceHoldingReader  $reader  The holdings as they stand.
      * @param  ServiceUnits  $units  The free units.
+     * @param  ServiceWaitlists  $waitlists  The units the waitlist asks, the offer a holder holds, and a unit offered on.
      * @param  MembershipStandings  $standings  The holder's standing.
      * @param  BillingDays  $billingDays  The billing day of the holder's account.
      * @param  PriceQuotes  $quotes  The price of a take.
@@ -103,6 +107,7 @@ final readonly class ServiceHoldings
         private ConnectionInterface $database,
         private ServiceHoldingReader $reader,
         private ServiceUnits $units,
+        private ServiceWaitlists $waitlists,
         private MembershipStandings $standings,
         private BillingDays $billingDays,
         private PriceQuotes $quotes,
@@ -142,7 +147,7 @@ final readonly class ServiceHoldings
             return $line;
         }
 
-        return new ServiceTakePrice($days, $line, $payer, $billingDay, $service->numbered ? count($this->units->free($service)) : null);
+        return new ServiceTakePrice($days, $line, $payer, $billingDay, $service->numbered ? $this->waitlists->freeTo($service, $holder) : null);
     }
 
     /**
@@ -154,7 +159,9 @@ final readonly class ServiceHoldings
      * @return ServiceTaken|Refusal A refusal: `unknownReference` naming `serviceTermId` for a term or a
      *                              service not offered, or one only admins give to a member's own take;
      *                              `notInGoodStanding` for a member's own take by a holder not in good
-     *                              standing; `noUnitFree` where every unit is held or retired; what the
+     *                              standing; `noUnitFree` where no unit is free to the holder, every one
+     *                              held, retired or asked by the waitlist; `offerRanOut` for that where
+     *                              the last offer the holder's entry was given ran out; what the
      *                              price quote, the ledger or the charger refuses (`noSavedMethod` among
      *                              them); `permissionMissing` where nobody but a key acts and a charge
      *                              would be ordered. Nothing is written where it refuses.
@@ -242,7 +249,8 @@ final readonly class ServiceHoldings
 
     /**
      * Confirm a unit found empty (SVC-8): its holding has ended or expired, and the unit is free from now
-     * on. The holding then stands ended, and its end is announced.
+     * on. The holding then stands ended, its end is announced, and the unit is offered to the service's
+     * waitlist (SVC-10). The service's lock is taken first, as every path that takes or frees a unit does.
      *
      * @param  ServiceUnit  $unit  The unit.
      * @param  ?Person  $by  The admin who confirms it.
@@ -252,6 +260,7 @@ final readonly class ServiceHoldings
     public function confirmEmpty(ServiceUnit $unit, ?Person $by): UnitRelease|Refusal
     {
         return $this->database->transaction(function () use ($unit, $by): UnitRelease|Refusal {
+            $service = Service::query()->whereKey($unit->service_id)->lockForUpdate()->firstOrFail();
             ServiceUnit::query()->whereKey($unit->id)->lockForUpdate()->firstOrFail();
             $holding = $this->reader->holdingOfUnit($unit);
             if ($holding === null) {
@@ -264,6 +273,7 @@ final readonly class ServiceHoldings
             $release = new UnitRelease(['service_unit_id' => $unit->id, 'service_holding_id' => $holding->id, 'confirmed_by_person_id' => $by?->id, 'confirmed_at' => $this->days->now()]);
             $release->save();
             $this->hooks->announce(HookName::ServiceEnded, $this->about($holding));
+            $this->waitlists->offer($service);
 
             return $release;
         });
@@ -350,6 +360,13 @@ final readonly class ServiceHoldings
         if ($refusal !== null) {
             throw new TakeRefused($refusal);
         }
+        $entry = null;
+        if ($service->numbered) {
+            [$entry, $room] = $this->waitlists->forTake($service, $take->holder);
+            if ($room <= 0) {
+                throw new TakeRefused($this->waitlists->noUnitFor($entry));
+            }
+        }
         $unit = $service->numbered ? $this->freeUnit($service) : null;
         $payer = $this->payerOf($take->holder);
         $billingDay = $this->billingDayOf($take->holder);
@@ -368,6 +385,9 @@ final readonly class ServiceHoldings
             'assignment_reason' => $take->reason,
         ]);
         $holding->save();
+        if ($entry !== null) {
+            $this->waitlists->accepted($entry, $take->by, $holding->id);
+        }
         if ($take->withoutCharge) {
             $this->addPeriod($holding, $days, null);
 

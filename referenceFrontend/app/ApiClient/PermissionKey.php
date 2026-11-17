@@ -86,6 +86,9 @@ enum PermissionKey: string
     case MembersServiceHoldingAssign = 'members.serviceHolding.assign';
     case MembersServiceUnitView = 'members.serviceUnit.view';
     case MembersServiceUnitManage = 'members.serviceUnit.manage';
+    case MembersServiceWaitlistJoin = 'members.serviceWaitlist.join';
+    case MembersServiceWaitlistView = 'members.serviceWaitlist.view';
+    case MembersServiceWaitlistLeave = 'members.serviceWaitlist.leave';
     case MoneyServiceManage = 'money.service.manage';
     case MoneyInvoiceList = 'money.invoice.list';
     case MoneyInvoiceView = 'money.invoice.view';

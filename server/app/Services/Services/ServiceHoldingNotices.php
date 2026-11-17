@@ -6,27 +6,36 @@ namespace App\Services\Services;
 
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\QueueKey;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
 use App\Enums\Services\ServiceHoldingState;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Notifications\NoticeValues;
+use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
+use App\Support\Permissions\StartingRoles;
 use App\Support\Services\ServiceHoldingView;
 use App\Support\System\SystemSettings;
 
 /**
  * The notices of holdings of extra services (docs/design.md MSG-2, SVC-2, SVC-6): to the holder, a
  * service taken, or taken with its unit assigned, which says which unit and where; a holding that will
- * expire soon and will not renew; and one that expired. Admins learn of a holding expired from the hook
- * `service.expired`, and from the queue of expired services once it is built (SVC-6). Each is sent by a job the part
- * pushes in the transaction that caused it, so a change rolled back tells nobody, and checks when it is
- * sent that its reason still holds: a take undone since tells nothing, nor does a holding renewed or ended
- * since it was found expiring or expired. None may be switched off, as each is about the holder's own
- * money or their things in the building (NTF-3). The notifier sends nothing twice for one cause.
+ * expire soon and will not renew; and one that expired. Each is sent by a job the part pushes in the
+ * transaction that caused it, so a change rolled back tells nobody, and checks when it is sent that its
+ * reason still holds: a take undone since tells nothing, nor does a holding renewed or ended since it was
+ * found expiring or expired. None may be switched off, as each is about the holder's own money or their
+ * things in the building (NTF-3). The notifier sends nothing twice for one cause.
+ *
+ * Admins are told at expiry by a notice to a role (NTF-5): the hook `service.expired` tells every holder of
+ * the starting role that works the queue of expired services, found by the key it keeps (R108), with the
+ * holder's name and the holding, its service and its unit; the item then waits in that queue until the
+ * unit is found empty or the holding is paid for.
  */
 final readonly class ServiceHoldingNotices
 {
@@ -41,6 +50,9 @@ final readonly class ServiceHoldingNotices
 
     /** A holding that expired, to its holder. */
     public const string EXPIRED = 'service.expired';
+
+    /** A holding that expired, to the role that works the queue of expired services. */
+    public const string EXPIRED_FOR_ADMINS = 'service.expiredForAdmins';
 
     /** The made-up values a preview and a test send are filled with. */
     private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'service' => 'Sample service, by the year', 'unit' => 'T-12', 'location' => 'the tote rack', 'paidThrough' => 'the last day paid for'];
@@ -59,7 +71,7 @@ final readonly class ServiceHoldingNotices
     ) {}
 
     /**
-     * The four, as the catalogue of notifications holds them.
+     * The five, as the catalogue of notifications holds them: four to the holder and one to a role.
      *
      * @return list<NotificationEntry>
      */
@@ -74,6 +86,7 @@ final readonly class ServiceHoldingNotices
                 'Hello {name}. Your {service} with {organization} is paid through {paidThrough} and will not renew. Please clear out anything of yours before then.'),
             self::toHolder(self::EXPIRED, 'Your {service} with {organization} has expired',
                 'Hello {name}. Your {service} with {organization} was paid through {paidThrough} and has expired. Please clear out anything of yours, or ask the membership team to renew it.'),
+            self::toAdmins(),
         ];
     }
 
@@ -127,6 +140,33 @@ final readonly class ServiceHoldingNotices
             self::EXPIRING => $state === ServiceHoldingState::Active,
             default => $state === ServiceHoldingState::Expired,
         };
+    }
+
+    /**
+     * The notice to the role that works the queue of expired services, caused by the hook `service.expired`.
+     *
+     * @throws \LogicException When that role is no starting role with a key.
+     */
+    private static function toAdmins(): NotificationEntry
+    {
+        $subject = 'The {record} of {person} has expired';
+        $body = 'Hello {name}. The {record} of {person} with {organization} has expired, and its unit is still held. Please check the unit, and confirm it empty once it is cleared.';
+
+        return new NotificationEntry(
+            key: self::EXPIRED_FOR_ADMINS,
+            hook: HookName::ServiceExpired,
+            receivers: RoleHoldersOfEntry::class,
+            audience: Audience::Role,
+            channels: [Channel::Email, Channel::ChatDirectMessage],
+            canBeTurnedOff: false,
+            everywhere: false,
+            timing: Timing::AtOnce,
+            defaults: [Wording::long($subject, $body), Wording::short($body)],
+            samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'Sample service, by the year, unit T-12 (h4Tq9ZsLw2RxK7nVb5McJp)'],
+            startingRoleKeys: [StartingRoles::keyOf(QueueKey::ExpiredServices->startingRole()) ?? throw new \LogicException('The role that works the queue of expired services is a starting role with a key.')],
+            typedParameters: [...NoticeValues::TYPED, RoleHoldersOfEntry::PERSON => 'A person', RoleHoldersOfEntry::RECORD => 'holding named on its page'],
+            namesRecord: 'serviceHoldingId',
+        );
     }
 
     /**

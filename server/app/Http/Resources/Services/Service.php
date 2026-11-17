@@ -13,8 +13,8 @@ use App\Support\PublicId;
 /**
  * An extra service, as the API gives it (docs/design.md SVC-1, SVC-3, PAY-67): its terms with their
  * prices, who may take it, its grace, the tax class its lines are set apart in, and for a service that
- * hands out numbered units how many it has and how many are free. A unit is free while it is neither
- * retired nor held. A caller who may not manage services is given only an offered service, with only the
+ * hands out numbered units how many it has, how many are free and how many people wait for one. A unit
+ * is free while it is neither retired, held nor asked by the service's waitlist. A caller who may not manage services is given only an offered service, with only the
  * terms it is offered on and never its tax class. Its units themselves, and where each is, are listed
  * under a permission of their own.
  */
@@ -35,8 +35,11 @@ final readonly class Service
      *                                    not manage services, only those it is offered on now.
      * @param  ?int  $units  How many units it has that are not retired; null for a service that hands out
      *                       no numbered units.
-     * @param  ?int  $freeUnits  How many of those are neither retired nor held; null for a service that hands
+     * @param  ?int  $freeUnits  How many of those may be taken now: neither retired nor held, less one for
+     *                           each person on its waitlist in good standing; null for a service that hands
      *                           out no numbered units.
+     * @param  ?int  $waitlistLength  How many people are on its waitlist, offered a unit or waiting; null for a
+     *                                service that hands out no numbered units.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
      */
@@ -51,6 +54,7 @@ final readonly class Service
         public array $terms,
         public ?int $units,
         public ?int $freeUnits,
+        public ?int $waitlistLength,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
     ) {}
@@ -60,8 +64,9 @@ final readonly class Service
      *
      * @param  ServiceRecord  $service  The service, saved.
      * @param  list<ServiceTermRecord>  $terms  The terms it is answered with, monthly first.
-     * @param  ?array{units: int, free: int}  $counts  Its units not retired and those free; null for a
-     *                                                 service that hands out no numbered units.
+     * @param  ?array{units: int, free: int, waiting: int}  $counts  Its units not retired, those free and
+     *                                                               the people on its waitlist; null for a
+     *                                                               service that hands out no numbered units.
      * @param  bool  $whole  Whether the caller may manage services, and so is told its tax class.
      */
     public static function of(ServiceRecord $service, array $terms, ?array $counts, bool $whole): self
@@ -77,6 +82,7 @@ final readonly class Service
             array_map(static fn (ServiceTermRecord $term): ServiceTerm => ServiceTerm::of($term), $terms),
             $counts['units'] ?? null,
             $counts['free'] ?? null,
+            $counts['waiting'] ?? null,
             $service->created_at,
             $service->updated_at,
         );

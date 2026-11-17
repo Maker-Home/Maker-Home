@@ -48,6 +48,7 @@ enum HookName: string
     case ServiceExpiring = 'service.expiring';
     case ServiceExpired = 'service.expired';
     case ServiceEnded = 'service.ended';
+    case ServiceWaitlistOffered = 'service.waitlistOffered';
     case PaymentSucceeded = 'payment.succeeded';
     case PaymentFailed = 'payment.failed';
     case PaymentRefunded = 'payment.refunded';

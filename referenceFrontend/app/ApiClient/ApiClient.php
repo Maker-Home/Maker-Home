@@ -6898,6 +6898,129 @@ final readonly class ApiClient
     }
 
     /**
+     * List a person's entries on the waitlists of extra services, newest first, ended ones included.
+     *
+     * `GET /api/v1/people/{personId}/serviceWaitlistEntries`, permission members.serviceWaitlist.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonServiceWaitlistEntries(string $personId, ?string $cursor = null, ?int $limit = null): ServiceWaitlistEntryList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/serviceWaitlistEntries', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ServiceWaitlistEntryList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Join the waitlist of an extra service for a person.
+     *
+     * `POST /api/v1/people/{personId}/serviceWaitlistEntries`, permission members.serviceWaitlist.join.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  JoinServiceWaitlistRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function joinServiceWaitlist(string $personId, JoinServiceWaitlistRequest $body, ?string $idempotencyKey = null): ServiceWaitlistEntry|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/serviceWaitlistEntries', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ServiceWaitlistEntry::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read an entry on the waitlist of an extra service.
+     *
+     * `GET /api/v1/serviceWaitlistEntries/{serviceWaitlistEntryId}`, permission members.serviceWaitlist.view.
+     *
+     * @param  string  $serviceWaitlistEntryId  The service waitlist entry's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readServiceWaitlistEntry(string $serviceWaitlistEntryId): ServiceWaitlistEntry|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/serviceWaitlistEntries/{serviceWaitlistEntryId}', ['{serviceWaitlistEntryId}' => rawurlencode((string) $serviceWaitlistEntryId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ServiceWaitlistEntry::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Leave the waitlist of an extra service.
+     *
+     * `DELETE /api/v1/serviceWaitlistEntries/{serviceWaitlistEntryId}`, permission members.serviceWaitlist.leave.
+     *
+     * @param  string  $serviceWaitlistEntryId  The service waitlist entry's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function leaveServiceWaitlist(string $serviceWaitlistEntryId): ServiceWaitlistEntry|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/serviceWaitlistEntries/{serviceWaitlistEntryId}', ['{serviceWaitlistEntryId}' => rawurlencode((string) $serviceWaitlistEntryId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ServiceWaitlistEntry::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the entries on the waitlist of an extra service, for admins.
+     *
+     * `GET /api/v1/services/{serviceId}/waitlistEntries`, permission members.serviceHolding.list.
+     *
+     * @param  string  $serviceId  The service's id.
+     * @param  ServiceWaitlistEntryState|null  $state  Only entries in this state.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listServiceWaitlistEntries(string $serviceId, ?ServiceWaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null): ServiceWaitlistEntryList|Refusal
+    {
+        $query = [];
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/services/{serviceId}/waitlistEntries', ['{serviceId}' => rawurlencode((string) $serviceId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ServiceWaitlistEntryList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List what the billing runs of some days did.
      *
      * `GET /api/v1/billingRuns`, permission money.billing.view.

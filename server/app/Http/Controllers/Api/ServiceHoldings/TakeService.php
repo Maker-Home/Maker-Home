@@ -33,7 +33,9 @@ use App\Support\Services\ServiceTake;
  * caller who is neither the holder nor the person who pays for them is asked a recent reauthentication by the
  * layer; so a member of a household who does not pay for it takes nothing that costs
  * money by themselves (PRM-14, D197). Two people taking the last unit at once: one holds it and the other
- * is answered that none is free. A service only admins give is not taken this way. It is refused without an
+ * is answered that none is free. The units the service's waitlist asks are free to nobody else; a person
+ * offered a unit takes it here, which ends their entry whether or not the charge then succeeds, and one
+ * whose offer ran out is answered so, and keeps their place (SVC-10). A service only admins give is not taken this way. It is refused without an
  * `Idempotency-Key` (API-4).
  */
 final readonly class TakeService

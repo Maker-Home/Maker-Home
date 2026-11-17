@@ -96,6 +96,7 @@ enum RefusalCode: string
     case UnitNumberTaken = 'unitNumberTaken';
     case UnitHeld = 'unitHeld';
     case ServiceNotNumbered = 'serviceNotNumbered';
+    case ServiceNotFull = 'serviceNotFull';
     case UnitNotHeld = 'unitNotHeld';
     case HoldingStillRuns = 'holdingStillRuns';
     case SavedViewNameTaken = 'savedViewNameTaken';
