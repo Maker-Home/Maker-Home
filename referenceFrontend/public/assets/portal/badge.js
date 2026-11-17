@@ -450,6 +450,7 @@
         const heading = document.querySelector('[data-testid="badgeName"]');
         const notices = document.querySelectorAll('[data-mh-badge-notice]');
         const again = document.querySelector('[data-mh-badge-again]');
+        const network = document.querySelector('[data-mh-badge-network]');
         if (panel === null || drawing === null || turn === null || heading === null) {
             return;
         }
@@ -496,6 +497,13 @@
                         field.textContent = String(Math.round(Math.abs(correction) / 1000));
                     }
                 }
+            }
+        };
+
+        /** Say the phone is offline, only while the browser reports no network and a code is shown. */
+        const networkNotice = () => {
+            if (network !== null) {
+                network.hidden = !(shown && navigator.onLine === false);
             }
         };
 
@@ -587,6 +595,7 @@
         const start = () => {
             shown = true;
             notice(null);
+            networkNotice();
             heading.textContent = record.name || heading.textContent;
             if (document.visibilityState === 'visible') {
                 showCode();
@@ -640,6 +649,7 @@
                 return;
             }
             shown = false;
+            networkNotice();
             stop();
             await markRevoked(record);
             notice('revoked');
@@ -707,6 +717,8 @@
         if (again !== null) {
             again.addEventListener('click', () => setUp(true));
         }
+        window.addEventListener('online', networkNotice);
+        window.addEventListener('offline', networkNotice);
         if (navigator.storage && typeof navigator.storage.persist === 'function') {
             navigator.storage.persist().catch(() => {});
         }

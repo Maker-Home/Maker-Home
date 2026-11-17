@@ -25,7 +25,7 @@
         <x-slot:actions>
             <x-confirm-action id="endAll" testid="endAll" label="Sign out everywhere" title="Sign out everywhere?"
                               confirm="Sign out everywhere" keep-label="Stay signed in" :action="route('portal.security.endAll')" method="delete" sign-out>
-                <p class="mb-0">You are signed out on every browser and device, this one included. Your personal access tokens keep working. Revoke each one on this page to stop it.</p>
+                <p class="mb-0">You are signed out on every browser and device, this one included. Your badge stops working on every phone. Your personal access tokens keep working. Revoke each one on this page to stop it.</p>
             </x-confirm-action>
         </x-slot:actions>
     </x-page-header>
@@ -79,7 +79,7 @@
                             <span class="fw-bold">{{ $phone->name }}</span>
                         </td>
                         <td>{{ $moments->show($phone->createdAt) }}</td>
-                        <td>{{ $moments->show($phone->lastUsedAt) }}</td>
+                        <td>{{ $phone->lastUsedAt === null ? 'Not used yet' : $moments->show($phone->lastUsedAt) }}</td>
                         <td>
                             @if ($phone->revokedAt === null)
                                 <form method="post" action="{{ route('portal.security.revokeBadgeEnrollment', ['badgeEnrollmentId' => $phone->id]) }}" data-mh-badge-revoke="{{ $phone->id }}">

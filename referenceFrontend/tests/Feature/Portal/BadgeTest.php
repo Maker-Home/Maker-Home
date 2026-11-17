@@ -204,6 +204,18 @@ final class BadgeTest extends PortalTestCase
         $this->assertStringContainsString("navigator.wakeLock.request('screen')", $script);
     }
 
+    public function test_the_badge_page_says_it_is_offline_only_while_the_browser_reports_no_network(): void
+    {
+        $html = (string) $this->get('/portal/badge')->getContent();
+        $script = (string) file_get_contents(public_path(PortalShell::BADGE_SCRIPT));
+
+        $this->assertSame(1, preg_match('#<div class="mh-badge__notice mt-3" role="status" data-testid="badgeNotice">.*?</div>\s*<h1#s', $html, $notice), 'The line is among the notices, read aloud.');
+        $this->assertStringContainsString('<p class="mb-0" data-mh-badge-network hidden>You are offline. Your badge still works.</p>', $notice[0] ?? '');
+        $this->assertStringContainsString('network.hidden = !(shown && navigator.onLine === false);', $script, 'Shown only while a code is shown and the browser reports no network.');
+        $this->assertStringContainsString("window.addEventListener('online', networkNotice);", $script);
+        $this->assertStringContainsString("window.addEventListener('offline', networkNotice);", $script);
+    }
+
     public function test_the_sign_out_script_forgets_the_badge_and_names_its_enrollment_for_the_frontend_to_revoke(): void
     {
         $script = (string) file_get_contents(public_path('assets/signOut.js'));

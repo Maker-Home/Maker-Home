@@ -1049,7 +1049,8 @@ enum Permission: string
 
     /**
      * Revoke a phone enrolled for a person's badge (ACC-18, ACC-28, POR-5): a person their own, and a role
-     * for anyone. For a person only, as making a way in is.
+     * that carries it, apart from the levels, for anyone. It goes with unbinding a card, which the
+     * membership role does for anyone (ACC-18, PRM-3). For a person only, as making a way in is.
      */
     case AccessBadgeEnrollmentRevoke = 'access.badgeEnrollment.revoke';
 
@@ -1666,10 +1667,11 @@ enum Permission: string
             // The printed codes part.
             self::AccessPrintedCodeView => Level::View,
             self::AccessPrintedCodeManage => Level::Manage,
-            // The badges part: enrolling is one's own alone, which no level gives.
+            // The badges part: enrolling is one's own alone, which no level gives; revoking another's stands
+            // apart, given to the role that binds cards (ACC-18).
             self::AccessBadgeEnrollmentEnroll => Level::None,
             self::AccessBadgeEnrollmentView => Level::View,
-            self::AccessBadgeEnrollmentRevoke => Level::Manage,
+            self::AccessBadgeEnrollmentRevoke => null,
             // The hardware part.
             self::AccessHardwareView => Level::View,
             self::AccessHardwareManage => Level::Manage,

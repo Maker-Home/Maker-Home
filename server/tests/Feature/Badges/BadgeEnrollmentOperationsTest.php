@@ -9,6 +9,7 @@ use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Models\Badges\BadgeEnrollment;
@@ -193,11 +194,14 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
     {
         $person = $this->people->person();
         $phone = $this->phoneOf($person);
-        $admin = $this->admin([Area::Access->value => Level::Manage, Area::Members->value => Level::View]);
+        $admin = $this->admin([Area::Access->value => Level::View, Area::Members->value => Level::View], [Permission::AccessBadgeEnrollmentRevoke]);
         $viewer = $this->admin([Area::Access->value => Level::View, Area::Members->value => Level::View]);
+        $manager = $this->admin([Area::Access->value => Level::Manage, Area::Members->value => Level::Manage]);
         $path = $this->enrollmentsOf($person).'/'.$phone['enrollment']->public_id;
 
         $this->callOperation('DELETE', $path, headers: $viewer['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->reauthentications(true);
+        $this->callOperation('DELETE', $path, headers: $manager['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->reauthentications(false);
         $this->callOperation('DELETE', $path, headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertNull($this->stored(BadgeEnrollment::class)->whereKey($phone['enrollment']->id)->value('revoked_at'));

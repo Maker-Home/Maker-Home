@@ -13,8 +13,10 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Enums\SignInPages\LinkType;
+use App\Models\Badges\BadgeEnrollment;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
+use App\Services\Badges\BadgeEnrollments;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\SecondFactor\SecondFactorService;
@@ -25,6 +27,7 @@ use Database\Fixtures\CallerFixture;
 use Database\Fixtures\SecondFactorPagesFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Support\Badges\PhoneKey;
 use Tests\Support\FixedOperatorFacts;
 
 /**
@@ -32,7 +35,8 @@ use Tests\Support\FixedOperatorFacts;
  * system admin makes the person or names one on file, gives the global admin permission through the
  * permissions part, prints a one-time set-up link that opens the page to choose a password, and writes
  * for the person `--for` names, or, for the first admin only, for that admin; signing everyone out ends
- * every sign-in session and personal token and leaves every integration key working.
+ * every sign-in session and personal token, revokes every phone of a badge, and leaves every integration
+ * key working.
  */
 final class AdminCommandsTest extends SignInPagesTestCase
 {
@@ -126,12 +130,19 @@ final class AdminCommandsTest extends SignInPagesTestCase
         $browser = $this->app->make(SignInSessions::class)->start($this->people->withSignIn(), SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
         $signedIn = $this->callers->signedIn();
         $personal = $this->callers->withPersonalToken();
+        $phones = [];
+        foreach ([$signedIn['person'], $personal['person']] as $person) {
+            $phone = $this->app->make(BadgeEnrollments::class)->enroll($person, PhoneKey::make()->publicKey(), 'Sample phone');
+            $this->assertInstanceOf(BadgeEnrollment::class, $phone);
+            $phones[] = $phone;
+        }
         $key = $this->app->make(IntegrationKeyService::class)->make('Sample key '.Str::random(6), [Permission::MembersPersonList], null, null, $for->publicId());
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(200);
 
         [$withoutFor] = $this->runCommand('mh:admin:sign-everyone-out');
         $this->assertSame(1, $withoutFor);
         $this->assertNull((new SignInSession)->newQuery()->whereKey($browser->id)->firstOrFail()->ended_at, 'Nothing ends without --for.');
+        $this->assertNull((new BadgeEnrollment)->newQuery()->whereKey($phones[0]->id)->value('revoked_at'), 'No phone is revoked without --for.');
         [$exitCode, $output] = $this->runCommand('mh:admin:sign-everyone-out', ['--for' => $for->public_id]);
 
         $this->assertSame(0, $exitCode, $output);
@@ -139,6 +150,10 @@ final class AdminCommandsTest extends SignInPagesTestCase
             $this->assertSame(SignInSessionEnd::EveryoneSignedOut, (new SignInSession)->newQuery()->whereKey($session->id)->firstOrFail()->end_reason);
         }
         $this->assertSame(0, (new SignInSession)->newQuery()->whereNull('ended_at')->count(), 'Every session and personal token ended.');
+        $this->assertSame(0, (new BadgeEnrollment)->newQuery()->whereNull('revoked_at')->count(), 'Every phone is revoked (R30).');
+        $this->assertStringContainsString('phones\' badges revoked', $output);
+        $revoke = DB::table('audit_entries')->where('record_type', 'badgeEnrollment')->where('record_public_id', $phones[0]->public_id)->where('action', 'updated')->sole();
+        $this->assertSame(['commandLine', $for->public_id], [$revoke->actor_type, $revoke->for_person_id]);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(401);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(401);
         $this->assertNotNull($this->app->make(IntegrationKeyVerifier::class)->verify($key->text->text(), '192.0.2.40', null), 'An integration key still works.');

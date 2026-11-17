@@ -8,6 +8,7 @@ use App\Contracts\ActorContext;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\SignIn\SignInSessions;
 use App\Services\Audit\CommandLineActors;
+use App\Services\Badges\BadgeEnrollments;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -19,7 +20,8 @@ use Illuminate\Console\Command;
  * Signs everyone out (docs/design.md SEC-29, D160, D177, API-18): the one-step response after a breach,
  * run on the server, and reachable from nowhere else. It ends every sign-in session and every personal
  * token, and with them every token, renewal value and code issued under them, and uses up every link
- * of the sign-in pages not yet used (R94). The links are used up first and the sessions ended second,
+ * of the sign-in pages not yet used (R94), and revokes every phone enrolled for a badge, as ending every
+ * sign-in session of a person does (ACC-28, R30). The links are used up first and the sessions ended second,
  * so a link pressed while the command runs finds itself used and starts no session that outlives it; a
  * link asked for afterwards works. It ends no integration key: keys are revoked one by one.
  *
@@ -41,8 +43,9 @@ final class SignEveryoneOutCommand extends Command
      * @param  ActorContext  $actors  Sets the command line as acting.
      * @param  CommandLineActors  $commandLine  Makes that actor.
      * @param  SignInLinks  $links  Uses up every unused link.
+     * @param  BadgeEnrollments  $enrollments  Revokes every phone.
      */
-    public function handle(SignInSessions $sessions, PersonRecords $people, ActorContext $actors, CommandLineActors $commandLine, SignInLinks $links): int
+    public function handle(SignInSessions $sessions, PersonRecords $people, ActorContext $actors, CommandLineActors $commandLine, SignInLinks $links, BadgeEnrollments $enrollments): int
     {
         $forOption = $this->option('for');
         $for = is_string($forOption) && $forOption !== '' ? PublicId::fromText($forOption) : null;
@@ -61,8 +64,8 @@ final class SignEveryoneOutCommand extends Command
 
             return self::FAILURE;
         }
-        [$usedUp, $ended] = $actors->actingAs($commandLine->forPerson($for), static fn (): array => [$links->useUpEveryones(), $sessions->endEveryone()]);
-        $this->info("Everyone is signed out: {$ended} sign-in sessions and personal tokens ended, and {$usedUp} unused links stopped working. No integration key was changed.");
+        [$usedUp, $ended, $revoked] = $actors->actingAs($commandLine->forPerson($for), static fn (): array => [$links->useUpEveryones(), $sessions->endEveryone(), $enrollments->revokeEveryone()]);
+        $this->info("Everyone is signed out: {$ended} sign-in sessions and personal tokens ended, {$usedUp} unused links stopped working, and {$revoked} phones' badges revoked. No integration key was changed.");
 
         return self::SUCCESS;
     }

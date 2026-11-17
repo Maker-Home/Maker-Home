@@ -14,6 +14,7 @@ use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
 use App\Models\SignInPages\SignInLink;
+use App\Services\Badges\BadgeEnrollments;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
@@ -33,7 +34,8 @@ use Psr\Clock\ClockInterface;
  * The press, in any browser, does all of it in one transaction: uses the link up; puts the old address
  * back through the people part, as a change of its own recorded as the undo, which announces
  * `signInAddress.changed`; ends every sign-in session of the person, personal tokens included, keeping
- * none; and uses up their other unused links. It works only while the change it names is the person's
+ * none, and revokes every phone enrolled for their badge (ACC-28, R30); and uses up their other unused
+ * links. It works only while the change it names is the person's
  * latest change of sign-in address and the old address is nobody else's; otherwise nothing changes and
  * the link is left as it was. An undo has no undo of its own.
  *
@@ -64,6 +66,7 @@ final readonly class SignInAddressUndos
      * @param  ClockInterface  $clock  The time now.
      * @param  Passwords  $passwords  Forgets the password.
      * @param  SecondFactorService  $secondFactors  Removes the factors added since the change.
+     * @param  BadgeEnrollments  $enrollments  Revokes the person's phones.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -75,6 +78,7 @@ final readonly class SignInAddressUndos
         private ClockInterface $clock,
         private Passwords $passwords,
         private SecondFactorService $secondFactors,
+        private BadgeEnrollments $enrollments,
     ) {}
 
     /**
@@ -180,6 +184,7 @@ final readonly class SignInAddressUndos
                     throw new NothingDone;
                 }
                 $this->sessions->endEverySessionOf($person, SignInSessionEnd::SignInAddressChanged);
+                $this->enrollments->revokeEveryOf($person);
                 $this->links->useUpUnusedOf($person);
                 $this->passwords->forget($person);
                 $this->removeFactorsSince($person, $change);

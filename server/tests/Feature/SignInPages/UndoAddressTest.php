@@ -9,12 +9,14 @@ use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\SignInPages\LinkType;
+use App\Models\Badges\BadgeEnrollment;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
 use App\Models\People\SignInAddressCheck;
 use App\Models\SecondFactor\Authenticator;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
+use App\Services\Badges\BadgeEnrollments;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInAddressRequests;
@@ -29,12 +31,13 @@ use Illuminate\Session\Store;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PragmaRX\Google2FA\Google2FA;
+use Tests\Support\Badges\PhoneKey;
 
 /**
  * The undo of a person's own change of sign-in address (docs/design.md MEM-21, SEC-21, R95): the change
  * sends the old address a link of its own, naming nobody; pressed in any browser within the set time it
- * puts the old address back, as a change recorded as the undo, ends every session of the person, uses up
- * their links and announces the change; after the time, after a later change, while the old address is
+ * puts the old address back, as a change recorded as the undo, ends every session of the person, revokes
+ * every phone of their badge, uses up their links and announces the change; after the time, after a later change, while the old address is
  * somebody else's, or a second time, it does nothing; a change made for the person by an admin sends
  * no undo.
  */
@@ -48,6 +51,10 @@ final class UndoAddressTest extends SignInPagesTestCase
         $this->assertCount(1, $this->openSessionsOf($person));
         $personal = $this->callers->withPersonalToken($person);
         $announced = $this->addressChangesAnnounced($person);
+        $phone = $this->app->make(BadgeEnrollments::class)->enroll($person, PhoneKey::make()->publicKey(), 'Sample phone');
+        $strangersPhone = $this->app->make(BadgeEnrollments::class)->enroll($this->people->withSignIn(), PhoneKey::make()->publicKey(), 'Sample phone');
+        $this->assertInstanceOf(BadgeEnrollment::class, $phone);
+        $this->assertInstanceOf(BadgeEnrollment::class, $strangersPhone);
 
         $this->cookie = null;
         $this->assertSame('/signIn/undoAddress', $this->pathOf($this->browse('GET', $undo)));
@@ -59,6 +66,8 @@ final class UndoAddressTest extends SignInPagesTestCase
         $this->assertSame($old, $this->addressOf($person));
         $this->assertSame([], $this->openSessionsOf($person), 'Every browser of theirs is signed out.');
         $this->assertNotNull((new SignInSession)->newQuery()->whereKey($personal['session']->id)->firstOrFail()->ended_at, 'Their personal tokens end too.');
+        $this->assertNotNull((new BadgeEnrollment)->newQuery()->whereKey($phone->id)->value('revoked_at'), 'Their phone is revoked with the sessions (R30).');
+        $this->assertNull((new BadgeEnrollment)->newQuery()->whereKey($strangersPhone->id)->value('revoked_at'), 'Another person\'s phone is left as it is.');
         $latest = (new SignInAddressChange)->newQuery()->where('person_id', $person->id)->orderByDesc('id')->firstOrFail();
         $this->assertSame($old, $latest->address);
         $this->assertSame($new, $latest->previous_address);

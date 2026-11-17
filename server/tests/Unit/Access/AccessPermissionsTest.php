@@ -36,7 +36,7 @@ final class AccessPermissionsTest extends TestCase
         foreach (self::KEYS as $key) {
             $permission = Permission::from($key);
             $row = AccessPermissions::ROWS[$key];
-            $this->assertSame($row['level'], $permission->level()?->value, $key);
+            $this->assertSame($row['level'], $permission->level()->value ?? 'apart', $key);
             $this->assertSame($row['relationships'], array_map(static fn (Relationship $relationship): string => $relationship->value, $permission->relationships()), "{$key}: only the relationships its row names give it.");
             $this->assertSame($row['personOnly'], $permission->personOnly(), $key);
             $this->assertSame($row['readsPersonalData'], $permission->readsPersonalData(), $key);
@@ -89,6 +89,6 @@ final class AccessPermissionsTest extends TestCase
     {
         $this->assertSame([Level::None, [Relationship::Own], true], [Permission::AccessBadgeEnrollmentEnroll->level(), Permission::AccessBadgeEnrollmentEnroll->relationships(), Permission::AccessBadgeEnrollmentEnroll->personOnly()]);
         $this->assertSame([Level::View, [Relationship::Own], true], [Permission::AccessBadgeEnrollmentView->level(), Permission::AccessBadgeEnrollmentView->relationships(), Permission::AccessBadgeEnrollmentView->readsPersonalData()]);
-        $this->assertSame([Level::Manage, [Relationship::Own], true], [Permission::AccessBadgeEnrollmentRevoke->level(), Permission::AccessBadgeEnrollmentRevoke->relationships(), Permission::AccessBadgeEnrollmentRevoke->personOnly()]);
+        $this->assertSame([null, [Relationship::Own], true], [Permission::AccessBadgeEnrollmentRevoke->level(), Permission::AccessBadgeEnrollmentRevoke->relationships(), Permission::AccessBadgeEnrollmentRevoke->personOnly()]);
     }
 }

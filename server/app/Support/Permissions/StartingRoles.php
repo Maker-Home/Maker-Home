@@ -16,10 +16,12 @@ use App\Enums\Catalogue\Permission;
  * admin; suspending a person to the board; exporting personal data to the system admin and the board;
  * resetting a second factor, and merging two records where either has a sign-in, to the system admin;
  * changing another person's sign-in address to the membership and employee roles, and to the system
- * admin for a person who holds a role (MEM-21). The system admin also holds stating a caller's address
- * and the mark of a first-party frontend, passing on sign-ins, which no person uses, so that a system
- * admin can make a frontend's key, and one that signs people in on the frontend's own pages, under the
- * rule that a key never holds more than its maker (PRM-12, API-17, API-13). The system admin carries
+ * admin for a person who holds a role (MEM-21); revoking another person's phone enrolled for the badge,
+ * which goes with unbinding a card, to the membership role, which binds cards for anyone (ACC-18). The
+ * system admin also holds stating a caller's address and the mark of a first-party frontend, passing on
+ * sign-ins, which no person uses, so that a system admin can make a frontend's key, and one that signs
+ * people in on the frontend's own pages, under the rule that a key never holds more than its maker
+ * (PRM-12, API-17, API-13). The system admin carries
  * the global admin permission, which gives every permission whatever the levels
  * ({@see LevelPermissions}, D295), and is stored with every area at manage so that it reads as what it
  * gives. Of the other roles, only the treasurer's reaches money at manage, so only it creates and
@@ -93,6 +95,7 @@ final class StartingRoles
             ]),
             self::role('Membership', 'manage', 'edit', 'view', 'view', 'view', 'edit', 'view', 'none', [
                 Permission::MembersSignInAddressChangeForAnother,
+                Permission::AccessBadgeEnrollmentRevoke,
             ]),
             self::role('Treasurer', 'view', 'manage', 'view', 'none', 'none', 'none', 'view', 'none', []),
             self::role('Events', 'view', 'edit', 'manage', 'view', 'none', 'edit', 'view', 'none', []),

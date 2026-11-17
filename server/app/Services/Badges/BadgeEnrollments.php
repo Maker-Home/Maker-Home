@@ -55,6 +55,9 @@ final readonly class BadgeEnrollments
     /** How a moment is written into the working table. */
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
+    /** How many enrollments signing everyone out revokes in one transaction. */
+    private const int REVOKE_CHUNK = 500;
+
     /**
      * @param  ConnectionInterface  $database  The transaction of each change.
      * @param  NamedLock  $locks  The person's and the key's locks while enrolling.
@@ -166,15 +169,59 @@ final readonly class BadgeEnrollments
     {
         return $this->database->transaction(function () use ($enrollment): BadgeEnrollment {
             $locked = BadgeEnrollment::query()->whereKey($enrollment->id)->lockForUpdate()->firstOrFail();
-            if ($locked->revoked_at !== null) {
-                return $locked;
+            if ($locked->revoked_at === null) {
+                $this->markRevoked($locked);
             }
-            $locked->revoked_at = $this->now();
-            $locked->save();
-            $this->log->info('Badge enrollment revoked', ['badgeEnrollmentId' => $locked->public_id]);
 
             return $locked;
         });
+    }
+
+    /**
+     * Revoke every enrollment of a person not revoked yet, each as {@see revoke()} does, in one
+     * transaction: what ending every sign-in session of the person does as well (R30, ACC-28). The
+     * caller has its actor set.
+     *
+     * @param  Person  $person  Whose.
+     * @return int How many were revoked.
+     */
+    public function revokeEveryOf(Person $person): int
+    {
+        return $this->database->transaction(function () use ($person): int {
+            $revoked = 0;
+            foreach (BadgeEnrollment::query()->where('person_id', $person->id)->whereNull('revoked_at')->orderBy('id')->lockForUpdate()->get() as $enrollment) {
+                $this->markRevoked($enrollment);
+                $revoked++;
+            }
+
+            return $revoked;
+        });
+    }
+
+    /**
+     * Revoke every enrollment of everyone not revoked yet, each as {@see revoke()} does, a chunk at a
+     * time, each chunk in a transaction of its own: what signing everyone out does as well (R30,
+     * SEC-29). One enrolled while it runs is revoked with the rest. The caller has its actor set.
+     *
+     * @return int How many were revoked.
+     */
+    public function revokeEveryone(): int
+    {
+        $revoked = 0;
+        do {
+            $chunk = $this->database->transaction(function (): int {
+                $found = 0;
+                foreach (BadgeEnrollment::query()->whereNull('revoked_at')->orderBy('id')->limit(self::REVOKE_CHUNK)->lockForUpdate()->get() as $enrollment) {
+                    $this->markRevoked($enrollment);
+                    $found++;
+                }
+
+                return $found;
+            });
+            $revoked += $chunk;
+        } while ($chunk === self::REVOKE_CHUNK);
+
+        return $revoked;
     }
 
     /**
@@ -265,6 +312,18 @@ final readonly class BadgeEnrollments
             $enrollment->revoked_at ??= $now;
             $enrollment->save();
         }
+    }
+
+    /**
+     * Mark an enrollment revoked now, locked by the caller's transaction, and say so in the log.
+     *
+     * @param  BadgeEnrollment  $enrollment  The enrollment, not revoked yet.
+     */
+    private function markRevoked(BadgeEnrollment $enrollment): void
+    {
+        $enrollment->revoked_at = $this->now();
+        $enrollment->save();
+        $this->log->info('Badge enrollment revoked', ['badgeEnrollmentId' => $enrollment->public_id]);
     }
 
     /**

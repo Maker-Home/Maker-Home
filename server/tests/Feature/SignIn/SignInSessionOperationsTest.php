@@ -5,16 +5,21 @@ declare(strict_types=1);
 namespace Tests\Feature\SignIn;
 
 use App\Enums\SignIn\SignInSessionEnd;
+use App\Models\Badges\BadgeEnrollment;
 use App\Models\People\Person;
 use App\Models\SignIn\Client;
 use App\Models\SignIn\SignInSession;
+use App\Services\Badges\BadgeEnrollments;
 use Illuminate\Auth\SessionGuard;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Support\Badges\PhoneKey;
 
 /**
  * The operations listSignInSessions, endAllSignInSessions and endSignInSession (docs/design.md SEC-21,
- * SEC-10, D177): a person sees where they are signed in, ends one session or all of them, and every
- * token under each ends at once; ending the session the call is made in is signing out. Another
+ * SEC-10, D177, ACC-28, R30): a person sees where they are signed in, ends one session or all of them,
+ * and every token under each ends at once; ending all of them revokes every phone of their badge, and
+ * ending one revokes none; ending the session the call is made in is signing out. Another
  * person's sessions are answered as not found, whatever relationship of PRM-15 the caller has to them.
  */
 final class SignInSessionOperationsTest extends SignInTestCase
@@ -135,6 +140,8 @@ final class SignInSessionOperationsTest extends SignInTestCase
         $other = $this->callers->signedIn($signedIn['person']);
         $personal = $this->callers->withPersonalToken($signedIn['person']);
         $stranger = $this->callers->signedIn();
+        $phones = [$this->phoneOf($signedIn['person']), $this->phoneOf($signedIn['person'])];
+        $strangersPhone = $this->phoneOf($stranger['person']);
 
         $response = $this->callOperation('DELETE', '/api/v1/people/'.$signedIn['person']->public_id.'/signInSessions', headers: $signedIn['headers']);
 
@@ -144,6 +151,36 @@ final class SignInSessionOperationsTest extends SignInTestCase
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(200);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $stranger['headers'])->assertStatus(200);
         $this->assertSame(SignInSessionEnd::SignedOutEverywhere, $this->stored($other['session'])->end_reason);
+        foreach ($phones as $phone) {
+            $this->assertNotNull((new BadgeEnrollment)->newQuery()->whereKey($phone->id)->value('revoked_at'), 'Every phone of theirs is revoked with the sessions (R30).');
+            $entry = DB::table('audit_entries')->where('record_type', 'badgeEnrollment')->where('record_public_id', $phone->public_id)->where('action', 'updated')->sole();
+            $this->assertSame([$signedIn['person']->public_id, 'endAllSignInSessions'], [$entry->actor_person_id, $entry->operation_id]);
+        }
+        $this->assertNull((new BadgeEnrollment)->newQuery()->whereKey($strangersPhone->id)->value('revoked_at'), 'Another person\'s phone is left as it is.');
+    }
+
+    public function test_ending_one_session_revokes_no_phone(): void
+    {
+        $signedIn = $this->callers->signedIn();
+        $other = $this->callers->signedIn($signedIn['person']);
+        $phone = $this->phoneOf($signedIn['person']);
+
+        $this->callOperation('DELETE', '/api/v1/people/'.$signedIn['person']->public_id.'/signInSessions/'.$other['session']->public_id, headers: $signedIn['headers'])->assertStatus(204);
+
+        $this->assertNull((new BadgeEnrollment)->newQuery()->whereKey($phone->id)->value('revoked_at'));
+    }
+
+    /**
+     * A phone enrolled for a person's badge, through the badges part's own service.
+     *
+     * @param  Person  $person  Whose it is.
+     */
+    private function phoneOf(Person $person): BadgeEnrollment
+    {
+        $enrollment = $this->app->make(BadgeEnrollments::class)->enroll($person, PhoneKey::make()->publicKey(), 'Sample phone');
+        $this->assertInstanceOf(BadgeEnrollment::class, $enrollment);
+
+        return $enrollment;
     }
 
     public function test_each_refuses_an_undeclared_field_and_a_personal_token(): void

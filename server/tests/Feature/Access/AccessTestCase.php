@@ -9,6 +9,7 @@ use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Access\CheckAccessRequest;
 use App\Http\Requests\Hardware\AddHardwareRequest;
 use App\Http\Requests\Hardware\SetHardwareDemonstrationRequest;
@@ -140,19 +141,20 @@ abstract class AccessTestCase extends ApiTestCase
 
     /**
      * A person signed in with a token, holding a role of this test's own: the system and access areas
-     * at manage unless other levels are given, every other area at none.
+     * at manage unless other levels are given, every other area at none, and the permissions apart given.
      *
      * @param  array<string, Level>  $levels  Area value to level.
+     * @param  list<Permission>  $apart  The permissions that stand apart the role carries.
      * @return array{person: Person, headers: array<string, string>, grant: RoleGrant}
      */
-    protected function admin(array $levels = [Area::System->value => Level::Manage, Area::Access->value => Level::Manage]): array
+    protected function admin(array $levels = [Area::System->value => Level::Manage, Area::Access->value => Level::Manage], array $apart = []): array
     {
         $signedIn = $this->callers->admin();
         $all = [];
         foreach (Area::cases() as $area) {
             $all[$area->value] = $levels[$area->value] ?? Level::None;
         }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), []));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), $apart));
         $grant = $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, null);
         $this->assertInstanceOf(RoleGrant::class, $grant);
 

@@ -1,6 +1,8 @@
 {{--
     The page shell every area shares: the kit's stylesheet and script, the frontend's own stylesheet,
-    a skip link, the header, the page, and the footer with the link to the source (POR-17).
+    the site's icon (the portal's own, assets/portal/icon.svg, so no browser asks for a /favicon.ico
+    that is not there), a skip link, the header, the page, and the footer with the link to the source
+    (POR-17).
     Every page shows the kit's dark theme (D190), chosen here on the root element; there is no switcher,
     and no choice is kept in the browser.
     Every page loads the scripts every page shares: every POST form is sent once (assets/sendOnce.js), a
@@ -60,7 +62,7 @@
     }
     $pageArea = \App\Enums\PageArea::from($area);
     $pageWidth = \App\Enums\PageWidth::from($width);
-    $assets = ['assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js', 'assets/sendOnce.js', 'assets/signOut.js', 'assets/menu.js', 'assets/modal.js'];
+    $assets = ['assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js', 'assets/sendOnce.js', 'assets/signOut.js', 'assets/menu.js', 'assets/modal.js', 'assets/portal/icon.svg'];
     $versioned = [];
     foreach ($assets as $asset) {
         $versioned[$asset] = '/'.$asset.'?v='.(int) filemtime(public_path($asset));
@@ -89,6 +91,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }} · {{ $siteName }}</title>
+    <link rel="icon" href="{{ $versioned['assets/portal/icon.svg'] }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ $versioned['assets/vendor/tabler/tabler.min.css'] }}">
     <link rel="stylesheet" href="{{ $versioned['assets/app.css'] }}">
     <script src="{{ $versioned['assets/vendor/tabler/tabler.min.js'] }}" defer></script>

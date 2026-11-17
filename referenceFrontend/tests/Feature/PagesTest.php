@@ -76,6 +76,8 @@ final class PagesTest extends TestCase
         $this->assertMatchesRegularExpression('#<script src="/assets/vendor/tabler/tabler\.min\.js\?v=\d+" defer></script>#', $html);
         $this->assertMatchesRegularExpression('#<script src="/assets/sendOnce\.js\?v=\d+" defer></script>#', $html, 'Every form of every page is sent once.');
         $this->assertMatchesRegularExpression('#<script src="/assets/signOut\.js\?v=\d+" defer></script>#', $html, 'Every page forgets what the portal keeps as a sign-out form is sent.');
+        $this->assertMatchesRegularExpression('#<link rel="icon" href="/assets/portal/icon\.svg\?v=\d+" type="image/svg\+xml">#', $html, 'Every page names the site\'s own icon, so no browser asks for one that is not there.');
+        $this->assertFileExists(public_path('assets/portal/icon.svg'));
         $response->assertHeader('MH-Request-Id');
     }
 

@@ -69,6 +69,7 @@ final class SecurityTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="http://localhost/portal/security/sessions"\s*data-mh-sign-out\s*>#', $box);
         $this->assertStringContainsString('name="_method" value="DELETE"', $box);
         $this->assertStringContainsString('You are signed out on every browser and device, this one included.', $box);
+        $this->assertStringContainsString('Your badge stops working on every phone.', $box);
         $this->assertStringContainsString('data-mh-modal-close>Stay signed in</a>', $box);
         $this->assertStringContainsString('<button type="submit" class="btn btn-danger">Sign out everywhere</button>', $box);
         $this->assertStringNotContainsString('data-bs-toggle', $html, 'Nothing needs the kit\'s own script to open.');
@@ -253,7 +254,9 @@ final class SecurityTest extends PortalTestCase
         $response->assertSeeInOrder(['<tr data-mh-badge-enrollment="'.A::id('thisPhone').'">', '<span class="badge bg-info-lt me-1" data-mh-this-phone="" hidden="">This phone</span>', 'Safari on iPhone', '15 Jan 2030, 09:30 UTC', '15 Jan 2030, 10:00 UTC'], false);
         $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/security/badgeEnrollments/'.A::id('thisPhone').'" data-mh-badge-revoke="'.A::id('thisPhone').'">#', $html);
         $response->assertSee('Revoke<span class="visually-hidden"> Safari on iPhone</span>', false);
-        $response->assertSeeInOrder(['Chrome on Android', 'Never', 'Revoked 15 Jan 2030, 11:00 UTC'], false);
+        $response->assertSeeInOrder(['Chrome on Android', '<td data-label="Last used">Not used yet</td>', 'Revoked 15 Jan 2030, 11:00 UTC'], false);
+        $phones = (string) strstr((string) strstr($html, 'data-testid="badgePhones"'), 'data-testid="personalTokens"', true);
+        $this->assertStringNotContainsString('Never', $phones, 'A phone not used yet says so.');
         $this->assertStringNotContainsString('badgeEnrollments/'.A::id('lostPhone'), $html, 'A revoked phone offers no Revoke.');
     }
 
@@ -323,7 +326,7 @@ final class SecurityTest extends PortalTestCase
         }
     }
 
-    public function test_ending_this_browsers_session_or_every_session_revokes_the_phones_badge_first(): void
+    public function test_ending_this_browsers_session_revokes_the_phones_badge_first_and_every_session_leaves_it_to_the_server(): void
     {
         $this->signInAsMember();
         $phone = A::id('thisPhone');
@@ -337,12 +340,12 @@ final class SecurityTest extends PortalTestCase
         $this->assertSame('DELETE '.$revoke, $this->api->calls[array_key_last($this->api->calls) - 1]['method'].' '.$this->api->calls[array_key_last($this->api->calls) - 1]['path'], 'It is revoked just before the session ends.');
 
         $this->signInAsMember();
-        $this->api->answer('DELETE', $revoke, 200, ['id' => $phone, 'name' => 'Phone', 'createdAt' => A::MOMENT, 'lastUsedAt' => null, 'revokedAt' => A::MOMENT]);
         $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions', 204);
 
         $this->delete('/portal/security/sessions', [BadgeSignOut::FIELD => $phone])->assertRedirect('http://localhost');
 
-        $this->assertCount(2, $this->api->callsTo('DELETE', $revoke));
+        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions'));
+        $this->assertCount(1, $this->api->callsTo('DELETE', $revoke), 'Signing out everywhere asks for no revoke: the server revokes every phone with the sessions.');
     }
 
     /**

@@ -4,8 +4,9 @@
     name and the line under them, in the badge's layout. It holds nothing of a person and no forgery
     secret, and draws nothing of membership or standing (D263). The badge's script
     (public/assets/portal/badge.js) draws the code with the QR code encoder, fills in the name from what
-    the portal kept on the phone, and shows the one notice that fits, each with textContent. Until it
-    runs, the heading is "Your badge".
+    the portal kept on the phone, and shows the one notice that fits, each with textContent, and the
+    line that says the phone is offline while the browser reports no network (POR-3). Until it runs,
+    the heading is "Your badge".
 --}}
 @inject('shell', 'App\Support\Portal\PortalShell')
 <x-layouts.badge title="Your badge" :close="route('portal.home', [], false)" :home="route('portal.home', [], false)" name="Your badge">
@@ -24,6 +25,7 @@
             <button type="button" class="btn btn-primary" data-mh-badge-again>Set up this phone again</button>
         </div>
         <p class="mb-0" data-mh-badge-notice="failed" hidden>Your badge could not be set up just now. <span data-field="message"></span></p>
+        <p class="mb-0" data-mh-badge-network hidden>You are offline. Your badge still works.</p>
         <p class="mb-0" data-mh-badge-notice="clock" hidden>This phone's clock is <span data-field="seconds"></span> seconds off. Set it to update automatically.</p>
         <noscript><p class="mb-0">Turn on JavaScript to show your badge.</p></noscript>
     </x-slot:notice>
