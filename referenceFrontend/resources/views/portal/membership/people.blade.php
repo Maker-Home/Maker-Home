@@ -5,7 +5,7 @@
     payer, each other person and each invitation that waits. Each row has a name, an age group and a status:
     "Added", "Link sent" or "Signed in", or for an adult not yet on it "Invited", "Declined" or "Expired". A child
     who has not signed in also reads that they come in with the payer. A row offers "Send again", with an email
-    to give a child who has none or in place of one nobody confirmed, and "Remove". "Add a person" asks a first
+    field only while no link was ever sent, since an address is given once, and "Remove". "Add a person" asks a first
     name, a last name, an email and an age group, from the organization's age groups.
 
     $planPeople holds: `own` (the payer reads it, or an admin), `routes` (the prefix of the presses' route names),
@@ -49,11 +49,13 @@
                                 <form method="post" action="{{ route($routes.'.people.sendAgain', ['membershipId' => $membership->id, 'personId' => $person->person->id]) }}" class="d-flex flex-wrap align-items-end gap-2" data-testid="sendAgainForm">
                                     @csrf
                                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $planPeople['keys']['person.'.$person->person->id] ?? '' }}">
-                                    <div>
-                                        <label class="form-label small mb-0" for="sendAgain-{{ $person->person->id }}">Email</label>
-                                        <input type="email" class="form-control form-control-sm" id="sendAgain-{{ $person->person->id }}" name="email" autocomplete="off" aria-describedby="sendAgain-{{ $person->person->id }}-hint">
-                                        <div class="form-hint small" id="sendAgain-{{ $person->person->id }}-hint">An email is given for a child only. Leave empty to send to the address they have.</div>
-                                    </div>
+                                    @if ($person->state === MembershipPersonState::Added)
+                                        <div>
+                                            <label class="form-label small mb-0" for="sendAgain-{{ $person->person->id }}">Email</label>
+                                            <input type="email" class="form-control form-control-sm" id="sendAgain-{{ $person->person->id }}" name="email" autocomplete="off" aria-describedby="sendAgain-{{ $person->person->id }}-hint">
+                                            <div class="form-hint small" id="sendAgain-{{ $person->person->id }}-hint">A child's email is given once. To change it later, remove them and add them again.</div>
+                                        </div>
+                                    @endif
                                     <button type="submit" class="btn btn-outline-primary btn-sm">Send again</button>
                                 </form>
                             @endif

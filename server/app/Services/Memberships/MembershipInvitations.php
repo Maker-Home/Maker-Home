@@ -20,6 +20,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipInvitation;
 use App\Models\People\Person;
 use App\Services\People\PeopleAnnouncements;
+use App\Services\People\StandingPeople;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
 use App\Support\Memberships\InvitationView;
@@ -49,11 +50,11 @@ use Illuminate\Database\ConnectionInterface;
  * ended is refused `alreadyMember` here: ending that membership as they accept is not built yet (D272).
  * The payer is told of the answer.
  *
- * An accept first takes the lock of the address as a sign-in address and reads who signs in with it under
- * that lock, so two accepts of one address on two plans take turns and the second finds the person the first
- * made. Every change then holds the payer, and the person accepting where one is on file, then the
- * membership's row, then the invitation's: two answers of one invitation take turns, so it is answered once,
- * and two accepts of the last place on a plan cannot both take it.
+ * Every change holds the payer, and the person accepting where one is on file, then the membership's row; an
+ * accept then takes the lock of the address as a sign-in address and reads again who signs in with it, so two
+ * accepts of one address on two plans take turns and the second finds the person the first made; then the
+ * invitation's row. Two answers of one invitation take turns, so it is answered once, and two accepts of the
+ * last place on a plan cannot both take it. The order is the one adding a child takes.
  */
 final readonly class MembershipInvitations
 {
@@ -77,6 +78,7 @@ final readonly class MembershipInvitations
      * @param  Dispatcher  $jobs  Pushes the notices.
      * @param  MembershipDays  $days  The moment now.
      * @param  NamedLock  $locks  Holds the address while an accept reads who signs in with it.
+     * @param  StandingPeople  $standing  Holds a person who came to sign in with the address meanwhile.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -95,6 +97,7 @@ final readonly class MembershipInvitations
         private Dispatcher $jobs,
         private MembershipDays $days,
         private NamedLock $locks,
+        private StandingPeople $standing,
     ) {}
 
     /**
@@ -226,19 +229,16 @@ final readonly class MembershipInvitations
         }
 
         return $this->database->transaction(function () use ($invitation, $response, $dateOfBirth): MembershipInvitation|Refusal {
-            $accepting = null;
-            if ($response === MembershipInvitationResponse::Accepted) {
-                if (! $this->locks->takeForTransaction(SignInAddresses::LOCK_PREFIX.mb_strtolower($invitation->email), self::LOCK_WAIT_SECONDS, $this->database)) {
-                    throw new \RuntimeException('Another change of this address did not finish in time.');
-                }
-                $accepting = $this->signIns->holderOf($invitation->email);
-            }
+            $accepting = $response === MembershipInvitationResponse::Accepted ? $this->signIns->holderOf($invitation->email) : null;
             $membership = Membership::query()->whereKey($invitation->membership_id)->firstOrFail();
             $held = $this->memberships->heldForPeople($membership, $accepting, $response === MembershipInvitationResponse::Accepted);
             if ($held instanceof Refusal) {
                 return $held;
             }
             [$stored] = $held;
+            if ($response === MembershipInvitationResponse::Accepted) {
+                $accepting = $this->holderUnderLock($invitation->email, $accepting);
+            }
             $locked = MembershipInvitation::query()->whereKey($invitation->id)->lockForUpdate()->firstOrFail();
             if ($locked->stateAt($this->days->now()) !== MembershipInvitationState::Pending) {
                 return new Refusal(RefusalCode::LinkRefused, 'This invitation was answered or canceled, or it has run out. Ask the person who invited you to send it again.', 'An invitation is answered once, while it waits (MEM-2).');
@@ -265,6 +265,30 @@ final readonly class MembershipInvitations
 
             return $locked;
         });
+    }
+
+    /**
+     * The person who signs in with an address, read again under the address's lock, which is taken after the
+     * people and the membership, as adding a child takes them; one who came to hold it since the first reading,
+     * as another accept made them, is held as well.
+     *
+     * @param  string  $email  The address.
+     * @param  ?Person  $read  Who held it at the first reading, held already.
+     *
+     * @throws \RuntimeException When another change holds the address for longer than the wait.
+     * @throws RecordGone When the person now holding it was merged into another.
+     */
+    private function holderUnderLock(string $email, ?Person $read): ?Person
+    {
+        if (! $this->locks->takeForTransaction(SignInAddresses::LOCK_PREFIX.mb_strtolower($email), self::LOCK_WAIT_SECONDS, $this->database)) {
+            throw new \RuntimeException('Another change of this address did not finish in time.');
+        }
+        $holder = $this->signIns->holderOf($email);
+        if ($holder !== null && $holder->id !== $read?->id) {
+            $this->standing->hold($holder);
+        }
+
+        return $holder;
     }
 
     /**

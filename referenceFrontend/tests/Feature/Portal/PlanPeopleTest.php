@@ -65,6 +65,18 @@ final class PlanPeopleTest extends PortalTestCase
             ->assertSee('action="http://localhost/portal/memberships/'.A::id('membershipgood').'/people/'.A::id('child').'/remove"', false)
             ->assertSee('action="http://localhost/portal/memberships/'.A::id('membershipgood').'/invitations/'.A::id('invitation').'/remove"', false);
         $this->assertSame(2, substr_count((string) $page->getContent(), '>Send again</button>'));
+        $page->assertDontSee('id="sendAgain-'.A::id('child').'"', false);
+    }
+
+    public function test_send_again_offers_an_email_only_for_a_child_never_sent_a_link(): void
+    {
+        $family = self::family();
+        $family['people'][0]['state'] = 'added';
+        $this->signInAsMember([], [$family]);
+        $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
+
+        $this->get('/portal/membership')->assertOk()->assertSee('id="sendAgain-'.A::id('child').'"', false)
+            ->assertSeeText('A child\'s email is given once. To change it later, remove them and add them again.');
     }
 
     public function test_a_member_the_api_gives_no_people_is_shown_none_and_the_plan_is_not_read(): void

@@ -31,23 +31,25 @@ final class ConcurrentPlanPersonAdd
      * @param  string  $membershipId  The membership's public id.
      * @param  string  $payerId  The payer's public id, who adds.
      * @param  string  $gate  The session lock to wait at.
+     * @param  string  $email  The child's address; none when empty.
      */
-    public static function command(string $membershipId, string $payerId, string $gate): string
+    public static function command(string $membershipId, string $payerId, string $gate, string $email = ''): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$membershipId, $payerId, $gate])).');';
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$membershipId, $payerId, $gate, $email])).');';
     }
 
     /**
-     * Boot the application, wait at the gate and add a child with no address.
+     * Boot the application, wait at the gate and add a child.
      *
      * @param  string  $membershipId  The membership's public id.
      * @param  string  $payerId  The payer's public id.
      * @param  string  $gate  The session lock to wait at.
+     * @param  string  $email  The child's address; none when empty.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or an id names nothing.
      */
-    public static function run(string $membershipId, string $payerId, string $gate): void
+    public static function run(string $membershipId, string $payerId, string $gate, string $email): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -62,7 +64,7 @@ final class ConcurrentPlanPersonAdd
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $answer = $app->make(PlanPeople::class)->add($membership, new PlanPersonAsk('Robin', 'Example', null, 0), $payer);
+        $answer = $app->make(PlanPeople::class)->add($membership, new PlanPersonAsk('Robin', 'Example', $email === '' ? null : $email, 0), $payer);
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'added');
     }
 }

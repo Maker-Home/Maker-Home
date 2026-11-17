@@ -178,17 +178,17 @@ final readonly class PlanPeople
     }
 
     /**
-     * Ask for a person's link to set up their sign-in again, giving or replacing the address of a child added
-     * to the plan where nobody confirmed it. A person who has signed in already is sent nothing, and the
-     * membership is answered as it stands.
+     * Ask for a person's link to set up their sign-in again, giving an address to a child added to the plan who
+     * was never given one; once a link was asked for, it goes to the address on record, and no address changes.
+     * A person who has signed in already is sent nothing, and the membership is answered as it stands.
      *
      * @param  Membership  $membership  The membership the path named.
      * @param  Person  $person  The person the path named.
-     * @param  ?string  $email  The address to give or replace; null to send to the one they have.
+     * @param  ?string  $email  The address to give; null to send to the one they have.
      * @param  Person  $by  Who asks.
      * @return true|Refusal A refusal with code `notFound` for a person not on the plan or its payer;
-     *                      `malformed` for an address given to a person not added as a child, for an address
-     *                      of the caller's or the payer's own, for an address given where theirs is confirmed,
+     *                      `malformed` for an address given to a person not added as a child, or once a link
+     *                      was asked for them, for an address of the caller's or the payer's own, for an address given where theirs is confirmed,
      *                      or for none where none was ever given; `inChargeElsewhere` or `membershipEnded`.
      *
      * @throws RecordGone When the payer, the caller or the person was merged into another.
@@ -209,6 +209,12 @@ final readonly class PlanPeople
             // An adult's sign-in address is theirs, or an admin's to change after seeing their ID (MEM-21).
             if ($email !== null && ($place->added_as_age_band === null || ! $this->children->isChildBand($place->added_as_age_band))) {
                 return StandardRefusals::malformed(['email' => 'Only a child added to the plan is given an email address here. An adult sets their own.'], 'The payer gives a sign-in address only to a person added as a child (MEM-2, MEM-21, PRM-15).');
+            }
+            // An address is given once, so no second address replaces the first and no mailbox is told of a
+            // change that would show whether another record signs in with one of them (SEC-16). A wrong one is
+            // corrected by taking the child off and adding them again, or by an admin (MEM-21).
+            if ($email !== null && $place->link_asked_at !== null) {
+                return StandardRefusals::malformed(['email' => 'An email address was given already. To use another, remove this person and add them again.'], 'An address is given once; after a link was asked, Send again sends to the address on record (MEM-2, SEC-16).');
             }
             if ($this->sessions->everSignedIn([$person->id]) !== []) {
                 return true;

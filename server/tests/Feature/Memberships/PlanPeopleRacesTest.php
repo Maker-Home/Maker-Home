@@ -18,7 +18,8 @@ use Tests\Support\Memberships\ConcurrentPlanPersonAdd;
  * twice at once is accepted once, and the other press is refused as answered; two invitations accepted at once
  * for the last place on a plan give it to one, and the other is refused as the plan being full; two invitations
  * of one new address to two plans accepted at once make one person, and the other is refused as being on a plan
- * already; and two adds at once for the last place give it to one.
+ * already; two adds at once for the last place give it to one; and a child added with an address while that
+ * address accepts an invitation to the plan take the same locks in the same order, so neither fails.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -115,6 +116,26 @@ final class PlanPeopleRacesTest extends PlanPeopleTestCase
         $this->assertSame(['added', 'householdFull'], $answers);
         $this->assertSame(2, $this->stored(HouseholdMember::class)->where('household_id', $this->membershipNow($membership)->household_id)->whereNull('last_day')->count(), 'The plan covers two, and holds two.');
         DB::table('jobs')->where('payload', 'like', '%'.$membership->public_id.'%')->delete();
+    }
+
+    public function test_a_child_added_with_an_address_while_it_accepts_an_invitation_waits_its_turn(): void
+    {
+        [$membership, $payer, $as] = $this->familyOfOne();
+        $email = $this->address();
+        $invitation = (string) $this->add($membership, $this->person(18, $email), $as)->assertStatus(200)->json('invitations.0.id');
+        $gate = 'test.gate:addAndAccept-'.bin2hex(random_bytes(4));
+        $born = $this->people->bornYearsAgo(30)->format('Y-m-d');
+
+        $answers = $this->runTogether($gate, [
+            ConcurrentPlanPersonAdd::command($membership->public_id, $payer->public_id, $gate, $email),
+            ConcurrentInvitationAnswer::command($invitation, $born, $gate),
+        ]);
+
+        // Both take the people, the membership and then the address, so one waits for the other and neither fails.
+        $this->assertSame('added', $answers[0]);
+        $this->assertContains($answers[1], ['accepted', 'householdConflict'], 'Accepted where it came first; where the child came first, the address is the child\'s, who is on a plan already.');
+        $this->assertCount(1, $this->stored(ContactPoint::class)->where('for_sign_in', true)->whereRaw('lower(value) = lower(?)', [$email])->get());
+        DB::table('jobs')->where('payload', 'like', '%'.$invitation.'%')->orWhere('payload', 'like', '%'.$membership->public_id.'%')->delete();
     }
 
     /**

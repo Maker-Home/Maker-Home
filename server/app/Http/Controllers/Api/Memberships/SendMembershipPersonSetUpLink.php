@@ -21,8 +21,9 @@ use App\Support\Refusal;
 /**
  * Send a person on a plan their link to set up their sign-in again (docs/design.md MEM-2, D273, MEM-20,
  * SEC-14, SEC-16): a client calls it when the payer, or an admin acting for them, presses Send again beside a
- * person who has not signed in yet, giving a child added to the plan an address where they have none or in
- * place of one nobody confirmed; an adult's address is their own (MEM-21). A person who has signed in already
+ * person who has not signed in yet, giving an address only to a child added to the plan who was never given
+ * one; once a link was asked, it goes to the address on record and no address changes, and an adult's address
+ * is their own (MEM-21). A person who has signed in already
  * is sent nothing. The answer, and the time it takes, are the
  * same whether or not the address is on file: one another record signs in with is not given, and nothing goes
  * to it. An address given is counted against its own limit as any mail to an address a person typed is. The

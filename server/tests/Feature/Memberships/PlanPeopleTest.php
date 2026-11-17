@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
+use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\Households;
 use App\Contracts\People\PlanChildren;
 use App\Contracts\People\SignInAddresses;
@@ -12,6 +13,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\SignIn\SinglePurposeLinkType;
+use App\Jobs\SignInPages\SendSetUpLink;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Memberships\MembershipInvitation;
 use App\Models\People\ContactPoint;
@@ -24,6 +26,8 @@ use App\Support\Memberships\PlanPeopleSettings;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\FakeActorContext;
+use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
  * addMembershipPerson, removeMembershipPerson, sendMembershipPersonSetUpLink and cancelMembershipInvitation, and
@@ -164,6 +168,46 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $this->assertNotNull($holds[1]);
     }
 
+    public function test_a_second_address_is_refused_in_either_order_alike_whether_or_not_it_is_on_file(): void
+    {
+        $notifier = new RecordingNotifier;
+        $this->app->instance(Notifier::class, $notifier);
+        $taken = (string) $this->app->make(SignInAddresses::class)->of($this->people->withSignIn())?->value;
+        $kept = [];
+        foreach (['tested first', 'tested second'] as $order) {
+            $seen = [];
+            foreach ([$taken, $this->address()] as $tested) {
+                // The payer's own mailbox, given to the child before or after the address tested.
+                $mailbox = $this->address();
+                [$first, $second] = $order === 'tested first' ? [$tested, $mailbox] : [$mailbox, $tested];
+                [$membership, , $as] = $this->familyOfOne();
+                $id = (string) $this->add($membership, $this->person(0, $first), $as)->assertStatus(200)->json('people.0.person.id');
+                $child = $this->stored(Person::class)->where('public_id', $id)->sole();
+                $links = count($this->setUpLinksQueued());
+                $hooks = count($this->hooks->announced);
+                $sent = null;
+                $writes = $this->writesOf(function () use ($membership, $id, $second, $as, &$sent): void {
+                    $sent = $this->callOperation('POST', $this->peoplePath($membership).'/'.$id.'/setUpLinks', ['email' => $second], $as);
+                });
+                $this->assertInstanceOf(TestResponse::class, $sent);
+                $this->sendSetUpLinks($id);
+                $seen[] = [
+                    $sent->getStatusCode(), self::shapeOf((array) $sent->json()), $writes,
+                    count($this->setUpLinksQueued()) - $links,
+                    array_map(static fn (array $hook): string => $hook[0]->value, array_slice($this->hooks->announced, $hooks)),
+                    count(array_filter($notifier->sent, static fn (array $message): bool => $message['target']->recipient->email === $mailbox)),
+                ];
+                $kept[] = [$second, $this->app->make(SignInAddresses::class)->of($child)?->value];
+            }
+
+            $this->assertSame($seen[0], $seen[1], "Answered, written, queued, announced and sent to the payer's mailbox alike, with the address {$order}.");
+            $this->assertSame(400, $seen[0][0], $order);
+        }
+        foreach ($kept as [$second, $holds]) {
+            $this->assertNotSame($second, $holds, 'An address is given once.');
+        }
+    }
+
     public function test_the_payer_gives_no_address_to_an_adult_on_the_plan(): void
     {
         $family = $this->fixture->family();
@@ -221,10 +265,12 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $email = $this->address();
         $this->callOperation('POST', $path, ['email' => $email], $as)->assertStatus(200)->assertJsonPath('people.0.state', 'linkSent');
         $this->assertSame($email, $this->app->make(SignInAddresses::class)->of($child)?->value);
-        $replaced = $this->address();
-        $this->callOperation('POST', $path, ['email' => $replaced], $as)->assertStatus(200);
-        $this->assertSame($replaced, $this->app->make(SignInAddresses::class)->of($child)->value, 'An address nobody confirmed is replaced.');
-        $this->assertCount(2, array_filter($this->setUpLinksQueued(), static fn (string $person): bool => $person === $id));
+        $this->callOperation('POST', $path, ['email' => $this->address()], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+            ->assertJsonPath('error.fields.email', 'An email address was given already. To use another, remove this person and add them again.');
+        $this->assertSame($email, $this->app->make(SignInAddresses::class)->of($child)->value, 'An address is given once.');
+        $this->callOperation('POST', $path, [], $as)->assertStatus(200);
+        $this->assertSame($email, $this->app->make(SignInAddresses::class)->of($child)?->value);
+        $this->assertCount(2, array_filter($this->setUpLinksQueued(), static fn (string $person): bool => $person === $id), 'Send again goes to the address on record.');
 
         $this->callers->signedIn($child);
         $this->callOperation('POST', $path, [], $as)->assertStatus(200)->assertJsonPath('people.0.state', 'signedIn');
@@ -355,6 +401,24 @@ final class PlanPeopleTest extends PlanPeopleTestCase
 
         $this->assertSame($first->json('people'), $again->json('people'));
         $this->assertCount(1, $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $as)->json('people'));
+    }
+
+    /**
+     * Run the set-up link jobs queued for a person, as the worker would.
+     *
+     * @param  string  $personId  The person's public id.
+     */
+    private function sendSetUpLinks(string $personId): void
+    {
+        foreach ($this->queued(SendSetUpLink::class) as $job) {
+            if ($job->personId === $personId) {
+                $this->actors->actingAs(FakeActorContext::job('queuedJob:sendSetUpLink'), function () use ($job): bool {
+                    $this->app->call([$job, 'handle']);
+
+                    return true;
+                });
+            }
+        }
     }
 
     /**
