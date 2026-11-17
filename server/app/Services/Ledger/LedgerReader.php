@@ -810,10 +810,12 @@ final readonly class LedgerReader
         $adjusted = $kept($this->database->table('invoice_adjustments'), 'invoice_line_id')
             ->selectRaw("invoice_line_id as line_id, sum(case when type = 'void' then amount else 0 end) as voided, sum(case when type = 'waive' then amount else 0 end) as waived")
             ->groupBy('invoice_line_id');
-        // What the later lines that name a line gave back of it, with their taxes, each less its own voids.
+        $madeThen = static fn (QueryBuilder $query): QueryBuilder => $madeBy === null ? $query : $query->where('created_at', '<=', $madeBy);
+        // What the later lines that name a line gave back of it, with their taxes, each less its own voids,
+        // all as they stood at the moment.
         $credited = $kept($this->database->table('invoice_lines as c'), 'c.gives_back_of_line_id')->whereNotNull('c.gives_back_of_line_id')
-            ->leftJoinSub($this->database->table('invoice_line_taxes')->selectRaw('invoice_line_id as line_id, sum(amount) as amount')->groupBy('invoice_line_id'), 'ct', 'ct.line_id', '=', 'c.id')
-            ->leftJoinSub($this->database->table('invoice_adjustments')->where('type', LedgerAdjustmentType::Void->value)->selectRaw('invoice_line_id as line_id, sum(amount) as amount')->groupBy('invoice_line_id'), 'cv', 'cv.line_id', '=', 'c.id')
+            ->leftJoinSub($madeThen($this->database->table('invoice_line_taxes'))->selectRaw('invoice_line_id as line_id, sum(amount) as amount')->groupBy('invoice_line_id'), 'ct', 'ct.line_id', '=', 'c.id')
+            ->leftJoinSub($madeThen($this->database->table('invoice_adjustments')->where('type', LedgerAdjustmentType::Void->value))->selectRaw('invoice_line_id as line_id, sum(amount) as amount')->groupBy('invoice_line_id'), 'cv', 'cv.line_id', '=', 'c.id')
             ->selectRaw('c.gives_back_of_line_id as line_id, sum(greatest(0, -(c.amount + coalesce(ct.amount, 0)) - coalesce(cv.amount, 0))) as amount')->groupBy('c.gives_back_of_line_id');
         $sums = $kept($this->database->table('invoice_lines as l'), 'l.id')
             ->leftJoinSub($summed('invoice_line_taxes'), 't', 't.line_id', '=', 'l.id')
