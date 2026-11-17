@@ -56,7 +56,8 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, [...B::discountCode('code', ['forPersonId' => A::id('member')]), 'claims' => [
             B::claim('claim'),
-            B::claim('old', ['counts' => false]),
+            B::claim('old', ['counts' => false, 'orderType' => 'eventRegistration', 'orderReference' => A::id('registration')]),
+            B::claim('unknown', ['payerId' => null, 'orderReference' => A::id('open')]),
         ]]);
 
         $page = $this->get('/admin/discountCodes/'.A::id('code'));
@@ -64,9 +65,11 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('Discount code SAMPLE-CODE')->assertSee('Active');
         $page->assertSeeInOrder(['Discount', '$10.00, once across the lines it applies to', 'Applies to', 'Membership dues', 'Who may use it', 'One person', 'Uses', '3 of 10', 'Uses for each person', '1']);
-        $page->assertSeeInOrder(['Claims', 'All claims', 'The payer', 'A charge', 'Counts', 'Release', 'The payer', 'Does not count']);
-        $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="releaseClaim"'), 'Only a claim that counts is released.');
-        $page->assertSee('href="http://localhost/admin/charges/'.A::id('charge').'"', false)->assertSee('href="http://localhost/admin/discountCodes/'.A::id('code').'/claims"', false);
+        $page->assertSeeInOrder(['Claims', 'All claims', 'The payer', 'Purchase', A::id('purchase'), 'Counts', 'Release',
+            'The payer', 'Registration', A::id('registration'), 'Does not count', 'Not on record yet', 'Purchase', A::id('open'), 'Counts', 'Release']);
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="releaseClaim"'), 'Only a claim that counts is released.');
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'href="http://localhost/admin/people/'.A::id('payer').'"'), 'A claim with no payer links to nobody.');
+        $page->assertDontSee('/admin/charges/', false)->assertSee('href="http://localhost/admin/discountCodes/'.A::id('code').'/claims"', false);
         $page->assertSee('data-testid="editCode"', false)->assertSee('data-testid="endCode"', false);
     }
 
@@ -74,13 +77,18 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $path = '/api/v1/discountCodes/'.A::id('code').'/claims';
-        $this->api->answer('GET', $path, 200, A::list([B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT])], 'nextClaims'));
+        $this->api->answer('GET', $path, 200, A::list([
+            B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]),
+            B::claim('seat', ['payerId' => null, 'orderType' => 'eventRegistration', 'orderReference' => A::id('registration')]),
+        ], 'nextClaims'));
 
         $page = $this->get('/admin/discountCodes/'.A::id('code').'/claims?orderReference=ORDER-1');
 
         self::assertAdminPage($page);
         $this->assertSame(['orderReference' => 'ORDER-1'], $this->api->callsTo('GET', $path)[0]['query']);
-        $page->assertSee('Released')->assertSee('href="http://localhost/admin/discountCodes/'.A::id('code').'/claims?orderReference=ORDER-1&amp;cursor=nextClaims"', false);
+        $page->assertSeeInOrder(['The payer', 'Purchase', A::id('purchase'), 'Released', 'Not on record yet', 'Registration', A::id('registration'), 'Counts']);
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'href="http://localhost/admin/people/'), 'A claim with no payer links to nobody.');
+        $page->assertSee('href="http://localhost/admin/discountCodes/'.A::id('code').'/claims?orderReference=ORDER-1&amp;cursor=nextClaims"', false);
     }
 
     public function test_a_claim_is_released_through_a_reauthentication(): void

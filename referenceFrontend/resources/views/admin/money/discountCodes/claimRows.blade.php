@@ -1,19 +1,25 @@
 {{--
     The rows of a discount code's claims, for its page and the page of every claim: $claims the claims,
     $discountCodeId the code's id, and $mayManage whether a claim that counts offers Release, an "are you
-    sure" box; releasing asks a reauthentication. The order of a charge leads to the charge's page.
+    sure" box; releasing asks a reauthentication. The order reads its type beside its reference, and links
+    nowhere. A purchase's buyer not yet on record has no payer until the purchase is completed.
 --}}
-@use('App\ApiClient\ClaimingOrderType')
+@use('App\Support\Admin\MoneyWords')
 @foreach ($claims as $claim)
     <tr data-testid="claimRow">
         <td><x-moment :at="$claim->claimedAt" /></td>
-        <td><a href="{{ route('admin.people.show', ['personId' => $claim->payerId]) }}">The payer</a></td>
-        <td>
-            @if ($claim->orderType === ClaimingOrderType::Charge && preg_match('/^[A-Za-z0-9]{22,64}$/', $claim->orderReference) === 1)
-                <a href="{{ route('admin.charges.show', ['chargeId' => $claim->orderReference]) }}">A charge</a>
+        <td data-testid="claimPayer">
+            @if ($claim->payerId !== null)
+                <a href="{{ route('admin.people.show', ['personId' => $claim->payerId]) }}">The payer</a>
             @else
-                {{ $claim->orderReference }}
+                <span class="text-secondary">Not on record yet</span>
             @endif
+        </td>
+        <td data-testid="claimOrder">
+            @if ($claim->orderType !== null)
+                {{ MoneyWords::claimingOrderType($claim->orderType) }}
+            @endif
+            <span class="text-secondary">{{ $claim->orderReference }}</span>
         </td>
         <td>
             @if ($claim->counts)

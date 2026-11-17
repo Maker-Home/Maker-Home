@@ -210,7 +210,7 @@ final class BillingAnswers
             'discountCodeId' => A::id('code'),
             'payerId' => A::id('payer'),
             'orderType' => 'purchase',
-            'orderReference' => A::id('charge'),
+            'orderReference' => A::id('purchase'),
             'counts' => true,
             'claimedAt' => A::MOMENT,
             'releasedAt' => null,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\ApiClient\ClaimingOrderType;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\LedgerAdjustmentType;
 use App\ApiClient\LedgerInvoiceState;
@@ -373,6 +374,20 @@ final class MoneyWords
             PurchaseState::Canceled => 'Canceled by the buyer',
             PurchaseState::Unfulfilled => 'Paid, and not given',
             default => Words::of($state),
+        };
+    }
+
+    /**
+     * The type of the order that claimed a use of a discount code.
+     *
+     * @param  ClaimingOrderType|string  $type  The order's type.
+     */
+    public static function claimingOrderType(ClaimingOrderType|string $type): string
+    {
+        return match ($type) {
+            ClaimingOrderType::Purchase => 'Purchase',
+            ClaimingOrderType::EventRegistration => 'Registration',
+            default => Words::of($type),
         };
     }
 }
