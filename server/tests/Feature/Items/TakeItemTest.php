@@ -183,7 +183,7 @@ final class TakeItemTest extends RecurringItemsTestCase
         $this->assertSame(0, $this->stored(RecurringItem::class)->where('holder_person_id', $events['adult']->id)->count());
 
         $this->callOperation('POST', '/api/v1/people/'.$membership['adult']->public_id.'/itemTakes', ['itemPriceId' => $term->public_id], $asMembership)
-            ->assertStatus(202)->assertJsonPath('holding.payer.id', $membership['payer']->public_id);
+            ->assertStatus(202)->assertJsonPath('recurringItem.payer.id', $membership['payer']->public_id);
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $membership['payer']->id)->count());
     }
 
