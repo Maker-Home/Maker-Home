@@ -11,7 +11,8 @@ use Tests\Support\Admin\ContractAnswers as A;
 /**
  * The admin screens for clients (docs/design.md API-14, API-17, D185): the list, registering a client
  * with its secret shown once and kept nowhere, changing and removing one through a reauthentication, the
- * API's refusals in its words, and the screens not offered to a person who may not view clients.
+ * API's refusals in its words, the words that say an app acts as each person who signs in through it,
+ * and the screens not offered to a person who may not view clients.
  */
 final class ClientsScreensTest extends AdminScreenTestCase
 {
@@ -28,6 +29,26 @@ final class ClientsScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Apps');
         $page->assertSeeInOrder(['Sample app', 'https://app.example.org/signedIn', 'https://app.example.org/reauthenticated']);
+    }
+
+    public function test_the_list_and_the_form_to_register_an_app_say_that_an_app_acts_as_the_person(): void
+    {
+        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->api->answer('GET', '/api/v1/clients', 200, A::list([A::client('app', 'Sample app')]));
+        $this->api->answer('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Sample app'));
+
+        $list = $this->get('/admin/clients');
+        $new = $this->get('/admin/clients/new');
+        $edit = $this->get('/admin/clients/'.A::id('app').'/edit');
+
+        $list->assertOk()->assertSee('Frontends of this system. An app registered here acts as each person who signs in through it.', false)->assertDontSee('Sites and apps people sign in to');
+        $new->assertOk()->assertSeeInOrder([
+            'data-testid="appActsAsPerson"',
+            '<h2 class="alert-title h4">An app acts as the person</h2>',
+            "Everyone who signs in through this app gives it everything they may do here, an admin's role included. Register only a frontend of this system. Signing in to another service, such as a wiki, is not available.",
+            'name="name"',
+        ], false);
+        $edit->assertOk()->assertSee('name="name"', false)->assertDontSee('appActsAsPerson', false);
     }
 
     public function test_a_person_who_may_not_view_clients_is_not_offered_them_and_is_shown_the_refusal(): void

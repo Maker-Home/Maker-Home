@@ -1,12 +1,13 @@
 {{--
     The registered clients (App\Http\Controllers\Admin\Clients\ListClients), a page at a time: the
-    frontends and apps that may send people to sign in. On a phone the table's rows stack. Register an
-    app, offered where $mayManage says the API lets the person register one, opens the form in a modal.
+    frontends of this system that may send people to sign in. A client's token is all its person may do.
+    On a phone the table's rows stack. Register an app, offered where $mayManage says the API lets the
+    person register one, opens the form in a modal.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.admin title="Apps">
     <x-page-header title="Apps">
-        Sites and apps people sign in to with their account here.
+        Frontends of this system. An app registered here acts as each person who signs in through it.
         <x-slot:actions>
             @if ($mayManage)
                 <a class="btn btn-primary" href="{{ route('admin.clients.new') }}" data-mh-modal data-testid="newClient">Register an app</a>
