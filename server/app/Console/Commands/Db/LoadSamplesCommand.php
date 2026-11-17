@@ -16,6 +16,7 @@ use App\Support\Dev\DevelopmentSite;
 use App\Support\Refusal;
 use App\Support\SignInPages\SampleAdmin;
 use Database\Fixtures\AccessBenchFixture;
+use Database\Fixtures\ClassPassSampleFixture;
 use Database\Fixtures\FrontendFixture;
 use Database\Fixtures\SampleAdminFixture;
 use Database\Fixtures\Samples\ChapterCount;
@@ -45,7 +46,8 @@ use Illuminate\Contracts\Container\Container;
  * Once the development frontend's client stands, it loads the sample set, styled after the organization
  * ({@see SampleSetLoader}): the whole set on a developer's machine and the small one in a test run, so the
  * commands the tests run stay quick. It prints each chapter's count and its seconds, then the total, and
- * beside the sample admin names the six sample people who sign in, with the sample admin's password.
+ * beside the sample admin names the six sample people who sign in, with the sample admin's password. It
+ * names the sample reader's key and codes, and the sample class pass ({@see ClassPassSampleFixture}).
  * Where the site is reached from other machines it warns, after the site's own notices, that their
  * password is known to everyone, as it is for the sample admin.
  * Where the development site is reached by an address it says so, in one line, and loads the samples all
@@ -101,6 +103,9 @@ final class LoadSamplesCommand extends DatabaseCommand
         $this->line("The sample admin {$admin->public_id} signs in with ".SampleAdmin::ADDRESS.', or as '.SampleAdmin::SHORT_NAME.' on a developer\'s machine, with the password '.SampleAdmin::PASSWORD.'.');
         $this->line("The sample people {$signers} sign in with the password ".SamplePerson::SIGN_IN_PASSWORD.'.');
         foreach ($actors->actingAs($system, static fn (): array => $container->make(AccessBenchFixture::class)->bench()) as $line) {
+            $this->line($line);
+        }
+        foreach ($actors->actingAs($system, static fn (): array => $container->make(ClassPassSampleFixture::class)->sample()) as $line) {
             $this->line($line);
         }
         foreach ($site->notices() as $notice) {

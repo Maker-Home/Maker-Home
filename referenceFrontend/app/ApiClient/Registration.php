@@ -32,6 +32,7 @@ final readonly class Registration
      * @param  bool  $mayCancel  Whether its person, their guardian or its link may cancel it now: it is not canceled and its first meeting has not started.
      * @param  \DateTimeImmutable|null  $mayCancelUntil  When its first meeting starts, after which only an admin cancels it; null for an event with no meeting yet.
      * @param  int  $guestCount  How many guests the person brings, each taking a seat and none named.
+     * @param  \DateTimeImmutable|null  $passIssuedAt  When the class pass that works was last issued, for a seat priced as a nonmember's; null where it has no working pass.
      */
     public function __construct(
         public string $id,
@@ -52,6 +53,7 @@ final readonly class Registration
         public bool $mayCancel,
         public ?\DateTimeImmutable $mayCancelUntil,
         public int $guestCount,
+        public ?\DateTimeImmutable $passIssuedAt,
     ) {}
 
     /**
@@ -82,6 +84,7 @@ final readonly class Registration
             mayCancel: Decode::asBool(Decode::field($data, 'mayCancel')),
             mayCancelUntil: (Decode::field($data, 'mayCancelUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'mayCancelUntil')),
             guestCount: Decode::asInt(Decode::field($data, 'guestCount')),
+            passIssuedAt: (Decode::field($data, 'passIssuedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'passIssuedAt')),
         );
     }
 
@@ -111,6 +114,7 @@ final readonly class Registration
         $fields['mayCancel'] = $this->mayCancel;
         $fields['mayCancelUntil'] = $this->mayCancelUntil === null ? null : Decode::moment($this->mayCancelUntil);
         $fields['guestCount'] = $this->guestCount;
+        $fields['passIssuedAt'] = $this->passIssuedAt === null ? null : Decode::moment($this->passIssuedAt);
 
         return $fields;
     }

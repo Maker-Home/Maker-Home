@@ -173,6 +173,7 @@ enum PermissionKey: string
     case EventsRegistrationRegister = 'events.registration.register';
     case EventsRegistrationView = 'events.registration.view';
     case EventsRegistrationCancel = 'events.registration.cancel';
+    case EventsRegistrationReissuePass = 'events.registration.reissuePass';
     case EventsRegistrationViewAll = 'events.registration.viewAll';
     case EventsRegistrationManage = 'events.registration.manage';
     case EventsRegistrationConfirmAddress = 'events.registration.confirmAddress';

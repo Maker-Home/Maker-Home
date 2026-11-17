@@ -43,6 +43,7 @@ final readonly class Registration implements PersonRecordAnswer
      *                           canceled and its first meeting has not started.
      * @param  ?\DateTimeInterface  $mayCancelUntil  When its first meeting starts, after which only an admin cancels it; null for an event with no meeting yet.
      * @param  int  $guestCount  How many guests the person brings, each taking a seat and none named.
+     * @param  ?\DateTimeInterface  $passIssuedAt  When the class pass that works was last issued, for a seat priced as a nonmember's; null where it has no working pass.
      * @param  PublicId  $personId  Who is registered, whose record it is, whether named or not.
      */
     public function __construct(
@@ -64,6 +65,7 @@ final readonly class Registration implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $mayCancel,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $mayCancelUntil,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public int $guestCount,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $passIssuedAt,
         private PublicId $personId,
     ) {}
 

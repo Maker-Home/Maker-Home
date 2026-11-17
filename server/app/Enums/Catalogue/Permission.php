@@ -1194,6 +1194,14 @@ enum Permission: string
     case EventsRegistrationCancel = 'events.registration.cancel';
 
     /**
+     * Send a new class pass for a registration, in place of a lost one: one's own, or a child's; and every
+     * registration for a role that manages events.
+     *
+     * @see docs/design.md EVT-33, R57
+     */
+    case EventsRegistrationReissuePass = 'events.registration.reissuePass';
+
+    /**
      * List who is registered for an event, with the status of each registration and whether the waiver is
      * signed.
      *
@@ -1497,6 +1505,7 @@ enum Permission: string
             self::EventsRegistrationRegister,
             self::EventsRegistrationView,
             self::EventsRegistrationCancel,
+            self::EventsRegistrationReissuePass,
             self::EventsRegistrationViewAll,
             self::EventsRegistrationManage,
             self::EventsRegistrationConfirmAddress,
@@ -1720,6 +1729,7 @@ enum Permission: string
             self::EventsRegistrationViewAll,
             self::EventsWaitlistView => Level::View,
             self::EventsRegistrationCancel,
+            self::EventsRegistrationReissuePass,
             self::EventsRegistrationManage,
             self::EventsWaitlistLeave,
             self::EventsWaitlistAccept => Level::Manage,
@@ -1821,6 +1831,7 @@ enum Permission: string
             // An adult on a family account reads the registrations of everyone on it (D142).
             self::EventsRegistrationView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult, Relationship::Guardian, Relationship::ScopeSubject],
             self::EventsRegistrationCancel => [Relationship::Own, Relationship::Guardian, Relationship::ScopeSubject],
+            self::EventsRegistrationReissuePass => [Relationship::Own, Relationship::Guardian],
             self::EventsRegistrationConfirmAddress => [Relationship::ScopeSubject],
             // A place on a waitlist is its person's, and its link reaches that one place.
             self::EventsWaitlistView,
@@ -2191,6 +2202,7 @@ enum Permission: string
             self::EventsRegistrationRegister,
             self::EventsRegistrationView,
             self::EventsRegistrationCancel,
+            self::EventsRegistrationReissuePass,
             self::EventsRegistrationViewAll,
             self::EventsRegistrationManage,
             self::EventsRegistrationConfirmAddress,

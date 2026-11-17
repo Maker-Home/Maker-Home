@@ -12,6 +12,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Support\Refusal;
+use App\Support\Registrations\ClassPassText;
 use App\Support\SignIn\LinkSubject;
 use App\Support\System\SystemSettings;
 
@@ -26,6 +27,9 @@ use App\Support\System\SystemSettings;
  * query and never its path (LOG-3). Opening it changes nothing: what it does is a press on that page. A
  * link is made only in the worker that sends the message it is in, and its secret goes into that message
  * and nowhere else (R42).
+ *
+ * It also makes the address of the page that shows a class pass (EVT-33), which is no single-purpose link:
+ * the pass itself is the part after `#`, and the page reaches the server with nothing of it.
  */
 final readonly class RegistrationLinks
 {
@@ -34,6 +38,9 @@ final readonly class RegistrationLinks
 
     /** The path of the frontend's page the link that proves a registration's address opens. */
     public const string CONFIRM_ADDRESS_PATH = '/registrations/confirmAddress';
+
+    /** The path of the frontend's page that shows a class pass. */
+    public const string PASS_PATH = '/registrations/pass';
 
     /**
      * @param  SinglePurposeLinks  $links  Issues the links.
@@ -68,6 +75,33 @@ final readonly class RegistrationLinks
     public function confirmAddressLink(Registration $registration): ?string
     {
         return $this->link(SinglePurposeLinkType::ConfirmRegistrationAddress, $registration, self::CONFIRM_ADDRESS_PATH);
+    }
+
+    /**
+     * The address of the page that shows a registration's class pass (docs/design.md EVT-33): the page's
+     * path under the frontend's address, the event in its query, and the pass after `#`, which a browser
+     * sends to no server; null where no frontend's address is set.
+     *
+     * @param  Registration  $registration  The registration the pass is for.
+     * @param  ClassPassText  $pass  The pass, made in the worker that sends it.
+     */
+    public function passLink(Registration $registration, ClassPassText $pass): ?string
+    {
+        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $eventId = Event::query()->whereKey($registration->event_id)->value('public_id');
+        if ($frontend === '' || ! is_string($eventId)) {
+            return null;
+        }
+
+        return $frontend.self::PASS_PATH.'?event='.rawurlencode($eventId).'#'.$pass->text();
+    }
+
+    /**
+     * Whether the page of a class pass can be linked to: the frontend's address is set.
+     */
+    public function passPageLinked(): bool
+    {
+        return rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/') !== '';
     }
 
     /**

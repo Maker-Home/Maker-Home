@@ -32,6 +32,10 @@ use App\Support\System\SystemSettings;
  * job the part pushes in the transaction that caused it, so a change rolled back tells nobody, and checks
  * when it is sent that its reason still holds. Neither may be switched off, as each is about the person's
  * own registration (NTF-3). The notifier sends nothing twice for one cause.
+ *
+ * The confirmation of a seat priced as a nonmember's carries its class pass (EVT-33), issued in the worker
+ * that sends it, as a secret value: a send tried again issues one more, and the one sent before keeps
+ * working. A wording that leaves the pass out still carries it, at its end.
  */
 final readonly class RegistrationNotices
 {
@@ -51,7 +55,7 @@ final readonly class RegistrationNotices
     private const array KEYS = [self::REGISTERED, self::NOT_PAID, self::CHANGED, self::CANCELED];
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.'];
+    private const array SAMPLES = ['pass' => ClassPassSentences::SAMPLE, 'name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.'];
 
     /**
      * @param  Notifier  $notifier  Sends them.
@@ -61,6 +65,7 @@ final readonly class RegistrationNotices
      * @param  EventDays  $days  The organization's time of a meeting.
      * @param  SettingsReader  $settings  The organization's name.
      * @param  Registrations  $registrations  The refund a cancel ordered.
+     * @param  ClassPassSentences  $passes  The class pass a confirmation of a seat priced as a nonmember's carries.
      */
     public function __construct(
         private Notifier $notifier,
@@ -70,6 +75,7 @@ final readonly class RegistrationNotices
         private EventDays $days,
         private SettingsReader $settings,
         private Registrations $registrations,
+        private ClassPassSentences $passes,
     ) {}
 
     /**
@@ -81,7 +87,7 @@ final readonly class RegistrationNotices
     {
         return [
             self::entry(self::REGISTERED, 'You are registered for {event}',
-                'Hello {name}. The registration of {person} for {event} with {organization} is confirmed. It starts {when}, at {where}.'),
+                'Hello {name}. The registration of {person} for {event} with {organization} is confirmed. It starts {when}, at {where}. {pass}', [ClassPassSentences::PARAMETER]),
             self::entry(self::NOT_PAID, 'Your registration for {event} was canceled',
                 'Hello {name}. The payment for the registration of {person} for {event} with {organization} did not go through, so the registration was canceled and its seat released. Check your saved card, then register again if seats are left.'),
             self::entry(self::CHANGED, '{event} has moved',
@@ -135,7 +141,8 @@ final readonly class RegistrationNotices
         if ($key === self::CANCELED) {
             $parameters['refund'] = $this->refundWords($registration);
         }
-        $this->notifier->send($key, new NotificationTarget(Recipient::person($to), $parameters), $key.'.'.$registration->public_id.($cause === null ? '' : '.'.$cause));
+        $secrets = $key === self::REGISTERED ? [ClassPassSentences::PARAMETER => $this->passes->issued([$registration])] : [];
+        $this->notifier->send($key, new NotificationTarget(Recipient::person($to), $parameters, $secrets), $key.'.'.$registration->public_id.($cause === null ? '' : '.'.$cause));
 
         return true;
     }
@@ -195,8 +202,9 @@ final readonly class RegistrationNotices
      * @param  string  $key  Its key.
      * @param  string  $subject  Its email's subject.
      * @param  string  $body  Its words.
+     * @param  list<string>  $secret  The parameters that are secret, each carried by a wording that leaves it out.
      */
-    private static function entry(string $key, string $subject, string $body): NotificationEntry
+    private static function entry(string $key, string $subject, string $body, array $secret = []): NotificationEntry
     {
         $named = [];
         preg_match_all('/\{([a-zA-Z]+)\}/', $subject.' '.$body, $named);
@@ -212,7 +220,9 @@ final readonly class RegistrationNotices
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: array_intersect_key(self::SAMPLES, array_flip($named[1])),
+            secretParameters: $secret,
             typedParameters: ['name' => 'there', 'person' => 'the person you registered'],
+            alwaysCarried: $secret,
         );
     }
 }

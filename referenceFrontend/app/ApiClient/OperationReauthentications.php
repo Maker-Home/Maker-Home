@@ -398,6 +398,7 @@ final class OperationReauthentications
         'readEventRegistration' => Reauthentication::None,
         'confirmRegistrationAddress' => Reauthentication::None,
         'cancelEventRegistration' => Reauthentication::None,
+        'reissueRegistrationPass' => Reauthentication::None,
         'readEventWaitlistEntry' => Reauthentication::None,
         'leaveEventWaitlist' => Reauthentication::None,
         'acceptWaitlistOffer' => Reauthentication::None,

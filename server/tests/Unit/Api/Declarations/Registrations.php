@@ -91,6 +91,18 @@ final class Registrations
             'idempotencyKey' => false,
             'refusals' => [],
         ],
+        'reissueRegistrationPass' => [
+            'permission' => 'events.registration.reissuePass',
+            'rateLimitClass' => 'signedInMember',
+            'reauthentication' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
+            'idempotencyKey' => true,
+            'refusals' => ['overLimit', 'passNotIssued'],
+            'answerStatus' => 202,
+        ],
         'registerForEvent' => [
             'permission' => 'events.registration.register',
             'rateLimitClass' => 'signedInMember',

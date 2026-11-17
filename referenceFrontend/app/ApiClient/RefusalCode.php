@@ -145,6 +145,7 @@ enum RefusalCode: string
     case RegistrationClosed = 'registrationClosed';
     case AlreadyRegistered = 'alreadyRegistered';
     case RegistrationNotHere = 'registrationNotHere';
+    case PassNotIssued = 'passNotIssued';
     case AgeLineExcludes = 'ageLineExcludes';
     case PaymentUnderWay = 'paymentUnderWay';
     case SettingsNeeded = 'settingsNeeded';

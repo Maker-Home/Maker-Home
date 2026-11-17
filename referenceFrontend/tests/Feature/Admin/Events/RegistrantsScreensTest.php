@@ -94,7 +94,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 200, ['registration' => [
             'id' => $id, 'eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null,
             'state' => 'canceled', 'priceFor' => 'member', 'price' => ['amount' => 2000, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'cancelReason' => 'Asked by phone.', 'mayCancel' => false, 'mayCancelUntil' => null, 'guestCount' => 0,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'cancelReason' => 'Asked by phone.', 'mayCancel' => false, 'mayCancelUntil' => null, 'guestCount' => 0, 'passIssuedAt' => null,
         ], 'givenBack' => ['amount' => 2000, 'currency' => 'USD'], 'refundOrderId' => A::id('refund')]);
 
         $this->post('/admin/events/'.self::EVENT.'/registrations/'.$id.'/cancellation', ['reason' => 'Asked by phone.', 'idempotencyKey' => str_repeat('ef', 16)])

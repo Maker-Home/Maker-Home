@@ -1,10 +1,10 @@
 <?php
 
 /*
- * The operations of the registrations tag (docs/design.md EVT-3, EVT-4, EVT-7, AGE-6, POR-8, ADM-1, R524):
- * registering for an event and canceling, buying seats as a purchase, the holds of seats an admin sees and
- * lets go, a person's own registrations, the
- * press that proves a registration's address, and who is registered for an event. Loaded under /api/v1 in
+ * The operations of the registrations tag (docs/design.md EVT-3, EVT-4, EVT-7, EVT-33, AGE-6, POR-8, ADM-1,
+ * R524): registering for an event and canceling, sending a new class pass, buying seats as a purchase, the
+ * holds of seats an admin sees and lets go, a person's own registrations, the press that proves a
+ * registration's address, and who is registered for an event. Loaded under /api/v1 in
  * the api group.
  */
 
@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\Registrations\ReadEventRegistration;
 use App\Http\Controllers\Api\Registrations\ReadEventWaitlistEntry;
 use App\Http\Controllers\Api\Registrations\RegisterForEvent;
 use App\Http\Controllers\Api\Registrations\RegisterPersonForEvent;
+use App\Http\Controllers\Api\Registrations\ReissueRegistrationPass;
 use App\Http\Controllers\Api\Registrations\StartEventPurchase;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -76,6 +77,17 @@ Route::post('/eventRegistrations/{eventRegistrationId}/cancellation', [CancelEve
     DeclareRefusals::using(RefusalCode::RegistrationClosed, RefusalCode::PaymentUnderWay, RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::CurrencyRefused, RefusalCode::UnknownReference, RefusalCode::RefundTooLarge, RefusalCode::PartRefundNotOffered, RefusalCode::RefundOrderLapsed),
     // A repeat answers what the first cancel gave back, and gives nothing back twice.
     KeepIdempotency::class,
+]);
+// A new class pass in place of a lost one, sent to the address the confirmation went to and counted
+// against the limit of mail to it (R57, R278). A repeat with the same key sends nothing more.
+Route::post('/eventRegistrations/{eventRegistrationId}/passes', [ReissueRegistrationPass::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsRegistrationReissuePass),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::PassNotIssued, RefusalCode::OverLimit),
+    KeepIdempotency::class,
+    AnswerStatus::using(202),
 ]);
 // A registrant the caller may not see is left out of the list (R129).
 Route::get('/events/{eventId}/registrations', [ListEventRegistrations::class, '__invoke'])->middleware([

@@ -21,6 +21,7 @@ use App\Listeners\Registrations\TellRegistrationsOfMovedEvent;
 use App\Models\Payments\Charge;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Queues\Facts\LeavingSources;
+use App\Services\Registrations\ClassPassNotices;
 use App\Services\Registrations\EventPurchaseNotices;
 use App\Services\Registrations\EventPurchases;
 use App\Services\Registrations\EventPurchaseType;
@@ -145,7 +146,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $listeners->listen(TellRegistrationsOfMovedEvent::HOOK, TellRegistrationsOfMovedEvent::class);
         $this->app->make(LeavingSources::class)->add(HeldType::Registration, fn (): LeavingSource => $this->app->make(LeavingRegistrations::class));
         $catalogue = $this->app->make(NotificationCatalogue::class);
-        foreach ([...RegistrationNotices::entries(), ...EventPurchaseNotices::entries(), ...WaitlistNotices::entries()] as $entry) {
+        foreach ([...RegistrationNotices::entries(), ...EventPurchaseNotices::entries(), ...WaitlistNotices::entries(), ...ClassPassNotices::entries()] as $entry) {
             $catalogue->declare($entry);
         }
     }

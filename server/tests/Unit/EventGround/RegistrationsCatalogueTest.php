@@ -34,6 +34,7 @@ final class RegistrationsCatalogueTest extends TestCase
         'events.registration.register' => Level::None,
         'events.registration.view' => Level::None,
         'events.registration.cancel' => Level::Manage,
+        'events.registration.reissuePass' => Level::Manage,
         'events.registration.viewAll' => Level::View,
         'events.registration.manage' => Level::Manage,
         'events.registration.confirmAddress' => Level::None,
@@ -49,6 +50,7 @@ final class RegistrationsCatalogueTest extends TestCase
         'alreadyRegistered' => 409,
         'paymentUnderWay' => 409,
         'registrationNotHere' => 422,
+        'passNotIssued' => 422,
         'ageLineExcludes' => 422,
     ];
 
@@ -75,6 +77,8 @@ final class RegistrationsCatalogueTest extends TestCase
         $this->assertNotContains(Permission::EventsRegistrationRegister, $everything);
         $this->assertNotContains(Permission::EventsRegistrationView, $everything);
         $this->assertContains(Permission::EventsRegistrationCancel, $everything, 'A role that manages events cancels every registration.');
+        $this->assertSame([Relationship::Own, Relationship::Guardian], Permission::EventsRegistrationReissuePass->relationships(), 'A new pass is sent for one\'s own or a child\'s, and never by a link.');
+        $this->assertContains(Permission::EventsRegistrationReissuePass, $everything, 'A role that manages events sends a new pass for any registration.');
         $this->assertContains(Permission::EventsRegistrationManage, $everything);
         $this->assertSame([], Permission::EventsRegistrationManage->relationships());
     }

@@ -59,7 +59,7 @@ final readonly class PreviewNotification
             }
             $wording = $sent;
         }
-        $rendered = $this->renderer->render($wording ?? $this->wordings->wordingOf($notificationKey, $version), $notificationKey->samples);
+        $rendered = $this->renderer->render($notificationKey->carrying($wording ?? $this->wordings->wordingOf($notificationKey, $version)), $notificationKey->samples);
 
         return new NotificationPreview($version, $rendered->subject, $rendered->text);
     }

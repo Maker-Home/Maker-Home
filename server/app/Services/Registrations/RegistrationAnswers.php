@@ -29,8 +29,8 @@ use App\Support\Registrations\RegistrationCanceled;
 use App\Support\Registrations\RegistrationsMade;
 
 /**
- * The answers of the registrations part (docs/design.md EVT-3, EVT-7, POR-8, ADM-1): a registration with
- * its event and people and whether it may be canceled now, by the rule the cancel keeps, what a call to register made with its charge, a cancel with what it gives back, and
+ * The answers of the registrations part (docs/design.md EVT-3, EVT-7, EVT-33, POR-8, ADM-1): a registration with
+ * its event and people, when its class pass was last issued, and whether it may be canceled now, by the rule the cancel keeps, what a call to register made with its charge, a cancel with what it gives back, and
  * who is registered for an event with their waiver.
  */
 final readonly class RegistrationAnswers
@@ -42,6 +42,7 @@ final readonly class RegistrationAnswers
      * @param  EventBook  $events  Each event's meetings.
      * @param  EventTermsReader  $terms  Each event's terms, which say until when a person cancels.
      * @param  MembershipDays  $days  Now.
+     * @param  ClassPasses  $passes  When each registration's working class pass was issued.
      */
     public function __construct(
         private RegistrationChecks $checks,
@@ -50,6 +51,7 @@ final readonly class RegistrationAnswers
         private EventBook $events,
         private EventTermsReader $terms,
         private MembershipDays $days,
+        private ClassPasses $passes,
     ) {}
 
     /**
@@ -77,8 +79,9 @@ final readonly class RegistrationAnswers
         $now = $this->days->now();
         $invoiceKeys = array_values(array_filter(array_map(static fn (Registration $registration): ?int => $registration->invoice_id, $registrations)));
         $invoices = $invoiceKeys === [] ? [] : Invoice::query()->whereKey($invoiceKeys)->pluck('public_id', 'id')->all();
+        $passes = $this->passes->issuedAtOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -107,6 +110,7 @@ final readonly class RegistrationAnswers
                 $registration->canceled_at === null && $terms[$event->id]->personMayCancelAt($now),
                 $terms[$event->id]->startsAt,
                 $registration->guest_count,
+                $passes[$registration->id] ?? null,
                 $person->publicId(),
             );
         }, $registrations);

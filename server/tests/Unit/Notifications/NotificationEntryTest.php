@@ -61,6 +61,7 @@ final class NotificationEntryTest extends TestCase
             'a typed value with no neutral text' => [static fn (): NotificationEntry => self::entry(typedParameters: ['name' => ' '])],
             'a typed value that is not a parameter' => [static fn (): NotificationEntry => self::entry(typedParameters: ['nickname' => 'there'])],
             'a timing nothing carries out' => [static fn (): NotificationEntry => self::entry(timing: Timing::DecentHour)],
+            'a value always carried with no made-up value' => [static fn (): NotificationEntry => self::entry(alwaysCarried: ['pass'])],
         ];
     }
 
@@ -85,6 +86,21 @@ final class NotificationEntryTest extends TestCase
         $this->assertSame(['link' => 'secret'], $target->values());
         $this->assertTrue($entry->uses(Channel::Email));
         $this->assertFalse($entry->uses(Channel::ChatChannel));
+    }
+
+    public function test_a_wording_that_leaves_out_a_value_always_carried_carries_it_at_its_end(): void
+    {
+        $entry = self::entry(samples: ['name' => 'N', 'pass' => 'P'], secretParameters: ['pass'], defaults: [Wording::long('S', 'Hello {name}. {pass}'), Wording::short('{name} {pass}')], alwaysCarried: ['pass']);
+        $saved = Wording::long('Hi {name}', "Hello {name}, see you there.\n");
+
+        $carried = $entry->carrying($saved);
+
+        $this->assertSame('Hello {name}, see you there. {pass}', $carried->body, 'A wording saved without it carries it at its end.');
+        $this->assertSame('Hi {name}', $carried->subject, 'The subject is left as it was.');
+        $this->assertSame(WordingVersion::Long, $carried->version);
+        $naming = Wording::short('{pass} for {name}');
+        $this->assertSame($naming, $entry->carrying($naming), 'A wording that names it is left as it is.');
+        $this->assertSame($saved, self::entry()->carrying($saved), 'A notice that always carries nothing leaves every wording as it is.');
     }
 
     public function test_email_carries_the_long_version_and_a_chat_message_and_a_text_the_short_one(): void
@@ -169,6 +185,7 @@ final class NotificationEntryTest extends TestCase
      * @param  array<string, string>  $typedParameters  Its typed parameters, with their neutral text.
      * @param  array<string, string|int|bool>  $onlyWhen  The facts it is sent for.
      * @param  Timing  $timing  When it goes.
+     * @param  list<string>  $alwaysCarried  The values every message of it carries.
      */
     private static function entry(
         string $key = 'test.notice',
@@ -182,6 +199,7 @@ final class NotificationEntryTest extends TestCase
         array $typedParameters = [],
         array $onlyWhen = [],
         Timing $timing = Timing::AtOnce,
+        array $alwaysCarried = [],
     ): NotificationEntry {
         return new NotificationEntry(
             key: $key,
@@ -197,6 +215,7 @@ final class NotificationEntryTest extends TestCase
             secretParameters: $secretParameters,
             typedParameters: $typedParameters,
             onlyWhen: $onlyWhen,
+            alwaysCarried: $alwaysCarried,
         );
     }
 }

@@ -154,6 +154,7 @@ final class RefusalCodes
         'alreadyRegistered' => 409,
         'paymentUnderWay' => 409,
         'registrationNotHere' => 422,
+        'passNotIssued' => 422,
         'ageLineExcludes' => 422,
         // The plugins part.
         'settingsNeeded' => 422,

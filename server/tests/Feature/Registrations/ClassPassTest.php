@@ -1,0 +1,362 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Registrations;
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Resources\Registrations\Registration as RegistrationAnswer;
+use App\Jobs\Registrations\SendNewClassPass;
+use App\Jobs\Registrations\SendRegistrationNotice;
+use App\Models\Events\Event;
+use App\Models\Registrations\ClassPass;
+use App\Models\Registrations\Registration;
+use App\Services\Registrations\ClassPassNotices;
+use App\Services\Registrations\ClassPassSentences;
+use App\Services\Registrations\EventPurchaseNotices;
+use App\Services\Registrations\RegistrationAnswers;
+use App\Services\Registrations\RegistrationLinks;
+use App\Services\Registrations\RegistrationNotices;
+use App\Support\Notifications\NotificationTarget;
+use App\Support\RateLimits\RateLimitSettings;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeActorContext;
+use Tests\Support\MailingLists\QueuedJobWithId;
+use Tests\Support\TableText;
+
+/**
+ * The class pass issued (docs/design.md EVT-33, EVT-35, SEC-36, R42, R57, R278, D303): each confirmation
+ * of a seat priced as a nonmember's carries "Your pass for the day:" and the link of the page that shows
+ * it, several seats labeled; a member's seat carries none; the pass is made in the worker and only its
+ * fingerprint is kept, in no record, log, job or audit entry; a send tried again issues one more and stops
+ * none; and a new pass, sent to the address the confirmation went to, stops the old one.
+ */
+final class ClassPassTest extends EventPurchasesTestCase
+{
+    /** The pass's text, as a link carries it after `#`. */
+    private const string PASS_PATTERN = '#'.self::FRONTEND.RegistrationLinks::PASS_PATH.'\?event=([A-Za-z0-9]+)\#(mhp_[0-9A-Za-z]{43})#';
+
+    public function test_a_nonmembers_confirmation_carries_a_pass_that_is_kept_only_as_its_fingerprint(): void
+    {
+        $log = $this->recordedLog();
+        [$registration, $email] = $this->bought();
+
+        $sent = $this->notifier->to(EventPurchaseNotices::CONFIRMED, $email);
+        $this->assertCount(1, $sent);
+        $sentence = $sent[0]->secrets[ClassPassSentences::PARAMETER] ?? '';
+        $this->assertStringStartsWith('Your pass for the day: '.self::FRONTEND.'/registrations/pass?event=', $sentence);
+        [$eventId, $text] = $this->passIn($sentence);
+        $this->assertSame($this->stored(Event::class)->whereKey($registration->event_id)->value('public_id'), $eventId, 'The link names the event.');
+        $this->assertArrayNotHasKey(ClassPassSentences::PARAMETER, $sent[0]->parameters, 'The pass is a secret value, never a plain one.');
+
+        $pass = $this->passesOf($registration)[0];
+        $this->assertSame(hash('sha256', $text), $pass->fingerprint);
+        $this->assertNull($pass->replaced_at);
+        $this->assertTrue(TableText::anyHolds(['class_passes'], $pass->fingerprint), 'The search looks where the fingerprint is kept.');
+        $this->assertFalse(TableText::anyHolds(['class_passes', 'jobs', 'failed_jobs', 'audit_entries', 'messages', 'hook_outbox', 'event_registrations'], $text), 'The pass is in no record, job, audit entry or message record.');
+        $this->assertFalse(TableText::anyHolds(['audit_entries', 'jobs'], $pass->fingerprint), 'Its fingerprint is a secret to the audit trail.');
+        $this->assertContains('Class pass issued', $log->messages('info'), 'The log looked where a pass is told of.');
+        $this->assertStringNotContainsString($text, json_encode($log->entries(), JSON_THROW_ON_ERROR), 'The log names a pass by its id alone.');
+        $this->assertNotNull($this->readOf($registration)->passIssuedAt, 'The registration says when its pass was issued.');
+    }
+
+    public function test_each_of_several_seats_is_given_a_pass_of_its_own_labeled_as_its_link_that_manages_it(): void
+    {
+        $born = CarbonImmutable::now()->utc();
+        [$registration, $email] = $this->bought(['dateOfBirth' => $born->subYears(40)->format('Y-m-d'), 'children' => [['name' => 'Sample Child', 'dateOfBirth' => $born->subYears(10)->format('Y-m-d')]]], 2);
+
+        $values = $this->notifier->to(EventPurchaseNotices::CONFIRMED, $email)[0];
+        $sentence = $values->secrets[ClassPassSentences::PARAMETER] ?? '';
+        $this->assertSame(2, preg_match_all(self::PASS_PATTERN, $sentence, $found));
+        $this->assertStringStartsWith('Your pass for the day, seat 1: ', $sentence);
+        $this->assertStringContainsString(' Your pass for the day, seat 2: ', $sentence);
+        $this->assertStringContainsString('seat 1: ', $values->secrets['manage'] ?? '', 'The links that manage them are labeled the same way.');
+        $this->assertCount(2, array_unique($found[2]), 'Each seat has a pass of its own.');
+        $seats = array_values($this->stored(Registration::class)->where('purchase_id', $registration->purchase_id)->orderBy('id')->get()->all());
+        $this->assertSame([hash('sha256', $found[2][0])], array_map(static fn (ClassPass $pass): string => $pass->fingerprint, $this->passesOf($seats[0])));
+        $this->assertSame([hash('sha256', $found[2][1])], array_map(static fn (ClassPass $pass): string => $pass->fingerprint, $this->passesOf($seats[1])));
+    }
+
+    public function test_a_members_seat_is_given_no_pass_and_a_new_one_is_refused_for_it(): void
+    {
+        $member = $this->member();
+        $registration = $this->registrations->registered($this->membersClass(price: 0), $member)->registrations[0];
+        $this->assertSame('member', $registration->price_for->value);
+
+        $this->assertCount(1, $this->runJobs(SendRegistrationNotice::class, $registration->public_id));
+
+        $sent = $this->sentOf(RegistrationNotices::REGISTERED, $registration->public_id);
+        $this->assertSame('', $sent->secrets[ClassPassSentences::PARAMETER] ?? null, 'A member\'s confirmation carries no pass: they show their badge.');
+        $this->assertSame([], $this->passesOf($registration));
+        [, $as] = $this->signedIn(person: $member);
+        $refused = $this->callOperation('POST', $this->passesPath($registration), [], [...$as, 'Idempotency-Key' => 'pass-'.$this->unknownId()->value]);
+        $refused->assertStatus(422)->assertJsonPath('error.code', 'passNotIssued');
+        $this->assertAnswersAsDeclared($refused);
+        $this->assertSame(0, $this->jobsOf(SendNewClassPass::class, $registration->public_id));
+    }
+
+    public function test_a_nonmember_an_admin_registers_is_told_with_a_pass_and_a_send_tried_again_stops_none(): void
+    {
+        $registration = $this->registrations->byAdmin($this->twoPriceClass(), $this->people->person(), $this->people->person());
+        $this->assertSame('nonmember', $registration->price_for->value);
+        $this->assertNotNull($registration->confirmed_at);
+
+        $jobs = $this->runJobs(SendRegistrationNotice::class, $registration->public_id);
+        $this->assertCount(1, $jobs);
+        $this->runAgain($jobs[0]);
+
+        $sent = array_values(array_filter($this->notifier->sent, static fn (array $sent): bool => $sent['key'] === RegistrationNotices::REGISTERED && str_contains($sent['origin'], $registration->public_id)));
+        $this->assertCount(2, $sent, 'The send was tried again.');
+        $texts = array_map(fn (array $sent): string => $this->passIn($sent['target']->secrets[ClassPassSentences::PARAMETER] ?? '')[1], $sent);
+        $passes = $this->passesOf($registration);
+        $this->assertCount(2, $passes, 'A send tried again issues one more.');
+        $this->assertSame(array_map(static fn (string $text): string => hash('sha256', $text), $texts), array_map(static fn (ClassPass $pass): string => $pass->fingerprint, $passes));
+        $this->assertSame([null, null], array_map(static fn (ClassPass $pass): ?CarbonImmutable => $pass->replaced_at, $passes), 'The pass that was delivered first keeps working.');
+    }
+
+    public function test_a_new_pass_goes_to_the_address_the_confirmation_went_to_and_the_old_one_stops(): void
+    {
+        $log = $this->recordedLog();
+        [$registration, $email] = $this->bought();
+        [$old] = $this->passesOf($registration);
+        [, $asAdmin] = $this->signedIn([Permission::EventsRegistrationReissuePass, Permission::MembersPersonView]);
+        $this->travel(5)->minutes();
+
+        $ordered = $this->callOperation('POST', $this->passesPath($registration), [], [...$asAdmin, 'Idempotency-Key' => 'pass-'.$this->unknownId()->value]);
+
+        $ordered->assertStatus(202)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('id', $registration->public_id);
+        $this->assertAnswersAsDeclared($ordered);
+        $this->assertNotNull($ordered->json('passIssuedAt'), 'The pass sent before works until the new one is issued.');
+        $this->assertNull($this->passesOf($registration)[0]->replaced_at);
+        $this->assertCount(1, $this->runJobs(SendNewClassPass::class, $registration->public_id));
+
+        $sent = $this->notifier->to(ClassPassNotices::REISSUED, $email);
+        $this->assertCount(1, $sent, 'The new pass goes to the address the confirmation went to.');
+        $this->assertNull($sent[0]->recipient->person, 'To that address alone, as the confirmation went.');
+        [, $text] = $this->passIn($sent[0]->secrets[ClassPassSentences::PARAMETER] ?? '');
+        $passes = $this->passesOf($registration);
+        $this->assertCount(2, $passes);
+        $this->assertSame($old->id, $passes[0]->id);
+        $this->assertNotNull($passes[0]->replaced_at, 'The old pass stops.');
+        $this->assertSame(hash('sha256', $text), $passes[1]->fingerprint);
+        $this->assertNull($passes[1]->replaced_at);
+        $this->assertEquals($passes[1]->issued_at, $this->readOf($registration)->passIssuedAt, 'The registration says when the pass that works was issued.');
+        $this->assertFalse(TableText::anyHolds(['class_passes', 'jobs', 'failed_jobs', 'audit_entries', 'messages', 'idempotency_keys'], $text), 'The new pass is in no record, job, audit entry or kept answer.');
+        $this->assertStringNotContainsString($text, json_encode($log->entries(), JSON_THROW_ON_ERROR));
+        $this->assertContains('Class pass replaced', $log->messages('info'));
+    }
+
+    public function test_a_new_pass_sent_again_replaces_nothing_more_and_a_repeat_of_the_call_orders_it_once(): void
+    {
+        [$registration] = $this->bought();
+        [, $asAdmin] = $this->signedIn([Permission::EventsRegistrationReissuePass, Permission::MembersPersonView]);
+        $headers = [...$asAdmin, 'Idempotency-Key' => 'pass-'.$this->unknownId()->value];
+
+        $first = $this->callOperation('POST', $this->passesPath($registration), [], $headers)->assertStatus(202);
+        $this->callOperation('POST', $this->passesPath($registration), [], $headers)->assertStatus(202)->assertExactJson((array) $first->json());
+
+        $jobs = $this->runJobs(SendNewClassPass::class, $registration->public_id);
+        $this->assertCount(1, $jobs, 'A repeat with the same key orders nothing more.');
+        $this->runAgain($jobs[0]);
+        $passes = $this->passesOf($registration);
+        $this->assertCount(3, $passes);
+        $this->assertNotNull($passes[0]->replaced_at);
+        $this->assertSame([null, null], [$passes[1]->replaced_at, $passes[2]->replaced_at], 'A send tried again stops no pass it sent.');
+    }
+
+    public function test_a_person_sends_their_own_and_another_persons_registration_is_not_found(): void
+    {
+        $person = $this->people->withSignIn();
+        $mine = $this->registrations->registered($this->twoPriceClass(0, 0, 0), $person)->registrations[0];
+        $theirs = $this->registrations->byAdmin($this->twoPriceClass(0, 0, 0), $this->people->person(), $this->people->person());
+        $this->runJobs(SendRegistrationNotice::class, $mine->public_id);
+        $this->runJobs(SendRegistrationNotice::class, $theirs->public_id);
+        [, $as] = $this->signedIn(person: $person);
+        $key = fn (): array => ['Idempotency-Key' => 'pass-'.$this->unknownId()->value];
+
+        $unknown = $this->callOperation('POST', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/passes', [], [...$as, ...$key()])->assertStatus(404);
+        $this->callOperation('POST', $this->passesPath($theirs), [], [...$as, ...$key()])->assertStatus(404)->assertJsonPath('error', $unknown->json('error'));
+        $this->callOperation('POST', $this->passesPath($mine), ['address' => 'other@example.org'], [...$as, ...$key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['address']]]);
+        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $person);
+        $this->callOperation('POST', $this->passesPath($mine), [], [...$personal, ...$key()])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        [, $noRole] = $this->signedIn([Permission::EventsRegistrationViewAll]);
+        $this->callOperation('POST', $this->passesPath($mine), [], [...$noRole, ...$key()])->assertStatus(404);
+        $this->assertSame(0, $this->jobsOf(SendNewClassPass::class, $mine->public_id) + $this->jobsOf(SendNewClassPass::class, $theirs->public_id));
+
+        $this->callOperation('POST', $this->passesPath($mine), [], [...$as, ...$key()])->assertStatus(202);
+        $this->runJobs(SendNewClassPass::class, $mine->public_id);
+        $sent = $this->sentOf(ClassPassNotices::REISSUED, null);
+        $this->assertSame($person->id, $sent->recipient->person?->id, 'A seat registered signed in is told as its confirmation was, to the person.');
+        $this->assertCount(1, array_filter($this->passesOf($mine), static fn (ClassPass $pass): bool => $pass->replaced_at === null));
+    }
+
+    public function test_each_new_pass_is_counted_against_the_mail_to_its_address(): void
+    {
+        [$registration] = $this->bought();
+        [, $asAdmin] = $this->signedIn([Permission::EventsRegistrationReissuePass, Permission::MembersPersonView]);
+        // Buying the seat counted one mail to the address typed, and each new pass counts one more.
+        $this->settings->set(RateLimitSettings::TYPED_ADDRESS_PER_TARGET, 2);
+
+        $this->callOperation('POST', $this->passesPath($registration), [], [...$asAdmin, 'Idempotency-Key' => 'pass-'.$this->unknownId()->value])->assertStatus(202);
+        $over = $this->callOperation('POST', $this->passesPath($registration), [], [...$asAdmin, 'Idempotency-Key' => 'pass-'.$this->unknownId()->value]);
+
+        $over->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $this->assertSame(1, $this->jobsOf(SendNewClassPass::class, $registration->public_id));
+    }
+
+    public function test_a_wording_that_leaves_the_pass_out_still_carries_it(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesNotificationManage]);
+
+        $previewed = $this->callOperation('POST', '/api/v1/notifications/'.RegistrationNotices::REGISTERED.'/previews', ['version' => 'long', 'longVersion' => ['subject' => 'Registered', 'body' => 'Hello {name}. See you at {event}.']], $as);
+
+        $previewed->assertStatus(200);
+        $this->assertSame('Hello Sample Person. See you at Sample class. '.ClassPassSentences::SAMPLE, $previewed->json('body'));
+    }
+
+    /**
+     * One seat or more bought by a nonmember nobody signed in, for a free class for anyone, completed and
+     * its confirmation sent.
+     *
+     * @param  array<string, mixed>  $more  More of the body.
+     * @param  int  $seats  How many registrations it makes.
+     * @return array{0: Registration, 1: string} The first registration, and the address typed.
+     */
+    private function bought(array $more = [], int $seats = 1): array
+    {
+        $body = $this->nonmember($more);
+        $started = $this->buy($this->openClass(seats: 5, nonmember: 0, member: 0), $body)->assertStatus(201);
+        $id = (string) $started->json('purchase.id');
+        $this->callOperation('POST', '/api/v1/purchases/'.$id.'/completion', ['secret' => (string) $started->json('secret')], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200);
+        $this->assertSame(1, $this->runConfirmations($id));
+        $registrations = array_values($this->stored(Registration::class)->where('purchase_id', $this->purchase($id)->id)->orderBy('id')->get()->all());
+        $this->assertCount($seats, $registrations);
+
+        return [$registrations[0], (string) $body['email']];
+    }
+
+    /**
+     * The event and the pass a sentence's link carries.
+     *
+     * @param  string  $sentence  The sentence.
+     * @return array{0: string, 1: string}
+     */
+    private function passIn(string $sentence): array
+    {
+        $this->assertSame(1, preg_match(self::PASS_PATTERN, $sentence, $found), 'The sentence carries the link of the pass.');
+
+        return [$found[1] ?? '', $found[2] ?? ''];
+    }
+
+    /**
+     * A registration's passes, the first issued first.
+     *
+     * @param  Registration  $registration  The registration.
+     * @return list<ClassPass>
+     */
+    private function passesOf(Registration $registration): array
+    {
+        return array_values($this->stored(ClassPass::class)->where('event_registration_id', $registration->id)->orderBy('id')->get()->all());
+    }
+
+    /**
+     * A registration as its read answers it.
+     *
+     * @param  Registration  $registration  The registration.
+     */
+    private function readOf(Registration $registration): RegistrationAnswer
+    {
+        return $this->app->make(RegistrationAnswers::class)->registrations([$registration])[0];
+    }
+
+    /**
+     * The path of the operation that sends a new pass.
+     *
+     * @param  Registration  $registration  The registration.
+     */
+    private function passesPath(Registration $registration): string
+    {
+        return '/api/v1/eventRegistrations/'.$registration->public_id.'/passes';
+    }
+
+    /**
+     * The last notice of a key handed to the notifier, about a registration where one is named.
+     *
+     * @param  string  $key  The notice's key.
+     * @param  ?string  $registrationId  The registration its origin names; null for any.
+     */
+    private function sentOf(string $key, ?string $registrationId): NotificationTarget
+    {
+        $found = null;
+        foreach ($this->notifier->sent as $sent) {
+            if ($sent['key'] === $key && ($registrationId === null || str_contains($sent['origin'], $registrationId))) {
+                $found = $sent['target'];
+            }
+        }
+
+        return $found ?? throw new \LogicException("No notice {$key} was handed over.");
+    }
+
+    /**
+     * Run each job of a class waiting on the queue whose payload names a value, as a worker would, and take
+     * it off the queue.
+     *
+     * @param  class-string  $class  The job's class.
+     * @param  string  $names  A value its payload holds.
+     * @return list<object> The jobs run.
+     */
+    private function runJobs(string $class, string $names): array
+    {
+        $run = [];
+        foreach (DB::table('jobs')->where('payload', 'like', '%'.$names.'%')->orderBy('id')->get() as $row) {
+            $command = json_decode((string) $row->payload, true, 512, JSON_THROW_ON_ERROR)['data']['command'] ?? '';
+            $job = is_string($command) ? unserialize($command, ['allowed_classes' => [$class]]) : null;
+            if (! $job instanceof $class) {
+                continue;
+            }
+            DB::table('jobs')->where('id', $row->id)->delete();
+            $this->runAgain($job);
+            $run[] = $job;
+        }
+
+        return $run;
+    }
+
+    /**
+     * Run a job as the worker does, as one tried again is run.
+     *
+     * @param  object  $job  The job.
+     */
+    private function runAgain(object $job): void
+    {
+        if (method_exists($job, 'setJob')) {
+            $job->setJob(new QueuedJobWithId('job-'.$this->unknownId()->value));
+        }
+        $handle = [$job, 'handle'];
+        $this->assertIsCallable($handle);
+        $this->actors->actingAs(FakeActorContext::job('queuedJob:classPass'), function () use ($handle): bool {
+            $this->app->call($handle);
+
+            return true;
+        });
+    }
+
+    /**
+     * How many jobs of a class wait on the queue naming a value.
+     *
+     * @param  class-string  $class  The job's class.
+     * @param  string  $names  A value its payload holds.
+     */
+    private function jobsOf(string $class, string $names): int
+    {
+        $count = 0;
+        foreach (DB::table('jobs')->where('payload', 'like', '%'.$names.'%')->get() as $row) {
+            $command = json_decode((string) $row->payload, true, 512, JSON_THROW_ON_ERROR)['data']['command'] ?? '';
+            $count += is_string($command) && unserialize($command, ['allowed_classes' => [$class]]) instanceof $class ? 1 : 0;
+        }
+
+        return $count;
+    }
+}

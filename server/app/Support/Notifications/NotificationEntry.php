@@ -78,6 +78,10 @@ final readonly class NotificationEntry
      *                                       as a queue's posts are: a message that cannot be handed over now
      *                                       then waits for the next run however long that takes, and is
      *                                       never given up by its age.
+     * @param  list<string>  $alwaysCarried  The parameters every message of it carries, whatever its wording:
+     *                                       a wording that does not name one, such as one an admin saved
+     *                                       before the parameter was added, carries it at its end
+     *                                       ({@see carrying()}).
      *
      * @throws \InvalidArgumentException When the entry contradicts itself: a key of the wrong shape, no
      *                                   channel, a version its channels carry with no default or a
@@ -108,6 +112,7 @@ final readonly class NotificationEntry
         public ?string $namesRecord = null,
         public bool $lastingLink = false,
         public bool $handedAgainOnSchedule = false,
+        public array $alwaysCarried = [],
     ) {
         if (preg_match(self::KEY_PATTERN, $key) !== 1 || strlen($key) > self::KEY_MAX_LENGTH) {
             throw new \InvalidArgumentException("The notification key {$key} is not of the catalogue's shape.");
@@ -147,6 +152,9 @@ final readonly class NotificationEntry
             if (! in_array($name, $this->plainParameters(), true) || trim($neutral) === '' || preg_match(Wording::PARAMETER_PATTERN, $neutral) === 1) {
                 throw new \InvalidArgumentException("The notification {$key}: a parameter a person typed is a plain one, with a neutral text that names no parameter.");
             }
+        }
+        if (array_diff($alwaysCarried, array_keys($samples)) !== []) {
+            throw new \InvalidArgumentException("The notification {$key} has a made-up value for each parameter it always carries.");
         }
         if (array_diff($secretParameters, array_keys($samples)) !== []) {
             throw new \InvalidArgumentException("The notification {$key} has a made-up value for each secret parameter.");
@@ -219,6 +227,22 @@ final readonly class NotificationEntry
             }
         }
         throw new \LogicException("The notification {$this->key} has no {$version->value} version: none of its channels carries it.");
+    }
+
+    /**
+     * A wording as a message of it is filled in: each parameter it always carries that the wording does not
+     * name is put at the end of the body, after a space, so it reaches the person whatever the wording says.
+     *
+     * @param  Wording  $wording  The wording, the admin's or the default.
+     */
+    public function carrying(Wording $wording): Wording
+    {
+        $left = array_values(array_diff($this->alwaysCarried, Wording::parametersIn($wording->body)));
+        if ($left === []) {
+            return $wording;
+        }
+
+        return new Wording($wording->version, $wording->subject, rtrim($wording->body).' '.implode(' ', array_map(static fn (string $name): string => '{'.$name.'}', $left)));
     }
 
     /**

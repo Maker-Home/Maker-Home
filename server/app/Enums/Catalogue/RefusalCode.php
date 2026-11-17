@@ -534,6 +534,9 @@ enum RefusalCode: string
     /** Nobody registers for the event here: it is one to just come to, or one run elsewhere, whose description says how (EVT-28). */
     case RegistrationNotHere = 'registrationNotHere';
 
+    /** The registration holds no class pass that works, so there is none to send again: a pass is given only with a seat priced as a nonmember's (EVT-33). */
+    case PassNotIssued = 'passNotIssued';
+
     /**
      * The event's line for the person's age band on the day it starts keeps them out, or their age is not
      * known where the event asks it. The words say which, and what to do (AGE-4, AGE-6).
@@ -810,6 +813,7 @@ enum RefusalCode: string
             self::AlreadyRegistered,
             self::PaymentUnderWay => RefusalType::Conflict,
             self::RegistrationNotHere,
+            self::PassNotIssued,
             self::AgeLineExcludes => RefusalType::Rule,
             // The plugins part.
             self::SettingsNeeded => RefusalType::Rule,

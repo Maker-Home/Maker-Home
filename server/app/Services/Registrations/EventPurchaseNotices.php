@@ -26,7 +26,9 @@ use Psr\Log\LoggerInterface;
  * {@see placed()} pushes. It carries the event's own facts, a link that manages each registration, and one
  * link to the button that proves the address. It carries nothing the person typed: not a name, since the
  * address may be anyone's. It may not be switched off. The links are made here, in the worker, so their
- * secrets are never in the queue.
+ * secrets are never in the queue. It carries the class pass of each seat priced as a nonmember's, issued
+ * here too and labeled by seat as the links that manage them are (EVT-33); a wording that leaves the pass
+ * out still carries it, at its end.
  */
 final readonly class EventPurchaseNotices
 {
@@ -42,6 +44,7 @@ final readonly class EventPurchaseNotices
         'seats' => 'one seat',
         'manage' => 'https://members.example.org/registrations/manage?secret=sample',
         'confirm' => 'https://members.example.org/registrations/confirmAddress?secret=sample',
+        'pass' => ClassPassSentences::SAMPLE,
     ];
 
     /**
@@ -52,6 +55,7 @@ final readonly class EventPurchaseNotices
      * @param  RegistrationNotices  $notices  The event's facts, as every notice of a registration says them.
      * @param  RegistrationLinks  $links  Makes the links.
      * @param  PersonRecords  $people  The address the buyer's messages go to.
+     * @param  ClassPassSentences  $passes  The class pass of each seat.
      * @param  LoggerInterface  $log  Notes what was not sent, by the purchase's id alone.
      */
     public function __construct(
@@ -62,6 +66,7 @@ final readonly class EventPurchaseNotices
         private RegistrationNotices $notices,
         private RegistrationLinks $links,
         private PersonRecords $people,
+        private ClassPassSentences $passes,
         private LoggerInterface $log,
     ) {}
 
@@ -73,7 +78,7 @@ final readonly class EventPurchaseNotices
     public static function entries(): array
     {
         $subject = 'You are registered for {event}';
-        $body = 'Thank you for registering for {event} with {organization}: {seats}. It starts {when}, at {where}. To see or cancel a registration, open its link: {manage} To show this address is yours, so you can sign in later with a link sent here, open this link and press the button there: {confirm} If it was not you who registered, you can ignore this message.';
+        $body = 'Thank you for registering for {event} with {organization}: {seats}. It starts {when}, at {where}. {pass} To see or cancel a registration, open its link: {manage} To show this address is yours, so you can sign in later with a link sent here, open this link and press the button there: {confirm} If it was not you who registered, you can ignore this message.';
 
         return [new NotificationEntry(
             key: self::CONFIRMED,
@@ -86,7 +91,8 @@ final readonly class EventPurchaseNotices
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body)],
             samples: self::SAMPLES,
-            secretParameters: ['manage', 'confirm'],
+            secretParameters: ['manage', 'confirm', ClassPassSentences::PARAMETER],
+            alwaysCarried: [ClassPassSentences::PARAMETER],
         )];
     }
 
@@ -128,7 +134,7 @@ final readonly class EventPurchaseNotices
         $this->notifier->send(self::CONFIRMED, new NotificationTarget(
             Recipient::address($address),
             [...$this->notices->eventFacts($event), 'seats' => self::seatWords(count($live), $live[0]->guest_count)],
-            ['manage' => implode(' ', $manage), 'confirm' => $confirm],
+            ['manage' => implode(' ', $manage), 'confirm' => $confirm, ClassPassSentences::PARAMETER => $this->passes->issued($live)],
         ), self::CONFIRMED.'.'.$purchase->public_id);
         $this->log->info('Confirmation of seats passed on to be sent', ['purchaseId' => $purchase->public_id]);
 

@@ -42,6 +42,16 @@ final readonly class RegistrationReader
     }
 
     /**
+     * A registration by its row key, as a record that names it holds it; null for none.
+     *
+     * @param  int  $key  The row key.
+     */
+    public function byKey(int $key): ?Registration
+    {
+        return Registration::query()->whereKey($key)->first();
+    }
+
+    /**
      * The seats the registrations not canceled take of some events, as {@see SeatsTaken} asks: one each,
      * and one for each guest it brings.
      *

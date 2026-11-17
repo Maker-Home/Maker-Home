@@ -8848,6 +8848,30 @@ final readonly class ApiClient
     }
 
     /**
+     * Send a new class pass for a registration.
+     *
+     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/passes`, permission events.registration.reissuePass.
+     *
+     * @param  string  $eventRegistrationId  The event registration's id.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function reissueRegistrationPass(string $eventRegistrationId, ?string $idempotencyKey = null): Registration|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/passes', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Registration::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read a place on an event's waitlist.
      *
      * `GET /api/v1/eventWaitlistEntries/{eventWaitlistEntryId}`, permission events.waitlist.view.
