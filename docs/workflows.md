@@ -244,7 +244,7 @@ A term that falls due is invoiced on its due day whatever the plan's grace, and 
 5. Each time the member badges in, the reader's display says a payment is due.
 6. On day 7 the case appears in the "Payments to recover" queue and in the admin channel's daily summary. An admin contacts the member and logs it (W-83).
 7. The member taps the link. The page shows what is owed on that case, and opening it does nothing more. They enter a card in the payment company's fields and pay.
-8. In that one step the card pays what is overdue and becomes their saved card for later renewals, with nothing more to prove. Anything else overdue on the account is tried on it at once, each case closing as its part is paid.
+8. In that one step the card pays what is overdue and becomes their saved card for later renewals, with nothing more to prove. Anything else overdue in their billing is tried on it at once, each case closing as its part is paid.
 9. Standing is **good** again. The case closes. Every pending message is dropped.
 
 Replacing a saved card any other way asks for a reauthentication, and is W-8. The page that the link opens is built: it shows what is owed on the case and for what, and its press leads to the checkout page (W-122).
@@ -266,28 +266,28 @@ Replacing a saved card any other way asks for a reauthentication, and is W-8. Th
 **Needs:** MEM-6, MEM-19, SVC-5, PAY-28, PAY-29, QUE-3, SLK-4.
 
 ### W-8 A card is about to expire, or a member changes how they pay
-**Who:** a member. **Starts when:** the saved card's expiry falls before the next renewal, or the member opens their payment page.
+**Who:** a member. **Starts when:** the saved card's expiry falls before the next renewal, or the member opens their Billing page.
 1. For an expiring card, the member is told ahead of time.
-2. Signed in (W-107), the member opens their payment page in the portal.
+2. Signed in (W-107), the member opens their Billing page in the portal.
 3. Replacing or removing a saved method asks for a reauthentication (W-108). Saving a method where none is saved asks for none.
 4. The member enters a new method in the payment company's fields. It becomes the saved one, and the old token is removed at the payment company.
-5. Anything overdue on the account is tried on it at once, each thing on its own case.
+5. Anything overdue in their billing is tried on it at once, each thing on its own case.
 
-A renewal that has already failed is W-6: the card entered from its link is saved with no reauthentication asked. Moving to a different payment company is W-90. The Payments page is built: it shows what is owed, the next charge, the invoices and the receipts, and the saved card with the ways to save, replace or remove it. The card itself is entered at the checkout page (W-122).
+A renewal that has already failed is W-6: the card entered from its link is saved with no reauthentication asked. Moving to a different payment company is W-90. The Billing page is built: it shows what is owed, the next charge, the invoices and the receipts, and the saved card with the ways to save, replace or remove it. The card itself is entered at the checkout page (W-122).
 
 **Ends with:** a working method before the renewal needs it.
 **Goes wrong:** the member cannot reauthenticate (the saved method stays as it was); it is tried in a hand-over or with a personal token (a saved method cannot be replaced there, W-76, W-111).
 **Needs:** PAY-3, PAY-9, PAY-20, PAY-36, SEC-33, SEC-59, API-18.
 
 ### W-122 Paying with a card that is not saved
-**Who:** a payer. **Starts when:** they press Pay on their Payments page, on the page that a pay link opens, at the end of joining, or on an event's panel, for a seat.
+**Who:** a payer. **Starts when:** they press Pay on their Billing page, on the page that a pay link opens, at the end of joining, or on an event's panel, for a seat.
 1. The page they are on starts a checkout and sends them to the checkout page. That page is reached only from the browser that started it.
 2. The checkout page shows the payment company's own fields, or leads to the payment company's page. The card is typed there, and never reaches the member system.
 3. They press Pay. The page waits for the charge and checks again by itself, and never goes on as if a charge had succeeded while it is still pending.
 4. The page says what came of it: paid, declined with the reason in plain words and a way to try again, or still waiting, with the words that nothing needs paying again.
 5. From there they go back to where they came from. A join that is paid goes straight back to its own last page, which says what was bought and what comes next, and a seat that is paid goes back to the event, which says that they are registered.
 
-A member's invoice paid with the saved card needs none of this: it is charged from the Payments page, which waits for the charge the same way. All of it is built, and its browser tests are written and not run (`design.md` R630, R631). No real payment has been taken through any payment plugin, not even in a sandbox.
+A member's invoice paid with the saved card needs none of this: it is charged from the Billing page, which waits for the charge the same way. All of it is built, and its browser tests are written and not run (`design.md` R630, R631). No real payment has been taken through any payment plugin, not even in a sandbox.
 
 **Goes wrong:** the card is declined (the same checkout is tried again); card after card is tried (W-69); the payment company asks a check of the payer (the page says so and offers no button, since no challenge plugin is built); the invoice's term is of a membership that has lapsed or of a service that has ended (it is refused when the checkout is completed, PAY-25); the payment is received and what it was for can no longer be given (the money is kept as a credit awaiting a decision, the payer is told, and the treasurer refunds it or releases it, W-123).
 **Needs:** PAY-2, PAY-9, PAY-16, PAY-24, PAY-25, SEC-12, SEC-18, SEC-32.
@@ -299,7 +299,7 @@ A member's invoice paid with the saved card needs none of this: it is charged fr
 3. Moving up: the difference is charged at once and the plan changes. Moving down at the end of the paid term: the plan changes on the day after the paid-through day, and until then an admin can take the change back. Moving down at once: the plan changes and the prorated difference is refunded to the method that paid.
 4. The ledger gains one invoice for the proration (PAY-42), and for a move down made at once the refund that names it. Included services are added or end.
 
-**Goes wrong:** the charge for moving up is declined (the plan stays as it was and the member is told why); a member asks for a move down (refused: it is an admin's, MEM-7); an admin's refund for a move down made at once cannot go back to the method that paid (the difference stays on the account as a credit, PAY-41).
+**Goes wrong:** the charge for moving up is declined (the plan stays as it was and the member is told why); a member asks for a move down (refused: it is an admin's, MEM-7); an admin's refund for a move down made at once cannot go back to the method that paid (the difference stays as the payer's credit, PAY-41).
 **Needs:** MEM-7, MEM-3, PAY-38 to PAY-44, SVC-11.
 
 ### W-10 Withdrawn
@@ -332,7 +332,7 @@ A term of a membership that has lapsed is no longer payable: coming back is a ne
 1. The admin picks the person and the plan, which can be one that the public cannot buy, and chooses how it is paid: sponsored, or paid by the member.
 2. Sponsored: they give the reason, and an end date if there is one. The membership starts that day without an invoice, and does not renew.
 3. Paid by the member: an invoice for the first term is raised that day, for a term that begins that day, to whoever pays for the person. Nothing is charged, and the payer is told.
-4. The payer signs in and pays it on their Payments page, by card, which they can save for renewals (W-122), or an admin records cash or a check (W-15). Until then the membership is **pending**, with no access and no member prices. Once it is paid, standing is **good**, and the membership renews like any other (W-5).
+4. The payer signs in and pays it on their Billing page, by card, which they can save for renewals (W-122), or an admin records cash or a check (W-15). Until then the membership is **pending**, with no access and no member prices. Once it is paid, standing is **good**, and the membership renews like any other (W-5).
 5. A person who has never signed in is sent the link that sets up their sign-in.
 6. To end one before its end date, or one assigned by mistake, an admin who may assign ends it and gives the reason (W-124). A wrong one is ended and assigned again (MEM-11).
 
@@ -390,7 +390,7 @@ The refund, its confirmation, settling it by hand and recording a refund made ou
 
 ### W-123 The treasurer decides a payment that could not be applied
 **Who:** the treasurer. **Starts when:** a payment was received and could be applied to nothing: what follows a paid line failed, a line owed less than its charge, or a purchase was paid and what it bought could not be given.
-1. What could not be applied is kept on the payer's account, as a credit awaiting a decision. It can be neither spent nor paid out. A buyer whose purchase could not be given is told in one message that the money is kept and that an admin will be in touch.
+1. What could not be applied is kept in the payer's billing, as a credit awaiting a decision. It can be neither spent nor paid out. A buyer whose purchase could not be given is told in one message that the money is kept and that an admin will be in touch.
 2. The payment appears in the "Payments with no member" queue, about its payer, and stays there until it is decided.
 3. The treasurer decides. To give back the money of a payment that paid for nothing, they order a refund of it, whole or in part, and confirm it with a reauthentication (W-108): it goes back to where it came from, out of that credit. To keep it, they release the credit, with a reason and a reauthentication, and the next invoice that the payer owes spends it.
 4. The payment leaves the queue once nothing of it awaits a decision.
@@ -411,7 +411,7 @@ Both ways are built, on the server and on the admin's payment page, and the queu
 **Needs:** PAY-14, PAY-15, PAY-69, REP-4.
 
 ### W-90 A member moves to another payment company
-**Who:** a member. **Starts when:** they choose a different way to pay on their payment page in the portal. A link in a message takes them to that page, where they sign in (W-107).
+**Who:** a member. **Starts when:** they choose a different way to pay on their Billing page in the portal. A link in a message takes them to that page, where they sign in (W-107).
 1. The move replaces a saved method, so they reauthenticate (W-108).
 2. They pick the other payment company and enter a payment method in that company's own fields.
 3. In one step the new method becomes the one their renewals are charged to. The old method is removed at the old payment company.
@@ -419,7 +419,7 @@ Both ways are built, on the server and on the admin's payment page, and the queu
 
 A card entered from a failed-payment link is W-6.
 
-This is built in part. A member replaces their saved method on their Payments page, in the fields of the payment company that the checkout offers, and from then on their renewals are charged through that company, whichever company held the method before (`design.md` PAY-45 to PAY-47). Square and PayPal are both payment companies of the system, and the checkout uses PayPal, for now (`design.md` D277, D294). PayPal's own button and card fields are built on the checkout page. Not built yet: a choice between two payment companies on that page.
+This is built in part. A member replaces their saved method on their Billing page, in the fields of the payment company that the checkout offers, and from then on their renewals are charged through that company, whichever company held the method before (`design.md` PAY-45 to PAY-47). Square and PayPal are both payment companies of the system, and the checkout uses PayPal, for now (`design.md` D277, D294). PayPal's own button and card fields are built on the checkout page. Not built yet: a choice between two payment companies on that page.
 
 **Ends with:** the same membership, paid a different way.
 **Goes wrong:** the new method is refused (the old one stays in use and the member is told); a payment was overdue (it is charged to the new method at once).
@@ -429,7 +429,7 @@ This is built in part. A member replaces their saved method on their Payments pa
 **Who:** the treasurer, a system admin, and every member who pays by a saved method. **Starts when:** the board decides to use a different payment company.
 1. The new payment company's plugin is installed and tested (W-66). The old one is set to closing: it saves no new methods and goes on charging the members it already has.
 2. If the two companies will hand saved cards over between themselves, that is arranged, and each member's new reference is recorded. Those members do nothing.
-3. Everyone else is asked to save a method at the new payment company, by the same widening sequence as a failed payment (W-6). The link in these messages takes the member to their payment page in the portal, where they sign in (W-90).
+3. Everyone else is asked to save a method at the new payment company, by the same widening sequence as a failed payment (W-6). The link in these messages takes the member to their Billing page in the portal, where they sign in (W-90).
 4. A list shows who has moved and who has not. After a set time the ones who have not are in an admin's queue to be contacted.
 5. Each member moves as in W-90, in one step when their new method is saved. Nobody is charged by both, and nobody loses access because the move is under way.
 6. When nobody is left at the old payment company, its plugin is set to history only, so refunds and disputes on past payments can still go through it. It is switched off once nothing can come back to it.
@@ -449,9 +449,9 @@ This is built in part. A member replaces their saved method on their Payments pa
 **Needs:** PAY-52 to PAY-58, INT-9, INT-16, QUE-3, OPS-13, SEC-26, SEC-28.
 
 ### W-102 A legacy PayPal subscriber moves to a saved card
-**Who:** a member who pays through a PayPal subscription. **Starts when:** they choose to, on their Payments page or from a request to save a method (PAY-49). Nothing moves them by itself, and no admin does.
-1. Their Payments page shows that they pay through PayPal, what they pay and when the next payment is expected. It shows the three steps of the move and where each stands, as an admin's view of the account does.
-2. First, they save a method: signed in, on their Payments page, in the payment company's fields, or by entering a card for anything they buy, a class, storage or a donation. No method was saved before, so no reauthentication is asked (PAY-9). Nothing is charged. The page then says that their dues can move to the saved method, and how.
+**Who:** a member who pays through a PayPal subscription. **Starts when:** they choose to, on their Billing page or from a request to save a method (PAY-49). Nothing moves them by itself, and no admin does.
+1. Their Billing page shows that they pay through PayPal, what they pay and when the next payment is expected. It shows the three steps of the move and where each stands, as the person's Billing tab does for an admin.
+2. First, they save a method: signed in, on their Billing page, in the payment company's fields, or by entering a card for anything they buy, a class, storage or a donation. No method was saved before, so no reauthentication is asked (PAY-9). Nothing is charged. The page then says that their dues can move to the saved method, and how.
 3. Second, they cancel the subscription at PayPal, by the steps and the address the page shows. Until PayPal reports the cancellation, the page says it is waiting for PayPal to confirm, the subscription goes on paying as before, and the member system does not bill the membership. PayPal's own report marks the step done, with its day (W-101). If the hackerspace's PayPal account is able to cancel a subscription itself, the page offers to do this step for the member (to confirm).
 4. Third, from that report on, the membership is billed here: its next renewal is charged to the saved method on the day after its paid-through date. From then on they renew like everyone else.
 
@@ -511,7 +511,7 @@ This is built on the admin screens: Agreements lists each agreement, and adds on
 2. They choose one and confirm. A free unit is assigned and shown: "Tote 14, rack B".
 3. They are charged for the days up to their next billing day. From then on the service is billed on that day, on its own term, with whatever else is due then (PAY-33).
 
-**Ends with:** a unit with a known holder and a paid-through date, on the same account as the membership.
+**Ends with:** a unit with a known holder and a paid-through date, in the payer's billing with the membership.
 **Needs:** SVC-1 to SVC-4, SVC-12, PAY-5, PAY-32, PAY-33. **Open:** question 14.
 
 ### W-21 No unit is free
@@ -571,7 +571,7 @@ A tool is a record, and a reader is located at it (W-32). The certifications a t
 
 ### W-28 Refused at a reader
 1. The reader shows the first reason in two short lines, which are the server's words: "Not certified / Take Laser Basics".
-2. The member opens the tool in the portal and sees every reason and what to do about each, with a link to the next class or the payment page.
+2. The member opens the tool in the portal and sees every reason and what to do about each, with a link to the next class or their Billing page.
 
 The first slice of access answers the reasons that come from a person's standing, and a code that belongs to nobody (W-116). Its refusal never names the person (proposed, `design.md` R514). The other reasons, and the portal's part, come with phase 4.
 
@@ -1298,7 +1298,7 @@ Joining at the desk goes the same way: on the handed-over screen the person join
 ### W-83 Who is behind on what
 **Who:** the membership role or the treasurer. **Starts when:** they open the payments board.
 1. One list shows everyone who owes anything, dues or a service: the amount, how many days, what is affected, and where the recovery case stands (W-6).
-2. They filter (storage only, more than a week, no contact yet) and open a person to see the whole account on one page.
+2. They filter (storage only, more than a week, no contact yet) and open the person's Billing tab.
 3. They log a contact, send a message from a template, or record a promise to pay.
 
 **Ends with:** nothing owed that nobody is looking at.
@@ -1527,13 +1527,13 @@ The request for a card and its link are built. The list of the move and the swit
 ### W-73 A member gives a card again
 **Who:** a member who renews by card, and the membership role. **Starts when:** their group is asked (W-78).
 1. The member gets a message: their card cannot be moved from Wild Apricot, nothing is charged now, and their dues, their renewal day and their access card do not change. It comes by the same widening sequence as a failed payment (W-6). It carries a link that opens the page for saving a card directly, with no sign-in, and that does that one thing (PAY-49).
-2. The page shows nothing of their account. On one press it shows the payment company's fields, or leads to the payment company's page, and they save a card there. No method was saved before, so no reauthentication is asked (PAY-9). The page says that the card is saved and that nothing was charged, and a message tells them that a card was saved.
+2. The page shows nothing of their billing. On one press it shows the payment company's fields, or leads to the payment company's page, and they save a card there. No method was saved before, so no reauthentication is asked (PAY-9). The page says that the card is saved and that nothing was charged, and a message tells them that a card was saved.
 3. Until they do, their membership stays billed by Wild Apricot, which goes on charging the card that it holds. Meanwhile they are an item of the "Payments to recover" queue, and the membership role follows through.
 4. A member who has still saved no card when the last group is switched is told, and is switched with no card (W-74). Their next renewal raises an invoice and opens a case, and the card they enter from its link pays the term and becomes the saved one (W-6).
 
 The request, its sequence, its link and the link's page are built. No admin screen sends the requests yet.
 
-**Goes wrong:** someone else holds the message (they can put a card on that member's account, which is accepted: the page shows nothing of the account, and the member is told when a card is saved); the link has run out (the member saves a card on their Payments page, signed in); card after card is tried through one link (the tries are counted against the link, W-69).
+**Goes wrong:** someone else holds the message (they can put a card on that member's record, which is accepted: the page shows nothing of the member's billing, and the member is told when a card is saved); the link has run out (the member saves a card on their Billing page, signed in); card after card is tried through one link (the tries are counted against the link, W-69).
 **Needs:** MIG-5, MIG-7, MIG-19, PAY-8, PAY-9, PAY-20, PAY-23, PAY-24, PAY-26, PAY-49, SEC-12, SEC-32, QUE-3.
 
 ### W-74 The last group, and the end of billing in Wild Apricot
