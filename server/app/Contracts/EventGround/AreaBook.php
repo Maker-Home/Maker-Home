@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace App\Contracts\EventGround;
 
+use App\Http\Resources\Areas\AreaSummary;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
 use App\Support\EventGround\AreaFacts;
+use App\Support\Refusal;
 
 /**
  * How the events part reads the area an event is held in (docs/design.md EVT-25, ACC-29, D305): by its
  * public id, or by the row keys events hold, and the hold a save takes on an area while it checks for a
- * clash. Each read answers a retired area too, since an event that names one keeps it.
+ * clash. Each read answers a retired area too, since an event that names one keeps it, except the list of
+ * the areas a new event can be held in.
  */
 interface AreaBook
 {
@@ -38,4 +43,13 @@ interface AreaBook
      * @return bool False where the key names no area.
      */
     public function hold(int $key): bool;
+
+    /**
+     * One page of the areas an event can be held in: every area that is not retired, in service or not,
+     * by name then id, each with its id and its name alone (EVT-25).
+     *
+     * @param  PageRequest  $page  The page asked for.
+     * @return Page<AreaSummary>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function offered(PageRequest $page): Page|Refusal;
 }

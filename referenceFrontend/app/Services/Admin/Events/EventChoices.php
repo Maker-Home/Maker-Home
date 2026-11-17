@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Admin\Events;
 
-use App\ApiClient\AccessArea;
 use App\ApiClient\ApiClient;
+use App\ApiClient\AreaSummary;
 use App\ApiClient\Course;
 use App\ApiClient\EventCategoryHeading;
 use App\ApiClient\Refusal;
@@ -14,8 +14,9 @@ use App\Support\Api\ShownRefusal;
 
 /**
  * What the event forms offer to choose from, as the API answers it now (docs/design.md EVT-1, EVT-25,
- * EVT-29, D305): the areas, the categories and the courses in use, each the first page of its list, the
- * largest the API gives. Nothing is kept: a form asks again each time it is drawn, so an area retired a
+ * EVT-29, D305): the areas an event can be held in, the categories and the courses in use, each the
+ * first page of its list, the largest the API gives. The areas come from the events part's own list, so
+ * that whoever manages events chooses one without being able to see areas. Nothing is kept: a form asks again each time it is drawn, so an area retired a
  * minute ago is no longer offered. A list the API refuses is offered empty, beside the refusal.
  */
 final readonly class EventChoices
@@ -33,15 +34,15 @@ final readonly class EventChoices
     ) {}
 
     /**
-     * The areas that are not retired, by name, which an event may be held in.
+     * The areas that are not retired, by name, which an event may be held in: the API offers no other.
      *
-     * @return list<AccessArea>|ShownRefusal
+     * @return list<AreaSummary>|ShownRefusal
      */
     public function areas(): array|ShownRefusal
     {
-        $areas = $this->api->listAreas(limit: self::MOST);
+        $areas = $this->api->listEventAreas(limit: self::MOST);
 
-        return $areas instanceof Refusal ? $this->refusals->forPerson($areas, 'listAreas') : array_values(array_filter($areas->items, static fn (AccessArea $area): bool => $area->retiredAt === null));
+        return $areas instanceof Refusal ? $this->refusals->forPerson($areas, 'listEventAreas') : $areas->items;
     }
 
     /**

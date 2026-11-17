@@ -5,9 +5,16 @@ declare(strict_types=1);
 namespace App\Services\EventGround;
 
 use App\Contracts\EventGround\AreaBook;
+use App\Http\Resources\Areas\AreaSummary;
 use App\Models\Areas\Area;
+use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
 use App\Support\Areas\AreaChain;
 use App\Support\EventGround\AreaFacts;
+use App\Support\Refusal;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * The areas events are held in, as the events part reads them (docs/design.md EVT-25, ACC-29, D305): any
@@ -17,6 +24,13 @@ use App\Support\EventGround\AreaFacts;
  */
 final readonly class EventAreas implements AreaBook
 {
+    /**
+     * @param  CursorPager  $pager  Pages the list of the areas offered.
+     */
+    public function __construct(
+        private CursorPager $pager,
+    ) {}
+
     /**
      * An area by its public id, retired or not, with no address read.
      *
@@ -67,5 +81,26 @@ final readonly class EventAreas implements AreaBook
     public function hold(int $key): bool
     {
         return Area::query()->whereKey($key)->lockForUpdate()->first(['id']) !== null;
+    }
+
+    /**
+     * One page of the areas not retired, by name then id, read in one statement.
+     *
+     * @param  PageRequest  $page  The page asked for.
+     */
+    #[\Override]
+    public function offered(PageRequest $page): Page|Refusal
+    {
+        /** @var Builder<Model> $ordered The pager takes any model's query. */
+        $ordered = Area::query()->select(['id', 'public_id', 'name'])->whereNull('retired_at')->orderBy('name')->orderBy('id');
+        $areas = $this->pager->page($ordered, $page);
+        if ($areas instanceof Refusal) {
+            return $areas;
+        }
+
+        /** @var list<Area> $items */
+        $items = $areas->items;
+
+        return new Page(array_map(static fn (Area $area): AreaSummary => new AreaSummary($area->publicId(), $area->name), $items), $areas->nextCursor);
     }
 }

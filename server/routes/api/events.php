@@ -3,7 +3,8 @@
 /*
  * The operations of the events tag (docs/design.md EVT-1, EVT-8, EVT-15, EVT-25, EVT-26, ADM-1): the admins
  * who run events make them, change them, give them their meetings and place and what their registrations
- * open, publish, cancel and repeat them, and read every one, drafts and private ones included. Loaded under /api/v1 in the api group.
+ * open, publish, cancel and repeat them, read every one, drafts and private ones included, and list the
+ * areas one can be held in. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -16,6 +17,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Events\CancelEvent;
 use App\Http\Controllers\Api\Events\ChangeEvent;
 use App\Http\Controllers\Api\Events\CreateEvent;
+use App\Http\Controllers\Api\Events\ListEventAreas;
 use App\Http\Controllers\Api\Events\ListManagedEvents;
 use App\Http\Controllers\Api\Events\PublishEvent;
 use App\Http\Controllers\Api\Events\ReadManagedEvent;
@@ -91,6 +93,12 @@ Route::post('/events/{eventId}/repeats', [RepeatEvent::class, '__invoke'])->midd
     // A repeat sent twice by a person's hand makes one set (API-4).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+]);
+Route::get('/eventAreas', [ListEventAreas::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsEventManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/managedEvents', [ListManagedEvents::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventViewAll),

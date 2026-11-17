@@ -402,6 +402,7 @@ final class OperationReauthentications
         'readCourse' => Reauthentication::None,
         'changeCourse' => Reauthentication::None,
         'retireCourse' => Reauthentication::None,
+        'listEventAreas' => Reauthentication::None,
         'listEvents' => Reauthentication::None,
         'createEvent' => Reauthentication::None,
         'readEvent' => Reauthentication::None,

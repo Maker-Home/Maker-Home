@@ -8947,6 +8947,33 @@ final readonly class ApiClient
     }
 
     /**
+     * List the areas an event can be held in.
+     *
+     * `GET /api/v1/eventAreas`, permission events.event.manage.
+     *
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listEventAreas(?string $cursor = null, ?int $limit = null): AreaSummaryList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/eventAreas', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AreaSummaryList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read the calendar.
      *
      * `GET /api/v1/events`, public.

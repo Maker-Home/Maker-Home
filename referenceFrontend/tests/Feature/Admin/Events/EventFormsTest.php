@@ -20,14 +20,14 @@ final class EventFormsTest extends EventsScreenTestCase
     public function test_new_event_is_a_form_page_that_opens_in_a_modal_with_the_choices_the_api_gives(): void
     {
         $this->holding(PermissionKey::EventsEventManage);
-        $this->api->answer('GET', '/api/v1/areas', 200, A::list([self::area(self::AREA, 'Area one'), self::area('AreaAreaAreaAreaArea02', 'Retired area', self::at('-1 day'))]));
+        $this->api->answer('GET', '/api/v1/eventAreas', 200, A::list([self::area(self::AREA, 'Area one'), self::area('AreaAreaAreaAreaArea02', 'Wood shop')]));
         $this->scriptChoices();
 
         $page = $this->get('/admin/events/new');
 
         self::assertAdminPage($page);
         $page->assertSee('data-mh-modal-body', false)->assertSee('data-testid="eventForm"', false)->assertSee('Create the event');
-        $page->assertSee('>Area one</option>', false)->assertDontSee('Retired area')->assertSee('Sample category')->assertSee('A class of Sample course')->assertSee('None: a general event');
+        $page->assertSeeInOrder(['>Area one</option>', '>Wood shop</option>'], false)->assertSee('Sample category')->assertSee('A class of Sample course')->assertSee('None: a general event');
         $page->assertSee('name="whoCanCome[audience]" value="everyone" checked', false)->assertSee('name="registration" value="here" checked', false);
         $page->assertSee('<legend class="form-label">Registration</legend>', false)->assertSeeInOrder(['Required: people register here', 'Not needed: just show up', 'It is free.', 'On another site: sign-up is elsewhere', 'Say where in the event&#039;s text.'], false);
         $page->assertDontSee('How a person comes')->assertDontSee('Registers here')->assertDontSee('Just comes')->assertDontSee('Signs up elsewhere');
@@ -42,12 +42,25 @@ final class EventFormsTest extends EventsScreenTestCase
     public function test_a_list_to_choose_from_that_the_api_refuses_is_offered_empty_beside_its_refusal(): void
     {
         $this->holding(PermissionKey::EventsEventManage);
-        $this->api->answer('GET', '/api/v1/areas', 403, A::refusal('permissionMissing', 'You may not see the areas.', [], 'access.area.view'));
+        $this->api->answer('GET', '/api/v1/eventAreas', 403, A::refusal('permissionMissing', 'You may not see the areas.', [], 'events.event.manage'));
         $this->scriptChoices();
 
         $page = $this->get('/admin/events/new')->assertOk();
 
         $page->assertSee('You may not see the areas.')->assertDontSee('>Area one</option>', false)->assertSee('Sample category');
+    }
+
+    public function test_both_forms_that_place_an_event_ask_the_events_list_of_areas_and_never_the_areas_list(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage);
+        $this->scriptChoices();
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published']));
+
+        $this->get('/admin/events/new')->assertOk()->assertSee('>Area one</option>', false);
+        $this->get('/admin/events/'.self::EVENT.'/meetings')->assertOk()->assertSee('>Area one</option>', false);
+
+        $this->assertSame([['limit' => '200'], ['limit' => '200']], array_map(static fn (array $call): array => $call['query'], $this->api->callsTo('GET', '/api/v1/eventAreas')));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/areas'));
     }
 
     public function test_book_an_area_is_the_same_form_with_private_and_an_area_chosen(): void

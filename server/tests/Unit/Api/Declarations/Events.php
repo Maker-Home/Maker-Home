@@ -49,6 +49,16 @@ final class Events
             'answerStatus' => 201,
             'idempotencyKeyRequired' => true,
         ],
+        'listEventAreas' => [
+            'permission' => 'events.event.manage',
+            'rateLimitClass' => 'admin',
+            'reauthentication' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
         'listManagedEvents' => [
             'permission' => 'events.event.viewAll',
             'rateLimitClass' => 'admin',

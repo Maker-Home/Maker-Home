@@ -139,20 +139,15 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     }
 
     /**
-     * An area as listAreas answers it.
+     * An area as listEventAreas answers it: its id and its name alone.
      *
      * @param  string  $id  Its id.
      * @param  string  $name  Its name.
-     * @param  ?string  $retiredAt  When it was retired; null for not.
-     * @return array<string, mixed>
+     * @return array{id: string, name: string}
      */
-    protected static function area(string $id, string $name, ?string $retiredAt = null): array
+    protected static function area(string $id, string $name): array
     {
-        return [
-            'id' => $id, 'name' => $name, 'parent' => null, 'address' => null, 'addressInheritedFrom' => null,
-            'inService' => true, 'outOfServiceReason' => null, 'outOfServiceSince' => null, 'outOfServiceInheritedFrom' => null,
-            'retiredAt' => $retiredAt, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days'),
-        ];
+        return ['id' => $id, 'name' => $name];
     }
 
     /**
@@ -178,7 +173,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
      */
     protected function scriptChoices(): void
     {
-        $this->api->fallback('GET', '/api/v1/areas', 200, A::list([self::area(self::AREA, 'Area one')]));
+        $this->api->fallback('GET', '/api/v1/eventAreas', 200, A::list([self::area(self::AREA, 'Area one')]));
         $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'name' => 'Sample category']]));
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([self::course(self::COURSE, 'Sample course')]));
     }
