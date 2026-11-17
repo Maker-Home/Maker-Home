@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace Tests\Feature\Queues;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Queues\QueueSummary;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Queues\PostingMode;
 use App\Jobs\Queues\PostQueueItems;
 use App\Jobs\Queues\PostQueueSummaries;
+use App\Services\Queues\QueueItems;
 use App\Services\Queues\QueueSettings;
 use App\Services\Queues\QueueSummaries;
 use App\Support\Notifications\SharedPlace;
+use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Queues\QueuePosting;
 use App\Support\Queues\QueueSettingNames;
@@ -65,6 +68,99 @@ final class QueueSummariesTest extends QueuesTestCase
         $this->assertMatchesRegularExpression('/^Guardian missing: \\d+ waiting\\.$/', $text);
         $this->assertStringNotContainsString($minor->name, $text, 'Nothing personal is posted.');
         $this->assertSame([], $this->outbox->to($quiet), 'A queue set to post nothing posts nothing.');
+    }
+
+    public function test_a_queue_that_names_no_summary_of_its_own_posts_its_plain_line_beside_one_that_does(): void
+    {
+        $transport = $this->transport();
+        $plain = 'placeholderChannel'.$this->ids->next()->value;
+        $own = 'otherPlaceholderChannel'.$this->ids->next()->value;
+        $settings = $this->app->make(QueueSettings::class);
+        foreach ($this->app->make(QueueDeclarations::class)->all() as $declaration) {
+            $posting = match ($declaration->key) {
+                QueueKey::GuardianMissing => new QueuePosting(PostingMode::DailySummary, [new SharedPlace($transport->id, $plain)]),
+                QueueKey::PaymentsToRecover => new QueuePosting(PostingMode::DailySummary, [new SharedPlace($transport->id, $own)]),
+                default => QueuePosting::none(),
+            };
+            $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $settings->change($settings->of($declaration), null, $posting)));
+        }
+        $this->minorWithoutGuardian();
+        $this->travelTo(CarbonImmutable::now()->startOfDay()->addHours(12));
+
+        $this->runJob();
+
+        $this->assertNotNull($this->app->make(QueueDeclarations::class)->find(QueueKey::PaymentsToRecover)?->summary());
+        $posts = $this->outbox->to($plain);
+        $this->assertCount(1, $posts);
+        $this->assertMatchesRegularExpression('/^Guardian missing: \\d+ waiting\\.$/', $posts[0]->text, 'Posted as before.');
+        foreach ($this->outbox->to($own) as $post) {
+            $this->assertStringNotContainsString('waiting.', $post->text, 'A queue with its own summary posts no plain line.');
+        }
+        $this->postAs(QueueKey::GuardianMissing, QueuePosting::none());
+    }
+
+    public function test_a_queue_s_own_summary_is_posted_with_its_values_and_the_link_and_nothing_on_a_day_it_has_nothing_to_say(): void
+    {
+        $values = [];
+        foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
+            $values[$name] = $declaration->default;
+        }
+        $this->app->instance(SettingsReader::class, new StaticSettings([...$values, SystemSettings::FRONTEND_ADDRESS => 'https://frontend.example.org']));
+        $said = new class implements QueueSummary
+        {
+            /** @var ?array<string, string> What it says; null for nothing. */
+            public ?array $values = null;
+
+            /**
+             * A notice of the catalogue to a shared place, whose wording names `queueName`, `count` and `link`.
+             */
+            #[\Override]
+            public function notificationKey(): string
+            {
+                return QueueSummaries::NOTIFICATION_KEY;
+            }
+
+            /**
+             * What it is set to say.
+             *
+             * @param  string  $day  The day.
+             * @return ?array<string, string>
+             */
+            #[\Override]
+            public function values(string $day): ?array
+            {
+                return $this->values;
+            }
+        };
+        $real = $this->app->make(QueueDeclarations::class);
+        $declarations = new QueueDeclarations;
+        foreach ($real->all() as $declaration) {
+            $declarations->declare($declaration->key === QueueKey::GuardianMissing
+                ? new QueueDeclaration($declaration->key, $declaration->name, $declaration->startingRoles, $declaration->reader, static fn (): QueueSummary => $said)
+                : $declaration);
+        }
+        $this->app->instance(QueueDeclarations::class, $declarations);
+        foreach ([QueueSettings::class, QueueItems::class, QueueSummaries::class] as $made) {
+            $this->app->forgetInstance($made);
+        }
+        $transport = $this->transport();
+        $place = 'placeholderChannel'.$this->ids->next()->value;
+        $this->postAs(QueueKey::GuardianMissing, new QueuePosting(PostingMode::DailySummary, [new SharedPlace($transport->id, $place)]));
+        $this->minorWithoutGuardian();
+        $this->travelTo(CarbonImmutable::now()->startOfDay()->addHours(12));
+
+        $this->runJob();
+        $nothing = $this->outbox->to($place);
+        $said->values = ['queueName' => 'Own words', 'count' => '7'];
+        $this->travel(1)->hours();
+        $this->runJob();
+
+        $this->assertSame([], $nothing, 'Nothing is posted on a day its summary has nothing to say, whatever the queue holds.');
+        $posts = $this->outbox->to($place);
+        $this->assertCount(1, $posts);
+        $this->assertSame('Own words: 7 waiting. https://frontend.example.org/admin/queues/guardianMissing', $posts[0]->text);
+        $this->postAs(QueueKey::GuardianMissing, QueuePosting::none());
+        $this->app->instance(QueueDeclarations::class, $real);
     }
 
     public function test_a_place_that_cannot_take_the_summary_now_is_posted_by_a_later_run_that_day_and_stops_no_other(): void

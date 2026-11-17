@@ -8,6 +8,7 @@ use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\QueueReader;
+use App\Contracts\Queues\QueueSummary;
 use App\Contracts\Recovery\RecoveryCases;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Payments\PaymentsChargeOrigin;
@@ -28,6 +29,7 @@ use App\Services\Recovery\RecoveryCaseMessagesInclude;
 use App\Services\Recovery\RecoveryCaseNotesInclude;
 use App\Services\Recovery\RecoveryCasePathResolver;
 use App\Services\Recovery\RecoveryCaseService;
+use App\Services\Recovery\RecoveryDailySummary;
 use App\Services\Recovery\RecoveryNotices;
 use App\Services\Recovery\RecoveryReader;
 use App\Services\Recovery\RecoveryReferenceHolder;
@@ -96,6 +98,7 @@ final class RecoveryServiceProvider extends ServiceProvider
         foreach (RecoveryNotices::entries() as $entry) {
             $catalogue->declare($entry);
         }
+        $catalogue->declare(RecoveryDailySummary::notification());
         $sequences = $this->app->make(NotificationSequences::class);
         foreach (RecoveryNotices::sequences() as $sequence) {
             $sequences->declare($sequence);
@@ -129,8 +132,8 @@ final class RecoveryServiceProvider extends ServiceProvider
 
             return $request !== null && $requests->linkStands($request);
         });
-        // The queue of payments to recover (QUE-3, PAY-26, PAY-49), and the includes of a case's read (R577).
-        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::PaymentsToRecover, 'Payments to recover', [QueueKey::PaymentsToRecover->startingRole()], fn (): QueueReader => $this->app->make(PaymentsToRecover::class)));
+        // The queue of payments to recover (QUE-3, PAY-26, PAY-49) with its own daily summary (PAY-27), and the includes of a case's read (R577).
+        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::PaymentsToRecover, 'Payments to recover', [QueueKey::PaymentsToRecover->startingRole()], fn (): QueueReader => $this->app->make(PaymentsToRecover::class), fn (): QueueSummary => $this->app->make(RecoveryDailySummary::class)));
         $includes = $this->app->make(RecordIncludes::class);
         $includes->add(RecoveryCaseInclude::Messages, fn (): RecordInclude => $this->app->make(RecoveryCaseMessagesInclude::class));
         $includes->add(RecoveryCaseInclude::Notes, fn (): RecordInclude => $this->app->make(RecoveryCaseNotesInclude::class));

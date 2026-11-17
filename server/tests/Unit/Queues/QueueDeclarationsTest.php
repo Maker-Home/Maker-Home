@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Queues;
 
 use App\Contracts\Queues\QueueReader;
+use App\Contracts\Queues\QueueSummary;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Queues\QueueRecordType;
 use App\Support\PublicId;
@@ -130,6 +131,39 @@ final class QueueDeclarationsTest extends TestCase
             $this->assertSame('Sample queue', $declarations->find(QueueKey::PaymentsWithNoMember)?->name);
         }
         $this->assertNull((new QueueDeclarations)->find(QueueKey::PaymentsWithNoMember), 'A reader added alone declares no queue.');
+    }
+
+    public function test_a_queue_names_its_own_summary_or_none_and_keeps_it_when_a_reader_is_added(): void
+    {
+        $summary = new class implements QueueSummary
+        {
+            /**
+             * Its notice.
+             */
+            #[\Override]
+            public function notificationKey(): string
+            {
+                return 'sample.dailySummary';
+            }
+
+            /**
+             * Nothing to say.
+             *
+             * @param  string  $day  The day.
+             * @return ?array<string, string>
+             */
+            #[\Override]
+            public function values(string $day): ?array
+            {
+                return null;
+            }
+        };
+        $declarations = new QueueDeclarations;
+        $declarations->declare(new QueueDeclaration(QueueKey::PaymentsWithNoMember, 'Sample queue', [], static fn (): QueueReader => new ListedFacts([]), static fn (): QueueSummary => $summary));
+        $declarations->addReader(QueueKey::PaymentsWithNoMember, static fn (): QueueReader => new ListedFacts([]));
+
+        $this->assertSame($summary, $declarations->find(QueueKey::PaymentsWithNoMember)?->summary());
+        $this->assertNull(self::declaration(QueueKey::GoneQuiet)->summary(), 'A queue that names none posts the plain line.');
     }
 
     /**

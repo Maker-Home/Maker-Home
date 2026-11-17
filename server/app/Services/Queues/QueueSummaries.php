@@ -35,7 +35,8 @@ use Psr\Log\LoggerInterface;
  * transport the plugin registry gives for each place.
  *
  * A summary says the queue's name and how many items it has, and nothing about any person. A queue with
- * no items posts nothing. Each post's origin is the queue and the organization's day, and the
+ * no items posts nothing. A queue whose declaration names its own summary posts that in place of this
+ * line, with the values the summary works out for the day, and nothing on a day it has nothing to say. Each post's origin is the queue and the organization's day, and the
  * notifications part sends one origin to one place once, so a second run on the same day posts nothing
  * more, and the next day posts again. The summaries run every hour for that reason: a place that could
  * not take today's summary has it handed over again by a later run of the same day, and a place that
@@ -360,13 +361,21 @@ final readonly class QueueSummaries
                 if ($queue->posting->mode !== PostingMode::DailySummary || $queue->posting->places === []) {
                     continue;
                 }
-                $count = $this->items->summary($queue)->count;
-                if ($count === 0) {
+                $own = $queue->declaration->summary();
+                if ($own === null) {
+                    $key = self::NOTIFICATION_KEY;
+                    $count = $this->items->summary($queue)->count;
+                    $parameters = $count === 0 ? null : ['queueName' => $queue->declaration->name, 'count' => (string) $count];
+                } else {
+                    $key = $own->notificationKey();
+                    $parameters = $own->values($day);
+                }
+                if ($parameters === null) {
                     continue;
                 }
-                $parameters = ['queueName' => $queue->declaration->name, 'count' => (string) $count, 'link' => $this->link($queue->declaration->key)];
+                $parameters['link'] = $this->link($queue->declaration->key);
                 foreach ($queue->posting->places as $place) {
-                    $handed += $this->handOver(self::NOTIFICATION_KEY, new NotificationTarget(Recipient::place($place), $parameters), 'queueSummary.'.$queue->declaration->key->value.'.'.$day);
+                    $handed += $this->handOver($key, new NotificationTarget(Recipient::place($place), $parameters), 'queueSummary.'.$queue->declaration->key->value.'.'.$day);
                 }
             }
 

@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace App\Support\Queues;
 
 use App\Contracts\Queues\QueueReader;
+use App\Contracts\Queues\QueueSummary;
 use App\Enums\Catalogue\QueueKey;
 use App\Support\Permissions\StartingRoles;
 
 /**
  * One queue as the part that owns its fact declares it (docs/design.md QUE-1, QUE-3, D155): its key
  * from the catalogue, its name as people read it, the names of the roles it is given to when the system
- * starts, and its reader, made only when its items are asked for.
+ * starts, and its reader, made only when its items are asked for. It may name its own daily summary,
+ * posted in place of the plain line of its name and count (QUE-4); one that names none posts that line.
  */
 final readonly class QueueDeclaration
 {
@@ -22,6 +24,7 @@ final readonly class QueueDeclaration
      *                                       starting roles gives it, which finds the role by its key whatever it is
      *                                       called now ({@see StartingRoles}).
      * @param  \Closure(): QueueReader  $reader  Makes its reader.
+     * @param  (\Closure(): QueueSummary)|null  $summary  Makes its own daily summary; null for the plain line.
      *
      * @throws \InvalidArgumentException When the name is empty.
      */
@@ -30,6 +33,7 @@ final readonly class QueueDeclaration
         public string $name,
         public array $startingRoles,
         public \Closure $reader,
+        public ?\Closure $summary = null,
     ) {
         if (trim($name) === '') {
             throw new \InvalidArgumentException("The queue {$key->value} has a name.");
@@ -45,8 +49,16 @@ final readonly class QueueDeclaration
     }
 
     /**
+     * Its own daily summary; null where it posts the plain line.
+     */
+    public function summary(): ?QueueSummary
+    {
+        return $this->summary === null ? null : ($this->summary)();
+    }
+
+    /**
      * The same queue, with a second reader that another part gives its items by: its reader then reads
-     * the items of both ({@see JoinedQueueReader}).
+     * the items of both ({@see JoinedQueueReader}). Its summary stays its own.
      *
      * @param  \Closure(): QueueReader  $reader  Makes the second reader.
      */
@@ -54,6 +66,6 @@ final readonly class QueueDeclaration
     {
         $first = $this->reader;
 
-        return new self($this->key, $this->name, $this->startingRoles, static fn (): QueueReader => new JoinedQueueReader([$first(), $reader()]));
+        return new self($this->key, $this->name, $this->startingRoles, static fn (): QueueReader => new JoinedQueueReader([$first(), $reader()]), $this->summary);
     }
 }
