@@ -206,6 +206,23 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
     }
 
     /**
+     * The public id of the link of a type a secret names, whether or not it works now; null for a secret
+     * that names no link of the type. It reads, takes no lock, and uses nothing up: what made the link
+     * asks it to tell later which of its messages a link came in (MSG-4), and the one-click unsubscribe
+     * asks it which link it was given. No secret is logged.
+     *
+     * @param  SinglePurposeLinkType  $type  The type.
+     * @param  string  $secret  The secret.
+     */
+    public function linkIdOfSecret(SinglePurposeLinkType $type, #[\SensitiveParameter] string $secret): ?PublicId
+    {
+        $publicId = SinglePurposeLink::query()->where('fingerprint', self::fingerprint($secret))->where('type', $type->value)->value('public_id');
+        $linkId = is_string($publicId) ? PublicId::fromText($publicId) : null;
+
+        return $linkId instanceof PublicId ? $linkId : null;
+    }
+
+    /**
      * The link a link's session was made by exchanging; null for a session of any other type.
      *
      * @param  SignInSession  $session  The session.

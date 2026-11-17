@@ -8,6 +8,8 @@ use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\MessageState;
+use App\Http\Resources\Blasts\BlastSummary;
+use App\Models\Blasts\Blast;
 use App\Models\Notifications\Message;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
@@ -15,8 +17,8 @@ use App\Support\PublicId;
 
 /**
  * One message to a person, as the API gives it (docs/design.md MSG-8, NTF-8): the notification, the
- * channel, when it was sent, its delivery state, and whether it was a test an admin sent themselves. The
- * body is not kept, so it is not here.
+ * channel, when it was sent, its delivery state, whether it was a test an admin sent themselves, and the
+ * blast it was a message of. The body is not kept, so it is not here.
  */
 final readonly class MessageRecord implements PersonRecordAnswer
 {
@@ -28,6 +30,7 @@ final readonly class MessageRecord implements PersonRecordAnswer
      * @param  ?\DateTimeInterface  $sentAt  When a transport took it; null when none did.
      * @param  MessageState  $state  Its delivery state.
      * @param  bool  $test  Whether it was a test an admin sent themselves (NTF-1, R81).
+     * @param  ?BlastSummary  $blast  The blast it was a message of, a test of one included (MSG-4); null for a notification.
      */
     public function __construct(
         private PublicId $personId,
@@ -37,6 +40,7 @@ final readonly class MessageRecord implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public ?\DateTimeInterface $sentAt,
         #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public MessageState $state,
         #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public bool $test,
+        #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public ?BlastSummary $blast,
     ) {}
 
     /**
@@ -44,10 +48,11 @@ final readonly class MessageRecord implements PersonRecordAnswer
      *
      * @param  Message  $message  The message.
      * @param  PublicId  $personId  Whose it is.
+     * @param  ?Blast  $blast  The blast it was a message of; null for a notification.
      */
-    public static function of(Message $message, PublicId $personId): self
+    public static function of(Message $message, PublicId $personId, ?Blast $blast = null): self
     {
-        return new self($personId, $message->publicId(), $message->notification_key, $message->channel, $message->sent_at, $message->state, $message->test);
+        return new self($personId, $message->publicId(), $message->notification_key, $message->channel, $message->sent_at, $message->state, $message->test, $blast === null ? null : BlastSummary::of($blast));
     }
 
     /**

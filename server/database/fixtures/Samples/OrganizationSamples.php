@@ -84,6 +84,7 @@ final readonly class OrganizationSamples implements SampleChapter
             SystemSettings::ORGANIZATION_TIME_ZONE => SampleSetWords::ORGANIZATION['timeZone'],
             SystemSettings::ORGANIZATION_CURRENCY => SampleSetWords::ORGANIZATION['currency'],
             ...SampleSetWords::PUBLIC_LINES,
+            SystemSettings::ORGANIZATION_POSTAL_ADDRESS => SampleSetWords::POSTAL_ADDRESS,
             RegistrationSettings::WAIVER_AGREEMENT => self::WAIVER,
         ];
         $set = 0;

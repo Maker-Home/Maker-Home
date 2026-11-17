@@ -320,7 +320,7 @@ final class PersonPageTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MessagesRecordView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::included(['messages' => self::page([])])));
-        $this->api->answer('GET', self::PERSON.'/messages', 200, self::page([['id' => 'MessageMessageMessag01', 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'sent', 'test' => false]]));
+        $this->api->answer('GET', self::PERSON.'/messages', 200, self::page([['id' => 'MessageMessageMessag01', 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'sent', 'test' => false, 'blast' => null]]));
 
         $this->get(self::PAGE.'?messagesCursor=pageTwo')->assertOk()->assertSee('Membership lapsed');
 
@@ -427,8 +427,8 @@ final class PersonPageTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MessagesRecordView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::included(['messages' => self::page([
-            ['id' => 'MessageMessageMessag01', 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'sent', 'test' => true],
-            ['id' => 'MessageMessageMessag02', 'notificationKey' => 'membership.renewed', 'channel' => 'email', 'sentAt' => self::at('-3 days'), 'state' => 'sent', 'test' => false],
+            ['id' => 'MessageMessageMessag01', 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'sent', 'test' => true, 'blast' => null],
+            ['id' => 'MessageMessageMessag02', 'notificationKey' => 'membership.renewed', 'channel' => 'email', 'sentAt' => self::at('-3 days'), 'state' => 'sent', 'test' => false, 'blast' => null],
         ])])));
 
         $page = $this->get(self::PAGE)->assertOk();

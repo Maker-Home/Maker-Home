@@ -1,0 +1,284 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Blasts;
+
+use App\Enums\Blasts\BlastChannel;
+use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\HoldingLimitType;
+use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Models\Permissions\Role;
+use App\Services\Blasts\BlastWords;
+use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleService;
+use App\Support\Permissions\AreaLevels;
+use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\RoleDefinition;
+use App\Support\System\SystemSettings;
+use Database\Fixtures\BlastFixture;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Tests\Support\Integrations\TestPluginFolders;
+
+/**
+ * The admins' operations on blasts (docs/design.md MSG-4, MSG-5, MSG-7, SEC-10, API-10): a blast is made once
+ * under one key, read whole and listed in rows, changed only as a draft, removed only while no message of
+ * it is on record; previewed as it will arrive and tested on the caller alone; and its send is set only
+ * where it can be sent, by a caller who may send to every one of its lists and confirmed it is them.
+ */
+final class BlastOperationsTest extends BlastsTestCase
+{
+    public function test_a_blast_is_made_once_under_one_key_and_answered_as_declared(): void
+    {
+        [, $as] = $this->signedIn(self::ADMIN);
+        $list = $this->lists->subscribed();
+        $body = ['name' => 'Open house '.$this->unknownId()->value, 'channels' => ['email', 'chatChannel'], 'longVersion' => ['subject' => 'Come by', 'body' => "Line one\n<b>as written</b>"], 'lists' => [$list->public_id], 'sharedPlaces' => [['pluginId' => $this->transport->id->value, 'place' => 'sample-news']]];
+        $headers = [...$as, 'Idempotency-Key' => 'blast-'.$this->unknownId()->value];
+
+        $this->callOperation('POST', '/api/v1/blasts', $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
+        $first = $this->callOperation('POST', '/api/v1/blasts', $body, $headers)->assertStatus(201);
+        $second = $this->callOperation('POST', '/api/v1/blasts', $body, $headers)->assertStatus(201);
+
+        $this->assertSame($first->json('id'), $second->json('id'));
+        $this->assertSame(1, DB::table('blasts')->where('name', $body['name'])->count());
+        $this->assertSame(['id', 'name', 'status', 'channels', 'longVersion', 'shortVersion', 'lists', 'sharedPlaces', 'sendAt', 'sendOrderedBy', 'startedAt', 'finishedAt', 'canceledAt', 'results', 'createdAt'], array_keys((array) $first->json()));
+        $first->assertJsonPath('status', 'draft')->assertJsonPath('channels', ['email', 'chatChannel'])->assertJsonPath('shortVersion', null)
+            ->assertJsonPath('longVersion.body', "Line one\n<b>as written</b>")
+            ->assertJsonPath('lists', [['id' => $list->public_id, 'name' => $list->name]])
+            ->assertJsonPath('sharedPlaces', [['pluginId' => $this->transport->id->value, 'place' => 'sample-news']])
+            ->assertJsonPath('results.0.recipients', 0);
+        $this->assertSame('no-store', $first->headers->get('Cache-Control'));
+    }
+
+    public function test_a_list_retired_or_not_on_record_and_a_place_at_no_transport_are_refused(): void
+    {
+        [, $as] = $this->signedIn(self::ADMIN);
+        $retired = $this->lists->subscribed();
+        $this->callOperation('PATCH', '/api/v1/mailingLists/'.$retired->public_id, ['retired' => true], $this->signedIn([Permission::MessagesListManage])[1])->assertStatus(200);
+        $before = DB::table('blasts')->count();
+
+        $this->createBlast($as, ['name' => 'A', 'lists' => [$retired->public_id]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['lists.0']]]);
+        $this->createBlast($as, ['name' => 'A', 'lists' => [$this->unknownId()->value]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->createBlast($as, ['name' => 'A', 'sharedPlaces' => [['pluginId' => $this->unknownId()->value, 'place' => 'x']]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->createBlast($as, ['name' => 'A', 'size' => 3])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['size']]]);
+        $this->createBlast($as, ['name' => ''])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
+        $this->createBlast($as, ['name' => 'A', 'channels' => ['fax']])->assertStatus(400);
+        $this->assertSame($before, DB::table('blasts')->count());
+    }
+
+    public function test_a_blast_is_read_whole_and_listed_in_rows_newest_first_with_a_status_filter(): void
+    {
+        [, $as] = $this->signedIn(self::ADMIN);
+        $list = $this->lists->subscribed();
+        $older = $this->blasts->draft([$list]);
+        $newer = $this->blasts->ordered($this->blasts->draft([$list]), now()->addDay()->toImmutable());
+
+        $this->callOperation('GET', '/api/v1/blasts/'.$older->public_id, headers: $as)->assertStatus(200)->assertJsonPath('lists.0.id', $list->public_id);
+        $rows = (array) $this->callOperation('GET', '/api/v1/blasts?limit=200', headers: $as)->assertStatus(200)->json('items');
+        $ids = array_column($rows, 'id');
+        $this->assertLessThan(array_search($older->public_id, $ids, true), array_search($newer->public_id, $ids, true), 'The newest first.');
+        foreach ($rows as $row) {
+            $this->assertArrayNotHasKey('lists', $row, 'A row leaves out the lists.');
+            $this->assertArrayNotHasKey('sharedPlaces', $row, 'A row leaves out the shared places.');
+        }
+        $scheduled = array_column((array) $this->callOperation('GET', '/api/v1/blasts?status=scheduled&limit=200', headers: $as)->json('items'), 'id');
+        $this->assertContains($newer->public_id, $scheduled);
+        $this->assertNotContains($older->public_id, $scheduled);
+        $this->callOperation('GET', '/api/v1/blasts?status=lost', headers: $as)->assertStatus(400);
+        $this->callOperation('GET', '/api/v1/blasts/'.$this->unknownId()->value, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+    }
+
+    public function test_each_operation_needs_its_permission_a_token_of_every_scope_and_a_credential(): void
+    {
+        $blast = $this->blasts->draft([$this->lists->subscribed()]);
+        [, $viewer] = $this->signedIn([Permission::MessagesBlastView]);
+        [, $nobody] = $this->signedIn();
+        [, $personal] = $this->signedIn(self::ADMIN, TokenScope::PersonalToken);
+        $path = '/api/v1/blasts/'.$blast->public_id;
+
+        $this->callOperation('GET', $path, headers: $viewer)->assertStatus(200);
+        $this->callOperation('GET', $path, headers: $nobody)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', $path)->assertStatus(401);
+        $this->callOperation('GET', $path, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $this->callOperation('PATCH', $path, ['name' => 'B'], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.blast.write');
+        $this->callOperation('POST', $path.'/previews', [], $viewer)->assertStatus(403);
+        $this->callOperation('PUT', $path.'/send', ['sendAt' => null], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.blast.send');
+        $this->callOperation('DELETE', $path.'/send', headers: $viewer)->assertStatus(403);
+        $this->callOperation('DELETE', $path, headers: $viewer)->assertStatus(403);
+        $this->assertSame('draft', $this->callOperation('GET', $path, headers: $viewer)->json('status'));
+    }
+
+    public function test_a_draft_is_changed_field_by_field_and_a_blast_whose_send_is_set_is_not(): void
+    {
+        [, $as] = $this->signedIn(self::ADMIN);
+        $list = $this->lists->subscribed();
+        $other = $this->lists->subscribed();
+        $blast = $this->blasts->draft([$list]);
+        $path = '/api/v1/blasts/'.$blast->public_id;
+
+        $this->callOperation('PATCH', $path, [], $as)->assertStatus(400);
+        $this->callOperation('PATCH', $path, ['shortVersion' => null, 'lists' => [$other->public_id]], $as)->assertStatus(200)
+            ->assertJsonPath('shortVersion', null)->assertJsonPath('longVersion.subject', BlastFixture::SUBJECT)->assertJsonPath('lists.0.id', $other->public_id);
+        $this->callOperation('PATCH', $path, ['channels' => ['text', 'email', 'text']], $as)->assertStatus(400);
+        $this->callOperation('PATCH', $path, ['channels' => ['text', 'email']], $as)->assertStatus(200)->assertJsonPath('channels', ['email', 'text']);
+        $this->blasts->ordered($blast, now()->addHour()->toImmutable());
+
+        $this->callOperation('PATCH', $path, ['name' => 'Later'], $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadySent');
+        $this->assertNotSame('Later', DB::table('blasts')->where('id', $blast->id)->value('name'));
+    }
+
+    public function test_a_blast_is_removed_only_while_no_message_of_it_is_on_record(): void
+    {
+        [$admin, $as] = $this->signedIn(self::ADMIN);
+        $this->knownAddress($admin);
+        $list = $this->lists->subscribed();
+        $removable = $this->blasts->draft([$list], [BlastChannel::Email], [$this->place()]);
+        $tested = $this->blasts->draft([$list]);
+
+        $this->callOperation('DELETE', '/api/v1/blasts/'.$removable->public_id, headers: $as)->assertStatus(204);
+        $this->callOperation('GET', '/api/v1/blasts/'.$removable->public_id, headers: $as)->assertStatus(404);
+        $this->assertSame(0, DB::table('blast_lists')->where('blast_id', $removable->id)->count());
+        $this->callOperation('POST', '/api/v1/blasts/'.$tested->public_id.'/tests', ['version' => 'long'], $as)->assertStatus(202);
+        $this->callOperation('DELETE', '/api/v1/blasts/'.$tested->public_id, headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadySent');
+    }
+
+    public function test_a_preview_shows_each_channel_as_it_arrives_with_its_count_now_and_sends_nothing(): void
+    {
+        [, $as] = $this->signedIn(self::ADMIN);
+        $list = $this->lists->subscribed();
+        $this->lists->subscribedTo($list);
+        $this->lists->subscribedTo($list);
+        $blast = $this->blasts->draft([$list], [BlastChannel::Email, BlastChannel::Text, BlastChannel::ChatChannel], [$this->place()]);
+        $path = '/api/v1/blasts/'.$blast->public_id.'/previews';
+
+        $saved = $this->callOperation('POST', $path, [], $as)->assertStatus(200)->json('messages');
+        $unsaved = $this->callOperation('POST', $path, ['longVersion' => ['subject' => 'Not saved', 'body' => 'New words.']], $as)->assertStatus(200)->json('messages');
+
+        $this->assertSame([
+            ['channel' => 'email', 'subject' => BlastFixture::SUBJECT, 'body' => BlastFixture::BODY."\n\n-- \n".BlastWords::MANAGE_LINE.' '.BlastWords::PREVIEW_LINK."\n".self::POSTAL, 'recipients' => 2],
+            ['channel' => 'text', 'subject' => null, 'body' => BlastFixture::SHORT."\n\n".BlastWords::STOP_LINE, 'recipients' => 0],
+            ['channel' => 'chatChannel', 'subject' => null, 'body' => BlastFixture::SHORT, 'recipients' => 1],
+        ], $saved);
+        $this->assertSame('Not saved', $unsaved[0]['subject']);
+        $this->assertStringStartsWith('New words.', $unsaved[0]['body']);
+        $this->assertSame([], $this->outbox->carried);
+        $this->assertSame(BlastFixture::SUBJECT, DB::table('blasts')->where('id', $blast->id)->value('subject'), 'A preview saves nothing.');
+    }
+
+    public function test_a_test_goes_to_the_caller_alone_is_recorded_as_a_test_of_the_blast_and_is_sent_once_under_one_key(): void
+    {
+        [$admin, $as] = $this->signedIn(self::ADMIN);
+        $address = $this->knownAddress($admin);
+        $list = $this->lists->subscribed();
+        $this->lists->subscribedTo($list);
+        $blast = $this->blasts->draft([$list]);
+        $headers = [...$as, 'Idempotency-Key' => 'test-'.$this->unknownId()->value];
+
+        $this->callOperation('POST', '/api/v1/blasts/'.$blast->public_id.'/tests', ['version' => 'long'], $headers)->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/blasts/'.$blast->public_id.'/tests', ['version' => 'long'], $headers)->assertStatus(202);
+
+        $this->assertSame([['email', $address]], $this->carried(), 'Only the caller is sent it, and once.');
+        $this->assertStringEndsWith("\n".self::POSTAL, $this->outbox->carried[0]['message']->text);
+        $this->assertSame([], $this->messagesOf($blast), 'A test is no message of the send.');
+        $messages = $this->callOperation('GET', '/api/v1/people/'.$admin->public_id.'/messages', headers: $as)->assertStatus(200)->json('items');
+        $this->assertSame(['id' => $blast->public_id, 'name' => $blast->name], $messages[0]['blast']);
+        $this->assertTrue($messages[0]['test']);
+        $this->callOperation('GET', '/api/v1/blasts/'.$blast->public_id, headers: $as)->assertJsonPath('results.0.recipients', 0);
+    }
+
+    public function test_a_short_test_goes_by_text_to_a_caller_who_may_be_texted_and_is_refused_for_one_who_may_not(): void
+    {
+        [$admin, $as] = $this->signedIn(self::ADMIN);
+        [, $unreachable] = $this->signedIn(self::ADMIN);
+        $blast = $this->blasts->draft([$this->lists->subscribed()], [BlastChannel::Text]);
+
+        $this->callOperation('POST', '/api/v1/blasts/'.$blast->public_id.'/tests', ['version' => 'short'], $unreachable)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
+        $number = $this->textable($admin);
+        $this->callOperation('POST', '/api/v1/blasts/'.$blast->public_id.'/tests', ['version' => 'short'], $as)->assertStatus(202);
+
+        $this->assertSame([['text', $number]], $this->carried());
+        $this->assertSame(BlastFixture::SHORT."\n\n".BlastWords::STOP_LINE, $this->outbox->carried[0]['message']->text);
+        $this->callOperation('POST', '/api/v1/blasts/'.$blast->public_id.'/tests', ['version' => 'middle'], $as)->assertStatus(400);
+    }
+
+    public function test_a_send_is_set_only_where_the_blast_can_be_sent(): void
+    {
+        [, $as] = $this->signedIn(self::ADMIN);
+        $list = $this->lists->subscribed();
+        $send = fn (string $blastId, ?string $sendAt = null): TestResponse => $this->callOperation('PUT', '/api/v1/blasts/'.$blastId.'/send', ['sendAt' => $sendAt], $as);
+        $ordered = DB::table('blasts')->whereNotNull('send_at')->count();
+
+        $send($this->blasts->draft([])->public_id)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['lists']]]);
+        $send($this->blasts->draft([$list], [])->public_id)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['channels']]]);
+        $send($this->blasts->draft([$list], [BlastChannel::ChatChannel])->public_id)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sharedPlaces']]]);
+        $send($this->blasts->draft([$list])->public_id, now()->subMinute()->toIso8601String())->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sendAt']]]);
+        $unwritten = $this->blasts->draft([$list]);
+        $this->callOperation('PATCH', '/api/v1/blasts/'.$unwritten->public_id, ['longVersion' => null], $as)->assertStatus(200);
+        $send($unwritten->public_id)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['longVersion']]]);
+        $send($this->blasts->draft([$list, $this->lists->inSourceCharge()])->public_id)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
+        $this->callOperation('PUT', '/api/v1/blasts/'.$unwritten->public_id.'/send', ['sendAt' => null, 'later' => true], $as)->assertStatus(400);
+        $this->callOperation('PUT', '/api/v1/blasts/'.$unwritten->public_id.'/send', [], $as)->assertStatus(400);
+
+        $this->settings->set(SystemSettings::ORGANIZATION_POSTAL_ADDRESS, '');
+        $send($this->blasts->draft([$list])->public_id)->assertStatus(422)->assertJsonPath('error.code', 'settingsNeeded')->assertJsonStructure(['error' => ['fields' => ['organizationPostalAddress']]]);
+        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, '');
+        $send($this->blasts->draft([$list])->public_id)->assertStatus(422)->assertJsonPath('error.code', 'settingsNeeded')->assertJsonStructure(['error' => ['fields' => ['frontendAddress']]]);
+        $this->assertSame($ordered, DB::table('blasts')->whereNotNull('send_at')->count(), 'No send was set.');
+    }
+
+    public function test_a_send_by_a_channel_no_transport_in_use_carries_is_refused(): void
+    {
+        $this->folders = new TestPluginFolders;
+        $this->placeTransport(['carriesEmail']);
+        [, $as] = $this->signedIn(self::ADMIN);
+        $blast = $this->blasts->draft([$this->lists->subscribed()], [BlastChannel::Email, BlastChannel::Text]);
+
+        $this->callOperation('PUT', '/api/v1/blasts/'.$blast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
+        $this->assertNull(DB::table('blasts')->where('id', $blast->id)->value('send_at'));
+    }
+
+    public function test_a_send_needs_a_recent_reauthentication_and_moves_until_it_starts(): void
+    {
+        [, $as] = $this->signedIn(self::ADMIN);
+        $list = $this->lists->subscribed();
+        $this->lists->subscribedTo($list);
+        $blast = $this->blasts->draft([$list]);
+        $path = '/api/v1/blasts/'.$blast->public_id.'/send';
+        $this->reauthentications->given = false;
+
+        $this->callOperation('PUT', $path, ['sendAt' => null], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->assertNull(DB::table('blasts')->where('id', $blast->id)->value('send_at'));
+        $this->reauthentications->given = true;
+        $later = now()->addHours(2)->startOfSecond();
+        $this->callOperation('PUT', $path, ['sendAt' => now()->addHour()->toIso8601String()], $as)->assertStatus(202);
+        $this->callOperation('PUT', $path, ['sendAt' => $later->toIso8601String()], $as)->assertStatus(202)->assertJsonPath('sendAt', $later->utc()->toIso8601ZuluString());
+        $this->travel(3)->hours();
+        $this->tick();
+
+        $this->callOperation('PUT', $path, ['sendAt' => null], $this->signedIn(self::ADMIN)[1])->assertStatus(409)->assertJsonPath('error.code', 'alreadySent');
+    }
+
+    public function test_a_holder_limited_to_one_list_sends_a_blast_to_that_list_and_not_one_that_goes_beyond_it(): void
+    {
+        $mine = $this->lists->subscribed();
+        $this->lists->subscribedTo($mine);
+        $theirs = $this->lists->subscribed();
+        [$steward, $as] = $this->signedIn([Permission::MessagesBlastView]);
+        $levels = [];
+        foreach (Area::cases() as $area) {
+            $levels[$area->value] = $area === Area::Messages ? Level::Edit : Level::None;
+        }
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Sender '.$this->unknownId()->value, new AreaLevels($levels), []));
+        $this->assertInstanceOf(Role::class, $role);
+        $this->app->make(RoleGrantService::class)->give($steward, $role, null, null, new HoldingLimit(HoldingLimitType::MailingList, $mine->public_id));
+        $within = $this->blasts->draft([$mine]);
+        $beyond = $this->blasts->draft([$mine, $theirs]);
+
+        $this->callOperation('PUT', '/api/v1/blasts/'.$beyond->public_id.'/send', ['sendAt' => null], $as)->assertStatus(403)->assertJsonPath('error.permission', 'messages.blast.send');
+        $this->callOperation('PUT', '/api/v1/blasts/'.$within->public_id.'/send', ['sendAt' => null], $as)->assertStatus(202);
+        $this->assertNull(DB::table('blasts')->where('id', $beyond->id)->value('send_at'));
+    }
+}

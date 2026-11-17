@@ -20,8 +20,9 @@ use Psr\Clock\ClockInterface;
  * notice or an emailed sign-in link can be seen on a machine that reaches no outside system.
  *
  * The file is named by the message's idempotency key, made safe as a file name, so a repeat writes
- * nothing again and answers as the first. A file holds the channel, the recipient, the subject and the
- * text as the core handed them; an HTML form is not kept. A message carries secrets (a sign-in link), so
+ * nothing again and answers as the first. A file holds the channel, the recipient, the subject, the two
+ * lines of a one-click unsubscribe where the message names its address, as an email transport writes
+ * them as headers, and the text as the core handed them; an HTML form is not kept. A message carries secrets (a sign-in link), so
  * the folder is the developer's own and nothing here writes to the log.
  */
 final readonly class DevelopmentMailTransport implements MessageTransportInterface
@@ -113,7 +114,8 @@ final readonly class DevelopmentMailTransport implements MessageTransportInterfa
     {
         return 'Channel: '.$message->channel->value."\n"
             .($message->to->isPlace() ? 'To the shared place: '.$message->to->place : 'To: '.$message->to->address)."\n"
-            .'Subject: '.($message->subject ?? '')."\n\n"
-            .$message->text."\n";
+            .'Subject: '.($message->subject ?? '')."\n"
+            .($message->unsubscribeAddress === null ? '' : 'List-Unsubscribe: <'.$message->unsubscribeAddress.">\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\n")
+            ."\n".$message->text."\n";
     }
 }

@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Blasts;
+
+use App\Enums\Blasts\BlastChannel;
+use App\Enums\Blasts\BlastStatus;
+use App\Http\Resources\MailingLists\MailingListSummary;
+use App\Http\Resources\Messages\SharedPlace;
+use App\Http\Resources\Roles\PersonSummary;
+use App\Support\Contract\ReadAlone;
+use App\Support\PublicId;
+
+/**
+ * A blast, as the API gives it (docs/design.md MSG-4, MSG-7, MSG-8): one shape for its read, a row of its
+ * list and every write to it. Its words are an admin's, plain text, to be shown as written. A row of the
+ * list leaves out its lists and its shared places.
+ */
+final readonly class Blast
+{
+    /**
+     * @param  PublicId  $id  The blast's id.
+     * @param  string  $name  What it is called, for the admins; no recipient reads it.
+     * @param  BlastStatus  $status  Where it stands, worked out from its send.
+     * @param  list<BlastChannel>  $channels  The channels it goes by, in their fixed order.
+     * @param  ?BlastLongVersion  $longVersion  The subject and body an email carries; null until written.
+     * @param  ?BlastShortVersion  $shortVersion  The body a text and a post carry; null until written.
+     * @param  ?list<MailingListSummary>  $lists  The mailing lists it goes to, in the order they were chosen. Given by the read alone.
+     * @param  ?list<SharedPlace>  $sharedPlaces  The shared places a post goes to. Given by the read alone.
+     * @param  ?\DateTimeInterface  $sendAt  When its send is to start, or started; null while no send is ordered.
+     * @param  ?PersonSummary  $sendOrderedBy  Who ordered the send; null while none is, or where the caller may not see their name.
+     * @param  ?\DateTimeInterface  $startedAt  When the send started, and its recipients were worked out.
+     * @param  ?\DateTimeInterface  $finishedAt  When the send finished.
+     * @param  ?\DateTimeInterface  $canceledAt  When the send was canceled once it had started.
+     * @param  list<BlastChannelResults>  $results  What came of the send, a row for each channel it goes by.
+     * @param  \DateTimeInterface  $createdAt  When it was made.
+     */
+    public function __construct(
+        public PublicId $id,
+        public string $name,
+        public BlastStatus $status,
+        public array $channels,
+        public ?BlastLongVersion $longVersion,
+        public ?BlastShortVersion $shortVersion,
+        /** @var list<MailingListSummary>|null The mailing lists it goes to, in the order they were chosen. Given by the read alone. */
+        #[ReadAlone] public ?array $lists,
+        /** @var list<SharedPlace>|null The shared places a post goes to. Given by the read alone. */
+        #[ReadAlone] public ?array $sharedPlaces,
+        public ?\DateTimeInterface $sendAt,
+        public ?PersonSummary $sendOrderedBy,
+        public ?\DateTimeInterface $startedAt,
+        public ?\DateTimeInterface $finishedAt,
+        public ?\DateTimeInterface $canceledAt,
+        public array $results,
+        public \DateTimeInterface $createdAt,
+    ) {}
+}

@@ -304,7 +304,7 @@ use Illuminate\\Http\\Client\\Response;
 \$lifted = \$client->unblockAddress('Kq7mZx2NvR9tLb4WpY8sHd');
 \$transport->answers[] = \$answer(404, ['error' => ['code' => 'notFound', 'message' => 'Not found.', 'devMessage' => 'No such block.', 'fields' => []]]);
 \$refused = \$client->unblockAddress('Kq7mZx2NvR9tLb4WpY8sHd');
-\$message = static fn (string \$channel, string \$state): array => ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'notificationKey' => null, 'channel' => \$channel, 'sentAt' => null, 'state' => \$state, 'test' => false];
+\$message = static fn (string \$channel, string \$state): array => ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'notificationKey' => null, 'channel' => \$channel, 'sentAt' => null, 'state' => \$state, 'test' => false, 'blast' => null];
 \$known = App\\ApiClient\\MessageRecord::fromArray(\$message('email', 'sent'));
 \$unknown = App\\ApiClient\\MessageRecord::fromArray(\$message('carrierPigeon', 'lost'));
 

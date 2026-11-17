@@ -350,4 +350,19 @@ final class SesEmailTransportTest extends MessageTransportInterfaceConformance
     {
         return PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'SesEmail');
     }
+
+    /**
+     * An email that names a one-click unsubscribe address carries the two headers mail applications read,
+     * and one that names none carries neither.
+     */
+    public function test_a_one_click_unsubscribe_address_is_written_as_the_two_headers(): void
+    {
+        $this->harness->transport()->send(new OutgoingMessage('message-u1', MessageChannel::Email, MessageRecipient::person('someone@example.org'), 'News', 'Words.', null, 'https://server.example.org/api/v1/oneClickUnsubscribes?secret=abc'));
+        $this->harness->transport()->send(new OutgoingMessage('message-u2', MessageChannel::Email, MessageRecipient::person('someone@example.org'), 'A notice', 'Words.'));
+
+        [$with, $without] = $this->harness->amazon->sends();
+        $this->assertStringContainsString("List-Unsubscribe: <https://server.example.org/api/v1/oneClickUnsubscribes?secret=abc>\r\n", $with['raw']);
+        $this->assertStringContainsString("List-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n", $with['raw']);
+        $this->assertStringNotContainsString('List-Unsubscribe', $without['raw']);
+    }
 }

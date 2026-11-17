@@ -380,7 +380,11 @@ enum RefusalCode: string
 
     // The blasts part.
 
-    /** The blast was sent already, so it is no longer changed (MSG-4). */
+    /**
+     * The blast's send was set, started or finished, so it is no longer changed (MSG-4): cancel a send that
+     * has not started to change the blast again. A blast with a message on record, a test among them, is
+     * kept, and one whose send finished has nothing left to cancel.
+     */
     case AlreadySent = 'alreadySent';
 
     // The permissions part.
@@ -569,8 +573,9 @@ enum RefusalCode: string
     // The plugins part.
 
     /**
-     * A setting the plugin's manifest marks as needed is not set, so it cannot be put in use: set each
-     * one fields names first (INT-6).
+     * A setting that is needed is not set: one the plugin's manifest marks as needed, so the plugin cannot
+     * be put in use (INT-6), or one of the system's own, such as the organization's postal address that a
+     * blast by email ends with (MSG-5). Set each one fields names first.
      */
     case SettingsNeeded = 'settingsNeeded';
 

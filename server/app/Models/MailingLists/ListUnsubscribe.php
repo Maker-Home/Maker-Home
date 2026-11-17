@@ -7,6 +7,7 @@ namespace App\Models\MailingLists;
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Enums\MailingLists\ListUnsubscribeWay;
+use App\Models\Blasts\Blast;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
@@ -30,11 +31,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $message_address_id
  * @property ?int $mailing_list_id The list; null for every list.
  * @property ListUnsubscribeWay $way
+ * @property ?int $blast_id The blast whose email carried the link it was made from (MSG-4); null for any other.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('list_unsubscribes')]
-#[Fillable(['message_address_id', 'mailing_list_id', 'way'])]
+#[Fillable(['message_address_id', 'mailing_list_id', 'way', 'blast_id'])]
 final class ListUnsubscribe extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -57,6 +59,7 @@ final class ListUnsubscribe extends Model implements AuditedRecord
             'message_address_id' => AuditClass::Ordinary,
             'mailing_list_id' => AuditClass::Ordinary,
             'way' => AuditClass::Ordinary,
+            'blast_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -73,6 +76,7 @@ final class ListUnsubscribe extends Model implements AuditedRecord
         return [
             'message_address_id' => AuditReference::toRecord(MessageAddress::class),
             'mailing_list_id' => AuditReference::toRecord(MailingList::class),
+            'blast_id' => AuditReference::toRecord(Blast::class),
         ];
     }
 
@@ -98,6 +102,7 @@ final class ListUnsubscribe extends Model implements AuditedRecord
         return [
             'message_address_id' => 'integer',
             'mailing_list_id' => 'integer',
+            'blast_id' => 'integer',
             'way' => ListUnsubscribeWay::class,
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

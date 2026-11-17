@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Carries notifications by chat in one Slack workspace: a direct message from the app to a person's account, and a post to a channel named in the settings and to no other. It finds a person's account by their email address. It keeps the members of the workspace's channels: it lists and creates channels, joins one, reads its members, and adds and removes people. It hears the events Slack posts to the app, each proven by Slack's signature over its timestamp and its body.",
   "capability": "messageTransportInterface",
-  "contractVersion": "3",
+  "contractVersion": "4",
   "class": "Plugins\\Slack\\SlackTransport",
   "abilities": ["carriesChat", "toSharedPlace", "findsAccountByEmail", "keepsPlaceMembers", "answersWithText"],
   "settings": [

@@ -334,7 +334,7 @@ final class PeopleTest extends AdminTestCase
             'roles' => [A::givenRole('holding', 'other', 'Sample Person', 'front', 'Sample front desk role')],
             'memberships' => [self::membership('MemberMemberMember0001')],
             'included' => [
-                'messages' => self::page([['id' => 'MessageMessageMessag01', 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'bounced', 'test' => false]]),
+                'messages' => self::page([['id' => 'MessageMessageMessag01', 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'bounced', 'test' => false, 'blast' => null]]),
             ],
             'includable' => ['messages'],
             'includeWaiting' => [],

@@ -7363,25 +7363,21 @@ final readonly class ApiClient
     }
 
     /**
-     * List the automatic channels.
+     * List the blasts, the newest first, of one status where one is asked.
      *
-     * `GET /api/v1/automaticChannels`, permission messages.channel.view.
+     * `GET /api/v1/blasts`, permission messages.blast.view.
      *
-     * @param  PeopleSetKey|null  $set  Only the channels that follow this set of people.
-     * @param  string|null  $recordId  Only the channels whose set names this plan or role, by its id: a course's page lists the channels of its set this way.
+     * @param  BlastStatus|null  $status  Only blasts that stand so.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listAutomaticChannels(?PeopleSetKey $set = null, ?string $recordId = null, ?string $cursor = null, ?int $limit = null): AutomaticChannelList|Refusal
+    public function listBlasts(?BlastStatus $status = null, ?string $cursor = null, ?int $limit = null): BlastList|Refusal
     {
         $query = [];
-        if ($set !== null) {
-            $query['set'] = $set->value;
-        }
-        if ($recordId !== null) {
-            $query['recordId'] = $recordId;
+        if ($status !== null) {
+            $query['status'] = $status->value;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -7389,69 +7385,87 @@ final readonly class ApiClient
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
-        $response = $this->transport->send('GET', '/api/v1/automaticChannels', $query, null, []);
+        $response = $this->transport->send('GET', '/api/v1/blasts', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return AutomaticChannelList::fromArray(Decode::asObject($response->object()));
+        return BlastList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Make a channel automatic.
+     * Make a blast.
      *
-     * `POST /api/v1/automaticChannels`, permission messages.channel.manage.
+     * `POST /api/v1/blasts`, permission messages.blast.write.
      *
-     * @param  CreateAutomaticChannelRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  CreateBlastRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function createAutomaticChannel(CreateAutomaticChannelRequest $body, ?string $idempotencyKey = null): AutomaticChannel|Refusal
+    public function createBlast(CreateBlastRequest $body, string $idempotencyKey): Blast|Refusal
     {
         $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
-        $response = $this->transport->send('POST', '/api/v1/automaticChannels', [], $body->toArray(), $headers);
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', '/api/v1/blasts', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return AutomaticChannel::fromArray(Decode::asObject($response->object()));
+        return Blast::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Read an automatic channel.
+     * Read one blast, whole.
      *
-     * `GET /api/v1/automaticChannels/{automaticChannelId}`, permission messages.channel.view.
+     * `GET /api/v1/blasts/{blastId}`, permission messages.blast.view.
      *
-     * @param  string  $automaticChannelId  The automatic channel's id.
+     * @param  string  $blastId  The blast's id.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readAutomaticChannel(string $automaticChannelId): AutomaticChannel|Refusal
+    public function readBlast(string $blastId): Blast|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/automaticChannels/{automaticChannelId}', ['{automaticChannelId}' => rawurlencode((string) $automaticChannelId)]), [], null, []);
+        $response = $this->transport->send('GET', strtr('/api/v1/blasts/{blastId}', ['{blastId}' => rawurlencode((string) $blastId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return AutomaticChannel::fromArray(Decode::asObject($response->object()));
+        return Blast::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Delete an automatic channel.
+     * Change a draft blast.
      *
-     * `DELETE /api/v1/automaticChannels/{automaticChannelId}`, permission messages.channel.manage.
+     * `PATCH /api/v1/blasts/{blastId}`, permission messages.blast.write.
      *
-     * @param  string  $automaticChannelId  The automatic channel's id.
+     * @param  string  $blastId  The blast's id.
+     * @param  ChangeBlastRequest  $body  What the operation takes.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function deleteAutomaticChannel(string $automaticChannelId): true|Refusal
+    public function changeBlast(string $blastId, ChangeBlastRequest $body): Blast|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/automaticChannels/{automaticChannelId}', ['{automaticChannelId}' => rawurlencode((string) $automaticChannelId)]), [], null, []);
+        $response = $this->transport->send('PATCH', strtr('/api/v1/blasts/{blastId}', ['{blastId}' => rawurlencode((string) $blastId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Blast::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Remove a blast that was never sent.
+     *
+     * `DELETE /api/v1/blasts/{blastId}`, permission messages.blast.write.
+     *
+     * @param  string  $blastId  The blast's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function removeBlast(string $blastId): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/blasts/{blastId}', ['{blastId}' => rawurlencode((string) $blastId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -7460,33 +7474,87 @@ final readonly class ApiClient
     }
 
     /**
-     * List the channels the chat plugins can add and remove people in.
+     * Preview a blast as its recipients will get it.
      *
-     * `GET /api/v1/chatChannels`, permission messages.channel.manage.
+     * `POST /api/v1/blasts/{blastId}/previews`, permission messages.blast.write.
      *
-     * @param  string|null  $pluginId  Only the channels of this chat plugin, by its id. Left out for every chat plugin in use that adds and removes people in channels.
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  string  $blastId  The blast's id.
+     * @param  PreviewBlastRequest  $body  What the operation takes.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listChatChannels(?string $pluginId = null, ?string $cursor = null, ?int $limit = null): ChatChannelList|Refusal
+    public function previewBlast(string $blastId, PreviewBlastRequest $body): BlastPreview|Refusal
     {
-        $query = [];
-        if ($pluginId !== null) {
-            $query['pluginId'] = $pluginId;
-        }
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', '/api/v1/chatChannels', $query, null, []);
+        $response = $this->transport->send('POST', strtr('/api/v1/blasts/{blastId}/previews', ['{blastId}' => rawurlencode((string) $blastId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return ChatChannelList::fromArray(Decode::asObject($response->object()));
+        return BlastPreview::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Set a blast's send, now or at a set time, or move it until it starts.
+     *
+     * `PUT /api/v1/blasts/{blastId}/send`, permission messages.blast.send.
+     *
+     * @param  string  $blastId  The blast's id.
+     * @param  SendBlastRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function sendBlast(string $blastId, SendBlastRequest $body): Blast|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/blasts/{blastId}/send', ['{blastId}' => rawurlencode((string) $blastId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Blast::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Cancel a blast's send.
+     *
+     * `DELETE /api/v1/blasts/{blastId}/send`, permission messages.blast.send.
+     *
+     * @param  string  $blastId  The blast's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function cancelBlastSend(string $blastId): Blast|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/blasts/{blastId}/send', ['{blastId}' => rawurlencode((string) $blastId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Blast::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Send one version of a blast to the caller, and to nobody else, as its recipients will get it.
+     *
+     * `POST /api/v1/blasts/{blastId}/tests`, permission messages.blast.write.
+     *
+     * @param  string  $blastId  The blast's id.
+     * @param  SendBlastTestRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function sendBlastTest(string $blastId, SendBlastTestRequest $body, ?string $idempotencyKey = null): true|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/blasts/{blastId}/tests', ['{blastId}' => rawurlencode((string) $blastId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
     }
 
     /**

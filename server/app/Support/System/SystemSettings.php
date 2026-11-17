@@ -117,6 +117,18 @@ final class SystemSettings
      */
     public const string ORGANIZATION_INTRODUCTION = 'organizationIntroduction';
 
+    /**
+     * The organization's postal address, which every blast by email ends with (MSG-5): its lines as they
+     * are written on an envelope; empty while none is set, and no blast goes by email until it is.
+     */
+    public const string ORGANIZATION_POSTAL_ADDRESS = 'organizationPostalAddress';
+
+    /** The longest postal address. */
+    public const int POSTAL_ADDRESS_MAX_LENGTH = 500;
+
+    /** The most lines a postal address has. */
+    public const int POSTAL_ADDRESS_MOST_LINES = 6;
+
     /** The longest headline. */
     public const int HEADLINE_MAX_LENGTH = 120;
 
@@ -142,6 +154,7 @@ final class SystemSettings
             new SettingDeclaration(self::ORGANIZATION_CURRENCY, SettingType::Text, self::DEFAULT_ORGANIZATION_CURRENCY),
             new SettingDeclaration(self::ORGANIZATION_HEADLINE, SettingType::Text, ''),
             new SettingDeclaration(self::ORGANIZATION_INTRODUCTION, SettingType::Text, ''),
+            new SettingDeclaration(self::ORGANIZATION_POSTAL_ADDRESS, SettingType::Text, ''),
             new SettingDeclaration(self::SECURITY_CONTACT, SettingType::Text, self::DEFAULT_SECURITY_CONTACT),
             new SettingDeclaration(self::STORED_LOG_LEVEL, SettingType::Text, self::DEFAULT_STORED_LOG_LEVEL),
             new SettingDeclaration(self::STORED_LOG_KEEP_DAYS, SettingType::Integer, self::DEFAULT_STORED_LOG_KEEP_DAYS),
@@ -172,6 +185,8 @@ final class SystemSettings
                 ? null : 'A headline is one line of at most '.self::HEADLINE_MAX_LENGTH.' characters, or empty.',
             self::ORGANIZATION_INTRODUCTION => static fn (string|int|bool|array $introduction): ?string => self::isOneLine($introduction, self::INTRODUCTION_MAX_LENGTH)
                 ? null : 'The line under the headline is one line of at most '.self::INTRODUCTION_MAX_LENGTH.' characters, or empty.',
+            self::ORGANIZATION_POSTAL_ADDRESS => static fn (string|int|bool|array $address): ?string => self::isPostalAddress($address)
+                ? null : 'A postal address is up to '.self::POSTAL_ADDRESS_MOST_LINES.' lines of at most '.self::POSTAL_ADDRESS_MAX_LENGTH.' characters in all, or empty.',
             self::SECURITY_CONTACT => static fn (string|int|bool|array $contact): ?string => is_string($contact) && mb_strlen($contact) <= self::CONTACT_MAX_LENGTH && ($contact === '' || self::contactAddress($contact) !== null)
                 ? null : 'A security contact is an email address or an https address, or nothing; at most '.self::CONTACT_MAX_LENGTH.' characters.',
             self::STORED_LOG_LEVEL => static fn (string|int|bool|array $level): ?string => is_string($level) && LogLevel::tryFrom($level) !== null
@@ -212,6 +227,27 @@ final class SystemSettings
     private static function isOneLine(string|int|bool|array $value, int $most): bool
     {
         return is_string($value) && mb_strlen($value) <= $most && preg_match('/[\r\n\v\f\x{85}\x{2028}\x{2029}]/u', $value) === 0;
+    }
+
+    /**
+     * Whether a value is a postal address: text of a few lines, each ended by a line feed alone, with no
+     * other control character and no blank line, and no longer than it may be; or empty.
+     *
+     * @param  string|int|bool|array<array-key, mixed>  $value  The value.
+     */
+    private static function isPostalAddress(string|int|bool|array $value): bool
+    {
+        if (! is_string($value) || mb_strlen($value) > self::POSTAL_ADDRESS_MAX_LENGTH) {
+            return false;
+        }
+        if ($value === '') {
+            return true;
+        }
+        $lines = explode("\n", $value);
+
+        return count($lines) <= self::POSTAL_ADDRESS_MOST_LINES
+            && preg_match('/[\x00-\x09\x0B-\x1F\x7F\x{85}\x{2028}\x{2029}]/u', $value) === 0
+            && array_filter($lines, static fn (string $line): bool => trim($line) === '') === [];
     }
 
     /**

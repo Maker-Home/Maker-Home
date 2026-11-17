@@ -110,4 +110,15 @@ final class DevelopmentMailTransportTest extends MessageTransportInterfaceConfor
     {
         return 'C0123456789';
     }
+
+    public function test_an_email_with_a_one_click_address_writes_the_two_lines_mail_applications_read(): void
+    {
+        $message = new OutgoingMessage('dev-'.bin2hex(random_bytes(4)), MessageChannel::Email, MessageRecipient::person('someone@example.org'), 'News', 'Words.', null, 'https://server.example.org/api/v1/oneClickUnsubscribes?secret=abc');
+
+        $this->transport()->send($message);
+
+        $files = glob($this->folder.'/*.txt') ?: [];
+        $written = array_values(array_filter(array_map(static fn (string $file): string => (string) file_get_contents($file), $files), static fn (string $text): bool => str_contains($text, 'Subject: News')));
+        $this->assertSame(["Channel: email\nTo: someone@example.org\nSubject: News\nList-Unsubscribe: <https://server.example.org/api/v1/oneClickUnsubscribes?secret=abc>\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\n\nWords.\n"], $written);
+    }
 }

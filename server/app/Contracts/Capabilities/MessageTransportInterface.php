@@ -21,7 +21,9 @@ use App\Support\Refusal;
  * What it is handed is plain text: the subject and the text are exactly what the person is to read, and
  * the core escapes nothing in them for any product (MSG-1, R82). A transport sends them so that every
  * character shows as written, escaping whatever its own product would read as markup, a mention or a
- * link. The one form the core makes besides is an email's HTML, which is already escaped HTML.
+ * link. The one form the core makes besides is an email's HTML, which is already escaped HTML. An email
+ * transport writes a message's one-click unsubscribe address as the two headers mail applications read
+ * ({@see OutgoingMessage}, MSG-5).
  *
  * Whether a message was handed over, and the outside system's id for it, are kept on the core's record of
  * the message and nowhere else (MSG-8, R101). The core holds a lock on the message while it hands it over
@@ -33,7 +35,7 @@ use App\Support\Refusal;
 interface MessageTransportInterface extends PluginInterface
 {
     /** The contract's version (INT-12). */
-    public const string VERSION = '3';
+    public const string VERSION = '4';
 
     /**
      * Carry one message, once: the core does not hand the same message over again while a run of it is

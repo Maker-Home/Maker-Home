@@ -153,6 +153,11 @@ final readonly class SesEmailTransport implements MessageTransportInterface, Web
             $sent = $this->clients->mailer($settings)->send($views, static function (Message $mail) use ($message, $address, $from): void {
                 $mail->from($from->getAddress(), $from->getName() === '' ? null : $from->getName())->to($address)->subject($message->subject ?? '');
                 $mail->getHeaders()->addTextHeader('Auto-Submitted', 'auto-generated');
+                if ($message->unsubscribeAddress !== null) {
+                    // A mail application's one-click unsubscribe (RFC 8058), which SES passes on as written.
+                    $mail->getHeaders()->addTextHeader('List-Unsubscribe', '<'.$message->unsubscribeAddress.'>');
+                    $mail->getHeaders()->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
+                }
             });
         } catch (TransportExceptionInterface $failed) {
             return $this->refusalOf($failed);

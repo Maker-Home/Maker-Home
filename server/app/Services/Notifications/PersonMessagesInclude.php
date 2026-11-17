@@ -12,6 +12,7 @@ use App\Enums\People\PersonInclude;
 use App\Http\Resources\Messages\MessageRecord;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
+use App\Services\Blasts\BlastBook;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -29,8 +30,12 @@ final readonly class PersonMessagesInclude implements RecordInclude
 
     /**
      * @param  MessageRecords  $records  The messages.
+     * @param  BlastBook  $blasts  The blasts the page's messages were of.
      */
-    public function __construct(private MessageRecords $records) {}
+    public function __construct(
+        private MessageRecords $records,
+        private BlastBook $blasts,
+    ) {}
 
     /**
      * One page of the person's messages, newest first.
@@ -46,8 +51,9 @@ final readonly class PersonMessagesInclude implements RecordInclude
             return $messages;
         }
         $owner = $person->publicId();
+        $blasts = $this->blasts->findManyByKey(array_values(array_filter(array_map(static fn (Message $message): ?int => $message->blast_id, $messages->items))));
 
-        return new Page(array_map(static fn (Message $message): MessageRecord => MessageRecord::of($message, $owner), $messages->items), $messages->nextCursor);
+        return new Page(array_map(static fn (Message $message): MessageRecord => MessageRecord::of($message, $owner, $message->blast_id === null ? null : ($blasts[$message->blast_id] ?? null)), $messages->items), $messages->nextCursor);
     }
 
     /**
@@ -89,12 +95,13 @@ final readonly class PersonMessagesInclude implements RecordInclude
     }
 
     /**
-     * One statement reads the page: the messages, one more than the size.
+     * One statement reads the page, the messages, one more than the size; and one more the blasts they
+     * were of, where any was.
      */
     #[\Override]
     public function statements(): int
     {
-        return 1;
+        return 2;
     }
 
     /**

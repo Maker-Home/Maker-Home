@@ -128,7 +128,7 @@ final class People
             'idempotencyKey' => false,
             'refusals' => [],
             'includable' => [
-                'messages' => ['permission' => 'messages.record.view', 'reauthentication' => 'none', 'scopes' => ['everything', 'personalToken'], 'statements' => 1, 'size' => 10, 'continuedBy' => 'listPersonMessages'],
+                'messages' => ['permission' => 'messages.record.view', 'reauthentication' => 'none', 'scopes' => ['everything', 'personalToken'], 'statements' => 2, 'size' => 10, 'continuedBy' => 'listPersonMessages'],
                 'agreements' => ['permission' => 'members.agreement.view', 'reauthentication' => 'none', 'scopes' => ['everything', 'personalToken'], 'statements' => 6, 'size' => 50, 'continuedBy' => 'listPersonAgreements'],
                 'identityChecks' => ['permission' => 'members.identityCheck.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 3, 'size' => 50, 'continuedBy' => 'listIdentityChecks'],
                 'accessCards' => ['permission' => 'access.accessCard.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 1, 'size' => 50, 'continuedBy' => 'listAccessCards'],

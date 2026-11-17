@@ -17,7 +17,7 @@ use App\Enums\Catalogue\TokenScope;
 final class PersonMessagesTest extends NotificationsTestCase
 {
     /** The fields of a message, in their order. */
-    private const array FIELDS = ['id', 'notificationKey', 'channel', 'sentAt', 'state', 'test'];
+    private const array FIELDS = ['id', 'notificationKey', 'channel', 'sentAt', 'state', 'test', 'blast'];
 
     public function test_a_person_reads_their_own_messages_newest_first_and_paged(): void
     {
@@ -33,7 +33,7 @@ final class PersonMessagesTest extends NotificationsTestCase
         $this->assertSame('no-store', $first->headers->get('Cache-Control'), 'A person\'s messages are never stored along the way.');
         $this->assertSame(self::FIELDS, array_keys((array) $first->json('items.0')));
         $first->assertJsonPath('items.0.id', $newer->public_id)->assertJsonPath('items.0.notificationKey', 'security.roleGiven')
-            ->assertJsonPath('items.0.channel', 'email')->assertJsonPath('items.0.state', 'sent')->assertJsonPath('items.0.test', false);
+            ->assertJsonPath('items.0.channel', 'email')->assertJsonPath('items.0.state', 'sent')->assertJsonPath('items.0.test', false)->assertJsonPath('items.0.blast', null);
         $this->assertNotNull($first->json('items.0.sentAt'));
         $second = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/messages?limit=1&cursor='.$first->json('nextCursor'), headers: $own);
         $second->assertJsonPath('items.0.id', $older->public_id)->assertJsonPath('nextCursor', null);

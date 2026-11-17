@@ -56,15 +56,37 @@ final readonly class MailingListRecipients
      */
     public function of(array $lists): array
     {
-        $recipients = [];
-        foreach ($lists as $list) {
-            foreach ($this->onList($list) as $recipient) {
-                $recipients[$recipient->address] ??= $recipient;
-            }
-        }
+        $recipients = $this->onLists($lists);
         $listed = $this->doNotSend->listedAmong(array_keys($recipients));
 
         return array_values(array_filter($recipients, static fn (ListRecipient $recipient): bool => ! in_array($recipient->address, $listed, true)));
+    }
+
+    /**
+     * The people on record a message to some lists is for now, each once, in the order the lists give
+     * them, as a blast by text asks (MSG-4, D206): of a computed list, each person in its set whose address
+     * is not unsubscribed from it; of a subscribed list, each person on record whose known address is
+     * subscribed to it. The do-not-send list holds email addresses, and is not asked.
+     *
+     * @param  list<MailingList>  $lists  The lists.
+     * @return list<Person>
+     */
+    public function peopleOf(array $lists): array
+    {
+        $people = [];
+        foreach ($this->onLists($lists) as $recipient) {
+            if ($recipient->person !== null) {
+                $people[$recipient->person->id] ??= $recipient->person;
+
+                continue;
+            }
+            $address = $this->subscriptions->findAddress($recipient->address);
+            foreach ($address === null ? [] : $this->peopleAt($address) as $person) {
+                $people[$person->id] ??= $person;
+            }
+        }
+
+        return array_values($people);
     }
 
     /**
@@ -147,6 +169,24 @@ final readonly class MailingListRecipients
         }
 
         return false;
+    }
+
+    /**
+     * The addresses some lists are sent to now, each once, by address, the do-not-send list not yet asked.
+     *
+     * @param  list<MailingList>  $lists  The lists.
+     * @return array<string, ListRecipient>
+     */
+    private function onLists(array $lists): array
+    {
+        $recipients = [];
+        foreach ($lists as $list) {
+            foreach ($this->onList($list) as $recipient) {
+                $recipients[$recipient->address] ??= $recipient;
+            }
+        }
+
+        return $recipients;
     }
 
     /**

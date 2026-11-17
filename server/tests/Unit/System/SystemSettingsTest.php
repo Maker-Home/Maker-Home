@@ -98,4 +98,17 @@ final class SystemSettingsTest extends TestCase
         $this->assertNotNull($check(SystemSettings::MOST_ALERT_REPEAT_SECONDS + 1), 'A slip of a digit cannot silence repeats for good.');
         $this->assertSame(86400, SystemSettings::MOST_ALERT_REPEAT_SECONDS);
     }
+
+    public function test_a_postal_address_is_a_few_lines_with_no_blank_one(): void
+    {
+        $check = SystemSettings::checks()[SystemSettings::ORGANIZATION_POSTAL_ADDRESS];
+
+        $this->assertNull($check(''));
+        $this->assertNull($check("12 Sample Street\nSample Town"));
+        $this->assertNotNull($check("12 Sample Street\n\nSample Town"), 'No blank line.');
+        $this->assertNotNull($check("12 Sample Street\r\nSample Town"), 'Lines end with a line feed alone.');
+        $this->assertNotNull($check(implode("\n", array_fill(0, SystemSettings::POSTAL_ADDRESS_MOST_LINES + 1, 'Line'))));
+        $this->assertNotNull($check(str_repeat('a', SystemSettings::POSTAL_ADDRESS_MAX_LENGTH + 1)));
+        $this->assertNotNull($check(5));
+    }
 }

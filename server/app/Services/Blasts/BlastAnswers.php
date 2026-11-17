@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Blasts;
+
+use App\Http\Resources\Blasts\Blast as BlastAnswer;
+use App\Http\Resources\Blasts\BlastLongVersion;
+use App\Http\Resources\Blasts\BlastShortVersion;
+use App\Http\Resources\MailingLists\MailingListSummary;
+use App\Http\Resources\Messages\SharedPlace;
+use App\Http\Resources\Roles\PersonSummary;
+use App\Models\Blasts\Blast;
+use App\Models\People\Person;
+use App\Services\Queues\NamesShown;
+use App\Support\Api\Caller;
+
+/**
+ * The answer for a blast (docs/design.md MSG-4, MSG-8): its record, its results counted now, and who ordered
+ * its send where the caller may see their name. A row of the list is answered without its lists and its
+ * shared places, and a page's results and orderers are read in a fixed number of statements.
+ */
+final readonly class BlastAnswers
+{
+    /**
+     * @param  BlastBook  $blasts  The lists and places of a blast.
+     * @param  BlastResults  $results  What came of each send.
+     * @param  NamesShown  $names  Whose names the caller may see.
+     */
+    public function __construct(
+        private BlastBook $blasts,
+        private BlastResults $results,
+        private NamesShown $names,
+    ) {}
+
+    /**
+     * The answer for one blast, whole.
+     *
+     * @param  Blast  $blast  The blast.
+     * @param  Caller  $caller  Who is asking.
+     */
+    public function one(Blast $blast, Caller $caller): BlastAnswer
+    {
+        return $this->of([$blast], $caller, false)[0];
+    }
+
+    /**
+     * The answers for a page of blasts, as rows.
+     *
+     * @param  list<Blast>  $blasts  The blasts.
+     * @param  Caller  $caller  Who is asking.
+     * @return list<BlastAnswer>
+     */
+    public function rows(array $blasts, Caller $caller): array
+    {
+        return $this->of($blasts, $caller, true);
+    }
+
+    /**
+     * The answers for some blasts, in their order.
+     *
+     * @param  list<Blast>  $blasts  The blasts.
+     * @param  Caller  $caller  Who is asking.
+     * @param  bool  $asRows  Whether they are a list's rows, which carry no lists and no places.
+     * @return list<BlastAnswer>
+     */
+    private function of(array $blasts, Caller $caller, bool $asRows): array
+    {
+        $results = $this->results->of($blasts);
+        $orderers = array_values(array_unique(array_filter(array_map(static fn (Blast $blast): ?int => $blast->ordered_by_person_id, $blasts))));
+        $people = $orderers === [] ? [] : Person::query()->whereIn('id', $orderers)->get()->keyBy('id')->all();
+        $shown = $this->names->for($caller);
+        $answers = [];
+        foreach ($blasts as $blast) {
+            $orderer = $blast->ordered_by_person_id === null ? null : ($people[$blast->ordered_by_person_id] ?? null);
+            $answers[] = new BlastAnswer(
+                $blast->publicId(),
+                $blast->name,
+                $blast->status(),
+                $blast->channels(),
+                $blast->subject === null || $blast->body === null ? null : new BlastLongVersion($blast->subject, $blast->body),
+                $blast->short_body === null ? null : new BlastShortVersion($blast->short_body),
+                $asRows ? null : array_map(MailingListSummary::of(...), $this->blasts->listsOf($blast)),
+                $asRows ? null : array_map(static fn (array $place): SharedPlace => SharedPlace::of($place['place']), $this->blasts->placesOf($blast)),
+                $blast->send_at,
+                $orderer instanceof Person && $shown($orderer) ? PersonSummary::of($orderer) : null,
+                $blast->started_at,
+                $blast->finished_at,
+                $blast->canceled_at,
+                $results[$blast->id] ?? [],
+                $blast->created_at,
+            );
+        }
+
+        return $answers;
+    }
+}

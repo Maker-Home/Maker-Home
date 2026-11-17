@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Blasts;
+
+use App\Contracts\Notifications\DoNotSend;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\WordingVersion;
+use App\Models\Blasts\Blast;
+use App\Models\People\Person;
+use App\Services\Notifications\Destinations;
+use App\Services\Notifications\MessageRecords;
+use App\Services\Notifications\MessageTransports;
+use App\Support\Api\StandardRefusals;
+use App\Support\Notifications\Recipient;
+use App\Support\PublicIdGenerator;
+use App\Support\Refusal;
+
+/**
+ * A blast's test, which an admin sends to themselves and to nobody else (docs/design.md MSG-4, D201, R81):
+ * one version, by the first channel that carries it and reaches the admin, made exactly as its recipients
+ * will get it. The long version goes by email; the short version by text where the admin may be texted,
+ * and otherwise as a chat message to them. It is recorded as a test of the blast on the admin's own page,
+ * counts toward no cap and toward no result, and is tried once.
+ */
+final readonly class BlastTests
+{
+    /**
+     * @param  Destinations  $destinations  Where the admin is reached on each channel.
+     * @param  DoNotSend  $doNotSend  The addresses nothing goes to.
+     * @param  MessageTransports  $transports  Whether a transport carries the channel.
+     * @param  MessageRecords  $records  Records the test.
+     * @param  BlastHandOver  $handOver  Hands it over.
+     * @param  PublicIdGenerator  $ids  What makes each test a message of its own.
+     */
+    public function __construct(
+        private Destinations $destinations,
+        private DoNotSend $doNotSend,
+        private MessageTransports $transports,
+        private MessageRecords $records,
+        private BlastHandOver $handOver,
+        private PublicIdGenerator $ids,
+    ) {}
+
+    /**
+     * Send the test.
+     *
+     * @param  Blast  $blast  The blast.
+     * @param  Person  $admin  The admin it goes to.
+     * @param  WordingVersion  $version  The version tested.
+     * @return true|Refusal A refusal with code `malformed` for a version not written yet; `noWorkingChannel`
+     *                      when the admin has no working address on a channel that carries the version, or
+     *                      no transport carries it; `unavailable` when the transport could not take it now.
+     */
+    public function send(Blast $blast, Person $admin, WordingVersion $version): true|Refusal
+    {
+        $written = $version->hasSubject() ? $blast->subject !== null && $blast->body !== null : $blast->short_body !== null;
+        if (! $written) {
+            return StandardRefusals::malformed(['version' => "The {$version->value} version of the blast is not written yet."]);
+        }
+        $recipient = Recipient::person($admin);
+        $candidates = $version->hasSubject() ? [Channel::Email] : [Channel::Text, Channel::ChatDirectMessage];
+        foreach ($candidates as $channel) {
+            $destination = $this->destinations->for($channel, $recipient);
+            if ($destination === null || ($channel === Channel::Email && $this->doNotSend->listedAmong([(string) $destination->address]) !== [])) {
+                continue;
+            }
+            if ($this->transports->for($channel, $destination) === null) {
+                continue;
+            }
+            $message = $this->records->record(null, $recipient, $channel, $destination, [], hash('sha256', implode("\n", ['blastTest', $blast->public_id, $this->ids->next()->value])), true, $blast->id);
+
+            return $this->handOver->handOverTest($message, $blast);
+        }
+
+        return new Refusal(RefusalCode::NoWorkingChannel, 'You have no working address on a channel that carries this version.', 'The caller has no address that is not on the do-not-send list on a channel to a person that carries the version, or no transport carries it.');
+    }
+}
