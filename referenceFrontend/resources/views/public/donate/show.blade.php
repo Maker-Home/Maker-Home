@@ -1,0 +1,90 @@
+{{--
+    The Donate page (App\Http\Controllers\Public\Donations\ShowDonate), at the reading width: one form. For a
+    visitor, "Your name" and "Email address", once for the page; a person signed in is not asked. Then the
+    card Donations, drawn as the member's Store draws its own: each item's name and description, a button
+    for each price with an amount set, which sends the item and the term; where the giver chooses, the
+    amount, how often among the terms the item offers so, and Give, which sends the item. An item with a
+    monthly price says when it is charged. With no donation offered it says so in one line and offers
+    nothing. A refusal of the last press is at the top, in the server's words, with what was typed put back.
+    Works with script off.
+--}}
+@use('App\Http\Controllers\Public\Donations\GiveDonation')
+@use('App\Http\Controllers\Public\Donations\ShowDonate')
+@use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\Portal\StoreWords')
+@php
+    $form = ShowDonate::FORM;
+    $refusal = $faults->refusalFor($form);
+    $pressed = $faults->form === $form ? old(GiveDonation::CHOSEN) : null;
+@endphp
+<x-layouts.public :title="ShowDonate::TITLE" width="reading" :site-name="$organizationName">
+    <x-page-header :title="ShowDonate::TITLE" />
+    @if ($refusal !== null)
+        <x-refusal :refusal="$refusal" />
+    @endif
+    @if ($itemsRefused !== null)
+        <x-refusal :refusal="$itemsRefused" />
+    @elseif ($donations === [])
+        <p data-testid="donateNone">{{ ShowDonate::NONE }}</p>
+    @else
+        <form method="post" action="{{ route('donate.give', [], false) }}" novalidate autocomplete="off" data-testid="donateForm">
+            @csrf
+            <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+            @unless ($signedIn)
+                <x-card title="Your details" id="donateDetailsTitle" testid="donateDetails">
+                    @include('portal.shared.field', ['field' => 'name', 'name' => 'name', 'label' => 'Your name', 'autocomplete' => 'name'])
+                    @include('portal.shared.field', ['field' => 'email', 'name' => 'email', 'label' => 'Email address', 'type' => 'email', 'autocomplete' => 'email'])
+                </x-card>
+            @endunless
+            <x-card title="Donations" id="donationsTitle" testid="donateDonations">
+                <ul class="list-unstyled mb-0">
+                    @foreach ($donations as $entry)
+                        @php
+                            $chosenTerms = StoreWords::chosenTerms($entry);
+                            $amountId = 'amount-'.$entry->id;
+                            $amountFault = $pressed === $entry->id ? $faults->fieldFor($form, GiveDonation::AMOUNT) : null;
+                            $typed = $pressed === $entry->id ? old(GiveDonation::AMOUNT.'.'.$entry->id) : null;
+                            $termTyped = $faults->form === $form ? old(GiveDonation::TERM.'.'.$entry->id) : null;
+                        @endphp
+                        <li @class(['mb-4' => ! $loop->last]) data-testid="donateEntry">
+                            <h3 class="h4 mb-1">{{ $entry->name }}</h3>
+                            @if ($entry->description !== null && $entry->description !== '')
+                                <p class="mb-2" data-testid="donateDescription">{{ $entry->description }}</p>
+                            @endif
+                            @if (StoreWords::setPrices($entry) !== [])
+                                <div class="d-flex flex-wrap gap-2">
+                                    @foreach (StoreWords::setPrices($entry) as $price)
+                                        <button type="submit" class="btn btn-outline-primary" name="{{ GiveDonation::PRICE }}" value="{{ $entry->id }}:{{ StoreWords::termValue($price->term) }}" data-testid="donateGive">{{ StoreWords::button($entry, $price) }}</button>
+                                    @endforeach
+                                </div>
+                            @endif
+                            @if ($chosenTerms !== [])
+                                <div class="mt-2" data-testid="donateChosen">
+                                    <div class="mb-2">
+                                        <label class="form-label" for="{{ $amountId }}">Amount</label>
+                                        <input @class(['form-control', 'is-invalid' => $amountFault !== null]) type="text" inputmode="decimal" id="{{ $amountId }}" name="{{ GiveDonation::AMOUNT }}[{{ $entry->id }}]"
+                                               value="{{ is_string($typed) ? $typed : '' }}" autocomplete="off"
+                                               @if ($amountFault !== null) aria-invalid="true" aria-describedby="{{ $amountId }}-error" @endif>
+                                        @if ($amountFault !== null)
+                                            <div class="invalid-feedback" id="{{ $amountId }}-error">{{ $amountFault }}</div>
+                                        @endif
+                                    </div>
+                                    @if (count($chosenTerms) > 1)
+                                        <x-choices class="mb-2" :name="GiveDonation::TERM.'['.$entry->id.']'" :id="'term-'.$entry->id" label="How often" :choices="$chosenTerms"
+                                                   :value="is_string($termTyped) && isset($chosenTerms[$termTyped]) ? $termTyped : array_key_first($chosenTerms)" />
+                                    @else
+                                        <input type="hidden" name="{{ GiveDonation::TERM }}[{{ $entry->id }}]" value="{{ array_key_first($chosenTerms) }}">
+                                    @endif
+                                    <button type="submit" class="btn btn-primary" name="{{ GiveDonation::CHOSEN }}" value="{{ $entry->id }}" data-testid="donateGiveChosen">Give</button>
+                                </div>
+                            @endif
+                            @if (ShowDonate::offersMonthly($entry))
+                                <p class="form-hint mt-2 mb-0" data-testid="donateMonthly">{{ ShowDonate::MONTHLY_LINE }}</p>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            </x-card>
+        </form>
+    @endif
+</x-layouts.public>

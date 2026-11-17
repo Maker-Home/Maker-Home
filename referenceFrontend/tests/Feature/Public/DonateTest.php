@@ -1,0 +1,335 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Public;
+
+use App\Services\Purchases\KeptPurchase;
+use App\Services\Purchases\PurchaseSessions;
+use Tests\Feature\Checkout\CheckoutTestCase;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CheckoutWayBack;
+use Tests\Support\ItemAnswers as S;
+
+/**
+ * The public Donate page and the page after the payment (docs/design.md PAY-18), with the client faked:
+ * the donation items anyone may give, drawn with a button for each set price and, where the giver chooses,
+ * an amount, how often and Give; a visitor's name and address asked once, a person signed in asked
+ * nothing; the press that starts the purchase under its key and goes to the checkout page; a refusal
+ * drawn in the server's words with what was typed kept; and the page after in each state.
+ */
+final class DonateTest extends CheckoutTestCase
+{
+    private const string PURCHASE_SECRET = 'aDonationPurchaseSecretThatNoBrowserHolds01';
+
+    private string $purchaseId;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->purchaseId = A::id('donationPurchase');
+        $this->api->fallback('GET', '/api/v1/organization', 200, ['name' => 'Sample Organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'ageBands' => [0, 16, 18], 'notSet' => []]);
+    }
+
+    /**
+     * A donation item anyone may give.
+     *
+     * @param  string  $word  Its id's word.
+     * @param  string  $name  Its name.
+     * @param  list<array<string, mixed>>  $prices  Its prices.
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function donation(string $word, string $name, array $prices, array $fields = []): array
+    {
+        return S::item($word, $name, ['donation' => true, 'numbered' => false, 'units' => null, 'freeUnits' => null, 'waitlistLength' => null, 'takenBy' => 'anyone',
+            'description' => 'Keeps the lights on.', 'prices' => $prices, ...$fields]);
+    }
+
+    /**
+     * A price of a donation.
+     *
+     * @param  string  $word  Its id's word.
+     * @param  string  $term  Its term.
+     * @param  ?int  $cents  Its amount; null where the giver chooses.
+     * @return array<string, mixed>
+     */
+    private static function price(string $word, string $term, ?int $cents): array
+    {
+        return ['id' => A::id($word), 'term' => $term, 'price' => $cents === null ? null : S::money($cents), 'offered' => true];
+    }
+
+    /**
+     * The items listItems answers.
+     *
+     * @param  list<array<string, mixed>>  $items  The items.
+     */
+    private function listing(array $items): void
+    {
+        $this->api->answer('GET', '/api/v1/items', 200, A::list($items));
+    }
+
+    /**
+     * A purchase of a donation, as readPurchase and startItemPurchase answer it.
+     *
+     * @param  string  $state  Where it stands.
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private function purchase(string $state = 'open', array $fields = []): array
+    {
+        $money = S::money(2500);
+
+        return [
+            'id' => $this->purchaseId, 'type' => 'item', 'state' => $state, 'expiresAt' => A::MOMENT,
+            'subject' => ['type' => 'item', 'id' => A::id('fund'), 'name' => 'Space fund'], 'quantity' => 1,
+            'price' => ['lines' => [['type' => 'donation', 'forId' => A::id('fund'), 'words' => 'Space fund, monthly', 'listPrice' => $money,
+                'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]], 'beforeTax' => $money, 'tax' => S::money(0), 'total' => $money],
+            'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => true, 'agreements' => [], 'checkoutId' => null,
+            'made' => $state === 'completed' ? [['type' => 'recurringItem', 'id' => A::id('recurring')]] : [],
+            'unfulfilledReason' => $state === 'unfulfilled' ? 'The donation was withdrawn while the payment went through.' : null,
+            'createdAt' => A::MOMENT, 'completedAt' => $state === 'completed' ? A::MOMENT : null, 'canceledAt' => null, ...$fields,
+        ];
+    }
+
+    /**
+     * What startPurchaseCheckout answers.
+     *
+     * @return array<string, mixed>
+     */
+    private function checkoutStarted(): array
+    {
+        return ['checkout' => [...$this->checkout('open', null, self::fields(), true, 2500), 'purpose' => 'purchase', 'purchaseId' => $this->purchaseId], 'secret' => self::SECRET];
+    }
+
+    /**
+     * Keep the purchase in this browser's session, as the press keeps it.
+     */
+    private function keepPurchase(): void
+    {
+        $this->withSession([PurchaseSessions::SESSION => [$this->purchaseId => (new KeptPurchase($this->purchaseId, self::PURCHASE_SECRET, false, 'giver@example.org'))->toArray()]]);
+    }
+
+    public function test_donate_draws_a_button_for_each_set_price_with_its_words_and_asks_a_visitors_name_and_address_once(): void
+    {
+        $this->listing([self::donation('fund', 'Space fund', [self::price('fundOnce', 'once', 500), self::price('fundMonthly', 'monthly', 500)])]);
+
+        $page = $this->get('/donate')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $html = (string) $page->getContent();
+
+        $this->assertSame(['true'], [$this->api->callsTo('GET', '/api/v1/items')[0]['query']['donation'] ?? null]);
+        $this->assertInOrder($html, ['Your name', 'name="name"', 'Email address', 'name="email"', 'Space fund', 'Keeps the lights on.',
+            '>Give $5.00</button>', '>Give $5.00 monthly</button>', 'Charged on this day each month until you stop it.']);
+        $this->assertStringContainsString('value="'.A::id('fund').':once"', $html);
+        $this->assertStringContainsString('value="'.A::id('fund').':monthly"', $html);
+        $this->assertSame(1, substr_count($html, 'name="email"'), 'The address is asked once for the page.');
+        $this->assertStringNotContainsString('name="amount', $html);
+    }
+
+    public function test_where_the_giver_chooses_with_two_terms_the_page_offers_an_amount_one_time_and_monthly_and_give(): void
+    {
+        $this->listing([self::donation('fund', 'Space fund', [self::price('fundOnce', 'once', null), self::price('fundMonthly', 'monthly', null)])]);
+
+        $html = (string) $this->get('/donate')->assertOk()->getContent();
+
+        $this->assertInOrder($html, ['Amount', 'name="amount['.A::id('fund').']"', 'How often', 'One time', 'Monthly', '>Give</button>', 'Charged on this day each month']);
+        $this->assertSame(2, substr_count($html, 'name="term['.A::id('fund').']"'));
+    }
+
+    public function test_where_the_giver_chooses_with_one_term_the_page_draws_no_choice_and_says_nothing_of_a_month(): void
+    {
+        $this->listing([self::donation('fund', 'Space fund', [self::price('fundOnce', 'once', null)])]);
+
+        $html = (string) $this->get('/donate')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<input type="hidden" name="term['.A::id('fund').']" value="once">', $html);
+        $this->assertStringNotContainsString('How often', $html);
+        $this->assertStringNotContainsString('Charged on this day each month', $html);
+        $this->assertStringContainsString('>Give</button>', $html);
+    }
+
+    public function test_an_item_no_visitor_may_give_and_one_that_is_no_donation_are_left_out_and_with_none_the_page_says_so(): void
+    {
+        $this->listing([
+            self::donation('members', 'Members fund', [self::price('membersOnce', 'once', 500)], ['takenBy' => 'membersInGoodStanding']),
+            self::donation('hidden', 'Hidden fund', [self::price('hiddenOnce', 'once', 500)], ['offered' => false]),
+        ]);
+
+        $html = (string) $this->get('/donate')->assertOk()->getContent();
+
+        $this->assertStringContainsString('No donations are offered right now.', $html);
+        $this->assertStringNotContainsString('Members fund', $html);
+        $this->assertStringNotContainsString('Hidden fund', $html);
+        $this->assertStringNotContainsString('<button', $html);
+    }
+
+    public function test_a_person_signed_in_is_asked_no_name_or_address_and_the_press_sends_neither(): void
+    {
+        $this->signInAsMember();
+        $this->listing([self::donation('fund', 'Space fund', [self::price('fundMonthly', 'monthly', 500)])]);
+        $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
+
+        $html = (string) $this->get('/donate')->assertOk()->getContent();
+        $this->assertStringNotContainsString('name="email"', $html);
+        $this->assertStringNotContainsString('name="name"', $html);
+        $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'price' => A::id('fund').':monthly', 'name' => 'Never Sent'])->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $this->assertSame(['term' => 'monthly'], $this->api->callsTo('POST', '/api/v1/items/'.A::id('fund').'/purchases')[0]['body'] ?? null);
+    }
+
+    public function test_the_press_of_a_set_price_starts_the_purchase_under_its_key_and_goes_to_the_checkout_page(): void
+    {
+        $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
+
+        $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'price' => A::id('fund').':monthly', 'name' => 'Sample Giver', 'email' => ' giver@example.org '])
+            ->assertStatus(303)->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $start = $this->api->callsTo('POST', '/api/v1/items/'.A::id('fund').'/purchases')[0];
+        $this->assertSame(['term' => 'monthly', 'name' => 'Sample Giver', 'email' => 'giver@example.org'], $start['body']);
+        $this->assertSame(str_repeat('ab', 16), $start['headers']['Idempotency-Key']);
+        $checkout = $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0];
+        $this->assertSame(['secret' => self::PURCHASE_SECRET, 'pluginId' => $this->pluginId], CheckoutWayBack::without($checkout['body']));
+        $this->assertNotSame(str_repeat('ab', 16), $checkout['headers']['Idempotency-Key'], 'The checkout has a key of its own.');
+        $kept = session(PurchaseSessions::SESSION);
+        $this->assertIsArray($kept);
+        $this->assertSame(self::PURCHASE_SECRET, $kept[$this->purchaseId]['secret'] ?? null);
+    }
+
+    public function test_give_sends_the_amount_typed_in_minor_units_and_the_term_chosen(): void
+    {
+        $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
+
+        $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'chosen' => A::id('fund'), 'amount' => [A::id('fund') => '25', A::id('other') => '9'],
+            'term' => [A::id('fund') => 'monthly'], 'name' => 'Sample Giver', 'email' => 'giver@example.org'])->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $this->assertSame(['term' => 'monthly', 'amount' => 2500, 'name' => 'Sample Giver', 'email' => 'giver@example.org'], $this->api->callsTo('POST', '/api/v1/items/'.A::id('fund').'/purchases')[0]['body'] ?? null);
+    }
+
+    public function test_an_amount_that_is_none_is_refused_before_anything_is_sent_with_what_was_typed_kept(): void
+    {
+        $this->listing([self::donation('fund', 'Space fund', [self::price('fundOnce', 'once', null)])]);
+
+        $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'chosen' => A::id('fund'), 'amount' => [A::id('fund') => 'lots'], 'term' => [A::id('fund') => 'once'],
+            'name' => 'Sample Giver', 'email' => 'giver@example.org'])->assertRedirect('/donate');
+        $html = (string) $this->get('/donate')->getContent();
+
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/items/'.A::id('fund').'/purchases'));
+        $this->assertStringContainsString('Enter an amount greater than zero', $html);
+        $this->assertStringContainsString('value="lots"', $html);
+        $this->assertStringContainsString('value="Sample Giver"', $html);
+    }
+
+    public function test_a_refusal_of_the_start_is_drawn_in_the_servers_words_with_what_was_typed_kept(): void
+    {
+        $this->listing([self::donation('fund', 'Space fund', [self::price('fundOnce', 'once', 500)])]);
+        $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 400, A::refusal('malformed', 'Check the email address.', ['email' => 'Enter an email address.']));
+
+        $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'price' => A::id('fund').':once', 'name' => 'Sample Giver', 'email' => 'not an address'])->assertRedirect('/donate');
+        $html = (string) $this->get('/donate')->getContent();
+
+        $this->assertStringContainsString('Check the email address.', $html);
+        $this->assertStringContainsString('Enter an email address.', $html);
+        $this->assertStringContainsString('value="not an address"', $html);
+        $this->assertStringContainsString('value="Sample Giver"', $html);
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts'));
+    }
+
+    public function test_the_page_after_a_completed_donation_thanks_the_giver(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('completed'));
+
+        $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSee('Thank you. Your receipt is on its way to your email.')->assertDontSee('data-testid="donationPay"', false);
+        $this->assertSame(self::PURCHASE_SECRET, $this->api->callsTo('GET', '/api/v1/purchases/'.$this->purchaseId)[0]['query']['secret'] ?? null);
+    }
+
+    public function test_the_page_after_an_expired_donation_says_nothing_was_charged_and_offers_to_start_again(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('expired'));
+
+        $html = (string) $this->get('/donate/'.$this->purchaseId)->assertOk()->getContent();
+
+        $this->assertStringContainsString('Nothing was charged.', $html);
+        $this->assertMatchesRegularExpression('#<a[^>]*href="/donate"[^>]*>Start again</a>#', $html);
+    }
+
+    public function test_the_page_after_an_unfulfilled_donation_says_the_servers_words(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('unfulfilled'));
+
+        $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSee('The donation was withdrawn while the payment went through.');
+    }
+
+    public function test_the_page_after_while_the_payment_goes_through_says_so_and_offers_no_button(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('open', ['paymentUnderWay' => true]));
+
+        $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSee('Your payment is still going through.')->assertDontSee('data-testid="donationPay"', false);
+    }
+
+    public function test_the_page_after_an_open_donation_offers_to_pay_it_as_the_joinings_page_does(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase());
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
+
+        $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSee('Space fund, monthly')->assertSee('Give $25.00');
+        $this->post('/donate/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => str_repeat('cd', 16)])->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $this->assertSame(str_repeat('cd', 16), $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0]['headers']['Idempotency-Key']);
+    }
+
+    public function test_a_donation_this_browser_did_not_start_cannot_be_found_here(): void
+    {
+        $this->get('/donate/'.$this->purchaseId)->assertNotFound()->assertSee('This donation cannot be found here');
+
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/purchases/'.$this->purchaseId));
+    }
+
+    public function test_the_public_menu_has_donate_and_marks_it_on_its_page(): void
+    {
+        $this->listing([]);
+
+        $html = (string) $this->get('/donate')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<a[^>]*href="[^"]*/donate"[^>]*aria-current="page"[^>]*>(<span[^>]*>)?Donate(</span>)?</a>#', $html);
+    }
+
+    public function test_no_view_of_donate_shows_service_take_or_buy(): void
+    {
+        $files = glob(dirname(__DIR__, 3).'/resources/views/public/donate/*.blade.php') ?: [];
+        $this->assertNotSame([], $files);
+        foreach ($files as $file) {
+            $shown = (string) preg_replace('/\{\{--.*?--\}\}|@use\([^)]*\)|@php.*?@endphp|\{\{.*?\}\}|<[^>]*>/s', ' ', (string) file_get_contents($file));
+            $this->assertDoesNotMatchRegularExpression('/\b(service|services|take|takes|taken|buy|buys|bought)\b/i', $shown, basename($file).' shows no such word.');
+        }
+    }
+
+    /**
+     * Assert that the parts stand in the page in this order.
+     *
+     * @param  string  $html  The page.
+     * @param  list<string>  $parts  What it holds, in order.
+     */
+    private function assertInOrder(string $html, array $parts): void
+    {
+        $at = 0;
+        foreach ($parts as $part) {
+            $found = strpos($html, $part, $at);
+            $this->assertNotFalse($found, 'The page holds, in order: '.$part);
+            $at = $found + strlen($part);
+        }
+    }
+}
