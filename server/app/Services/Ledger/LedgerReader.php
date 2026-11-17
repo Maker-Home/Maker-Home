@@ -49,6 +49,7 @@ use App\Support\Memberships\Money;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -235,6 +236,79 @@ final readonly class LedgerReader
         }
 
         return $figures;
+    }
+
+    /**
+     * What is left to return of each of a line's taxes (PAY-69): the tax charged, less what refunds gave back
+     * of it and the tax rows of the later lines not void that give back part of the line, by the line's tax
+     * row key. A void returns no tax of its own, so it is not counted.
+     *
+     * @param  InvoiceLine  $line  The line.
+     * @return array<int, int> In minor units, by the key of the line's tax row.
+     */
+    public function taxLeftOf(InvoiceLine $line): array
+    {
+        $taxes = InvoiceLineTax::query()->where('invoice_line_id', $line->id)->orderBy('position')->get();
+        $refunded = RefundLine::query()->where('invoice_line_id', $line->id)->whereNotNull('invoice_line_tax_id')
+            ->selectRaw('invoice_line_tax_id, sum(amount) as amount')->groupBy('invoice_line_tax_id')->pluck('amount', 'invoice_line_tax_id')->all();
+        $givers = array_values(array_map(intval(...), InvoiceLine::query()->where('gives_back_of_line_id', $line->id)->pluck('id')->all()));
+        $standing = array_keys(array_filter($this->figures($givers), static fn (LineFigures $giver): bool => ! $giver->void));
+        $returned = [];
+        foreach (InvoiceLineTax::query()->whereIn('invoice_line_id', $standing)->get() as $tax) {
+            $returned[$tax->name] = ($returned[$tax->name] ?? 0) - $tax->amount;
+        }
+        $left = [];
+        foreach ($taxes as $tax) {
+            $left[$tax->id] = $tax->amount - (int) ($refunded[$tax->id] ?? 0) - ($returned[$tax->name] ?? 0);
+        }
+
+        return $left;
+    }
+
+    /**
+     * The lines, of some, that were paid in full and then given back whole with a void among what gave them
+     * back (docs/design.md PAY-7, PAY-10, PAY-42, P6): voids alone, or voids and refunds together, returned
+     * everything that paid them, so nothing paid stays on them. A line given back by refunds alone is left
+     * out, since whether that moves the paid-through day back is the refund's own answer (PAY-10). A line
+     * voided before it was ever paid in full is left out, since it never paid for anything. Each comes with
+     * the moment the last void or refund of it was written. Worked out from the rows each time it is asked.
+     *
+     * A line that is not void now was paid in full at some time exactly when it is paid in full now, since
+     * nothing raises what a line owes once it is lower. A line void now was paid in full before the void that
+     * made it void when what was allocated to it, what was waived of it and its earlier voids cover its total.
+     *
+     * @param  list<int>  $lineKeys  The lines' row keys.
+     * @return array<int, CarbonImmutable> By row key; a line not given back so is left out.
+     */
+    public function givenBackWhole(array $lineKeys): array
+    {
+        $whole = array_filter($this->figures($lineKeys), static fn (LineFigures $line): bool => $line->total > 0 && $line->voided > 0 && $line->paid - $line->refunded <= 0);
+        if ($whole === []) {
+            return [];
+        }
+        $keys = array_keys($whole);
+        $allocated = PaymentAllocation::query()->whereIn('invoice_line_id', $keys)->selectRaw('invoice_line_id, sum(amount) as amount')->groupBy('invoice_line_id')->pluck('amount', 'invoice_line_id')->all();
+        $lastVoid = [];
+        $at = [];
+        foreach (InvoiceAdjustment::query()->whereIn('invoice_line_id', $keys)->where('type', LedgerAdjustmentType::Void->value)->orderBy('id')->get() as $void) {
+            $lastVoid[$void->invoice_line_id] = $void->amount;
+            $at[$void->invoice_line_id] = $void->created_at;
+        }
+        $refunded = RefundLine::query()->whereIn('refund_lines.invoice_line_id', $keys)->join('refunds', 'refunds.id', '=', 'refund_lines.refund_id')
+            ->selectRaw('refund_lines.invoice_line_id, max(refunds.created_at) as at')->groupBy('refund_lines.invoice_line_id')->pluck('at', 'invoice_line_id')->all();
+        $given = [];
+        foreach ($whole as $key => $line) {
+            $paidBefore = $line->void
+                ? (int) ($allocated[$key] ?? 0) + $line->waived + $line->voided - ($lastVoid[$key] ?? 0) >= $line->total
+                : $line->paidInFull;
+            if (! $paidBefore || ! isset($at[$key])) {
+                continue;
+            }
+            $refundedAt = isset($refunded[$key]) ? CarbonImmutable::parse((string) $refunded[$key]) : null;
+            $given[$key] = $refundedAt !== null && $refundedAt > $at[$key] ? $refundedAt : $at[$key];
+        }
+
+        return $given;
     }
 
     /**

@@ -74,12 +74,14 @@ final readonly class LineFigures
 
     /**
      * What the line still stands at, the one figure every way of giving money back of it reads (PAY-16,
-     * R645): its total less what voids, amounts waived, refunds and the later lines that give back part of it
-     * took off it. Nothing for a line that gives back.
+     * R645): what it charges after its voids and amounts waived, and never more than what is still paid of
+     * it (what was paid less what refunds gave back), less what the later lines that give back part of it
+     * took. Each amount is taken off once, so a void of money a refund already gave back takes nothing more
+     * off. Nothing for a line that gives back.
      */
     public function standing(): int
     {
-        return $this->total < 0 ? 0 : $this->total - $this->voided - $this->waived - $this->refunded - $this->credited;
+        return $this->total < 0 ? 0 : min($this->charged, $this->paid - $this->refunded) - $this->credited;
     }
 
     /**

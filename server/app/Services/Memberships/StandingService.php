@@ -62,7 +62,7 @@ final readonly class StandingService implements MembershipStandings
      * @param  Suspensions  $suspensions  Who was suspended at a moment.
      * @param  PeriodCorrections  $corrections  The day each span now ends.
      * @param  StandingConditions  $conditions  What can hold a person at pending.
-     * @param  TermsGivenBack  $givenBack  The terms whose dues were given back with the day moved back.
+     * @param  TermsGivenBack  $givenBack  The terms whose dues were given back, so that they are not paid.
      * @param  MembershipPlans  $plans  The plan each membership is on, on each day.
      */
     public function __construct(
@@ -350,8 +350,8 @@ final readonly class StandingService implements MembershipStandings
 
     /**
      * The facts of each of some memberships, by their row keys: their spans, each by its latest
-     * correction, less a span of each term whose dues were given back with the paid-through day moved
-     * back, once for each such refund (R567), their plan's grace days, their end and the day they were canceled.
+     * correction, less a span of each term whose dues were given back, once for each line given back
+     * (R567, {@see TermsGivenBack}), their plan's grace days, their end and the day they were canceled.
      *
      * @param  list<Membership>  $memberships  The memberships.
      * @return array<int, MembershipFacts>
@@ -386,7 +386,7 @@ final readonly class StandingService implements MembershipStandings
         foreach ($periods as $period) {
             $term = $period->starts_on.'/'.$period->paid_through;
             if (($givenBack[$period->membership_id][$term] ?? 0) > 0) {
-                // The span a refund gave the term of back no longer counts, the earliest first.
+                // The span of a term given back no longer counts, the earliest first.
                 $givenBack[$period->membership_id][$term]--;
 
                 continue;

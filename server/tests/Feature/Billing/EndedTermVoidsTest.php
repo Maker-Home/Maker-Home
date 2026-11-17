@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Billing;
 
+use App\Contracts\Ledger\ChargesUnderWay;
 use App\Contracts\Memberships\Memberships;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
@@ -135,6 +136,50 @@ final class EndedTermVoidsTest extends CheckoutsTestCase
         $this->assertSame([1000], $this->stored(Credit::class)->where('payer_person_id', $holder->id)->pluck('amount')->all(), 'The 1000 paid comes back to who paid it.');
         $this->assertSame(0, $reader->balance($holder)->owed->amount);
         $this->assertSame([], $handler->paid, 'No part of the term is recorded as paid.');
+    }
+
+    public function test_a_term_paid_between_the_job_s_first_reading_and_its_void_is_left_paid(): void
+    {
+        $lapsed = $this->fixture->lapsed();
+        $holder = $this->holderOf($lapsed);
+        $old = $this->termInvoice($holder, $lapsed, -29, 0);
+        $paidMeanwhile = false;
+        $this->app->instance(ChargesUnderWay::class, new class(function () use ($old, &$paidMeanwhile): void {
+            if (! $paidMeanwhile) {
+                $paidMeanwhile = true;
+                $this->ledgerRows->pay($old);
+            }
+        }) implements ChargesUnderWay
+        {
+
+            /**
+             * @param  \Closure(): void  $meanwhile  What happens the first time it is asked.
+             */
+            public function __construct(private \Closure $meanwhile) {}
+
+            /**
+             * Pay the line the first time it is asked, as a payment that lands just after the job read it, and
+             * answer that no charge is on its way.
+             *
+             * @param  list<InvoiceLine>  $lines  The lines.
+             */
+            #[\Override]
+            public function paysAnyOf(array $lines): bool
+            {
+                ($this->meanwhile)();
+
+                return false;
+            }
+        });
+        $this->app->forgetInstance(EndedTermVoids::class);
+
+        $this->runVoids();
+
+        $this->assertTrue($paidMeanwhile);
+        $figures = $this->app->make(LedgerReader::class)->figures([$this->lineOf($old)->id])[$this->lineOf($old)->id];
+        $this->assertSame([true, false], [$figures->paidInFull, $figures->void], 'The term paid a moment before is not voided.');
+        $this->assertSame(0, $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $this->lineOf($old)->id)->count());
+        $this->assertSame(0, $this->stored(Credit::class)->where('payer_person_id', $holder->id)->count(), 'Nothing comes back, since nothing was voided.');
     }
 
     public function test_a_term_that_a_charge_not_yet_settled_pays_waits_for_the_charge(): void

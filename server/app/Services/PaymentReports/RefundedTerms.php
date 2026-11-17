@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\PaymentReports;
 
-use App\Contracts\Memberships\TermsGivenBack;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Models\Memberships\Membership;
+use App\Services\Billing\GivenBackTerms;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\QueryException;
@@ -17,12 +17,13 @@ use Illuminate\Database\QueryException;
  * back (docs/design.md PAY-10, D223, R567): the term of each membership line of an order that succeeded
  * with that answer, read from the orders, their lines and the invoice lines each time it is asked. An
  * order that is waiting, under way or failed gives back no term, so nothing moves until the money went
- * back, and nothing is stored of it. The code survives a pending migration (codingStandards, Database
+ * back, and nothing is stored of it. Standing reads them through {@see GivenBackTerms}, with the terms given
+ * back whole by a void. The code survives a pending migration (codingStandards, Database
  * changes): while the column that keeps the answer is not there, no term was given back so, and a read
  * inside a transaction runs under a savepoint of its own, so the missing column leaves the transaction
  * around it usable.
  */
-final readonly class RefundedTerms implements TermsGivenBack
+final readonly class RefundedTerms
 {
     /** PostgreSQL's code for a column that does not exist. */
     private const string UNDEFINED_COLUMN = '42703';
@@ -33,15 +34,16 @@ final readonly class RefundedTerms implements TermsGivenBack
     public function __construct(private ConnectionInterface $database) {}
 
     /**
-     * The terms given back of each of some memberships, in one read.
+     * The lines of the terms given back so of each of some memberships, in one read, each with its term's
+     * first and last day.
      *
      * @param  list<Membership>  $memberships  The memberships.
-     * @return array<int, list<array{startsOn: string, paidThrough: string}>>
+     * @return array<int, array<int, array{startsOn: string, paidThrough: string}>> By the membership's row
+     *                                                                              key, then by the line's.
      *
      * @throws QueryException When the read fails for any reason but a pending migration.
      */
-    #[\Override]
-    public function of(array $memberships): array
+    public function linesOf(array $memberships): array
     {
         if ($memberships === []) {
             return [];
@@ -60,7 +62,7 @@ final readonly class RefundedTerms implements TermsGivenBack
             ->whereNotNull('invoice_lines.term_starts_on')
             ->whereNotNull('invoice_lines.term_ends_on')
             ->orderBy('refund_order_lines.id')
-            ->get(['invoice_lines.for_record', 'invoice_lines.term_starts_on', 'invoice_lines.term_ends_on'])->all();
+            ->get(['invoice_lines.id', 'invoice_lines.for_record', 'invoice_lines.term_starts_on', 'invoice_lines.term_ends_on'])->all();
         try {
             $rows = $this->database->transactionLevel() > 0 ? $this->database->transaction($read) : $read();
         } catch (QueryException $exception) {
@@ -70,15 +72,15 @@ final readonly class RefundedTerms implements TermsGivenBack
 
             throw $exception;
         }
-        $terms = [];
+        $lines = [];
         foreach ($rows as $row) {
             $key = $keys[(string) $row->for_record] ?? null;
             if ($key !== null) {
-                $terms[$key][] = ['startsOn' => (string) $row->term_starts_on, 'paidThrough' => (string) $row->term_ends_on];
+                $lines[$key][(int) $row->id] = ['startsOn' => (string) $row->term_starts_on, 'paidThrough' => (string) $row->term_ends_on];
             }
         }
 
-        return $terms;
+        return $lines;
     }
 
     /**

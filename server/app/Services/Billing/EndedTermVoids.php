@@ -6,7 +6,6 @@ namespace App\Services\Billing;
 
 use App\Contracts\Ledger\ChargesUnderWay;
 use App\Enums\Ledger\InvoiceLineType;
-use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Services\Ledger\Ledger;
@@ -71,8 +70,11 @@ final readonly class EndedTermVoids
 
     /**
      * Void what is left of one line, where its term has ended for good and no charge is on its way for it.
+     * The line's figures are read again under the locks of its payers, which a payment takes too, so a line
+     * a payment paid in full a moment before is left as it is ({@see Ledger::voidWhileOwed()}), and a charge
+     * that began meanwhile is asked about again there.
      *
-     * @param  InvoiceLine  $line  The line, which still owes something.
+     * @param  InvoiceLine  $line  The line, which still owed something when it was read.
      * @return bool Whether it was voided.
      */
     private function voidIfEnded(InvoiceLine $line): bool
@@ -81,19 +83,27 @@ final readonly class EndedTermVoids
             return false;
         }
         $invoice = Invoice::query()->whereKey($line->invoice_id)->firstOrFail();
-        $figures = $this->reader->figures([$line->id])[$line->id];
-        $left = $figures->total - $figures->voided;
-        if ($left <= 0) {
+        $void = $this->ledger->voidWhileOwed($invoice, $line, self::REASON, fn (): bool => $this->noChargeUnderWay($line));
+        if ($void === null) {
             return false;
         }
-        $void = $this->ledger->adjust($invoice, $line, LedgerAdjustmentType::Void, $left, self::REASON, null);
         if ($void instanceof Refusal) {
             $this->log->warning('Ended term not voided', ['invoiceId' => $invoice->public_id, 'lineId' => $line->public_id, 'code' => $void->code->value]);
 
             return false;
         }
-        $this->log->info('Ended term voided', ['invoiceId' => $invoice->public_id, 'lineId' => $line->public_id, 'amount' => $left]);
+        $this->log->info('Ended term voided', ['invoiceId' => $invoice->public_id, 'lineId' => $line->public_id, 'amount' => $void->amount]);
 
         return true;
+    }
+
+    /**
+     * Whether no charge on its way pays a line, asked again under the locks of its payers.
+     *
+     * @param  InvoiceLine  $line  The line.
+     */
+    private function noChargeUnderWay(InvoiceLine $line): bool
+    {
+        return ! $this->charges->paysAnyOf([$line]);
     }
 }

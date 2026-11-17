@@ -51,6 +51,7 @@ use App\Support\Billing\Term;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Ledger\LineFigures;
+use App\Support\Ledger\LineTax;
 use App\Support\Ledger\LineTerm;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PaidLine;
@@ -583,7 +584,10 @@ final readonly class MembershipPlanChanges
     /**
      * The change priced for today, with its two lines and which way it goes. The credit line names the present
      * line it gives back part of, and with its tax is never more than that line still stands at
-     * ({@see LineFigures::standing()}). For a move down, the day it takes
+     * ({@see LineFigures::standing()}); one that takes all of it gives back exactly the rest of each tax and of
+     * the price. Where the present line is void or stands at nothing, or no line here holds today, the credit
+     * is nothing and names no line, and which way it goes is worked out from the plan's price, so it does not
+     * change. For a move down, the day it takes
      * effect if the member finishes the paid term as well, and where what it gives back today goes: as much as
      * the payment that paid the present term can take back to its method ({@see RefundOrders::toPaymentMethod()}),
      * the rest as credit.
@@ -604,20 +608,27 @@ final readonly class MembershipPlanChanges
         $termEnd = MembershipFacts::addDays($paidThrough < $today ? $today : $paidThrough, 1);
         $billingDay = $this->billingDays->forMembership($membership) ?? new BillingDay($today);
         $line = $this->presentLine($membership, $today);
+        // Only the latest line holding today gives back, and only while it stands above nothing: a line void,
+        // one given back whole, or none at all (a term paid at the import source) gives back nothing and is
+        // not named, and no earlier line and no plan's price stands in for it (PAY-42, R645).
+        $figures = $line === null ? null : $this->ledgerReader->figures([$line->id])[$line->id];
+        $standing = $figures === null || $figures->void ? 0 : max(0, $figures->standing());
+        $named = $standing > 0 ? $line : null;
         $term = $this->termOf($billingDay, $from->term, $line, $today);
-        $base = min($from->price_amount, $line === null ? $from->price_amount : $this->wholeTermStanding($line, $term));
+        $base = $named === null ? 0 : min($from->price_amount, $this->wholeTermStanding($named, $term));
         $prorated = Proration::change($term, $today, new Money($base, $from->price_currency), $to->price(), $to->term);
-        $direction = PlanChangeDirection::of($prorated, $from->term, $to->term);
+        // Where nothing is given back, which way the change goes is still the plans' own.
+        $direction = PlanChangeDirection::of($named === null ? Proration::change($term, $today, $from->price(), $to->price(), $to->term) : $prorated, $from->term, $to->term);
         $newTerm = $from->term === $to->term ? $term : new Term(new BillingDay($today), $to->term, $today);
         $forId = $changeId ?? $membership->public_id;
         $credit = $prorated->credit->amount->amount;
         $taxes = null;
         $taxClass = null;
         $givesBackOf = null;
-        if ($line !== null && $credit > 0) {
-            $taxes = array_map(static fn (InvoiceLineTax $tax): ChargedTaxRate => new ChargedTaxRate($tax->name, $tax->rate_millionths), array_values(InvoiceLineTax::query()->where('invoice_line_id', $line->id)->orderBy('position')->get()->all()));
-            $taxClass = $line->tax_class_key;
-            $givesBackOf = $line->public_id;
+        if ($named !== null && $credit > 0) {
+            $taxes = array_map(static fn (InvoiceLineTax $tax): ChargedTaxRate => new ChargedTaxRate($tax->name, $tax->rate_millionths), array_values(InvoiceLineTax::query()->where('invoice_line_id', $named->id)->orderBy('position')->get()->all()));
+            $taxClass = $named->tax_class_key;
+            $givesBackOf = $named->public_id;
         }
         $creditWords = self::words("Unused days of {$from->name}", $prorated->credit->days, $today, $term, $prorated->credit->termPrice, $from->term);
         $chargeItem = new DueItem(InvoiceLineType::PlanChangeCharge, $forId, self::words($to->name, $prorated->charge->days, $today, $newTerm, $prorated->charge->termPrice, $to->term), $prorated->charge->amount, new LineTerm($today, $newTerm->lastDay));
@@ -629,21 +640,14 @@ final readonly class MembershipPlanChanges
         if ($lines === []) {
             throw new \LogicException('A price quote answers a line for each item it is asked.');
         }
-        // The credit with its tax never gives back more than the line still stands at: rounding the price up
-        // and its tax half up could pass it by a minor unit, so the price is taken down by that much.
-        $over = $line === null ? 0 : -$lines[0]->total()->amount - max(0, $this->ledgerReader->figures([$line->id])[$line->id]->standing());
-        if ($over > 0) {
-            $lines = $this->quotes->quote(new PriceRequest([$creditItem(max(0, $credit - $over)), $chargeItem], $today, $payer->public_id));
-            if ($lines instanceof Refusal) {
-                return $lines;
-            }
-            if ($lines === []) {
-                throw new \LogicException('A price quote answers a line for each item it is asked.');
-            }
+        if ($named !== null && -$lines[0]->total()->amount >= $standing) {
+            // A credit that takes all the line still stands at gives back exactly the rest of each tax and the
+            // rest of the price, so both end where they were charged, to the minor unit (PAY-69).
+            $lines[0] = $this->wholeRest($named, $standing, $creditItem, $lines[0]);
         }
         $down = $direction === PlanChangeDirection::Down;
         $givesBack = -array_sum(array_map(static fn (PricedLine $priced): int => $priced->total()->amount, $lines));
-        $back = $down && $line !== null ? $this->refunds->toPaymentMethod($line, $payer, $givesBack) : null;
+        $back = $down && $named !== null ? $this->refunds->toPaymentMethod($named, $payer, $givesBack) : null;
 
         return new PlanChangePreview(
             $from,
@@ -663,24 +667,47 @@ final readonly class MembershipPlanChanges
     }
 
     /**
-     * The line of the ledger that pays for the term holding today: the latest line not void whose days hold
-     * today, of this membership's term lines and the charge lines of its changes applied, so a second change
-     * in a term is worked from the first change's charge line; null where none is on the ledger here.
+     * The line of the ledger that pays for the term holding today: the latest whose days hold today, of this
+     * membership's term lines and the charge lines of its changes applied, void or not, so a second change in
+     * a term is worked from the first change's charge line and never falls back to an earlier line; null
+     * where none is on the ledger here.
      *
      * @param  Membership  $membership  The membership.
      * @param  string  $today  Today, `Y-m-d`.
      */
     private function presentLine(Membership $membership, string $today): ?InvoiceLine
     {
-        $lines = $this->linesHolding($membership, $today);
-        $figures = $this->ledgerReader->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
-        foreach ($lines as $line) {
-            if (! $figures[$line->id]->void) {
-                return $line;
-            }
+        return $this->linesHolding($membership, $today)[0] ?? null;
+    }
+
+    /**
+     * The credit line that gives back all a line still stands at: of each of the line's taxes, what refunds
+     * and the later lines that give back part of it have not returned yet, and the rest as its price
+     * ({@see LedgerReader::taxLeftOf()}).
+     *
+     * @param  InvoiceLine  $line  The line it gives back part of.
+     * @param  int  $standing  What the line still stands at, above nothing.
+     * @param  \Closure(int): DueItem  $creditItem  The credit item, given its price before tax.
+     * @param  PricedLine  $quoted  The credit line as the price quote priced it.
+     */
+    private function wholeRest(InvoiceLine $line, int $standing, \Closure $creditItem, PricedLine $quoted): PricedLine
+    {
+        $currency = $quoted->item->amount->currency;
+        $left = $this->ledgerReader->taxLeftOf($line);
+        $taxes = [];
+        $tax = 0;
+        foreach (InvoiceLineTax::query()->where('invoice_line_id', $line->id)->orderBy('position')->get() as $charged) {
+            $rest = min(max(0, $left[$charged->id] ?? 0), $standing - $tax);
+            $tax += $rest;
+            $taxes[] = new LineTax($charged->name, $charged->rate_millionths, new Money(-$rest, $currency));
+        }
+        $price = $standing - $tax;
+        if ($price <= 0) {
+            // A credit's tax rides on a price above nothing: all the rest is then its price.
+            return new PricedLine($creditItem($standing), [], [], $quoted->taxClassKey);
         }
 
-        return null;
+        return new PricedLine($creditItem($price), [], array_values(array_filter($taxes, static fn (LineTax $each): bool => $each->amount->amount !== 0)), $quoted->taxClassKey);
     }
 
     /**

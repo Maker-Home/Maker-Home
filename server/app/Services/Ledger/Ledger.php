@@ -40,6 +40,7 @@ use App\Support\Ledger\NewPayment;
 use App\Support\Ledger\NewRefund;
 use App\Support\Ledger\PaidLine;
 use App\Support\Ledger\PaidLineHandlerFailed;
+use App\Support\Ledger\PaidLineShare;
 use App\Support\Ledger\PayerNoLongerStands;
 use App\Support\Ledger\PricedLine;
 use App\Support\Ledger\RefundPart;
@@ -311,7 +312,9 @@ final readonly class Ledger
 
         try {
             return $this->database->transaction(function () use ($refund, $payer): Refund|Refusal {
-                $this->lock($payer);
+                // Every payer of each line it gives back of, then every ledger lock, in key order, as a void
+                // and a change of plan take them, so none of them gives the same money back meanwhile.
+                $this->lockPayersOf(array_map(static fn (RefundPart $part): InvoiceLine => $part->line, $refund->parts), [$payer->id]);
                 $existing = Refund::query()->where('reference', $refund->reference)->first();
                 if ($existing !== null) {
                     if ($existing->payment_id !== $refund->payment->id) {
@@ -390,7 +393,9 @@ final readonly class Ledger
 
         try {
             return $this->database->transaction(function () use ($payment, $payer, $reference, $reason, $amount, $parts, $disputeKey, $by, $creditFirst, $givenBackOn, $credit): Refund {
-                $this->lock($payer);
+                // Every payer of each line the payment paid, then every ledger lock, in key order, as a void and
+                // a change of plan take them, so none of them gives the same money back meanwhile.
+                $this->lockPayersOf([...array_map(static fn (RefundPart $part): InvoiceLine => $part->line, $parts ?? []), ...array_map(static fn (PaidLineShare $share): InvoiceLine => $share->line, $this->reader->paymentView($payment)->paid)], [$payer->id]);
                 $existing = Refund::query()->where('reference', $reference)->first();
                 if ($existing !== null) {
                     if ($existing->payment_id !== $payment->id) {
@@ -586,8 +591,62 @@ final readonly class Ledger
      */
     public function adjust(Invoice $invoice, InvoiceLine $line, LedgerAdjustmentType $type, int $amount, string $reason, ?Person $madeBy): InvoiceAdjustment|Refusal
     {
+        if ($amount <= 0) {
+            throw new \LogicException('An adjustment takes an amount above nothing off a line of its own invoice.');
+        }
+
+        return $this->adjusting($invoice, $line, $type, static fn (): int => $amount, $reason, $madeBy) ?? throw new \LogicException('An amount asked is always written or refused.');
+    }
+
+    /**
+     * Void what is left of a line while it still owes something, as {@see adjust()} voids it, deciding under
+     * the locks of the line's payers, from the figures read there (PAY-29, R645): so a payment that lands
+     * just before is seen, and a line paid in full meanwhile is not voided. What is left is what voids and
+     * the later lines that give back part of it have not taken; what was paid of it comes back as credit.
+     *
+     * @param  Invoice  $invoice  The invoice.
+     * @param  InvoiceLine  $line  One of its lines.
+     * @param  string  $reason  Why.
+     * @param  ?\Closure(): bool  $stillVoid  Asked under the locks, once the line is seen to owe something:
+     *                                        false where the void should wait after all.
+     * @return InvoiceAdjustment|Refusal|null Null where nothing is owed of the line now, or `stillVoid` said
+     *                                        to wait, and nothing is written; a refusal as {@see adjust()}'s.
+     *
+     * @throws \LogicException When an import run calls it, or the line is not the invoice's.
+     */
+    public function voidWhileOwed(Invoice $invoice, InvoiceLine $line, string $reason, ?\Closure $stillVoid = null): InvoiceAdjustment|Refusal|null
+    {
+        return $this->adjusting($invoice, $line, LedgerAdjustmentType::Void, static function (LineFigures $figures) use ($stillVoid): ?int {
+            $left = $figures->total - $figures->voided - $figures->credited;
+            if ($figures->void || $figures->owed() <= 0 || $left <= 0 || ($stillVoid !== null && ! $stillVoid())) {
+                return null;
+            }
+
+            return $left;
+        }, $reason, null);
+    }
+
+    /**
+     * Write an adjustment of a line under the locks of its payers, its amount decided there from the line's
+     * figures ({@see adjust()}).
+     *
+     * @param  Invoice  $invoice  The invoice.
+     * @param  InvoiceLine  $line  One of its lines.
+     * @param  LedgerAdjustmentType  $type  A void, or an amount waived.
+     * @param  \Closure(LineFigures): ?int  $amountOf  How much, given what the line comes to under the locks;
+     *                                                 null to write nothing.
+     * @param  string  $reason  Why.
+     * @param  ?Person  $madeBy  The admin who makes it.
+     * @return InvoiceAdjustment|Refusal|null Null where `amountOf` answered null.
+     *
+     * @throws \LogicException When an import run calls it, the line is not the invoice's or the amount is
+     *                         not above nothing.
+     * @throws PaidLineHandlerFailed When the handler of the line it leaves paid in full throws: nothing is written.
+     */
+    private function adjusting(Invoice $invoice, InvoiceLine $line, LedgerAdjustmentType $type, \Closure $amountOf, string $reason, ?Person $madeBy): InvoiceAdjustment|Refusal|null
+    {
         $this->refuseImport();
-        if ($line->invoice_id !== $invoice->id || $amount <= 0) {
+        if ($line->invoice_id !== $invoice->id) {
             throw new \LogicException('An adjustment takes an amount above nothing off a line of its own invoice.');
         }
         $payer = Person::query()->whereKey($invoice->payer_person_id)->first();
@@ -596,12 +655,19 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($line, $type, $amount, $reason, $madeBy, $payer, $invoice): InvoiceAdjustment|Refusal {
+            return $this->database->transaction(function () use ($line, $type, $amountOf, $reason, $madeBy, $payer, $invoice): InvoiceAdjustment|Refusal|null {
                 // A household's invoice is paid by its present payer, and what a void gives back goes to each
                 // who paid it: every one of them is locked, in the order of their keys, so an adjustment and a
                 // payment of it never overlap.
                 $this->lockPayersOf([$line], [$payer->id]);
                 $figures = $this->reader->figures([$line->id])[$line->id];
+                $amount = $amountOf($figures);
+                if ($amount === null) {
+                    return null;
+                }
+                if ($amount <= 0) {
+                    throw new \LogicException('An adjustment takes an amount above nothing off a line of its own invoice.');
+                }
                 $refusal = $this->adjustmentRefusal($figures, $type, $amount, $invoice->currency);
                 if ($refusal !== null) {
                     return $refusal;
@@ -1127,6 +1193,7 @@ final readonly class Ledger
 
         try {
             return $this->database->transaction(function () use ($payment, $silent): Payment {
+                $this->standing($payment->payer->id, true);
                 $this->lock($payment->payer);
                 $existing = $this->existingPayment($payment);
                 if ($existing !== null) {
@@ -1443,7 +1510,8 @@ final readonly class Ledger
 
     /**
      * The refusal of an adjustment the line cannot take; null where it can. A void takes no more than the line
-     * less what voids and the later lines that give back part of it took (PAY-42, PAY-16).
+     * less what voids took, and where a later line gave back part of it, no more than what it charges after its
+     * voids and amounts waived less what that later line took (PAY-42, PAY-16).
      *
      * @param  LineFigures  $figures  What the line comes to now.
      * @param  LedgerAdjustmentType  $type  A void, or an amount waived.
@@ -1455,7 +1523,13 @@ final readonly class Ledger
         if ($figures->total < 0 || $figures->void) {
             return new Refusal(RefusalCode::NothingOwed, 'That line is a credit or is already void, so there is nothing on it to void or waive.', 'The line is below nothing or was voided whole.');
         }
-        $most = max(0, $type === LedgerAdjustmentType::Waive ? $figures->owed() : $figures->total - $figures->voided - $figures->credited);
+        // A void takes what the line charges back, so where a later line gave back part of it the most is what
+        // it charges less that: what was waived is not charged, and is never given back a second time.
+        $most = max(0, match (true) {
+            $type === LedgerAdjustmentType::Waive => $figures->owed(),
+            $figures->credited > 0 => $figures->charged() - $figures->credited,
+            default => $figures->total - $figures->voided,
+        });
         if ($amount <= $most) {
             return null;
         }
@@ -1607,8 +1681,8 @@ final readonly class Ledger
 
     /**
      * What is left of a payment's pay of one line to give back: what it paid of the line, less what
-     * refunds of it and voids of the line gave back of that, and never more than what was paid of the line
-     * by anyone, less what refunds and the later lines that give back part of it gave back (PAY-16, PAY-42).
+     * refunds of it and voids of the line gave back of that, and never more than the line still stands at
+     * ({@see LineFigures::standing()}, PAY-16, PAY-42).
      *
      * @param  Payment  $payment  The payment.
      * @param  InvoiceLine  $line  The line.
@@ -1621,7 +1695,7 @@ final readonly class Ledger
         $givenBack = (int) Credit::query()->where('given_back_of_line_id', $line->id)->where('from_payment_id', $payment->id)->sum('amount');
         $figures = $this->reader->figures([$line->id])[$line->id];
 
-        return min($paid - $refunded - $givenBack, $figures->paid - $figures->refunded - $figures->credited);
+        return min($paid - $refunded - $givenBack, $figures->standing());
     }
 
     /**
@@ -1755,15 +1829,20 @@ final readonly class Ledger
     }
 
     /**
-     * Read a payer again under a shared lock of their row, and check they still stand.
+     * Read a payer again under a lock of their row, and check they still stand: a shared lock, or, for a
+     * payment, the lock a write that changes the person takes (`for no key update`). A payment's handler
+     * holds the payer that way under the ledger lock (a membership's term paid begins the account's billing
+     * day), so a payment takes the row so before its ledger lock: a void or a refund that holds the row
+     * shared and waits on the ledger lock then never meets it the other way round in a deadlock.
      *
      * @param  int  $payerKey  The payer's row key.
+     * @param  bool  $forChange  Whether the row is taken as a write that changes the person takes it.
      *
      * @throws PayerNoLongerStands When the payer was merged into another person, or is not on file.
      */
-    private function standing(int $payerKey): void
+    private function standing(int $payerKey, bool $forChange = false): void
     {
-        $standing = Person::query()->whereKey($payerKey)->sharedLock()->first();
+        $standing = Person::query()->whereKey($payerKey)->lock($forChange ? 'for no key update' : 'for share')->first();
         if ($standing === null || $standing->merged_into_person_id !== null) {
             throw new PayerNoLongerStands('The payer was merged into another person while the write was on its way.');
         }

@@ -335,7 +335,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
     public function test_ending_a_membership_removes_its_scheduled_change(): void
     {
         [, $admin] = $this->signedIn([Permission::MembersMembershipAssign, ...self::ADMIN]);
-        $membership = $this->fixture->inGoodStanding();
+        $membership = $this->paidHere($this->fixture->inGoodStanding());
         $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $this->planOf(PlanTerm::Monthly, 1500)->public_id, 'takesEffect' => 'termEnd', 'effectiveOn' => $this->fixture->day(21)], $admin)->assertStatus(202);
 
         $this->callOperation('PUT', '/api/v1/memberships/'.$membership->public_id.'/end', ['reason' => 'Moved away.'], $admin)->assertStatus(200);
@@ -517,7 +517,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
     public function test_another_person_s_membership_and_another_adult_on_the_plan_are_answered_not_found(): void
     {
         $family = $this->fixture->family();
-        $membership = $family['membership'];
+        $membership = $this->paidHere($family['membership']);
         $bigger = $this->biggerFamilyPlan();
         [, $asAdult] = $this->signedIn(person: $family['adult']);
         [, $asStranger] = $this->signedIn();
@@ -545,7 +545,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
 
     public function test_a_merge_moves_who_asked_for_a_change_to_the_person_kept(): void
     {
-        $membership = $this->fixture->inGoodStanding();
+        $membership = $this->paidHere($this->fixture->inGoodStanding());
         $holder = $this->stored(Person::class)->whereKey($membership->person_id)->sole();
         [, $as] = $this->signedIn(person: $holder);
         $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $this->fixture->plan()->public_id, 'effectiveOn' => $this->fixture->day(0)], $as)->assertStatus(202)->assertJsonPath('state', 'applied');
@@ -570,6 +570,26 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $this->assertSame('applied', $made->json('state'), 'A difference that rounds to nothing is applied at once.');
         $this->assertNull($made->json('chargeId'));
         $this->assertSame($nothing->id, $plans->now($membership)->id);
+    }
+
+    /**
+     * A fixture's membership with its present span paid here: a line for its days at its plan's price, paid in
+     * cash, so a change of plan gives back out of that line (PAY-42) where a span with no line gives back
+     * nothing.
+     *
+     * @param  Membership  $membership  The fixture's membership, paid from ten days ago through twenty days on.
+     */
+    private function paidHere(Membership $membership): Membership
+    {
+        $plan = $this->app->make(MembershipPlans::class)->now($membership);
+        $payer = $this->stored(Person::class)->whereKey($membership->payer_person_id)->sole();
+        $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceType::Joining, [
+            new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, 'Present term', new Money($plan->price_amount, self::CURRENCY), new LineTerm($this->fixture->day(-10), $this->fixture->day(20)))),
+        ], $this->fixture->day(-10)));
+        $this->assertInstanceOf(Invoice::class, $invoice);
+        $this->ledgerRows->pay($invoice);
+
+        return $membership;
     }
 
     /**

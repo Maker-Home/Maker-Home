@@ -389,7 +389,7 @@ final readonly class RefundOrders
         $figures = $this->ledger->figures(array_keys($left));
         foreach ($left as $key => $amount) {
             $line = $figures[$key];
-            $standing = $line->paid - $line->refunded - $line->credited - $this->holds->heldOf($lines[$key]);
+            $standing = $line->standing() - $this->holds->heldOf($lines[$key]);
             $left[$key] = max(0, min($amount - (int) ($refunded[$key] ?? 0) - (int) ($held[$key] ?? 0), $standing));
         }
 

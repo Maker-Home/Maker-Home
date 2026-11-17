@@ -22,7 +22,8 @@ use Carbon\CarbonImmutable;
 /**
  * A membership's renewal held because its last term was given back (docs/design.md PAY-6, PAY-10, R567):
  * a line raised here for the membership that starts the day after its last paid day, and that was refunded
- * whole with the paid-through day moved back ({@see RefundedTerms}) or voided whole, after the
+ * whole with the paid-through day moved back ({@see RefundedTerms}), voided whole, or paid and then given
+ * back whole by voids and refunds together, after the
  * membership's latest resumption ({@see RenewalResumptions}). The schedule would otherwise invoice and
  * charge that term again at its next run. It is registered once for each of its two reasons, and each
  * asks only its own. A line of an invoice an import brought never holds a renewal. It reads and writes
@@ -33,7 +34,7 @@ final readonly class ReversedTermHold implements RenewalHold
     /**
      * @param  RenewalHoldReason  $holdsFor  Which of its two reasons this one asks: a term refunded, or one voided.
      * @param  MembershipStandings  $standings  The membership's last paid day.
-     * @param  LedgerReader  $ledger  Whether a line is void.
+     * @param  LedgerReader  $ledger  Whether a line is void, or was given back whole.
      * @param  RefundedTerms  $refunded  When a line was refunded with the day moved back.
      * @param  RenewalResumptions  $resumptions  When the membership was last resumed.
      *
@@ -90,8 +91,9 @@ final readonly class ReversedTermHold implements RenewalHold
     }
 
     /**
-     * When each of the lines was given back in the way this hold asks: refunded with the day moved back,
-     * or voided whole, by the moment of its latest void.
+     * When each of the lines was given back in the way this hold asks: refunded with the day moved back;
+     * or voided whole, or paid and given back whole by voids and refunds together
+     * ({@see LedgerReader::givenBackWhole()}), by the moment of its latest void or refund.
      *
      * @param  list<int>  $keys  The lines' row keys.
      * @return array<int, CarbonImmutable> By the lines' row keys; a line not given back so is left out.
@@ -105,6 +107,11 @@ final readonly class ReversedTermHold implements RenewalHold
         $at = [];
         foreach (InvoiceAdjustment::query()->whereIn('invoice_line_id', $void)->where('type', LedgerAdjustmentType::Void->value)->orderBy('id')->get() as $adjustment) {
             $at[$adjustment->invoice_line_id] = $adjustment->created_at;
+        }
+        foreach ($this->ledger->givenBackWhole($keys) as $key => $moment) {
+            if (! isset($at[$key]) || $moment > $at[$key]) {
+                $at[$key] = $moment;
+            }
         }
 
         return $at;

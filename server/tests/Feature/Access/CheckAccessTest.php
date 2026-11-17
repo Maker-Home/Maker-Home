@@ -30,10 +30,10 @@ final class CheckAccessTest extends AccessTestCase
      * The statements one check of a member's code makes, once its key has called in the last ten
      * seconds: the API layer's, whether the key was made for hardware among them, the code's one read, the badge's one read of an enrollment by a random id, the class pass's one read by its fingerprint,
      * the person's read, their standing's reads (the terms given back with the paid-through day moved
-     * back among them, and the changes of plan, whose grace counts by the day), the key's row, the record,
-     * its audit entry and the values of it kept apart.
+     * back and the terms voided and given back whole among them, and the changes of plan, whose grace counts
+     * by the day), the key's row, the record, its audit entry and the values of it kept apart.
      */
-    private const int STATEMENTS_OF_ONE_CHECK = 38;
+    private const int STATEMENTS_OF_ONE_CHECK = 39;
 
     public function test_each_state_is_answered_with_its_two_lines_word_for_word_and_recorded(): void
     {
