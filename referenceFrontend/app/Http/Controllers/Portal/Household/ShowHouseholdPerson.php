@@ -6,11 +6,11 @@ namespace App\Http\Controllers\Portal\Household;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Person;
+use App\ApiClient\RecurringItem;
+use App\ApiClient\RecurringItemState;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationState;
-use App\ApiClient\RecurringItem;
-use App\ApiClient\RecurringItemState;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;

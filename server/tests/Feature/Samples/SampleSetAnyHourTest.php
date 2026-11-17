@@ -14,12 +14,12 @@ use App\Support\Audit\Actor;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\Samples\AreaSamples;
 use Database\Fixtures\Samples\ClassRequestSamples;
 use Database\Fixtures\Samples\CourseSamples;
 use Database\Fixtures\Samples\OrganizationSamples;
 use Database\Fixtures\Samples\PeopleSamples;
 use Database\Fixtures\Samples\RegistrationSamples;
-use Database\Fixtures\Samples\RoomSamples;
 use Database\Fixtures\Samples\SampleContext;
 use Database\Fixtures\Samples\SampleSize;
 use Database\Fixtures\SettingFixture;
@@ -90,7 +90,7 @@ final class SampleSetAnyHourTest extends ApiTestCase
         $now = CarbonImmutable::now()->toDateTimeImmutable();
         $size = SampleSize::small();
         $context = new SampleContext($size, $now, $now->modify('-'.($size->weeksWalked * 7).' days'));
-        foreach ([OrganizationSamples::class, RoomSamples::class, CourseSamples::class, PeopleSamples::class, RegistrationSamples::class] as $chapter) {
+        foreach ([OrganizationSamples::class, AreaSamples::class, CourseSamples::class, PeopleSamples::class, RegistrationSamples::class] as $chapter) {
             $this->assertSame(0, $this->app->make($chapter)->start($context), "{$chapter} finds what the load made.");
         }
         // A first load holds its people in the order it made them, which is not the roster's.

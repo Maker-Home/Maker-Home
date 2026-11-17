@@ -154,7 +154,7 @@ final readonly class ClassRequestSamples implements SampleChapter
     {
         $filter = new ManagedFilter(state: EventState::Published, from: $context->today(), courseId: $courseId);
 
-        return RoomSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->managed($filter, $page)) !== [];
+        return AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->managed($filter, $page)) !== [];
     }
 
     /**
