@@ -256,7 +256,7 @@ Replacing a saved card any other way asks for a reauthentication, and is W-8. Th
 **Who:** the system and admins. **Starts when:** the grace period runs out with the case still open (W-6).
 1. Before the end, the member gets a final notice. On a Family plan every person on it is told.
 2. The grace period ends. Standing is **lapsed** by the date alone. Readers refuse with `membershipLapsed`. What is left of the unpaid term's bill is dropped: the invoice stays on the ledger and is voided by an entry of its own (PAY-29). While Wild Apricot is still used, their membership there is ended the same day, so the card system stops their card (MIG-42).
-3. The member's services stop renewing.
+3. What the member holds beside the membership, a tote or a monthly donation, is not touched: each goes on by its own payments (SVC-5).
 4. The member is removed from the members' channel automatically, and told (W-60).
 5. The "Leaving" queue shows what the person still holds: a tote, registrations.
 6. The member gets a short series of messages with a one-tap way back (W-12).
