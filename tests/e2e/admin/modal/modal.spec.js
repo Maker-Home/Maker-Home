@@ -125,9 +125,9 @@ test('assigning a membership in a modal: a double press sends once, the reauthen
     await expect(page).toHaveURL(new RegExp(`${personPath}$`));
     const form = modal.getByTestId('assignForm');
     await form.getByLabel('Plan').selectOption(plan.publicId);
-    await form.getByLabel('Volunteer').check();
+    await form.getByLabel('Sponsored').check();
     await form.getByLabel('Reason').fill('Runs the open night.');
-    await form.getByRole('button', { name: 'Assign it' }).dblclick();
+    await form.getByRole('button', { name: 'Assign', exact: true }).dblclick();
 
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await expect(modal).toBeHidden();

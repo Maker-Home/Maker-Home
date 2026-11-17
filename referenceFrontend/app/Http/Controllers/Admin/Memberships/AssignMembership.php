@@ -6,7 +6,10 @@ namespace App\Http\Controllers\Admin\Memberships;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\AssignMembershipRequest;
+use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
+use App\ApiClient\RefusalError;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -15,17 +18,26 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/memberships`: assign the person the path names a sponsored membership, without charge (docs/design.md MEM-11,
- * assignMembership), with a reason and an end date where there is one. The API asks for a
+ * `POST /admin/people/{personId}/memberships`: assign the person the path names a membership (docs/design.md MEM-11,
+ * D309, assignMembership), in one of two ways: to be paid by the member, which the API opens pending with an
+ * invoice for its first term, or sponsored, without charge, with a reason and an end date where there is one.
+ * The reason and the end date are sent for a sponsored membership alone. The API asks for a
  * recent reauthentication, so the first answer may draw the dialog that confirms it is you over the page, and
  * its one answer sends the kept form again. The form carries the idempotency key its page drew, and
  * the sending after the reauthentication carries the same, so a second press, a retry after an unsure answer and the sending
- * again are each answered with the first membership and assign no second one (API-4, R64).
+ * again are each answered with the first membership and assign no second one (API-4, R64). A payment choice
+ * that is neither of the two cannot be sent, and is answered here as the API answers a malformed field.
  */
 final readonly class AssignMembership
 {
     /** The form's name on its page. */
     public const string FORM = 'assign';
+
+    /** The value of the payment choice for a membership to be paid by the member. */
+    public const string PAID = '0';
+
+    /** The value of the payment choice for a sponsored membership. */
+    public const string SPONSORED = '1';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -41,23 +53,26 @@ final readonly class AssignMembership
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
+     * @param  Request  $request  The form's request, with `planId`, `withoutCharge`, `reason`, `endsOn` and the key.
      * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
-        $input = [];
-        foreach (['planId', 'reason', 'endsOn'] as $field) {
-            $value = $request->input($field);
-            $input[$field] = is_string($value) ? $value : '';
-        }
         $backTo = $this->urls->route('admin.people.memberships.create', ['personId' => $personId]);
+        $payment = FormInput::text($request, 'withoutCharge');
+        if ($payment !== self::PAID && $payment !== self::SPONSORED) {
+            $refusal = new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what you entered is not right.', 'The frontend could not send a payment choice that is not in the list.', ['withoutCharge' => 'Choose how it is paid.'], null, null));
+
+            return $this->outcome->refused($request, $refusal, 'assignMembership', self::FORM, $backTo);
+        }
+        $sponsored = $payment === self::SPONSORED;
+        $endsOn = FormInput::text($request, 'endsOn');
         $assigned = $this->api->assignMembership(new AssignMembershipRequest(
             $personId,
-            $input['planId'],
-            true,
-            $input['reason'],
-            $input['endsOn'] === '' ? null : $input['endsOn'],
+            FormInput::text($request, 'planId'),
+            $sponsored,
+            $sponsored ? FormInput::text($request, 'reason') : Omitted::Field,
+            $sponsored ? ($endsOn === '' ? null : $endsOn) : Omitted::Field,
         ), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($assigned instanceof Refusal) {
             return $this->outcome->refused($request, $assigned, 'assignMembership', self::FORM, $backTo, []);

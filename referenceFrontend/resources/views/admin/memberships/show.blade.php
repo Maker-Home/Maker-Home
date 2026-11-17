@@ -9,9 +9,9 @@
     and their review; a change of plan that waits says so, with "Cancel change" for one scheduled where
     $mayCancelPlanChange. The summary
     (standing as the API derives it, the plan, paid through, the end) stands beside the details: who holds
-    it, or for one that covers a household the household and who pays (R207); its dates; why an admin
-    assigned it and why one ended it early, where one did, and who assigned it, each only where the API
-    shows it to the caller (SEC-10). Where the API gives the plan's people, they follow, with the payer's own
+    it, or for one that covers a household the household and who pays (R207); its dates; for a sponsored one
+    (D309) Payment: Sponsored, and its reason and who assigned it, each only where the API shows it to the
+    caller (SEC-10); why an admin ended it early, where one did. Where the API gives the plan's people, they follow, with the payer's own
     presses (portal.membership.people, MEM-2).
 --}}
 @use('App\ApiClient\RenewalHoldReason')
@@ -114,8 +114,10 @@
                 @if ($membership->canceledAt !== null)
                     <dt class="col-6 col-md-4">Canceled</dt><dd class="col-6 col-md-8"><x-moment :at="$membership->canceledAt" /></dd>
                 @endif
+                @if ($membership->assignedWithoutCharge)
+                    <dt class="col-6 col-md-4">Payment</dt><dd class="col-6 col-md-8" data-testid="payment">Sponsored</dd>
+                @endif
                 @if ($membership->assignment !== null)
-                    <dt class="col-6 col-md-4">Assigned as</dt><dd class="col-6 col-md-8" data-testid="assignmentType">Sponsored</dd>
                     @if ($membership->assignment->reason !== null)
                         <dt class="col-6 col-md-4">Reason</dt><dd class="col-6 col-md-8" data-testid="assignmentReason">{{ $membership->assignment->reason }}</dd>
                     @endif

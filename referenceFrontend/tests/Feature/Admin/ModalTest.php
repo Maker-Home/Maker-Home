@@ -52,7 +52,7 @@ final class ModalTest extends AdminTestCase
      */
     private static function filled(): array
     {
-        return ['planId' => self::PLAN, 'reason' => 'Runs the open night.', 'endsOn' => '', 'idempotencyKey' => str_repeat('ab', 16)];
+        return ['planId' => self::PLAN, 'withoutCharge' => '1', 'reason' => 'Runs the open night.', 'endsOn' => '', 'idempotencyKey' => str_repeat('ab', 16)];
     }
 
     /**
@@ -82,7 +82,7 @@ final class ModalTest extends AdminTestCase
         $this->assertStringContainsString('action="http://localhost'.self::ACTION.'" data-testid="assignForm">', $body);
         $this->assertStringContainsString('<a class="btn btn-link" href="http://localhost'.self::PERSON_PAGE.'" data-mh-modal-close>Cancel</a>', $body);
         $this->assertSame(1, substr_count($body, 'type="submit"'), 'One Save.');
-        $this->assertStringContainsString('>Assign it</button>', $body);
+        $this->assertStringContainsString('>Assign</button>', $body);
         $this->assertStringNotContainsString('data-mh-modal-refusal', $body, 'No place is drawn for a refusal there is not.');
         $this->assertStringContainsString('<dialog class="mh-modal" data-mh-modal data-testid="modalDialog"><div class="mh-modal__frame" data-mh-modal-content></div></dialog>', $html);
         $this->assertMatchesRegularExpression('#<script src="/assets/modal\.js\?v=\d+" defer></script>#', $html);
@@ -104,6 +104,7 @@ final class ModalTest extends AdminTestCase
         $this->assertStringContainsString('There is no such plan.', $body);
         $this->assertStringContainsString('Choose a plan that is on file.', $body);
         $this->assertStringContainsString('>Runs the open night.</textarea>', $body);
+        $this->assertStringContainsString('name="withoutCharge" value="1" required checked', $body);
     }
 
     public function test_a_saved_form_from_the_modal_closes_it_and_the_page_it_goes_to_says_so(): void

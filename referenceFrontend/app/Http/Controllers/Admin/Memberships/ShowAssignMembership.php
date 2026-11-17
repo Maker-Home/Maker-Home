@@ -15,9 +15,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}/memberships/new`: the form that assigns a person a sponsored,
- * scholarship or volunteer membership (docs/design.md MEM-11), with a reason and an end date where there
- * is one. It is opened from the person's page; the plans to choose from are the API's (listPlans). The
+ * `GET /admin/people/{personId}/memberships/new`: the form that assigns a person a membership
+ * (docs/design.md MEM-11, D309), either to be paid by the member or sponsored, without charge, with a
+ * reason and an end date where there is one. It is opened from the person's page; the plans to choose from are the API's (listPlans). The
  * form carries an idempotency key ({@see IdempotencyKeys}), the one it last sent where that sending's
  * outcome is not known, so a press after an unsure answer assigns no second membership.
  */

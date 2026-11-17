@@ -82,10 +82,10 @@ test('an assignment pressed twice, and its reauthentication confirmed twice, ass
     const hold = await holdSendings(page, new RegExp(`/admin/people/${person.publicId}/memberships$`));
     const form = page.getByTestId('assignForm');
     await form.getByLabel('Plan').selectOption(plan.publicId);
-    await form.getByLabel('Volunteer').check();
+    await form.getByLabel('Sponsored').check();
     await form.getByLabel('Reason').fill('Runs the open night.');
 
-    await pressTwice(form, form.getByRole('button', { name: 'Assign it' }));
+    await pressTwice(form, form.getByRole('button', { name: 'Assign', exact: true }));
     hold.release();
     const dialog = page.getByTestId('confirmDialog');
     await expect(dialog).toBeVisible();

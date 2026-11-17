@@ -1,8 +1,9 @@
-// Assigning a membership and ending one early (docs/design.md MEM-11, W-13), on a desktop: a volunteer
+// Assigning a membership and ending one early (docs/design.md MEM-11, D309, W-13), on a desktop: a sponsored
 // membership assigned from the person's page through the recent reauthentication the API asks, read back on
 // its own page and in the person's memberships; then ended, from the "are you sure" box in the page's
 // header, under that same reauthentication, still recent, with the reason the page shows afterwards. Ending is what
-// undoes an assignment made by mistake.
+// undoes an assignment made by mistake. A membership to be paid by the member is assigned not started, with
+// an invoice for its first term, and is in good standing once cash is recorded on that invoice.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
@@ -22,16 +23,16 @@ test('a membership is assigned through a reauthentication, then ended early unde
     await openPage(page, `/admin/people/${person.publicId}/memberships/new`);
     const form = page.getByTestId('assignForm');
     await form.getByLabel('Plan').selectOption(plan.publicId);
-    await form.getByLabel('Volunteer').check();
+    await form.getByLabel('Sponsored').check();
     await form.getByLabel('Reason').fill('Runs the open night.');
-    await form.getByRole('button', { name: 'Assign it' }).click();
+    await form.getByRole('button', { name: 'Assign', exact: true }).click();
 
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await answerReauthentication(page, admin);
     await expect(page.getByTestId('done')).toHaveText('The membership was assigned.');
     await expect(page).toHaveURL(/\/admin\/memberships\/[A-Za-z0-9]{22,64}$/);
     const membershipPath = new URL(page.url()).pathname;
-    await expect(page.getByTestId('assignmentType')).toHaveText('Volunteer');
+    await expect(page.getByTestId('payment')).toHaveText('Sponsored');
     await expect(page.getByTestId('assignmentReason')).toHaveText('Runs the open night.');
 
     // The membership as the person's page reads it back from the API; the page passed its checks above.
@@ -63,7 +64,7 @@ test('an end the API refuses is shown beside its form in the API\'s words', asyn
     await form.getByLabel('Sponsored').check();
     await form.getByLabel('Reason').fill('A sponsor pays for a month.');
     await form.getByLabel('Ends on').fill(day(30));
-    await form.getByRole('button', { name: 'Assign it' }).click();
+    await form.getByRole('button', { name: 'Assign', exact: true }).click();
     await answerReauthentication(page, admin);
     await expect(page.getByTestId('done')).toHaveText('The membership was assigned.');
 
@@ -78,6 +79,41 @@ test('an end the API refuses is shown beside its form in the API\'s words', asyn
     await expect(page.getByTestId('refusal')).toContainText('An end moves earlier, never later');
     await expect(page.getByTestId('endForm').getByLabel('Reason')).toHaveValue('Moved the end later.');
     await expect(page.getByTestId('endsOn')).toHaveText(dayShown(30));
+});
+
+test('a membership paid by the member starts not started and is in good standing once its invoice is paid in cash', async ({ page, request }) => {
+    const person = await runFixture(request, 'adminScreens', 'personNamed', { name: ownWord('ToPay') });
+    const plan = await runFixture(request, 'adminScreens', 'plan');
+    const admin = await signInAsAdmin(page, request, AS_ADMIN);
+
+    await openPage(page, `/admin/people/${person.publicId}/memberships/new`);
+    const form = page.getByTestId('assignForm');
+    await form.getByLabel('Plan').selectOption(plan.publicId);
+    await form.getByLabel('Paid by the member').check();
+    await form.getByRole('button', { name: 'Assign', exact: true }).click();
+    await answerReauthentication(page, admin);
+    await expect(page.getByTestId('done')).toHaveText('The membership was assigned.');
+    const membershipPath = new URL(page.url()).pathname;
+    await expect(page.getByTestId('standing')).toHaveText('Not started');
+    await expect(page.getByTestId('payment')).toHaveCount(0);
+    await expect(page.getByTestId('assignmentReason')).toHaveCount(0);
+
+    // The invoice for the first term is the person's one invoice.
+    await openPage(page, `/admin/invoices?personId=${person.publicId}`);
+    await expect(page.getByTestId('invoiceRow')).toHaveCount(1);
+    await page.getByTestId('invoiceLink').click();
+    const owed = (await page.getByTestId('owed').textContent())?.replace(/[^0-9.]/g, '') ?? '';
+    await page.getByTestId('recordPayment').click();
+    const modal = page.getByTestId('modalDialog');
+    await expect(modal).toBeVisible();
+    await modal.getByLabel('Cash').check();
+    await modal.getByLabel(/^Amount/).fill(owed);
+    await modal.getByLabel('The day it was received').fill(day(-2));
+    await modal.getByRole('button', { name: 'Record the payment' }).click();
+    await expect(page.getByTestId('invoiceState')).toHaveText('Paid');
+
+    await openPage(page, membershipPath);
+    await expect(page.getByTestId('standing')).toHaveText('Good standing');
 });
 
 /**
