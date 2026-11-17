@@ -1246,6 +1246,14 @@ enum Permission: string
      */
     case EventsWaitlistAccept = 'events.waitlist.accept';
 
+    // The calendar feeds part.
+
+    /**
+     * Make the secret address of one's own calendar feed, which stops the address before (EVT-14, API-23). A
+     * person's own alone: no role gives it and no key holds it.
+     */
+    case EventsCalendarFeedManage = 'events.calendarFeed.manage';
+
     // The search part.
 
     /**
@@ -1512,6 +1520,8 @@ enum Permission: string
             self::EventsWaitlistView,
             self::EventsWaitlistLeave,
             self::EventsWaitlistAccept => Area::Events,
+            // The calendar feeds part.
+            self::EventsCalendarFeedManage => Area::Events,
             // The search part.
             self::SystemSearchOwn,
             self::SystemSearchView,
@@ -1733,6 +1743,8 @@ enum Permission: string
             self::EventsRegistrationManage,
             self::EventsWaitlistLeave,
             self::EventsWaitlistAccept => Level::Manage,
+            // The calendar feeds part: a person's own feed alone, which no level gives.
+            self::EventsCalendarFeedManage => Level::None,
             // The search part.
             self::SystemSearchOwn => Level::None,
             self::SystemSearchView => Level::View,
@@ -1837,6 +1849,8 @@ enum Permission: string
             self::EventsWaitlistView,
             self::EventsWaitlistLeave,
             self::EventsWaitlistAccept => [Relationship::Own, Relationship::ScopeSubject],
+            // The calendar feeds part: a person makes the address of their own feed.
+            self::EventsCalendarFeedManage => [Relationship::Own],
             // The search part.
             self::SystemSearchOwn => [Relationship::Own],
             // The identity checks part: a person sees their own checks, and records none.
@@ -2209,6 +2223,8 @@ enum Permission: string
             self::EventsWaitlistView,
             self::EventsWaitlistLeave,
             self::EventsWaitlistAccept => false,
+            // The calendar feeds part: the address is a credential of the person's own, so no key makes one.
+            self::EventsCalendarFeedManage => true,
             // The search part: a search is one person's own, so no key searches; a key may read and order the copy.
             self::SystemSearchOwn => true,
             self::SystemSearchView,

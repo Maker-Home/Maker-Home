@@ -58,8 +58,8 @@ final class ApiCallMasking
      * names are no secret elsewhere: by the generated client's class for the schema. The contract marks
      * no value of an answer secret, so each was found in it by its schema's words: the sign-in's code,
      * a printed code and a hardware's set-up code with the QR images that hold them, the authenticator's
-     * QR image of its secret, recovery codes, and the key an integration key or a hardware is given. A
-     * test holds each to the contract.
+     * QR image of its secret, recovery codes, the key an integration key or a hardware is given, and the
+     * address of a person's calendar feed, which holds its secret. A test holds each to the contract.
      *
      * @var array<string, list<string>>
      */
@@ -73,6 +73,7 @@ final class ApiCallMasking
         'RecoveryCodeSet' => ['codes'],
         'MadeIntegrationKey' => ['key'],
         'HardwareKeyHandedOut' => ['key'],
+        'CalendarFeedAddress' => ['address'],
     ];
 
     /**

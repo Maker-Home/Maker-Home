@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\CalendarFeeds;
+
+use App\Http\Requests\CalendarFeeds\ReadCalendarFeedRequest;
+use App\Http\Resources\CalendarFeeds\CalendarFile;
+use App\Services\CalendarFeeds\CalendarFeedFiles;
+
+/**
+ * Read the public calendar feed (docs/design.md EVT-14, EVT-2, D216): the published events as an iCalendar
+ * file that any calendar program subscribes to and fetches again every hour, of every category or of one.
+ * A calendar program reads it at the address a page of the frontend gives.
+ *
+ * It holds every published event with a meeting from 30 days back to 366 days ahead, at most 1000 events,
+ * the soonest first, as a visitor's calendar gives them, whoever calls: one entry a meeting, with its
+ * title, its times in UTC, the place, the address of the event's page where the frontend's address is set,
+ * and its status, cancelled until the event is over. An event for members is given by its title, times
+ * and status alone. A draft and a private event are in no feed. Anyone may read it.
+ */
+final readonly class ReadCalendarFeed
+{
+    /**
+     * @param  CalendarFeedFiles  $files  Writes the feed.
+     */
+    public function __construct(private CalendarFeedFiles $files) {}
+
+    /**
+     * The feed.
+     *
+     * @param  ReadCalendarFeedRequest  $request  The category asked for.
+     */
+    public function __invoke(ReadCalendarFeedRequest $request): CalendarFile
+    {
+        return $this->files->publicFeed($request->categoryId());
+    }
+}

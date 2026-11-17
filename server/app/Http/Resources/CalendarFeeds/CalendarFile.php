@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\CalendarFeeds;
+
+use App\Contracts\TextAnswer;
+use App\Support\CalendarFeeds\CalendarFileWriter;
+
+/**
+ * A calendar feed as an iCalendar file (docs/design.md EVT-14, API-23), which any calendar program reads
+ * and fetches again: one event a meeting, written as {@see CalendarFileWriter} says.
+ */
+final readonly class CalendarFile implements TextAnswer
+{
+    /** The media type of an iCalendar file (RFC 5545 section 8.1). */
+    public const string MEDIA_TYPE = 'text/calendar';
+
+    /**
+     * @param  string  $text  The whole file.
+     */
+    public function __construct(private string $text) {}
+
+    /**
+     * An iCalendar file.
+     */
+    #[\Override]
+    public static function mediaType(): string
+    {
+        return self::MEDIA_TYPE;
+    }
+
+    /**
+     * The whole file.
+     */
+    #[\Override]
+    public function text(): string
+    {
+        return $this->text;
+    }
+}

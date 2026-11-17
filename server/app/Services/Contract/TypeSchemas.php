@@ -6,6 +6,7 @@ namespace App\Services\Contract;
 
 use App\Contracts\Includes\RecordIncludeName;
 use App\Contracts\PersonRecordAnswer;
+use App\Contracts\TextAnswer;
 use App\Services\Includes\RecordIncludes;
 use App\Support\Api\AnswerWriter;
 use App\Support\Api\OpaqueAnswer;
@@ -52,7 +53,8 @@ use Symfony\Component\HttpFoundation\Response;
  * described by its header's first paragraph and a line for each value, its case's doc comment, but for a
  * catalogue whose values `x-catalogues` explains ({@see CatalogueBlock::explainsValues()}); a {@see Page} of a class is the schema
  * `<name>List`. The published contract, served whole, is a {@see ServedDocument}; a stored file, sent as
- * an attachment, is a {@see StoredFileDownload}, a binary answer; and no other response an operation
+ * an attachment, is a {@see StoredFileDownload}, a binary answer; a text document ({@see TextAnswer}) is
+ * text of the media type its class names; and no other response an operation
  * makes itself is an answer.
  *
  * Nothing is guessed: a property with no type, an array with no declared items, or a type an answer
@@ -80,15 +82,17 @@ final readonly class TypeSchemas
      *
      * @param  \ReflectionMethod  $invoke  The controller's `__invoke`.
      * @param  SchemaRegistry  $registry  Where named schemas go.
-     * @return array{schema: ?array<string, mixed>, opaque?: bool, withheld?: bool, page?: bool, file?: bool} The body's schema; null
-     *                                                                                                        when it answers with no body;
-     *                                                                                                        `opaque` when it answers with no
-     *                                                                                                        body or a body of a plugin's;
-     *                                                                                                        `withheld` when the record it
-     *                                                                                                        answers may not be given, which
-     *                                                                                                        is answered as not found;
-     *                                                                                                        `page` when it is a page of a list;
-     *                                                                                                        `file` when it is a stored file.
+     * @return array{schema: ?array<string, mixed>, opaque?: bool, withheld?: bool, page?: bool, file?: bool, text?: string} The body's schema; null
+     *                                                                                                                       when it answers with no body;
+     *                                                                                                                       `opaque` when it answers with no
+     *                                                                                                                       body or a body of a plugin's;
+     *                                                                                                                       `withheld` when the record it
+     *                                                                                                                       answers may not be given, which
+     *                                                                                                                       is answered as not found;
+     *                                                                                                                       `page` when it is a page of a list;
+     *                                                                                                                       `file` when it is a stored file;
+     *                                                                                                                       `text`, the media type of a text
+     *                                                                                                                       document it answers.
      *
      * @throws ContractError When the return type is not one an operation may declare.
      */
@@ -133,6 +137,10 @@ final readonly class TypeSchemas
         if ($name === StoredFileDownload::class) {
             // A stored file, its bytes as an attachment: a binary answer with no schema of fields.
             return ['schema' => null, 'file' => true];
+        }
+        if (is_a($name, TextAnswer::class, true)) {
+            // A text document of one media type, which its class names: text, never empty.
+            return ['schema' => null, 'text' => $name::mediaType()];
         }
         if ($name === Page::class) {
             return ['schema' => $this->pageOf($invoke, $registry, $where), 'page' => true];

@@ -55,7 +55,8 @@ use Illuminate\Routing\Route;
  *   by, and the field or the path's parameter that names it ({@see CountedTarget::contract()}).
  * - Bodies. A file body is `application/octet-stream`, its bytes as they are; a form body is
  *   `application/x-www-form-urlencoded`, the form's fields; any other is JSON. A stored file answered is
- *   any type, its bytes as an attachment, with the headers that say so.
+ *   any type, its bytes as an attachment, with the headers that say so. A text document answered is text
+ *   of the media type its class names.
  * - Idempotency. An operation refused without an `Idempotency-Key` takes it as a required parameter.
  *
  * It stops, rather than write a guess, at a controller with no header, a body under 204, a page of a
@@ -170,7 +171,7 @@ final readonly class OperationDescriber
         } catch (ContractError $error) {
             $problems = [...$problems, ...$error->problems];
         }
-        if ($declared->answerStatus === 204 && ($answer['schema'] !== null || ($answer['file'] ?? false))) {
+        if ($declared->answerStatus === 204 && ($answer['schema'] !== null || ($answer['file'] ?? false) || isset($answer['text']))) {
             $problems[] = 'it declares the answer status 204, which has no body, and answers a body';
         }
         $queryFields = array_column($input['query'], 'name');
@@ -243,7 +244,7 @@ final readonly class OperationDescriber
             });
             $operation['requestBody'] = ['required' => true, 'content' => [($input['form'] ?? false) ? FormBodyRequest::CONTENT_TYPE : 'application/json' => ['schema' => $reference]]];
         }
-        $operation['responses'] = $this->responses($declared, $answer['schema'], $answer['opaque'] ?? false, $answer['file'] ?? false);
+        $operation['responses'] = $this->responses($declared, $answer['schema'], $answer['opaque'] ?? false, $answer['file'] ?? false, $answer['text'] ?? null);
 
         return [
             'method' => strtolower($declared->method),
@@ -430,12 +431,13 @@ final readonly class OperationDescriber
      * @param  ?array<string, mixed>  $body  The schema of a success's body; null for none.
      * @param  bool  $opaque  Whether it may answer a plugin's short text, beside no body.
      * @param  bool  $file  Whether it answers a stored file.
+     * @param  ?string  $text  The media type of the text document it answers; null for none.
      * @return array<int, array<string, mixed>> By status.
      */
-    private function responses(OperationDeclaration $declared, ?array $body, bool $opaque = false, bool $file = false): array
+    private function responses(OperationDeclaration $declared, ?array $body, bool $opaque = false, bool $file = false, ?string $text = null): array
     {
         $public = $declared->isPublic() && ! $declared->firstParty;
-        $status = $declared->answerStatus ?? ($body === null ? 204 : 200);
+        $status = $declared->answerStatus ?? ($body === null && $text === null ? 204 : 200);
         $headers = $declared->firstParty ? ['MH-Browser-Session' => ['$ref' => '#/components/headers/'.ContractFrame::BROWSER_SESSION]] : [];
         if (! $public) {
             $headers['Cache-Control'] = ['$ref' => '#/components/headers/'.ContractFrame::NO_STORE];
@@ -452,6 +454,9 @@ final readonly class OperationDescriber
                 'headers' => [...$headers, 'Cache-Control' => ['$ref' => '#/components/headers/'.ContractFrame::NO_STORE], ...self::FILE_HEADERS],
                 'content' => ['*/*' => ['schema' => ['type' => 'string', 'format' => 'binary']]],
             ];
+        }
+        if ($text !== null) {
+            $success['content'] = [$text => ['schema' => ['type' => 'string', 'minLength' => 1]]];
         }
         $responses = [$status => $success];
         if ($opaque) {

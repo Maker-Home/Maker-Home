@@ -180,6 +180,7 @@ enum PermissionKey: string
     case EventsWaitlistView = 'events.waitlist.view';
     case EventsWaitlistLeave = 'events.waitlist.leave';
     case EventsWaitlistAccept = 'events.waitlist.accept';
+    case EventsCalendarFeedManage = 'events.calendarFeed.manage';
     case SystemSearchOwn = 'system.search.own';
     case SystemSearchView = 'system.search.view';
     case SystemSearchManage = 'system.search.manage';

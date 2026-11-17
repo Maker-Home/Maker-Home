@@ -8869,6 +8869,70 @@ final readonly class ApiClient
     }
 
     /**
+     * Read the public calendar feed.
+     *
+     * `GET /api/v1/calendarFeed`, public.
+     *
+     * @param  string|null  $categoryId  Only events that name this category; left out for every event. A category that does not exist gives a feed with no event.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readCalendarFeed(?string $categoryId = null): string|Refusal
+    {
+        $query = [];
+        if ($categoryId !== null) {
+            $query['categoryId'] = $categoryId;
+        }
+        $response = $this->transport->send('GET', '/api/v1/calendarFeed', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return $response->body();
+    }
+
+    /**
+     * Read a person's private calendar feed.
+     *
+     * `GET /api/v1/people/{personId}/calendarFeed`, public.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $secret  The secret of the feed's address, which is its credential: the person's id alone is none.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPersonCalendarFeed(string $personId, string $secret): string|Refusal
+    {
+        $query = [];
+        $query['secret'] = $secret;
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/calendarFeed', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return $response->body();
+    }
+
+    /**
+     * Make the secret address of one's own calendar feed, behind a recent reauthentication.
+     *
+     * `POST /api/v1/people/{personId}/calendarFeedAddresses`, permission events.calendarFeed.manage.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function makeCalendarFeedAddress(string $personId): CalendarFeedAddress|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/calendarFeedAddresses', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CalendarFeedAddress::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read a registration for an event.
      *
      * `GET /api/v1/eventRegistrations/{eventRegistrationId}`, permission events.registration.view.

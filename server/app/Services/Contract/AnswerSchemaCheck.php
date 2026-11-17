@@ -61,9 +61,14 @@ final readonly class AnswerSchemaCheck
             if (! is_array($response)) {
                 return ["{$label} answered {$status}, which it does not declare"];
             }
-            $text = $response['content']['text/plain']['schema'] ?? $response['content']['text/xml']['schema'] ?? null;
+            $text = null;
+            foreach (is_array($response['content'] ?? null) ? $response['content'] : [] as $mediaType => $media) {
+                if (str_starts_with((string) $mediaType, 'text/') && is_array($media) && is_array($media['schema'] ?? null)) {
+                    $text ??= $media['schema'];
+                }
+            }
             if (is_array($text)) {
-                // A plugin's own short text, checked as the text it is.
+                // A plugin's own short text, or a text document, checked as the text it is.
                 /** @var array<string, mixed> $text */
                 return $this->validator->problems($content, $text, []);
             }

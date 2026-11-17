@@ -7,6 +7,7 @@ namespace App\Support\Api;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\PersonRecordAnswer;
+use App\Contracts\TextAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Middleware\AnswerStatus;
 use App\Services\Contract\DeclaredTypes;
@@ -58,7 +59,8 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
  * gives) is its own response: its bytes as an attachment, marked as nothing along the way may keep,
  * typed as its bytes are and in a sandbox (SEC-17, SEC-62); a file of a person's record is given only
  * where the caller may see the class its purpose declares of that person, and counts as that person
- * answered. The status of a success is set afterwards by the route's {@see AnswerStatus}, where one is
+ * answered. A text document ({@see TextAnswer}) is its text, sent as its class's media type in UTF-8,
+ * and counts as no person answered. The status of a success is set afterwards by the route's {@see AnswerStatus}, where one is
  * declared. How many people the written answer holds, counting only the person records actually
  * written, is kept on the request ({@see PeopleAnswered}) for the record of a key's export; and the
  * classes of another person's fields that left in it are told to the permissions part
@@ -86,7 +88,7 @@ final readonly class AnswerWriter
     /**
      * The answer to a request.
      *
-     * @param  object|array<mixed>|scalar|null  $result  What the operation returned: a resource, null, a refusal, a stored file, or a response it made itself; anything else is a mistake.
+     * @param  object|array<mixed>|scalar|null  $result  What the operation returned: a resource, null, a refusal, a stored file, a text document, or a response it made itself; anything else is a mistake.
      * @param  Request  $request  The request, which carries the caller.
      *
      * @throws \LogicException When the operation returned something that is none of those.
@@ -101,6 +103,11 @@ final readonly class AnswerWriter
         }
         if ($result instanceof StoredFileDownload) {
             return $this->file($result, $request);
+        }
+        if ($result instanceof TextAnswer) {
+            PeopleAnswered::keep($request, []);
+
+            return new Response($result->text(), 200, ['Content-Type' => $result::mediaType().'; charset=utf-8']);
         }
         if ($result === null) {
             return new Response('', 204);

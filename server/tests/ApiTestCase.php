@@ -101,8 +101,10 @@ abstract class ApiTestCase extends TestCase
         if ($status >= 200 && $status < 300) {
             $this->assertNotNull($declaration, 'Only an operation answers with a success.');
             $this->assertSame($declaration->answerStatus ?? ($content === '' ? 204 : 200), $status, 'The answer has the status the operation declares.');
-            if ($content !== '' && ! $response->baseResponse instanceof OpaqueAnswer && ! $response->baseResponse instanceof StreamedResponse) {
-                $this->assertInstanceOf(\stdClass::class, json_decode($content, false, 512, JSON_THROW_ON_ERROR), 'A body is a JSON object, but for a plugin\'s own answer.');
+            // A text document is the text its operation declares, which the check of the contract above holds it to.
+            $text = str_starts_with((string) $response->headers->get('Content-Type'), 'text/');
+            if ($content !== '' && ! $text && ! $response->baseResponse instanceof OpaqueAnswer && ! $response->baseResponse instanceof StreamedResponse) {
+                $this->assertInstanceOf(\stdClass::class, json_decode($content, false, 512, JSON_THROW_ON_ERROR), 'A body is a JSON object, but for a plugin\'s own answer or a text document.');
             }
 
             return;

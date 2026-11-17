@@ -278,6 +278,7 @@ TEXT;
         'courses' => 'The reusable definitions of classes (EVT-1).',
         'events' => 'Scheduling, publishing, moving, canceling and repeating events, for admins (EVT-1, EVT-8, EVT-15).',
         'calendar' => 'The published events as anyone reads them (EVT-2).',
+        'calendarFeeds' => 'The events as calendar files that any calendar program subscribes to: the public feed, and a person\'s private feed of what they are registered for, at a secret address the person makes (EVT-14, API-23).',
         'registrations' => 'Registering for an event and canceling, a person\'s own registrations, and who is registered for an event (EVT-3, EVT-7, AGE-6).',
         // The search part.
         'search' => 'Searching across the system for what the caller may read, the results grouped by type (ADM-13).',
