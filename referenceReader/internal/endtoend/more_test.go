@@ -274,7 +274,7 @@ func enrolling(firstKey string) func(*rig, *core.Options) {
 			return accesscheck.New(r.web.URL, key, "", "endToEnd", r.web.Client())
 		}
 		o.KeyRefused = func() { mu.Lock(); key = ""; mu.Unlock() }
-		o.SaveKey = func(saved string) error { mu.Lock(); key = saved; mu.Unlock(); return nil }
+		o.SaveKey = func(saved, _ string) error { mu.Lock(); key = saved; mu.Unlock(); return nil }
 		o.CanShowCode = func() bool { return true }
 		enroler, err := accesscheck.NewEnroler(r.web.URL, "endToEnd", r.web.Client())
 		if err != nil {

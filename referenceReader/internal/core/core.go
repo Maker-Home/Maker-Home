@@ -92,11 +92,12 @@ type Enroler interface {
 	Claim(ctx context.Context, code, secret string) (key string, err error)
 }
 
-// CodeTaker hands the server a set-up code the server showed, which the reader scanned, with no key of
-// the reader's, and answers the key the code brings. It answers ErrCodeGone for a code unknown, used or
-// ended.
+// CodeTaker hands the server at the address given a set-up code it showed, which the reader scanned,
+// with no key of the reader's, and answers the key the code brings. It hands in the code alone, never
+// the address the code carried, and only once the server's certificate is checked. It answers
+// ErrCodeGone for a code unknown, used or ended.
 type CodeTaker interface {
-	TakeCode(ctx context.Context, code string) (key string, err error)
+	TakeCode(ctx context.Context, server, code string) (key string, err error)
 }
 
 var (

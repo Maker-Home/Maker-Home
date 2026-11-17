@@ -9,6 +9,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"io/fs"
 	"log/slog"
 	"net"
@@ -39,9 +40,17 @@ func main() {
 	state := flag.String("state", "/var/lib/makerhome-reader", "the reader's own folder, for the key a set-up code brings and what an update fetches")
 	swap := flag.String("swap", "/var/lib/makerhome-update", "the folder of the step that swaps the program, which the reader only reads")
 	showVersion := flag.Bool("version", false, "print the version and stop")
+	reset := flag.Bool("reset", false, "clear the key a set-up code brought and the server the reader learned, say what was cleared, and stop; run it as root with the reader stopped")
 	flag.Parse()
 	if *showVersion {
 		fmt.Println(version)
+		return
+	}
+	if *reset {
+		if err := resetReader(*path, *state, os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, "reset:", err)
+			os.Exit(1)
+		}
 		return
 	}
 	log := slog.New(slog.NewTextHandler(os.Stdout, nil))
@@ -87,10 +96,17 @@ func run(path, state, swap string, log *slog.Logger) error {
 
 	seconds := func(n int) time.Duration { return time.Duration(n) * time.Second }
 	client := &http.Client{Timeout: seconds(s.Timing.CallTimeout), Transport: &healthy{next: http.DefaultTransport, mark: filepath.Join(state, "healthy"), log: log}}
-	keys := &keys{files: []string{s.KeyFile, filepath.Join(state, "key")}, saved: filepath.Join(state, "key")}
-	enroler, err := accesscheck.NewEnroler(s.Server, version, client)
-	if err != nil {
-		return err
+	keys := &keys{files: []string{s.KeyFile, filepath.Join(state, keyFile)}, saved: filepath.Join(state, keyFile)}
+	home := home{fixed: s.Server, file: filepath.Join(state, serverFile)}
+	switch server := home.server(); {
+	case s.Server != "":
+		log.Info("the reader's server is fixed in its settings", "server", s.Server)
+	case server == core.ServerUnreadable:
+		log.Error("the server the reader learned cannot be read: reset it at the reader to set it up again", "file", home.file)
+	case server != "":
+		log.Info("the reader's server is the one it learned from a set-up code", "server", server)
+	default:
+		log.Info("the reader belongs to no server yet: it takes the server named by the first set-up code it is shown")
 	}
 	options := core.Options{
 		Latch:       theLatch,
@@ -104,22 +120,35 @@ func run(path, state, swap string, log *slog.Logger) error {
 		CallTimeout: seconds(s.Timing.CallTimeout),
 		OpenFor:     seconds(s.Timing.OpenFor),
 		Connect: func() (core.Checker, error) {
+			server, err := home.connectTo()
+			if err != nil {
+				return nil, err
+			}
 			key, err := keys.current()
 			if err != nil {
 				return nil, err
 			}
-			return accesscheck.New(s.Server, key, s.Device, version, client)
+			return accesscheck.New(server, key, s.Device, version, client)
 		},
-		TakeCode:    enroler,
-		Enrol:       enroler,
+		Server:      home.server,
+		TakeCode:    accesscheck.Codes{Version: version, HTTP: client},
+		Enrol:       ownCode{home: home, version: version, client: client},
 		CanShowCode: func() bool { return showsCode(outputs) },
-		SaveKey:     keys.save,
-		SetUpLink:   s.SetUpLink,
-		KeyRefused:  keys.refused,
+		SaveKey: func(key, learned string) error {
+			// The server is saved before the key, so a key is never kept with no server to use it at.
+			if learned != "" {
+				if err := home.learn(learned); err != nil {
+					return err
+				}
+			}
+			return keys.save(key)
+		},
+		SetUpLink:  s.SetUpLink,
+		KeyRefused: keys.refused,
 	}
 
 	ready := make(chan struct{}, 1)
-	if fetcher := newFetcher(filepath.Join(filepath.Dir(path), "release.pub"), state, swap, s, client, keys, log); fetcher != nil {
+	if fetcher := newFetcher(filepath.Join(filepath.Dir(path), "release.pub"), state, swap, s, home, client, keys, log); fetcher != nil {
 		log.Info("the reader asks the server which version to run", "every", seconds(s.Timing.UpdateCheck))
 		go fetcher.Run(ctx, seconds(s.Timing.UpdateCheck), faults, ready)
 	}
@@ -136,7 +165,7 @@ func run(path, state, swap string, log *slog.Logger) error {
 
 // newFetcher makes the reader's half of an update, or nil where this Pi has no release key or no step
 // to swap the program, in which case the reader is updated by hand alone.
-func newFetcher(publicKeyPath, state, swap string, s settings.Settings, client *http.Client, keys *keys, log *slog.Logger) *update.Fetcher {
+func newFetcher(publicKeyPath, state, swap string, s settings.Settings, home home, client *http.Client, keys *keys, log *slog.Logger) *update.Fetcher {
 	text, err := os.ReadFile(publicKeyPath)
 	if err != nil {
 		log.Info("the reader is not updated from the server: there is no release key", "file", publicKeyPath)
@@ -155,13 +184,172 @@ func newFetcher(publicKeyPath, state, swap string, s settings.Settings, client *
 		Running: version, Folder: filepath.Join(state, "update"), Own: swap, PublicKey: publicKey,
 		DownloadFor: 15 * time.Minute, Log: log,
 		Source: func() (update.Source, error) {
+			server, err := home.connectTo()
+			if err != nil {
+				return nil, err
+			}
 			key, err := keys.current()
 			if err != nil {
 				return nil, err
 			}
-			return accesscheck.New(s.Server, key, s.Device, version, client)
+			return accesscheck.New(server, key, s.Device, version, client)
 		},
 	}
+}
+
+// The files in the reader's own folder that a set-up code brings: its key, and the server it learned
+// where its settings fix none. A reset clears these two and nothing else.
+const (
+	keyFile    = "key"
+	serverFile = "server"
+)
+
+// home is whose reader this is: the server fixed in its settings, or else the one it learned from the
+// first set-up code it took, kept in its own folder, or none yet.
+type home struct {
+	fixed string
+	file  string
+}
+
+// server is the reader's server, empty for none, and core.ServerUnreadable where the one it learned
+// cannot be read.
+func (h home) server() string {
+	if h.fixed != "" {
+		return h.fixed
+	}
+	text, err := os.ReadFile(h.file)
+	if errors.Is(err, fs.ErrNotExist) {
+		return ""
+	}
+	if err != nil {
+		return core.ServerUnreadable
+	}
+	server, err := core.ServerAddress(strings.TrimSpace(string(text)))
+	if err != nil {
+		return core.ServerUnreadable
+	}
+	return server
+}
+
+// connectTo is the server to call, or why there is none.
+func (h home) connectTo() (string, error) {
+	switch server := h.server(); server {
+	case "":
+		return "", core.ErrNoServer
+	case core.ServerUnreadable:
+		return "", fmt.Errorf("the server the reader learned, in %s, cannot be read: reset it at the reader", h.file)
+	default:
+		return server, nil
+	}
+}
+
+// learn keeps the server a set-up code named, in one step, readable by the reader's user alone.
+func (h home) learn(server string) error {
+	if _, err := core.ServerAddress(server); err != nil {
+		return fmt.Errorf("keeping the server: %w", err)
+	}
+	if err := os.MkdirAll(filepath.Dir(h.file), 0o700); err != nil {
+		return fmt.Errorf("making the reader's folder: %w", err)
+	}
+	next := h.file + ".new"
+	_ = os.Remove(next)
+	if err := os.WriteFile(next, []byte(server+"\n"), 0o600); err != nil {
+		return fmt.Errorf("keeping the server: %w", err)
+	}
+	if err := os.Rename(next, h.file); err != nil {
+		return fmt.Errorf("keeping the server: %w", err)
+	}
+	return nil
+}
+
+// ownCode is the reader's own one-time code, the second way, asked of the reader's server as it is
+// now. A reader that belongs to no server does not offer it, so it is never asked with none.
+type ownCode struct {
+	home    home
+	version string
+	client  *http.Client
+}
+
+func (o ownCode) enroler() (*accesscheck.Enroler, error) {
+	server, err := o.home.connectTo()
+	if err != nil {
+		return nil, err
+	}
+	return accesscheck.NewEnroler(server, o.version, o.client)
+}
+
+func (o ownCode) Begin(ctx context.Context, code, proof string) (string, time.Duration, error) {
+	enroler, err := o.enroler()
+	if err != nil {
+		return "", 0, err
+	}
+	return enroler.Begin(ctx, code, proof)
+}
+
+func (o ownCode) Claim(ctx context.Context, code, secret string) (string, error) {
+	enroler, err := o.enroler()
+	if err != nil {
+		return "", err
+	}
+	return enroler.Claim(ctx, code, secret)
+}
+
+// resetReader clears the key a set-up code brought and the server the reader learned, and nothing
+// else: not the settings, a key loaded by hand, the release key or what an update fetched. It says in
+// plain lines what it cleared and what it kept that would be used again, and never prints a key.
+func resetReader(settingsPath, state string, out io.Writer) error {
+	say := func(format string, args ...any) { fmt.Fprintf(out, "reset: "+format+"\n", args...) }
+	s, err := settings.Read(settingsPath)
+	if err != nil {
+		say("the settings could not be read, so only the reader's own folder is cleared: %v", err)
+		s.KeyFile = filepath.Join(filepath.Dir(settingsPath), "key")
+	}
+	learned := home{file: filepath.Join(state, serverFile)}.server()
+	clear := func(name string) (bool, error) {
+		found := false
+		for _, path := range []string{filepath.Join(state, name), filepath.Join(state, name+".new")} {
+			err := os.Remove(path)
+			switch {
+			case err == nil:
+				found = true
+			case errors.Is(err, fs.ErrNotExist):
+			case errors.Is(err, fs.ErrPermission):
+				return found, fmt.Errorf("%s could not be removed: run it as root, with sudo", path)
+			default:
+				return found, fmt.Errorf("removing %s: %w", path, err)
+			}
+		}
+		return found, nil
+	}
+	if found, err := clear(keyFile); err != nil {
+		return err
+	} else if found {
+		say("cleared the key a set-up code brought, %s", filepath.Join(state, keyFile))
+	} else {
+		say("there was no key from a set-up code to clear")
+	}
+	switch found, err := clear(serverFile); {
+	case err != nil:
+		return err
+	case found && learned == core.ServerUnreadable:
+		say("cleared the server it had learned, which could not be read")
+	case found:
+		say("cleared the server it had learned, %s", learned)
+	default:
+		say("it had learned no server")
+	}
+	if s.KeyFile != "" {
+		if _, err := os.Stat(s.KeyFile); err == nil {
+			say("a key loaded by hand is in %s, and the reader will use it again: remove it too to set the reader up by a code", s.KeyFile)
+		}
+	}
+	if s.Server != "" {
+		say("its server is fixed in %s as %s, and stays: a code that names another server is refused until that is changed or taken out", settingsPath, s.Server)
+	} else {
+		say("it now takes the server named by the first set-up code it is shown")
+	}
+	say("kept the settings, the release key and what an update fetched")
+	return nil
 }
 
 // keys finds the reader's key. It looks first in the settings' key file, which a person loads by

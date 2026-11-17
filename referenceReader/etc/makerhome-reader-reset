@@ -1,0 +1,20 @@
+#!/bin/sh
+# Resets the MakerHome reader at the device, so it can be set up again by a set-up code: it stops the
+# reader, clears the key a set-up code brought and the server it learned, and starts it again. Nothing
+# else is touched: not the settings, a key loaded by hand, the release key or what an update fetched.
+# etc/install.sh puts it in place. Run it as root:
+#
+#   sudo makerhome-reader-reset
+#
+# Nothing scanned and nothing the server sends resets a reader. This is the one way.
+set -eu
+
+[ "$(id -u)" = 0 ] || { echo "reset: run it as root, with sudo" >&2; exit 1; }
+
+systemctl stop makerhome-reader
+echo "reset: stopped the reader"
+status=0
+/usr/local/bin/makerhome-reader -reset -settings /etc/makerhome-reader/settings.json -state /var/lib/makerhome-reader || status=$?
+systemctl start makerhome-reader
+echo "reset: started the reader again"
+exit "$status"

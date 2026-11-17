@@ -8,7 +8,7 @@
 //
 // With -pages it also answers the bench pages on a plain port: the presenter's page of hardware,
 // demonstrations, scenes and buttons, at /bench, the set-up code to hold up to a reader's scanner, at
-// /bench/hardware, the readers it has heard from, at /bench/readers, and the page a phone opens from a
+// /bench/hardware, with the address of -address after it, the readers it has heard from, at /bench/readers, and the page a phone opens from a
 // reader's own one-time code, at /setUp/{code}. A phone does not trust the stand-in's own certificate, so
 // these are the only things on a plain port, and never the API.
 package main
@@ -34,6 +34,7 @@ import (
 	"syscall"
 	"time"
 
+	"makerhome/referenceReader/internal/core"
 	"makerhome/referenceReader/internal/demonstration"
 	"makerhome/referenceReader/internal/standin"
 )
@@ -60,6 +61,7 @@ func read(args []string) (started, error) {
 	pages := flags.String("pages", "", "an address for the bench's pages on a plain port, such as :8080, for a phone")
 	setUpLink := flags.String("setUpLink", "", "the start of the link a reader shows with its one-time code, such as http://192.0.2.1:8080; the stand-in's own address when left out")
 	codeSeconds := flags.Int("codeSeconds", 600, "how long a one-time code is good for")
+	address := flags.String("address", "", "the address a reader reaches this stand-in at, such as https://localhost:8443, which its set-up page puts after the set-up code; with none, the page shows the code alone")
 	demonstrating := flags.String("demonstration", "", "start by telling the reader to play this demonstration, for two hours: "+strings.Join(demonstration.Names(), ", "))
 	if err := flags.Parse(args); err != nil {
 		return started{}, err
@@ -67,6 +69,11 @@ func read(args []string) (started, error) {
 	if *demonstrating != "" {
 		if _, ok := demonstration.Find(*demonstrating); !ok {
 			return started{}, fmt.Errorf("there is no demonstration %q: the demonstrations are %s", *demonstrating, strings.Join(demonstration.Names(), ", "))
+		}
+	}
+	if *address != "" {
+		if _, err := core.ServerAddress(*address); err != nil {
+			return started{}, fmt.Errorf("-address %q is not a server's address a set-up code can carry: %w", *address, err)
 		}
 	}
 	if *offers != "" && *releases == "" {
@@ -78,7 +85,7 @@ func read(args []string) (started, error) {
 	}
 	return started{
 		options: standin.Options{
-			Releases: *releases, Offers: *offers, SetUpLink: *setUpLink, CodeSeconds: *codeSeconds,
+			Releases: *releases, Offers: *offers, SetUpLink: *setUpLink, CodeSeconds: *codeSeconds, Address: *address,
 			Demonstration: *demonstrating,
 		},
 		listen: *listen, folder: *folder, names: *names, pages: *pages, offers: *offers,

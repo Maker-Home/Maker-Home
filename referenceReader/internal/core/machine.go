@@ -20,6 +20,10 @@ import (
 // ErrNoKey is what Connect answers while the reader has no key.
 var ErrNoKey = errors.New("the reader has no key")
 
+// ErrNoServer is what Connect answers while the reader belongs to no server: none is fixed in its
+// settings and it has learned none from a set-up code. It has nobody to ask.
+var ErrNoServer = errors.New("the reader belongs to no server yet")
+
 // ErrKeyRefused is what a Checker answers when the server does not know the reader's key.
 var ErrKeyRefused = errors.New("the server refused the reader's key")
 
@@ -107,6 +111,10 @@ const fewestSeconds = 10 * time.Second
 // so. It is neither a refused key nor a broken server, and it mends by itself.
 var ErrClockNotSet = errors.New("the Pi's clock is not set yet")
 
+// ErrNotTrusted is a call whose server's certificate the reader does not trust, by the Pi's own trust
+// store. Nothing is sent to it.
+var ErrNotTrusted = errors.New("the server's certificate is not one the reader trusts")
+
 // NoNetwork is what Address answers when the Pi has no address on any network.
 const NoNetwork = "No network"
 
@@ -137,17 +145,22 @@ type Options struct {
 	// OpenFor is how long the latch stays on when an allowed answer gives no time.
 	OpenFor time.Duration
 
+	// Server is the address of the server the reader belongs to: the one fixed in its settings, or the
+	// one it learned from the first set-up code it took, and empty while it belongs to none. A reader
+	// that belongs to none takes the server a scanned set-up code names.
+	Server func() string
 	// TakeCode hands a set-up code the server showed, scanned at a reader that is not set up, to the
 	// server, and is nil where the reader cannot take one. It needs no screen.
 	TakeCode CodeTaker
 	// Enrol sets up a reader with no key by a one-time code of its own, the second way, and is nil
 	// where the reader has no such way. CanShowCode says whether an output can show the code now: a
 	// reader with no screen does not offer it. SaveKey saves the key either way brought, where the
-	// reader reads it again. SetUpLink is the settings' address for a steward to set a reader up at,
-	// used only where the server gives no link of its own.
+	// reader reads it again, with learned, the server a set-up code named at a reader that belonged to
+	// none, which is then its server; learned is empty otherwise. SetUpLink is the settings' address
+	// for a steward to set a reader up at, used only where the server gives no link of its own.
 	Enrol       Enroler
 	CanShowCode func() bool
-	SaveKey     func(key string) error
+	SaveKey     func(key, learned string) error
 	SetUpLink   string
 	// KeyRefused is told that the server refused the key Connect last gave, so that it is not given
 	// again.
@@ -561,7 +574,7 @@ func (m *Machine) lookForKey(now time.Time) bool {
 	m.nextKeyCheck = now.Add(m.o.KeyCheck)
 	checker, err := m.o.Connect()
 	if err != nil {
-		if !errors.Is(err, ErrNoKey) {
+		if !errors.Is(err, ErrNoKey) && !errors.Is(err, ErrNoServer) {
 			m.o.Log.Error("the reader could not be set up", "error", err)
 		}
 		if m.code == "" {
@@ -594,8 +607,14 @@ const (
 // enrol shows a one-time code and asks the server, at each look for the key, whether a steward has
 // approved it. A code that has run out, or that the server no longer holds, is replaced by a new one.
 // The key the code brings is saved and is then the reader's key. Where no output can show a code, or
-// there is no network, the reader keeps to the key in a file.
+// there is no network, or the reader belongs to no server to ask, the reader keeps to the key in a
+// file and the server's code.
 func (m *Machine) enrol(now time.Time) {
+	if server := m.server(); server == "" || server == ServerUnreadable {
+		m.code = ""
+		m.lasting = m.notSetUp(m.keyWords())
+		return
+	}
 	if m.o.Enrol == nil || m.o.CanShowCode == nil || !m.o.CanShowCode() || m.o.Address == nil {
 		m.code = ""
 		m.lasting = m.notSetUp(m.keyWords())
@@ -682,7 +701,7 @@ func (m *Machine) saveKey(now time.Time, key string) {
 	if m.o.SaveKey == nil {
 		return
 	}
-	if err := m.o.SaveKey(key); err != nil {
+	if err := m.o.SaveKey(key, ""); err != nil {
 		m.o.Log.Error("the key a steward approved could not be saved", "error", err)
 		return
 	}
