@@ -290,7 +290,7 @@ final class AdminSearchTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('data-testid="searchUnavailable"', false)->assertSee(self::NOT_SET_UP);
-        $this->assertSame(['People › Plans'], self::texts($page, '[data-testid="goToLine"]'));
+        $this->assertSame(['Ops Settings › Plans'], self::texts($page, '[data-testid="goToLine"]'));
         $page->assertSee('href="http://localhost/admin/plans" data-mh-search-result data-testid="goToLine"', false);
         $page->assertDontSee(self::NOTHING)->assertDontSee('A developer\'s message the page never shows.');
     }
@@ -386,9 +386,9 @@ final class AdminSearchTest extends AdminScreenTestCase
 
         $this->signInHolding(['events.course.view']);
         $this->api->answer('GET', self::GROUPS, 200, self::found([]));
-        $courses = $this->get('/admin/search?search=all+cour');
+        $courses = $this->get('/admin/search?search=cours');
 
-        $this->assertSame(['Courses › All courses'], self::texts($courses, '[data-testid="goToLine"]'));
+        $this->assertSame(['Events › Courses'], self::texts($courses, '[data-testid="goToLine"]'));
         $courses->assertDontSee(self::NOTHING);
     }
 
