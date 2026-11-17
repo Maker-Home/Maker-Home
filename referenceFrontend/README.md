@@ -34,7 +34,7 @@ It runs in the development containers (`dev/README.md`), at <https://frontend.lo
 | `resources/views/components/` | The kit's parts as Blade components. `layouts/` holds the page shell and the layout of each area |
 | `resources/views/kit/` | The kit's own pages |
 | `resources/icons/` | Single icons from the Tabler icon set, copied in as each is first used |
-| `public/assets/` | The frontend's own stylesheet and its plain script files, the portal's offline shell under `portal/`, and the kit's built files under `vendor/tabler/` |
+| `public/assets/` | The frontend's own stylesheet and its plain script files, the portal's offline shell under `portal/`, the kit's built files under `vendor/tabler/`, and the API documentation's viewer under `vendor/redoc/` |
 | `config/` | Where the app reads its environment, the `MH_*` variables of its own short block in the compose files, and nowhere else. Each file there opens by saying what the values it reads are, and `frontend.php` holds most of them |
 
 ## Where to look next

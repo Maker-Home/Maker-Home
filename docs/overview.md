@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 129 of 305. Partly built: 97. Not started: 79.
+In the whole section, built: 130 of 305. Partly built: 96. Not started: 79.
 
 ### Members and plans
 Built: 9 of 30.
@@ -411,7 +411,7 @@ Built: 17 of 31.
 | Signing in with a passkey in place of a password | Next | Safe | question 32 | |
 
 ### The integration platform
-Built: 9 of 11.
+Built: 10 of 11.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -422,7 +422,7 @@ Built: 9 of 11.
 | Hooks through an outbox | Launch | Asked | INT-7 | ✓ |
 | Signed outgoing webhooks with a delivery log | Launch | Asked | INT-8 | ✓ |
 | Rules: extra say in access, price and tax decisions | Launch | Asked | INT-10 | Part: price and tax; the access rule is not built |
-| Published API documentation: the server serves the contract and a plain page of it, and the admin's screens show it in a viewer. A page with the viewer open without a sign-in comes later | Launch | Asked | API-9 | Part: the server serves the contract and a plain page of every operation; the admin's page with the viewer is not built |
+| Published API documentation: the server serves the contract and a plain page of it, and the admin's screens show it in a viewer. A page with the viewer open without a sign-in comes later | Launch | Asked | API-9 | ✓ |
 | Many different clients can connect, and the website is only the first-party example. The description of the API that they build against is written from what the code declares, with nothing guessed | Launch | Asked | API-1, D169 | ✓ |
 | A check stops any change that would break a client already built on that description | Launch | Asked | API-2 | ✓ |
 | Every integration key, a hardware's included, shows when it last called, and going quiet is announced | Launch | Safe | INT-14, ACC-10 | ✓ |
