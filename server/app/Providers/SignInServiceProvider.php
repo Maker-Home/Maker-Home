@@ -26,6 +26,7 @@ use App\Jobs\SignIn\PurgeOAuthRows;
 use App\Listeners\SignIn\EndSessionsOnSignInAddressChange;
 use App\Listeners\SignIn\EndSessionsOnSuspension;
 use App\Models\SignIn\Client;
+use App\Models\SignIn\SignInSession;
 use App\Services\SignIn\ClientPathResolver;
 use App\Services\SignIn\ClientSearchSource;
 use App\Services\SignIn\ClientService;
@@ -42,6 +43,7 @@ use App\Services\SignIn\SignInSessionPathResolver;
 use App\Services\SignIn\SignInSessionProvider;
 use App\Services\SignIn\SignInSessionService;
 use App\Support\Api\PathRecords;
+use App\Support\Audit\PersonFieldRecords;
 use App\Support\Hooks\HookListeners;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Search\SearchSources;
@@ -177,6 +179,7 @@ final class SignInServiceProvider extends ServiceProvider
         $paths->register('clientId', fn (): PathRecordResolver => $this->app->make(ClientPathResolver::class));
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SignInReferenceHolder::class));
+        $this->app->make(PersonFieldRecords::class)->add(SignInSession::class);
         $this->app->make(ReencryptableStores::class)->add('tokenSigningKeys', fn (): SigningKeys => $this->app->make(SigningKeys::class));
 
         $listeners = $this->app->make(HookListeners::class);

@@ -43,7 +43,9 @@ final class BadgeEnrollment extends Model implements AuditedRecord, RecordOfPers
     use WritesMoments;
 
     /**
-     * Each column's audit class: all ordinary, since the public key is no secret.
+     * Each column's audit class. The public key is no secret. The phone's name says something of its
+     * owner, so it is sensitive (AUD-9); no answer gives it a visibility class, so its values in the
+     * trail are shown to nobody (R159).
      *
      * @return array<string, AuditClass>
      */
@@ -53,7 +55,7 @@ final class BadgeEnrollment extends Model implements AuditedRecord, RecordOfPers
         return [
             'public_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
-            'name' => AuditClass::Ordinary,
+            'name' => AuditClass::Sensitive,
             'public_key' => AuditClass::Ordinary,
             'revoked_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,

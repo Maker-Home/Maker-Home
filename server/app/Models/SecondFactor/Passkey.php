@@ -7,12 +7,15 @@ namespace App\Models\SecondFactor;
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
+use App\Http\Resources\FrontendAuthenticators\ListedPasskey;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Support\Audit\AuditReference;
+use App\Support\Audit\PersonField;
+use App\Support\Audit\PersonFields;
 use App\Support\FirstParty\FrontendOrigin;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -59,7 +62,7 @@ final class Passkey extends LibraryPasskey implements AuditedRecord, RecordOfPer
     use WritesMoments;
 
     /**
-     * Each column's audit class.
+     * Each column's audit class. What the person calls it is sensitive (AUD-9).
      *
      * @return array<string, AuditClass>
      */
@@ -69,7 +72,7 @@ final class Passkey extends LibraryPasskey implements AuditedRecord, RecordOfPer
         return [
             'public_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
-            'name' => AuditClass::Ordinary,
+            'name' => AuditClass::Sensitive,
             'credential_id' => AuditClass::Ordinary,
             'credential' => AuditClass::Ordinary,
             'origin' => AuditClass::Ordinary,
@@ -89,6 +92,21 @@ final class Passkey extends LibraryPasskey implements AuditedRecord, RecordOfPer
     public static function auditReferences(): array
     {
         return ['person_id' => AuditReference::toRecord(Person::class), 'credential_id' => AuditReference::withheld()];
+    }
+
+    /**
+     * What a person calls a passkey is a field of that person, read in the trail by whoever may see how
+     * they sign in today (AUD-7, AUD-9).
+     */
+    #[\Override]
+    public static function auditPersonFields(): PersonFields
+    {
+        return new PersonFields(
+            [
+                'name' => [new PersonField(ListedPasskey::class, 'name')],
+            ],
+            'person_id',
+        );
     }
 
     /**

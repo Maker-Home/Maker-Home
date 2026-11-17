@@ -11,6 +11,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Integrations\Capability;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Jobs\Payments\SettlePendingCharges;
+use App\Models\Payments\PaymentMethod;
 use App\Services\Integrations\PluginDependents;
 use App\Services\Payments\ChargeHolds;
 use App\Services\Payments\ChargePathResolver;
@@ -24,6 +25,7 @@ use App\Services\Payments\PaymentMethodTokens;
 use App\Services\Payments\PaymentsReader;
 use App\Services\Payments\PaymentsReferenceHolder;
 use App\Support\Api\PathRecords;
+use App\Support\Audit\PersonFieldRecords;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Payments\BilledElsewhere;
 use App\Support\Payments\ChargeFollowUps;
@@ -87,6 +89,8 @@ final class PaymentsServiceProvider extends ServiceProvider
         $paths = $this->app->make(PathRecords::class);
         $paths->register('chargeId', fn (): PathRecordResolver => $this->app->make(ChargePathResolver::class));
         $paths->register('paymentMethodId', fn (): PathRecordResolver => $this->app->make(PaymentMethodPathResolver::class));
+
+        $this->app->make(PersonFieldRecords::class)->add(PaymentMethod::class);
 
         // A plugin of a payment company that keeps a saved method, or one that has a charge, a removal or a hand-over not yet settled,
         // is not switched off under it (INT-15, R150, R213).

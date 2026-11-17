@@ -6,10 +6,13 @@ namespace App\Models\People;
 
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
+use App\Http\Resources\People\Person as PersonAnswer;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Services\People\SuspensionService;
 use App\Support\Audit\AuditReference;
+use App\Support\Audit\PersonField;
+use App\Support\Audit\PersonFields;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -42,7 +45,8 @@ final class Suspension extends Model implements AuditedRecord
     use WritesMoments;
 
     /**
-     * Each column's audit class.
+     * Each column's audit class. Why a person was suspended may say something personal, so it is
+     * sensitive (AUD-9).
      *
      * @return array<string, AuditClass>
      */
@@ -52,7 +56,7 @@ final class Suspension extends Model implements AuditedRecord
         return [
             'public_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
-            'reason' => AuditClass::Ordinary,
+            'reason' => AuditClass::Sensitive,
             'starts_at' => AuditClass::Ordinary,
             'ends_at' => AuditClass::Ordinary,
             'suspended_by_person_id' => AuditClass::Ordinary,
@@ -75,6 +79,21 @@ final class Suspension extends Model implements AuditedRecord
             'suspended_by_person_id' => AuditReference::toRecord(Person::class),
             'lifted_by_person_id' => AuditReference::toRecord(Person::class),
         ];
+    }
+
+    /**
+     * Why a person was suspended is a field of that person, read in the trail by whoever may see their
+     * suspension today: the admin class (AUD-7, AUD-9).
+     */
+    #[\Override]
+    public static function auditPersonFields(): PersonFields
+    {
+        return new PersonFields(
+            [
+                'reason' => [new PersonField(PersonAnswer::class, 'suspension')],
+            ],
+            'person_id',
+        );
     }
 
     /**

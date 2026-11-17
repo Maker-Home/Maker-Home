@@ -31,7 +31,8 @@ final class PersonFieldsTest extends TestCase
         'App\Models\People\SignInAddressCheck' => ['new_address' => 'an address an admin checked against an ID before it was given, kept as the check\'s evidence'],
         'App\Models\SignInPages\SignInLink' => ['new_address' => 'the address a link was sent to confirm, which the contact point carries once confirmed'],
         'App\Models\SignIn\SinglePurposeLink' => ['address' => 'the address a link went to where it is no person\'s on record, which no answer gives'],
-        'App\Models\SignIn\SignInSession' => ['address' => 'the address a link\'s session stands for where it names no person, which no answer gives'],
+        'App\Models\SignIn\SignInSession' => ['address' => 'the address a link\'s session stands for where it names no person, which no answer gives', 'made_from_address' => 'the network address a session was made from, which no answer gives'],
+        'App\Models\Badges\BadgeEnrollment' => ['name' => 'what a phone enrolled for a badge is listed by, which its answer gives with no visibility class'],
         'App\Models\Queues\QueueItemNote' => ['text' => 'a note by the person who wrote it, about a queue item, not a field of a person'],
         'App\Models\Checkouts\Checkout' => ['attempt_address' => 'the network address a checkout was started from, which the checkout guard counts it by and no answer gives'],
         'App\Models\Registrations\EventWaitlistEntry' => ['address' => 'the address of a place on a waitlist made without signing in, which is no person\'s on record and which only an admin who lists who is registered is given'],
@@ -88,6 +89,36 @@ final class PersonFieldsTest extends TestCase
         $this->assertSame([VisibilityClass::Messages, VisibilityClass::Profile], $message->classesOf('address'));
         $this->assertSame([], $message->classesOf('parameters'));
         $this->assertSame([VisibilityClass::Profile], $account->classesOf('account'));
+    }
+
+    public function test_a_suspensions_reason_a_sessions_device_and_name_a_saved_methods_hints_and_a_second_factors_name_are_their_persons(): void
+    {
+        $records = $this->app->make(PersonFieldRecords::class);
+        $suspension = $records->forType('suspension');
+        $session = $records->forType('signInSession');
+        $method = $records->forType('paymentMethod');
+        $passkey = $records->forType('passkey');
+        $authenticator = $records->forType('authenticator');
+        $this->assertNotNull($suspension);
+        $this->assertNotNull($session);
+        $this->assertNotNull($method);
+        $this->assertNotNull($passkey);
+        $this->assertNotNull($authenticator);
+
+        $this->assertSame([VisibilityClass::Admin], $suspension->classesOf('reason'));
+        $this->assertSame([VisibilityClass::SignIn], $session->classesOf('name'));
+        $this->assertSame([VisibilityClass::SignIn], $session->classesOf('device'));
+        $this->assertSame([], $session->classesOf('madeFromAddress'));
+        foreach (['brand', 'lastFour', 'expiryMonth', 'expiryYear'] as $hint) {
+            $this->assertSame([VisibilityClass::Money], $method->classesOf($hint), $hint);
+        }
+        $this->assertSame([VisibilityClass::SignIn], $passkey->classesOf('name'));
+        $this->assertSame([VisibilityClass::SignIn], $authenticator->classesOf('name'));
+        foreach ([$suspension, $session, $method, $passkey, $authenticator] as $declared) {
+            $this->assertSame('personId', $declared->personField());
+        }
+        $this->assertNull($records->forType('badgeEnrollment'));
+        $this->assertNull($records->forType('importedPaymentDetail'));
     }
 
     public function test_every_declared_person_field_is_a_sensitive_column_whose_class_the_answer_declares_and_its_person_a_reference(): void

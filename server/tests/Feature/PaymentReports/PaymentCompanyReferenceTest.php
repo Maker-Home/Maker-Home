@@ -32,6 +32,7 @@ use Illuminate\Testing\TestResponse;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Audit\PersonFieldTrail;
 use Tests\Support\Imports\HeldImportSource;
 use Tests\Support\Imports\HeldRecords;
 
@@ -45,6 +46,8 @@ use Tests\Support\Imports\HeldRecords;
  */
 final class PaymentCompanyReferenceTest extends PaymentReportsTestCase
 {
+    use PersonFieldTrail;
+
     private InstalledPlugin $plugin;
 
     private InstalledPlugin $source;
@@ -74,6 +77,17 @@ final class PaymentCompanyReferenceTest extends PaymentReportsTestCase
         [, $own] = $this->signedIn(person: $payer);
         $read = $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, null, $own)->assertStatus(200);
         $this->assertArrayNotHasKey('companyReference', (array) $read->json(), 'The payer\'s read leaves it out.');
+    }
+
+    public function test_the_imported_cards_last_digits_are_kept_apart_shown_to_nobody_and_removable(): void
+    {
+        $digits = (string) random_int(1000, 9999);
+        [$payment, $payer] = $this->imported(1800, $digits);
+
+        $detail = $this->stored(ImportedPaymentDetail::class)->where('payment_id', $payment->id)->sole();
+
+        $this->assertSame($digits, $detail->card_last_digits);
+        $this->assertPersonFieldsKeptApart('importedPaymentDetail', $detail->public_id, $payer->public_id, ['cardLastDigits' => [$digits, null]]);
     }
 
     public function test_each_charge_that_does_not_match_is_refused_naming_the_fact_and_nothing_is_kept(): void

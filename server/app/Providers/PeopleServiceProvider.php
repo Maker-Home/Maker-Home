@@ -29,6 +29,7 @@ use App\Models\People\Guardianship;
 use App\Models\People\Household;
 use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
+use App\Models\People\Suspension;
 use App\Services\People\AgeBandNotices;
 use App\Services\People\GuardianshipService;
 use App\Services\People\HouseholdPathResolver;
@@ -122,7 +123,7 @@ final class PeopleServiceProvider extends ServiceProvider
         $paths->register('guardianPersonId', fn (): PathRecordResolver => $this->app->make(PersonPathResolver::class));
         $paths->register('householdId', fn (): PathRecordResolver => $this->app->make(HouseholdPathResolver::class));
 
-        $this->app->make(PersonFieldRecords::class)->add(Person::class, ContactPoint::class);
+        $this->app->make(PersonFieldRecords::class)->add(Person::class, ContactPoint::class, Suspension::class);
         $this->app->make(PersonRecordReferences::class)->add(Household::class, Guardianship::class, HouseholdMember::class);
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PeopleReferenceHolder::class));

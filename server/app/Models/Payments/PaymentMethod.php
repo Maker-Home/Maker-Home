@@ -9,6 +9,8 @@ use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Payments\PaymentsMethodEnd;
+use App\Http\Resources\Billing\BillingAccountSummary;
+use App\Http\Resources\Payments\PaymentsSavedMethod;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Integrations\PluginRecord;
@@ -16,6 +18,8 @@ use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Audit\AuditReference;
+use App\Support\Audit\PersonField;
+use App\Support\Audit\PersonFields;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -55,7 +59,8 @@ final class PaymentMethod extends Model implements AuditedRecord, RecordOfPerson
     use WritesMoments;
 
     /**
-     * Each column's audit class: the token is a secret, and its hints are ordinary.
+     * Each column's audit class: the token is a secret, and its hints, which say something of the
+     * person's card, are sensitive (AUD-9).
      *
      * @return array<string, AuditClass>
      */
@@ -68,10 +73,10 @@ final class PaymentMethod extends Model implements AuditedRecord, RecordOfPerson
             'plugin_id' => AuditClass::Ordinary,
             'token' => AuditClass::Secret,
             'type' => AuditClass::Ordinary,
-            'brand' => AuditClass::Ordinary,
-            'last_four' => AuditClass::Ordinary,
-            'expiry_month' => AuditClass::Ordinary,
-            'expiry_year' => AuditClass::Ordinary,
+            'brand' => AuditClass::Sensitive,
+            'last_four' => AuditClass::Sensitive,
+            'expiry_month' => AuditClass::Sensitive,
+            'expiry_year' => AuditClass::Sensitive,
             'handed_over_from_id' => AuditClass::Ordinary,
             'saved_at' => AuditClass::Ordinary,
             'ended_at' => AuditClass::Ordinary,
@@ -94,6 +99,25 @@ final class PaymentMethod extends Model implements AuditedRecord, RecordOfPerson
             'plugin_id' => AuditReference::toRecord(PluginRecord::class),
             'handed_over_from_id' => AuditReference::toRecord(self::class),
         ];
+    }
+
+    /**
+     * A saved method's hints are fields of the person who saved it, read in the trail by whoever may see
+     * that person's money today: the class of the saved method's answer and of the billing summary that
+     * carries its hints (AUD-7, AUD-9).
+     */
+    #[\Override]
+    public static function auditPersonFields(): PersonFields
+    {
+        return new PersonFields(
+            [
+                'brand' => [new PersonField(PaymentsSavedMethod::class, 'brand'), new PersonField(BillingAccountSummary::class, 'savedMethod')],
+                'last_four' => [new PersonField(PaymentsSavedMethod::class, 'lastFour'), new PersonField(BillingAccountSummary::class, 'savedMethod')],
+                'expiry_month' => [new PersonField(PaymentsSavedMethod::class, 'expiryMonth'), new PersonField(BillingAccountSummary::class, 'savedMethod')],
+                'expiry_year' => [new PersonField(PaymentsSavedMethod::class, 'expiryYear'), new PersonField(BillingAccountSummary::class, 'savedMethod')],
+            ],
+            'person_id',
+        );
     }
 
     /**

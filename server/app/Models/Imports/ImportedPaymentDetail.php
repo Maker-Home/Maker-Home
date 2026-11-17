@@ -41,8 +41,9 @@ final class ImportedPaymentDetail extends Model implements AuditedRecord
     use WritesMoments;
 
     /**
-     * Each column's audit class. A company's id names nobody, and the last four digits of a card are the
-     * hint a payer is shown, as the ledger's own rows are ordinary.
+     * Each column's audit class. A company's id names nobody. The last four digits of a card say
+     * something of the payer, so they are sensitive (AUD-9); the record names no person and no answer
+     * gives them, so their values in the trail are shown to nobody (R159).
      *
      * @return array<string, AuditClass>
      */
@@ -53,7 +54,7 @@ final class ImportedPaymentDetail extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'payment_id' => AuditClass::Ordinary,
             'company_reference' => AuditClass::Ordinary,
-            'card_last_digits' => AuditClass::Ordinary,
+            'card_last_digits' => AuditClass::Sensitive,
             'source_allocations' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,

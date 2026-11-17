@@ -6,12 +6,15 @@ namespace App\Models\SecondFactor;
 
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
+use App\Http\Resources\FrontendAuthenticators\AuthenticatorApp;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Support\Audit\AuditReference;
+use App\Support\Audit\PersonField;
+use App\Support\Audit\PersonFields;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -43,7 +46,8 @@ final class Authenticator extends Model implements AuditedRecord
     use WritesMoments;
 
     /**
-     * Each column's audit class: the secret is never in an entry.
+     * Each column's audit class: the secret is never in an entry, and what the person calls it is
+     * sensitive (AUD-9).
      *
      * @return array<string, AuditClass>
      */
@@ -53,7 +57,7 @@ final class Authenticator extends Model implements AuditedRecord
         return [
             'public_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
-            'name' => AuditClass::Ordinary,
+            'name' => AuditClass::Sensitive,
             'encrypted_secret' => AuditClass::Secret,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -69,6 +73,21 @@ final class Authenticator extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['person_id' => AuditReference::toRecord(Person::class)];
+    }
+
+    /**
+     * What a person calls an authenticator app is a field of that person, read in the trail by whoever
+     * may see how they sign in today (AUD-7, AUD-9).
+     */
+    #[\Override]
+    public static function auditPersonFields(): PersonFields
+    {
+        return new PersonFields(
+            [
+                'name' => [new PersonField(AuthenticatorApp::class, 'name')],
+            ],
+            'person_id',
+        );
     }
 
     /**

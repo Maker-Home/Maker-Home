@@ -10,12 +10,16 @@ use App\Enums\AuditClass;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Enums\SignIn\SignInSessionType;
+use App\Http\Resources\SignIn\PersonalToken;
+use App\Http\Resources\SignIn\SignInSession as SignInSessionAnswer;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\SignIn\SignInSessionService;
 use App\Support\Audit\AuditReference;
+use App\Support\Audit\PersonField;
+use App\Support\Audit\PersonFields;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -78,7 +82,8 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
     public const string PROVIDER = 'signInSessions';
 
     /**
-     * Each column's audit class.
+     * Each column's audit class. A personal token's name, the device and the network address a session
+     * was made from say something of the person, so they are sensitive (AUD-9).
      *
      * @return array<string, AuditClass>
      */
@@ -89,9 +94,9 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
             'public_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
             'type' => AuditClass::Ordinary,
-            'name' => AuditClass::Ordinary,
-            'device' => AuditClass::Ordinary,
-            'made_from_address' => AuditClass::Ordinary,
+            'name' => AuditClass::Sensitive,
+            'device' => AuditClass::Sensitive,
+            'made_from_address' => AuditClass::Sensitive,
             'password_proven_at' => AuditClass::Ordinary,
             'emailed_link_proven_at' => AuditClass::Ordinary,
             'authenticator_code_proven_at' => AuditClass::Ordinary,
@@ -115,6 +120,23 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
     public static function auditReferences(): array
     {
         return ['person_id' => AuditReference::toRecord(Person::class)];
+    }
+
+    /**
+     * A personal token's name and the device a session was made on are fields of the person signed in,
+     * read in the trail by whoever may see how that person signs in today (AUD-7, AUD-9). The network
+     * address it was made from is in no answer, so its values are shown to nobody (R159).
+     */
+    #[\Override]
+    public static function auditPersonFields(): PersonFields
+    {
+        return new PersonFields(
+            [
+                'name' => [new PersonField(PersonalToken::class, 'name')],
+                'device' => [new PersonField(SignInSessionAnswer::class, 'device')],
+            ],
+            'person_id',
+        );
     }
 
     /**

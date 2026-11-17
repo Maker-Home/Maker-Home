@@ -12,6 +12,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
+use App\Models\SecondFactor\Authenticator;
 use App\Models\SecondFactor\Passkey;
 use App\Models\SecondFactor\PasskeyOwner;
 use App\Services\Notifications\NoticeValues;
@@ -23,6 +24,7 @@ use App\Services\SecondFactor\SecondFactorReferenceHolder;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SecondFactor\SessionRolePowers;
 use App\Services\SecondFactor\WrongAnswers;
+use App\Support\Audit\PersonFieldRecords;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
@@ -110,6 +112,7 @@ final class SecondFactorServiceProvider extends ServiceProvider
 
         $this->app->make(NotificationCatalogue::class)->declare(self::resetToAdmins());
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SecondFactorReferenceHolder::class));
+        $this->app->make(PersonFieldRecords::class)->add(Authenticator::class, Passkey::class);
 
         // Once every part has booted, so the settings' own store stays the first the command walks.
         $this->app->booted(function (): void {
