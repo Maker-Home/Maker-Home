@@ -30,6 +30,10 @@ use Psr\Clock\ClockInterface;
  * with its cause (AUD-4), and only outside any transaction, since the guard makes it once a count is
  * written and that is after the outermost transaction has ended.
  *
+ * The guard, which the application keeps for the life of a process, holds this class, so Laravel's
+ * Context is asked for at each pause the guard makes and never kept: a worker is given a new Context for
+ * each job it takes, and the pause names the request it was made in.
+ *
  * While the table's migration is pending checkout counts as paused: the guard's own default refuses, and
  * so does its record that cannot be read.
  */
@@ -48,13 +52,14 @@ final readonly class CheckoutPauses
      * @param  ClockInterface  $clock  The time now.
      * @param  ConnectionInterface  $database  The transaction of a pause the guard makes, and an admin's savepoint.
      * @param  ActorContext  $actors  Who acts for a pause the guard makes: the system.
-     * @param  Repository  $context  Laravel's Context, which holds the request id the system's pause is recorded under.
+     * @param  \Closure(): Repository  $context  Laravel's Context as it stands now, which holds the request id the
+     *                                           system's pause is recorded under.
      */
     public function __construct(
         private ClockInterface $clock,
         private ConnectionInterface $database,
         private ActorContext $actors,
-        private Repository $context,
+        private \Closure $context,
     ) {}
 
     /**
@@ -136,7 +141,7 @@ final readonly class CheckoutPauses
         if ($this->database->transactionLevel() > 0) {
             throw new \LogicException('The guard pauses checkout outside any transaction, so the pause stands whatever becomes of the call.');
         }
-        $requestId = $this->context->get(LogContextKey::RequestId->value);
+        $requestId = ($this->context)()->get(LogContextKey::RequestId->value);
         $system = new Actor(
             origin: ActorOrigin::Job,
             type: ActorType::System,

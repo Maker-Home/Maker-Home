@@ -29,13 +29,18 @@ final class PaymentPluginsAtTheDoorTest extends IncomingWebhooksTestCase
     /** The address each call of a test comes from, so its counts are its own. */
     private string $address = '';
 
+    /** How many tests of the run have taken an address. */
+    private static int $addresses = 0;
+
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
         $this->app->instance(PluginFolders::class, new PluginFolders([base_path('plugins'), base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
-        $this->address = '2001:db8:7:'.bin2hex(random_bytes(2)).'::'.bin2hex(random_bytes(2));
+        // A /64 of each test's own, in a block no other test uses, so no other test's refused calls are
+        // counted with its own, and numbered, so its digits never hold the card's that a test looks for.
+        $this->address = sprintf('2001:db8:7d:%x::1', self::$addresses++);
         $this->withServerVariables(['REMOTE_ADDR' => $this->address]);
     }
 
@@ -89,7 +94,7 @@ final class PaymentPluginsAtTheDoorTest extends IncomingWebhooksTestCase
         $this->sendCall($plugin->id, $card, [], 'application/x-www-form-urlencoded')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
 
         $this->assertRefusedAndCounted($plugin, $before + 1);
-        $this->assertStringNotContainsString('4111', (string) json_encode(array_slice($this->rows($plugin), $before)));
+        $this->assertStringNotContainsString('4111', (string) json_encode($this->keptOfCalls(array_slice($this->rows($plugin), $before))), 'Nothing of the card is kept of either call.');
         $this->assertNoFault($plugin, $faults);
     }
 
@@ -105,6 +110,21 @@ final class PaymentPluginsAtTheDoorTest extends IncomingWebhooksTestCase
         $rows = array_slice($this->rows($plugin), $before);
         $this->assertSame([['refused', false, null]], array_map(static fn (\stdClass $row): array => [$row->state, (bool) $row->proven, $row->kept_body], $rows), 'It is stored refused, with nothing of its body.');
         $this->assertSame(1, (int) DB::table('security_events')->where('type', 'badCredential')->where('subject', IpAddress::parse($this->address)?->countedAs())->sum('count'), 'It is counted against the address it came from.');
+    }
+
+    /**
+     * What the rows keep of the calls themselves: every column, with the kept body as its plain text, and
+     * without those the system makes of its own (an id, the digest a record is stored by, a moment), whose
+     * digits are random and can hold any four by chance.
+     *
+     * @param  list<\stdClass>  $rows  The rows, as {@see rows()} reads them.
+     * @return list<array<string, mixed>>
+     */
+    private function keptOfCalls(array $rows): array
+    {
+        $made = ['id', 'public_id', 'plugin_id', 'record_key', 'received_at', 'processed_at', 'asked_at', 'body_cleared_at'];
+
+        return array_map(fn (\stdClass $row): array => [...array_diff_key((array) $row, array_flip($made)), 'kept_body' => $this->keptBody($row)], $rows);
     }
 
     /**

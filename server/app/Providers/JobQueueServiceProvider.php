@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\ActorContext;
 use App\Contracts\PathRecordResolver;
 use App\Enums\SettingType;
 use App\Listeners\JobQueue\ActAsQueuedJob;
@@ -16,10 +17,13 @@ use App\Services\Settings\StoredSettings;
 use App\Support\Api\PathRecords;
 use App\Support\Hooks\HookQueue;
 use App\Support\Payments\PaymentsQueue;
+use App\Support\PublicIdGenerator;
 use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Log\Context\Repository as ContextRepository;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
@@ -49,7 +53,12 @@ final class JobQueueServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(QueuePayloads::class);
+        // Kept for the life of a process, while a worker gets a new Context for each job.
+        $this->app->singleton(QueuePayloads::class, static fn (Application $app): QueuePayloads => new QueuePayloads(
+            $app->make(PublicIdGenerator::class),
+            $app->make(ActorContext::class),
+            static fn (): ContextRepository => $app->make(ContextRepository::class),
+        ));
         $this->app->singleton(JobQueueItems::class);
         // When each connection hands a claimed job to another worker, which judges a claim a killed worker left.
         $connections = config('queue.connections');

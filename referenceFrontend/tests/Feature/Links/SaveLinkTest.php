@@ -172,7 +172,7 @@ final class SaveLinkTest extends CheckoutTestCase
     public static function checkoutStates(): array
     {
         return [
-            'waiting' => ['pending', null, 'Your card is being saved. This page checks again by itself in a moment.'],
+            'waiting' => ['pending', null, 'Your card is being saved. This page updates by itself in a moment.'],
             'declined' => ['failed', 'neverWorks', 'Nothing was charged. Use another card. Nothing was saved.'],
             'ran out' => ['expired', null, 'This expired before it was finished, and nothing was saved. Open the link from your message again.'],
         ];

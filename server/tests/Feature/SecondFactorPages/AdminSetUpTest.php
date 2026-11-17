@@ -145,7 +145,7 @@ final class AdminSetUpTest extends SecondFactorPagesTestCase
         $this->browse('POST', '/signIn/secondFactor/change/code', ['code' => $this->nextCode($made['secret'])]);
         $removed = $this->browse('POST', $remove);
 
-        $this->follow($removed)->assertSee('your role\'s powers are off until you set one up');
+        $this->follow($removed)->assertSee('your role\'s permissions are off until you set one up');
         $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->callOperation('GET', '/api/v1/people/'.$made['person']->public_id, headers: $headers)->assertStatus(200);
         $this->assertSame('/signIn/security/secondFactor', $this->step()->forSetUp($made['person']));

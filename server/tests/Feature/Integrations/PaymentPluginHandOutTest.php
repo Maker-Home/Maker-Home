@@ -40,7 +40,6 @@ use App\Services\Integrations\PluginRegistry;
 use App\Services\LegacySubscriptions\LegacySubscriptionReportTaker;
 use App\Services\PaymentReports\PaymentReportTaker;
 use App\Support\Integrations\InstalledPlugin;
-use App\Support\Integrations\PaymentFields;
 use App\Support\Integrations\RefusingPaymentReports;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -48,6 +47,7 @@ use App\Support\Secrets\Keyring;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 use Tests\Support\Integrations\DevelopmentPlugins\SamplePayments\SamplePayments;
 use Tests\Support\Integrations\FakePaymentCompany;
 use Tests\Support\Integrations\FakePaymentPlugin;
@@ -470,8 +470,9 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $this->app->forgetInstance(PluginLog::class);
         $this->app->forgetInstance(PluginRegistry::class);
         $this->company->presents = PaymentPresentationType::Redirect;
-        $redirect = $this->handed($this->enable($this->placePayments(self::REDIRECT)));
-        $fields = $this->handed($this->enable($this->placePayments()));
+        $names = [$this->placePayments(self::REDIRECT), $this->placePayments()];
+        $redirect = $this->handed($this->enable($names[0]));
+        $fields = $this->handed($this->enable($names[1]));
         $reference = $this->reference('card-entry');
 
         $noWayBack = $redirect->beginCheckout(new PaymentCheckoutRequest($this->reference('no-way-back'), $this->reference('key-no-way-back'), new Money(900, 'USD'), false, 'Dues'));
@@ -489,7 +490,8 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $warning = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['level'] === 'warning' && str_contains((string) $entry['message'], 'card number')));
         $this->assertCount(1, $warning, 'An entry that holds a card number is said at warning, so it can be counted.');
         $this->assertSame($reference, $warning[0]['context']['reference'] ?? null);
-        $this->assertStringNotContainsString('4111', (string) json_encode($log->entries()), 'The entry itself is never written.');
+        // The plugins' names are the test's own, with random hex digits that can hold any four by chance.
+        $this->assertStringNotContainsString('4111', str_replace($names, '', (string) json_encode($log->entries())), 'The entry itself is never written.');
     }
 
     public function test_a_redirect_to_a_host_its_manifest_does_not_name_and_a_presentation_that_carries_a_secret_are_nonsense(): void
@@ -713,19 +715,15 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
     }
 
     /**
-     * A reference of the test's own, of the shape of the system's own ids. Random hex now and then reads as
-     * a card's number, which no reference may hold, so one that does is drawn again; the reference and the
-     * key made from it are both references.
+     * A reference of the test's own, of the shape of the system's own ids. Its random part holds no digit,
+     * so nothing made from it reads as a card's number, however strictly it is read: a checkout's id at the
+     * company carries it into the payer's entry.
      *
      * @param  string  $stem  What it is for.
      */
     private function reference(string $stem): string
     {
-        do {
-            $reference = $stem.'-'.bin2hex(random_bytes(8));
-        } while (! PaymentFields::isReference($reference) || ! PaymentFields::isReference('key-'.$reference));
-
-        return $reference;
+        return $stem.'-'.PaymentInterfaceConformance::randomPart(random_bytes(8));
     }
 
     /**
@@ -764,7 +762,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
      */
     private function checkout(string $reference, int $amount, bool $saveMethod = false): PaymentCheckoutRequest
     {
-        return new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money($amount, 'USD'), $saveMethod, 'Dues', 'https://frontend.example.org/checkout/return', 'https://frontend.example.org/checkout/cancel', 'state-'.bin2hex(random_bytes(12)));
+        return new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money($amount, 'USD'), $saveMethod, 'Dues', 'https://frontend.example.org/checkout/return', 'https://frontend.example.org/checkout/cancel', 'state-'.PaymentInterfaceConformance::randomPart(random_bytes(12)));
     }
 
     /**

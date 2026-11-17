@@ -76,13 +76,13 @@ final readonly class BeginSecondFactorAgain
     }
 
     /**
-     * The refusal for a person who holds no role and has no second factor: no power waits on one.
+     * The refusal for a person who holds no role and has no second factor: no permission needs one.
      */
     private static function nothingToGive(): Refusal
     {
         return new Refusal(
             RefusalCode::NoSecondFactor,
-            'You have no second factor set up, and none of your powers waits on one.',
+            'You have no second factor set up, and none of your permissions needs one.',
             'The person holds no role and has no second factor, so nothing is asked (SEC-21).',
         );
     }

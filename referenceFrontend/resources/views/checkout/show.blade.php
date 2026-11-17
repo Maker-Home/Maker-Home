@@ -107,7 +107,7 @@
                 @endif
             @elseif ($state === CheckoutsState::Pending)
                 <div data-testid="checkoutWaiting" data-mh-check-again="{{ $checkAgainSeconds }}" data-mh-check-again-for="{{ $kept->id }}" role="status">
-                    <p>{{ $savesOnly ? 'Your card is being saved. This page checks again by itself in a moment.' : 'Your payment is being processed. This page updates by itself in a moment. Do not pay again.' }}</p>
+                    <p>{{ $savesOnly ? 'Your card is being saved. This page updates by itself in a moment.' : 'Your payment is being processed. This page updates by itself in a moment. Do not pay again.' }}</p>
                     <a class="btn mh-btn--soft w-100" href="{{ $page }}" data-testid="checkoutCheckAgain">Check again</a>
                 </div>
             @elseif ($state === CheckoutsState::Succeeded)

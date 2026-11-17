@@ -19,6 +19,10 @@ use Illuminate\Log\Context\Repository;
  * the request id from Laravel's Context; and the person who caused it, from the actor acting as it is
  * pushed. A job that sets no bounds of its own is given the queue's: five attempts, with delays that
  * grow from ten seconds to half an hour, so no job is tried without end.
+ *
+ * The application keeps this class for the life of a process, so Laravel's Context is asked for at each
+ * payload and never kept: a worker is given a new Context for each job it takes, and a job pushed from
+ * inside one names the request of that job.
  */
 final readonly class QueuePayloads
 {
@@ -31,12 +35,12 @@ final readonly class QueuePayloads
     /**
      * @param  PublicIdGenerator  $ids  Makes each item's id.
      * @param  ActorContext  $actors  Who is acting as the job is pushed.
-     * @param  Repository  $context  Laravel's Context, which holds the request id.
+     * @param  \Closure(): Repository  $context  Laravel's Context as it stands now, which holds the request id.
      */
     public function __construct(
         private PublicIdGenerator $ids,
         private ActorContext $actors,
-        private Repository $context,
+        private \Closure $context,
     ) {}
 
     /**
@@ -48,7 +52,7 @@ final readonly class QueuePayloads
     public function additions(array $payload): array
     {
         $actor = $this->actors->current();
-        $requestId = $this->context->get(LogContextKey::RequestId->value);
+        $requestId = ($this->context)()->get(LogContextKey::RequestId->value);
         $displayName = is_string($payload['displayName'] ?? null) ? $payload['displayName'] : 'unknown';
         $additions = [
             QueuedJobFacts::PAYLOAD_KEY => (new QueuedJobFacts(

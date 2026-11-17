@@ -18,6 +18,14 @@ namespace Tests\Support\Hooks;
  * request asked for) and `keepAlive` (the same as `body`, keeping the connection open for the next
  * request until the caller closes it or is idle for a few seconds). Its files are in the run's
  * own temp directory, and its port is the one the system gave it: nothing is shared by name.
+ *
+ * A test calls it by the name `localhost`, which names both loopback addresses, and a client tries
+ * `::1` first. The system gives a port that is free on 127.0.0.1 alone, and another process on the
+ * machine may be listening on the same port at `::1`, where the call would reach that process and fail.
+ * So the port is also held at `::1`, bound and not listening, which refuses the client there at once and
+ * sends it to the listener; a port another process holds at `::1` is given back and another taken. The
+ * closed ports ({@see closedPort()}) are held the same way at both addresses, so nothing can listen on
+ * one while a test calls it.
  */
 final class TlsListener
 {
@@ -29,10 +37,18 @@ final class TlsListener
         [, $cert, $key, $mode] = $argv;
         $given = isset($argv[4]) ? (string) file_get_contents($argv[4]) : '';
         $context = stream_context_create(['ssl' => ['local_cert' => $cert, 'local_pk' => $key]]);
-        $server = stream_socket_server('tls://127.0.0.1:0', $errno, $error, STREAM_SERVER_BIND | STREAM_SERVER_LISTEN, $context);
-        if ($server === false) { exit(1); }
-        $name = (string) stream_socket_get_name($server, false);
-        $port = (int) substr($name, strrpos($name, ':') + 1);
+        $probe = @stream_socket_server('tcp://[::1]:0', $errno, $error, STREAM_SERVER_BIND);
+        $sixHere = $probe !== false;
+        if ($sixHere) { fclose($probe); }
+        for ($tries = 0; ; $tries++) {
+            $server = stream_socket_server('tls://127.0.0.1:0', $errno, $error, STREAM_SERVER_BIND | STREAM_SERVER_LISTEN, $context);
+            if ($server === false || $tries === 100) { exit(1); }
+            $name = (string) stream_socket_get_name($server, false);
+            $port = (int) substr($name, strrpos($name, ':') + 1);
+            $heldAtSix = $sixHere ? @stream_socket_server("tcp://[::1]:{$port}", $errno, $error, STREAM_SERVER_BIND) : null;
+            if ($heldAtSix !== false) { break; }
+            fclose($server);
+        }
         fwrite(STDOUT, $port."\n");
         $seen = 0;
         $connections = 0;
@@ -70,6 +86,12 @@ final class TlsListener
             @fclose($connection);
         }
         PHP;
+
+    /** @var list<resource> The sockets that hold each closed port at both loopback addresses, for the life of the process. */
+    private static array $heldClosed = [];
+
+    /** Whether this machine has the loopback address `::1`; null until it is asked. */
+    private static ?bool $sixHere = null;
 
     /** The output read so far that is not yet a whole line. */
     private string $pending = '';
@@ -151,20 +173,40 @@ final class TlsListener
     }
 
     /**
-     * A port nothing listens on: one the system gave and that was closed again.
+     * A port nothing listens on: one the system gave, held at both loopback addresses, bound and not
+     * listening, for the life of the process, so a call to it is refused at once and nothing else can take
+     * it while the test calls it.
      *
      * @throws \RuntimeException When the system gives none.
      */
     public static function closedPort(): int
     {
-        $socket = stream_socket_server('tcp://127.0.0.1:0');
-        if ($socket === false) {
-            throw new \RuntimeException('No free port.');
+        if (self::$sixHere === null) {
+            $probe = @stream_socket_server('tcp://[::1]:0', $errno, $error, STREAM_SERVER_BIND);
+            self::$sixHere = $probe !== false;
+            if ($probe !== false) {
+                fclose($probe);
+            }
         }
-        $name = (string) stream_socket_get_name($socket, false);
-        fclose($socket);
+        for ($tries = 0; $tries < 100; $tries++) {
+            $atFour = stream_socket_server('tcp://127.0.0.1:0', $errno, $error, STREAM_SERVER_BIND);
+            if ($atFour === false) {
+                throw new \RuntimeException('No free port.');
+            }
+            $name = (string) stream_socket_get_name($atFour, false);
+            $port = (int) substr($name, (int) strrpos($name, ':') + 1);
+            $atSix = self::$sixHere ? @stream_socket_server("tcp://[::1]:{$port}", $errno, $error, STREAM_SERVER_BIND) : null;
+            if ($atSix === false) {
+                fclose($atFour);
 
-        return (int) substr($name, (int) strrpos($name, ':') + 1);
+                continue;
+            }
+            self::$heldClosed = [...self::$heldClosed, $atFour, ...($atSix === null ? [] : [$atSix])];
+
+            return $port;
+        }
+
+        throw new \RuntimeException('No port is free at both loopback addresses.');
     }
 
     /**

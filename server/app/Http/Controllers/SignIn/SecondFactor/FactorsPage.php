@@ -283,7 +283,7 @@ final readonly class FactorsPage extends SignInPageController
         $person = $session->signedInPerson();
         $status = match (true) {
             $this->factors->isSetUp($person) => 'It is removed.',
-            $this->step->forSetUp($person) !== null => 'It is removed. You have no second factor now, so your role\'s powers are off until you set one up.',
+            $this->step->forSetUp($person) !== null => 'It is removed. You have no second factor now, so your role\'s permissions are off until you set one up.',
             default => 'It is removed. You have no second factor now, so you sign in with one factor.',
         };
         RemovedFactor::note($form->session(), $session, $factorId, $status, $this->now());

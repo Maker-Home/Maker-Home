@@ -125,7 +125,8 @@ final class SecondFactorAgainTest extends AgainTestCase
     {
         $browser = $this->signedInAs($this->people->withSignIn(), secondFactor: false);
 
-        $this->begin($browser)->assertStatus(409)->assertJsonPath('error.code', 'noSecondFactor');
+        $this->begin($browser)->assertStatus(409)->assertJsonPath('error.code', 'noSecondFactor')
+            ->assertJsonPath('error.message', 'You have no second factor set up, and none of your permissions needs one.');
     }
 
     public function test_a_passkey_of_the_frontends_address_is_offered_with_its_challenge_and_its_answer_brings_the_powers_back(): void

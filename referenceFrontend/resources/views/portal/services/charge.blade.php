@@ -21,7 +21,7 @@
     <x-card title="{{ MembershipWords::money($charge->amount) }} for {{ $charge->description }}" id="chargeTitle" testid="serviceCharge">
         @if ($waiting)
             <div data-testid="chargeWaiting" data-mh-check-again="{{ $checkAgainSeconds }}" data-mh-check-again-for="{{ $charge->id }}" role="status">
-                <p>Your payment is being processed. This page updates by itself in a moment. Do not take it again.</p>
+                <p>Your payment is being processed. This page updates by itself in a moment. Do not pay again.</p>
                 <a class="btn mh-btn--soft w-100" href="{{ route('portal.services.charge', ['chargeId' => $charge->id]) }}" data-testid="chargeCheckAgain">Check again</a>
             </div>
         @elseif ($charge->state === PaymentsChargeState::Succeeded)

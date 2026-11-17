@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\ActorContext;
 use App\Contracts\Payments\CheckoutGuard;
 use App\Jobs\CheckoutGuard\PurgeCheckoutAttemptCounts;
 use App\Services\CheckoutGuard\CheckoutChallenges;
+use App\Services\CheckoutGuard\CheckoutPauses;
 use App\Services\CheckoutGuard\CountingCheckoutGuard;
 use App\Services\Integrations\PluginDependents;
 use App\Support\CheckoutGuard\CheckoutGuardSettings;
@@ -14,7 +16,11 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Log\Context\Repository as ContextRepository;
 use Illuminate\Support\ServiceProvider;
+use Psr\Clock\ClockInterface;
 
 /**
  * The checkout guard part (docs/design.md SEC-12, SEC-15, SEC-29, SEC-63): it fulfils the seam
@@ -26,12 +32,19 @@ use Illuminate\Support\ServiceProvider;
 final class CheckoutGuardServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the guard in the seam's place.
+     * Bind the guard in the seam's place, and the pauses it keeps.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->singleton(CheckoutGuard::class, CountingCheckoutGuard::class);
+        // The guard keeps the pauses for the life of a process, and a worker gets a new Context for each job.
+        $this->app->bind(CheckoutPauses::class, static fn (Application $app): CheckoutPauses => new CheckoutPauses(
+            $app->make(ClockInterface::class),
+            $app->make(ConnectionInterface::class),
+            $app->make(ActorContext::class),
+            static fn (): ContextRepository => $app->make(ContextRepository::class),
+        ));
     }
 
     /**
