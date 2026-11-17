@@ -918,6 +918,14 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     margin: 0;
 }
 
+/* A page's cards and grids stand one under another with the grid's gap between them. */
+.mh-page > .mh-card + .mh-card,
+.mh-page > .mh-card + .mh-grid,
+.mh-page > .mh-grid + .mh-card,
+.mh-page > .mh-grid + .mh-grid {
+    margin-top: var(--mh-gutter);
+}
+
 .mh-card .card-header {
     display: flex;
     align-items: center;

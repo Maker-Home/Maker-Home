@@ -6,8 +6,7 @@
     schedules one; one canceled says when it ends and offers "Keep membership"; one whose first term is unpaid
     offers no button of its own, since its invoice is paid from To pay on the same page; a sponsored one offers
     nothing; one that lapsed or ended offers "Join again"; with none, "Become a member". A record the API refused
-    ($membershipRefused) says so in the card. For the payer of a plan that covers more than one person, the people
-    on the plan follow (portal.membership.people).
+    ($membershipRefused) says so in the card.
 --}}
 @use('App\Http\Controllers\Portal\Membership\ReactivateMembership')
 @use('App\Support\Admin\MembershipWords')
@@ -60,6 +59,3 @@
         @endif
     @endif
 </x-card>
-@if ($planPeople !== null)
-    @include('portal.membership.people', ['membership' => $membership, 'planPeople' => $planPeople])
-@endif

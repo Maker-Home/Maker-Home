@@ -1,10 +1,11 @@
 {{--
-    The member's Billing page (App\Http\Controllers\Portal\Payments\ShowPayments): first the membership's card,
-    with its buttons, and for the payer of a plan that covers more than one person the people on the plan
-    (portal.payments.membership); then what they owe and the next charge; each invoice still owed on, with Pay
-    with your saved card and Pay with a new card; the saved card with Replace and Remove, or Save a card, and
-    "Also save the card for renewals" ticked where the invoice pays for a membership's term; and the invoices and
-    the payments, which are the receipts. A membership canceled ($canceled) is said to be charged no more, with
+    The member's Billing page (App\Http\Controllers\Portal\Payments\ShowPayments): first, beside each other
+    where the screen is wide enough, the membership's card with its buttons (portal.payments.membership), what
+    they owe with the next charge, and the saved card with Replace and Remove, or Save a card; then, for the
+    payer of a plan that covers more than one person, the people on the plan (portal.membership.people); then
+    each invoice still owed on, with Pay with your saved card and Pay with a new card, and "Also save the card
+    for renewals" ticked where the invoice pays for a membership's term; and the invoices and the payments, which
+    are the receipts. A membership canceled ($canceled) is said to be charged no more, with
     the day it ends, and a change of plan scheduled for the next billing day ($scheduledPlan) is named with its
     day. The sentence that says what was done, and the API's refusal of the forms that cancel or keep the
     membership, are at the top. Every form works with script switched off; typing a card, on the checkout page
@@ -27,9 +28,8 @@
         <x-refusal :refusal="$faults->refusalFor(ShowPayments::MEMBERSHIP_FORM)" />
     @endif
 
-    @include('portal.payments.membership')
-
     <x-grid>
+        @include('portal.payments.membership')
         <x-card title="What you owe" id="owedTitle" testid="paymentsOwed">
             @if ($accountRefused !== null)
                 <x-refusal :refusal="$accountRefused" />
@@ -98,6 +98,10 @@
             @endif
         </x-card>
     </x-grid>
+
+    @if ($planPeople !== null)
+        @include('portal.membership.people', ['membership' => $membership, 'planPeople' => $planPeople])
+    @endif
 
     <x-card title="To pay" id="toPayTitle" testid="paymentsToPay" flush>
         @if ($faults->refusalFor(ShowPayments::PAY_FORM) !== null)

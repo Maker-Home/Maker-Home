@@ -51,7 +51,7 @@
                                 @endif
                                 @php($chosenTerms = StoreWords::chosenTerms($entry))
                                 @if ($chosenTerms !== [])
-                                    <form method="get" action="{{ route('portal.store.give', ['itemId' => $entry->id]) }}" class="mt-2" data-testid="storeGiveForm">
+                                    <form method="get" action="{{ route('portal.store.give', ['itemId' => $entry->id]) }}" class="mt-2 col-sm-8 col-md-6 col-lg-4" data-testid="storeGiveForm">
                                         <div class="mb-2">
                                             <label class="form-label" for="amount-{{ $entry->id }}">Amount</label>
                                             <input class="form-control" type="text" inputmode="decimal" id="amount-{{ $entry->id }}" name="{{ ShowBuyItem::AMOUNT }}" required autocomplete="off">

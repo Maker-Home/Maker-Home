@@ -6,7 +6,8 @@
     "Added", "Link sent" or "Signed in", or for an adult not yet on it "Invited", "Declined" or "Expired". A child
     who has not signed in also reads that they come in with the payer. A row offers "Send again", with an email
     field only while no link was ever sent, since an address is given once, and "Remove". "Add a person" asks a first
-    name, a last name, an email and an age group, from the organization's age groups.
+    name, a last name, an email and an age group, from the organization's age groups, and is drawn only while the
+    plan has a place free. A plan that covers one person, with nobody else on it, draws no card.
 
     $planPeople holds: `own` (the payer reads it, or an admin), `routes` (the prefix of the presses' route names),
     `covers` (how many people the plan covers), `bands` (the age each group starts at) and `keys` (the idempotency
@@ -16,7 +17,10 @@
 @use('App\Support\Portal\PlanPeoplePages')
 @use('App\Support\Portal\PlanPeopleWords')
 @use('App\ApiClient\MembershipPersonState')
-@if ($membership->people !== null)
+@php
+    $others = $membership->people === null ? 0 : count($membership->people) + count($membership->invitations ?? []);
+@endphp
+@if ($membership->people !== null && ($planPeople['covers'] > 1 || $others > 0))
     @php
         $routes = $planPeople['routes'];
         $bands = $planPeople['bands'];
@@ -94,6 +98,9 @@
                 @endforeach
             </ul>
         @endif
+        @if (1 + $others < $planPeople['covers'])
+        <div class="row">
+        <div class="col-lg-8 col-xl-6">
         <h3 class="h4">Add a person</h3>
         <form method="post" action="{{ route($routes.'.people.add', ['membershipId' => $membership->id]) }}" autocomplete="off" data-testid="addPersonForm">
             @csrf
@@ -121,5 +128,8 @@
             </div>
             <button type="submit" class="btn btn-primary">Add a person</button>
         </form>
+        </div>
+        </div>
+        @endif
     </x-card>
 @endif
