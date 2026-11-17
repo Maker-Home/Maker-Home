@@ -72,6 +72,26 @@ final class ScriptedApi implements ApiTransport
     }
 
     /**
+     * Give one call, once, a file as the server answers it: its bytes, of a type, as an attachment with
+     * a name. The operation must be one the contract gives.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path, with each id in place.
+     * @param  string  $bytes  The file's bytes.
+     * @param  string  $mediaType  The type the server says they are.
+     * @param  string  $name  The name it is saved under.
+     *
+     * @throws \LogicException When the contract does not give it.
+     */
+    public function answerFile(string $method, string $path, string $bytes, string $mediaType, string $name): self
+    {
+        ContractAnswers::assertGiven($method, $path, 200, '');
+        $this->once[$method.' '.$path][] = [200, $bytes, ['Content-Type' => $mediaType, 'Content-Disposition' => 'attachment; filename="'.$name.'"']];
+
+        return $this;
+    }
+
+    /**
      * Keep the handles answers give in this holder, and send the one it holds, in place of the
      * application's: for a test that builds its own holder.
      *

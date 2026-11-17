@@ -19,6 +19,7 @@ use App\Services\Integrations\PluginRegistry;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Files\FilesSettings;
 use App\Support\Integrations\InstalledPlugin;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
 use Illuminate\Testing\TestResponse;
@@ -61,7 +62,7 @@ final class PaperSignatureTest extends AgreementsTestCase
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'personId', 'agreementKey', 'versionNumber', 'guardianPersonId', 'place', 'nameAsSigned', 'signedAt', 'voided'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'personId', 'agreementKey', 'versionNumber', 'guardianPersonId', 'place', 'nameAsSigned', 'signedAt', 'voided', 'hasScan'], array_keys((array) $response->json()));
         $response->assertJsonPath('personId', $person->public_id)->assertJsonPath('versionNumber', 1)->assertJsonPath('place', 'paper')->assertJsonPath('nameAsSigned', 'Paper Signer')->assertJsonPath('guardianPersonId', null);
         $signatureId = (string) $response->json('id');
         $signature = $this->stored(AgreementSignature::class)->where('public_id', $signatureId)->sole();
@@ -183,6 +184,28 @@ final class PaperSignatureTest extends AgreementsTestCase
         $this->assertSame(2, $this->scanReadings($signatureId), 'Each reading is a sensitive read, the person\'s own too.');
     }
 
+    public function test_a_signature_says_whether_its_scan_is_kept_in_the_list_and_the_include_in_one_statement(): void
+    {
+        [$person, $asThemselves] = $this->signedIn();
+        [, $as] = $this->signedIn([Permission::MembersAgreementRecordPaper]);
+        $scanned = $this->paperSignature($person, $as);
+        $notScanned = $this->paperSignature($person, $as);
+        $online = $this->sign($this->agreement(), $person)->public_id;
+        $this->putScan($scanned, self::PDF.random_bytes(500), $as)->assertStatus(200);
+
+        $listed = self::scansOf((array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/agreements?limit=200', headers: $asThemselves)->assertStatus(200)->json('items'));
+        $this->assertSame([true, false, false], [$listed[$scanned] ?? null, $listed[$notScanned] ?? null, $listed[$online] ?? null], 'Only the paper with its scan attached says so; one not on paper never does.');
+
+        $statements = 0;
+        DB::listen(static function (QueryExecuted $query) use (&$statements): void {
+            $statements += str_contains($query->sql, '"stored_files"') ? 1 : 0;
+        });
+        $read = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'?include=agreements', headers: $asThemselves)->assertStatus(200);
+
+        $this->assertSame($listed, self::scansOf((array) $read->json('included.agreements.items')), 'The include answers what the list does.');
+        $this->assertSame(1, $statements, 'Whether each signature has its scan is read in one statement.');
+    }
+
     public function test_a_jpeg_and_a_png_are_taken_and_another_type_an_empty_file_and_a_signature_not_on_paper_are_refused(): void
     {
         $agreement = $this->agreement();
@@ -232,6 +255,26 @@ final class PaperSignatureTest extends AgreementsTestCase
         $body = ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'signedOn' => $this->app->make(MembershipDays::class)->today(), 'nameAsSigned' => 'Paper Signer'];
 
         return (string) $this->callOperation('POST', $this->paperPath($person), $body, $as)->assertStatus(201)->json('id');
+    }
+
+    /**
+     * Whether each signature of a page of a person's agreements has its scan, by the signature's id.
+     *
+     * @param  array<mixed>  $items  The page's items, as the answer gives them.
+     * @return array<string, mixed>
+     */
+    private static function scansOf(array $items): array
+    {
+        $scans = [];
+        foreach ($items as $item) {
+            foreach (is_array($item) && is_array($item['signatures'] ?? null) ? $item['signatures'] : [] as $signature) {
+                if (is_array($signature) && is_string($signature['id'] ?? null)) {
+                    $scans[$signature['id']] = $signature['hasScan'] ?? null;
+                }
+            }
+        }
+
+        return $scans;
     }
 
     /**

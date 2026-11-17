@@ -27,11 +27,12 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/people/{personId}`: one person's page (docs/design.md ADM-2, API-25, readPerson), with only
  * the fields the API answers for this caller, among them the household, the memberships not ended and the
- * roles the person holds now, which the record carries. The record is read with one include beside it,
- * the first ten of the person's messages, and the page names it and asks no permission of its own for
- * it: the answer says whether this caller may be given it. Given, it is drawn; where it waits for the
- * caller to confirm it is them, or the server could not read it just then, its card says so; where the
- * caller may not be given it, no card is drawn. A later page of the messages (`messagesCursor`) is read
+ * roles the person holds now, which the record carries. The record is read with two includes beside it,
+ * the first ten of the person's messages and where they stand in each agreement with each signature
+ * (AGR-2, AGR-7), and the page names them and asks no permission of its own for them: the answer says
+ * whether this caller may be given each. Given, it is drawn; where it waits for the caller to confirm it
+ * is them, or the server could not read it just then, its card says so; where the caller may not be given
+ * it, no card is drawn, but for the agreements' head where the caller may record a paper waiver. A later page of the messages (`messagesCursor`) is read
  * from listPersonMessages, ten at a time, where the read says the caller may be given them. The people a person looks like are
  * not read here: they are asked for where a person is added and where two records are merged. Every membership ever held (listPersonMemberships) is read only when the page is opened to show
  * the memberships that have ended (`memberships=all`), or at a later page of them. The extra services the
@@ -114,7 +115,7 @@ final readonly class ShowPerson
             $value = $request->query($name);
             $cursors[$part] = is_string($value) && $value !== '' ? $value : null;
         }
-        $person = $this->api->readPerson($personId, PersonInclude::Messages->value);
+        $person = $this->api->readPerson($personId, PersonInclude::Messages->value.','.PersonInclude::Agreements->value);
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', 'Person');
         }
@@ -152,6 +153,7 @@ final readonly class ShowPerson
                 ? $this->part($this->api->listPersonServiceHoldings($personId), 'listPersonServiceHoldings') : null,
             'roles' => $person->roles,
             'messages' => $messages,
+            'agreements' => self::included($person, PersonInclude::Agreements, $person->included?->agreements),
             'showsMoney' => $this->access->holds(PermissionKey::MoneyAccountView),
             'showsHistory' => $this->access->holds(PermissionKey::SystemAuditView),
             'chatTransports' => $this->chatTransports($person),

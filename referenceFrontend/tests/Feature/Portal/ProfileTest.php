@@ -317,7 +317,7 @@ final class ProfileTest extends PortalTestCase
 
     public function test_a_signature_a_merge_voided_is_shown_as_not_counted_beside_the_way_to_sign(): void
     {
-        $voided = ['id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 2, 'guardianPersonId' => null, 'place' => 'registering', 'nameAsSigned' => 'Typed Name', 'signedAt' => A::MOMENT, 'voided' => true];
+        $voided = ['id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 2, 'guardianPersonId' => null, 'place' => 'registering', 'nameAsSigned' => 'Typed Name', 'signedAt' => A::MOMENT, 'voided' => true, 'hasScan' => false];
         $this->signInReadEveryTime(self::agreementsIncluded([[...$this->agreementLine('liabilityWaiver', 'Liability waiver', false), 'signatures' => [$voided]], $this->agreementLine('toolRules', 'Tool rules', true)]));
 
         $page = $this->get('/portal/profile')->assertOk()->assertSeeInOrder(['Liability waiver:', 'not signed.', 'Sign it</a>', 'Not counted: signed before the email address was confirmed.', 'Tool rules:', 'signed on'], false);
@@ -353,7 +353,7 @@ final class ProfileTest extends PortalTestCase
      */
     private function agreementLine(string $key, string $name, bool $current): array
     {
-        $signature = ['id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => $key, 'versionNumber' => 2, 'guardianPersonId' => null, 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false];
+        $signature = ['id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => $key, 'versionNumber' => 2, 'guardianPersonId' => null, 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false];
 
         return ['personId' => $this->personId, 'agreementKey' => $key, 'name' => $name, 'currentVersionNumber' => 2, 'current' => $current, 'signatures' => $current ? [$signature] : []];
     }

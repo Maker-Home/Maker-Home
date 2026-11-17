@@ -84,7 +84,7 @@ final class JoinPurchaseTest extends JoinTestCase
     {
         $this->signInAsMember();
         $this->keepPurchase(true);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, ['id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'guardianPersonId' => null, 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false]);
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, ['id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'guardianPersonId' => null, 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false]);
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
 
         $this->post($this->agreementPath().'/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member'])->assertRedirect($this->purchasePath());

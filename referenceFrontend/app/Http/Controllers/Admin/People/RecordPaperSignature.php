@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\People;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\RecordPaperSignatureRequest;
+use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
+use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
+use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\ShownRefusal;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+
+/**
+ * `POST /admin/people/{personId}/paperSignatures`: record an agreement the person signed on paper, then
+ * attach its scan (docs/design.md AGR-2, AGR-7, AGR-8, recordPaperSignature, setSignatureScan). The form
+ * names the agreement, the version on the paper, the day it was signed, the name written on it, and, for
+ * a child, the guardian who signed; the scan's bytes go to the API as they came, which reads their type
+ * from them. A form without a scan, or with a version that is not a whole number, is sent back before
+ * anything is recorded. The signature is sent with the idempotency key the form's page drew, so a second
+ * press records no second signature (API-4).
+ *
+ * A signature recorded stands, whatever happens to its scan: it is never changed or removed. So a scan
+ * the API refuses after the signature was recorded sends the browser to the person's page, whose
+ * Agreements card says the signature was recorded and its scan was not, in the API's words, and offers
+ * to attach the scan there. A refusal of the signature itself goes back to the form, with what was typed put back; a file
+ * cannot be.
+ */
+final readonly class RecordPaperSignature
+{
+    /** The form's name on its page. */
+    public const string FORM = 'paperSignature';
+
+    /** The name of the person page's Agreements card, where a refused scan is shown. */
+    public const string CARD = 'agreements';
+
+    /** The field of the scan. */
+    public const string FILE_FIELD = 'scan';
+
+    /** The fields typed, which come back after a refusal. */
+    private const array TYPED = ['agreementKey', 'versionNumber', 'signedOn', 'nameAsSigned', 'guardianPersonId', IdempotencyKeys::FIELD];
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  UrlGenerator  $urls  The person's page and the form's.
+     * @param  FormOutcome  $outcome  Where the browser goes after the API's answer.
+     * @param  AdminFeedback  $feedback  The sentence or the refusal for the page.
+     * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private UrlGenerator $urls,
+        private FormOutcome $outcome,
+        private AdminFeedback $feedback,
+        private RefusalsForPeople $refusals,
+    ) {}
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The form's request, with the scan.
+     * @param  string  $personId  The person's id, from the path.
+     */
+    public function __invoke(Request $request, string $personId): RedirectResponse
+    {
+        $backTo = $this->urls->route('admin.people.paperSignatures.create', ['personId' => $personId]);
+        $file = $request->files->get(self::FILE_FIELD);
+        $request->files->remove(self::FILE_FIELD);
+        $scan = $file instanceof UploadedFile && $file->isValid() ? $file->getContent() : '';
+        $version = FormInput::wholeNumber($request, 'versionNumber', 'Some of what you entered is not right.');
+        if ($scan === '' || ! is_int($version)) {
+            return $this->back($request, new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', array_filter([
+                'versionNumber' => is_int($version) ? null : 'Give the number of the version on the paper.',
+                self::FILE_FIELD => $scan === '' ? 'Choose the scan of the paper.' : null,
+            ], static fn (?string $fault): bool => $fault !== null)), $backTo);
+        }
+        $guardian = FormInput::filled($request, 'guardianPersonId');
+        $signature = $this->api->recordPaperSignature($personId, new RecordPaperSignatureRequest(
+            FormInput::text($request, 'agreementKey'),
+            $version,
+            FormInput::text($request, 'signedOn'),
+            FormInput::text($request, 'nameAsSigned'),
+            $guardian,
+        ), FormInput::filled($request, IdempotencyKeys::FIELD));
+        if ($signature instanceof Refusal) {
+            return $this->outcome->refused($request, $signature, 'recordPaperSignature', self::FORM, $backTo);
+        }
+        $person = $this->urls->route('admin.people.show', ['personId' => $personId]);
+        $kept = $this->api->setSignatureScan($signature->id, $scan);
+        if ($kept instanceof Refusal) {
+            $this->feedback->refused($this->refusals->forPerson($kept, 'setSignatureScan'), self::CARD);
+
+            return new RedirectResponse($person, 303);
+        }
+
+        return $this->outcome->done($request, $person, 'The paper waiver was recorded with its scan.');
+    }
+
+    /**
+     * Back to the form, with the refusal beside it and what was typed put back.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  ShownRefusal  $refusal  What is wrong.
+     * @param  string  $backTo  The form's page.
+     */
+    private function back(Request $request, ShownRefusal $refusal, string $backTo): RedirectResponse
+    {
+        $this->feedback->refused($refusal, self::FORM);
+        $request->flashOnly(self::TYPED);
+
+        return new RedirectResponse($backTo, 303);
+    }
+}

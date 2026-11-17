@@ -9,7 +9,8 @@
     so a group of fields is shown when the field of that group the API always sends with it is there
     (contactPoints for the contact details, secondFactorSetUp for the sign-in, suspended for the account,
     createdAt for the admin's). The household, the roles and the memberships not ended ($membershipsNow)
-    are the record's own, null where the API gave none. $messages is the one include read beside the record:
+    are the record's own, null where the API gave none. $agreements is the include of the person's
+    agreements, drawn by its own card (admin.people.agreementsCard). $messages is the other include read beside the record:
     null where the caller may not be given it, which draws no card, an IncludeStatus where it waits or
     could not be read, a ShownRefusal where a later page of it was refused, and otherwise the page. $memberships is every membership ever held, read only where $allMemberships
     says the page shows the ended ones too: null otherwise, a ShownRefusal when the API refused it. $may holds each permission the
@@ -236,6 +237,8 @@
             @endif
 
             @include('admin.services.personCard', ['holdings' => $serviceHoldings, 'personId' => $person->id, 'mayGive' => $may['members.serviceHolding.assign']])
+
+            @include('admin.people.agreementsCard', ['agreements' => $agreements, 'personId' => $person->id, 'mayRecord' => $may['members.agreement.recordPaper'], 'zone' => $zone])
 
             <x-grid>
                 @if ($roles !== null)

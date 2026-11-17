@@ -279,7 +279,7 @@ final class PersonPageTest extends AdminTestCase
             'GET /api/v1/chatTransports',
             'GET /api/v1/organization',
         ], $asked);
-        $this->assertSame(['include' => 'messages'], $this->api->callsTo('GET', self::PERSON)[0]['query'], 'The people the person looks like are not asked for.');
+        $this->assertSame(['include' => 'messages,agreements'], $this->api->callsTo('GET', self::PERSON)[0]['query'], 'The people the person looks like are not asked for.');
     }
 
     public function test_an_admin_who_may_not_tie_a_chat_account_opens_the_page_in_three_calls_and_neither_list_is_called(): void
@@ -324,7 +324,7 @@ final class PersonPageTest extends AdminTestCase
 
         $this->get(self::PAGE.'?messagesCursor=pageTwo')->assertOk()->assertSee('Membership lapsed');
 
-        $this->assertSame(['include' => 'messages'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
+        $this->assertSame(['include' => 'messages,agreements'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
         $this->assertSame([['cursor' => 'pageTwo', 'limit' => '10']], array_column($this->api->callsTo('GET', self::PERSON.'/messages'), 'query'));
         $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/memberships'));
     }

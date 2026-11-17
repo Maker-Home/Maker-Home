@@ -101,6 +101,25 @@ final readonly class SignatureScans
     }
 
     /**
+     * Which of some signatures have their scan kept, in one statement whatever their number.
+     *
+     * @param  list<AgreementSignature>  $signatures  The signatures.
+     * @return array<int, true> The row key of each one that has its scan.
+     */
+    public function scanned(array $signatures): array
+    {
+        if ($signatures === []) {
+            return [];
+        }
+        $held = [];
+        foreach (StoredFile::query()->where('purpose', self::PURPOSE)->whereIn('owner_id', array_map(static fn (AgreementSignature $signature): int => $signature->id, $signatures))->distinct()->pluck('owner_id') as $ownerId) {
+            $held[(int) $ownerId] = true;
+        }
+
+        return $held;
+    }
+
+    /**
      * A signature's scan as an answer: an attachment that must not be stored, naming the person the
      * signature is for and the class its purpose declares.
      *

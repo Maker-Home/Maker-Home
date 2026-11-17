@@ -31,11 +31,13 @@ final readonly class PersonAgreementsInclude implements RecordInclude
      * @param  AgreementBook  $book  The agreements.
      * @param  AgreementSignatures  $signatures  Where the person stands in each.
      * @param  MembershipDays  $days  The time now.
+     * @param  SignatureScans  $scans  Which signatures have their scan kept.
      */
     public function __construct(
         private AgreementBook $book,
         private AgreementSignatures $signatures,
         private MembershipDays $days,
+        private SignatureScans $scans,
     ) {}
 
     /**
@@ -57,11 +59,12 @@ final readonly class PersonAgreementsInclude implements RecordInclude
             $signed = [...$signed, ...$state->signatures];
         }
         $people = $this->signatures->peopleNamedBy($signed);
+        $scanned = $this->scans->scanned($signed);
         $items = [];
         foreach ($states as $state) {
             $signatures = [];
             foreach ($state->signatures as $signature) {
-                $signatures[] = AgreementSignature::of($signature, $state->agreement->key, $state->versionNumbers[$signature->agreement_version_id], $people, isset($state->voided[$signature->id]));
+                $signatures[] = AgreementSignature::of($signature, $state->agreement->key, $state->versionNumbers[$signature->agreement_version_id], $people, isset($state->voided[$signature->id]), isset($scanned[$signature->id]));
             }
             $items[] = new PersonAgreement($person->publicId(), $state->agreement->key, $state->agreement->name, $state->currentVersion->number, $state->current, $signatures);
         }
@@ -109,13 +112,13 @@ final readonly class PersonAgreementsInclude implements RecordInclude
 
     /**
      * The statements that read the page, which do not grow with the number of agreements or signatures:
-     * the agreements, their current versions, the person's signatures, the versions they signed, and the
-     * people the signatures name.
+     * the agreements, their current versions, the person's signatures, the versions they signed, the
+     * people the signatures name, and which signatures have their scan kept.
      */
     #[\Override]
     public function statements(): int
     {
-        return 5;
+        return 6;
     }
 
     /**

@@ -15,7 +15,8 @@ use App\Support\Refusal;
 
 /**
  * A signature, as the API gives it (docs/design.md AGR-2, AGR-8): the version signed, where and when, the
- * name as signed, the guardian who signed for a child, and whether it was voided. It belongs to the person it is for, and is
+ * name as signed, the guardian who signed for a child, whether it was voided, and whether its scan is
+ * kept (AGR-7). It belongs to the person it is for, and is
  * given whole to a caller who may see that person's name, or not at all.
  */
 final readonly class AgreementSignature implements PersonRecordAnswer
@@ -32,6 +33,9 @@ final readonly class AgreementSignature implements PersonRecordAnswer
      * @param  bool  $voided  Whether it no longer counts: a merge voided it, because it was typed while
      *                        registering before the email address was confirmed (D214). It is still shown,
      *                        and never makes the person current.
+     * @param  bool  $hasScan  Whether the scan of the paper it was signed on is kept, to be read with
+     *                         readSignatureScan. Only a signature on paper has one, and only once it is
+     *                         attached.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
@@ -43,6 +47,7 @@ final readonly class AgreementSignature implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $nameAsSigned,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public \DateTimeInterface $signedAt,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $voided,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $hasScan,
     ) {}
 
     /**
@@ -53,11 +58,12 @@ final readonly class AgreementSignature implements PersonRecordAnswer
      * @param  int  $versionNumber  The number of the version it signed.
      * @param  array<int, string>  $people  The public id of each person it names, by their row keys.
      * @param  bool  $voided  Whether a merge voided it.
+     * @param  bool  $hasScan  Whether its scan is kept.
      *
      * @throws \LogicException When a person it names is missing or their id is not a public id, which
      *                         only a broken lookup gives.
      */
-    public static function of(AgreementSignatureRecord $signature, string $agreementKey, int $versionNumber, array $people, bool $voided = false): self
+    public static function of(AgreementSignatureRecord $signature, string $agreementKey, int $versionNumber, array $people, bool $voided = false, bool $hasScan = false): self
     {
         return new self(
             $signature->publicId(),
@@ -69,6 +75,7 @@ final readonly class AgreementSignature implements PersonRecordAnswer
             $signature->name_as_signed,
             $signature->signed_at,
             $voided,
+            $hasScan,
         );
     }
 
