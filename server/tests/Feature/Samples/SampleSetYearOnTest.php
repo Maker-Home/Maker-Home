@@ -22,6 +22,7 @@ use Database\Fixtures\Samples\OrganizationSamples;
 use Database\Fixtures\Samples\SampleSize;
 use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
 
@@ -33,7 +34,11 @@ use Tests\ApiTestCase;
  * the later ones where it is, as a developer's machine lists it, so that a later load disputes the next
  * term of members whose memberships may have lapsed since. The clock only moves forward, so this class
  * stands alone, runs after the other classes of the sample set, and asserts only what its own loads made.
+ *
+ * It leaves the run's database a year and more ahead, so it is in the group `sampleSet`, which the default
+ * run leaves out: `mh test phpunit integration --group sampleSet`.
  */
+#[Group('sampleSet')]
 final class SampleSetYearOnTest extends ApiTestCase
 {
     /** The days after the first load that a load is run again on, in order. */
