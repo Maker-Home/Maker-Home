@@ -6,19 +6,24 @@ namespace App\Http\Requests\Memberships;
 
 use App\Enums\Memberships\PlanChangeTimeframe;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Ledger\LedgerFields;
 use App\Support\Contract\Describes;
+use App\Support\Memberships\Money;
 use Illuminate\Validation\Rule;
 
 /**
  * The input of changing a membership's plan (docs/design.md MEM-7, PAY-40, PAY-41, PAY-44, D306): the plan it
- * moves to, for a move down how it takes effect, and the day the change takes effect as the preview gave it,
- * so a change is made only as it was shown. Whether the caller may choose that plan, whether the change is a
+ * moves to, for a move down how it takes effect, the day the change takes effect as the preview gave it, and
+ * for a move down made now what is refunded to the payment method, so a change is made only as it was shown. Whether the caller may choose that plan, whether the change is a
  * move down that needs `takesEffect`, and whether that day is still the day it takes effect, are the
  * operation's to answer.
  */
 #[Describes('The plan to move to: one sold online, or any plan for a caller who may assign memberships.', field: 'planId')]
 #[Describes('How a move down takes effect, as the caller who may make one chose: `termEnd` the day after the paid-through day with nothing given back, or `now`. Required for a move down, and refused for any other change, which takes effect at once.', field: 'takesEffect')]
 #[Describes('The day the change takes effect, as previewMembershipPlanChange gave it: today for a change made now, the preview\'s atTermEnd for a move down at the end of the paid term. Checked against the clock: a day that is no longer the one the change takes effect on is refused as malformed.', field: 'effectiveOn')]
+#[Describes('For a move down made now, what is refunded to the payment method that paid the present term, as previewMembershipPlanChange gave it in now.refundAmount, an amount of nothing where nothing is. Required with takesEffect now, and refused with anything else. Checked against what would be refunded now: an amount that is no longer that is refused as malformed.', field: 'refundAmount')]
+#[Describes('A count of minor units, not below nothing.', field: 'refundAmount.amount')]
+#[Describes('An ISO 4217 currency code: the organization\'s.', field: 'refundAmount.currency')]
 final class ChangeMembershipPlanRequest extends ApiRequest
 {
     /**
@@ -33,7 +38,20 @@ final class ChangeMembershipPlanRequest extends ApiRequest
             'planId' => ['required', 'string', PlanFields::ID_PATTERN],
             'takesEffect' => ['sometimes', Rule::enum(PlanChangeTimeframe::class)],
             'effectiveOn' => ['required', 'string', PlanFields::DAY_FORMAT],
+            'refundAmount' => ['sometimes', 'array', 'min:1'],
+            'refundAmount.amount' => ['required_with:refundAmount', 'integer:strict', 'min:0', 'max:'.LedgerFields::MOST_MINOR_UNITS],
+            'refundAmount.currency' => ['required_with:refundAmount', 'string', LedgerFields::CURRENCY_PATTERN],
         ];
+    }
+
+    /**
+     * What a move down made now refunds to the payment method, as the review showed it; null where none was sent.
+     */
+    public function refundAmount(): ?Money
+    {
+        $amount = $this->validated('refundAmount');
+
+        return is_array($amount) ? LedgerFields::money($amount) : null;
     }
 
     /**

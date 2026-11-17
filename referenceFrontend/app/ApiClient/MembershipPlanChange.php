@@ -22,6 +22,7 @@ final readonly class MembershipPlanChange
      * @param  string  $effectiveOn  The day it takes effect: today for a change made at once, and the day its charge succeeded once it is applied; the day after the paid-through day for one scheduled.
      * @param  string|null  $invoiceId  The invoice of its two lines, the credit for the old plan's days still to come and the charge for the new plan, for a change made at once; null for one scheduled.
      * @param  string|null  $chargeId  The charge ordered for it, to follow with readCharge; null where nothing was charged.
+     * @param  string|null  $refundOrderId  The refund of the difference a move down made now ordered and confirmed to the payment method that paid the present term, to follow with readRefundOrder; null where none was ordered.
      * @param  \DateTimeImmutable  $createdAt  When it was asked for.
      */
     public function __construct(
@@ -33,6 +34,7 @@ final readonly class MembershipPlanChange
         public string $effectiveOn,
         public ?string $invoiceId,
         public ?string $chargeId,
+        public ?string $refundOrderId,
         public \DateTimeImmutable $createdAt,
     ) {}
 
@@ -54,6 +56,7 @@ final readonly class MembershipPlanChange
             effectiveOn: Decode::asString(Decode::field($data, 'effectiveOn')),
             invoiceId: (Decode::field($data, 'invoiceId')) === null ? null : Decode::asString(Decode::field($data, 'invoiceId')),
             chargeId: (Decode::field($data, 'chargeId')) === null ? null : Decode::asString(Decode::field($data, 'chargeId')),
+            refundOrderId: (Decode::field($data, 'refundOrderId')) === null ? null : Decode::asString(Decode::field($data, 'refundOrderId')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
         );
     }
@@ -74,6 +77,7 @@ final readonly class MembershipPlanChange
         $fields['effectiveOn'] = $this->effectiveOn;
         $fields['invoiceId'] = $this->invoiceId;
         $fields['chargeId'] = $this->chargeId;
+        $fields['refundOrderId'] = $this->refundOrderId;
         $fields['createdAt'] = Decode::moment($this->createdAt);
 
         return $fields;

@@ -99,7 +99,7 @@ final class ConcurrentPlanChange
         if ($plan === null) {
             throw new \RuntimeException('No such plan.');
         }
-        $answer = $app->make(MembershipPlanChanges::class)->change($membership, $plan, PlanChangeTimeframe::TermEnd, $effectiveOn, $payer, false, true);
+        $answer = $app->make(MembershipPlanChanges::class)->change($membership, $plan, PlanChangeTimeframe::TermEnd, $effectiveOn, null, $payer, false, true);
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'changed');
     }
 }

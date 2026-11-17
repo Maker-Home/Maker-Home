@@ -33,7 +33,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
     {
         return ['id' => 'ChangeChangeChange0001', 'membershipId' => self::MEMBERSHIP, 'fromPlan' => ['id' => 'PlanPlanPlanPlanPlan01', 'name' => 'Sample plan'],
             'toPlan' => ['id' => self::FAMILY, 'name' => 'Family'], 'state' => $state, 'effectiveOn' => self::on('+21 days'),
-            'invoiceId' => $state === 'pending' ? 'InvoiceInvoiceInvoic01' : null, 'chargeId' => $state === 'pending' ? 'ChargeChargeCharge0001' : null, 'createdAt' => self::at('-1 minute')];
+            'invoiceId' => $state === 'pending' ? 'InvoiceInvoiceInvoic01' : null, 'chargeId' => $state === 'pending' ? 'ChargeChargeCharge0001' : null, 'refundOrderId' => null, 'createdAt' => self::at('-1 minute')];
     }
 
     public function test_the_membership_s_page_offers_change_plan_and_the_plans_are_every_plan_but_the_one_it_is_on(): void
@@ -107,7 +107,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
         $this->api->answer('POST', $path.'/planChangePreviews', 200, ['fromPlan' => ['id' => 'PlanPlanPlanPlanPlan01', 'name' => 'Sample plan'], 'toPlan' => ['id' => self::FAMILY, 'name' => 'Regular'], 'direction' => 'down',
             'takesEffect' => null, 'effectiveOn' => self::on('+0 days'), 'price' => ['lines' => [$line('planChangeCredit', 'Unused days of Sample plan', -1667), $line('planChangeCharge', 'Regular', 1000)], 'beforeTax' => $money(-667), 'tax' => $money(0), 'total' => $money(-667)],
-            'atTermEnd' => self::on('+21 days'), 'now' => ['amount' => $money(667), 'refundTo' => 'credit'], 'renewalOn' => self::on('+21 days'), 'renewalPrice' => $money(1500)]);
+            'atTermEnd' => self::on('+21 days'), 'now' => ['amount' => $money(667), 'refundTo' => 'credit', 'refundAmount' => $money(0)], 'renewalOn' => self::on('+21 days'), 'renewalPrice' => $money(1500)]);
         $this->api->answer('POST', $path.'/planChanges', 202, ['state' => 'scheduled', 'toPlan' => ['id' => self::FAMILY, 'name' => 'Regular']] + self::change('scheduled'));
         $this->api->answer('POST', $path.'/planChanges', 202, ['state' => 'applied', 'toPlan' => ['id' => self::FAMILY, 'name' => 'Regular']] + self::change('applied'));
 

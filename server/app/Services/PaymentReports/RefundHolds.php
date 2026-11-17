@@ -12,9 +12,10 @@ use App\Models\PaymentReports\RefundOrder;
 use App\Models\PaymentReports\RefundOrderLine;
 
 /**
- * What refunds confirmed and not yet settled hold (docs/design.md PAY-5, PAY-10, PAY-41): of a line, and of
- * the credit a payment left. The ledger's writer asks it before it voids a line or releases a credit, and
- * {@see RefundOrders} before it orders or confirms one. It reads the orders alone, so the writer that asks
+ * What refunds confirmed and not yet settled hold (docs/design.md PAY-5, PAY-10, PAY-41): of a line, of the
+ * credit a payment left, and of a credit an order names, as a move down made now names the credit it left.
+ * The ledger's writer asks it before it voids a line or releases a credit, its reader before it counts a
+ * credit to spend, and {@see RefundOrders} before it orders or confirms one. It reads the orders alone, so the writer that asks
  * it needs nothing else of refunds. Read under the payer's ledger lock to be relied on.
  */
 final readonly class RefundHolds implements RefundsUnderWay
@@ -32,14 +33,35 @@ final readonly class RefundHolds implements RefundsUnderWay
     }
 
     /**
-     * What refunds confirmed and not yet settled hold of the credit a payment left.
+     * What refunds confirmed and not yet settled hold of the credit a payment left: of its orders that name
+     * no credit.
      *
      * @param  Payment  $payment  The payment.
      */
     #[\Override]
     public function creditHeldOf(Payment $payment): int
     {
-        return (int) RefundOrder::query()->where('payment_id', $payment->id)->whereIn('state', self::underWay())->sum('credit_amount');
+        return (int) RefundOrder::query()->where('payment_id', $payment->id)->whereNull('credit_id')->whereIn('state', self::underWay())->sum('credit_amount');
+    }
+
+    /**
+     * What refunds confirmed and not yet settled hold of each of some credits they name.
+     *
+     * @param  list<int>  $creditKeys  The credits' row keys.
+     * @return array<int, int> In minor units, by the credit's row key; a credit nothing holds is left out.
+     */
+    #[\Override]
+    public function creditsHeld(array $creditKeys): array
+    {
+        if ($creditKeys === []) {
+            return [];
+        }
+        $held = [];
+        foreach (RefundOrder::query()->whereIn('credit_id', $creditKeys)->whereIn('state', self::underWay())->selectRaw('credit_id, sum(credit_amount) as amount')->groupBy('credit_id')->get() as $row) {
+            $held[(int) $row->getAttribute('credit_id')] = (int) $row->getAttribute('amount');
+        }
+
+        return $held;
     }
 
     /**

@@ -16,8 +16,10 @@ use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Jobs\PaymentReports\CarryOutRefund;
 use App\Models\Integrations\PluginRecord;
+use App\Models\Ledger\Credit;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
+use App\Models\Ledger\PaymentAllocation;
 use App\Models\Ledger\Refund;
 use App\Models\Ledger\RefundLine;
 use App\Models\PaymentReports\Dispute;
@@ -67,8 +69,12 @@ use Psr\Log\LoggerInterface;
  * that gives back the whole of what each line it names charged, every one a term of a membership, and
  * counts once the money went back ({@see RefundedTerms}). A payment that paid no line, kept whole as
  * credit awaiting a decision, is given back of that credit: what may go back is what of it still awaits,
- * less what every refund of it under way holds. A payment whose charge is disputed, the dispute open or
- * lost, is not refunded here: the payment company gives it back, or has. Every write takes
+ * less what every refund of it under way holds. An order may instead name a credit of the payer that the
+ * payment did not leave, as a move down made now names the credit the change left and pays it out through
+ * the payment that paid the term (PAY-41): it then gives back of that credit alone, with no lines, and the
+ * credit is held while it is under way. No order gives back more than its payment still holds: its amount
+ * less what its refunds gave back and its orders under way hold. A payment whose charge is disputed, the
+ * dispute open or lost, is not refunded here: the payment company gives it back, or has. Every write takes
  * the payer's ledger lock, so an order, a confirmation and the recording of a refund never overlap. The
  * same confirmation made twice is answered with the order as it stands, and gives nothing back twice.
  * What refunds under way hold is answered to the ledger's writer, which voids no line and releases no
@@ -203,24 +209,33 @@ final readonly class RefundOrders
      * @param  Person  $by  The admin who orders it.
      * @param  bool  $movesPaidThroughBack  Whether the term it gives back no longer counts toward the
      *                                      paid-through day once the money went back.
+     * @param  ?Credit  $credit  A credit of the payer it pays out through the payment, as a move down made
+     *                           now pays out the credit it left (PAY-41): the whole amount is then of it,
+     *                           with no lines; null for an ordinary refund.
      * @return RefundOrder|Refusal A refusal with code `notRefundableHere` for a payment not taken through a
      *                             plugin here, `paymentDisputed` for one whose charge is disputed, open or
      *                             lost, `pluginNotOffered` where its plugin can no longer be asked,
      *                             `currencyRefused` for another currency, `unknownReference` for a line the
-     *                             payment did not pay, `refundTooLarge` for more than is left of it,
-     *                             `partRefundNotOffered` for less than its charge took where the plugin
-     *                             gives back only the whole, or `paidThroughStays` for a yes to moving the
-     *                             paid-through day back on anything but the whole of a term's dues.
+     *                             payment did not pay, `refundTooLarge` for more than is left of it, of the
+     *                             credit named, or of what the payment still holds, `partRefundNotOffered`
+     *                             for less than its charge took where the plugin gives back only the whole,
+     *                             or `paidThroughStays` for a yes to moving the paid-through day back on
+     *                             anything but the whole of a term's dues.
      *
-     * @throws \LogicException When the amount is not above nothing, or the payment's payer is not on file.
+     * @throws \LogicException When the amount is not above nothing, the payment's payer is not on file, or a
+     *                         credit is named with lines, with a yes to moving the paid-through day back, or
+     *                         of another payer.
      */
-    public function order(Payment $payment, Money $amount, ?array $lines, string $reason, Person $by, bool $movesPaidThroughBack = false): RefundOrder|Refusal
+    public function order(Payment $payment, Money $amount, ?array $lines, string $reason, Person $by, bool $movesPaidThroughBack = false, ?Credit $credit = null): RefundOrder|Refusal
     {
         if ($amount->amount <= 0) {
             throw new \LogicException('A refund is above nothing.');
         }
+        if ($credit !== null && ($lines !== null || $movesPaidThroughBack || $credit->payer_person_id !== $payment->payer_person_id)) {
+            throw new \LogicException('A refund that pays out a credit of its payment\'s payer names no line and moves no paid-through day.');
+        }
 
-        return $this->database->transaction(function () use ($payment, $amount, $lines, $reason, $by, $movesPaidThroughBack): RefundOrder|Refusal {
+        return $this->database->transaction(function () use ($payment, $amount, $lines, $reason, $by, $movesPaidThroughBack, $credit): RefundOrder|Refusal {
             $this->lockPayer($payment);
             $from = $this->sourceOf($payment);
             if ($from instanceof Refusal) {
@@ -233,8 +248,11 @@ final readonly class RefundOrders
             if ($amount->currency !== $payment->currency) {
                 return new Refusal(RefusalCode::CurrencyRefused, "A refund of this payment is in {$payment->currency}.", 'A refund is in the currency of the payment it gives back of.', ['amount.currency' => "The payment's currency is {$payment->currency}."]);
             }
-            $fromCredit = $this->paidLines($payment) === [] ? $amount->amount : 0;
-            if ($fromCredit > $this->creditLeftOf($payment)) {
+            if ($amount->amount > $this->stillHolds($payment)) {
+                return self::tooLarge();
+            }
+            $fromCredit = $credit !== null || $this->paidLines($payment) === [] ? $amount->amount : 0;
+            if ($fromCredit > ($credit === null ? $this->creditLeftOf($payment) : $this->namedCreditLeft($credit))) {
                 return self::tooLarge();
             }
             $parts = $fromCredit > 0 && $lines === null ? [] : ($lines === null ? $this->spread($payment, $amount->amount) : $this->named($payment, $lines));
@@ -257,6 +275,7 @@ final readonly class RefundOrders
                 'person_id' => $payment->payer_person_id,
                 'amount' => $amount->amount,
                 'credit_amount' => $fromCredit,
+                'credit_id' => $credit?->id,
                 'currency' => $amount->currency,
                 'reason' => $reason,
                 'ordered_by_person_id' => $by->id,
@@ -268,7 +287,7 @@ final readonly class RefundOrders
             foreach ($parts as $position => [$line, $back]) {
                 (new RefundOrderLine(['refund_order_id' => $order->id, 'invoice_line_id' => $line->id, 'position' => $position, 'amount' => $back]))->save();
             }
-            $this->log->info('Refund ordered, waiting for its confirmation', ['refundOrderId' => $order->public_id, 'paymentId' => $payment->public_id, 'imported' => $from->charge === null, 'movesPaidThroughBack' => $movesPaidThroughBack]);
+            $this->log->info('Refund ordered, waiting for its confirmation', ['refundOrderId' => $order->public_id, 'paymentId' => $payment->public_id, 'imported' => $from->charge === null, 'movesPaidThroughBack' => $movesPaidThroughBack, 'creditId' => $credit?->public_id]);
 
             return $order;
         });
@@ -283,7 +302,7 @@ final readonly class RefundOrders
      * @return RefundOrder|Refusal A refusal with code `refundOrderLapsed` for an order that has lapsed,
      *                             `paymentDisputed` where its payment's charge was disputed since it was
      *                             ordered, or `refundTooLarge` where what it gives back is no longer left
-     *                             of its payment.
+     *                             of its payment, of the credit it names, or of what its payment still holds.
      *
      * @throws \LogicException When its payment is not on file, which a foreign key prevents.
      */
@@ -311,7 +330,11 @@ final readonly class RefundOrders
                     return self::tooLarge();
                 }
             }
-            if ($fresh->credit_amount > $this->creditLeftOf($payment)) {
+            $credit = $fresh->credit_id === null ? null : Credit::query()->whereKey($fresh->credit_id)->first();
+            if ($fresh->credit_amount > ($fresh->credit_id === null ? $this->creditLeftOf($payment) : ($credit === null ? 0 : $this->namedCreditLeft($credit)))) {
+                return self::tooLarge();
+            }
+            if ($fresh->amount > $this->stillHolds($payment)) {
                 return self::tooLarge();
             }
             $fresh->fill(['state' => PaymentReportsRefundState::Ordered, 'confirmed_by_person_id' => $by->id, 'confirmed_at' => $this->clock->now()]);
@@ -362,6 +385,78 @@ final readonly class RefundOrders
         $awaiting = array_sum(array_map(static fn (array $credit): int => $credit['awaiting'] ? $credit['left'] : 0, $this->ledger->creditsOf($payment)));
 
         return max(0, $awaiting - $this->holds->creditHeldOf($payment));
+    }
+
+    /**
+     * What a payment still holds to give back in all: its amount, less what its refunds on the ledger gave
+     * back, and what its orders under way hold. No order gives back more than this, whatever it gives back
+     * of (PAY-10). Read under the payer's lock to be relied on.
+     *
+     * @param  Payment  $payment  The payment.
+     */
+    public function stillHolds(Payment $payment): int
+    {
+        $given = 0;
+        foreach (Refund::query()->where('payment_id', $payment->id)->get() as $refund) {
+            $given += $this->ledger->refundTotal($refund);
+        }
+        $underWay = (int) RefundOrder::query()->where('payment_id', $payment->id)->whereIn('state', RefundHolds::underWay())->sum('amount');
+
+        return max(0, $payment->amount - $given - $underWay);
+    }
+
+    /**
+     * What of an amount a credit of a line can go back to the payment method that paid the line, and
+     * through which payment (PAY-41): of the payments of the payer that paid the line, the newest first, the
+     * first that this part can refund here, not disputed, through a plugin that can be asked and that gives
+     * back a part where less than its charge goes back; the amount is the least of the amount asked, what
+     * that payment paid of the line less what refunds and voids gave back or refunds under way hold of it,
+     * and what the payment still holds. Null where no payment can take any: the amount stays as credit.
+     * Read under the payer's lock to be relied on.
+     *
+     * @param  InvoiceLine  $line  The line whose payment the money goes back to.
+     * @param  Person  $payer  Whose payment it must be.
+     * @param  int  $amount  What would go back, in minor units.
+     * @return ?array{payment: Payment, amount: int}
+     */
+    public function toPaymentMethod(InvoiceLine $line, Person $payer, int $amount): ?array
+    {
+        if ($amount <= 0) {
+            return null;
+        }
+        $paying = PaymentAllocation::query()->select('payment_id')->where('invoice_line_id', $line->id)->whereNotNull('payment_id');
+        foreach (Payment::query()->whereIn('id', $paying)->where('payer_person_id', $payer->id)->orderByDesc('id')->get() as $payment) {
+            $from = $this->sourceOf($payment);
+            if ($from instanceof Refusal || $this->disputed($from->charge)) {
+                continue;
+            }
+            $back = min($amount, $this->leftOf($payment)[$line->id] ?? 0, $this->stillHolds($payment));
+            if ($back <= 0 || ($back < $from->charged->amount && ! $from->plugin->can(PaymentAbility::RefundsInPart))) {
+                continue;
+            }
+
+            return ['payment' => $payment, 'amount' => $back];
+        }
+
+        return null;
+    }
+
+    /**
+     * What may go back of a credit an order names: what is left of it to spend, which leaves out what
+     * every refund of it under way holds. Read under the payer's lock to be relied on.
+     *
+     * @param  Credit  $credit  The credit.
+     */
+    private function namedCreditLeft(Credit $credit): int
+    {
+        $payer = Person::query()->whereKey($credit->payer_person_id)->first();
+        foreach ($payer === null ? [] : $this->ledger->creditsToSpend($payer) as ['credit' => $spendable, 'left' => $left]) {
+            if ($spendable->id === $credit->id) {
+                return $left;
+            }
+        }
+
+        return 0;
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Memberships;
 
 use App\Contracts\HookAnnouncer;
+use App\Contracts\Ledger\RefundsUnderWay;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Households;
 use App\Contracts\Pricing\PriceQuotes;
@@ -23,19 +24,23 @@ use App\Enums\Memberships\Standing;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Jobs\Memberships\SendPlanChangeNotice;
+use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\InvoiceLineTax;
+use App\Models\Ledger\Payment;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPlanChange;
 use App\Models\Memberships\Plan;
+use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Billing\BillingDays;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
+use App\Services\PaymentReports\RefundOrders;
 use App\Services\Payments\Charger;
 use App\Services\People\StandingPeople;
 use App\Support\Api\StandardRefusals;
@@ -44,9 +49,11 @@ use App\Support\Billing\BillingDay;
 use App\Support\Billing\Proration;
 use App\Support\Billing\Term;
 use App\Support\Ledger\DueItem;
+use App\Support\Ledger\LedgerAmounts;
 use App\Support\Ledger\LineTerm;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PaidLine;
+use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\PlanChangePreview;
@@ -75,7 +82,10 @@ use Psr\Log\LoggerInterface;
  * membership, who chooses how it takes effect: at the end of the paid term, when only the change is written,
  * nothing is given back, the billing schedule prices that renewal at the new plan, the daily job marks it
  * applied, and until then it can be removed; or now, when its invoice is raised as for a move up, its credit
- * line pays its charge line at once, and the rest is left to the payer as credit. Canceling or ending the
+ * line pays its charge line at once, and the rest is left to the payer as credit, of which as much as the
+ * payment that paid the present term can take is refunded to its method in the same act: the refund's order
+ * is made and confirmed with the change, it pays out that credit and not the term's line, the credit is held
+ * while it is under way, and a refund that fails leaves the credit to spend and the plan as changed. Canceling or ending the
  * membership removes a change scheduled ({@see ScheduledPlanChanges}). A change of term length made at once
  * starts the new term today: that day becomes the account's billing day, and the membership is paid through
  * the new term's last day.
@@ -89,6 +99,9 @@ final readonly class MembershipPlanChanges
 {
     /** The beginning of the origin key of a change's invoice and charge, unique across the parts. */
     public const string ORIGIN_KEY_PREFIX = 'planChange:';
+
+    /** The most characters of the reason a refund's order keeps. */
+    private const int MOST_REASON_CHARACTERS = 500;
 
     /**
      * @param  ConnectionInterface  $database  The transaction every write runs in.
@@ -106,6 +119,8 @@ final readonly class MembershipPlanChanges
      * @param  Dispatcher  $jobs  Pushes the notice of a change whose charge failed.
      * @param  MembershipDays  $days  Today.
      * @param  LoggerInterface  $log  The log.
+     * @param  RefundOrders  $refunds  How much of a move down made now goes back to the payment method, and its refund's order.
+     * @param  RefundsUnderWay  $underWay  Whether a refund of the present term's line is under way.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -123,6 +138,8 @@ final readonly class MembershipPlanChanges
         private Dispatcher $jobs,
         private MembershipDays $days,
         private LoggerInterface $log,
+        private RefundOrders $refunds,
+        private RefundsUnderWay $underWay,
     ) {}
 
     /**
@@ -155,6 +172,8 @@ final readonly class MembershipPlanChanges
      * @param  Plan  $to  The plan it moves to.
      * @param  ?PlanChangeTimeframe  $takesEffect  How a move down takes effect, as the caller chose; null for any other change.
      * @param  string  $effectiveOn  The day it takes effect, as the preview gave it for that way, `Y-m-d`.
+     * @param  ?Money  $refundAmount  For a move down made now, what the review showed is refunded to the
+     *                                payment method; null for any other change.
      * @param  Person  $by  Who asks: the payer, or an admin acting for them.
      * @param  bool  $anyPlan  Whether the caller may choose any plan.
      * @param  true|Refusal  $mayMoveDown  True where the caller may make a move down; otherwise its refusal.
@@ -163,20 +182,25 @@ final readonly class MembershipPlanChanges
      *                                      one canceled or assigned; `notInGoodStanding`; `planChangeWaiting`
      *                                      where a change is pending or scheduled already; `malformed` naming
      *                                      `planId` for the plan it is on, `takesEffect` where a move down
-     *                                      names no way or another change names one, or `effectiveOn` for a
-     *                                      day that is not the one the change takes effect on;
-     *                                      `unknownReference` naming `planId` for a plan the caller may not
-     *                                      choose; `stillDependedOn` for a plan too small for the household;
-     *                                      the refusal given for a move down by a caller who may not make one
-     *                                      (`permissionMissing`); what the price quote, the ledger and the
-     *                                      charger refuse (`noSavedMethod`, `pluginNotOffered`,
-     *                                      `priceUnavailable`, `currencyRefused` among them). Nothing is
-     *                                      written where it refuses.
+     *                                      names no way or another change names one, `effectiveOn` for a
+     *                                      day that is not the one the change takes effect on, or
+     *                                      `refundAmount` for a move down made now that names no refund or
+     *                                      one that is not what would be refunded now, or for any other
+     *                                      change that names one; `unknownReference` naming `planId` for a
+     *                                      plan the caller may not choose; `stillDependedOn` for a plan too
+     *                                      small for the household; `refundUnderWay` for a change made now
+     *                                      while a refund of the present term's line is under way; the
+     *                                      refusal given for a move down by a caller who may not make one
+     *                                      (`permissionMissing`); what the price quote, the ledger, the
+     *                                      charger and the refunds part refuse (`noSavedMethod`,
+     *                                      `pluginNotOffered`, `priceUnavailable`, `currencyRefused`,
+     *                                      `refundTooLarge`, `paymentDisputed`, `partRefundNotOffered`
+     *                                      among them). Nothing is written where it refuses.
      */
-    public function change(Membership $membership, Plan $to, ?PlanChangeTimeframe $takesEffect, string $effectiveOn, Person $by, bool $anyPlan, true|Refusal $mayMoveDown): MembershipPlanChange|Refusal
+    public function change(Membership $membership, Plan $to, ?PlanChangeTimeframe $takesEffect, string $effectiveOn, ?Money $refundAmount, Person $by, bool $anyPlan, true|Refusal $mayMoveDown): MembershipPlanChange|Refusal
     {
         try {
-            return $this->database->transaction(fn (): MembershipPlanChange => $this->changing($membership, $to, $takesEffect, $effectiveOn, $by, $mayMoveDown, $anyPlan));
+            return $this->database->transaction(fn (): MembershipPlanChange => $this->changing($membership, $to, $takesEffect, $effectiveOn, $refundAmount, $by, $mayMoveDown, $anyPlan));
         } catch (PlanChangeRefused $refused) {
             return $refused->refusal;
         }
@@ -314,13 +338,14 @@ final readonly class MembershipPlanChanges
      * @param  Plan  $to  The plan it moves to.
      * @param  ?PlanChangeTimeframe  $takesEffect  How a move down takes effect; null for any other change.
      * @param  string  $effectiveOn  The day asked.
+     * @param  ?Money  $refundAmount  What a move down made now refunds to the payment method, as asked.
      * @param  Person  $by  Who asks.
      * @param  true|Refusal  $mayMoveDown  True where the caller may make a move down.
      * @param  bool  $anyPlan  Whether the caller may choose any plan.
      *
      * @throws PlanChangeRefused Where anything refuses, so every write of the change is undone.
      */
-    private function changing(Membership $membership, Plan $to, ?PlanChangeTimeframe $takesEffect, string $effectiveOn, Person $by, true|Refusal $mayMoveDown, bool $anyPlan): MembershipPlanChange
+    private function changing(Membership $membership, Plan $to, ?PlanChangeTimeframe $takesEffect, string $effectiveOn, ?Money $refundAmount, Person $by, true|Refusal $mayMoveDown, bool $anyPlan): MembershipPlanChange
     {
         $stored = $this->held($membership);
         $refusal = $this->refusal($stored, $to, $anyPlan);
@@ -345,6 +370,23 @@ final readonly class MembershipPlanChanges
         $day = $now ? $this->days->today() : (string) $preview->atTermEnd;
         if ($effectiveOn !== $day) {
             throw new PlanChangeRefused(StandardRefusals::malformed(['effectiveOn' => "This change takes effect on {$day}. Review it again."], 'effectiveOn is not the day this change takes effect now, as a preview answers it.'));
+        }
+        $downNow = $down && $now;
+        if (! $downNow && $refundAmount !== null) {
+            throw new PlanChangeRefused(StandardRefusals::malformed(['refundAmount' => 'Nothing is refunded by this change, so no amount is sent.'], 'refundAmount is sent only for a move down made now (PAY-41).'));
+        }
+        if ($downNow && ($refundAmount === null || $refundAmount->amount !== $preview->refundAmount || $refundAmount->currency !== $to->price_currency)) {
+            $words = LedgerAmounts::words(new Money($preview->refundAmount, $to->price_currency));
+
+            throw new PlanChangeRefused(StandardRefusals::malformed(['refundAmount' => "The refund is now {$words}. Review it again."], 'refundAmount is not what a move down made now refunds to the payment method, as a preview answers it (PAY-41).'));
+        }
+        $line = $now ? $this->presentLine($stored, $day) : null;
+        if ($line !== null && $this->underWay->heldOf($line) > 0) {
+            throw new PlanChangeRefused(new Refusal(
+                RefusalCode::RefundUnderWay,
+                'A refund of this membership\'s present term is still going through, so the plan is not changed now. Try again once it has.',
+                'A change made now is worked from the present term\'s line, which a refund under way may give back (R645, PAY-41).',
+            ));
         }
         $change = new MembershipPlanChange([
             'membership_id' => $stored->id,
@@ -379,9 +421,50 @@ final readonly class MembershipPlanChanges
             }
             $change->charge_id = $charge->id;
         }
+        if ($downNow && $preview->refundFrom !== null && $preview->refundAmount > 0) {
+            $change->refund_order_id = $this->refund($invoice, $preview->refundFrom, new Money($preview->refundAmount, $to->price_currency), $to, $by)->id;
+        }
         $change->save();
 
         return $change;
+    }
+
+    /**
+     * Order and confirm the refund of a move down made now (PAY-41): it pays out the credit the change's
+     * invoice left through the payment that paid the present term, and is not a refund of that term's line,
+     * which stays paid in full. The credit is held while the refund is under way.
+     *
+     * @param  Invoice  $invoice  The change's invoice, raised.
+     * @param  Payment  $payment  The payment that paid the present term.
+     * @param  Money  $amount  What goes back to its method.
+     * @param  Plan  $to  The plan it moves to.
+     * @param  Person  $by  The admin who makes the change.
+     *
+     * @throws PlanChangeRefused Where the refunds part refuses, so every write of the change is undone.
+     */
+    private function refund(Invoice $invoice, Payment $payment, Money $amount, Plan $to, Person $by): RefundOrder
+    {
+        $creditLine = null;
+        foreach ($this->ledgerReader->linesOf($invoice) as $invoiceLine) {
+            if ($invoiceLine->type === InvoiceLineType::PlanChangeCredit) {
+                $creditLine = $invoiceLine;
+            }
+        }
+        $credit = $creditLine === null ? null : Credit::query()->where('from_line_id', $creditLine->id)->orderBy('id')->first();
+        if ($credit === null) {
+            throw new PlanChangeRefused(new Refusal(RefusalCode::RefundTooLarge, 'That is more than is left of the payment to refund.', 'The change\'s invoice left no credit to refund.'));
+        }
+        $order = $this->refunds->order($payment, $amount, null, mb_substr("Change of plan to {$to->name}: the difference refunded", 0, self::MOST_REASON_CHARACTERS), $by, false, $credit);
+        if ($order instanceof Refusal) {
+            throw new PlanChangeRefused($order);
+        }
+        $confirmed = $this->refunds->confirm($order, $by);
+        if ($confirmed instanceof Refusal) {
+            throw new PlanChangeRefused($confirmed);
+        }
+        $this->log->info('Refund ordered for a move down made now', ['invoiceId' => $invoice->public_id, 'refundOrderId' => $confirmed->public_id]);
+
+        return $confirmed;
     }
 
     /**
@@ -491,7 +574,9 @@ final readonly class MembershipPlanChanges
 
     /**
      * The change priced for today, with its two lines and which way it goes; for a move down, the day it takes
-     * effect if the member finishes the paid term as well, and where what it gives back today goes.
+     * effect if the member finishes the paid term as well, and where what it gives back today goes: as much as
+     * the payment that paid the present term can take back to its method ({@see RefundOrders::toPaymentMethod()}),
+     * the rest as credit.
      *
      * @param  Membership  $membership  The membership, which nothing refuses.
      * @param  Plan  $to  The plan it moves to.
@@ -534,6 +619,8 @@ final readonly class MembershipPlanChanges
             throw new \LogicException('A price quote answers a line for each item it is asked.');
         }
         $down = $direction === PlanChangeDirection::Down;
+        $givesBack = -array_sum(array_map(static fn (PricedLine $priced): int => $priced->total()->amount, $lines));
+        $back = $down && $line !== null ? $this->refunds->toPaymentMethod($line, $payer, $givesBack) : null;
 
         return new PlanChangePreview(
             $from,
@@ -543,11 +630,12 @@ final readonly class MembershipPlanChanges
             $today,
             $lines,
             $down ? $termEnd : null,
-            // The refunds part gives back only what a payment paid of its lines, so what a move down gives back is left as credit.
-            $down ? PlanChangeRefundTo::Credit : null,
+            $down ? ($back === null ? PlanChangeRefundTo::Credit : PlanChangeRefundTo::PaymentMethod) : null,
             $newTerm->nextBillingDay(),
             $to->price(),
             $payer,
+            $back['amount'] ?? 0,
+            $back['payment'] ?? null,
         );
     }
 

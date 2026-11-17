@@ -18,7 +18,7 @@ final readonly class PaymentReportsRefundOrder
      * @param  PersonSummary  $payer  The person the money goes back to, named whole.
      * @param  string  $paymentId  The payment it gives back of.
      * @param  Money  $amount  What goes back in all, tax included.
-     * @param  Money  $creditAmount  What of it is taken of the credit the payment left: the whole of a refund of a payment that could not be applied, which paid no line; nothing otherwise.
+     * @param  Money  $creditAmount  What of it is taken of credit, and not of the lines the payment paid: the whole of a refund of a payment that could not be applied, which paid no line, and the whole of the refund a move down made now orders of the credit the change left; nothing otherwise.
      * @param  list<PaymentReportsRefundLine>  $lines  What goes back of each line, in order.
      * @param  string  $reason  Why.
      * @param  PaymentReportsRefundState|string  $state  Where it stands now.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Ledger;
 
+use App\Contracts\Ledger\RefundsUnderWay;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Ledger\InvoiceLineType;
@@ -82,12 +83,14 @@ final readonly class LedgerReader
      * @param  MembershipDays  $days  Today, in the organization's time zone.
      * @param  CursorPager  $pager  Pages the lists and seals their cursors.
      * @param  SettingsReader  $settings  The organization's currency.
+     * @param  RefundsUnderWay  $underWay  What refunds on their way hold of a credit they name.
      */
     public function __construct(
         private ConnectionInterface $database,
         private MembershipDays $days,
         private CursorPager $pager,
         private SettingsReader $settings,
+        private RefundsUnderWay $underWay,
     ) {}
 
     /**
@@ -434,7 +437,8 @@ final readonly class LedgerReader
 
     /**
      * What a payer owes, how much of it is past its due day, and what they have in credit: of the invoices
-     * they pay now ({@see PresentPayer}), a household's among them.
+     * they pay now ({@see PresentPayer}), a household's among them. What a refund on its way holds of a
+     * credit it names is not counted in the credit (PAY-41).
      *
      * @param  Person  $payer  The payer.
      */
@@ -462,8 +466,9 @@ final readonly class LedgerReader
         $takenBack = (int) RefundCredit::query()->whereIn('credit_id', (clone $spendable)->select('id'))->sum('amount');
         $paidOut = (int) CreditPayoutOrder::query()->where('payer_person_id', $payer->id)
             ->whereIn('id', CreditPayout::query()->select('credit_payout_order_id'))->sum('amount');
+        $onItsWay = array_sum($this->underWay->creditsHeld(array_values(array_map(static fn (mixed $key): int => (int) $key, (clone $spendable)->pluck('id')->all()))));
 
-        return new PayerBalance(new Money($owed, $currency), new Money($overdue, $currency), new Money($given - $used - $takenBack - $paidOut, $currency), new Money($held, $currency));
+        return new PayerBalance(new Money($owed, $currency), new Money($overdue, $currency), new Money($given - $used - $takenBack - $paidOut - $onItsWay, $currency), new Money($held, $currency));
     }
 
     /**
@@ -471,26 +476,34 @@ final readonly class LedgerReader
      * of it: what it was, less what was spent of it and what refunds took back of it. A payout is taken
      * from the oldest first, as a spend is. A credit awaiting a decision is left out until it is released
      * (PAY-41). A credit an import brought is left out: it is spent on nothing and paid out to nobody until
-     * the design says it may be (MIG-2, PAY-41).
+     * the design says it may be (MIG-2, PAY-41). What a refund on its way holds of a credit it names, as the
+     * refund of a move down made now holds the credit the change left, is left out of that credit, and a
+     * payout is never taken from it (PAY-41); the writer that records that refund asks to keep it.
      *
      * @param  Person  $payer  The payer.
+     * @param  bool  $keepHeld  Whether what refunds on their way hold is counted as left, as only the
+     *                          recording of such a refund asks.
      * @return list<array{credit: Credit, left: int}>
      */
-    public function creditsToSpend(Person $payer): array
+    public function creditsToSpend(Person $payer, bool $keepHeld = false): array
     {
         $credits = array_values($this->spendable(Credit::query()->where('payer_person_id', $payer->id))->where('brought_by_import', false)->orderBy('id')->get()->all());
         $keys = array_map(static fn (Credit $credit): int => $credit->id, $credits);
         $used = PaymentAllocation::query()->whereIn('credit_id', $keys)
             ->selectRaw('credit_id, sum(amount) as used')->groupBy('credit_id')->pluck('used', 'credit_id')->all();
         $taken = $this->takenBack($keys);
+        $held = $this->underWay->creditsHeld($keys);
         $paidOut = (int) CreditPayoutOrder::query()->where('payer_person_id', $payer->id)
             ->whereIn('id', CreditPayout::query()->select('credit_payout_order_id'))->sum('amount');
         $left = [];
         foreach ($credits as $credit) {
             $remaining = $credit->amount - (int) ($used[$credit->id] ?? 0) - ($taken[$credit->id] ?? 0);
+            $holding = min(max(0, $remaining), $held[$credit->id] ?? 0);
+            $remaining -= $holding;
             $fromPayouts = min($remaining, $paidOut);
             $paidOut -= $fromPayouts;
             $remaining -= $fromPayouts;
+            $remaining += $keepHeld ? $holding : 0;
             if ($remaining > 0) {
                 $left[] = ['credit' => $credit, 'left' => $remaining];
             }

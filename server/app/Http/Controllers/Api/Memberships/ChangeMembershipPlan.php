@@ -6,7 +6,9 @@ namespace App\Http\Controllers\Api\Memberships;
 
 use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Memberships\ChangeMembershipPlanRequest;
 use App\Http\Resources\Memberships\MembershipPlanChange;
@@ -32,19 +34,29 @@ use App\Support\Refusal;
  * membership, and the person themselves is refused `permissionMissing`; the caller chooses `takesEffect`:
  * `termEnd` schedules it for the day after the paid-through day, with nothing given back, that renewal at the
  * new price, and it can be removed until then (removeMembershipPlanChange); `now` applies it at once, and what
- * its invoice gives back is left to the payer as credit. A change of term length made at once makes today the
- * account's billing day. The payer is asked no reauthentication, since the change is shown first; an admin is
- * asked a recent one, and an admin who orders a charge for the payer holds the permission to charge any
- * invoice as well. A repeat with the same idempotency key answers the first change.
+ * its invoice gives back is refunded, as far as it can be, to the payment method that paid the present term,
+ * in the same act, and the rest is left to the payer as credit. The caller sends `refundAmount`, the amount the
+ * preview's `now.refundAmount` showed, and the change is refused as malformed where that has moved. The refund
+ * is ordered and confirmed with the change and followed by `refundOrderId` with readRefundOrder; while it is
+ * under way the credit it pays out is held, and where it fails the credit stays on the account and the plan
+ * stays changed. A change of term length made at once makes today the account's billing day. The payer is
+ * asked no reauthentication, since the change is shown first; an admin is asked a recent one, and an admin who
+ * orders a charge for the payer holds the permission to charge any invoice as well. Where anything is
+ * refunded, the caller holds the permission to refund a payment and has given a recent reauthentication, on
+ * their own membership as well. A repeat with the same idempotency key answers the first change.
  */
 final readonly class ChangeMembershipPlan
 {
+    /** The operation, as the contract names it, which a recent reauthentication is asked for. */
+    private const string OPERATION_ID = 'changeMembershipPlan';
+
     /**
      * @param  PlanService  $plans  The plan named.
      * @param  MembershipPlanChanges  $changes  Makes the change.
      * @param  MembershipPlans  $views  Reads it back for the answer.
      * @param  PermissionAnswer  $permissions  Whether the caller may choose any plan, make a move down, and charge for another.
      * @param  PersonRecords  $people  Who asks.
+     * @param  ReauthenticationVerifier  $reauthentications  Whether a recent reauthentication was given, for a refund to the caller's own payment method.
      */
     public function __construct(
         private PlanService $plans,
@@ -52,6 +64,7 @@ final readonly class ChangeMembershipPlan
         private MembershipPlans $views,
         private PermissionAnswer $permissions,
         private PersonRecords $people,
+        private ReauthenticationVerifier $reauthentications,
     ) {}
 
     /**
@@ -69,8 +82,12 @@ final readonly class ChangeMembershipPlan
      *                                      plan the caller may not choose; `stillDependedOn` for a plan too
      *                                      small for the household; `permissionMissing` for a move down by a
      *                                      caller who may not change another person's membership, or an admin
-     *                                      who may not charge the payer; what the price quote, the ledger and
-     *                                      the charger refuse, `noSavedMethod` among them.
+     *                                      who may not charge the payer, or who may not refund a payment where
+     *                                      refundAmount is above nothing; `reauthenticationNeeded` where it is
+     *                                      above nothing and no recent reauthentication was given; what the
+     *                                      price quote, the ledger, the charger and the refunds part refuse,
+     *                                      `noSavedMethod`, `refundUnderWay`, `refundTooLarge`,
+     *                                      `paymentDisputed` and `partRefundNotOffered` among them.
      */
     public function __invoke(ChangeMembershipPlanRequest $request, Membership $membershipId): MembershipPlanChange|Refusal
     {
@@ -95,7 +112,18 @@ final readonly class ChangeMembershipPlan
                 return $everyRecord;
             }
         }
-        $change = $this->changes->change($membershipId, $plan, $request->takesEffect(), $request->effectiveOn(), $by, $anyPlan, $mayMoveDown);
+        $refundAmount = $request->refundAmount();
+        if ($refundAmount !== null && $refundAmount->amount > 0) {
+            // A refund is the refunds part's act: its permission, and a recent reauthentication, an admin's own membership included.
+            $mayRefund = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyPaymentRefund);
+            if ($mayRefund !== true) {
+                return $mayRefund;
+            }
+            if (! $this->reauthentications->hasReauthentication($caller, Reauthentication::Recent, self::OPERATION_ID, [$membershipId->public_id])) {
+                return StandardRefusals::reauthenticationNeeded();
+            }
+        }
+        $change = $this->changes->change($membershipId, $plan, $request->takesEffect(), $request->effectiveOn(), $refundAmount, $by, $anyPlan, $mayMoveDown);
 
         return $change instanceof Refusal ? $change : MembershipPlanChange::of($this->views->views([$change])[0]);
     }

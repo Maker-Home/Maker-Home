@@ -30,7 +30,7 @@ final readonly class MembershipPlanChangePreview
      * @param  string  $effectiveOn  Today, the day the change made now takes effect, which changeMembershipPlan is sent for it; a move down at the end of the paid term is sent atTermEnd.
      * @param  PricingQuote  $price  The change made today: its two lines, the credit for the old plan's days still to come and the charge for the new plan over the same days, or over a whole new term from today where the term length changes, each stating its days and the rate it was worked from, and their total. Above nothing it is charged to the saved payment method now; below nothing it is what a move down made now gives back.
      * @param  ?string  $atTermEnd  For a move down, the day after the paid-through day, when it takes effect if the member finishes the term they paid for, with nothing given back. Null for any other.
-     * @param  ?PlanChangeRefund  $now  For a move down, what it gives back if it takes effect now, and where that goes. Null for any other.
+     * @param  ?PlanChangeRefund  $now  For a move down, what it gives back if it takes effect now, how much of that is refunded to the payment method that paid, and how much is left as credit. Null for any other.
      * @param  string  $renewalOn  The next billing day after the change made today, when the membership next renews.
      * @param  Money  $renewalPrice  The new plan's price for one term before tax: what each renewal on it charges.
      */
@@ -62,7 +62,7 @@ final readonly class MembershipPlanChangePreview
             $preview->effectiveOn,
             PricingQuote::of($preview->lines),
             $preview->atTermEnd,
-            $preview->refundTo === null ? null : new PlanChangeRefund(Money::of(new MoneyValue(-$preview->dueNow(), $preview->renewalPrice->currency)), $preview->refundTo),
+            $preview->refundTo === null ? null : new PlanChangeRefund(Money::of(new MoneyValue(-$preview->dueNow(), $preview->renewalPrice->currency)), $preview->refundTo, Money::of(new MoneyValue($preview->refundAmount, $preview->renewalPrice->currency))),
             $preview->renewalOn,
             Money::of($preview->renewalPrice),
         );

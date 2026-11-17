@@ -57,7 +57,7 @@ final class PlanChangeTest extends PortalTestCase
     {
         return ['id' => A::id('planchange'), 'membershipId' => A::id(self::MEMBERSHIP), 'fromPlan' => ['id' => A::id('plan'), 'name' => 'Sample plan'],
             'toPlan' => ['id' => A::id('family'), 'name' => 'Family'], 'state' => $state, 'effectiveOn' => $state === 'scheduled' ? self::day('+21 days') : self::day('+0 days'),
-            'invoiceId' => $chargeId === null ? null : A::id('invoice'), 'chargeId' => $chargeId, 'createdAt' => A::MOMENT];
+            'invoiceId' => $chargeId === null ? null : A::id('invoice'), 'chargeId' => $chargeId, 'refundOrderId' => null, 'createdAt' => A::MOMENT];
     }
 
     /**

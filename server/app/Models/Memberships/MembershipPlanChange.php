@@ -11,6 +11,7 @@ use App\Enums\Memberships\PlanChangeState;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Ledger\Invoice;
+use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
@@ -26,7 +27,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * A change of a membership's plan (docs/design.md MEM-7, PAY-38 to PAY-44): the plan it moves from and to,
  * where it stands, the day it takes effect, who asked for it, and for a change made at once the invoice of
- * its two lines and the charge ordered for it. The plan of a membership on a day is worked out from the
+ * its two lines and the charge ordered for it, and for a move down made now the refund it ordered. The plan of a membership on a day is worked out from the
  * changes in effect by that day ({@see MembershipPlans}), never stored twice (P6).
  * Written only through {@see MembershipPlanChanges}.
  *
@@ -42,12 +43,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $effective_on The day it takes effect, or took effect, `Y-m-d`.
  * @property ?int $invoice_id The invoice of a change made at once; null for one on the next billing day.
  * @property ?int $charge_id The charge ordered for a change made at once; null where nothing was charged.
+ * @property ?int $refund_order_id The refund of the difference a move down made now ordered to the payment that paid the present term; null where none was ordered.
  * @property int $requested_by_person_id Who asked for it: the payer, or an admin acting for them.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('membership_plan_changes')]
-#[Fillable(['membership_id', 'from_plan_id', 'to_plan_id', 'state', 'effective_on', 'invoice_id', 'charge_id', 'requested_by_person_id'])]
+#[Fillable(['membership_id', 'from_plan_id', 'to_plan_id', 'state', 'effective_on', 'invoice_id', 'charge_id', 'refund_order_id', 'requested_by_person_id'])]
 final class MembershipPlanChange extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -63,7 +65,7 @@ final class MembershipPlanChange extends Model implements AuditedRecord, RecordO
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'membership_id', 'from_plan_id', 'to_plan_id', 'state', 'effective_on', 'invoice_id', 'charge_id', 'requested_by_person_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'membership_id', 'from_plan_id', 'to_plan_id', 'state', 'effective_on', 'invoice_id', 'charge_id', 'refund_order_id', 'requested_by_person_id', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -84,6 +86,7 @@ final class MembershipPlanChange extends Model implements AuditedRecord, RecordO
             'to_plan_id' => AuditReference::toRecord(Plan::class),
             'invoice_id' => AuditReference::toRecord(Invoice::class),
             'charge_id' => AuditReference::toRecord(Charge::class),
+            'refund_order_id' => AuditReference::toRecord(RefundOrder::class),
             'requested_by_person_id' => AuditReference::toRecord(Person::class),
         ];
     }
@@ -111,6 +114,16 @@ final class MembershipPlanChange extends Model implements AuditedRecord, RecordO
     }
 
     /**
+     * The refund of the difference a move down made now ordered.
+     *
+     * @return BelongsTo<RefundOrder, $this>
+     */
+    public function refundOrder(): BelongsTo
+    {
+        return $this->belongsTo(RefundOrder::class);
+    }
+
+    /**
      * The columns' PHP types.
      *
      * @return array<string, string>
@@ -125,6 +138,7 @@ final class MembershipPlanChange extends Model implements AuditedRecord, RecordO
             'state' => PlanChangeState::class,
             'invoice_id' => 'integer',
             'charge_id' => 'integer',
+            'refund_order_id' => 'integer',
             'requested_by_person_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

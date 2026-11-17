@@ -13,6 +13,7 @@ use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Integrations\PluginRecord;
+use App\Models\Ledger\Credit;
 use App\Models\Ledger\Payment;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
@@ -46,7 +47,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $plugin_id The plugin that took it, which gives it back.
  * @property int $person_id The payer it goes back to: its payment's, moved with it by a merge.
  * @property int $amount In minor units, above nothing.
- * @property int $credit_amount What of the amount it takes of the credit its payment left, in minor units: the whole of an order of a payment that paid no line, nothing otherwise.
+ * @property int $credit_amount What of the amount it takes of credit, in minor units: the whole of an order of a payment that paid no line, or of one that names a credit; nothing otherwise.
+ * @property ?int $credit_id The credit it gives back the whole of, where it is not one its payment left: the credit a move down made now left (PAY-41); null for every other order.
  * @property string $currency
  * @property string $reason Why, as the admin wrote it.
  * @property int $ordered_by_person_id The admin who ordered it.
@@ -68,7 +70,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('refund_orders')]
-#[Fillable(['payment_id', 'charge_id', 'plugin_id', 'person_id', 'amount', 'credit_amount', 'currency', 'reason', 'ordered_by_person_id', 'ordered_at', 'state', 'confirmed_by_person_id', 'confirmed_at', 'sent_at', 'first_sent_at', 'settled_at', 'given_back_on', 'company_reference', 'failure_reason', 'detail', 'charge_company_reference', 'moves_paid_through_back', 'reported_outcome', 'reported_at'])]
+#[Fillable(['payment_id', 'charge_id', 'plugin_id', 'person_id', 'amount', 'credit_amount', 'currency', 'reason', 'ordered_by_person_id', 'ordered_at', 'state', 'confirmed_by_person_id', 'confirmed_at', 'sent_at', 'first_sent_at', 'settled_at', 'given_back_on', 'company_reference', 'failure_reason', 'detail', 'charge_company_reference', 'moves_paid_through_back', 'reported_outcome', 'reported_at', 'credit_id'])]
 final class RefundOrder extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -91,6 +93,7 @@ final class RefundOrder extends Model implements AuditedRecord, RecordOfPerson
             'person_id' => AuditClass::Ordinary,
             'amount' => AuditClass::Ordinary,
             'credit_amount' => AuditClass::Ordinary,
+            'credit_id' => AuditClass::Ordinary,
             'currency' => AuditClass::Ordinary,
             'reason' => AuditClass::Ordinary,
             'ordered_by_person_id' => AuditClass::Ordinary,
@@ -125,6 +128,7 @@ final class RefundOrder extends Model implements AuditedRecord, RecordOfPerson
         return [
             'payment_id' => AuditReference::toRecord(Payment::class),
             'charge_id' => AuditReference::toRecord(Charge::class),
+            'credit_id' => AuditReference::toRecord(Credit::class),
             'plugin_id' => AuditReference::toRecord(PluginRecord::class),
             'person_id' => AuditReference::toRecord(Person::class),
             'ordered_by_person_id' => AuditReference::toRecord(Person::class),
@@ -156,6 +160,7 @@ final class RefundOrder extends Model implements AuditedRecord, RecordOfPerson
             'person_id' => 'integer',
             'amount' => 'integer',
             'credit_amount' => 'integer',
+            'credit_id' => 'integer',
             'ordered_by_person_id' => 'integer',
             'ordered_at' => 'immutable_datetime',
             'state' => PaymentReportsRefundState::class,

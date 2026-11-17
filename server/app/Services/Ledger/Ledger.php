@@ -341,7 +341,8 @@ final readonly class Ledger
      * still take them, then to what is left of the lines the payment paid, in the order it paid them, then
      * to the credit the payment left, the oldest first, and what none of them can take is kept on the
      * refund as an amount not applied, logged at error once. Where it is asked, the credit is taken before
-     * the lines, as for a payment recorded by mistake. It moves no paid-through day and changes what is
+     * the lines, as for a payment recorded by mistake. A credit it names, as the refund of a move down made
+     * now names the credit the change left, is taken before all of them. It moves no paid-through day and changes what is
      * owed on no line (R164). It announces `payment.refunded`, and tells the payer unless it answers a
      * dispute, which the payer began.
      *
@@ -354,14 +355,18 @@ final readonly class Ledger
      * @param  ?Person  $by  The admin who made or recorded it; null for the system.
      * @param  bool  $creditFirst  Whether the credit the payment left is taken before its lines.
      * @param  ?string  $givenBackOn  The day it went back, `Y-m-d`, where an admin recorded it by hand.
+     * @param  ?Credit  $credit  A credit of the payer the refund pays out, which it takes first, before
+     *                           anything else, as what is left of it, what a refund on its way holds of it
+     *                           included: the credit a move down made now left (PAY-41); null for none.
      * @return Refund|Refusal A refusal with code `notFound` for a payer merged into another person while it
      *                        was on its way, and no other. One recorded before with the same reference is
      *                        answered as it is.
      *
      * @throws \LogicException When an import run calls it, the amount is not above nothing, the payment's
-     *                         payer is not on file, or the reference names a refund of another payment.
+     *                         payer is not on file, the reference names a refund of another payment, or the
+     *                         credit named is another payer's.
      */
-    public function refundAsMade(Payment $payment, string $reference, string $reason, int $amount, ?array $parts = null, ?int $disputeKey = null, ?Person $by = null, bool $creditFirst = false, ?string $givenBackOn = null): Refund|Refusal
+    public function refundAsMade(Payment $payment, string $reference, string $reason, int $amount, ?array $parts = null, ?int $disputeKey = null, ?Person $by = null, bool $creditFirst = false, ?string $givenBackOn = null, ?Credit $credit = null): Refund|Refusal
     {
         $this->refuseImport();
         if ($amount <= 0) {
@@ -373,7 +378,7 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($payment, $payer, $reference, $reason, $amount, $parts, $disputeKey, $by, $creditFirst, $givenBackOn): Refund {
+            return $this->database->transaction(function () use ($payment, $payer, $reference, $reason, $amount, $parts, $disputeKey, $by, $creditFirst, $givenBackOn, $credit): Refund {
                 $this->lock($payer);
                 $existing = Refund::query()->where('reference', $reference)->first();
                 if ($existing !== null) {
@@ -382,6 +387,9 @@ final readonly class Ledger
                     }
 
                     return $existing;
+                }
+                if ($credit !== null && $credit->payer_person_id !== $payer->id) {
+                    throw new \LogicException('A refund pays out a credit of its own payment\'s payer.');
                 }
                 $credits = $this->creditLeftOf($payment);
                 $rest = $amount;
@@ -392,6 +400,15 @@ final readonly class Ledger
 
                     return $part;
                 };
+                $named = [];
+                if ($credit !== null) {
+                    unset($credits[$credit->id]);
+                    foreach ($this->reader->creditsToSpend($payer, keepHeld: true) as ['credit' => $spendable, 'left' => $room]) {
+                        if ($spendable->id === $credit->id) {
+                            $named[$credit->id] = $take($room);
+                        }
+                    }
+                }
                 if ($creditFirst) {
                     $fromCredit += $take(array_sum($credits));
                 }
@@ -409,6 +426,7 @@ final readonly class Ledger
                     $fromCredit += $take(array_sum($credits));
                 }
                 $row = $this->refundRow($payment, $reference, $reason, $by, $disputeKey, $rest, $givenBackOn);
+                $this->takeCredit($row, $named, array_sum($named));
                 foreach ($back as $lineKey => $part) {
                     if ($part > 0) {
                         $this->refundLine($row, $lines[$lineKey], $part);

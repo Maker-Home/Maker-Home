@@ -310,9 +310,10 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $before = $reader->balance($payer)->inCredit->amount;
 
         $preview = $this->callOperation('POST', $this->previews($membership), ['planId' => $smaller->public_id], $admin)->assertStatus(200);
-        $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $smaller->public_id, 'takesEffect' => 'now', 'effectiveOn' => $today], $admin);
+        $preview->assertJsonPath('now.refundTo', 'credit')->assertJsonPath('now.refundAmount.amount', 0);
+        $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $smaller->public_id, 'takesEffect' => 'now', 'effectiveOn' => $today, 'refundAmount' => ['amount' => 0, 'currency' => self::CURRENCY]], $admin);
 
-        $made->assertStatus(202)->assertJsonPath('state', 'applied')->assertJsonPath('effectiveOn', $today)->assertJsonPath('chargeId', null);
+        $made->assertStatus(202)->assertJsonPath('state', 'applied')->assertJsonPath('effectiveOn', $today)->assertJsonPath('chargeId', null)->assertJsonPath('refundOrderId', null);
         $this->assertLessThan(0, $due);
         $invoice = $this->stored(Invoice::class)->where('public_id', $made->json('invoiceId'))->sole();
         $lines = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->orderBy('position')->get();
@@ -409,7 +410,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $preview = $this->callOperation('POST', $this->previews($membership), ['planId' => $monthly->public_id], $admin);
         $preview->assertStatus(200)->assertJsonPath('direction', 'down')->assertJsonPath('atTermEnd', MembershipTermDays::after($yearEnd, 1))
             ->assertJsonPath('now.amount.amount', $credit - 2500)->assertJsonPath('price.lines.1.total.amount', 2500);
-        $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $monthly->public_id, 'takesEffect' => 'now', 'effectiveOn' => $today], $admin);
+        $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $monthly->public_id, 'takesEffect' => 'now', 'effectiveOn' => $today, 'refundAmount' => ['amount' => 0, 'currency' => self::CURRENCY]], $admin);
 
         $made->assertStatus(202)->assertJsonPath('state', 'applied');
         $this->assertSame($credit - 2500, $reader->balance($payer)->inCredit->amount - $before, 'What it gives back is left as credit.');

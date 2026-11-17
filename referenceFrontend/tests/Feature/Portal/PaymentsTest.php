@@ -124,7 +124,7 @@ final class PaymentsTest extends CheckoutTestCase
     public function test_a_change_of_plan_scheduled_for_the_next_billing_day_is_named_with_its_day(): void
     {
         $change = ['id' => A::id('planchange'), 'membershipId' => A::id('membershipgood'), 'fromPlan' => ['id' => A::id('plan'), 'name' => 'Sample plan'],
-            'toPlan' => ['id' => A::id('family'), 'name' => 'Family'], 'state' => 'scheduled', 'effectiveOn' => self::day('+21 days'), 'invoiceId' => null, 'chargeId' => null, 'createdAt' => A::MOMENT];
+            'toPlan' => ['id' => A::id('family'), 'name' => 'Family'], 'state' => 'scheduled', 'effectiveOn' => self::day('+21 days'), 'invoiceId' => null, 'chargeId' => null, 'refundOrderId' => null, 'createdAt' => A::MOMENT];
         $this->signInAsMember([], [['pendingPlanChange' => $change] + self::membershipAnswer('good')]);
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $this->api->answer('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'billingDay' => null, 'nextCharge' => null,

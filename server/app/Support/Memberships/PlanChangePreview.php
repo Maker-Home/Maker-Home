@@ -7,6 +7,7 @@ namespace App\Support\Memberships;
 use App\Enums\Memberships\PlanChangeDirection;
 use App\Enums\Memberships\PlanChangeRefundTo;
 use App\Enums\Memberships\PlanChangeTimeframe;
+use App\Models\Ledger\Payment;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Support\Ledger\PricedLine;
@@ -15,7 +16,8 @@ use App\Support\Ledger\PricedLine;
  * What a change of a membership's plan would do, written nowhere (docs/design.md PAY-39, PAY-41, D306): the
  * plan it moves from and to, which way it goes, and the two priced lines of the change made today. A move up
  * or the same takes effect today. A move down is offered both ways, for an admin to choose: at the end of the
- * paid term, with nothing given back, or today, with the lines' total given back and where it goes. Then the
+ * paid term, with nothing given back, or today, with the lines' total given back, how much of it goes back to
+ * the payment method that paid the present term and through which payment, the rest staying as credit. Then the
  * next renewal of the change made today and its price, and who pays.
  */
 final readonly class PlanChangePreview
@@ -35,6 +37,10 @@ final readonly class PlanChangePreview
      * @param  string  $renewalOn  The next billing day after the change made today, `Y-m-d`.
      * @param  Money  $renewalPrice  The new plan's price for one term, before tax.
      * @param  Person  $payer  Who pays for the membership.
+     * @param  int  $refundAmount  For a move down, what of what a change made today gives back goes back to
+     *                             the payment method that paid the present term, in minor units; the rest
+     *                             stays as credit. Nothing for any other.
+     * @param  ?Payment  $refundFrom  The payment it goes back through; null where nothing goes back.
      */
     public function __construct(
         public Plan $from,
@@ -48,6 +54,8 @@ final readonly class PlanChangePreview
         public string $renewalOn,
         public Money $renewalPrice,
         public Person $payer,
+        public int $refundAmount = 0,
+        public ?Payment $refundFrom = null,
     ) {}
 
     /**

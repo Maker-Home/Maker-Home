@@ -60,7 +60,7 @@ final class Memberships
             'namesPerson' => true,
             'pathPersonClasses' => ['account'],
             'idempotencyKey' => true,
-            'refusals' => ['currencyRefused', 'inChargeElsewhere', 'membershipEnded', 'noSavedMethod', 'notFound', 'notInGoodStanding', 'notRenewing', 'planChangeWaiting', 'pluginNotOffered', 'priceUnavailable', 'stillDependedOn', 'unknownReference'],
+            'refusals' => ['currencyRefused', 'inChargeElsewhere', 'membershipEnded', 'noSavedMethod', 'notFound', 'notInGoodStanding', 'notRenewing', 'partRefundNotOffered', 'paymentDisputed', 'planChangeWaiting', 'pluginNotOffered', 'priceUnavailable', 'refundTooLarge', 'refundUnderWay', 'stillDependedOn', 'unknownReference'],
             'answerStatus' => 202,
             'idempotencyKeyRequired' => true,
         ],

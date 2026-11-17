@@ -15,6 +15,7 @@ use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PluginWork;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Models\Integrations\PluginRecord;
+use App\Models\Ledger\Credit;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\Refund;
@@ -293,7 +294,8 @@ final readonly class RefundWorker
     }
 
     /**
-     * A refund that succeeded: on the ledger under the order's id, by the admin who ordered it.
+     * A refund that succeeded: on the ledger under the order's id, by the admin who ordered it, taking first
+     * the credit the order names, where it names one.
      *
      * @param  RefundOrder  $order  The order, locked.
      * @param  string  $companyReference  The company's own id for it.
@@ -313,8 +315,9 @@ final readonly class RefundWorker
             }
         }
         $madeBy = Person::query()->whereKey($order->ordered_by_person_id)->first();
+        $credit = $order->credit_id === null ? null : Credit::query()->whereKey($order->credit_id)->first();
         try {
-            $recorded = $this->ledger->refundAsMade($payment, $order->public_id, $order->reason, $order->amount, $parts, by: $madeBy);
+            $recorded = $this->ledger->refundAsMade($payment, $order->public_id, $order->reason, $order->amount, $parts, by: $madeBy, credit: $credit);
         } catch (\Throwable $thrown) {
             $recorded = $thrown;
         }
