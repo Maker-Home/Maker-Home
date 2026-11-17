@@ -38,7 +38,7 @@
         <dl class="mb-0">
             <dt>Amount</dt><dd data-testid="amount">{{ $amount }}</dd>
             <dt>Paid to</dt><dd><a href="{{ route('admin.people.show', ['personId' => $order->payer->id]) }}" data-testid="payer">{{ $order->payer->name }}</a></dd>
-            <dt>How</dt><dd data-testid="method">{{ MoneyWords::outsideMethod($order->method) }}</dd>
+            <dt>Method</dt><dd data-testid="method">{{ MoneyWords::outsideMethod($order->method) }}</dd>
             <dt>Ordered</dt><dd><x-moment :at="$order->orderedAt" /></dd>
             <dt>Confirmed</dt><dd @class(['mb-0' => $order->note === null])>@if ($order->confirmedAt !== null)<x-moment :at="$order->confirmedAt" />@else Not yet @endif</dd>
             @if ($order->note !== null)

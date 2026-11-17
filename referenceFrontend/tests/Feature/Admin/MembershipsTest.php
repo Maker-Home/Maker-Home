@@ -47,7 +47,7 @@ final class MembershipsTest extends AdminTestCase
         $this->post('/admin/plans', [
             'name' => 'Plan A', 'price' => ['amount' => '25.00', 'currency' => 'USD'], 'term' => 'monthly',
             'peopleCovered' => '2', 'gracePeriodDays' => '14', 'needsApproval' => '1',
-        ])->assertRedirect('http://localhost/admin/plans/'.self::PLAN)->assertSessionHas('admin.done', 'The plan was made.');
+        ])->assertRedirect('http://localhost/admin/plans/'.self::PLAN)->assertSessionHas('admin.done', 'The plan was created.');
 
         $this->assertSame([
             'name' => 'Plan A', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 2,
@@ -66,7 +66,7 @@ final class MembershipsTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/plans'));
         $this->assertMatchesRegularExpression('/is-invalid" id="plan-price-amount"/', (string) $page->getContent());
         $this->assertMatchesRegularExpression('/is-invalid" id="plan-gracePeriodDays"/', (string) $page->getContent());
-        $page->assertSee('value="25.005"', false)->assertSee('Enter an amount, with at most 2 digits after the point.');
+        $page->assertSee('value="25.005"', false)->assertSee('Enter an amount, with at most 2 decimal places.');
         self::assertEveryFormCarriesTheToken($page);
     }
 
@@ -401,7 +401,7 @@ final class MembershipsTest extends AdminTestCase
         $this->assertStringContainsString('action="http://localhost/admin/plans" data-testid="planForm">', $body);
         $this->assertStringContainsString('<a class="btn btn-link" href="http://localhost/admin/plans" data-mh-modal-close>Cancel</a>', $body);
         $this->assertSame(1, substr_count($body, 'type="submit"'), 'One Save.');
-        $this->assertStringContainsString('>Make the plan</button>', $body);
+        $this->assertStringContainsString('>Create the plan</button>', $body);
         $this->assertMatchesRegularExpression('/name="idempotencyKey" value="[0-9a-f]{32}"/', $body);
         $this->assertStringContainsString('<legend class="form-label">Renews</legend>', $body);
         $this->assertStringContainsString('<span>Every month</span>', $body);
@@ -437,7 +437,7 @@ final class MembershipsTest extends AdminTestCase
         ], self::FROM_MODAL);
 
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/plans/'.self::PLAN)->assertHeaderMissing('Location');
-        $this->assertSame('The plan was made.', session(AdminFeedback::DONE));
+        $this->assertSame('The plan was created.', session(AdminFeedback::DONE));
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/plans'));
         $this->assertSame(str_repeat('ef', 16), $this->api->callsTo('POST', '/api/v1/plans')[0]['headers']['Idempotency-Key'] ?? null);
     }
@@ -452,7 +452,7 @@ final class MembershipsTest extends AdminTestCase
         $html = (string) $page->getContent();
         $this->assertLessThan(strpos($html, 'data-testid="plan"'), strpos($html, 'data-testid="planMemberships"'), 'The action leads, ahead of the plan.');
         $page->assertSee('data-testid="price">$25.00 a year</dd>', false)->assertSee('Every year')->assertSee('3 people')->assertSee('Assigned by an admin');
-        $page->assertDontSee('data-testid="planForm"', false)->assertDontSee('Change the plan');
+        $page->assertDontSee('data-testid="planForm"', false)->assertDontSee('Edit the plan');
     }
 
     public function test_ending_a_membership_early_is_an_are_you_sure_box_drawn_open_again_after_a_refusal(): void

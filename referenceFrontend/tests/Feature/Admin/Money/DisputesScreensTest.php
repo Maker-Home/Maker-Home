@@ -32,7 +32,7 @@ final class DisputesScreensTest extends AdminScreenTestCase
         self::assertMenuOffers($open, 'Disputes');
         $this->assertSame(['open' => 'true'], $this->api->callsTo('GET', '/api/v1/disputes')[0]['query']);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/disputes')[1]['query']);
-        $open->assertSeeInOrder(['Payer', 'Where it stands', 'Recorded', 'Amount', 'Sample Payer', 'Open', '$50.00']);
+        $open->assertSeeInOrder(['Payer', 'Status', 'Recorded', 'Amount', 'Sample Payer', 'Open', '$50.00']);
         $open->assertSee('href="http://localhost/admin/disputes/'.A::id('dispute').'"', false)->assertSee('href="http://localhost/admin/disputes?cursor=nextDisputes"', false);
         $all->assertSeeInOrder(['Sample Payer', 'Lost', 'Not named']);
     }
@@ -56,7 +56,7 @@ final class DisputesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('Dispute by Sample Payer')->assertSee('Nothing is done to the member.');
-        $page->assertSee('The payment is not refunded here while the bank decides: a refund now would give the money back twice.');
+        $page->assertSee('The payment is not refunded here while the bank decides: a refund now would refund the money twice.');
         $page->assertSee('href="http://localhost/admin/charges/'.A::id('charge').'"', false)->assertSee('href="http://localhost/admin/payments/'.A::id('payment').'"', false);
         $page->assertSeeInOrder(['Reports from the payment company', 'Open', '$50.00', 'Notes', 'Sent the signed waiver.', 'Add a note', 'Add the note']);
         $page->assertSee('data-testid="recordChargeback"', false)->assertDontSee('>Refund<', false);

@@ -24,7 +24,7 @@
                 @endif
             </x-empty>
         @else
-            <x-table label="Plans" :headings="['Plan', 'Price', 'Renews', 'Covers', 'Grace after a missed payment', 'Who can join']" data-testid="plans">
+            <x-table label="Plans" :headings="['Plan', 'Price', 'Renews', 'Covers', 'Grace period', 'Who can join']" data-testid="plans">
                 @foreach ($plans->items as $plan)
                     <tr>
                         <td><a href="{{ route('admin.plans.show', ['planId' => $plan->id]) }}">{{ $plan->name }}</a></td>

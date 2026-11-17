@@ -46,6 +46,6 @@ final readonly class ConfirmRefundOrder
             return $this->outcome->refused($request, $confirmed, 'confirmRefundOrder', ShowRefundOrder::CONFIRM_FORM, $backTo, ['refundOrderId' => $refundOrderId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'The refund is confirmed. The payment company now gives the money back, and this page says when it has.');
+        return $this->outcome->done($request, $backTo, 'The refund is confirmed. The payment company now refunds the money, and this page says when it has.');
     }
 }

@@ -6,7 +6,7 @@
 @use('App\Http\Controllers\Admin\Courses\CourseWords')
 <x-layouts.admin title="Courses">
     <x-page-header title="Courses">
-        A course is what its classes are made from: a description, default prices, length and seats, and who may come by age. A class keeps what it took from its course.
+        A course is what its classes are created from: a description, default prices, duration and seats, and who may attend by age. A class keeps what it took from its course.
         @if ($mayManage)
             <x-slot:actions>
                 <a class="btn btn-primary" href="{{ route('admin.courses.create') }}" data-mh-modal data-testid="newCourse">New course</a>
@@ -20,7 +20,7 @@
             <div class="card-body">
                 <x-empty icon="calendar-event" testid="noCourses">
                     @if ($mayManage)
-                        No course yet. Make one, and its classes can then be made from it.
+                        No course yet. Create one, and its classes can then be created from it.
                         <x-slot:action><a class="btn btn-outline-primary" href="{{ route('admin.courses.create') }}" data-mh-modal>New course</a></x-slot:action>
                     @else
                         No course yet.
@@ -28,7 +28,7 @@
                 </x-empty>
             </div>
         @else
-            <x-table label="The courses" :headings="['Name', 'A member\'s price', 'A nonmember\'s price', 'Materials fee', 'Length', 'Seats']" data-testid="courses">
+            <x-table label="The courses" :headings="['Name', 'A member\'s price', 'A nonmember\'s price', 'Materials fee', 'Duration', 'Seats']" data-testid="courses">
                 @foreach ($courses->items as $course)
                     <tr>
                         <td><a href="{{ route('admin.courses.show', ['courseId' => $course->id]) }}">{{ $course->name }}</a></td>

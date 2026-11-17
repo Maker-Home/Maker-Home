@@ -36,7 +36,7 @@
                         @if ($mayManage)
                             <td>
                                 <div class="btn-list">
-                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.agreements.edit', ['agreementKey' => $agreement->key]) }}" data-mh-modal data-testid="changeAgreement">Change<span class="visually-hidden"> {{ $agreement->name }}</span></a>
+                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.agreements.edit', ['agreementKey' => $agreement->key]) }}" data-mh-modal data-testid="changeAgreement">Edit<span class="visually-hidden"> {{ $agreement->name }}</span></a>
                                     <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.agreements.newVersion', ['agreementKey' => $agreement->key]) }}" data-mh-modal data-testid="publishVersion">Publish a new version<span class="visually-hidden"> of {{ $agreement->name }}</span></a>
                                 </div>
                             </td>

@@ -40,7 +40,7 @@
                     <dl class="row mb-0" data-testid="definition">
                         <dt class="col-sm-5">Sent when</dt>
                         <dd class="col-sm-7">{{ $trigger }}</dd>
-                        <dt class="col-sm-5">Who gets it</dt>
+                        <dt class="col-sm-5">Recipients</dt>
                         <dd class="col-sm-7">{{ IntegrationWords::audience($notification->audience) }}</dd>
                         <dt class="col-sm-5">Sent by</dt>
                         <dd class="col-sm-7">{{ implode(', ', array_map(IntegrationWords::channel(...), $notification->channels)) }}</dd>

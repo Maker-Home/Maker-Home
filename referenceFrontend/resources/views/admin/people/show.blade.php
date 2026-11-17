@@ -103,7 +103,7 @@
                                       :action="route('admin.people.suspend', ['personId' => $person->id])"
                                       :open="$faults->form === 'suspend'">
                         <p>A suspension starts right away and signs the person out everywhere. You may be asked to confirm it is you.</p>
-                        @include('admin.shared.field', ['form' => 'suspend', 'field' => 'reason', 'name' => 'reason', 'label' => 'Why', 'type' => 'textarea', 'required' => true, 'value' => ''])
+                        @include('admin.shared.field', ['form' => 'suspend', 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => ''])
                     </x-confirm-action>
                 @endif
                 @if ($mayReset)
@@ -168,7 +168,7 @@
                         <dd data-testid="suspended">{{ $person->suspended ? 'Yes' : 'No' }}</dd>
                     @endif
                     @if ($person->suspension !== null)
-                        <dt>Why</dt>
+                        <dt>Reason</dt>
                         <dd data-testid="suspensionReason">{{ $person->suspension->reason }}</dd>
                         <dt>Since</dt>
                         <dd><x-moment :at="$person->suspension->suspendedAt" /></dd>
@@ -176,9 +176,9 @@
                         <dd><a href="{{ route('admin.people.show', ['personId' => $person->suspension->suspendedByPersonId]) }}">Who suspended them</a></dd>
                     @endif
                     @if ($person->createdAt !== null)
-                        <dt>On record since</dt>
+                        <dt>Created</dt>
                         <dd><x-moment :at="$person->createdAt" /></dd>
-                        <dt>Last changed</dt>
+                        <dt>Last updated</dt>
                         <dd class="mb-0"><x-moment :at="$person->updatedAt" /></dd>
                     @endif
                 </dl>
@@ -362,7 +362,7 @@
                 @endif
 
                 @if ($profile && $may['members.person.update'])
-                    <x-card title="Change the contact details" id="detailsTitle" testid="detailsForm">
+                    <x-card title="Edit the contact details" id="detailsTitle" testid="detailsForm">
                         @include('admin.shared.formRefusal', ['form' => 'details'])
                         @if ($imported)
                             <div class="alert alert-info" role="status" data-testid="inChargeElsewhere">
@@ -525,7 +525,7 @@
                             <x-refusal :refusal="$found" />
                         @elseif ($found !== null)
                             @if ($found->items === [])
-                                <p class="mb-0">Nobody matches.</p>
+                                <p class="mb-0">No results.</p>
                             @else
                                 <ul class="list-unstyled mb-0" data-testid="found">
                                     @foreach ($found->items as $other)

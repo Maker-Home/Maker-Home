@@ -47,7 +47,7 @@ final readonly class ShowSettleCharge
     {
         $charge = $this->api->readCharge($chargeId);
         if ($charge instanceof Refusal) {
-            return $this->pages->refusedPage($charge, 'readCharge', 'Settle the charge by hand');
+            return $this->pages->refusedPage($charge, 'readCharge', 'Settle the charge manually');
         }
 
         return new Response($this->views->make('admin.money.payments.settleCharge', [

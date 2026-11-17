@@ -14,14 +14,14 @@
 @endphp
 <x-layouts.admin :title="ListHoldings::TITLE">
     <x-page-header :title="ListHoldings::TITLE" :back="route('admin.services.index')" back-label="Services">
-        Each service a person holds, where it stands today and what it is charged next.
+        Each service a person has, where it stands today and what it is charged next.
     </x-page-header>
     @include('admin.shared.done')
     <x-filters :action="route('admin.services.holdings')" id="holdingFilters" :active="$active" label="Find holdings">
         <div>
             <label class="form-label" for="filterService">Service</label>
             <select class="form-select" id="filterService" name="serviceId">
-                <option value="">Every service</option>
+                <option value="">All services</option>
                 @foreach ($services as $service)
                     <option value="{{ $service->id }}" @selected($filters['serviceId'] === $service->id)>{{ $service->name }}</option>
                 @endforeach
@@ -30,7 +30,7 @@
         <div>
             <label class="form-label" for="filterState">Status</label>
             <select class="form-select" id="filterState" name="state">
-                <option value="">Any status</option>
+                <option value="">All statuses</option>
                 @foreach (ServiceHoldingState::cases() as $state)
                     <option value="{{ $state->value }}" @selected($filters['state'] === $state->value)>{{ ServiceWords::state($state) }}</option>
                 @endforeach
@@ -41,9 +41,9 @@
         @if ($refused !== null)
             <div class="card-body"><x-refusal :refusal="$refused" /></div>
         @elseif ($holdings->items === [])
-            <x-empty testid="noHoldings">{{ $active > 0 ? 'Nobody holds a service that fits.' : 'Nobody holds a service yet.' }}</x-empty>
+            <x-empty testid="noHoldings">{{ $active > 0 ? 'Nobody has a service that fits.' : 'Nobody has a service yet.' }}</x-empty>
         @else
-            <x-table label="Holdings" :headings="['Held by', 'Service', 'Unit', 'Status', 'Paid through', 'Next']">
+            <x-table label="Holdings" :headings="['Assigned to', 'Service', 'Unit', 'Status', 'Paid through', 'Next']">
                 @foreach ($holdings->items as $holding)
                     <tr data-testid="holdingRow">
                         <td><a href="{{ route('admin.people.show', ['personId' => $holding->holder->id]) }}">{{ $holding->holder->name }}</a></td>

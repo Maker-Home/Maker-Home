@@ -10,7 +10,7 @@
     $kept = $all ? ['show' => 'all'] : [];
     $chips = [
         ['label' => 'Open', 'href' => route('admin.disputes.index'), 'current' => ! $all],
-        ['label' => 'Every dispute', 'href' => route('admin.disputes.index', ['show' => 'all']), 'current' => $all],
+        ['label' => 'All disputes', 'href' => route('admin.disputes.index', ['show' => 'all']), 'current' => $all],
     ];
 @endphp
 <x-layouts.admin title="Disputes">
@@ -23,7 +23,7 @@
         @if ($disputes->items === [])
             <x-empty testid="noDisputes">{{ $all ? 'No payment has been disputed.' : 'No dispute is open.' }}</x-empty>
         @else
-            <x-table label="Disputes" :headings="['Payer', 'Where it stands', 'Recorded', 'Amount']">
+            <x-table label="Disputes" :headings="['Payer', 'Status', 'Recorded', 'Amount']">
                 @foreach ($disputes->items as $dispute)
                     @php
                         $named = null;

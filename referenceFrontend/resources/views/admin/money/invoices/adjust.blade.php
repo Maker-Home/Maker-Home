@@ -35,6 +35,6 @@
             @endif
         </fieldset>
         @include('admin.shared.field', ['form' => $form, 'field' => 'amount', 'name' => 'amount', 'label' => 'Amount, in '.$line->total->currency, 'required' => true, 'autocomplete' => 'off', 'value' => '', 'hint' => 'Tax included. A waived amount is at most what is still owed.'])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Why', 'type' => 'textarea', 'required' => true, 'value' => ''])
+        @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => ''])
     </x-modal-page>
 </x-layouts.admin>

@@ -21,11 +21,11 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page title="Repeat the event" id="repeatEvent" testid="repeatForm" save="Go on"
+    <x-modal-page title="Repeat the event" id="repeatEvent" testid="repeatForm" save="Continue"
                   :back="route('admin.events.show', ['eventId' => $event->id])"
                   :action="route('admin.events.reviewRepeat', ['eventId' => $event->id])"
                   :refusal="$faults->refusalFor($form)">
-        <x-slot:line>{{ $event->title }}. Each repeat is an event of its own, at the same time of day, with the same facts and place. The next step says how many it makes before anything is made.</x-slot:line>
+        <x-slot:line>{{ $event->title }}. Each repeat is an event of its own, at the same time of day, with the same facts and location. The next step says how many it creates before anything is created.</x-slot:line>
         <div class="mb-3">
             <x-choices name="pattern" id="{{ $form }}-pattern" label="How it repeats" :value="$pattern" :choices="$patterns" />
             @if ($faults->fieldFor($form, 'pattern') !== null)

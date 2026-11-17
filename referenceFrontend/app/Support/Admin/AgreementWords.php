@@ -19,7 +19,7 @@ final readonly class AgreementWords
     public static function lifetime(?int $days): string
     {
         return match (true) {
-            $days === null => 'For good',
+            $days === null => 'Never expires',
             $days === 1 => 'For 1 day',
             default => 'For '.$days.' days',
         };

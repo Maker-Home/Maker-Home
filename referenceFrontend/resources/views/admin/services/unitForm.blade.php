@@ -7,15 +7,15 @@
 @use('App\Http\Controllers\Admin\Services\SaveUnit')
 @php
     $form = SaveUnit::FORM;
-    $title = $unit === null ? 'Add a unit to '.$serviceName : 'Change unit '.$unit->number;
+    $title = $unit === null ? 'Add a unit to '.$serviceName : 'Edit unit '.$unit->number;
 @endphp
 <x-layouts.admin :title="$title" width="reading">
     <x-modal-page :title="$title" id="unit" testid="unitForm" :save="$unit === null ? 'Add the unit' : 'Save the changes'" :method="$unit === null ? 'post' : 'patch'"
                   :back="route('admin.services.units', ['serviceId' => $serviceId])"
                   :action="$unit === null ? route('admin.services.units.add', ['serviceId' => $serviceId]) : route('admin.services.unit.change', ['serviceUnitId' => $unit->id])"
                   :refusal="$faults->refusalFor($form)">
-        <x-slot:line>{{ $unit === null ? 'It is free once it is added.' : 'Who holds it does not change.' }}</x-slot:line>
+        <x-slot:line>{{ $unit === null ? 'It is free once it is added.' : 'Who has it does not change.' }}</x-slot:line>
         @include('admin.shared.field', ['form' => $form, 'field' => 'number', 'name' => 'number', 'label' => 'Number', 'required' => true, 'autocomplete' => 'off', 'value' => $unit?->number, 'hint' => 'As it is labeled, such as 14 or B-3. Letters and digits, with spaces, dots and dashes inside it.'])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'location', 'name' => 'location', 'label' => 'Where it is', 'required' => true, 'autocomplete' => 'off', 'value' => $unit?->location, 'hint' => 'As a person finds it, such as Rack B, top shelf.'])
+        @include('admin.shared.field', ['form' => $form, 'field' => 'location', 'name' => 'location', 'label' => 'Location', 'required' => true, 'autocomplete' => 'off', 'value' => $unit?->location, 'hint' => 'As a person finds it, such as Rack B, top shelf.'])
     </x-modal-page>
 </x-layouts.admin>

@@ -53,7 +53,7 @@ final readonly class RecordOutsideRefund
         $day = MoneyForms::day($request, 'givenBackOn');
         $faults = array_filter([
             'amount' => $amount === null ? MoneyForms::amountFault($currency) : null,
-            'givenBackOn' => $day === null ? 'Enter the day the money went back.' : null,
+            'givenBackOn' => $day === null ? 'Enter the day the money was refunded.' : null,
         ]);
         if ($amount === null || $day === null) {
             return $this->forms->notSent($request, ShowOutsideRefundForm::FORM, $backTo, $faults);

@@ -90,6 +90,6 @@ final readonly class OrderRefund
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.refundOrders.show', ['refundOrderId' => $ordered->id]),
-            'The refund is ordered. Nothing goes back until you confirm it below.');
+            'The refund is ordered. Nothing is refunded until you confirm it below.');
     }
 }

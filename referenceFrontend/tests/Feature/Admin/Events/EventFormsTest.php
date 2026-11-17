@@ -25,7 +25,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/new');
 
         self::assertAdminPage($page);
-        $page->assertSee('data-mh-modal-body', false)->assertSee('data-testid="eventForm"', false)->assertSee('Make the event');
+        $page->assertSee('data-mh-modal-body', false)->assertSee('data-testid="eventForm"', false)->assertSee('Create the event');
         $page->assertSee('Room one')->assertSee('Sample category')->assertSee('A class of Sample course')->assertSee('None: a general event');
         $page->assertSee('name="whoCanCome[audience]" value="everyone" checked', false)->assertSee('name="registration" value="here" checked', false);
         $page->assertSee('<legend class="form-label">Registration</legend>', false)->assertSeeInOrder(['Required: people register here', 'Not needed: just show up', 'It is free.', 'On another site: sign-up is elsewhere', 'Say where in the event&#039;s text.'], false);
@@ -56,7 +56,7 @@ final class EventFormsTest extends EventsScreenTestCase
 
         $page = $this->get('/admin/events/new?hold=1')->assertOk();
 
-        $page->assertSee('Hold the room')->assertSee('only admins see it');
+        $page->assertSee('Book the room')->assertSee('only admins see it');
         $page->assertSee('name="private" value="1" checked', false)->assertSee('name="registration" value="none" checked', false);
         $page->assertSee('name="place[type]" value="room" checked', false)->assertSee('name="hold" value="1"', false);
     }
@@ -88,7 +88,7 @@ final class EventFormsTest extends EventsScreenTestCase
             'prices' => ['member' => '20', 'nonmember' => '35.50', 'materialsFee' => ''], 'seats' => '6',
             'place' => ['type' => 'room', 'roomId' => self::ROOM, 'onlineLink' => 'https://x.example.org', 'words' => 'Not sent'],
             'meetings' => [['startsAt' => self::typed($starts), 'endsAt' => self::typed($ends)]],
-        ])->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The event was made.');
+        ])->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The event was created.');
 
         $call = $this->api->callsTo('POST', '/api/v1/events')[0];
         $this->assertSame(self::KEY, $call['headers']['Idempotency-Key']);
@@ -165,7 +165,7 @@ final class EventFormsTest extends EventsScreenTestCase
             ->assertRedirect('http://localhost/admin/events/new');
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events'));
-        $this->assertSame(['prices.member' => 'Give an amount with at most 2 digits after the point, or leave it empty.', 'seats' => 'Give a whole number, or leave it empty.'], session('admin.refusal')['fields']);
+        $this->assertSame(['prices.member' => 'Give an amount with at most 2 decimal places, or leave it empty.', 'seats' => 'Give a whole number, or leave it empty.'], session('admin.refusal')['fields']);
     }
 
     public function test_a_room_another_event_holds_is_drawn_on_the_form_in_the_servers_words_with_what_was_typed(): void
@@ -295,10 +295,10 @@ final class EventFormsTest extends EventsScreenTestCase
             ],
             'place' => ['type' => 'online', 'roomId' => self::ROOM, 'onlineLink' => 'https://meet.example.org/class'],
             'reason' => 'The room was needed.',
-        ])->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The times and the place were saved.');
+        ])->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The times and the location were saved.');
 
         self::assertAdminPage($page);
-        $page->assertSee('Move the event')->assertSee('Move it')->assertSee('Why it moved');
+        $page->assertSee('Move the event')->assertSee('Move it')->assertSee('>Reason</label>', false);
         $page->assertSee('name="meetings[0][startsAt]" value="'.self::typed($meeting['startsAt']).'"', false)->assertSee('name="meetings[0][id]" value="'.self::MEETING.'"', false);
         $page->assertSee('name="meetings[3][startsAt]" value=""', false)->assertDontSee('name="meetings[4][startsAt]"', false);
         $this->assertSame([
@@ -322,7 +322,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/'.self::EVENT.'/meetings')->assertOk();
         $response = $this->put('/admin/events/'.self::EVENT.'/meetings', ['meetings' => [['startsAt' => self::typed(self::at('+5 days'))]], 'place' => ['type' => 'room', 'roomId' => self::ROOM]]);
 
-        $page->assertSee('Times and place')->assertDontSee('Why it moved');
+        $page->assertSee('Times and location')->assertDontSee('>Reason</label>', false);
         $this->assertBackWithRefusal($response, 'http://localhost/admin/events/'.self::EVENT.'/meetings', $words, 'eventMeetings-meetings-0-startsAt');
     }
 
@@ -389,10 +389,10 @@ final class EventFormsTest extends EventsScreenTestCase
         self::assertAdminPage($form);
         $form->assertSee('Every so many weeks')->assertSee('Each month on the same weekday')->assertSee('Each month on the last such weekday')->assertSee('data-mh-modal-body', false);
         self::assertAdminPage($review);
-        $review->assertSee('data-mh-modal-body', false)->assertSee('This makes 51 more events, every week, after this one.')->assertSee('Make 51 events')->assertSee('Each starts as this one stands now: published.');
+        $review->assertSee('data-mh-modal-body', false)->assertSee('This creates 51 more events, every week, after this one.')->assertSee('Create 51 events')->assertSee('Each starts as this one stands now: published.');
         $review->assertSee('name="times" value="51"', false)->assertSee('name="weeks" value="1"', false);
         $this->assertMatchesRegularExpression('/name="idempotencyKey" value="[0-9a-f]{32}"/', (string) $review->getContent());
-        $made->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', '2 more events were made.');
+        $made->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', '2 more events were created.');
         $call = $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/repeats')[0];
         $this->assertSame(['pattern' => 'monthlyLastWeekday', 'times' => 2], $call['body'], 'Weeks are sent for every so many weeks alone.');
         $this->assertSame(self::KEY, $call['headers']['Idempotency-Key']);

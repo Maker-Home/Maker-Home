@@ -20,7 +20,7 @@
     <x-page-header :title="$title" :back="route('admin.services.units', ['serviceId' => $unit->serviceId])" back-label="Units">
         @if ($mayManage && $unit->retiredAt === null)
             <x-slot:actions>
-                <a class="btn btn-outline-primary" href="{{ route('admin.services.unit.edit', ['serviceUnitId' => $unit->id]) }}" data-mh-modal data-testid="changeUnit">Change</a>
+                <a class="btn btn-outline-primary" href="{{ route('admin.services.unit.edit', ['serviceUnitId' => $unit->id]) }}" data-mh-modal data-testid="changeUnit">Edit</a>
             </x-slot:actions>
         @endif
     </x-page-header>
@@ -29,20 +29,20 @@
     @include('admin.shared.formRefusal', ['form' => ConfirmUnitEmpty::FORM])
     <x-card title="Unit {{ $unit->number }}" id="unitTitle" testid="unit">
         <dl class="row mb-0">
-            <dt class="col-5">Where</dt>
+            <dt class="col-5">Location</dt>
             <dd class="col-7">{{ $unit->location }}</dd>
             <dt class="col-5">Status</dt>
             <dd class="col-7" data-testid="unitState">{{ ServiceWords::unitState($unit) }}</dd>
             @if ($holding !== null)
-                <dt class="col-5">Held by</dt>
+                <dt class="col-5">Assigned to</dt>
                 <dd class="col-7" data-testid="unitHolder"><a href="{{ route('admin.people.show', ['personId' => $holding->holder->id]) }}">{{ $holding->holder->name }}</a></dd>
                 <dt class="col-5">Service</dt>
                 <dd class="col-7"><a href="{{ route('admin.services.holding', ['serviceHoldingId' => $holding->id]) }}" data-testid="unitHolding">{{ $holding->serviceName }}</a>, {{ ServiceWords::state($holding->state) }}</dd>
                 <dt class="col-5">Paid</dt>
                 <dd class="col-7" data-testid="unitPaid">{{ $read->paid ? 'Yes, through '.MembershipWords::day($holding->paidThrough) : 'No' }}</dd>
             @elseif ($unit->held)
-                <dt class="col-5">Held by</dt>
-                <dd class="col-7">You cannot see who holds it.</dd>
+                <dt class="col-5">Assigned to</dt>
+                <dd class="col-7">You cannot see who has it.</dd>
             @endif
         </dl>
         @if ($mayManage)

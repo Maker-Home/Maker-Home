@@ -43,7 +43,7 @@ final readonly class ShowEventMeetings
     {
         $event = $this->api->readManagedEvent($eventId);
         if ($event instanceof Refusal) {
-            return $this->answers->refusedPage($event, 'readManagedEvent', 'Times and place');
+            return $this->answers->refusedPage($event, 'readManagedEvent', 'Times and location');
         }
 
         return new Response($this->views->make('admin.events.meetings', [

@@ -16,11 +16,11 @@
 @php
     $kept = $filters->query();
     $with = static fn (string $name, ?string $value): string => route('admin.invoices.index', array_filter([...$kept, $name => $value], static fn (?string $word): bool => $word !== null));
-    $stateChips = [['label' => 'Any', 'href' => $with('state', null), 'current' => $filters->state === null]];
+    $stateChips = [['label' => 'All', 'href' => $with('state', null), 'current' => $filters->state === null]];
     foreach (LedgerInvoiceState::cases() as $state) {
         $stateChips[] = ['label' => MoneyWords::invoiceState($state), 'href' => $with('state', $state->value), 'current' => $filters->state === $state];
     }
-    $typeChips = [['label' => 'Any type', 'href' => $with('type', null), 'current' => $filters->type === null]];
+    $typeChips = [['label' => 'All types', 'href' => $with('type', null), 'current' => $filters->type === null]];
     foreach (LedgerInvoiceType::cases() as $type) {
         $typeChips[] = ['label' => MoneyWords::invoiceType($type), 'href' => $with('type', $type->value), 'current' => $filters->type === $type];
     }
@@ -40,7 +40,7 @@
         </p>
     @endif
     <div class="mb-3" data-testid="invoiceChips">
-        <x-chips label="Where it stands" :chips="$stateChips" class="mb-2" data-testid="stateChips" />
+        <x-chips label="Status" :chips="$stateChips" class="mb-2" data-testid="stateChips" />
         <x-chips label="Type" :chips="$typeChips" data-testid="typeChips" />
     </div>
     <x-filters :action="route('admin.invoices.index')" id="invoiceFilters" :active="count(array_intersect_key($kept, ['overdue' => true, 'raisedFrom' => true, 'raisedBefore' => true]))" label="Filter the invoices" data-testid="invoiceFilters">
@@ -49,11 +49,11 @@
         @endforeach
         <x-choices name="overdue" label="Overdue" :choices="['' => 'Either', 'yes' => 'Overdue', 'no' => 'Not overdue']" :value="$overdue" id="overdue" />
         <div>
-            <label class="form-label" for="raisedFrom">Raised on or after</label>
+            <label class="form-label" for="raisedFrom">Created on or after</label>
             <input type="date" class="form-control" id="raisedFrom" name="raisedFrom" value="{{ $filters->raisedFrom ?? '' }}">
         </div>
         <div>
-            <label class="form-label" for="raisedBefore">Raised before</label>
+            <label class="form-label" for="raisedBefore">Created before</label>
             <input type="date" class="form-control" id="raisedBefore" name="raisedBefore" value="{{ $filters->raisedBefore ?? '' }}">
         </div>
     </x-filters>
@@ -61,7 +61,7 @@
         @if ($invoices->items === [])
             <x-empty testid="noInvoices">{{ $filters->active() > 0 || $filters->personId !== null ? 'No invoice is in this list.' : 'No invoice yet.' }}</x-empty>
         @else
-            <x-table label="Invoices" :headings="['Invoice', 'Payer', 'Type', 'Due', 'Total', 'Owed', 'Where it stands']">
+            <x-table label="Invoices" :headings="['Invoice', 'Payer', 'Type', 'Due', 'Total', 'Owed', 'Status']">
                 @foreach ($invoices->items as $invoice)
                     <tr data-testid="invoiceRow">
                         <td><a href="{{ route('admin.invoices.show', ['invoiceId' => $invoice->id, InvoiceFilters::FROM => $listAddress]) }}" data-testid="invoiceLink">{{ $invoice->reference }}</a></td>

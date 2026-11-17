@@ -29,7 +29,7 @@ for (const width of [null, NARROWEST]) {
 
         await page.getByRole('link', { name: 'Add agreement' }).click();
         await expect(modal).toBeVisible();
-        await expect(modal.getByLabel('No, a signature counts for good')).toBeChecked();
+        await expect(modal.getByLabel('No, a signature never expires')).toBeChecked();
         await expect(modal.getByLabel('Days a signature counts')).toBeHidden();
         await checkAccessibility(page);
         await modal.getByLabel('Name').fill(name);
@@ -39,13 +39,13 @@ for (const width of [null, NARROWEST]) {
         await expect(modal).toBeHidden();
         const row = page.getByTestId('agreementRow').filter({ hasText: name });
         await expect(row).toContainText('Version 1');
-        await expect(row).toContainText('For good');
+        await expect(row).toContainText('Never expires');
         await checkNoSidewaysScroll(page);
 
         await row.getByRole('link', { name: /Publish a new version/ }).click();
         await expect(modal).toBeVisible();
         await expect(modal.getByLabel('Text')).toHaveValue(/I take part at my own risk\./);
-        await expect(modal.getByLabel('No, a signature counts for good')).toBeChecked();
+        await expect(modal.getByLabel('No, a signature never expires')).toBeChecked();
         await modal.getByLabel('Text').fill('I take part at my own risk.\nI follow the rules of each shop.\nI wear eye protection.');
         await modal.getByLabel('Yes, after a number of days').check();
         await modal.getByLabel('Days a signature counts').fill('365');

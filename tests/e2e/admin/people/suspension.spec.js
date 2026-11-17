@@ -21,7 +21,7 @@ test('a person is suspended through a reauthentication', async ({ page, request 
     await page.getByTestId('suspend').locator('summary').click();
     const box = page.getByTestId('modalDialog');
     await expect(box.getByRole('heading', { name: /^Suspend / })).toBeVisible();
-    await box.getByLabel('Why').fill('Left the door propped open.');
+    await box.getByLabel('Reason').fill('Left the door propped open.');
     await box.getByRole('button', { name: 'Suspend' }).click();
     await answerReauthentication(page, admin);
 

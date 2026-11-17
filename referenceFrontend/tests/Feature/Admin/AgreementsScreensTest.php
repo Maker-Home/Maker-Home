@@ -29,7 +29,7 @@ final class AgreementsScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Agreements');
         $page->assertSeeInOrder(['Name', 'Version', 'A signature counts', 'Holds memberships']);
-        $page->assertSeeInOrder(['Liability waiver', 'Version 3', 'Since', 'For good', 'No', 'Change', 'Publish a new version']);
+        $page->assertSeeInOrder(['Liability waiver', 'Version 3', 'Since', 'Never expires', 'No', 'Edit', 'Publish a new version']);
         $page->assertSeeInOrder(['Member agreement', 'Version 1', 'For 365 days', 'From']);
         $page->assertSee('href="http://localhost/admin/agreements/liabilityWaiver/versions/3"', false);
         $page->assertSee('href="http://localhost/admin/agreements/new" data-mh-modal', false);
@@ -65,7 +65,7 @@ final class AgreementsScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/agreements/new');
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Add an agreement', 'Name', 'Key', 'Text', 'Hold a membership until this is signed', 'Do signatures expire?', 'No, a signature counts for good', 'Yes, after a number of days', 'Days a signature counts', 'Publish it']);
+        $form->assertSeeInOrder(['Add an agreement', 'Name', 'Key', 'Text', 'Hold a membership until this is signed', 'Do signatures expire?', 'No, a signature never expires', 'Yes, after a number of days', 'Days a signature counts', 'Publish it']);
         $form->assertSee('name="signaturesExpire" value="no" checked', false)->assertDontSee('value="yes" checked', false);
         $this->api->answer('POST', '/api/v1/agreements', 201, self::agreement('liabilityWaiver', 'Liability waiver', 1));
         $this->post('/admin/agreements', ['name' => 'Liability waiver', 'key' => 'liabilityWaiver', 'text' => "First line.\nSecond line.", 'signaturesExpire' => 'no', 'signatureLifetimeDays' => '30'])
@@ -105,7 +105,7 @@ final class AgreementsScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/agreements/memberAgreement/change');
 
         self::assertAdminPage($form);
-        $form->assertSee('Change Member agreement')->assertSee('value="Member agreement"', false)->assertSee('value="yes" checked', false)->assertSee('value="365"', false);
+        $form->assertSee('Edit Member agreement')->assertSee('value="Member agreement"', false)->assertSee('value="yes" checked', false)->assertSee('value="365"', false);
         $form->assertSee('name="holdsMemberships" value="1" checked', false)->assertDontSee('name="key"', false)->assertDontSee('name="text"', false);
         $this->api->answer('PATCH', '/api/v1/agreements/memberAgreement', 200, self::agreement('memberAgreement', 'Member agreement', 2));
         $this->patch('/admin/agreements/memberAgreement', ['name' => 'Member agreement', 'signaturesExpire' => 'no'])->assertRedirect('/admin/agreements');
@@ -192,7 +192,7 @@ final class AgreementsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/agreements', 200, A::list([self::agreement('liabilityWaiver', 'Liability waiver', 1)], 'nextPage'));
         $this->api->answer('GET', '/api/v1/agreements', 200, A::list([self::agreement('minorWaiver', 'Minor waiver', 1)]));
 
-        $this->get('/admin/agreements/minorWaiver/change')->assertOk()->assertSee('Change Minor waiver');
+        $this->get('/admin/agreements/minorWaiver/change')->assertOk()->assertSee('Edit Minor waiver');
 
         $calls = $this->api->callsTo('GET', '/api/v1/agreements');
         $this->assertCount(2, $calls);

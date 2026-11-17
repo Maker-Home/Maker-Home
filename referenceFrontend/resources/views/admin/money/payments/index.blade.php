@@ -31,7 +31,7 @@
         @if ($payments->items === [])
             <x-empty testid="noPayments">{{ $personId !== null ? 'This person has made no payment.' : 'No payment yet.' }}</x-empty>
         @else
-            <x-table label="Payments" :headings="['Payment', 'Payer', 'Received', 'How', 'Amount', 'Refunded', 'Credit']">
+            <x-table label="Payments" :headings="['Payment', 'Payer', 'Received', 'Method', 'Amount', 'Refunded', 'Credit']">
                 @foreach ($payments->items as $payment)
                     <tr data-testid="paymentRow">
                         <td>
@@ -60,7 +60,7 @@
                 <input type="text" class="form-control" id="chargeId" name="chargeId" autocomplete="off" aria-describedby="chargeIdHint">
                 <button type="submit" class="btn btn-outline-primary">Open</button>
             </div>
-            <div class="form-hint" id="chargeIdHint">A charge that waits too long for the payment company is named by its id in the system log. Open it here to settle it by hand.</div>
+            <div class="form-hint" id="chargeIdHint">A charge that waits too long for the payment company is named by its id in the system log. Open it here to settle it manually.</div>
         </form>
     </x-card>
 </x-layouts.admin>

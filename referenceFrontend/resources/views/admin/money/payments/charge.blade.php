@@ -17,32 +17,32 @@
         <span @class(['badge', 'bg-success-lt' => $charge->state === PaymentsChargeState::Succeeded, 'bg-danger-lt' => $charge->state === PaymentsChargeState::Failed, 'bg-warning-lt' => MoneyWords::chargeWaits($charge->state), 'bg-secondary-lt' => $charge->state === PaymentsChargeState::Dropped || is_string($charge->state)]) data-testid="chargeState">{{ MoneyWords::chargeState($charge->state) }}</span>
         @if ($maySettle)
             <x-slot:actions>
-                <a class="btn btn-outline-primary" href="{{ route('admin.charges.settle', ['chargeId' => $charge->id]) }}" data-mh-modal data-testid="settleCharge">Settle by hand</a>
+                <a class="btn btn-outline-primary" href="{{ route('admin.charges.settle', ['chargeId' => $charge->id]) }}" data-mh-modal data-testid="settleCharge">Settle manually</a>
             </x-slot:actions>
         @endif
     </x-page-header>
     @include('admin.shared.done')
     @if ($charge->payer === null)
         <div class="alert alert-info" role="status" data-testid="noPayer">
-            No person is on this charge yet. It is for {{ $charge->description }}, bought by someone who is not on record: they are added once the charge is taken. Settled as taken, what they bought is given; settled as not taken, the purchase runs out and frees what it held.
+            No person is on this charge yet. It is for {{ $charge->description }}, bought by someone who is not on record: they are added once the charge succeeds. Settled as charged, what they bought is given; settled as not charged, the purchase expires and frees what it held.
         </div>
     @endif
     @if ($charge->reportedOutcome !== null)
         <div class="alert alert-danger" role="alert" data-testid="reportedOutcome">
-            {{ MoneyWords::reported($charge->reportedOutcome, false) }} Look at the payment company's own records, then settle it by hand.
+            {{ MoneyWords::reported($charge->reportedOutcome, false) }} Look at the payment company's own records, then settle it manually.
         </div>
     @endif
     @if (MoneyWords::chargeWaits($charge->state))
         <div class="alert alert-info" role="status" data-testid="chargeWaits">
             The payment company has not answered yet. Nothing needs charging again. <a href="{{ route('admin.charges.show', ['chargeId' => $charge->id]) }}">Check again</a>
             @if (MoneyWords::chargeMayBeStuck($charge->state))
-                <div class="mt-1">If it waits much longer, look at the payment company's own records and settle it by hand.</div>
+                <div class="mt-1">If it waits much longer, look at the payment company's own records and settle it manually.</div>
             @endif
         </div>
     @elseif ($charge->state === PaymentsChargeState::Failed && $charge->failureReason !== null)
-        <div class="alert alert-danger" role="status" data-testid="failure">Nothing was taken. {{ MoneyWords::failure($charge->failureReason) }}</div>
+        <div class="alert alert-danger" role="status" data-testid="failure">Nothing was charged. {{ MoneyWords::failure($charge->failureReason) }}</div>
     @elseif ($charge->state === PaymentsChargeState::Dropped)
-        <div class="alert alert-secondary" role="status" data-testid="dropped">Nothing was taken, and it will not be sent: what it was for no longer needs it.</div>
+        <div class="alert alert-secondary" role="status" data-testid="dropped">Nothing was charged, and it will not be sent: what it was for no longer needs it.</div>
     @endif
     <x-split>
         <x-slot:side>

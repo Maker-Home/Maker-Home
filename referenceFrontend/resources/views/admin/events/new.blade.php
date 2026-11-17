@@ -18,7 +18,7 @@
 @inject('organization', 'App\Services\Admin\OrganizationTime')
 @php
     $form = CreateEvent::FORM;
-    $title = $from !== null ? 'Start from this one' : ($hold ? 'Hold a room' : 'New event');
+    $title = $from !== null ? 'Duplicate the event' : ($hold ? 'Book a room' : 'New event');
     $values = $from !== null ? [] : [
         'courseId' => $course ?? EventInput::NO_COURSE,
         'private' => $hold ? '1' : '0',
@@ -32,7 +32,7 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page :title="$title" id="newEvent" testid="eventForm" :save="$hold ? 'Hold the room' : 'Make the event'"
+    <x-modal-page :title="$title" id="newEvent" testid="eventForm" :save="$hold ? 'Book the room' : 'Create the event'"
                   :back="$from !== null ? route('admin.events.show', ['eventId' => $from->event->id]) : route('admin.events.index')"
                   :action="route('admin.events.create')"
                   :refusal="$faults->refusalFor($form)">
@@ -40,9 +40,9 @@
             @if ($from !== null)
                 Starting from {{ $from->event->title }}: what you leave empty is taken from it, all but its meetings.
             @elseif ($hold)
-                A private use of a room. It holds the room, so no other event can have it then, and only admins see it.
+                A private use of a room. It books the room, so no other event can have it then, and only admins see it.
             @else
-                It is made as a draft, which nobody else sees until it is published.
+                It is created as a draft, which nobody else sees until it is published.
             @endif
         </x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
@@ -62,7 +62,7 @@
         @include('admin.events.place', ['form' => $form, 'values' => $values, 'rooms' => $rooms, 'keptRoom' => null, 'leftLabel' => $from !== null ? 'As in the event it starts from' : 'Not yet'])
         <fieldset class="mb-3">
             <legend class="form-label">The first meeting</legend>
-            <p class="form-hint mt-0">Typed where the organization is. More meetings, and repeats, are added from the event's page once it is made.</p>
+            <p class="form-hint mt-0">Typed where the organization is. More meetings, and repeats, are added from the event's page once it is created.</p>
             @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.0.startsAt', 'name' => 'meetings[0][startsAt]', 'label' => 'Starts', 'type' => 'datetime-local', 'hint' => 'Left empty, the event has no time yet.'])
             @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.0.endsAt', 'name' => 'meetings[0][endsAt]', 'label' => 'Ends', 'type' => 'datetime-local', 'hint' => 'Left empty, it lasts as long as its course says.'])
         </fieldset>

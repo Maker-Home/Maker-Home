@@ -38,16 +38,16 @@
                 </x-confirm-action>
             @endif
             @if ($actions->meetings)
-                <a class="btn btn-outline-secondary" href="{{ route('admin.events.meetings', ['eventId' => $event->id]) }}" data-mh-modal>{{ $actions->isMove ? 'Move' : 'Times and place' }}</a>
+                <a class="btn btn-outline-secondary" href="{{ route('admin.events.meetings', ['eventId' => $event->id]) }}" data-mh-modal>{{ $actions->isMove ? 'Move' : 'Times and location' }}</a>
             @endif
             @if ($actions->edit)
-                <a class="btn btn-outline-secondary" href="{{ route('admin.events.edit', ['eventId' => $event->id]) }}" data-mh-modal>Change</a>
+                <a class="btn btn-outline-secondary" href="{{ route('admin.events.edit', ['eventId' => $event->id]) }}" data-mh-modal>Edit</a>
             @endif
             @if ($actions->repeat)
                 <a class="btn btn-outline-secondary" href="{{ route('admin.events.repeat', ['eventId' => $event->id]) }}" data-mh-modal>Repeat</a>
             @endif
             @if ($actions->startFrom)
-                <a class="btn btn-outline-secondary" href="{{ route('admin.events.new', ['from' => $event->id]) }}" data-mh-modal>Start from this one</a>
+                <a class="btn btn-outline-secondary" href="{{ route('admin.events.new', ['from' => $event->id]) }}" data-mh-modal>Duplicate</a>
             @endif
             @if ($actions->cancel)
                 <x-confirm-action id="cancelEvent" testid="cancelBox" label="Cancel the event" title="Cancel this event?" confirm="Cancel it" :action="route('admin.events.cancel', ['eventId' => $event->id])" :keep="$here" :open="$cancelRefusal !== null">
@@ -55,7 +55,7 @@
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $cancelKey }}">
                     </x-slot:fields>
                     <p>It frees its room. A published event stays on the calendar, marked canceled with your reason, until it is over. This cannot be undone.</p>
-                    @include('admin.shared.field', ['form' => ShowEvent::CANCEL_FORM, 'field' => 'reason', 'name' => 'reason', 'label' => 'Why it is canceled', 'type' => 'textarea', 'required' => true, 'hint' => 'People read it on the calendar.'])
+                    @include('admin.shared.field', ['form' => ShowEvent::CANCEL_FORM, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'hint' => 'People read it on the calendar.'])
                 </x-confirm-action>
             @endif
         </x-slot:actions>
@@ -96,7 +96,7 @@
                     <dd data-testid="audience">{{ $managed->private ? EventWords::PRIVATE : EventWords::audience($event->whoCanCome->audience) }}</dd>
                     @if ($event->course !== null)
                         <dt>Course</dt>
-                        <dd data-testid="course"><a href="{{ route('admin.courses.show', ['courseId' => $event->course->id]) }}">{{ $event->course->name }}</a>: what it is and who can come are set there.</dd>
+                        <dd data-testid="course"><a href="{{ route('admin.courses.show', ['courseId' => $event->course->id]) }}">{{ $event->course->name }}</a>: what it is and who can attend are set there.</dd>
                     @endif
                     <dt>Registration</dt>
                     <dd data-testid="registration">{{ EventWords::registration($event->registration) }}</dd>
@@ -119,7 +119,7 @@
                             @endif
                         </dd>
                     @endif
-                    <dt>Made</dt>
+                    <dt>Created</dt>
                     <dd><x-moment :at="$managed->createdAt" /></dd>
                     <dt>Published</dt>
                     <dd class="mb-0">@if ($managed->publishedAt !== null)<x-moment :at="$managed->publishedAt" />@else Not published @endif</dd>
@@ -148,7 +148,7 @@
             @endif
         </x-card>
 
-        <x-card title="Where" id="eventPlaceTitle" testid="place" class="mt-3">
+        <x-card title="Location" id="eventPlaceTitle" testid="place" class="mt-3">
             <p class="mb-0" data-testid="placeWords">{{ EventWords::place($event->place) }}</p>
             @if ($event->place !== null && $event->place->type === EventPlaceType::Online && $managed->onlineLink !== null)
                 <p class="mb-0 mt-2">The link, which only admins see here: <span class="text-break" data-testid="onlineLink">{{ $managed->onlineLink }}</span></p>
@@ -163,7 +163,7 @@
             @endif
         </x-card>
 
-        <x-card title="What it asks" id="eventAsksTitle" testid="asks" class="mt-3">
+        <x-card title="Requirements" id="eventAsksTitle" testid="asks" class="mt-3">
             @if (($event->asks ?? []) !== [])
                 <ul class="mb-2">
                     @foreach ($event->asks ?? [] as $ask)
@@ -171,7 +171,7 @@
                     @endforeach
                 </ul>
             @else
-                <p class="mb-2">Nothing is asked of a person who comes.</p>
+                <p class="mb-2">Nothing is required of a person who attends.</p>
             @endif
             <p class="fw-medium mb-1">By age</p>
             <ul class="mb-0" data-testid="ageLines">

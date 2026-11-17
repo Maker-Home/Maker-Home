@@ -24,7 +24,7 @@
         @if ($notifications === [])
             <x-empty testid="noNotifications">There are no notifications.</x-empty>
         @else
-            <x-table label="Notifications" :headings="['Notification', 'Sent when', 'Who gets it', 'Sent by', 'When', 'People can turn it off']" data-testid="notifications">
+            <x-table label="Notifications" :headings="['Notification', 'Sent when', 'Recipients', 'Sent by', 'When', 'People can turn it off']" data-testid="notifications">
                 @foreach ($notifications as $notification)
                     <tr data-testid="notification">
                         <td><a href="{{ route('admin.notifications.show', ['notificationKey' => $notification->key]) }}">{{ $title($notification->key) }}</a></td>

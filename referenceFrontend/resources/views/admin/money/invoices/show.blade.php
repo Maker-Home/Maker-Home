@@ -50,7 +50,7 @@
     @endif
     @include('admin.shared.done')
     @if ($invoice->broughtByImport)
-        <div class="alert alert-info" role="status" data-testid="imported">The import brought this invoice. While the system it came from still bills it, it takes no payment here.</div>
+        <div class="alert alert-info" role="status" data-testid="imported">This invoice was imported. While the system it came from still bills it, it takes no payment here.</div>
     @endif
     @if ($mayCharge)
         <div class="mb-3" data-testid="chargeBox">
@@ -70,9 +70,9 @@
                     <dt>Paid by</dt><dd><a href="{{ route('admin.people.show', ['personId' => $invoice->payer->id]) }}" data-testid="payer">{{ $invoice->payer->name }}</a></dd>
                     <dt>Type</dt><dd>{{ MoneyWords::invoiceType($invoice->type) }}</dd>
                     @if ($invoice->reason !== null)
-                        <dt>Why</dt><dd data-testid="reason">{{ $invoice->reason }}</dd>
+                        <dt>Reason</dt><dd data-testid="reason">{{ $invoice->reason }}</dd>
                     @endif
-                    <dt>Raised</dt><dd><x-moment :at="$invoice->raisedAt" /></dd>
+                    <dt>Created</dt><dd><x-moment :at="$invoice->raisedAt" /></dd>
                     <dt>Due</dt><dd>{{ MembershipWords::day($invoice->dueOn) }}</dd>
                     <dt>Total</dt><dd data-testid="total">{{ MoneyWords::money($invoice->total) }}</dd>
                     <dt>Of which tax</dt><dd>{{ MoneyWords::money($invoice->tax) }}</dd>
@@ -85,7 +85,7 @@
             </x-card>
         </x-slot:side>
         <x-card title="Lines" id="linesTitle" flush testid="lines">
-            <x-table label="Lines" :headings="['Line', 'Price', 'Tax', 'Taken off', 'Paid', 'Given back', 'Owed', 'Where it stands']" :actions="$mayAdjust">
+            <x-table label="Lines" :headings="['Line', 'Price', 'Tax', 'Discount', 'Paid', 'Refunded', 'Owed', 'Status']" :actions="$mayAdjust">
                 @foreach ($invoice->lines as $line)
                     <tr data-testid="line">
                         <td>
@@ -119,7 +119,7 @@
             @if ($invoice->payments === [])
                 <x-empty testid="unpaid">Nothing has paid this invoice yet.</x-empty>
             @else
-                <x-table label="Payments of this invoice" :headings="['Payment', 'How', 'Received', 'Paid of this invoice']">
+                <x-table label="Payments of this invoice" :headings="['Payment', 'Method', 'Received', 'Paid of this invoice']">
                     @foreach ($invoice->payments as $paid)
                         <tr data-testid="invoicePayment">
                             <td><a href="{{ route('admin.payments.show', ['paymentId' => $paid->paymentId]) }}">{{ $paid->reference }}</a></td>

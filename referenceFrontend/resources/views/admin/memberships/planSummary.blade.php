@@ -10,10 +10,10 @@
         <dt>Price</dt><dd data-testid="price">{{ MembershipWords::price($plan->price, $plan->term) }}</dd>
         <dt>Renews</dt><dd>{{ MembershipWords::renews($plan->term) }}</dd>
         <dt>Covers</dt><dd>{{ MembershipWords::covers($plan->peopleCovered) }}</dd>
-        <dt>Grace after a missed payment</dt><dd data-testid="grace">{{ MembershipWords::grace($plan->gracePeriodSeconds) }}</dd>
+        <dt>Grace period</dt><dd data-testid="grace">{{ MembershipWords::grace($plan->gracePeriodSeconds) }}</dd>
         <dt>Who can join</dt><dd>{{ MembershipWords::soldTo($plan->publicCanBuy) }}</dd>
         <dt>An admin approves each new membership</dt><dd>{{ $plan->needsApproval ? 'Yes' : 'No' }}</dd>
         <dt>Description</dt><dd data-testid="description">@forelse (MembershipWords::lines($plan->description) as $line){{ $line }}@if (! $loop->last)<br>@endif @empty None @endforelse</dd>
-        <dt>Last changed</dt><dd class="mb-0"><x-moment :at="$plan->updatedAt" /></dd>
+        <dt>Last updated</dt><dd class="mb-0"><x-moment :at="$plan->updatedAt" /></dd>
     </dl>
 </x-card>

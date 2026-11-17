@@ -25,11 +25,11 @@
             <legend class="form-label required">What do the payment company's records show?</legend>
             <label class="form-check">
                 <input class="form-check-input" type="radio" name="outcome" value="taken" @checked($chosen === 'taken')>
-                <span class="form-check-label">The money was taken</span>
+                <span class="form-check-label">It was charged</span>
             </label>
             <label class="form-check">
                 <input class="form-check-input" type="radio" name="outcome" value="notTaken" @checked($chosen === 'notTaken')>
-                <span class="form-check-label">Nothing was taken</span>
+                <span class="form-check-label">Nothing was charged</span>
             </label>
             @if ($faults->fieldFor($form, 'outcome') !== null)
                 <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'outcome') }}</div>
@@ -37,7 +37,7 @@
         </fieldset>
         <div data-mh-shown-when="outcome:taken">
             @include('admin.shared.field', ['form' => $form, 'field' => 'companyReference', 'name' => 'companyReference', 'label' => 'The payment company\'s id for the charge', 'autocomplete' => 'off', 'value' => '', 'hint' => 'As its own records show it.'])
-            @include('admin.shared.field', ['form' => $form, 'field' => 'takenOn', 'name' => 'takenOn', 'label' => 'The day it was taken', 'type' => 'date', 'value' => ''])
+            @include('admin.shared.field', ['form' => $form, 'field' => 'takenOn', 'name' => 'takenOn', 'label' => 'Charge date', 'type' => 'date', 'value' => ''])
         </div>
     </x-modal-page>
 </x-layouts.admin>

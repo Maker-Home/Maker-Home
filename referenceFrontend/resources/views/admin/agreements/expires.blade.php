@@ -14,7 +14,7 @@
     <legend class="form-label">Do signatures expire?</legend>
     <label class="form-check">
         <input class="form-check-input" type="radio" name="{{ AgreementInput::EXPIRES }}" value="no" @checked($expires !== 'yes')>
-        <span class="form-check-label">No, a signature counts for good</span>
+        <span class="form-check-label">No, a signature never expires</span>
     </label>
     <label class="form-check">
         <input class="form-check-input" type="radio" name="{{ AgreementInput::EXPIRES }}" value="yes" @checked($expires === 'yes')>

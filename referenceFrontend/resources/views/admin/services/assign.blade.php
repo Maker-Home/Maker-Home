@@ -19,7 +19,7 @@
     $free = $typed && old('withoutCharge') === '1';
 @endphp
 <x-layouts.admin :title="ShowAssignService::TITLE" width="reading">
-    <x-modal-page :title="ShowAssignService::TITLE" id="assignService" testid="assignServiceForm" save="Give it"
+    <x-modal-page :title="ShowAssignService::TITLE" id="assignService" testid="assignServiceForm" save="Assign it"
                   :back="route('admin.people.show', ['personId' => $person->id])"
                   :action="route('admin.people.services.store', ['personId' => $person->id])"
                   :refusal="$faults->refusalFor($form)">
@@ -60,6 +60,6 @@
             </label>
             <div class="form-hint" id="assignFreeHint">Left off, the first payment is charged now to the saved card of whoever pays for them. Later payments are charged as usual.</div>
         </div>
-        @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Why it is given without charge', 'type' => 'textarea', 'hint' => 'Only when it is given without charge. Only admins read it.'])
+        @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason for assigning it without charge', 'type' => 'textarea', 'hint' => 'Only when it is given without charge. Only admins read it.'])
     </x-modal-page>
 </x-layouts.admin>

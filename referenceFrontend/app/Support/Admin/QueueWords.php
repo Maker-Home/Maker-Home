@@ -23,7 +23,7 @@ final class QueueWords
         'securityEvents' => ['Security event', 'Security events'],
         'disputes' => ['Dispute to answer', 'Disputes to answer'],
         'paymentsToRecover' => ['Payment failed', 'Payments failed'],
-        'paymentsWithNoMember' => ['Payment matches no member', 'Payments match no member'],
+        'paymentsWithNoMember' => ['Unmatched payment', 'Unmatched payments'],
     ];
 
     /**

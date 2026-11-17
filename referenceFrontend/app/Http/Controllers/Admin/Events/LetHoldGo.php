@@ -23,7 +23,7 @@ final readonly class LetHoldGo
     public const string FORM = 'letHoldGo';
 
     /** What the page says once the hold is let go. */
-    public const string DONE = 'The hold is let go, and its seats are free.';
+    public const string DONE = 'The hold is released, and its seats are free.';
 
     /**
      * @param  ApiClient  $api  The API.

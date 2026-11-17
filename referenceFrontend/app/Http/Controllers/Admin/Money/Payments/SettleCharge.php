@@ -54,7 +54,7 @@ final readonly class SettleCharge
         $taken = $outcome === PaymentsHandSettlement::Taken;
         $day = MoneyForms::day($request, 'takenOn');
         if ($taken && $day === null) {
-            return $this->forms->notSent($request, ShowSettleCharge::FORM, $backTo, ['takenOn' => 'Enter the day the payment company took it.']);
+            return $this->forms->notSent($request, ShowSettleCharge::FORM, $backTo, ['takenOn' => 'Enter the day the payment company charged it.']);
         }
         $settled = $this->api->settleChargeByHand($chargeId, new SettleChargeByHandRequest(
             $outcome,
@@ -66,6 +66,6 @@ final readonly class SettleCharge
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.charges.show', ['chargeId' => $chargeId]),
-            $taken ? 'The charge is recorded as taken, and its payment is on the ledger.' : 'The charge is recorded as not taken. What it was paying can be paid again.');
+            $taken ? 'The charge is recorded as paid, and its payment is on the ledger.' : 'The charge is recorded as not charged. What it was paying can be paid again.');
     }
 }

@@ -13,12 +13,12 @@
 @use('App\Support\Admin\IdempotencyKeys')
 @php
     $form = ShowRaiseInvoice::FORM;
-    $title = 'Raise an invoice to '.$person->name;
+    $title = 'Create an invoice for '.$person->name;
     $typed = $faults->form === $form;
     $types = [RaiseInvoiceRequestLinesType::Fee->value => 'Fee', RaiseInvoiceRequestLinesType::MaterialsFee->value => 'Materials fee', RaiseInvoiceRequestLinesType::NoShowFee->value => 'No-show fee'];
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="raiseInvoice" testid="raiseForm" save="Raise the invoice" :back="route('admin.accounts.show', ['personId' => $person->id])"
+    <x-modal-page :title="$title" id="raiseInvoice" testid="raiseForm" save="Create the invoice" :back="route('admin.accounts.show', ['personId' => $person->id])"
                   :action="route('admin.invoices.raise', ['personId' => $person->id])" :refusal="$faults->refusalFor($form)">
         <x-slot:line>{{ $person->name }} is told of it. Charging it to their saved card is a separate step, on the invoice's page. Tax is added as the tax table says.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
@@ -37,11 +37,11 @@
                         @endforeach
                     </select>
                 </div>
-                @include('admin.shared.field', ['form' => $form, 'field' => 'lines.'.$place.'.words', 'name' => 'lines['.$place.'][words]', 'label' => 'What it is for', 'autocomplete' => 'off', 'value' => '', 'hint' => $place === 0 ? 'As the payer reads it, such as A replaced saw blade.' : null])
+                @include('admin.shared.field', ['form' => $form, 'field' => 'lines.'.$place.'.words', 'name' => 'lines['.$place.'][words]', 'label' => 'Description', 'autocomplete' => 'off', 'value' => '', 'hint' => $place === 0 ? 'As the payer reads it, such as A replaced saw blade.' : null])
                 @include('admin.shared.field', ['form' => $form, 'field' => 'lines.'.$place.'.amount', 'name' => 'lines['.$place.'][amount]', 'label' => 'Amount before tax, in '.$currency, 'autocomplete' => 'off', 'value' => ''])
             </fieldset>
         @endfor
-        @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Why it is raised', 'type' => 'textarea', 'required' => true, 'value' => '', 'hint' => 'The payer reads it.'])
+        @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => '', 'hint' => 'The payer reads it.'])
         @include('admin.shared.field', ['form' => $form, 'field' => 'dueOn', 'name' => 'dueOn', 'label' => 'Due on', 'type' => 'date', 'value' => '', 'hint' => 'Leave it empty for today.'])
         <div class="mb-3">
             <label class="form-check">

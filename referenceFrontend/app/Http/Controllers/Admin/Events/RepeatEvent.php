@@ -54,6 +54,6 @@ final readonly class RepeatEvent
         }
         $count = count($made->items);
 
-        return $this->outcome->done($request, $this->urls->route('admin.events.show', ['eventId' => $eventId]), $count === 1 ? 'One more event was made.' : $count.' more events were made.');
+        return $this->outcome->done($request, $this->urls->route('admin.events.show', ['eventId' => $eventId]), $count === 1 ? 'One more event was created.' : $count.' more events were created.');
     }
 }

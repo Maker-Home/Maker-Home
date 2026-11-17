@@ -89,7 +89,7 @@ final readonly class EventRegistrants
         return match ($current) {
             true => 'Signed',
             false => 'Not signed',
-            null => 'Not asked',
+            null => 'Not required',
         };
     }
 }

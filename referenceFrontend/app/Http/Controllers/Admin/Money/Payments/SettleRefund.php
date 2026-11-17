@@ -54,7 +54,7 @@ final readonly class SettleRefund
         $givenBack = $outcome === PaymentReportsRefundHandSettlement::GivenBack;
         $day = MoneyForms::day($request, 'givenBackOn');
         if ($givenBack && $day === null) {
-            return $this->forms->notSent($request, ShowSettleRefund::FORM, $backTo, ['givenBackOn' => 'Enter the day the money went back.']);
+            return $this->forms->notSent($request, ShowSettleRefund::FORM, $backTo, ['givenBackOn' => 'Enter the day the money was refunded.']);
         }
         $settled = $this->api->settleRefundByHand($refundOrderId, new SettleRefundByHandRequest(
             $outcome,
@@ -66,6 +66,6 @@ final readonly class SettleRefund
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.refundOrders.show', ['refundOrderId' => $refundOrderId]),
-            $givenBack ? 'The refund is recorded as given back.' : 'The refund is recorded as not given back. That part of the payment can be refunded again.');
+            $givenBack ? 'The refund is recorded as completed.' : 'The refund is recorded as not completed. That part of the payment can be refunded again.');
     }
 }

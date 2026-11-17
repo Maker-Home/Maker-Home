@@ -271,7 +271,7 @@ final readonly class EventInput
         }
         $times = $this->whole('times', $faults);
         if ($times === null && ! isset($faults['times'])) {
-            $faults['times'] = 'Give how many events to make.';
+            $faults['times'] = 'Give how many events to create.';
         }
         $weeks = $pattern === EventRepeatPattern::EveryWeeks ? $this->whole('weeks', $faults) : null;
         if ($pattern === EventRepeatPattern::EveryWeeks && $weeks === null && ! isset($faults['weeks'])) {
@@ -510,7 +510,7 @@ final readonly class EventInput
         if ($amount === null) {
             $decimals = MoneyAmount::decimals($currency);
 
-            return self::fault($faults, $field, $decimals === 0 ? 'Give a whole amount, or leave it empty.' : 'Give an amount with at most '.$decimals.' digits after the point, or leave it empty.');
+            return self::fault($faults, $field, $decimals === 0 ? 'Give a whole amount, or leave it empty.' : 'Give an amount with at most '.$decimals.' decimal places, or leave it empty.');
         }
 
         return $amount;

@@ -56,7 +56,7 @@ final class CreditPayoutScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account(2000));
         $form = $this->get('/admin/people/'.A::id('payer').'/creditPayouts/new');
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Pay out credit to Sample Payer', 'They have $20.00 in credit.', 'Amount, in USD', 'How it is paid', 'Cash', 'Check', 'Bank transfer', 'Note', 'Order the payout'])->assertSee('value="20.00"', false);
+        $form->assertSeeInOrder(['Pay out credit to Sample Payer', 'They have $20.00 in credit.', 'Amount, in USD', 'Payment method', 'Cash', 'Check', 'Bank transfer', 'Note', 'Order the payout'])->assertSee('value="20.00"', false);
 
         $this->api->answer('POST', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders', 201, M::payoutOrder('order'));
         $this->post('/admin/people/'.A::id('payer').'/creditPayouts', ['amount' => '20', 'method' => 'check', 'note' => 'Mail it.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('a', 32)])

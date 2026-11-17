@@ -49,6 +49,6 @@ final readonly class CreateCourse
             return $this->outcome->refused($request, $made, 'createCourse', self::FORM, $this->urls->route('admin.courses.create'));
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.courses.show', ['courseId' => $made->id]), 'The course was made.');
+        return $this->outcome->done($request, $this->urls->route('admin.courses.show', ['courseId' => $made->id]), 'The course was created.');
     }
 }

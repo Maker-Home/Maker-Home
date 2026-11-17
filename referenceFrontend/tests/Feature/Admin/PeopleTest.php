@@ -50,9 +50,9 @@ final class PeopleTest extends AdminTestCase
         $this->assertMatchesRegularExpression('#<td data-label="Standing"><span class="badge bg-warning-lt" data-testid="standingBadge">Payment late \(grace period\)</span>\s*</td>#', $full);
         $this->assertStringContainsString('<td data-label="Email for messages">sample@example.org</td>', $full);
         $this->assertStringContainsString('<td data-minor="" data-label="Phone">+15555550100</td>', $full, 'The phone is left out of a row as a phone draws it.');
-        $this->assertStringContainsString('data-label="On record since"', $full);
+        $this->assertStringContainsString('data-label="Created"', $full);
         $this->assertStringContainsString('Name Only', $bare);
-        foreach (['Standing</th>', 'Email for messages', 'Phone</th>', 'On record since'] as $absent) {
+        foreach (['Standing</th>', 'Email for messages', 'Phone</th>', 'Created</th>'] as $absent) {
             $this->assertStringNotContainsString($absent, $bare, 'No column is drawn for a field the API answered for nobody on the page.');
         }
         $this->assertStringNotContainsString('table-responsive', $full, 'The table stacks on a phone and does not scroll sideways.');
@@ -92,16 +92,16 @@ final class PeopleTest extends AdminTestCase
 
         $chip = static fn (string $query, string $label, bool $chosen = false): string => '<a class="mh-chip" href="http://localhost/admin/people'.$query.'" '.($chosen ? ' aria-current="true" ' : '').'>'.$label.'</a>';
         $this->assertMatchesRegularExpression('#<nav class="mh-chips mb-2" data-testid="standingChips" aria-label="Standing">#', $page);
-        $this->assertStringContainsString($chip('?search=ada&amp;planId=PlanPlanPlanPlanPlan01', 'Any standing'), $page);
+        $this->assertStringContainsString($chip('?search=ada&amp;planId=PlanPlanPlanPlanPlan01', 'All'), $page);
         $this->assertStringContainsString($chip('?search=ada&amp;planId=PlanPlanPlanPlanPlan01&amp;standing=lapsed', 'Lapsed', true), $page);
         $this->assertStringContainsString($chip('?search=ada&amp;planId=PlanPlanPlanPlanPlan01&amp;standing=grace', 'Payment late (grace period)'), $page);
         $this->assertMatchesRegularExpression('#<nav class="mh-chips mb-2" data-testid="planChips" aria-label="Plan">#', $page);
-        $this->assertStringContainsString($chip('?search=ada&amp;standing=lapsed', 'Any plan'), $page);
+        $this->assertStringContainsString($chip('?search=ada&amp;standing=lapsed', 'All plans'), $page);
         $this->assertStringContainsString($chip('?search=ada&amp;planId=PlanPlanPlanPlanPlan01&amp;standing=lapsed', 'Sample plan', true), $page);
         $this->assertStringNotContainsString('Every standing', $page);
         $this->assertStringNotContainsString('Every plan', $page);
-        $this->assertMatchesRegularExpression('#<nav class="mh-chips" data-testid="sortChips" aria-label="Order">#', $page);
-        $this->assertStringContainsString($chip('?search=ada&amp;planId=PlanPlanPlanPlanPlan01&amp;standing=lapsed', 'Default order', true), $page);
+        $this->assertMatchesRegularExpression('#<nav class="mh-chips" data-testid="sortChips" aria-label="Sort by">#', $page);
+        $this->assertStringContainsString($chip('?search=ada&amp;planId=PlanPlanPlanPlanPlan01&amp;standing=lapsed', 'Default', true), $page);
         $this->assertStringContainsString($chip('?search=ada&amp;planId=PlanPlanPlanPlanPlan01&amp;standing=lapsed&amp;sort=-createdAt', 'Newest record first'), $page);
         $this->assertStringNotContainsString('cursor=pageTwo&amp;', $page, 'A chip starts the list again at its first page.');
         foreach (['standing', 'planId', 'sort'] as $name) {
@@ -158,7 +158,7 @@ final class PeopleTest extends AdminTestCase
         $matching = $this->get('/admin/people?standing=lapsed')->assertOk();
         $none = $this->get('/admin/people')->assertOk();
 
-        $matching->assertSee('data-testid="noPeople"', false)->assertSee('Nobody matches.')->assertSee('href="http://localhost/admin/people">Show everyone</a>', false);
+        $matching->assertSee('data-testid="noPeople"', false)->assertSee('No results.')->assertSee('href="http://localhost/admin/people">Show everyone</a>', false);
         $none->assertSee('Nobody is on record yet.')->assertSee('href="http://localhost/admin/people/new" data-mh-modal>Add the first person</a>', false)->assertDontSee('Show everyone');
     }
 
@@ -316,7 +316,7 @@ final class PeopleTest extends AdminTestCase
         $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
 
         $page->assertSee('Name Only');
-        foreach (['Email for messages', 'Date of birth', 'Signs in with', 'Suspended', 'On record since', 'data-testid="guardians"', 'data-testid="detailsForm"'] as $absent) {
+        foreach (['Email for messages', 'Date of birth', 'Signs in with', 'Suspended', '<dt>Created</dt>', 'data-testid="guardians"', 'data-testid="detailsForm"'] as $absent) {
             $page->assertDontSee($absent, false);
         }
         $this->assertSame([self::PEOPLE.'/'.self::OTHER, '/api/v1/tokens/current', '/api/v1/organization'], array_column($this->api->calls, 'path'), 'Nothing beside the record and what every page reads (who is signed in, with what they may do, and the organization) is asked of a person who may not see it.');

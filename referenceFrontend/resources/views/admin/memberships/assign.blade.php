@@ -31,7 +31,7 @@
             @if ($faults->fieldFor('assign', 'planId') !== null)
                 <div class="invalid-feedback">{{ $faults->fieldFor('assign', 'planId') }}</div>
             @endif
-            <div class="form-hint">No invoice is made for an assigned membership. The plan's other conditions for starting still apply.</div>
+            <div class="form-hint">No invoice is created for an assigned membership. The plan's other conditions for starting still apply.</div>
         </div>
         <fieldset class="mb-3">
             <legend class="form-label required">Type</legend>
@@ -45,7 +45,7 @@
                 <div class="invalid-feedback d-block">{{ $faults->fieldFor('assign', 'type') }}</div>
             @endif
         </fieldset>
-        @include('admin.shared.field', ['form' => 'assign', 'field' => 'reason', 'name' => 'reason', 'label' => 'Why', 'type' => 'textarea', 'required' => true, 'hint' => 'Only admins read it.'])
+        @include('admin.shared.field', ['form' => 'assign', 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'hint' => 'Only admins read it.'])
         @include('admin.shared.field', ['form' => 'assign', 'field' => 'endsOn', 'name' => 'endsOn', 'label' => 'Ends on', 'type' => 'date', 'hint' => 'Leave empty for no end date.'])
     </x-modal-page>
 </x-layouts.admin>

@@ -27,7 +27,7 @@
         @if ($services->items === [])
             <x-empty testid="noServices">No service yet. Members have nothing to take beside their membership.</x-empty>
         @else
-            <x-table label="Services" :headings="[...['Name', 'Price', 'Who takes it', 'Grace', 'Units', 'Offered'], ...($mayManage || $seesUnits ? ['Actions'] : [])]" :actions="$mayManage || $seesUnits">
+            <x-table label="Services" :headings="[...['Name', 'Price', 'Who takes it', 'Grace period', 'Units', 'Offered'], ...($mayManage || $seesUnits ? ['Actions'] : [])]" :actions="$mayManage || $seesUnits">
                 @foreach ($services->items as $service)
                     <tr data-testid="serviceRow">
                         <td>{{ $service->name }}</td>
@@ -40,7 +40,7 @@
                             <td>
                                 <div class="btn-list">
                                     @if ($mayManage)
-                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.services.edit', ['serviceId' => $service->id]) }}" data-mh-modal data-testid="changeService">Change<span class="visually-hidden"> {{ $service->name }}</span></a>
+                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.services.edit', ['serviceId' => $service->id]) }}" data-mh-modal data-testid="changeService">Edit<span class="visually-hidden"> {{ $service->name }}</span></a>
                                     @endif
                                     @if ($seesUnits && $service->numbered)
                                         <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.services.units', ['serviceId' => $service->id]) }}" data-testid="serviceUnits">Units<span class="visually-hidden"> of {{ $service->name }}</span></a>

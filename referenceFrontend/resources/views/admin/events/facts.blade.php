@@ -88,9 +88,9 @@
             <div class="invalid-feedback">{{ $fault('courseId') }}</div>
         @endif
         <div class="form-hint" id="{{ $form }}-courseId-hint">
-            A class is what its course is: its name, text, categories, who can come and the waiver are the course's, and change on the course.
+            A class is what its course is: its name, text, categories, who can attend and the waiver are the course's, and change on the course.
             @if ($form === 'event')
-                It takes what you leave empty of the prices, the length and the seats from its course, and they are then its own.
+                It takes what you leave empty of the prices, the duration and the seats from its course, and they are then its own.
             @else
                 The course changes only until the event is published, and nothing of the new course's prices or seats is taken.
             @endif
@@ -108,7 +108,7 @@
         @foreach (array_filter(explode("\n", (string) $class->description), static fn (string $line): bool => trim($line) !== '') as $line)
             <p class="text-secondary mb-1">{{ $line }}</p>
         @endforeach
-        <p class="mb-2">Categories: {{ ($class->categories ?? []) === [] ? 'none' : implode(', ', array_map(static fn ($category): string => $category->name, $class->categories ?? [])) }}. Asks the liability waiver: {{ $class->waiverAsked ? 'yes' : 'no' }}.</p>
+        <p class="mb-2">Categories: {{ ($class->categories ?? []) === [] ? 'none' : implode(', ', array_map(static fn ($category): string => $category->name, $class->categories ?? [])) }}. Waiver required: {{ $class->waiverAsked ? 'yes' : 'no' }}.</p>
         <x-who-can-come :form="$form" :faults="$faults" :group="$class->whoCanCome" :read-only="true" :course="$class->course === null ? null : route('admin.courses.show', ['courseId' => $class->course->id])" testid="classWhoCanCome" />
     </section>
 @else
@@ -128,7 +128,7 @@
                     <span class="form-check-label">{{ $categoryName }}</span>
                 </label>
             @empty
-                <p class="text-secondary mb-1">No category is set up yet. An admin who keeps the categories makes one first.</p>
+                <p class="text-secondary mb-1">No category is set up yet. An admin who keeps the categories creates one first.</p>
             @endforelse
             @if ($fault('categoryIds') !== null)
                 <div class="invalid-feedback d-block">{{ $fault('categoryIds') }}</div>
@@ -142,7 +142,7 @@
         <x-who-can-come :form="$form" :faults="$faults" :group="$group" testid="eventWhoCanCome" />
 
         <div class="mb-3">
-            <x-choices name="waiverAsked" id="{{ $form }}-waiverAsked" label="Asks the liability waiver" :value="$now('waiverAsked')" :choices="['1' => 'Yes', '0' => 'No']" />
+            <x-choices name="waiverAsked" id="{{ $form }}-waiverAsked" label="Waiver required" :value="$now('waiverAsked')" :choices="['1' => 'Yes', '0' => 'No']" />
             @if ($fault('waiverAsked') !== null)
                 <div class="invalid-feedback d-block">{{ $fault('waiverAsked') }}</div>
             @endif
@@ -159,7 +159,7 @@
         @if ($fault('private') !== null)
             <div class="invalid-feedback d-block">{{ $fault('private') }}</div>
         @endif
-        <div class="form-hint">A private event holds its room and only admins see it: it is on no calendar and is never published.</div>
+        <div class="form-hint">A private event books its room and only admins see it: it is on no calendar and is never published.</div>
     </div>
 @endif
 
@@ -191,8 +191,8 @@
     @include('admin.shared.field', ['form' => $form, 'field' => 'prices.member', 'name' => 'prices[member]', 'label' => 'A member\'s price', 'value' => $values['prices.member'] ?? '', 'autocomplete' => 'off'])
     @include('admin.shared.field', ['form' => $form, 'field' => 'prices.nonmember', 'name' => 'prices[nonmember]', 'label' => 'A nonmember\'s price', 'value' => $values['prices.nonmember'] ?? '', 'autocomplete' => 'off', 'hint' => 'Only for an event for members and nonmembers.'])
     @include('admin.shared.field', ['form' => $form, 'field' => 'prices.materialsFee', 'name' => 'prices[materialsFee]', 'label' => 'A materials fee', 'value' => $values['prices.materialsFee'] ?? '', 'autocomplete' => 'off', 'hint' => 'Beside either price, where one is charged.'])
-    @include('admin.shared.field', ['form' => $form, 'field' => 'seats', 'name' => 'seats', 'label' => 'Seats', 'type' => 'number', 'value' => $values['seats'] ?? '', 'hint' => 'How many people may come. An instructor never takes a seat. '.($form === 'event' ? 'Left empty, it is the course\'s, or no limit.' : 'Empty is no limit.')])
-    @include('admin.shared.field', ['form' => $form, 'field' => 'guestLimit', 'name' => 'guestLimit', 'label' => 'Guests each person may bring', 'type' => 'number', 'value' => $values['guestLimit'] ?? '', 'hint' => 'From 0 to 8. Each guest takes a seat and is not named. Only an event that is free, asks no waiver and is open to every age alone takes guests.'])
+    @include('admin.shared.field', ['form' => $form, 'field' => 'seats', 'name' => 'seats', 'label' => 'Seats', 'type' => 'number', 'value' => $values['seats'] ?? '', 'hint' => 'How many people may attend. An instructor never takes a seat. '.($form === 'event' ? 'Left empty, it is the course\'s, or no limit.' : 'Empty is no limit.')])
+    @include('admin.shared.field', ['form' => $form, 'field' => 'guestLimit', 'name' => 'guestLimit', 'label' => 'Guests each person may bring', 'type' => 'number', 'value' => $values['guestLimit'] ?? '', 'hint' => 'From 0 to 8. Each guest takes a seat and is not named. Only an event that is free, requires no waiver and is open to every age alone takes guests.'])
 </fieldset>
 
 @include('admin.shared.field', ['form' => $form, 'field' => 'note', 'name' => 'note', 'label' => 'A note for this one', 'type' => 'textarea', 'value' => $values['note'] ?? '', 'hint' => 'Plain text, shown with this event alone, such as what to bring this time. Left empty, there is none.'])

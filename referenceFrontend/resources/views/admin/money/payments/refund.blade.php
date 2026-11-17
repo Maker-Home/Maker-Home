@@ -23,16 +23,16 @@
 <x-layouts.admin :title="$title" width="reading">
     <x-modal-page :title="$title" id="refund" testid="refundForm" save="Order the refund" :back="route('admin.payments.show', ['paymentId' => $payment->id])"
                   :action="route('admin.payments.orderRefund', ['paymentId' => $payment->id])" :refusal="$faults->refusalFor($form)">
-        <x-slot:line>Back to {{ $payment->payer->name }}, through the payment company that took it. Nothing goes back yet: the next page names the amount and the person, and you confirm it there.</x-slot:line>
+        <x-slot:line>Refunded to {{ $payment->payer->name }}, through the payment company that charged it. Nothing is refunded yet: the next page names the amount and the person, and you confirm it there.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $upTo->currency }}">
-        @include('admin.shared.field', ['form' => $form, 'field' => 'amount', 'name' => 'amount', 'label' => 'Amount to give back, in '.$upTo->currency, 'required' => true, 'autocomplete' => 'off',
+        @include('admin.shared.field', ['form' => $form, 'field' => 'amount', 'name' => 'amount', 'label' => 'Amount to refund, in '.$upTo->currency, 'required' => true, 'autocomplete' => 'off',
             'value' => MoneyAmount::typed($upTo->amount, $upTo->currency),
-            'hint' => $payment->awaitingDecision ? 'At most '.MoneyWords::money($upTo).', the credit this payment left. Tax included.' : 'At most '.MoneyWords::money($upTo).', what is left of the payment to give back. Tax included.'])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Why', 'type' => 'textarea', 'required' => true, 'value' => '', 'hint' => 'Kept with the refund. Admins read it.'])
+            'hint' => $payment->awaitingDecision ? 'At most '.MoneyWords::money($upTo).', the credit this payment left. Tax included.' : 'At most '.MoneyWords::money($upTo).', what is left of the payment to refund. Tax included.'])
+        @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => '', 'hint' => 'Kept with the refund. Admins read it.'])
         @if (! $payment->awaitingDecision && $payment->paidLines !== [])
             <fieldset class="mb-3" data-testid="refundLines">
-                <legend class="form-label">What goes back of each line</legend>
+                <legend class="form-label">Amount to refund from each line</legend>
                 <div class="form-hint mb-2">Leave these empty to take the amount from the lines in the order the payment paid them. Filled in, they add up to the amount.</div>
                 @foreach ($payment->paidLines as $paid)
                     @include('admin.shared.field', ['form' => $form, 'field' => OrderRefund::LINES.'.'.$paid->lineId, 'name' => OrderRefund::LINES.'['.$paid->lineId.']',
@@ -49,7 +49,7 @@
                 </label>
                 <label class="form-check">
                     <input class="form-check-input" type="radio" name="{{ OrderRefund::MOVES_BACK }}" value="yes" @checked($movesBack === 'yes')>
-                    <span class="form-check-label">Yes, the term given back no longer counts</span>
+                    <span class="form-check-label">Yes, the refunded term no longer counts</span>
                 </label>
                 <div class="form-hint">Only for a refund of the whole of a term's dues. With yes, the membership does not renew until an admin resumes it. Ending the membership is a separate step, on its page.</div>
             </fieldset>

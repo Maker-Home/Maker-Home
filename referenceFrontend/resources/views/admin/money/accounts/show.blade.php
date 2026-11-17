@@ -15,7 +15,7 @@
             <x-slot:actions>
                 <div class="btn-list">
                     @if ($mayRaise)
-                        <a class="btn btn-outline-primary" href="{{ route('admin.invoices.create', ['personId' => $person->id]) }}" data-mh-modal data-testid="raiseInvoice">Raise an invoice</a>
+                        <a class="btn btn-outline-primary" href="{{ route('admin.invoices.create', ['personId' => $person->id]) }}" data-mh-modal data-testid="raiseInvoice">Create an invoice</a>
                     @endif
                     @if ($mayPayOut)
                         <a class="btn btn-primary" href="{{ route('admin.accounts.payout', ['personId' => $person->id]) }}" data-mh-modal data-testid="payOut">Pay out credit</a>
@@ -54,7 +54,7 @@
                 @elseif ($orders->items === [])
                     <x-empty testid="noPayouts">None of their credit has been paid out.</x-empty>
                 @else
-                    <x-table label="Credit paid out" :headings="['Ordered', 'Amount', 'How', 'Where it stands']">
+                    <x-table label="Credit paid out" :headings="['Ordered', 'Amount', 'Method', 'Status']">
                         @foreach ($orders->items as $order)
                             <tr data-testid="payoutRow">
                                 <td><a href="{{ route('admin.creditPayouts.show', ['creditPayoutOrderId' => $order->id]) }}"><x-moment :at="$order->orderedAt" /></a></td>

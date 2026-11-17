@@ -13,7 +13,7 @@
         <div class="card-header">
             <h2 class="card-title" id="serviceHoldingsTitle">Services</h2>
             @if ($mayGive)
-                <div class="card-actions"><a class="btn btn-outline-primary" href="{{ route('admin.people.services.create', ['personId' => $personId]) }}" data-mh-modal data-testid="giveService">Give a service</a></div>
+                <div class="card-actions"><a class="btn btn-outline-primary" href="{{ route('admin.people.services.create', ['personId' => $personId]) }}" data-mh-modal data-testid="giveService">Assign a service</a></div>
             @endif
         </div>
         @if ($holdings instanceof ShownRefusal)

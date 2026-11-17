@@ -33,8 +33,8 @@ final class InvoicesScreensTest extends AdminScreenTestCase
             'personId' => A::id('payer'), 'type' => 'byHand', 'state' => 'partPaid', 'raisedFrom' => '2030-01-01T05:00:00Z',
             'raisedBefore' => '2030-02-01T05:00:00Z', 'overdue' => 'true',
         ], $this->api->callsTo('GET', '/api/v1/invoices')[0]['query']);
-        $page->assertSeeInOrder(['Invoice', 'Payer', 'Type', 'Due', 'Total', 'Owed', 'Where it stands']);
-        $page->assertSeeInOrder(['I-INVOIC', 'Sample Payer', 'Raised by hand', '15 Jan 2030', '$15.00', '$5.00', 'Part paid', 'Overdue']);
+        $page->assertSeeInOrder(['Invoice', 'Payer', 'Type', 'Due', 'Total', 'Owed', 'Status']);
+        $page->assertSeeInOrder(['I-INVOIC', 'Sample Payer', 'Manual', '15 Jan 2030', '$15.00', '$5.00', 'Partially paid', 'Overdue']);
         $from = urlencode('/admin/invoices?personId='.A::id('payer').'&type=byHand&state=partPaid&overdue=yes&raisedFrom=2030-01-01&raisedBefore=2030-02-01');
         $page->assertSee('href="http://localhost/admin/invoices/'.A::id('invoice').'?from='.$from.'"', false);
         $page->assertSee('Showing the invoices of Sample Payer.');
@@ -79,9 +79,9 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/invoices/'.A::id('invoice'));
 
         self::assertAdminPage($page);
-        $page->assertSee('Invoice I-INVOIC')->assertSee('Part paid');
+        $page->assertSee('Invoice I-INVOIC')->assertSee('Partially paid');
         $page->assertSee('data-testid="owed">$5.00</dd>', false)->assertSee('data-testid="paid">$10.00</dd>', false);
-        $page->assertSeeInOrder(['A replaced saw blade', 'Fee', 'Waived $2.00', 'Already cracked.', '$15.00', 'Sales tax $1.05', '$10.00', '$5.00', 'Part paid', 'Adjust']);
+        $page->assertSeeInOrder(['A replaced saw blade', 'Fee', 'Waived $2.00', 'Already cracked.', '$15.00', 'Sales tax $1.05', '$10.00', '$5.00', 'Partially paid', 'Adjust']);
         $page->assertSeeInOrder(['Payments', 'P-PAYMEN', 'Cash', '15 Jan 2030', '$10.00']);
         $page->assertSee('data-testid="recordPayment"', false)->assertSee('Charge $5.00 to Sample Payer&#039;s saved card?', false)->assertSee('Charge $5.00</button>', false);
         $page->assertDontSee('data-testid="stepping"', false);
@@ -136,7 +136,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
         $form = $this->get('/admin/people/'.A::id('payer').'/invoices/new');
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Raise an invoice to Sample Payer', 'Line 1', 'Type', 'What it is for', 'Amount before tax, in USD', 'Line 2, if there is one', 'Why it is raised', 'Due on', 'Block new registrations until it is paid', 'Raise the invoice']);
+        $form->assertSeeInOrder(['Create an invoice for Sample Payer', 'Line 1', 'Type', 'Description', 'Amount before tax, in USD', 'Line 2, if there is one', 'Reason', 'Due on', 'Block new registrations until it is paid', 'Create the invoice']);
 
         $path = '/api/v1/invoices';
         $this->sendThroughReauthentication('POST', $path, 201, M::invoice('raised'), '/admin/people/'.A::id('payer').'/invoices/new', 'POST', '/admin/people/'.A::id('payer').'/invoices', [
@@ -149,7 +149,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
             'lines' => [['type' => 'materialsFee', 'words' => 'Acrylic sheet', 'amount' => ['amount' => 1250, 'currency' => 'USD']], ['type' => 'fee', 'words' => 'Blade', 'amount' => ['amount' => 300, 'currency' => 'USD']]],
             'reason' => 'Used in class.', 'dueOn' => '2030-02-01',
         ], $this->api->callsTo('POST', $path)[1]['body']);
-        $this->assertSame('Invoice I-RAISED is raised, and Sample Payer is told of it.', session('admin.done'));
+        $this->assertSame('Invoice I-RAISED is created, and Sample Payer is told of it.', session('admin.done'));
     }
 
     public function test_an_invoice_that_blocks_registrations_says_so_and_one_due_today_sends_no_day(): void
@@ -214,7 +214,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
         $form = $this->get('/admin/invoices/'.A::id('invoice').'/lines/'.A::id('line').'/adjust');
-        $form->assertSee('Adjust A replaced saw blade')->assertSee('It charges $15.00, and $15.00 is still owed.')->assertSeeInOrder(['Waive it', 'Void it', 'Amount, in USD', 'Why', 'Adjust the line']);
+        $form->assertSee('Adjust A replaced saw blade')->assertSee('It charges $15.00, and $15.00 is still owed.')->assertSeeInOrder(['Waive it', 'Void it', 'Amount, in USD', 'Reason', 'Adjust the line']);
 
         $path = '/api/v1/invoices/'.A::id('invoice').'/adjustments';
         $this->sendThroughReauthentication('POST', $path, 201, M::invoice('invoice'), '/admin/invoices/'.A::id('invoice').'/lines/'.A::id('line').'/adjust', 'POST', '/admin/invoices/'.A::id('invoice').'/lines/'.A::id('line').'/adjustments',

@@ -24,7 +24,7 @@
     @if ($people !== null)
         <x-card title="Found" id="foundTitle" testid="peopleFound" flush>
             @if ($people->items === [])
-                <x-empty icon="user">Nobody matches.</x-empty>
+                <x-empty icon="user">No results.</x-empty>
             @else
                 <div class="list-group list-group-flush">
                     @foreach ($people->items as $person)

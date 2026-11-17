@@ -18,7 +18,7 @@
     @if ($mayManage)
         <x-split>
             <x-slot:side>@include('admin.memberships.planSummary')</x-slot:side>
-            <x-card title="Change the plan" id="changeTitle">
+            <x-card title="Edit the plan" id="changeTitle">
                 @include('admin.shared.formRefusal', ['form' => 'plan'])
                 <form method="post" action="{{ route('admin.plans.change', ['planId' => $plan->id]) }}" data-testid="planForm">
                     @csrf

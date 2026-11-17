@@ -101,6 +101,6 @@ final readonly class RaiseInvoice
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.invoices.show', ['invoiceId' => $raised->id]),
-            'Invoice '.$raised->reference.' is raised, and '.$raised->payer->name.' is told of it.');
+            'Invoice '.$raised->reference.' is created, and '.$raised->payer->name.' is told of it.');
     }
 }

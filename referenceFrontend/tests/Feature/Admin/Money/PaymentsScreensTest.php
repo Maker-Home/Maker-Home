@@ -34,7 +34,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Payments');
-        $page->assertSeeInOrder(['Payment', 'Payer', 'Received', 'How', 'Amount', 'Refunded', 'Credit']);
+        $page->assertSeeInOrder(['Payment', 'Payer', 'Received', 'Method', 'Amount', 'Refunded', 'Credit']);
         $page->assertSeeInOrder(['P-FIRST', 'Sample Payer', '15 Jan 2030', 'Card or online', '$50.00', '$12.50']);
         $page->assertSeeInOrder(['P-SECON', 'Waiting for a decision', 'Cash', '$50.00']);
         $page->assertDontSee('5000')->assertDontSee('USD');
@@ -158,7 +158,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/payments/'.A::id('payment').'/refund');
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Refund payment P-PAYMEN', 'Nothing goes back yet', 'Amount to give back, in USD', 'Why', 'What goes back of each line', 'Does the member\'s paid-through day move back?', 'Order the refund']);
+        $form->assertSeeInOrder(['Refund payment P-PAYMEN', 'Nothing is refunded yet', 'Amount to refund, in USD', 'Reason', 'Amount to refund from each line', 'Does the member\'s paid-through day move back?', 'Order the refund']);
         $form->assertSee('value="40.00"', false)->assertSee('At most $40.00');
         $form->assertSee('name="movesPaidThroughBack" value="no" checked', false)->assertDontSee('value="yes" checked', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/invoices/'.A::id('invoice')), 'The form reads the invoice the payment paid, once.');
@@ -187,7 +187,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->assertSame(['amount' => ['amount' => 5000, 'currency' => 'USD'], 'reason' => 'Moved away.', 'lines' => [['lineId' => A::id('line'), 'amount' => 5000]], 'movesPaidThroughBack' => true], $sent['body']);
         $this->assertSame(str_repeat('b', 32), $sent['headers']['Idempotency-Key']);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/refundOrders/'.A::id('order').'/confirmations'), 'Ordering confirms nothing.');
-        $this->assertSame('The refund is ordered. Nothing goes back until you confirm it below.', session('admin.done'));
+        $this->assertSame('The refund is ordered. Nothing is refunded until you confirm it below.', session('admin.done'));
     }
 
     public function test_a_refund_with_no_lines_typed_and_no_yes_leaves_both_out(): void
@@ -226,9 +226,9 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('Refund of $50.00 to Sample Payer')->assertSee('Waiting for your confirmation');
-        $page->assertSee('Confirm it to give $50.00 back to Sample Payer');
-        $page->assertSee('Give $50.00 back to Sample Payer?')->assertSee('Give back $50.00');
-        $page->assertSeeInOrder(['What goes back', 'Sample dues (I-INVOIC)', '$50.00']);
+        $page->assertSee('Confirm it to refund $50.00 to Sample Payer');
+        $page->assertSee('Refund $50.00 to Sample Payer?')->assertSee('Refund $50.00');
+        $page->assertSeeInOrder(['Lines refunded', 'Sample dues (I-INVOIC)', '$50.00']);
         $page->assertSee('Moves back once the money has gone back');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/refundOrders/'.A::id('order').'/confirmations'));
     }
@@ -243,7 +243,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
             ['idempotencyKey' => str_repeat('d', 32)], 'confirmRefundOrder', ['refundOrderId' => A::id('order')]);
 
         $again->assertRedirect('http://localhost'.$from);
-        $this->assertSame('The refund is confirmed. The payment company now gives the money back, and this page says when it has.', session('admin.done'));
+        $this->assertSame('The refund is confirmed. The payment company now refunds the money, and this page says when it has.', session('admin.done'));
     }
 
     public function test_a_confirmation_refused_without_its_reauthentication_moves_nothing_and_draws_the_dialog(): void
@@ -285,7 +285,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $contradicted = $this->get('/admin/refundOrders/'.A::id('order'));
 
         $stuck->assertSee('Sent, with no answer yet')->assertSee('data-testid="settleRefund"', false)->assertDontSee('data-testid="confirmRefund"', false);
-        $stuck->assertSee('If it waits much longer, look at the payment company\'s own records and settle it by hand.', false);
+        $stuck->assertSee('If it waits much longer, look at the payment company\'s own records and settle it manually.', false);
         $contradicted->assertSee('A later report from the payment company says this refund failed, which is not how it was settled here.')->assertSee('data-testid="settleRefund"', false);
     }
 
@@ -294,7 +294,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order', ['state' => 'pending']));
         $form = $this->get('/admin/refundOrders/'.A::id('order').'/settle');
-        $form->assertSee('Settle the refund of $50.00 to Sample Payer')->assertSeeInOrder(['The money was given back', 'Nothing was given back', 'The payment company\'s id for the refund', 'The day the money went back']);
+        $form->assertSee('Settle the refund of $50.00 to Sample Payer')->assertSeeInOrder(['The money was refunded', 'Nothing was refunded', 'The payment company\'s id for the refund', 'Refund date']);
 
         $path = '/api/v1/refundOrders/'.A::id('order').'/handSettlements';
         $from = '/admin/refundOrders/'.A::id('order').'/settle';
@@ -325,7 +325,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
         $this->api->answer('GET', '/api/v1/disputes', 200, A::list([M::dispute('dispute')]));
         $form = $this->get('/admin/payments/'.A::id('payment').'/outsideRefund');
-        $form->assertSeeInOrder(['Record a refund made outside', 'Amount that went back, in USD', 'At most $50.00', 'The day it went back', 'Why', 'The dispute it answers', 'None', 'The dispute of this payment']);
+        $form->assertSeeInOrder(['Record a refund made outside', 'Amount refunded, in USD', 'At most $50.00', 'Refund date', 'Reason', 'The dispute it answers', 'None', 'The dispute of this payment']);
 
         $path = '/api/v1/payments/'.A::id('payment').'/outsideRefunds';
         $this->sendThroughReauthentication('POST', $path, 201, M::refund('refund', 5000, 'dispute'), '/admin/payments/'.A::id('payment').'/outsideRefund', 'POST', '/admin/payments/'.A::id('payment').'/outsideRefunds',
@@ -358,7 +358,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
             ['outcome' => 'taken', 'companyReference' => 'ch_123', 'takenOn' => '2030-01-14', 'idempotencyKey' => str_repeat('i', 32)], 'settleChargeByHand', ['chargeId' => A::id('charge')]);
 
         $this->assertSame(['outcome' => 'taken', 'companyReference' => 'ch_123', 'takenOn' => '2030-01-14'], $this->api->callsTo('POST', $path)[1]['body']);
-        $this->assertSame('The charge is recorded as taken, and its payment is on the ledger.', session('admin.done'));
+        $this->assertSame('The charge is recorded as paid, and its payment is on the ledger.', session('admin.done'));
     }
 
     public function test_a_charge_not_taken_sends_its_outcome_alone_and_one_not_stuck_is_refused_in_the_apis_words(): void
@@ -383,7 +383,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/charges/'.A::id('charge'));
 
-        $page->assertSee('Nothing was taken. The payer must act first: confirm the payment with their bank, or update an expired card.');
+        $page->assertSee('Nothing was charged. The payer must act first: confirm the payment with their bank, or update an expired card.');
         $page->assertSee('A later report from the payment company says this charge went through, which is not how it was settled here.');
         $page->assertDontSee('data-testid="settleCharge"', false);
     }
@@ -443,20 +443,20 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('Charge of $18.00 to a buyer not yet on record')->assertSee('No person is on this charge yet. It is for Intro to welding');
         $page->assertSee('No one on record yet')->assertSee('data-testid="settleCharge"', false);
-        $form->assertSee('Settle the charge of $18.00 for Intro to welding')->assertSeeInOrder(['The money was taken', 'Nothing was taken']);
+        $form->assertSee('Settle the charge of $18.00 for Intro to welding')->assertSeeInOrder(['It was charged', 'Nothing was charged']);
 
         $path = '/api/v1/charges/'.A::id('charge').'/handSettlements';
         $this->sendThroughReauthentication('POST', $path, 200, [...$charge, 'state' => 'succeeded', 'payer' => A::personSummary('buyer', 'New Buyer'), 'paymentId' => A::id('payment'), 'settledAt' => A::MOMENT],
             '/admin/charges/'.A::id('charge').'/settle', 'POST', '/admin/charges/'.A::id('charge').'/handSettlement',
             ['outcome' => 'taken', 'companyReference' => 'ch_777', 'takenOn' => '2030-01-14', 'idempotencyKey' => str_repeat('k', 32)], 'settleChargeByHand', ['chargeId' => A::id('charge')]);
         $this->assertSame(['outcome' => 'taken', 'companyReference' => 'ch_777', 'takenOn' => '2030-01-14'], $this->api->callsTo('POST', $path)[1]['body']);
-        $this->assertSame('The charge is recorded as taken, and its payment is on the ledger.', session('admin.done'));
+        $this->assertSame('The charge is recorded as paid, and its payment is on the ledger.', session('admin.done'));
 
         $this->api->answer('POST', $path, 200, [...$charge, 'state' => 'failed', 'failureReason' => 'companyFault', 'settledAt' => A::MOMENT]);
         $this->post('/admin/charges/'.A::id('charge').'/handSettlement', ['outcome' => 'notTaken', 'idempotencyKey' => str_repeat('j', 32)])
             ->assertRedirect('http://localhost/admin/charges/'.A::id('charge'));
         $this->assertSame(['outcome' => 'notTaken'], $this->api->callsTo('POST', $path)[2]['body']);
-        $this->assertSame('The charge is recorded as not taken. What it was paying can be paid again.', session('admin.done'));
+        $this->assertSame('The charge is recorded as not charged. What it was paying can be paid again.', session('admin.done'));
     }
 
     public function test_a_payment_the_import_brought_with_no_charge_id_asks_for_one_and_offers_no_refund_from_here(): void
@@ -467,7 +467,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/payments/'.A::id('payment'));
 
-        $page->assertOk()->assertSee('This payment was taken before this system. To give it back from here, copy the charge\'s ID from the payment company\'s dashboard.', false)
+        $page->assertOk()->assertSee('This payment was charged before this system. To refund it from here, copy the charge\'s ID from the payment company\'s dashboard.', false)
             ->assertSee('Charge ID')->assertSee('data-testid="companyReferenceCheck">Check this charge</button>', false)
             ->assertDontSee('data-testid="refund"', false)->assertSee('data-testid="recordOutsideRefund"', false);
     }
@@ -481,7 +481,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/payments/'.A::id('payment'));
 
         $page->assertOk()->assertSee('Charge ID ch_sampleCharge01. It matches this payment.')->assertSee('data-testid="refund">Refund</a>', false)
-            ->assertSee('data-testid="companyReferenceChange">Change</summary>', false)->assertDontSee('This payment was taken before this system.');
+            ->assertSee('data-testid="companyReferenceChange">Edit</summary>', false)->assertDontSee('This payment was charged before this system.');
     }
 
     public function test_checking_a_charge_sends_its_id_through_a_reauthentication(): void

@@ -9,7 +9,7 @@
 @use('App\Http\Controllers\Admin\Agreements\SaveAgreement')
 @php
     $form = SaveAgreement::FORM;
-    $title = $agreement === null ? 'Add an agreement' : 'Change '.$agreement->name;
+    $title = $agreement === null ? 'Add an agreement' : 'Edit '.$agreement->name;
     $typed = $faults->form === $form;
     $holds = $typed ? old('holdsMemberships') === '1' : $agreement?->holdsMembershipsFrom !== null;
 @endphp
@@ -20,7 +20,7 @@
     <x-modal-page :title="$title" id="agreement" testid="agreementForm" :save="$agreement === null ? 'Publish it' : 'Save the changes'" :method="$agreement === null ? 'post' : 'patch'"
                   :back="route('admin.agreements.index')" :action="$agreement === null ? route('admin.agreements.add') : route('admin.agreements.change', ['agreementKey' => $agreement->key])"
                   :refusal="$faults->refusalFor($form)">
-        <x-slot:line>{{ $agreement === null ? 'Its text is published at once, as version 1, and people sign it from then on.' : 'Its wording is changed by publishing a new version.' }}</x-slot:line>
+        <x-slot:line>{{ $agreement === null ? 'Its text is published immediately, as version 1, and people sign it from then on.' : 'Its wording is changed by publishing a new version.' }}</x-slot:line>
         @include('admin.shared.field', ['form' => $form, 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'value' => $agreement?->name, 'hint' => 'As people read it, such as Liability waiver.'])
         @if ($agreement === null)
             @include('admin.shared.field', ['form' => $form, 'field' => 'key', 'name' => 'key', 'label' => 'Key', 'required' => true, 'autocomplete' => 'off', 'hint' => 'A short name for the system: a lower-case letter, then letters and digits, with no spaces, such as liabilityWaiver. It never changes.'])

@@ -42,7 +42,7 @@ final readonly class ShowChangeEvent
     {
         $event = $this->api->readManagedEvent($eventId);
         if ($event instanceof Refusal) {
-            return $this->answers->refusedPage($event, 'readManagedEvent', 'Change the event');
+            return $this->answers->refusedPage($event, 'readManagedEvent', 'Edit the event');
         }
 
         return new Response($this->views->make('admin.events.edit', [

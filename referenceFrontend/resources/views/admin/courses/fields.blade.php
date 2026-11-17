@@ -48,7 +48,7 @@
     @endforeach
 @endif
 @include('admin.shared.field', ['field' => 'name', 'name' => 'name', 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'value' => $course?->name ?? ''])
-@include('admin.shared.field', ['field' => 'description', 'name' => 'description', 'label' => 'Description', 'type' => 'textarea', 'hint' => 'What every class of it is about, as plain text. Say here what a person needs before they come.', 'value' => $course?->description ?? ''])
+@include('admin.shared.field', ['field' => 'description', 'name' => 'description', 'label' => 'Description', 'type' => 'textarea', 'hint' => 'What every class of it is about, as plain text. Say here what a person needs before they attend.', 'value' => $course?->description ?? ''])
 <fieldset class="mb-3" data-testid="courseCategories">
     <legend class="form-label">Categories</legend>
     @forelse ($offered as $categoryId => $categoryName)
@@ -57,7 +57,7 @@
             <span class="form-check-label">{{ $categoryName }}</span>
         </label>
     @empty
-        <p class="text-secondary mb-1">No category is set up yet. An admin who keeps the categories makes one first.</p>
+        <p class="text-secondary mb-1">No category is set up yet. An admin who keeps the categories creates one first.</p>
     @endforelse
     @if ($categoryFault !== null)
         <div class="invalid-feedback d-block">{{ $categoryFault }}</div>
@@ -69,7 +69,7 @@
 </fieldset>
 <x-who-can-come :form="$form" :faults="$faults" :group="$course?->whoCanCome" testid="courseWhoCanCome" />
 <div class="mb-3">
-    <x-choices :name="CourseInput::WAIVER" :id="$form.'-waiverAsked'" label="Asks the liability waiver" :value="$waiver" :choices="['1' => 'Yes', '0' => 'No']" />
+    <x-choices :name="CourseInput::WAIVER" :id="$form.'-waiverAsked'" label="Waiver required" :value="$waiver" :choices="['1' => 'Yes', '0' => 'No']" />
     <div class="form-hint">For every class of it.</div>
 </div>
 <fieldset class="mb-1">
@@ -108,7 +108,7 @@
 </fieldset>
 <div class="row g-3">
     <div class="col-12 col-md-6">
-        @include('admin.shared.field', ['field' => CourseInput::LENGTH, 'apiField' => CourseInput::LENGTH_SENT, 'name' => CourseInput::LENGTH, 'label' => 'Length of a meeting, in minutes', 'type' => 'number', 'hint' => 'Leave it empty for no default.', 'value' => $drawn[CourseInput::LENGTH] ?? ''])
+        @include('admin.shared.field', ['field' => CourseInput::LENGTH, 'apiField' => CourseInput::LENGTH_SENT, 'name' => CourseInput::LENGTH, 'label' => 'Duration of a meeting, in minutes', 'type' => 'number', 'hint' => 'Leave it empty for no default.', 'value' => $drawn[CourseInput::LENGTH] ?? ''])
     </div>
     <div class="col-12 col-md-6">
         @include('admin.shared.field', ['field' => 'seats', 'name' => 'seats', 'label' => 'Seats', 'type' => 'number', 'hint' => 'The people who attend, never the instructor. Leave it empty for no default.', 'value' => $drawn['seats'] ?? ''])

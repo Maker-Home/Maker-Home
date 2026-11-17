@@ -18,13 +18,13 @@
 <x-layouts.admin :title="$title" width="reading">
     <x-modal-page :title="$title" id="outsideRefund" testid="outsideRefundForm" save="Record the refund" :back="route('admin.payments.show', ['paymentId' => $payment->id])"
                   :action="route('admin.payments.recordOutsideRefund', ['paymentId' => $payment->id])" :refusal="$faults->refusalFor($form)">
-        <x-slot:line>Money of payment {{ $payment->reference }} that went back to {{ $payment->payer->name }} outside this system: cash handed back, a refund made in the payment company's own pages, or money the bank took back. Nothing is sent to anyone.</x-slot:line>
+        <x-slot:line>Money of payment {{ $payment->reference }} that was refunded to {{ $payment->payer->name }} outside this system: cash handed back, a refund made in the payment company's own pages, or a chargeback. Nothing is sent to anyone.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $upTo->currency }}">
-        @include('admin.shared.field', ['form' => $form, 'field' => 'amount', 'name' => 'amount', 'label' => 'Amount that went back, in '.$upTo->currency, 'required' => true, 'autocomplete' => 'off', 'value' => '',
-            'hint' => 'At most '.MoneyWords::money($upTo).'. What the payment left as credit is taken first, then what it paid.'])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'givenBackOn', 'name' => 'givenBackOn', 'label' => 'The day it went back', 'type' => 'date', 'required' => true, 'value' => ''])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Why', 'type' => 'textarea', 'required' => true, 'value' => ''])
+        @include('admin.shared.field', ['form' => $form, 'field' => 'amount', 'name' => 'amount', 'label' => 'Amount refunded, in '.$upTo->currency, 'required' => true, 'autocomplete' => 'off', 'value' => '',
+            'hint' => 'At most '.MoneyWords::money($upTo).'. What the payment left as credit is refunded first, then what it paid.'])
+        @include('admin.shared.field', ['form' => $form, 'field' => 'givenBackOn', 'name' => 'givenBackOn', 'label' => 'Refund date', 'type' => 'date', 'required' => true, 'value' => ''])
+        @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => ''])
         @if ($disputes !== [])
             <fieldset class="mb-3" data-testid="disputeChoice">
                 <legend class="form-label">The dispute it answers</legend>
@@ -38,7 +38,7 @@
                         <span class="form-check-label">{{ count($disputes) === 1 ? 'The dispute of this payment' : 'Dispute '.($place + 1).' of this payment' }}</span>
                     </label>
                 @endforeach
-                <div class="form-hint">Choose it where the bank took the money back for a chargeback.</div>
+                <div class="form-hint">Choose it for a chargeback.</div>
             </fieldset>
         @endif
     </x-modal-page>

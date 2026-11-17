@@ -32,18 +32,18 @@ test('a plan is made in a modal over the plans, and a number that cannot be sent
     await form.getByLabel('People it covers').fill('1');
     await form.getByLabel('Grace period, in days').fill('14');
     await form.getByLabel('An admin approves each new membership before it starts').check();
-    await form.getByRole('button', { name: 'Make the plan' }).click();
+    await form.getByRole('button', { name: 'Create the plan' }).click();
 
     await expect(modal.getByTestId('refusal')).toBeVisible();
-    await expect(modal.getByText('Enter an amount, with at most 2 digits after the point.')).toBeVisible();
+    await expect(modal.getByText('Enter an amount, with at most 2 decimal places.')).toBeVisible();
     await expect(modal.getByLabel('Name', { exact: true })).toHaveValue(name);
     await expect(page).toHaveURL(/\/admin\/plans$/);
 
     await modal.getByLabel('Price', { exact: true }).fill('25.00');
-    await modal.getByRole('button', { name: 'Make the plan' }).click();
+    await modal.getByRole('button', { name: 'Create the plan' }).click();
 
     await expect(modal).toBeHidden();
-    await expect(page.getByTestId('done')).toHaveText('The plan was made.');
+    await expect(page.getByTestId('done')).toHaveText('The plan was created.');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
     await expect(page.getByTestId('price')).toHaveText('$25.00 a month');
 });
@@ -62,7 +62,7 @@ test('a plan is changed, and the people on it are one press from its header', as
 
     await page.getByTestId('planMemberships').click();
     await expect(page).toHaveURL(new RegExp(`/admin/people\\?planId=${plan.publicId}$`));
-    await expect(page.getByTestId('noPeople')).toContainText('Nobody matches.');
+    await expect(page.getByTestId('noPeople')).toContainText('No results.');
 
     // The filters are links: a standing chosen keeps the plan, and nothing is submitted.
     await page.getByTestId('standingChips').getByRole('link', { name: 'Lapsed' }).click();

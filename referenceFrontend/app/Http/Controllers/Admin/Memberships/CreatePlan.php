@@ -49,6 +49,6 @@ final readonly class CreatePlan
             return $this->outcome->refused($request, $made, 'createPlan', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.plans.show', ['planId' => $made->id]), 'The plan was made.');
+        return $this->outcome->done($request, $this->urls->route('admin.plans.show', ['planId' => $made->id]), 'The plan was created.');
     }
 }

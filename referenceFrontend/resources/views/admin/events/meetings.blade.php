@@ -15,7 +15,7 @@
     $form = SetEventMeetings::FORM;
     $refused = $faults->form === $form;
     $isMove = $managed->state === EventState::Published;
-    $title = $isMove ? 'Move the event' : 'Times and place';
+    $title = $isMove ? 'Move the event' : 'Times and location';
     $kept = $refused && is_array(old('meetings')) ? array_values(old('meetings')) : [];
     $rows = [];
     foreach ($event->meetings as $meeting) {
@@ -40,14 +40,14 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page :title="$title" id="eventMeetings" testid="eventMeetingsForm" :save="$isMove ? 'Move it' : 'Save the times and place'" method="put"
+    <x-modal-page :title="$title" id="eventMeetings" testid="eventMeetingsForm" :save="$isMove ? 'Move it' : 'Save the times and location'" method="put"
                   :back="route('admin.events.show', ['eventId' => $event->id])"
                   :action="route('admin.events.setMeetings', ['eventId' => $event->id])"
                   :refusal="$faults->refusalFor($form)">
         <x-slot:line>{{ $event->title }}. Times are where the organization is.{{ $isMove ? ' The calendar shows that it moved, and why.' : '' }}</x-slot:line>
         <fieldset class="mb-3" data-testid="meetingRows">
             <legend class="form-label">Meetings</legend>
-            <p class="form-hint mt-0">Each meeting of a series is a row. Leave a new row empty to add nothing. An end left empty is the start and the event's length.</p>
+            <p class="form-hint mt-0">Each meeting of a series is a row. Leave a new row empty to add nothing. An end left empty is the start and the event's duration.</p>
             @for ($index = 0; $index < $count; $index++)
                 @php
                     $id = $cell($index, 'id');
@@ -90,7 +90,7 @@
         </fieldset>
         @include('admin.events.place', ['form' => $form, 'values' => $values, 'rooms' => $rooms, 'keptRoom' => $place?->room, 'leftLabel' => null])
         @if ($isMove)
-            @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Why it moved', 'type' => 'textarea', 'required' => true, 'hint' => 'People read it on the calendar, beside the event.'])
+            @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'hint' => 'People read it on the calendar, beside the event.'])
         @endif
     </x-modal-page>
 </x-layouts.admin>

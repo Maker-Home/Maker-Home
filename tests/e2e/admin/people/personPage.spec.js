@@ -18,7 +18,7 @@ test('a change to a person shows in the history of their record and in the whole
     const details = page.getByTestId('detailsForm');
     // A field of the record itself: a phone number is a contact point, a record of its own.
     const address = details.getByRole('group', { name: 'Postal address' });
-    await address.getByLabel('Line 1').fill(`1 ${name} Street`);
+    await address.getByLabel('Address line 1').fill(`1 ${name} Street`);
     await address.getByLabel('City').fill('Sampletown');
     await address.getByLabel('Region').fill('FL');
     await address.getByLabel('Postal code').fill('33601');

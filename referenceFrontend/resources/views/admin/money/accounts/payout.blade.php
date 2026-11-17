@@ -24,7 +24,7 @@
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $credit->currency }}">
         @include('admin.shared.field', ['form' => $form, 'field' => 'amount', 'name' => 'amount', 'label' => 'Amount, in '.$credit->currency, 'required' => true, 'autocomplete' => 'off', 'value' => MoneyAmount::typed($credit->amount, $credit->currency), 'hint' => 'At most '.MoneyWords::money($credit).'.'])
         <fieldset class="mb-3">
-            <legend class="form-label required">How it is paid</legend>
+            <legend class="form-label required">Payment method</legend>
             @foreach (LedgerOutsideMethod::cases() as $method)
                 <label class="form-check">
                     <input class="form-check-input" type="radio" name="method" value="{{ $method->value }}" @checked($chosen === $method->value)>

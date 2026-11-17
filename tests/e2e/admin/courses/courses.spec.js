@@ -28,12 +28,12 @@ test('a course is made in the modal, it is edited with who can come, and it is r
     await modal.getByLabel('Description').fill('A sample course.\nBring closed shoes.');
     await modal.getByLabel('A member\'s price').fill('0');
     await modal.getByLabel('Materials fee').fill('12.50');
-    await modal.getByLabel('Length of a meeting, in minutes').fill('120');
+    await modal.getByLabel('Duration of a meeting, in minutes').fill('120');
     await modal.getByLabel('Seats').fill('6');
-    await modal.getByRole('button', { name: 'Make the course' }).click();
+    await modal.getByRole('button', { name: 'Create the course' }).click();
 
     await expect(modal).toBeHidden();
-    await expect(page.getByTestId('done')).toHaveText('The course was made.');
+    await expect(page.getByTestId('done')).toHaveText('The course was created.');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
     await expect(page.getByTestId('memberPrice')).toHaveText('Free');
     await expect(page.getByTestId('nonmemberPrice')).toHaveText('No default');
@@ -82,9 +82,9 @@ test('with script off, the new course form is a page of its own and works', asyn
     await page.getByLabel('Name', { exact: true }).fill(name);
     await page.getByLabel('A member\'s price').fill('20');
     await page.getByLabel('A nonmember\'s price').fill('35');
-    await page.getByRole('button', { name: 'Make the course' }).click();
+    await page.getByRole('button', { name: 'Create the course' }).click();
 
-    await expect(page.getByTestId('done')).toHaveText('The course was made.');
+    await expect(page.getByTestId('done')).toHaveText('The course was created.');
     await expect(page.getByTestId('memberPrice')).toHaveText(/^20\.00 /);
     await expect(page.getByTestId('nonmemberPrice')).toHaveText(/^35\.00 /);
     await context.close();

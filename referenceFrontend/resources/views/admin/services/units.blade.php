@@ -28,7 +28,7 @@
         @if ($units->items === [])
             <x-empty testid="noUnits">No unit yet. Nobody can take this service until its units are added.</x-empty>
         @else
-            <x-table label="Units" :headings="[...['Number', 'Where', 'Status', 'Held by'], ...($mayManage ? ['Actions'] : [])]" :actions="$mayManage">
+            <x-table label="Units" :headings="[...['Number', 'Location', 'Status', 'Assigned to'], ...($mayManage ? ['Actions'] : [])]" :actions="$mayManage">
                 @foreach ($units->items as $unit)
                     @php($holding = is_array($holders) ? ($holders[$unit->id] ?? null) : null)
                     <tr data-testid="unitRow">
@@ -46,7 +46,7 @@
                         @if ($mayManage)
                             <td>
                                 @if ($unit->retiredAt === null)
-                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.services.unit.edit', ['serviceUnitId' => $unit->id]) }}" data-mh-modal data-testid="changeUnit">Change<span class="visually-hidden"> unit {{ $unit->number }}</span></a>
+                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.services.unit.edit', ['serviceUnitId' => $unit->id]) }}" data-mh-modal data-testid="changeUnit">Edit<span class="visually-hidden"> unit {{ $unit->number }}</span></a>
                                 @endif
                             </td>
                         @endif

@@ -24,7 +24,7 @@
         @elseif ($holds['list']->items === [])
             <div class="card-body"><x-empty icon="calendar-event" testid="noHolds">No seats are being held.</x-empty></div>
         @else
-            <x-table label="Seats being held" :headings="$holds['manage'] ? ['Seats', 'Since', 'Until', 'Paying', 'Let go'] : ['Seats', 'Since', 'Until', 'Paying']" :actions="$holds['manage']">
+            <x-table label="Seats being held" :headings="$holds['manage'] ? ['Seats', 'Since', 'Until', 'Paying', 'Release'] : ['Seats', 'Since', 'Until', 'Paying']" :actions="$holds['manage']">
                 @foreach ($holds['list']->items as $hold)
                     <tr data-testid="hold">
                         <td>{{ $hold->quantity }}</td>
@@ -33,10 +33,10 @@
                         <td>{{ $hold->paymentUnderWay ? 'Yes' : 'No' }}</td>
                         @if ($holds['manage'])
                             <td>
-                                <x-confirm-action :id="'letHoldGo'.$hold->id" testid="letHoldGo" label="Let go" title="Let these seats go?"
-                                                  confirm="Let them go" small :keep="route('admin.events.show', ['eventId' => $event->id], false)"
+                                <x-confirm-action :id="'letHoldGo'.$hold->id" testid="letHoldGo" label="Release" title="Release these seats?"
+                                                  confirm="Release the seats" small :keep="route('admin.events.show', ['eventId' => $event->id], false)"
                                                   :action="route('admin.events.holds.cancel', ['eventId' => $event->id, 'purchaseId' => $hold->id])">
-                                    <p>The seats are free at once for someone else. Whoever held them is not told.</p>
+                                    <p>The seats are free immediately for someone else. Whoever held them is not told.</p>
                                 </x-confirm-action>
                             </td>
                         @endif

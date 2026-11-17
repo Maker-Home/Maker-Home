@@ -97,21 +97,21 @@
                 @if ($membership->assignment !== null)
                     <dt class="col-6 col-md-4">Assigned as</dt><dd class="col-6 col-md-8" data-testid="assignmentType">{{ Words::of($membership->assignment->type) }}</dd>
                     @if ($membership->assignment->reason !== null)
-                        <dt class="col-6 col-md-4">Why</dt><dd class="col-6 col-md-8" data-testid="assignmentReason">{{ $membership->assignment->reason }}</dd>
+                        <dt class="col-6 col-md-4">Reason</dt><dd class="col-6 col-md-8" data-testid="assignmentReason">{{ $membership->assignment->reason }}</dd>
                     @endif
                     @if ($membership->assignment->assignedByPersonId !== null)
                         <dt class="col-6 col-md-4">Assigned by</dt><dd class="col-6 col-md-8"><a href="{{ route('admin.people.show', ['personId' => $membership->assignment->assignedByPersonId]) }}">Who assigned it</a></dd>
                     @endif
                 @endif
                 @if ($membership->endReason !== null)
-                    <dt class="col-6 col-md-4">Why it was ended</dt><dd class="col-6 col-md-8" data-testid="endReason">{{ $membership->endReason }}</dd>
+                    <dt class="col-6 col-md-4">Reason for ending</dt><dd class="col-6 col-md-8" data-testid="endReason">{{ $membership->endReason }}</dd>
                 @endif
                 @if ($membership->lastBroughtAt !== null)
                     <dt class="col-6 col-md-4">Last imported</dt><dd class="col-6 col-md-8" data-testid="lastBroughtAt"><x-moment :at="$membership->lastBroughtAt" /></dd>
                 @elseif ($membership->inChargeElsewhere)
                     <dt class="col-6 col-md-4">Last imported</dt><dd class="col-6 col-md-8" data-testid="lastBroughtAt">Not yet</dd>
                 @endif
-                <dt class="col-6 col-md-4">Last changed</dt><dd class="col-6 col-md-8 mb-0"><x-moment :at="$membership->updatedAt" /></dd>
+                <dt class="col-6 col-md-4">Last updated</dt><dd class="col-6 col-md-8 mb-0"><x-moment :at="$membership->updatedAt" /></dd>
             </dl>
         </x-card>
     </x-split>

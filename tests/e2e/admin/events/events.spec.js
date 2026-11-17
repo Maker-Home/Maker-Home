@@ -30,9 +30,9 @@ test('an admin schedules a class of a course, publishes it, sees it on the publi
     await form.getByLabel('Starts').fill(typedTime(3, '18:00'));
     await form.getByLabel('Ends').fill(typedTime(3, '20:00'));
     // The prices and the seats are left empty, so the server takes them from the course.
-    await form.getByRole('button', { name: 'Make the event' }).click();
+    await form.getByRole('button', { name: 'Create the event' }).click();
 
-    await expect(page.getByTestId('done')).toHaveText('The event was made.');
+    await expect(page.getByTestId('done')).toHaveText('The event was created.');
     await expect(page).toHaveURL(/\/admin\/events\/[A-Za-z0-9]{22,64}$/);
     const eventPath = new URL(page.url()).pathname;
     const eventId = eventPath.split('/').pop();
@@ -54,14 +54,14 @@ test('an admin schedules a class of a course, publishes it, sees it on the publi
     const move = page.getByTestId('modalDialog').getByTestId('eventMeetingsForm');
     await move.getByLabel('Starts').first().fill(typedTime(4, '18:00'));
     await move.getByLabel('Ends').first().fill(typedTime(4, '20:00'));
-    await move.getByLabel('Why it moved').fill('The room was needed that evening.');
+    await move.getByLabel('Reason').fill('The room was needed that evening.');
     await move.getByRole('button', { name: 'Move it' }).click();
-    await expect(page.getByTestId('done')).toHaveText('The times and the place were saved.');
+    await expect(page.getByTestId('done')).toHaveText('The times and the location were saved.');
     await expect(page.getByTestId('moved')).toContainText('The room was needed that evening.');
 
     await page.getByTestId('cancelBox').locator('summary').click();
     const cancel = page.getByTestId('modalDialog');
-    await cancel.getByLabel('Why it is canceled').fill('The instructor is ill.');
+    await cancel.getByLabel('Reason').fill('The instructor is ill.');
     await cancel.getByRole('button', { name: 'Cancel it' }).click();
     await expect(page.getByTestId('done')).toHaveText('The event was canceled.');
     await expect(page.getByTestId('canceled')).toContainText('The instructor is ill.');
@@ -81,10 +81,10 @@ test('an open night repeated weekly is on the public calendar each week and its 
     await dialog.getByLabel('Every so many weeks').check();
     await dialog.getByLabel('How many weeks apart').fill('1');
     await dialog.getByLabel('How many more events').fill('2');
-    await dialog.getByRole('button', { name: 'Go on' }).click();
-    await expect(dialog.getByTestId('repeatCount')).toHaveText('This makes 2 more events, every week, after this one.');
-    await dialog.getByRole('button', { name: 'Make 2 events' }).click();
-    await expect(page.getByTestId('done')).toHaveText('2 more events were made.');
+    await dialog.getByRole('button', { name: 'Continue' }).click();
+    await expect(dialog.getByTestId('repeatCount')).toHaveText('This creates 2 more events, every week, after this one.');
+    await dialog.getByRole('button', { name: 'Create 2 events' }).click();
+    await expect(page.getByTestId('done')).toHaveText('2 more events were created.');
     await expect(page.getByTestId('runEnds')).toContainText('The run ends on');
 
     await openAdminPage(page, '/admin/events?state=published');
@@ -111,7 +111,7 @@ test('a room held for a private use is on the admins\' list and on no public pag
     await form.getByLabel('Room', { exact: true }).selectOption(ground.room.publicId);
     await form.getByLabel('Starts').fill(typedTime(5, '12:00'));
     await form.getByLabel('Ends').fill(typedTime(5, '15:00'));
-    await form.getByRole('button', { name: 'Hold the room' }).click();
+    await form.getByRole('button', { name: 'Book the room' }).click();
     await expect(page.getByTestId('state')).toHaveText('Private');
     await expect(page.getByTestId('publishBox')).toHaveCount(0);
     const eventId = new URL(page.url()).pathname.split('/').pop();

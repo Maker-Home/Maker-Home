@@ -28,7 +28,7 @@ final readonly class IntegrationWords
     private const array PAYMENT_ABILITIES = [
         'chargesSavedMethod' => 'Charges a saved payment method while the payer is away, as for a renewal',
         'adoptsSavedMethods' => 'Brings in the saved payment methods already in its account',
-        'authorizesWithoutCapture' => 'Sets an amount aside on a card and takes it later',
+        'authorizesWithoutCapture' => 'Sets an amount aside on a card and charges it later',
         'refundsInPart' => 'Refunds part of a payment',
         'bankDebit' => 'Takes payments from a bank account',
         'receivesHandedOverMethods' => 'Takes over saved payment methods from another payment company',
@@ -82,7 +82,7 @@ final readonly class IntegrationWords
             Capability::EventPublisherInterface => 'Event listings',
             Capability::ImportSourceInterface => 'Import',
             Capability::StorageInterface => 'Stored files',
-            Capability::ChallengeInterface => 'Robot checks',
+            Capability::ChallengeInterface => 'CAPTCHA',
             Capability::BackupDestinationInterface => 'Backups',
             Capability::LearningInterface => 'Courses',
             Capability::AccessControllerInterface => 'Door system',
@@ -267,8 +267,8 @@ final readonly class IntegrationWords
     {
         return match ($type) {
             PluginFaultType::Threw => 'Error',
-            PluginFaultType::TimedOut => 'Too slow or no answer',
-            PluginFaultType::Nonsense => 'Unusable answer',
+            PluginFaultType::TimedOut => 'Timed out',
+            PluginFaultType::Nonsense => 'Invalid response',
             default => Words::of($type),
         };
     }
@@ -312,16 +312,16 @@ final readonly class IntegrationWords
     public static function reply(?int $status): string
     {
         if ($status === null) {
-            return 'No reply';
+            return 'No response';
         }
         $words = match (true) {
             $status === 404 => 'Not found',
-            $status === 401, $status === 403 => 'Refused',
-            $status === 408, $status === 504 => 'Too slow',
+            $status === 401, $status === 403 => 'Forbidden',
+            $status === 408, $status === 504 => 'Timed out',
             $status === 429 => 'Too many requests',
             $status >= 200 && $status < 300 => 'OK',
-            $status >= 300 && $status < 400 => 'Sent elsewhere',
-            $status >= 400 && $status < 500 => 'Not accepted',
+            $status >= 300 && $status < 400 => 'Redirected',
+            $status >= 400 && $status < 500 => 'Rejected',
             default => 'Server error',
         };
 
@@ -456,7 +456,7 @@ final readonly class IntegrationWords
     public static function timing(Timing|string $timing): string
     {
         return match ($timing) {
-            Timing::AtOnce => 'At once',
+            Timing::AtOnce => 'Immediately',
             Timing::DecentHour => 'At a decent hour',
             Timing::DailySummary => 'In a daily summary',
             default => $timing,

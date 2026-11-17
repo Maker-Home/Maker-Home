@@ -30,7 +30,7 @@ final class EventWordsTest extends TestCase
         $this->assertSame('Room one', EventWords::place(CalendarPlace::fromArray(['type' => 'room', 'room' => ['id' => 'RoomRoomRoomRoomRoom01', 'name' => 'Room one'], 'words' => null])));
         $this->assertSame('Online', EventWords::place(CalendarPlace::fromArray(['type' => 'online', 'room' => null, 'words' => null])));
         $this->assertSame('The fair grounds', EventWords::place(CalendarPlace::fromArray(['type' => 'elsewhere', 'room' => null, 'words' => 'The fair grounds'])));
-        $this->assertSame('No place yet', EventWords::place(null));
+        $this->assertSame('No location yet', EventWords::place(null));
     }
 
     public function test_seats_say_what_the_server_answered(): void
@@ -46,7 +46,7 @@ final class EventWordsTest extends TestCase
         $this->assertSame('Withdrawn later', EventWords::state('withdrawnLater'));
         $this->assertSame('every 2 weeks', EventWords::patternDoes(EventRepeatPattern::EveryWeeks, 2));
         $this->assertSame('every week', EventWords::patternDoes(EventRepeatPattern::EveryWeeks, 1));
-        $this->assertSame('From 0 to 15: does not come', EventWords::ageLine(WhoCanComeLine::fromArray(['fromAge' => 0, 'untilAge' => 16, 'line' => 'notAtAll'])));
+        $this->assertSame('From 0 to 15: does not attend', EventWords::ageLine(WhoCanComeLine::fromArray(['fromAge' => 0, 'untilAge' => 16, 'line' => 'notAtAll'])));
         $day = substr(Answers::at('+10 days'), 0, 10);
         $this->assertSame((new \DateTimeImmutable($day))->format('l j F Y'), EventWords::day($day));
     }

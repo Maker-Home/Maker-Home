@@ -17,14 +17,14 @@
     @include('admin.shared.done')
     <div @class(['alert', 'alert-warning' => MoneyWords::disputeStopsRefunds($dispute->state), 'alert-info' => ! MoneyWords::disputeStopsRefunds($dispute->state)]) role="status" data-testid="noRefund">
         @if ($dispute->state === PaymentDisputeState::Opened)
-            <p>The payer disputed this charge with their bank, which holds the money while it decides. Nothing is done to the member. The payment is not refunded here while the bank decides: a refund now would give the money back twice.</p>
+            <p>The payer disputed this charge with their bank, which holds the money while it decides. Nothing is done to the member. The payment is not refunded here while the bank decides: a refund now would refund the money twice.</p>
         @elseif ($dispute->state === PaymentDisputeState::Lost)
-            <p>The bank decided for the payer, and the money went back to them. The ledger records that as a refund of the payment, so it is not refunded here again.</p>
+            <p>The bank decided for the payer, and the money was refunded to them. The ledger records that as a refund of the payment, so it is not refunded here again.</p>
         @else
             <p>The bank decided for the organization, and the money stays. Nothing is done to the member.</p>
         @endif
         @if ($mayRecordRefund && $dispute->paymentId !== null && MoneyWords::disputeStopsRefunds($dispute->state))
-            <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.payments.outsideRefund', ['paymentId' => $dispute->paymentId]) }}" data-mh-modal data-testid="recordChargeback">Record money the bank took back</a>
+            <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.payments.outsideRefund', ['paymentId' => $dispute->paymentId]) }}" data-mh-modal data-testid="recordChargeback">Record a chargeback</a>
         @endif
     </div>
     <x-split>

@@ -126,7 +126,7 @@ test('assigning a membership in a modal: a double press sends once, the reauthen
     const form = modal.getByTestId('assignForm');
     await form.getByLabel('Plan').selectOption(plan.publicId);
     await form.getByLabel('Volunteer').check();
-    await form.getByLabel('Why').fill('Runs the open night.');
+    await form.getByLabel('Reason').fill('Runs the open night.');
     await form.getByRole('button', { name: 'Assign it' }).dblclick();
 
     await expect(page.getByTestId('confirmDialog')).toBeVisible();

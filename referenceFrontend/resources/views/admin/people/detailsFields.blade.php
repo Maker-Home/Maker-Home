@@ -34,7 +34,7 @@
 <fieldset class="mb-3">
     <legend class="form-label">Postal address</legend>
     @for ($line = 0; $line < \App\Http\Controllers\Admin\People\PersonInput::ADDRESS_LINES; $line++)
-        @include('admin.shared.field', ['field' => 'postalAddress.lines.'.$line, 'name' => 'postalAddress[lines]['.$line.']', 'label' => 'Line '.($line + 1), 'autocomplete' => 'off', 'value' => $address->lines[$line] ?? ''])
+        @include('admin.shared.field', ['field' => 'postalAddress.lines.'.$line, 'name' => 'postalAddress[lines]['.$line.']', 'label' => 'Address line '.($line + 1), 'autocomplete' => 'off', 'value' => $address->lines[$line] ?? ''])
     @endfor
     @include('admin.shared.field', ['field' => 'postalAddress.city', 'name' => 'postalAddress[city]', 'label' => 'City', 'autocomplete' => 'off', 'value' => $address?->city ?? ''])
     @include('admin.shared.field', ['field' => 'postalAddress.region', 'name' => 'postalAddress[region]', 'label' => 'State or region', 'autocomplete' => 'off', 'value' => $address?->region ?? ''])

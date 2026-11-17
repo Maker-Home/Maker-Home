@@ -14,7 +14,7 @@
 @use('App\Support\Admin\ServiceWords')
 @php
     $form = SaveService::FORM;
-    $title = $service === null ? 'Add a service' : 'Change '.$service->name;
+    $title = $service === null ? 'Add a service' : 'Edit '.$service->name;
     $typed = $faults->form === $form;
     $prices = [];
     $currency = '';
@@ -57,7 +57,7 @@
                 <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'takenBy') }}</div>
             @endif
         </fieldset>
-        @include('admin.shared.field', ['form' => $form, 'field' => 'gracePeriodDays', 'apiField' => 'gracePeriodSeconds', 'name' => 'gracePeriodDays', 'label' => 'Grace, in days', 'type' => 'number', 'required' => true, 'value' => $graceDays, 'hint' => 'How many days a holding still runs after a missed payment.'])
+        @include('admin.shared.field', ['form' => $form, 'field' => 'gracePeriodDays', 'apiField' => 'gracePeriodSeconds', 'name' => 'gracePeriodDays', 'label' => 'Grace period, in days', 'type' => 'number', 'required' => true, 'value' => $graceDays, 'hint' => 'How many days a holding still runs after a missed payment.'])
         @if ($service === null)
             <div class="mb-3">
                 <label class="form-check">

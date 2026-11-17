@@ -55,7 +55,7 @@ final readonly class ShowRaiseInvoice
     {
         $person = $this->api->readPerson($personId);
         if ($person instanceof Refusal) {
-            return $this->pages->refusedPage($person, 'readPerson', 'Raise an invoice');
+            return $this->pages->refusedPage($person, 'readPerson', 'Create an invoice');
         }
 
         return new Response($this->views->make('admin.money.invoices.raise', [

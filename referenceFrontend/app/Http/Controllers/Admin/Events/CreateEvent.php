@@ -55,6 +55,6 @@ final readonly class CreateEvent
             return $this->outcome->refused($request, $made, 'createEvent', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.events.show', ['eventId' => $made->event->id]), 'The event was made.');
+        return $this->outcome->done($request, $this->urls->route('admin.events.show', ['eventId' => $made->event->id]), 'The event was created.');
     }
 }

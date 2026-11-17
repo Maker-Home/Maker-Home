@@ -161,7 +161,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/courses');
 
         self::assertAdminPage($page);
-        $page->assertSee('data-testid="noCourses"', false)->assertSee('No course yet. Make one, and its classes can then be made from it.');
+        $page->assertSee('data-testid="noCourses"', false)->assertSee('No course yet. Create one, and its classes can then be created from it.');
 
         $this->signInHolding(['system.setting.view']);
         $other = $this->get('/admin');
@@ -180,7 +180,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-mh-modal-title="New course"', $html);
         $this->assertStringContainsString('<input type="hidden" name="currency" value="USD">', $html);
         $this->assertStringContainsString('<span class="input-group-text">USD</span>', $html);
-        $this->assertStringContainsString('>Make the course</button>', $html);
+        $this->assertStringContainsString('>Create the course</button>', $html);
         $this->assertStringContainsString('href="http://localhost/admin/courses" data-mh-modal-close>Cancel</a>', $html);
         $this->assertMatchesRegularExpression('/name="idempotencyKey" value="[^"]{16,}"/', $html);
         $page->assertDontSee('certification')->assertDontSee('channel');
@@ -197,7 +197,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
             'lengthMinutes' => '120', 'seats' => '', 'idempotencyKey' => str_repeat('k', 20),
         ]);
 
-        $sent->assertRedirect('http://localhost/admin/courses/'.A::id('made'))->assertSessionHas(AdminFeedback::DONE, 'The course was made.');
+        $sent->assertRedirect('http://localhost/admin/courses/'.A::id('made'))->assertSessionHas(AdminFeedback::DONE, 'The course was created.');
         $call = $this->api->callsTo('POST', '/api/v1/courses')[0];
         $this->assertSame([
             'name' => 'Safety class one',
@@ -219,7 +219,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/courses/new');
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="course-memberPrice" name="memberPrice" value="12.345"/', $html);
-        $page->assertSee('Enter an amount, with at most 2 digits after the point, or leave it empty.');
+        $page->assertSee('Enter an amount, with at most 2 decimal places, or leave it empty.');
         $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="course-seats"/', $html);
     }
 
@@ -249,8 +249,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $html = (string) $page->getContent();
         $this->assertLessThan(strpos($html, 'data-testid="defaults"'), strpos($html, 'data-testid="editCourse"'), 'The actions lead.');
         $page->assertSee('href="http://localhost/admin/courses/'.A::id('members').'/edit" data-mh-modal data-testid="editCourse">Edit</a>', false);
-        $page->assertSee('data-testid="retireCourse"', false)->assertSee('The classes already made from it keep its name and everything they took from it.');
-        $page->assertSee('What it is and who can come hold for every class of it, those on the calendar included.');
+        $page->assertSee('data-testid="retireCourse"', false)->assertSee('The classes already created from it keep its name and everything they took from it.');
+        $page->assertSee('What it is and who can attend apply to every class of it, those on the calendar included.');
         $page->assertSee('<dd class="col-6" data-testid="waiverAsked">Yes</dd>', false)->assertSee('<dd class="col-6" data-testid="categories">None</dd>', false);
         $page->assertSee('<dd class="col-6" data-testid="courseWhoCanCome-audience">Members only</dd>', false);
         $page->assertDontSee('data-testid="classes"', false);
@@ -365,7 +365,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($form);
         $form->assertSee('name="memberPrice" value="20.00"', false)->assertSee('name="drawn[lengthMinutes]" value="90"', false)->assertSee('data-mh-modal-title="Edit the course"', false);
-        $form->assertSee('reaches only the classes made after it');
+        $form->assertSee('reaches only the classes created after it');
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/courses/'.A::id('two'));
         $this->assertSame([
             'nonmemberPrice' => null,

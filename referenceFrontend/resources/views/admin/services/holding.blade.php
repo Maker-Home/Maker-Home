@@ -16,9 +16,9 @@
     @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => EndHolding::FORM])
     @include('admin.shared.formRefusal', ['form' => ConfirmUnitEmpty::FORM])
-    <x-card title="Held by {{ $holding->holder->name }}" id="holdingTitle" testid="holding">
+    <x-card title="Assigned to {{ $holding->holder->name }}" id="holdingTitle" testid="holding">
         <dl class="row mb-0">
-            <dt class="col-5">Held by</dt>
+            <dt class="col-5">Assigned to</dt>
             <dd class="col-7"><a href="{{ route('admin.people.show', ['personId' => $holding->holder->id]) }}">{{ $holding->holder->name }}</a></dd>
             @if ($holding->payer !== null && $holding->payer->id !== $holding->holder->id)
                 <dt class="col-5">Paid for by</dt>
@@ -51,7 +51,7 @@
             @if ($mayEnd && ServiceWords::mayEnd($holding))
                 <x-confirm-action id="endHolding" testid="endHolding" label="End it" title="End {{ $holding->serviceName }} for {{ $holding->holder->name }}?" confirm="End it" method="put"
                                   :action="route('admin.services.holding.end', ['serviceHoldingId' => $holding->id])">
-                    <p class="mb-0">It is not charged again and runs until {{ MembershipWords::day($holding->paidThrough, 'its first payment is made') }}. Nothing is paid back.@if ($holding->unit !== null) The unit stays theirs until someone confirms it is empty.@endif</p>
+                    <p class="mb-0">It is not charged again and runs until {{ MembershipWords::day($holding->paidThrough, 'its first payment is made') }}. Nothing is refunded.@if ($holding->unit !== null) The unit stays theirs until someone confirms it is empty.@endif</p>
                 </x-confirm-action>
             @endif
             @if ($mayEmpty && ServiceWords::waitsToBeEmptied($holding))

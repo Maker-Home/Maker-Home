@@ -7,10 +7,10 @@
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.admin title="New course" width="reading">
     @include('admin.shared.done')
-    <x-modal-page title="New course" id="courseNew" testid="courseForm" save="Make the course"
+    <x-modal-page title="New course" id="courseNew" testid="courseForm" save="Create the course"
                   :back="route('admin.courses.index')" :action="route('admin.courses.store')"
                   :refusal="$faults->refusalFor('course')">
-        <x-slot:line>What it is, who can come, and what every class of it starts from.</x-slot:line>
+        <x-slot:line>What it is, who can attend, and what every class of it starts from.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         @include('admin.courses.fields', ['course' => null])
     </x-modal-page>

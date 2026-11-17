@@ -83,7 +83,7 @@ test('an assignment pressed twice, and its reauthentication confirmed twice, ass
     const form = page.getByTestId('assignForm');
     await form.getByLabel('Plan').selectOption(plan.publicId);
     await form.getByLabel('Volunteer').check();
-    await form.getByLabel('Why').fill('Runs the open night.');
+    await form.getByLabel('Reason').fill('Runs the open night.');
 
     await pressTwice(form, form.getByRole('button', { name: 'Assign it' }));
     hold.release();

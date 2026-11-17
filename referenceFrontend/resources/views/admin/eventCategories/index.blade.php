@@ -29,7 +29,7 @@
                 @endif
             </div>
         @else
-            <x-table label="Categories in use" :headings="$mayManage ? ['Name', 'What can be done'] : ['Name']" :actions="$mayManage">
+            <x-table label="Categories in use" :headings="$mayManage ? ['Name', 'Actions'] : ['Name']" :actions="$mayManage">
                 @foreach ($categories->items as $category)
                     <tr data-testid="category">
                         <td>{{ $category->name }}</td>

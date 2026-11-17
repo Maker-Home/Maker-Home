@@ -19,18 +19,18 @@
     $kept = array_diff_key($filters, ['cursor' => true]);
     $yesNo = ['suspended' => 'Suspended', 'hasSignIn' => 'Can sign in', 'hasChatAccount' => 'Has a chat account'];
     $with = static fn (string $name, ?string $value): string => route('admin.people.index', array_filter([...$kept, $name => $value], static fn (?string $word): bool => $word !== null));
-    $standingChips = [['label' => 'Any standing', 'href' => $with('standing', null), 'current' => ! isset($filters['standing'])]];
+    $standingChips = [['label' => 'All', 'href' => $with('standing', null), 'current' => ! isset($filters['standing'])]];
     foreach (Standing::cases() as $standing) {
         $standingChips[] = ['label' => MembershipWords::standing($standing), 'href' => $with('standing', $standing->value), 'current' => ($filters['standing'] ?? null) === $standing->value];
     }
     $planChips = [];
     if ($plans !== []) {
-        $planChips[] = ['label' => 'Any plan', 'href' => $with('planId', null), 'current' => ! isset($filters['planId'])];
+        $planChips[] = ['label' => 'All plans', 'href' => $with('planId', null), 'current' => ! isset($filters['planId'])];
         foreach ($plans as $plan) {
             $planChips[] = ['label' => $plan->name, 'href' => $with('planId', $plan->id), 'current' => ($filters['planId'] ?? null) === $plan->id];
         }
     }
-    $sortChips = [['label' => 'Default order', 'href' => $with('sort', null), 'current' => ! isset($filters['sort'])]];
+    $sortChips = [['label' => 'Default', 'href' => $with('sort', null), 'current' => ! isset($filters['sort'])]];
     foreach (PersonSort::cases() as $sort) {
         $sortChips[] = ['label' => match ($sort) {
             PersonSort::Name => 'Name, A to Z',
@@ -49,7 +49,7 @@
         'standing' => $answered('standing') ? 'Standing' : null,
         'email' => $answered('email') ? 'Email for messages' : null,
         'phone' => $answered('phone') ? 'Phone' : null,
-        'createdAt' => $answered('createdAt') ? 'On record since' : null,
+        'createdAt' => $answered('createdAt') ? 'Created' : null,
     ]);
     $firstPage = isset($filters['cursor']) ? route('admin.people.index', $kept) : null;
 @endphp
@@ -80,7 +80,7 @@
         @elseif (isset($filters['planId']))
             <p class="mb-2" data-testid="planFilter">Showing the people on one plan. <a href="{{ $with('planId', null) }}">Show everyone</a></p>
         @endif
-        <x-chips label="Order" :chips="$sortChips" data-testid="sortChips" />
+        <x-chips label="Sort by" :chips="$sortChips" data-testid="sortChips" />
     </div>
 
     <x-filters :action="route('admin.people.index')" id="peopleFilters" :active="$active" label="Filter the people" data-testid="peopleFilters">
@@ -88,7 +88,7 @@
             <input type="hidden" name="{{ $name }}" value="{{ $value }}">
         @endforeach
         @foreach ($yesNo as $name => $label)
-            <x-choices :name="$name" :label="$label" :choices="['' => 'Any', 'yes' => 'Yes', 'no' => 'No']" :value="$filters[$name] ?? ''" />
+            <x-choices :name="$name" :label="$label" :choices="['' => 'All', 'yes' => 'Yes', 'no' => 'No']" :value="$filters[$name] ?? ''" />
         @endforeach
     </x-filters>
 
@@ -97,7 +97,7 @@
     @elseif ($items === [])
         <div class="card">
             <x-empty icon="user" testid="noPeople">
-                {{ $filtered ? 'Nobody matches.' : 'Nobody is on record yet.' }}
+                {{ $filtered ? 'No results.' : 'Nobody is on record yet.' }}
                 @if ($filtered)
                     <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.people.index') }}">Show everyone</a></x-slot:action>
                 @elseif ($mayCreate)

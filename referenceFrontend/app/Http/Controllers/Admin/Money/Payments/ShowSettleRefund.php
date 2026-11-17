@@ -48,7 +48,7 @@ final readonly class ShowSettleRefund
     {
         $order = $this->api->readRefundOrder($refundOrderId);
         if ($order instanceof Refusal) {
-            return $this->pages->refusedPage($order, 'readRefundOrder', 'Settle the refund by hand');
+            return $this->pages->refusedPage($order, 'readRefundOrder', 'Settle the refund manually');
         }
 
         return new Response($this->views->make('admin.money.payments.settleRefund', [

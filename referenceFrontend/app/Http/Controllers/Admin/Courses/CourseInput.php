@@ -199,7 +199,7 @@ final readonly class CourseInput
             $read[$field] = MoneyAmount::minorUnits($typed, $currency);
             if ($read[$field] === null) {
                 $decimals = MoneyAmount::decimals($currency);
-                $faults[$field] = $decimals === 0 ? 'Enter a whole amount, or leave it empty.' : 'Enter an amount, with at most '.$decimals.' digits after the point, or leave it empty.';
+                $faults[$field] = $decimals === 0 ? 'Enter a whole amount, or leave it empty.' : 'Enter an amount, with at most '.$decimals.' decimal places, or leave it empty.';
             }
         }
         $minutes = $this->whole(self::LENGTH, self::LENGTH_SENT, 'Enter a whole number of minutes, or leave it empty.', $faults);

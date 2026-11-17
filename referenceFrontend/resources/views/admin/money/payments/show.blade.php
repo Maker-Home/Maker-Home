@@ -48,11 +48,11 @@
     @if ($payment->awaitingDecision)
         <div class="alert alert-warning" role="status" data-testid="awaitingDecision">
             <h2 class="h3">Waiting for your decision</h2>
-            <p>{{ MoneyWords::money($payment->leftAsCredit) }} of this payment could not be applied to anything. It can be neither spent nor paid out until you decide: give it back to where it came from, or keep it as credit {{ $payment->payer->name }} can spend.</p>
+            <p>{{ MoneyWords::money($payment->leftAsCredit) }} of this payment could not be applied to anything. It can be neither spent nor paid out until you decide: refund it to where it came from, or keep it as credit {{ $payment->payer->name }} can spend.</p>
             @if ($payment->purchase !== null)
                 <p data-testid="purchaseNotGiven">
                     It paid for {{ lcfirst(MoneyWords::purchaseType($payment->purchase->type)) }}: {{ $payment->purchase->subject->name }}.
-                    {{ $payment->purchase->unfulfilledReason !== null ? 'It was not given: '.$payment->purchase->unfulfilledReason : 'Where it stands: '.lcfirst(MoneyWords::purchaseState($payment->purchase->state)).'.' }}
+                    {{ $payment->purchase->unfulfilledReason !== null ? 'It was not given: '.$payment->purchase->unfulfilledReason : 'Status: '.lcfirst(MoneyWords::purchaseState($payment->purchase->state)).'.' }}
                 </p>
             @endif
             @include('admin.shared.formRefusal', ['form' => ShowPayment::RELEASE_FORM])
@@ -66,8 +66,8 @@
                                           :title="'Keep '.MoneyWords::money($payment->leftAsCredit).' as credit for '.$payment->payer->name.'?'" confirm="Keep it as credit"
                                           :action="route('admin.payments.release', ['paymentId' => $payment->id])" :open="$faults->refusalFor(ShowPayment::RELEASE_FORM) !== null">
                             <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $releaseKey }}"></x-slot:fields>
-                            <p class="text-secondary">The next invoice {{ $payment->payer->name }} owes spends it, and nothing goes back to the card. You may be asked to confirm it is you.</p>
-                            @include('admin.shared.field', ['form' => ShowPayment::RELEASE_FORM, 'field' => 'reason', 'name' => 'reason', 'label' => 'Why', 'type' => 'textarea', 'required' => true, 'value' => ''])
+                            <p class="text-secondary">The next invoice {{ $payment->payer->name }} owes spends it, and nothing is refunded to the card. You may be asked to confirm it is you.</p>
+                            @include('admin.shared.field', ['form' => ShowPayment::RELEASE_FORM, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => ''])
                         </x-confirm-action>
                     @endif
                 </div>
@@ -80,7 +80,7 @@
             @if ($payment->companyReference !== null)
                 <p data-testid="companyReferenceMatched">Charge ID {{ $payment->companyReference }}. It matches this payment.</p>
             @else
-                <p data-testid="companyReferenceAsked">This payment was taken before this system. To give it back from here, copy the charge's ID from the payment company's dashboard.</p>
+                <p data-testid="companyReferenceAsked">This payment was charged before this system. To refund it from here, copy the charge's ID from the payment company's dashboard.</p>
             @endif
             @include('admin.shared.formRefusal', ['form' => ShowPayment::COMPANY_REFERENCE_FORM])
             @if ($refusedId !== null)
@@ -89,7 +89,7 @@
             @if ($payment->companyReference === null || $payment->refunds === [])
                 <details @if ($payment->companyReference === null || $refusedId !== null) open @endif>
                     @if ($payment->companyReference !== null)
-                        <summary data-testid="companyReferenceChange">Change</summary>
+                        <summary data-testid="companyReferenceChange">Edit</summary>
                     @endif
                     <form method="post" action="{{ route('admin.payments.companyReference', ['paymentId' => $payment->id]) }}" data-testid="companyReferenceForm">
                         @csrf
@@ -108,18 +108,18 @@
                     <dt>Amount</dt><dd data-testid="amount">{{ MoneyWords::money($payment->amount) }}</dd>
                     <dt>Paid by</dt><dd><a href="{{ route('admin.people.show', ['personId' => $payment->payer->id]) }}" data-testid="payer">{{ $payment->payer->name }}</a></dd>
                     <dt>Received</dt><dd>{{ MembershipWords::day($payment->receivedOn) }}</dd>
-                    <dt>How</dt><dd data-testid="method">{{ MoneyWords::method($payment->method) }}</dd>
+                    <dt>Method</dt><dd data-testid="method">{{ MoneyWords::method($payment->method) }}</dd>
                     <dt>Refunded</dt><dd data-testid="refunded">{{ MoneyWords::money($payment->refunded) }}</dd>
-                    <dt>Left to give back</dt><dd data-testid="left">{{ MoneyWords::money($left) }}</dd>
+                    <dt>Left to refund</dt><dd data-testid="left">{{ MoneyWords::money($left) }}</dd>
                     <dt>Kept as credit</dt><dd @class(['mb-0' => $payment->note === null && ! $payment->broughtByImport && $payment->recordedByPersonId === null]) data-testid="credit">{{ MoneyWords::money($payment->leftAsCredit) }}</dd>
                     @if ($payment->recordedByPersonId !== null)
-                        <dt>Recorded by hand</dt><dd><a href="{{ route('admin.people.show', ['personId' => $payment->recordedByPersonId]) }}">Who recorded it</a></dd>
+                        <dt>Recorded manually</dt><dd><a href="{{ route('admin.people.show', ['personId' => $payment->recordedByPersonId]) }}">Who recorded it</a></dd>
                     @endif
                     @if ($payment->purchase !== null)
                         <dt>Paid for</dt><dd data-testid="purchase">{{ MoneyWords::purchaseType($payment->purchase->type) }}: {{ $payment->purchase->subject->name }}<div class="text-secondary small">{{ MoneyWords::purchaseState($payment->purchase->state) }}</div></dd>
                     @endif
                     @if ($payment->broughtByImport)
-                        <dt>Where it came from</dt><dd>Brought by the import</dd>
+                        <dt>Where it came from</dt><dd>Imported</dd>
                     @endif
                     @if ($payment->note !== null)
                         <dt>Note</dt><dd class="mb-0" data-testid="note">{{ $payment->note }}</dd>
@@ -151,9 +151,9 @@
         </x-card>
         <x-card title="Refunds" id="refundsTitle" flush testid="refunds">
             @if ($payment->refunds === [])
-                <x-empty testid="noRefunds">Nothing of it has been given back.</x-empty>
+                <x-empty testid="noRefunds">None of it has been refunded.</x-empty>
             @else
-                <x-table label="Refunds" :headings="['Recorded', 'Amount', 'Why', 'Went back on', 'Dispute']">
+                <x-table label="Refunds" :headings="['Recorded', 'Amount', 'Reason', 'Refunded on', 'Dispute']">
                     @foreach ($payment->refunds as $refund)
                         <tr data-testid="refundRow">
                             <td><x-moment :at="$refund->createdAt" /></td>

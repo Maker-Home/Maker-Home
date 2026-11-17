@@ -119,7 +119,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $response->assertSee('name="settings[apiKey]" value=""', false);
         $response->assertSee('Saved. It is never shown again. Type a new one to replace it, or leave this empty to keep it.');
         $response->assertSee('<label class="form-label" for="setting0">Sender address</label>', false);
-        $response->assertSeeInOrder([self::shown('-1 day'), 'Too slow or no answer', 'Messages, self test', 'The outside system did not answer in time.', 'request-1']);
+        $response->assertSeeInOrder([self::shown('-1 day'), 'Timed out', 'Messages, self test', 'The outside system did not answer in time.', 'request-1']);
         $response->assertSee('href="http://localhost/admin/plugins/'.self::PLUGIN_ID.'?cursor=faultsCursor"', false);
         $response->assertSee('data-testid="windDownForm"', false)->assertSee('data-testid="testForm"', false);
     }

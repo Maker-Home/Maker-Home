@@ -51,6 +51,6 @@ final readonly class SetEventMeetings
             return $this->outcome->refused($request, $set, 'setEventMeetings', self::FORM, $this->urls->route('admin.events.meetings', ['eventId' => $eventId]));
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.events.show', ['eventId' => $eventId]), 'The times and the place were saved.');
+        return $this->outcome->done($request, $this->urls->route('admin.events.show', ['eventId' => $eventId]), 'The times and the location were saved.');
     }
 }

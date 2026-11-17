@@ -34,15 +34,15 @@
     $published = $managed->publishedAt !== null;
     $isClass = $event->course !== null;
 @endphp
-<x-layouts.admin title="Change the event" width="reading">
+<x-layouts.admin title="Edit the event" width="reading">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page title="Change the event" id="changeEvent" testid="eventFactsForm" save="Save the changes" method="patch"
+    <x-modal-page title="Edit the event" id="changeEvent" testid="eventFactsForm" save="Save the changes" method="patch"
                   :back="route('admin.events.show', ['eventId' => $event->id])"
                   :action="route('admin.events.change', ['eventId' => $event->id])"
                   :refusal="$faults->refusalFor($form)">
-        <x-slot:line>{{ $event->title }}. Its times and its place are changed with Times and place.</x-slot:line>
+        <x-slot:line>{{ $event->title }}. Its times and its location are changed with Times and location.</x-slot:line>
         @foreach ($values as $field => $value)
             <input type="hidden" name="{{ EventInput::DRAWN }}{{ collect(explode('.', $field))->map(fn (string $part): string => '['.$part.']')->implode('') }}" value="{{ $value }}">
         @endforeach

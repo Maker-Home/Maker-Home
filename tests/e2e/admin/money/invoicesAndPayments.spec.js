@@ -84,9 +84,9 @@ for (const width of [null, NARROWEST]) {
         await openPage(page, paymentPath);
         await page.getByTestId('recordOutsideRefund').click();
         await expect(modal).toBeVisible();
-        await modal.getByLabel('Amount that went back, in USD').fill('10.00');
-        await modal.getByLabel('The day it went back').fill(pastDay());
-        await modal.getByLabel('Why').fill('Handed back at the front desk.');
+        await modal.getByLabel('Amount refunded, in USD').fill('10.00');
+        await modal.getByLabel('Refund date').fill(pastDay());
+        await modal.getByLabel('Reason').fill('Handed back at the front desk.');
         await modal.getByRole('button', { name: 'Record the refund' }).click();
         await expect(page.getByTestId('done')).toHaveText('The refund made outside the system is recorded.');
         await expect(page.getByTestId('refunded')).toHaveText('$10.00');
@@ -104,7 +104,7 @@ test('a line is waived, an invoice raised by hand, and the list steps through wh
     await expect(modal).toBeVisible();
     await modal.getByLabel(/^Waive it/).check();
     await modal.getByLabel('Amount, in USD').fill('15.00');
-    await modal.getByLabel('Why').fill('Forgiven for helping at the open night.');
+    await modal.getByLabel('Reason').fill('Forgiven for helping at the open night.');
     await modal.getByRole('button', { name: 'Adjust the line' }).click();
     await answerReauthentication(page, admin);
     await expect(page.getByTestId('done')).toHaveText('The amount is waived.');
@@ -115,12 +115,12 @@ test('a line is waived, an invoice raised by hand, and the list steps through wh
     await page.getByTestId('accountLink').click();
     await page.getByTestId('raiseInvoice').click();
     await expect(modal).toBeVisible();
-    await modal.getByLabel('What it is for').first().fill('A replaced saw blade');
+    await modal.getByLabel('Description').first().fill('A replaced saw blade');
     await modal.getByLabel('Amount before tax, in USD').first().fill('12.00');
-    await modal.getByLabel('Why it is raised').fill('A blade broken in use.');
-    await modal.getByRole('button', { name: 'Raise the invoice' }).click();
+    await modal.getByLabel('Reason').fill('A blade broken in use.');
+    await modal.getByRole('button', { name: 'Create the invoice' }).click();
     await expect(page).toHaveURL(/\/admin\/invoices\/[A-Za-z0-9]{22,64}$/);
-    await expect(page.getByTestId('done')).toContainText('is raised, and');
+    await expect(page.getByTestId('done')).toContainText('is created, and');
     await expect(page.getByTestId('reason')).toHaveText('A blade broken in use.');
     await checkAccessibility(page);
 

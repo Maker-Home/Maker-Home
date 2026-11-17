@@ -51,7 +51,7 @@ async function addServiceWithAUnit(page, name, number) {
     await page.getByTestId('addUnit').click();
     await expect(modal).toBeVisible();
     await modal.getByLabel('Number').fill(number);
-    await modal.getByLabel('Where it is').fill('Rack B, top shelf');
+    await modal.getByLabel('Location').fill('Rack B, top shelf');
     await checkAccessibility(page);
     await modal.getByRole('button', { name: 'Add the unit' }).click();
     await expect(modal).toBeHidden();
@@ -100,9 +100,9 @@ test('a service is given to a person without charge, read on its holding and end
     const choice = modal.getByTestId('assignChoice').filter({ hasText: name });
     await choice.getByLabel('$5.00 a month').check();
     await modal.getByLabel('Give the first payment without charge').check();
-    await modal.getByLabel('Why it is given without charge').fill('Keeps the class materials.');
+    await modal.getByLabel('Reason for assigning it without charge').fill('Keeps the class materials.');
     await checkAccessibility(page);
-    await modal.getByRole('button', { name: 'Give it' }).click();
+    await modal.getByRole('button', { name: 'Assign it' }).click();
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await answerReauthentication(page, admin);
     await expect(page.getByTestId('done')).toContainText(`${name} was given to`);

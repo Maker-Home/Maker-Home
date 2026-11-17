@@ -23,7 +23,7 @@
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $invoice->owed->currency }}">
         <fieldset class="mb-3">
-            <legend class="form-label required">How it was paid</legend>
+            <legend class="form-label required">Payment method</legend>
             @foreach (LedgerOutsideMethod::cases() as $method)
                 <label class="form-check">
                     <input class="form-check-input" type="radio" name="method" value="{{ $method->value }}" @checked($chosen === $method->value)>

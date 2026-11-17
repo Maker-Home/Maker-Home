@@ -57,7 +57,7 @@ final readonly class MoneyForms
     {
         $decimals = MoneyAmount::decimals($currency);
 
-        return $decimals === 0 ? 'Enter a whole amount above nothing.' : 'Enter an amount above nothing, such as 25.00, with at most '.$decimals.' digits after the point.';
+        return $decimals === 0 ? 'Enter a whole amount greater than zero.' : 'Enter an amount greater than zero, such as 25.00, with at most '.$decimals.' decimal places.';
     }
 
     /**

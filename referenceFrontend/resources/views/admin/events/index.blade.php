@@ -9,11 +9,11 @@
 @use('App\Support\Admin\Events\EventWords')
 @php
     $link = static fn (?EventState $chosenState, ?string $chosenCategory): string => route('admin.events.index', array_filter(['state' => $chosenState?->value, 'categoryId' => $chosenCategory, 'from' => $from, 'until' => $until], static fn (?string $value): bool => $value !== null));
-    $stateChips = [['label' => 'Every state', 'href' => $link(null, $categoryId), 'current' => $state === null]];
+    $stateChips = [['label' => 'All statuses', 'href' => $link(null, $categoryId), 'current' => $state === null]];
     foreach ([[EventState::Draft, 'Drafts'], [EventState::Published, 'Published'], [EventState::Private, 'Private'], [EventState::Canceled, 'Canceled']] as [$case, $label]) {
         $stateChips[] = ['label' => $label, 'href' => $link($case, $categoryId), 'current' => $state === $case];
     }
-    $categoryChips = [['label' => 'Every category', 'href' => $link($state, null), 'current' => $categoryId === null]];
+    $categoryChips = [['label' => 'All categories', 'href' => $link($state, null), 'current' => $categoryId === null]];
     foreach ($categories as $category) {
         $categoryChips[] = ['label' => $category->name, 'href' => $link($state, $category->id), 'current' => $categoryId === $category->id];
     }
@@ -28,7 +28,7 @@
         @if ($mayManage)
             <x-slot:actions>
                 <a class="btn btn-primary" href="{{ route('admin.events.new') }}" data-mh-modal>New event</a>
-                <a class="btn btn-outline-secondary" href="{{ route('admin.events.new', ['hold' => '1']) }}" data-mh-modal>Hold a room</a>
+                <a class="btn btn-outline-secondary" href="{{ route('admin.events.new', ['hold' => '1']) }}" data-mh-modal>Book a room</a>
             </x-slot:actions>
         @endif
     </x-page-header>
@@ -44,7 +44,7 @@
             <a href="{{ route('admin.events.index') }}">Show every day</a>
         </p>
     @endif
-    <x-chips label="Where they stand" :chips="$stateChips" class="mb-2" data-testid="stateChips" />
+    <x-chips label="Status" :chips="$stateChips" class="mb-2" data-testid="stateChips" />
     @if (count($categoryChips) > 1)
         <x-chips label="Category" :chips="$categoryChips" class="mb-3" data-testid="categoryChips" />
     @endif
@@ -56,7 +56,7 @@
         <div class="card">
             @if ($filtered)
                 <x-empty icon="calendar-event" testid="noEventsMatch">
-                    Nothing matches.
+                    No results.
                     <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.events.index') }}">Show every event</a></x-slot:action>
                 </x-empty>
             @else
@@ -70,7 +70,7 @@
         </div>
     @else
         <div class="card">
-            <x-table label="Events" :headings="['Event', 'First meets', 'Where', 'Status', 'Who it is for', 'Registration']" data-testid="events">
+            <x-table label="Events" :headings="['Event', 'First meets', 'Location', 'Status', 'Who it is for', 'Registration']" data-testid="events">
                 @foreach ($events->items as $managed)
                     @php($event = $managed->event)
                     <tr data-testid="eventRow">

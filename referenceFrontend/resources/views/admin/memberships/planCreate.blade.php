@@ -8,7 +8,7 @@
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.admin title="New plan">
     @include('admin.shared.done')
-    <x-modal-page title="New plan" id="plan" testid="planForm" save="Make the plan"
+    <x-modal-page title="New plan" id="plan" testid="planForm" save="Create the plan"
                   :back="route('admin.plans.index')"
                   :action="route('admin.plans.store')"
                   :refusal="$faults->refusalFor(CreatePlan::FORM)">

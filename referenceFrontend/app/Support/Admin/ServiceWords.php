@@ -52,7 +52,7 @@ final class ServiceWords
     {
         return match ($takenBy) {
             ServiceTakenBy::MembersInGoodStanding => 'Members take it themselves',
-            ServiceTakenBy::AdminsAssign => 'Only an admin gives it',
+            ServiceTakenBy::AdminsAssign => 'Only an admin assigns it',
             default => Words::of($takenBy),
         };
     }

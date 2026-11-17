@@ -124,7 +124,7 @@ final readonly class PlanInput
         $amount = MoneyAmount::minorUnits($this->text('price.amount'), $currency);
         if ($amount === null) {
             $decimals = MoneyAmount::decimals($currency);
-            $faults['price.amount'] = $decimals === 0 ? 'Enter a whole amount.' : 'Enter an amount, with at most '.$decimals.' digits after the point.';
+            $faults['price.amount'] = $decimals === 0 ? 'Enter a whole amount.' : 'Enter an amount, with at most '.$decimals.' decimal places.';
         }
         $peopleCovered = $this->whole('peopleCovered', $faults);
         $graceDays = $this->whole('gracePeriodDays', $faults, 'gracePeriodSeconds');

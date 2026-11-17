@@ -29,8 +29,8 @@ final class IntegrationWordsTest extends TestCase
         $this->assertSame('Door bell', IntegrationWords::capability('doorBellInterface'));
         $this->assertSame('Paused for repair', IntegrationWords::pluginState('pausedForRepair'));
         $this->assertSame('Ran out of memory', IntegrationWords::faultType('ranOutOfMemory'));
-        $this->assertSame('Robot checks', IntegrationWords::capability(Capability::ChallengeInterface));
-        $this->assertSame('Too slow or no answer', IntegrationWords::faultType(PluginFaultType::TimedOut));
+        $this->assertSame('CAPTCHA', IntegrationWords::capability(Capability::ChallengeInterface));
+        $this->assertSame('Timed out', IntegrationWords::faultType(PluginFaultType::TimedOut));
     }
 
     public function test_what_a_plugin_can_do_is_read_by_its_type_and_a_developers_ability_is_not_shown(): void

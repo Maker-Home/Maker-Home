@@ -23,7 +23,7 @@ test('a membership is assigned through a reauthentication, then ended early unde
     const form = page.getByTestId('assignForm');
     await form.getByLabel('Plan').selectOption(plan.publicId);
     await form.getByLabel('Volunteer').check();
-    await form.getByLabel('Why').fill('Runs the open night.');
+    await form.getByLabel('Reason').fill('Runs the open night.');
     await form.getByRole('button', { name: 'Assign it' }).click();
 
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
@@ -42,7 +42,7 @@ test('a membership is assigned through a reauthentication, then ended early unde
     await page.getByTestId('endForm').locator('summary').click();
     const end = page.getByTestId('modalDialog');
     await expect(end).toBeVisible();
-    await end.getByLabel('Why').fill('Assigned by a slip.');
+    await end.getByLabel('Reason').fill('Assigned by a slip.');
     // Ending asks a recent reauthentication, and the assignment's, given moments ago, still counts: no reauthentication is asked.
     await end.getByRole('button', { name: 'End membership' }).click();
 
@@ -61,7 +61,7 @@ test('an end the API refuses is shown beside its form in the API\'s words', asyn
     const form = page.getByTestId('assignForm');
     await form.getByLabel('Plan').selectOption(plan.publicId);
     await form.getByLabel('Sponsored').check();
-    await form.getByLabel('Why').fill('A sponsor pays for a month.');
+    await form.getByLabel('Reason').fill('A sponsor pays for a month.');
     await form.getByLabel('Ends on').fill(day(30));
     await form.getByRole('button', { name: 'Assign it' }).click();
     await answerReauthentication(page, admin);
@@ -69,14 +69,14 @@ test('an end the API refuses is shown beside its form in the API\'s words', asyn
 
     await page.getByTestId('endForm').locator('summary').click();
     const end = page.getByTestId('modalDialog');
-    await end.getByLabel('Why').fill('Moved the end later.');
+    await end.getByLabel('Reason').fill('Moved the end later.');
     await end.getByLabel('Its last day').fill(day(60));
     // The assignment's reauthentication is recent, so the end goes to the API at once, which refuses it.
     await end.getByRole('button', { name: 'End membership' }).click();
 
     // The page is drawn again with the box open in place, the API's words in it and what was typed kept.
     await expect(page.getByTestId('refusal')).toContainText('An end moves earlier, never later');
-    await expect(page.getByTestId('endForm').getByLabel('Why')).toHaveValue('Moved the end later.');
+    await expect(page.getByTestId('endForm').getByLabel('Reason')).toHaveValue('Moved the end later.');
     await expect(page.getByTestId('endsOn')).toHaveText(dayShown(30));
 });
 

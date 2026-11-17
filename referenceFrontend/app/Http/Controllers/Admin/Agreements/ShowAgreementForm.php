@@ -44,7 +44,7 @@ final readonly class ShowAgreementForm
         if ($agreementKey !== null) {
             $agreement = $this->agreements->find($agreementKey);
             if ($agreement instanceof Refusal) {
-                return $this->pages->refusedPage($agreement, 'listAgreements', 'Change the agreement');
+                return $this->pages->refusedPage($agreement, 'listAgreements', 'Edit the agreement');
             }
             if ($agreement === null) {
                 throw new NotFoundHttpException;

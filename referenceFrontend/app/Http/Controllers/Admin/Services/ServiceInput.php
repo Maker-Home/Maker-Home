@@ -101,7 +101,7 @@ final readonly class ServiceInput
             $amount = MoneyAmount::minorUnits($typed, $currency);
             if ($amount === null) {
                 $decimals = MoneyAmount::decimals($currency);
-                $faults[$field] = $decimals === 0 ? 'Enter a whole amount.' : 'Enter an amount, with at most '.$decimals.' digits after the point.';
+                $faults[$field] = $decimals === 0 ? 'Enter a whole amount.' : 'Enter an amount, with at most '.$decimals.' decimal places.';
 
                 continue;
             }

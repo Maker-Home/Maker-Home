@@ -54,7 +54,7 @@ final readonly class ShowUnitForm
     {
         $read = $this->api->readServiceUnit($serviceUnitId);
         if ($read instanceof Refusal) {
-            return $this->pages->refusedPage($read, 'readServiceUnit', 'Change the unit');
+            return $this->pages->refusedPage($read, 'readServiceUnit', 'Edit the unit');
         }
 
         return new Response($this->views->make('admin.services.unitForm', ['serviceId' => $read->unit->serviceId, 'serviceName' => null, 'unit' => $read->unit])->render());

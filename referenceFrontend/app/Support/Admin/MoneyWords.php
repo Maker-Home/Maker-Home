@@ -90,7 +90,7 @@ final class MoneyWords
     {
         return match ($state) {
             LedgerInvoiceState::Open => 'Unpaid',
-            LedgerInvoiceState::PartPaid => 'Part paid',
+            LedgerInvoiceState::PartPaid => 'Partially paid',
             LedgerInvoiceState::Paid => 'Paid',
             LedgerInvoiceState::Void => 'Void',
             default => Words::of($state),
@@ -128,7 +128,7 @@ final class MoneyWords
             LedgerInvoiceType::Joining => 'Joining',
             LedgerInvoiceType::Checkout => 'Purchase',
             LedgerInvoiceType::PlanChange => 'Plan change',
-            LedgerInvoiceType::ByHand => 'Raised by hand',
+            LedgerInvoiceType::ByHand => 'Manual',
             LedgerInvoiceType::Registration => 'Event registration',
             default => Words::of($type),
         };
@@ -143,7 +143,7 @@ final class MoneyWords
     {
         return match ($state) {
             LedgerLineState::Open => 'Unpaid',
-            LedgerLineState::PartPaid => 'Part paid',
+            LedgerLineState::PartPaid => 'Partially paid',
             LedgerLineState::Paid => 'Paid',
             LedgerLineState::Void => 'Void',
             LedgerLineState::Credit => 'Credit',
@@ -238,7 +238,7 @@ final class MoneyWords
             PaymentReportsRefundState::Ordered => 'Confirmed, not sent yet',
             PaymentReportsRefundState::Sending => 'Sent, with no answer yet',
             PaymentReportsRefundState::Pending => 'Waiting for the payment company',
-            PaymentReportsRefundState::Succeeded => 'Given back',
+            PaymentReportsRefundState::Succeeded => 'Refunded',
             PaymentReportsRefundState::Failed => 'Failed',
             default => Words::of($state),
         };
@@ -369,7 +369,7 @@ final class MoneyWords
         return match ($state) {
             PurchaseState::Open => 'Not finished yet',
             PurchaseState::Completed => 'Given',
-            PurchaseState::Expired => 'Ran out before it was paid',
+            PurchaseState::Expired => 'Expired before it was paid',
             PurchaseState::Canceled => 'Canceled by the buyer',
             PurchaseState::Unfulfilled => 'Paid, and not given',
             default => Words::of($state),

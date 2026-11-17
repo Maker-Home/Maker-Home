@@ -19,7 +19,7 @@
     <x-modal-page :title="$title" id="agreementVersion" testid="agreementVersionForm" :save="'Publish version '.$next"
                   :back="route('admin.agreements.index')" :action="route('admin.agreements.publish', ['agreementKey' => $agreement->key])"
                   :refusal="$faults->refusalFor($form)">
-        <x-slot:line>It takes effect at once, and people sign it from then on. Everyone who signed an earlier version stays current and is not asked to sign again.</x-slot:line>
+        <x-slot:line>It takes effect immediately, and people sign it from then on. Everyone who signed an earlier version stays current and is not asked to sign again.</x-slot:line>
         @include('admin.shared.field', ['form' => $form, 'field' => 'text', 'name' => 'text', 'label' => 'Text', 'type' => 'textarea', 'rows' => 12, 'required' => true, 'value' => $currentText, 'hint' => 'Starts as the text people sign now. Exactly what people sign. Each line is a paragraph.'])
         @include('admin.agreements.expires', ['form' => $form, 'days' => $agreement->signatureLifetimeDays])
     </x-modal-page>

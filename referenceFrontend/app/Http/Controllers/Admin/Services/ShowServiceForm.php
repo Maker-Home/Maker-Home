@@ -41,7 +41,7 @@ final readonly class ShowServiceForm
         if ($serviceId !== null) {
             $service = $this->api->readService($serviceId);
             if ($service instanceof Refusal) {
-                return $this->pages->refusedPage($service, 'readService', 'Change the service');
+                return $this->pages->refusedPage($service, 'readService', 'Edit the service');
             }
         }
 

@@ -116,7 +116,7 @@ final class EventWords
     public static function place(?CalendarPlace $place): string
     {
         if ($place === null) {
-            return 'No place yet';
+            return 'No location yet';
         }
 
         return match ($place->type) {
@@ -186,9 +186,9 @@ final class EventWords
     {
         $band = $line->untilAge === null ? 'From '.$line->fromAge : 'From '.$line->fromAge.' to '.($line->untilAge - 1);
         $rule = match ($line->line) {
-            AgeLine::Alone => 'comes on their own',
-            AgeLine::WithGuardian => 'comes with a guardian',
-            AgeLine::NotAtAll => 'does not come',
+            AgeLine::Alone => 'attends on their own',
+            AgeLine::WithGuardian => 'attends with a guardian',
+            AgeLine::NotAtAll => 'does not attend',
             default => Words::of($line->line),
         };
 
