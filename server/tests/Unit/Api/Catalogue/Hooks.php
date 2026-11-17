@@ -79,5 +79,7 @@ final class Hooks
         // The certifications part.
         'certification.granted' => 'certifications',
         'certification.revoked' => 'certifications',
+        // The identity checks part.
+        'identityDocument.opened' => 'signInAndSecurity',
     ];
 }

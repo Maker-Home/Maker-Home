@@ -202,5 +202,7 @@ final class RefusalCodes
         // The access cards part.
         'accessCardTaken' => 409,
         'signInNotSetUp' => 422,
+        // The identity checks part.
+        'imageNotKept' => 422,
     ];
 }

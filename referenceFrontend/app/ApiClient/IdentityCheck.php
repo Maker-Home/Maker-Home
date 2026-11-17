@@ -19,7 +19,7 @@ final readonly class IdentityCheck
      * @param  IdentityDocumentType|string  $documentType  The type of document.
      * @param  PersonSummary|null  $checkedBy  Who looked at it. Left out where the caller may not see their name.
      * @param  \DateTimeImmutable  $checkedAt  When.
-     * @param  bool  $hasImage  Whether an image of the document is kept with the check. Always false while no image can be kept: a check never assumes one (MEM-18).
+     * @param  bool  $hasImage  Whether an image of the document is kept with the check, which is opened by its own operation; a check never assumes one (MEM-18).
      */
     public function __construct(
         public string $id,

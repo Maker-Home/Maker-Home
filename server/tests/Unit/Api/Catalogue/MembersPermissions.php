@@ -62,5 +62,6 @@ final class MembersPermissions
         'members.activity.view' => ['level' => 'view', 'relationships' => [], 'personOnly' => false, 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'members.identityCheck.record' => ['level' => 'edit', 'relationships' => [], 'personOnly' => true, 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'members.identityCheck.view' => ['level' => 'view', 'relationships' => ['own'], 'personOnly' => false, 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
+        'members.identityDocument.open' => ['level' => 'apart', 'relationships' => ['own'], 'personOnly' => true, 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
     ];
 }

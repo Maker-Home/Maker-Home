@@ -686,6 +686,11 @@ enum RefusalCode: string
     /** The person has not set up their own way to sign in, so they are given no card yet: they come in with their parent (D273). */
     case SignInNotSetUp = 'signInNotSetUp';
 
+    // The identity checks part.
+
+    /** Only the record of an identity check is kept here, so no image of the document is taken. An admin chooses whether images are kept (MEM-18, SEC-35). */
+    case ImageNotKept = 'imageNotKept';
+
     /**
      * The type of refusal this code is, so one code always leaves with one status.
      */
@@ -896,6 +901,8 @@ enum RefusalCode: string
             // The access cards part.
             self::AccessCardTaken => RefusalType::Conflict,
             self::SignInNotSetUp => RefusalType::Rule,
+            // The identity checks part.
+            self::ImageNotKept => RefusalType::Rule,
         };
     }
 }

@@ -27,11 +27,15 @@ final readonly class PersonIdentityChecksInclude implements RecordInclude
 {
     /**
      * @param  IdentityChecks  $checks  The checks.
+     * @param  IdentityDocumentImages  $images  Which checks have an image.
      */
-    public function __construct(private IdentityChecks $checks) {}
+    public function __construct(
+        private IdentityChecks $checks,
+        private IdentityDocumentImages $images,
+    ) {}
 
     /**
-     * One page of the person's checks, newest first, each with who made it.
+     * One page of the person's checks, newest first, each with who made it and whether it has an image.
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
@@ -44,8 +48,9 @@ final readonly class PersonIdentityChecksInclude implements RecordInclude
             return $found;
         }
         $checkers = $this->checks->checkersOf($found->items);
+        $withImage = $this->images->holders($found->items);
 
-        return new Page(array_map(static fn (IdentityCheckRecord $check): IdentityCheck => IdentityCheck::of($check, $person, $checkers[$check->checked_by_person_id]), $found->items), $found->nextCursor);
+        return new Page(array_map(static fn (IdentityCheckRecord $check): IdentityCheck => IdentityCheck::of($check, $person, $checkers[$check->checked_by_person_id], isset($withImage[$check->id])), $found->items), $found->nextCursor);
     }
 
     /**
@@ -87,13 +92,13 @@ final readonly class PersonIdentityChecksInclude implements RecordInclude
     }
 
     /**
-     * The statements that read the page, which do not grow with the number of checks: the checks, and
-     * the people who made them.
+     * The statements that read the page, which do not grow with the number of checks: the checks, the
+     * people who made them, and which of them have an image.
      */
     #[\Override]
     public function statements(): int
     {
-        return 2;
+        return 3;
     }
 
     /**

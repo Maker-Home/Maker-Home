@@ -48,6 +48,6 @@ final readonly class RecordIdentityCheck
         }
         $check = $this->checks->record($personId, $request->documentType(), $checkedBy);
 
-        return IdentityCheck::of($check, $personId, $checkedBy);
+        return IdentityCheck::of($check, $personId, $checkedBy, false);
     }
 }

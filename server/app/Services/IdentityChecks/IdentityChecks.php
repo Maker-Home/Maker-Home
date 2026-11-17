@@ -105,6 +105,26 @@ final readonly class IdentityChecks
     }
 
     /**
+     * The person whose document a check was, and the person who checked it.
+     *
+     * @param  IdentityCheck  $check  The check.
+     * @return array{0: Person, 1: Person}
+     *
+     * @throws \LogicException When either is not on file, which a check never allows.
+     */
+    public function peopleOf(IdentityCheck $check): array
+    {
+        $people = Person::query()->whereKey([$check->person_id, $check->checked_by_person_id])->get()->keyBy('id');
+        $person = $people->get($check->person_id);
+        $checkedBy = $people->get($check->checked_by_person_id);
+        if (! $person instanceof Person || ! $checkedBy instanceof Person) {
+            throw new \LogicException('A check names a person and a checker on file.');
+        }
+
+        return [$person, $checkedBy];
+    }
+
+    /**
      * Move each check that names the person a merge merges away, as the person checked or as the one who
      * checked, to the person kept, through the audit path (MEM-14).
      *

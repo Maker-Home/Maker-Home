@@ -260,6 +260,14 @@ enum HookName: string
     /** A person's certification was revoked. It carries the person's id, the certification's and the holding's (CERT-9). */
     case CertificationRevoked = 'certification.revoked';
 
+    // The identity checks part.
+
+    /**
+     * The image kept of a person's identity document was opened, by an admin or by the person. It carries
+     * the person's id and the check's, and never the image (SEC-35).
+     */
+    case IdentityDocumentOpened = 'identityDocument.opened';
+
     /**
      * What the hook is about, as the catalogue groups hooks.
      */
@@ -339,6 +347,8 @@ enum HookName: string
             // The certifications part.
             self::CertificationGranted,
             self::CertificationRevoked => HookArea::Certifications,
+            // The identity checks part: an image opened is a matter of the person's security.
+            self::IdentityDocumentOpened => HookArea::SignInAndSecurity,
         };
     }
 }

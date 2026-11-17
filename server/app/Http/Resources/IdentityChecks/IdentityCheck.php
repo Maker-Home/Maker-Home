@@ -29,8 +29,8 @@ final readonly class IdentityCheck implements PersonRecordAnswer
      * @param  IdentityDocumentType  $documentType  The type of document.
      * @param  PersonSummary  $checkedBy  Who looked at it. Left out where the caller may not see their name.
      * @param  \DateTimeInterface  $checkedAt  When.
-     * @param  bool  $hasImage  Whether an image of the document is kept with the check. Always false while
-     *                          no image can be kept: a check never assumes one (MEM-18).
+     * @param  bool  $hasImage  Whether an image of the document is kept with the check, which is opened by
+     *                          its own operation; a check never assumes one (MEM-18).
      */
     public function __construct(
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
@@ -47,10 +47,11 @@ final readonly class IdentityCheck implements PersonRecordAnswer
      * @param  IdentityCheckRecord  $check  The check.
      * @param  Person  $person  Whose document it was.
      * @param  Person  $checkedBy  Who looked at it.
+     * @param  bool  $hasImage  Whether an image of the document is kept with it.
      */
-    public static function of(IdentityCheckRecord $check, Person $person, Person $checkedBy): self
+    public static function of(IdentityCheckRecord $check, Person $person, Person $checkedBy, bool $hasImage): self
     {
-        return new self($check->publicId(), $person->publicId(), $check->document_type, PersonSummary::of($checkedBy), $check->checked_at, false);
+        return new self($check->publicId(), $person->publicId(), $check->document_type, PersonSummary::of($checkedBy), $check->checked_at, $hasImage);
     }
 
     /**

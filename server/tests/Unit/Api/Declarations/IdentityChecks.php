@@ -28,6 +28,17 @@ final class IdentityChecks
             'idempotencyKey' => false,
             'refusals' => [],
         ],
+        'readIdentityCheckImage' => [
+            'permission' => 'members.identityDocument.open',
+            'rateLimitClass' => 'signedInMember',
+            'reauthentication' => 'recent',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
+            'idempotencyKey' => false,
+            'refusals' => ['unavailable'],
+        ],
         'recordIdentityCheck' => [
             'permission' => 'members.identityCheck.record',
             'rateLimitClass' => 'admin',
@@ -39,6 +50,17 @@ final class IdentityChecks
             'idempotencyKey' => true,
             'refusals' => [],
             'answerStatus' => 201,
+        ],
+        'setIdentityCheckImage' => [
+            'permission' => 'members.identityCheck.view',
+            'rateLimitClass' => 'signedInMember',
+            'reauthentication' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
+            'idempotencyKey' => false,
+            'refusals' => ['fileRefused', 'imageNotKept', 'unavailable'],
         ],
     ];
 }

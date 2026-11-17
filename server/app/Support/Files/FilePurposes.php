@@ -53,6 +53,16 @@ final class FilePurposes
     }
 
     /**
+     * A purpose by its name, or null where no part declares it.
+     *
+     * @param  string  $key  Its name.
+     */
+    public function find(string $key): ?FilePurpose
+    {
+        return $this->purposes[$key] ?? null;
+    }
+
+    /**
      * The declared purposes whose files belong to records of a class.
      *
      * @param  class-string  $owner  The record's class.

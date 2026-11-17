@@ -74,4 +74,5 @@ enum HookName: string
     case ReportScheduleCreated = 'reportSchedule.created';
     case CertificationGranted = 'certification.granted';
     case CertificationRevoked = 'certification.revoked';
+    case IdentityDocumentOpened = 'identityDocument.opened';
 }
