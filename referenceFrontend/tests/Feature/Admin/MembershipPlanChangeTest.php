@@ -7,12 +7,16 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\MembershipWords;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * An admin changes a member's plan for them (docs/design.md MEM-7, PAY-39, PAY-41), with the client faked: the
  * membership's page offers Change plan to whoever may change memberships; the plans, every plan, the one it is
  * on left out; the review of a move up with what the payer is charged today; the review of a move down with its
- * two ways, the chosen one sent with its day; Confirm through a recent reauthentication, sent once with its key;
+ * two ways, the chosen one sent with its day and the refund the review showed, each way back to the payment
+ * method or as credit worded as the preview answers it, the way that refunds disabled for an admin who may not
+ * refund payments, a move made now with a refund led to the refund's page, and a refund that has moved drawn
+ * again in the API's words; Confirm through a recent reauthentication, sent once with its key;
  * a change scheduled, with Cancel change.
  */
 final class MembershipPlanChangeTest extends AdminTestCase
@@ -22,6 +26,12 @@ final class MembershipPlanChangeTest extends AdminTestCase
 
     /** The plan it would move to. */
     private const string FAMILY = 'PlanPlanPlanPlanPlan02';
+
+    /** The review of a move to that plan. */
+    private const string REVIEW = '/admin/memberships/'.self::MEMBERSHIP.'/plan/'.self::FAMILY;
+
+    /** Where Confirm sends a change. */
+    private const string CHANGES = '/admin/memberships/'.self::MEMBERSHIP.'/planChanges';
 
     /**
      * A change of plan, as the API answers it.
@@ -34,6 +44,35 @@ final class MembershipPlanChangeTest extends AdminTestCase
         return ['id' => 'ChangeChangeChange0001', 'membershipId' => self::MEMBERSHIP, 'fromPlan' => ['id' => 'PlanPlanPlanPlanPlan01', 'name' => 'Sample plan'],
             'toPlan' => ['id' => self::FAMILY, 'name' => 'Family'], 'state' => $state, 'effectiveOn' => self::on('+21 days'),
             'invoiceId' => $state === 'pending' ? 'InvoiceInvoiceInvoic01' : null, 'chargeId' => $state === 'pending' ? 'ChargeChargeCharge0001' : null, 'refundOrderId' => null, 'createdAt' => self::at('-1 minute')];
+    }
+
+    /**
+     * The preview of a move down to Regular, which gives back what made now, and where.
+     *
+     * @param  int  $back  What a move made now gives back in all, in minor units.
+     * @param  string  $refundTo  Where it goes: `paymentMethod` or `credit`.
+     * @param  int  $refund  What of it goes back to the payment method that paid.
+     * @return array<string, mixed>
+     */
+    private static function down(int $back, string $refundTo, int $refund): array
+    {
+        $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
+        $line = static fn (string $type, string $words, int $amount): array => ['type' => $type, 'forId' => self::MEMBERSHIP, 'words' => $words, 'listPrice' => $money($amount), 'adjustments' => [], 'beforeTax' => $money($amount), 'taxes' => [], 'total' => $money($amount)];
+
+        return ['fromPlan' => ['id' => 'PlanPlanPlanPlanPlan01', 'name' => 'Sample plan'], 'toPlan' => ['id' => self::FAMILY, 'name' => 'Regular'], 'direction' => 'down',
+            'takesEffect' => null, 'effectiveOn' => self::on('+0 days'), 'price' => ['lines' => [$line('planChangeCredit', 'Unused days of Sample plan', -1667), $line('planChangeCharge', 'Regular', 1667 - $back)], 'beforeTax' => $money(-$back), 'tax' => $money(0), 'total' => $money(-$back)],
+            'atTermEnd' => self::on('+21 days'), 'now' => ['amount' => $money($back), 'refundTo' => $refundTo, 'refundAmount' => $money($refund)], 'renewalOn' => self::on('+21 days'), 'renewalPrice' => $money(1500)];
+    }
+
+    /**
+     * A change to Regular, as the API answers it.
+     *
+     * @param  string  $state  Where it stands.
+     * @return array<string, mixed>
+     */
+    private static function regular(string $state): array
+    {
+        return ['state' => $state, 'toPlan' => ['id' => self::FAMILY, 'name' => 'Regular']] + self::change($state);
     }
 
     public function test_the_membership_s_page_offers_change_plan_and_the_plans_are_every_plan_but_the_one_it_is_on(): void
@@ -102,27 +141,93 @@ final class MembershipPlanChangeTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
-        $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
-        $line = static fn (string $type, string $words, int $amount): array => ['type' => $type, 'forId' => self::MEMBERSHIP, 'words' => $words, 'listPrice' => $money($amount), 'adjustments' => [], 'beforeTax' => $money($amount), 'taxes' => [], 'total' => $money($amount)];
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
-        $this->api->answer('POST', $path.'/planChangePreviews', 200, ['fromPlan' => ['id' => 'PlanPlanPlanPlanPlan01', 'name' => 'Sample plan'], 'toPlan' => ['id' => self::FAMILY, 'name' => 'Regular'], 'direction' => 'down',
-            'takesEffect' => null, 'effectiveOn' => self::on('+0 days'), 'price' => ['lines' => [$line('planChangeCredit', 'Unused days of Sample plan', -1667), $line('planChangeCharge', 'Regular', 1000)], 'beforeTax' => $money(-667), 'tax' => $money(0), 'total' => $money(-667)],
-            'atTermEnd' => self::on('+21 days'), 'now' => ['amount' => $money(667), 'refundTo' => 'credit', 'refundAmount' => $money(0)], 'renewalOn' => self::on('+21 days'), 'renewalPrice' => $money(1500)]);
-        $this->api->answer('POST', $path.'/planChanges', 202, ['state' => 'scheduled', 'toPlan' => ['id' => self::FAMILY, 'name' => 'Regular']] + self::change('scheduled'));
-        $this->api->answer('POST', $path.'/planChanges', 202, ['state' => 'applied', 'toPlan' => ['id' => self::FAMILY, 'name' => 'Regular']] + self::change('applied'));
+        $this->api->answer('POST', $path.'/planChangePreviews', 200, self::down(667, 'credit', 0));
+        $this->api->answer('POST', $path.'/planChanges', 202, self::regular('scheduled'));
+        $this->api->answer('POST', $path.'/planChanges', 202, self::regular('applied'));
 
-        $page = $this->get('/admin/memberships/'.self::MEMBERSHIP.'/plan/'.self::FAMILY)->assertOk();
+        $page = $this->get(self::REVIEW)->assertOk();
 
-        $page->assertSeeInOrder(['Sample plan to Regular', 'Unused days of Sample plan', '-$16.67', 'At the end of the paid term ('.MembershipWords::day(self::on('+21 days')).'), no refund', 'Now, with $6.67 left as credit on the account', 'Confirm'])
+        $page->assertSeeInOrder(['Sample plan to Regular', 'Unused days of Sample plan', '-$16.67', 'At the end of the paid term ('.MembershipWords::day(self::on('+21 days')).'), no refund', 'Now, with $6.67 left as the payer&#039;s credit', 'Confirm'], false)
             ->assertDontSee('The payer is charged');
-        $send = ['idempotencyKey' => str_repeat('ab', 16), 'planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'atTermEnd' => self::on('+21 days')];
-        $this->post('/admin/memberships/'.self::MEMBERSHIP.'/planChanges', [...$send, 'takesEffect' => 'termEnd'])->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)
+        $send = ['idempotencyKey' => str_repeat('ab', 16), 'planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'atTermEnd' => self::on('+21 days'), 'refundAmount' => '0', 'refundCurrency' => 'USD'];
+        $this->post(self::CHANGES, [...$send, 'takesEffect' => 'termEnd'])->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)
             ->assertSessionHas('admin.done', 'The plan changes to Regular on '.MembershipWords::day(self::on('+21 days')).'. Nothing is charged today.');
-        $this->post('/admin/memberships/'.self::MEMBERSHIP.'/planChanges', [...$send, 'idempotencyKey' => str_repeat('cd', 16), 'takesEffect' => 'now'])->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)
+        $this->post(self::CHANGES, [...$send, 'idempotencyKey' => str_repeat('cd', 16), 'takesEffect' => 'now'])->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)
             ->assertSessionHas('admin.done', 'The plan is now Regular.');
         $calls = $this->api->callsTo('POST', $path.'/planChanges');
         $this->assertSame(['planId' => self::FAMILY, 'effectiveOn' => self::on('+21 days'), 'takesEffect' => 'termEnd'], $calls[0]['body']);
-        $this->assertSame(['planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'takesEffect' => 'now'], $calls[1]['body']);
+        $this->assertSame(['planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'takesEffect' => 'now', 'refundAmount' => ['amount' => 0, 'currency' => 'USD']], $calls[1]['body']);
+    }
+
+    /**
+     * Each way a move down made now can give the difference back, as the preview answers it, and what the review says of it.
+     *
+     * @return array<string, array{string, int, string, string}>
+     */
+    public static function waysBack(): array
+    {
+        return [
+            'all to the payment method' => ['paymentMethod', 1000, 'Now, with a refund of $10.00 to the payment method that paid', 'If the refund fails, the amount stays as the payer&#039;s credit.'],
+            'part to the payment method' => ['paymentMethod', 600, 'Now, with a refund of $6.00 to the payment method that paid and $4.00 left as the payer&#039;s credit', 'If the refund fails, the amount stays as the payer&#039;s credit.'],
+            'all as credit' => ['credit', 0, 'Now, with $10.00 left as the payer&#039;s credit', 'The payment for this term cannot be refunded to a payment method. You can pay the credit out with Pay out credit.'],
+        ];
+    }
+
+    #[DataProvider('waysBack')]
+    public function test_the_way_now_says_what_goes_back_to_the_payment_method_and_what_stays_as_credit(string $refundTo, int $refund, string $way, string $under): void
+    {
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange, PermissionKey::MoneyPaymentRefund);
+        $path = '/api/v1/memberships/'.self::MEMBERSHIP;
+        $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
+        $this->api->answer('POST', $path.'/planChangePreviews', 200, self::down(1000, $refundTo, $refund));
+
+        $page = $this->get(self::REVIEW)->assertOk();
+
+        $page->assertSeeInOrder([$way.'</span>', $under], false)->assertDontSee('value="now" disabled', false)
+            ->assertSee('name="refundAmount" value="'.$refund.'"', false)->assertSee('name="refundCurrency" value="USD"', false);
+    }
+
+    public function test_an_admin_who_may_not_refund_payments_cannot_choose_a_way_that_refunds(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange);
+        $path = '/api/v1/memberships/'.self::MEMBERSHIP;
+        $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
+        $this->api->answer('POST', $path.'/planChangePreviews', 200, self::down(1000, 'paymentMethod', 1000));
+        $this->api->answer('POST', $path.'/planChangePreviews', 200, self::down(1000, 'credit', 0));
+
+        $this->get(self::REVIEW)->assertOk()->assertSee('value="now" disabled', false)->assertSee('You do not have permission to refund payments.')
+            ->assertDontSee('If the refund fails');
+        $this->get(self::REVIEW)->assertOk()->assertDontSee('value="now" disabled', false)->assertDontSee('You do not have permission to refund payments.');
+    }
+
+    public function test_a_move_down_made_now_sends_the_refund_shown_and_goes_to_the_refund_s_page(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange, PermissionKey::MoneyPaymentRefund);
+        $path = '/api/v1/memberships/'.self::MEMBERSHIP;
+        $this->api->answer('POST', $path.'/planChanges', 202, ['refundOrderId' => 'RefundRefundRefund0001'] + self::regular('applied'));
+        $send = ['idempotencyKey' => str_repeat('ab', 16), 'planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'atTermEnd' => self::on('+21 days'), 'takesEffect' => 'now', 'refundAmount' => '600', 'refundCurrency' => 'USD'];
+
+        $this->post(self::CHANGES, $send)->assertRedirect('http://localhost/admin/refundOrders/RefundRefundRefund0001')
+            ->assertSessionHas('admin.done', 'The plan changed to Regular today. The payment company is refunding the difference, and this page says when it has.');
+
+        $this->assertSame(['planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'takesEffect' => 'now', 'refundAmount' => ['amount' => 600, 'currency' => 'USD']], $this->api->callsTo('POST', $path.'/planChanges')[0]['body']);
+    }
+
+    public function test_a_refund_that_has_moved_draws_the_review_again_with_the_new_figure_in_the_api_s_words(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange, PermissionKey::MoneyPaymentRefund);
+        $path = '/api/v1/memberships/'.self::MEMBERSHIP;
+        $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
+        $this->api->answer('POST', $path.'/planChanges', 400, self::refusal('malformed', 'Some of what was sent is not right.', ['refundAmount' => 'The refund is now $6.00. Review it again.']));
+        $this->api->answer('POST', $path.'/planChangePreviews', 200, self::down(1000, 'paymentMethod', 600));
+        $send = ['idempotencyKey' => str_repeat('ab', 16), 'planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'atTermEnd' => self::on('+21 days'), 'takesEffect' => 'now', 'refundAmount' => '1000', 'refundCurrency' => 'USD'];
+
+        $this->from(self::REVIEW)->post(self::CHANGES, $send)->assertRedirect('http://localhost'.self::REVIEW);
+
+        $this->get(self::REVIEW)->assertOk()->assertSeeInOrder(['The refund is now $6.00. Review it again.', 'Now, with a refund of $6.00 to the payment method that paid and $4.00 left as the payer&#039;s credit'], false)
+            ->assertSee('name="refundAmount" value="600"', false);
+        $this->assertSame(['planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'takesEffect' => 'now', 'refundAmount' => ['amount' => 1000, 'currency' => 'USD']], $this->api->callsTo('POST', $path.'/planChanges')[0]['body']);
     }
 
     public function test_a_scheduled_change_says_its_day_and_cancel_change_removes_it(): void

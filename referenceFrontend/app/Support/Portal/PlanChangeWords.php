@@ -6,6 +6,7 @@ namespace App\Support\Portal;
 
 use App\ApiClient\MembershipPlanChange;
 use App\ApiClient\MembershipPlanChangePreview;
+use App\ApiClient\Money;
 use App\ApiClient\PlanChangeDirection;
 use App\ApiClient\PlanChangeRefundTo;
 use App\ApiClient\PlanChangeState;
@@ -54,7 +55,8 @@ final class PlanChangeWords
     }
 
     /**
-     * The way of a move down that takes effect today, with what it gives back and where.
+     * The way of a move down that takes effect today, with what goes back to the payment method that paid the
+     * term and what stays as the payer's credit, both as the preview answers them (PAY-41).
      *
      * @param  MembershipPlanChangePreview  $preview  The preview, of a move down.
      */
@@ -64,9 +66,51 @@ final class PlanChangeWords
         if ($back === null || $back->amount->amount <= 0) {
             return 'Now, with no refund';
         }
-        $amount = MembershipWords::money($back->amount);
+        if (! self::refunds($preview)) {
+            return 'Now, with '.MembershipWords::money($back->amount).' left as the payer\'s credit';
+        }
+        $refund = 'Now, with a refund of '.MembershipWords::money($back->refundAmount).' to the payment method that paid';
+        $credit = $back->amount->amount - $back->refundAmount->amount;
 
-        return $back->refundTo === PlanChangeRefundTo::PaymentMethod ? "Now, with a refund of {$amount} to the card" : "Now, with {$amount} left as credit on the account";
+        return $credit > 0 ? $refund.' and '.MembershipWords::money(new Money($credit, $back->amount->currency)).' left as the payer\'s credit' : $refund;
+    }
+
+    /**
+     * Whether a move down made today refunds anything to the payment method that paid the term.
+     *
+     * @param  MembershipPlanChangePreview  $preview  The preview, of a move down.
+     */
+    public static function refunds(MembershipPlanChangePreview $preview): bool
+    {
+        return $preview->now !== null && $preview->now->refundTo === PlanChangeRefundTo::PaymentMethod && $preview->now->refundAmount->amount > 0;
+    }
+
+    /**
+     * The sentence under the two ways of a move down: what happens to a refund that fails, or that the term's
+     * payment cannot be refunded to a payment method; null where a move made today gives nothing back.
+     *
+     * @param  MembershipPlanChangePreview  $preview  The preview, of a move down.
+     */
+    public static function nowNote(MembershipPlanChangePreview $preview): ?string
+    {
+        if (self::refunds($preview)) {
+            return 'If the refund fails, the amount stays as the payer\'s credit.';
+        }
+        if ($preview->now === null || $preview->now->amount->amount <= 0) {
+            return null;
+        }
+
+        return 'The payment for this term cannot be refunded to a payment method. You can pay the credit out with Pay out credit.';
+    }
+
+    /**
+     * What a move down made today says once it is made with a refund, on the refund's own page.
+     *
+     * @param  MembershipPlanChange  $change  The change, as the API answered it.
+     */
+    public static function refunding(MembershipPlanChange $change): string
+    {
+        return 'The plan changed to '.$change->toPlan->name.' today. The payment company is refunding the difference, and this page says when it has.';
     }
 
     /**

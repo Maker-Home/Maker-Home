@@ -2,8 +2,11 @@
     Review a change of a member's plan (App\Http\Controllers\Admin\Memberships\ShowReviewMembershipPlanChange,
     MEM-7, PAY-39, PAY-41): for a move up or a plan of the same price, what the payer is charged today with its
     two lines, each with its days and rate, and the next renewal. For a move down, its two lines and the two ways
-    it can go, one chosen before Confirm: "At the end of the paid term ([day]), no refund", or now with what it
-    gives back and where. Confirm sends it with $changeKey once, and may ask the admin to confirm it is them;
+    it can go, one chosen before Confirm: "At the end of the paid term ([day]), no refund", or now with what goes
+    back to the payment method that paid and what stays as the payer's credit, each as the preview answers it,
+    with a sentence under them. The way now is disabled where it would refund and the admin may not refund
+    payments ($nowDisabled). The form carries the refund the preview showed, which the API checks again.
+    Confirm sends it with $changeKey once, and may ask the admin to confirm it is them;
     Cancel leads back with nothing done. Where the API refuses the change, its words stand in place of the
     review and there is no Confirm. The refusal of a press is drawn at the top.
 --}}
@@ -51,10 +54,19 @@
                                 <span class="form-check-label">{{ PlanChangeWords::atTermEnd($preview) }}</span>
                             </label>
                             <label class="form-check">
-                                <input class="form-check-input" type="radio" name="takesEffect" value="now">
+                                <input class="form-check-input" type="radio" name="takesEffect" value="now" @disabled($nowDisabled) data-testid="reviewNow">
                                 <span class="form-check-label">{{ PlanChangeWords::now($preview) }}</span>
                             </label>
+                            @if ($nowDisabled)
+                                <div class="form-hint" data-testid="reviewNowHint">You do not have permission to refund payments.</div>
+                            @elseif (PlanChangeWords::nowNote($preview) !== null)
+                                <div class="form-hint" data-testid="reviewNowHint">{{ PlanChangeWords::nowNote($preview) }}</div>
+                            @endif
                         </fieldset>
+                        @if ($preview->now !== null)
+                            <input type="hidden" name="refundAmount" value="{{ $preview->now->refundAmount->amount }}">
+                            <input type="hidden" name="refundCurrency" value="{{ $preview->now->refundAmount->currency }}">
+                        @endif
                     @endif
                     <button type="submit" class="btn btn-primary">Confirm</button>
                 </form>
