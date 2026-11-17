@@ -155,17 +155,22 @@ final readonly class AreaSamples implements SampleChapter
     }
 
     /**
-     * A sample area that another is made inside, taken for update.
+     * The sample site or building that another area is made inside, taken for update: made where it is
+     * not there, as a load over an older one finds it, the site at its address and the building inside
+     * the site.
      *
-     * @param  string  $name  Its name.
-     *
-     * @throws \LogicException When it is not there, which the bench's places rule out.
+     * @param  string  $name  The site's name or the building's.
      */
     private function parent(string $name): Area
     {
         $area = $this->inUse($name);
+        if ($area === null) {
+            $area = $name === SampleSetWords::SITE
+                ? self::accepted($this->areas->create($name, null, AccessBenchFixture::siteAddress()))
+                : self::accepted($this->areas->create($name, $this->parent(SampleSetWords::SITE), null));
+        }
 
-        return ($area === null ? null : $this->areas->inUseForUpdate($area->public_id)) ?? throw new \LogicException("The sample area {$name} is not there.");
+        return $this->areas->inUseForUpdate($area->public_id) ?? throw new \LogicException("The sample area {$name} is not in use.");
     }
 
     /**

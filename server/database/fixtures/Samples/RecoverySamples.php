@@ -9,16 +9,13 @@ use App\Contracts\Recovery\RecoveryCases;
 use App\Contracts\Recovery\RecoveryOpening;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Recovery\RecoveryCause;
-use App\Enums\Recovery\RecoveryMethodRequestReason;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
-use App\Models\Recovery\MethodRequest;
 use App\Models\Recovery\RecoveryCase;
 use App\Models\Recovery\RecoveryHold;
 use App\Services\Ledger\LedgerReader;
-use App\Services\Recovery\MethodRequests;
 use App\Services\Recovery\RecoveryCaseNotes;
 use App\Services\Recovery\RecoveryHolds;
 use App\Services\Recovery\RecoveryReader;
@@ -32,8 +29,7 @@ use Carbon\CarbonImmutable;
  * one came to the admins today; one holds a note an admin logged that is not a contact; one was held for
  * a promise to pay whose day has passed; one is the case of a member by the year, held for a promise and
  * contacted before its day for a contact came; one is at its last step, its grace ending within days.
- * A member by the year who holds no saved card was asked to save one nine days ago. The members who
- * lapsed have cases too, ended with their memberships, opened as the load ends.
+ * The members who lapsed have cases too, ended with their memberships, opened as the load ends.
  *
  * A load makes what is not there: a membership with a case open on that morning keeps it, and the notes
  * and the hold are written only on a case this load opened, so a second load on the same day adds
@@ -61,16 +57,12 @@ final readonly class RecoverySamples implements SampleChapter
     /** How many days on from a hold the member promised to pay. */
     private const int PROMISED_IN_DAYS = 3;
 
-    /** The member asked to save a card, by roster number, and how many days ago. */
-    private const array ASKED = [50 => 9];
-
     /**
      * @param  RecoveryCases  $cases  Opens each case.
      * @param  RecoveryReader  $reader  Each case and where it stands.
      * @param  RecoveryCaseNotes  $notes  Writes the admin's notes.
      * @param  RecoveryHolds  $holds  Holds a case.
      * @param  LedgerReader  $ledger  What each unpaid line still owes.
-     * @param  MethodRequests  $requests  Asks a member to save a card.
      * @param  MembershipStandings  $standings  The membership of a member found already.
      */
     public function __construct(
@@ -79,7 +71,6 @@ final readonly class RecoverySamples implements SampleChapter
         private RecoveryCaseNotes $notes,
         private RecoveryHolds $holds,
         private LedgerReader $ledger,
-        private MethodRequests $requests,
         private MembershipStandings $standings,
     ) {}
 
@@ -98,7 +89,7 @@ final readonly class RecoverySamples implements SampleChapter
     #[\Override]
     public function words(): string
     {
-        return 'recovery cases and a request to save a card, with notes and holds';
+        return 'recovery cases, with notes and holds';
     }
 
     /**
@@ -114,7 +105,7 @@ final readonly class RecoverySamples implements SampleChapter
 
     /**
      * The cases the admins follow, each opened on the morning its member's unpaid term began, an hour
-     * after it was invoiced, with its notes and hold on their days; and the request to save a card.
+     * after it was invoiced, with its notes and hold on their days.
      *
      * @param  SampleContext  $context  The load.
      * @return list<SampleAction>
@@ -145,18 +136,6 @@ final readonly class RecoverySamples implements SampleChapter
                 $on = CarbonImmutable::parse($day)->addDays($after)->format('Y-m-d');
                 $actions[] = new SampleAction($context->morningOf($on)->modify('+10 hours'), $this->key(), fn (): int => ($opened[$sample->number] ?? false) ? $this->follow($context, $sample, $step, $on) : 0);
             }
-        }
-        foreach (self::ASKED as $number => $days) {
-            $person = $context->people[$number] ?? null;
-            $inSet = array_filter(SampleRoster::of($context->size), static fn (SamplePerson $sample): bool => $sample->number === $number) !== [];
-            if (! $inSet || ($person !== null && (new MethodRequest)->newQuery()->where('person_id', $person->id)->exists())) {
-                continue;
-            }
-            $actions[] = new SampleAction($context->now->modify('-'.$days.' days'), $this->key(), function () use ($context, $number): int {
-                $this->requests->start([$context->people[$number]], RecoveryMethodRequestReason::CardNotTakenOver, $context->admin());
-
-                return 1;
-            });
         }
 
         return $actions;

@@ -13,25 +13,25 @@ use App\Enums\Integrations\DeliveryReportType;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Models\IntegrationKeys\IntegrationKey;
+use App\Models\Items\Item;
+use App\Models\Items\RecurringItem;
 use App\Models\Ledger\Payment;
 use App\Models\People\Person;
-use App\Models\Services\Service;
-use App\Models\Services\ServiceHolding;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\Items\Items;
+use App\Services\Items\RecurringItems;
 use App\Services\Ledger\Ledger;
 use App\Services\Notifications\DoNotSendList;
 use App\Services\PrintedCodes\PrintedCodes;
 use App\Services\RateLimits\SecurityEvents;
-use App\Services\Services\ServiceHoldings;
-use App\Services\Services\Services;
 use App\Services\SignInPages\AddressFingerprints;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Items\ItemTake;
 use App\Support\Ledger\NewPayment;
 use App\Support\Memberships\Money;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
-use App\Support\Services\ServiceTake;
 use App\Support\System\SystemSettings;
 use Illuminate\Database\ConnectionInterface;
 
@@ -82,8 +82,8 @@ final readonly class QueueSamples implements SampleChapter
     private const int QUIET_FOR_DAYS = 10;
 
     /**
-     * @param  Services  $services  Finds the lockers.
-     * @param  ServiceHoldings  $holdings  Gives each locker.
+     * @param  Items  $items  Finds the lockers.
+     * @param  RecurringItems  $holdings  Gives each locker.
      * @param  PrintedCodes  $codes  The printed codes of the lapsed members.
      * @param  Guardianships  $guardianships  Takes a guardian off a young member's record.
      * @param  DeliveryReports  $deliveries  Takes the reports of the bounces.
@@ -96,8 +96,8 @@ final readonly class QueueSamples implements SampleChapter
      * @param  ConnectionInterface  $database  Reads the counts the security events queue shows.
      */
     public function __construct(
-        private Services $services,
-        private ServiceHoldings $holdings,
+        private Items $items,
+        private RecurringItems $holdings,
         private PrintedCodes $codes,
         private Guardianships $guardianships,
         private DeliveryReports $deliveries,
@@ -227,12 +227,12 @@ final readonly class QueueSamples implements SampleChapter
     private function giveLocker(SampleContext $context, int $number): int
     {
         $person = $context->people[$number] ?? null;
-        $service = $this->lockers();
-        $term = $service === null ? null : ($this->services->termsOf([$service])[$service->id][0] ?? null);
-        if ($person === null || $service === null || $term === null || (new ServiceHolding)->newQuery()->where('service_id', $service->id)->where('holder_person_id', $person->id)->exists()) {
+        $item = $this->lockers();
+        $term = $item === null ? null : ($this->items->termsOf([$item])[$item->id][0] ?? null);
+        if ($person === null || $item === null || $term === null || (new RecurringItem)->newQuery()->where('item_id', $item->id)->where('holder_person_id', $person->id)->exists()) {
             return 0;
         }
-        self::accepted($this->holdings->take(new ServiceTake($person, $term, $context->admin(), true, true, SampleSetWords::REASONS['lockerGiven'])));
+        self::accepted($this->holdings->take(new ItemTake($person, $term, $context->admin(), true, true, SampleSetWords::REASONS['lockerGiven'])));
 
         return 1;
     }
@@ -240,12 +240,12 @@ final readonly class QueueSamples implements SampleChapter
     /**
      * The lockers, found by their name; null where they are not there.
      */
-    private function lockers(): ?Service
+    private function lockers(): ?Item
     {
-        $name = SampleSetWords::SERVICES['lockers'][0];
-        foreach (self::every(fn (PageRequest $page): Page|Refusal => $this->services->page($page, false)) as $service) {
-            if ($service->name === $name) {
-                return $service;
+        $name = SampleSetWords::ITEMS['lockers'][0];
+        foreach (self::every(fn (PageRequest $page): Page|Refusal => $this->items->page($page, false)) as $item) {
+            if ($item->name === $name) {
+                return $item;
             }
         }
 

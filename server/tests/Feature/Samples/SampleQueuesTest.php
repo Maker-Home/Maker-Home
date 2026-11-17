@@ -13,13 +13,14 @@ use App\Enums\Catalogue\QueueKey;
 use App\Enums\CredentialType;
 use App\Enums\Integrations\DeliveryReportType;
 use App\Enums\People\ContactPointType;
+use App\Models\Areas\Area;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
-use App\Models\Rooms\Room;
+use App\Services\Areas\Areas;
 use App\Services\PrintedCodes\PrintedCodes;
-use App\Services\Rooms\Rooms;
 use App\Services\Settings\StoredSettings;
 use App\Services\SignIn\SigningKeys;
+use App\Support\Areas\AreaChange;
 use App\Support\Audit\Actor;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Queues\QueueFact;
@@ -66,8 +67,7 @@ final class SampleQueuesTest extends ApiTestCase
     {
         $about = fn (QueueKey $key, string $firstName): bool => array_filter($this->items($key), fn (QueueFact $fact): bool => $fact->person?->id === $this->person($firstName)->id) !== [];
 
-        $this->assertTrue($about(QueueKey::PaymentsToRecover, $this->firstName(50)), 'The member asked to save a card nine days ago needs a contact.');
-        $this->assertTrue($about(QueueKey::ExpiredServices, 'Cora'), 'The locker given two months ago has expired with its unit held.');
+        $this->assertTrue($about(QueueKey::ExpiredItems, 'Cora'), 'The locker given two months ago has expired with its unit held.');
         $this->assertTrue($about(QueueKey::Leaving, 'Cora'), 'The lapsed member still holds a locker and a code.');
         $this->assertTrue($about(QueueKey::Unreachable, $this->firstName(104)), 'The address with no number beside it bounced for good.');
         $this->assertTrue($about(QueueKey::PaymentsWithNoMember, 'Dev'), 'A payment of the member is kept awaiting a decision.');
@@ -131,16 +131,18 @@ final class SampleQueuesTest extends ApiTestCase
     }
 
     /**
-     * Make the rooms of a load not found by their names, and load twice.
+     * Make the areas of a load not found by their names, the site and the building among them, and load
+     * twice.
      */
     private function overAnOlderLoad(): void
     {
-        // The nearest thing a test can make to a load made before the rooms' chapter: its rows are no
+        // The nearest thing a test can make to a load made before the areas' chapter: its rows are no
         // longer found by their names.
-        $this->asSystem(fn (): bool => DB::transaction(function (): bool {
-            $rooms = $this->app->make(Rooms::class);
-            foreach ((new Room)->newQuery()->whereIn('name', array_values(SampleSetWords::ROOMS))->get() as $room) {
-                $rooms->rename($room, $room->name.' of an older load');
+        $names = [...array_values(SampleSetWords::EVENT_AREAS), SampleSetWords::SITE, SampleSetWords::BUILDING];
+        $this->asSystem(fn (): bool => DB::transaction(function () use ($names): bool {
+            $areas = $this->app->make(Areas::class);
+            foreach ((new Area)->newQuery()->whereIn('name', $names)->whereNull('retired_at')->get() as $area) {
+                self::assertInstanceOf(Area::class, $areas->change($area, new AreaChange($area->name.' of an older load', false, null, false, null)));
             }
 
             return true;
@@ -148,8 +150,8 @@ final class SampleQueuesTest extends ApiTestCase
 
         $this->load();
 
-        foreach (SampleSetWords::ROOMS as $name) {
-            $this->assertTrue(DB::table('rooms')->where('name', $name)->whereNull('retired_at')->exists(), $name);
+        foreach ($names as $name) {
+            $this->assertTrue(DB::table('areas')->where('name', $name)->whereNull('retired_at')->exists(), $name);
         }
         $this->load();
     }

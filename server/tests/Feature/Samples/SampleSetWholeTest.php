@@ -103,11 +103,11 @@ final class SampleSetWholeTest extends TestCase
     {
         $samples = DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', 'like', '%.sample@'.SampleSetWords::EMAIL_DOMAIN)->pluck('person_id')->all();
         $expected = [
-            QueueKey::PaymentsToRecover->value => 6,
+            QueueKey::PaymentsToRecover->value => 5,
             QueueKey::Disputes->value => 0,
             QueueKey::PaymentsWithNoMember->value => 2,
             QueueKey::Leaving->value => 4,
-            QueueKey::ExpiredServices->value => 4,
+            QueueKey::ExpiredItems->value => 4,
             QueueKey::GuardianMissing->value => 3,
             QueueKey::Unreachable->value => 3,
         ];
