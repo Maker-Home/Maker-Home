@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations\Conformance;
 
+use App\Contracts\Capabilities\MessagePlacePage;
 use App\Contracts\Capabilities\MessageRecipient;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
+use App\Contracts\Capabilities\PlaceMemberKeeper;
+use App\Contracts\Capabilities\PlaceMemberPage;
 use App\Contracts\Capabilities\SentMessage;
 use App\Enums\Integrations\MessageChannel;
 use App\Enums\Integrations\MessageTransportAbility;
@@ -19,8 +22,9 @@ use PHPUnit\Framework\TestCase;
  * declares, to a person and, where it declares it, to a shared place; it keeps no answer of its own,
  * since the core records each one and hands a message over once (R101); where it declares that it finds
  * accounts it finds one by its email address and answers null for an address no account has, and for an
- * address more than one account has, so nothing is tied and an admin ties by hand; and its own test
- * answers without throwing.
+ * address more than one account has, so nothing is tied and an admin ties by hand; where it declares
+ * that it keeps a place's members it has those calls and answers a page of places and of members; and
+ * its own test answers without throwing.
  */
 abstract class MessageTransportInterfaceConformance extends TestCase
 {
@@ -144,6 +148,23 @@ abstract class MessageTransportInterfaceConformance extends TestCase
         $sent = $this->transport()->send($this->message($channel, MessageRecipient::place($this->sharedPlace()), 'conformance-place'));
 
         $this->assertInstanceOf(SentMessage::class, $sent);
+    }
+
+    public function test_a_transport_that_keeps_place_members_lists_the_places_it_keeps_and_reads_their_members(): void
+    {
+        $transport = $this->transport();
+        if (! in_array(MessageTransportAbility::KeepsPlaceMembers, $this->abilities(), true)) {
+            $this->addToAssertionCount(1);
+
+            return;
+        }
+        $this->assertInstanceOf(PlaceMemberKeeper::class, $transport, 'A transport that declares it keeps a place\'s members has the calls for it.');
+
+        $places = $transport->listPlaces(null);
+        $members = $transport->listPlaceMembers($this->sharedPlace(), null);
+
+        $this->assertInstanceOf(MessagePlacePage::class, $places);
+        $this->assertInstanceOf(PlaceMemberPage::class, $members);
     }
 
     /**

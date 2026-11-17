@@ -6,8 +6,13 @@ namespace Plugins\Slack;
 
 use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\MessagePlace;
+use App\Contracts\Capabilities\MessagePlacePage;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
+use App\Contracts\Capabilities\PlaceAdditions;
+use App\Contracts\Capabilities\PlaceMemberKeeper;
+use App\Contracts\Capabilities\PlaceMemberPage;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\ProcessedCall;
@@ -16,6 +21,8 @@ use App\Contracts\Capabilities\SentMessage;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\MessageChannel;
+use App\Enums\Integrations\PlaceMemberChange;
+use App\Enums\Integrations\PlaceNotCreated;
 use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -29,7 +36,10 @@ use Psr\Log\LoggerInterface;
  * name and to no other. Both go by `chat.postMessage` through {@see SlackApi}. The core hands it plain
  * text (R82), so every character is to show as written. Slack reads a message's `text` as its markup
  * even when told not to (`mrkdwn` off still draws a `*` as bold), so what is shown is one block of rich
- * text holding the text as written, which Slack draws with no formatting, no link and no mention. The
+ * text holding the text as written, which Slack draws with no formatting and no mention. A word that is
+ * a whole `https://` address is a link element showing the address itself, so it opens and every
+ * character still shows as written (SLK-8); an address typed in Slack's own form, `<address|label>`, is
+ * text like any other. The
  * `text` is kept as the words a notification shows, escaped as Slack documents so that nothing in it is
  * read as a mention of everyone, a channel or a link, and no preview is unfurled. It keeps no answer of its own: the core records what each post answered, and never hands one
  * message over twice (R101); Slack takes no idempotency key. An account or a channel Slack refuses is
@@ -38,13 +48,14 @@ use Psr\Log\LoggerInterface;
  * the message waits and is tried again (SLK-11); Slack out of reach is a time-out fault.
  *
  * It finds the account of a person by their email address ({@see accountFor()}), for the core to tie as
- * a match (D149), as it declares. Calls are proven at the door ({@see EventProof}); the address check,
+ * a match (D149), as it declares. It keeps the members of the workspace's channels ({@see SlackChannels}),
+ * as it declares too (SLK-4, D288). Calls are proven at the door ({@see EventProof}); the address check,
  * once proven, is answered with its challenge as plain text, which the door sends back (Slack saves the
  * address only when it is answered so), as it declares too. An event changes nothing in this phase but for word that the
  * app was removed or its token revoked, which is warned of. Neither a message's text nor a call's body
  * is ever logged, and no refusal or fault carries a secret.
  */
-final readonly class SlackTransport implements MessageTransportInterface, WebhookReceiver
+final readonly class SlackTransport implements MessageTransportInterface, PlaceMemberKeeper, WebhookReceiver
 {
     /** Slack's errors of chat.postMessage that refuse the recipient or the message, as against the app or the call. */
     private const array REFUSES_RECIPIENT = ['channel_not_found', 'not_in_channel', 'is_archived', 'user_not_found', 'user_disabled', 'cannot_dm_bot', 'restricted_action', 'msg_too_long', 'msg_blocks_too_long', 'invalid_blocks', 'no_text'];
@@ -56,6 +67,7 @@ final readonly class SlackTransport implements MessageTransportInterface, Webhoo
      * @param  PluginContext  $context  Its settings and its own store.
      * @param  SlackApi  $api  Slack's Web API.
      * @param  EventProof  $proof  Proves a call.
+     * @param  SlackChannels  $channels  The members of the workspace's channels.
      * @param  ClockInterface  $clock  When a message is taken.
      * @param  LoggerInterface  $log  The log.
      */
@@ -63,6 +75,7 @@ final readonly class SlackTransport implements MessageTransportInterface, Webhoo
         private PluginContext $context,
         private SlackApi $api,
         private EventProof $proof,
+        private SlackChannels $channels,
         private ClockInterface $clock,
         private LoggerInterface $log,
     ) {}
@@ -193,6 +206,89 @@ final readonly class SlackTransport implements MessageTransportInterface, Webhoo
     }
 
     /**
+     * One page of the channels it can keep ({@see SlackChannels::listPlaces()}).
+     *
+     * @param  ?string  $cursor  The cursor of the page before; null for the first page.
+     *
+     * @throws PluginTimedOut When Slack cannot be reached in time.
+     */
+    #[\Override]
+    public function listPlaces(?string $cursor): MessagePlacePage|Refusal
+    {
+        return $this->channels->listPlaces(SlackSettings::read($this->context->settings), $cursor);
+    }
+
+    /**
+     * Create a channel ({@see SlackChannels::createPlace()}).
+     *
+     * @param  string  $name  Its name.
+     * @param  bool  $private  Whether it is private.
+     *
+     * @throws PluginTimedOut When Slack cannot be reached in time.
+     */
+    #[\Override]
+    public function createPlace(string $name, bool $private): MessagePlace|PlaceNotCreated|Refusal
+    {
+        return $this->channels->createPlace(SlackSettings::read($this->context->settings), $name, $private);
+    }
+
+    /**
+     * Make the app a member of a channel ({@see SlackChannels::joinPlace()}).
+     *
+     * @param  string  $place  The channel's id.
+     *
+     * @throws PluginTimedOut When Slack cannot be reached in time.
+     */
+    #[\Override]
+    public function joinPlace(string $place): PlaceMemberChange|Refusal
+    {
+        return $this->channels->joinPlace(SlackSettings::read($this->context->settings), $place);
+    }
+
+    /**
+     * One page of a channel's members ({@see SlackChannels::listPlaceMembers()}).
+     *
+     * @param  string  $place  The channel's id.
+     * @param  ?string  $cursor  The cursor of the page before; null for the first page.
+     *
+     * @throws PluginTimedOut When Slack cannot be reached in time.
+     */
+    #[\Override]
+    public function listPlaceMembers(string $place, ?string $cursor): PlaceMemberPage|Refusal
+    {
+        return $this->channels->listPlaceMembers(SlackSettings::read($this->context->settings), $place, $cursor);
+    }
+
+    /**
+     * Add accounts to a channel ({@see SlackChannels::addPlaceMembers()}).
+     *
+     * @param  string  $place  The channel's id.
+     * @param  list<string>  $accounts  The accounts' ids, each once.
+     *
+     * @throws PluginTimedOut When Slack cannot be reached in time.
+     * @throws \InvalidArgumentException When no account is given, more than the most, or one twice.
+     */
+    #[\Override]
+    public function addPlaceMembers(string $place, array $accounts): PlaceAdditions|Refusal
+    {
+        return $this->channels->addPlaceMembers(SlackSettings::read($this->context->settings), $place, $accounts);
+    }
+
+    /**
+     * Remove one account from a channel ({@see SlackChannels::removePlaceMember()}).
+     *
+     * @param  string  $place  The channel's id.
+     * @param  string  $account  The account's id.
+     *
+     * @throws PluginTimedOut When Slack cannot be reached in time.
+     */
+    #[\Override]
+    public function removePlaceMember(string $place, string $account): PlaceMemberChange|Refusal
+    {
+        return $this->channels->removePlaceMember(SlackSettings::read($this->context->settings), $place, $account);
+    }
+
+    /**
      * Prove a call Slack posted, then name the record it is about; the address check is to be answered
      * with its challenge.
      *
@@ -278,16 +374,59 @@ final readonly class SlackTransport implements MessageTransportInterface, Webhoo
     }
 
     /**
-     * What the message shows: one block of rich text with one plain run of text, which Slack draws as
-     * written, every character of it, with nothing read as formatting, a link or a mention, and nothing
-     * to escape.
+     * What the message shows: one block of rich text, which Slack draws as written, every character of
+     * it, with nothing read as formatting or a mention, and nothing to escape. Each word that is a whole
+     * `https://` address is a link element whose text is the address itself; the words between are plain
+     * runs of text.
      *
      * @param  OutgoingMessage  $message  The message.
-     * @return list<array{type: string, elements: list<array{type: string, elements: list<array{type: string, text: string}>}>}>
+     * @return list<array{type: string, elements: list<array{type: string, elements: list<array{type: string, text: string, url?: string}>}>}>
      */
     private static function blocks(OutgoingMessage $message): array
     {
-        return [['type' => 'rich_text', 'elements' => [['type' => 'rich_text_section', 'elements' => [['type' => 'text', 'text' => self::shown($message)]]]]]];
+        $elements = [];
+        $run = '';
+        foreach (preg_split('/(\s+)/u', self::shown($message), -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) ?: [] as $piece) {
+            if (! self::isAddress($piece)) {
+                $run .= $piece;
+
+                continue;
+            }
+            if ($run !== '') {
+                $elements[] = self::element($run, false);
+                $run = '';
+            }
+            $elements[] = self::element($piece, true);
+        }
+        if ($run !== '' || $elements === []) {
+            $elements[] = self::element($run, false);
+        }
+
+        return [['type' => 'rich_text', 'elements' => [['type' => 'rich_text_section', 'elements' => $elements]]]];
+    }
+
+    /**
+     * One element of a section of rich text: a plain run, or a link whose text is its address.
+     *
+     * @param  string  $text  The run, or the address.
+     * @param  bool  $link  Whether it is a link.
+     * @return array{type: string, text: string, url?: string}
+     */
+    private static function element(string $text, bool $link): array
+    {
+        return $link ? ['type' => 'link', 'url' => $text, 'text' => $text] : ['type' => 'text', 'text' => $text];
+    }
+
+    /**
+     * Whether a word is a whole `https://` address with a host.
+     *
+     * @param  string  $word  The word, with no space in it.
+     */
+    private static function isAddress(string $word): bool
+    {
+        return str_starts_with($word, 'https://')
+            && filter_var($word, FILTER_VALIDATE_URL) !== false
+            && (parse_url($word, PHP_URL_HOST) ?? '') !== '';
     }
 
     /**

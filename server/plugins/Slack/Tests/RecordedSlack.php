@@ -14,7 +14,11 @@ use Plugins\Slack\SlackApi;
  * `auth.test`, `chat.postMessage` (JSON in, answering the channel, the message's `ts` and the message as
  * posted with the blocks it was given, a direct message under the id of the app's conversation with the
  * account) and
- * `users.lookupByEmail` (a form in, answering the account or `users_not_found`). Every answer is HTTP
+ * `users.lookupByEmail` (a form in, answering the account or `users_not_found`), and the methods of a
+ * channel's members: `conversations.list` (two pages, the general channel, one shared outside and a
+ * private one among them), `.create`, `.join` (a warning when the app is already in the channel),
+ * `.info`, `.members`, `.invite` (with `force`, an `errors` list naming each account refused) and
+ * `.kick`, each keeping the members it changed. Every answer is HTTP
  * 200 with `ok`, and `error` when it is false; a token it did not issue is `invalid_auth`; over the limit
  * it answers 429 with `Retry-After`. Every request is kept, and nothing leaves the process.
  */
@@ -38,6 +42,24 @@ final class RecordedSlack
     /** A channel the app is not a member of. */
     public const string OTHER_CHANNEL = 'C9999ZZZZZ';
 
+    /** Another account in the workspace, not in any channel at first. */
+    public const string OTHER_ACCOUNT = 'U0456OTHERX';
+
+    /** The workspace's general channel. */
+    public const string GENERAL = 'C0001GENERAL';
+
+    /** A channel shared with another organization. */
+    public const string SHARED = 'C0002SHARED';
+
+    /** A private channel the app is a member of. */
+    public const string PRIVATE = 'G0003PRIVATE';
+
+    /** The app's own account. */
+    public const string APP_ACCOUNT = 'U0999NOTICE';
+
+    /** The cursor of the second page of channels. */
+    public const string SECOND_PAGE = 'dGVhbTpDMDAwMlNIQVJFRA==';
+
     /** The HTTP client, faked. */
     public readonly Factory $http;
 
@@ -52,6 +74,33 @@ final class RecordedSlack
 
     /** Whether every request fails to connect. */
     public bool $unreachable = false;
+
+    /**
+     * The error a method is refused with, by the method's name.
+     *
+     * @var array<string, string>
+     */
+    public array $methodErrors = [];
+
+    /**
+     * The error an invitation of one account is refused with, by the account's id.
+     *
+     * @var array<string, string>
+     */
+    public array $inviteRefused = [];
+
+    /**
+     * Each channel's members, by its id.
+     *
+     * @var array<string, list<string>>
+     */
+    public array $members = [
+        self::CHANNEL => [self::APP_ACCOUNT, self::ACCOUNT],
+        self::OTHER_CHANNEL => [self::ACCOUNT],
+        self::GENERAL => [self::APP_ACCOUNT, self::ACCOUNT, self::OTHER_ACCOUNT],
+        self::SHARED => [self::APP_ACCOUNT],
+        self::PRIVATE => [self::APP_ACCOUNT],
+    ];
 
     /** How many messages it took. */
     private int $taken = 0;
@@ -107,6 +156,13 @@ final class RecordedSlack
             SlackApi::ADDRESS.'auth.test' => self::json(['ok' => true, 'url' => 'https://example-workspace.slack.com/', 'team' => 'Example Workspace', 'user' => 'notices', 'team_id' => 'T0123ABCDE', 'user_id' => 'U0999NOTICE', 'bot_id' => 'B0123ABCDE', 'enterprise_id' => 'E0123ABCDE', 'is_enterprise_install' => false]),
             SlackApi::ADDRESS.'chat.postMessage' => $this->posted($request),
             SlackApi::ADDRESS.'users.lookupByEmail' => $this->lookedUp($request),
+            SlackApi::ADDRESS.'conversations.list',
+            SlackApi::ADDRESS.'conversations.create',
+            SlackApi::ADDRESS.'conversations.join',
+            SlackApi::ADDRESS.'conversations.info',
+            SlackApi::ADDRESS.'conversations.members',
+            SlackApi::ADDRESS.'conversations.invite',
+            SlackApi::ADDRESS.'conversations.kick' => $this->conversation(substr($request->url(), strlen(SlackApi::ADDRESS)), $request),
             default => self::json(['ok' => false, 'error' => 'unknown_method']),
         };
     }
@@ -226,6 +282,221 @@ final class RecordedSlack
                 'status_expiration' => 0,
             ],
         ]]);
+    }
+
+    /**
+     * The answer to a method of a channel's members: a form in for one that reads, JSON for one that
+     * writes, as the plugin sends them.
+     *
+     * @param  string  $method  The method's name.
+     * @param  Request  $request  The request.
+     */
+    private function conversation(string $method, Request $request): mixed
+    {
+        $reads = in_array($method, ['conversations.list', 'conversations.info', 'conversations.members'], true);
+        if ($reads ? ! $request->isForm() : ! $request->isJson()) {
+            return self::json(['ok' => false, 'error' => 'invalid_arguments']);
+        }
+        $error = $this->methodErrors[$method] ?? null;
+        if (is_string($error)) {
+            return self::json(['ok' => false, 'error' => $error]);
+        }
+        $data = $request->data();
+        $channel = is_string($data['channel'] ?? null) ? $data['channel'] : '';
+        if ($method !== 'conversations.list' && $method !== 'conversations.create' && ! isset($this->members[$channel])) {
+            return self::json(['ok' => false, 'error' => 'channel_not_found']);
+        }
+
+        return match ($method) {
+            'conversations.list' => $this->listed($data),
+            'conversations.create' => $this->created($data),
+            'conversations.join' => $this->joined($channel),
+            'conversations.info' => self::json(['ok' => true, 'channel' => self::channelObject($channel, in_array(self::APP_ACCOUNT, $this->members[$channel], true))]),
+            'conversations.members' => $this->listedMembers($channel, $data),
+            'conversations.invite' => $this->invited($channel, $data),
+            default => $this->kicked($channel, $data),
+        };
+    }
+
+    /**
+     * The answer to conversations.list: archived channels are left out by Slack, so none is answered,
+     * and the channels come in two pages.
+     *
+     * @param  array<array-key, mixed>  $data  The arguments.
+     */
+    private function listed(array $data): mixed
+    {
+        if (($data['types'] ?? null) !== 'public_channel,private_channel' || ($data['exclude_archived'] ?? null) !== 'true') {
+            return self::json(['ok' => false, 'error' => 'invalid_arguments']);
+        }
+        $cursor = $data['cursor'] ?? null;
+        if ($cursor !== null && $cursor !== self::SECOND_PAGE) {
+            return self::json(['ok' => false, 'error' => 'invalid_cursor']);
+        }
+        $page = $cursor === null ? [self::GENERAL, self::CHANNEL, self::OTHER_CHANNEL] : [self::SHARED, self::PRIVATE];
+
+        return self::json(['ok' => true, 'channels' => array_map(fn (string $id): array => self::channelObject($id, in_array(self::APP_ACCOUNT, $this->members[$id] ?? [], true)), $page), 'response_metadata' => ['next_cursor' => $cursor === null ? self::SECOND_PAGE : '']]);
+    }
+
+    /**
+     * The answer to conversations.create: a name of Slack's form not taken makes the channel, with the app in it.
+     *
+     * @param  array<array-key, mixed>  $data  The arguments.
+     */
+    private function created(array $data): mixed
+    {
+        $name = $data['name'] ?? null;
+        if (! is_string($name) || preg_match('/^[a-z0-9_-]{1,80}$/', $name) !== 1) {
+            return self::json(['ok' => false, 'error' => 'invalid_name_specials']);
+        }
+        if (in_array($name, ['general', 'workshop', 'outside', 'partners', 'admins'], true)) {
+            return self::json(['ok' => false, 'error' => 'name_taken']);
+        }
+        $private = ($data['is_private'] ?? false) === true;
+        $id = ($private ? 'G' : 'C').'0777'.strtoupper(substr(md5($name), 0, 6));
+        $this->members[$id] = [self::APP_ACCOUNT];
+
+        return self::json(['ok' => true, 'channel' => [...self::channelObject($id, true), 'name' => $name, 'name_normalized' => $name, 'is_private' => $private, 'is_group' => $private, 'is_channel' => ! $private]]);
+    }
+
+    /**
+     * The answer to conversations.join: a public channel is joined, with a warning when the app is
+     * already in it; a private one cannot be.
+     *
+     * @param  string  $channel  The channel's id.
+     */
+    private function joined(string $channel): mixed
+    {
+        if (str_starts_with($channel, 'G')) {
+            return self::json(['ok' => false, 'error' => 'method_not_supported_for_channel_type']);
+        }
+        $already = in_array(self::APP_ACCOUNT, $this->members[$channel], true);
+        if (! $already) {
+            $this->members[$channel][] = self::APP_ACCOUNT;
+        }
+
+        return self::json(['ok' => true, 'channel' => self::channelObject($channel, true), ...($already ? ['warning' => 'already_in_channel', 'response_metadata' => ['warnings' => ['already_in_channel']]] : [])]);
+    }
+
+    /**
+     * The answer to conversations.members, one account a page so that a test reads more than one.
+     *
+     * @param  string  $channel  The channel's id.
+     * @param  array<array-key, mixed>  $data  The arguments.
+     */
+    private function listedMembers(string $channel, array $data): mixed
+    {
+        $members = $this->members[$channel];
+        $cursor = $data['cursor'] ?? null;
+        $at = $cursor === null ? 0 : (int) base64_decode(substr((string) $cursor, 5), true);
+        if ($cursor !== null && (! str_starts_with((string) $cursor, 'dXNlc') || $at < 1 || $at >= count($members))) {
+            return self::json(['ok' => false, 'error' => 'invalid_cursor']);
+        }
+        $next = $at + 1 < count($members) ? 'dXNlc'.base64_encode((string) ($at + 1)) : '';
+
+        return self::json(['ok' => true, 'members' => [$members[$at]], 'response_metadata' => ['next_cursor' => $next]]);
+    }
+
+    /**
+     * The answer to conversations.invite with `force`: the app must be in the channel; each account
+     * refused or already in it is named in `errors`, and the others are added.
+     *
+     * @param  string  $channel  The channel's id.
+     * @param  array<array-key, mixed>  $data  The arguments.
+     */
+    private function invited(string $channel, array $data): mixed
+    {
+        if (! in_array(self::APP_ACCOUNT, $this->members[$channel], true)) {
+            return self::json(['ok' => false, 'error' => 'not_in_channel']);
+        }
+        if (($data['force'] ?? null) !== true) {
+            return self::json(['ok' => false, 'error' => 'invalid_arguments']);
+        }
+        $errors = [];
+        foreach (explode(',', (string) ($data['users'] ?? '')) as $user) {
+            $refused = $this->inviteRefused[$user] ?? (in_array($user, $this->members[$channel], true) ? 'already_in_channel' : null);
+            if ($refused !== null) {
+                $errors[] = ['user' => $user, 'ok' => false, 'error' => $refused];
+            } else {
+                $this->members[$channel][] = $user;
+            }
+        }
+
+        return self::json($errors === [] ? ['ok' => true, 'channel' => self::channelObject($channel, true)] : ['ok' => false, 'error' => $errors[0]['error'], 'errors' => $errors]);
+    }
+
+    /**
+     * The answer to conversations.kick: nobody leaves the general channel, and an account not in the
+     * channel is `not_in_channel`.
+     *
+     * @param  string  $channel  The channel's id.
+     * @param  array<array-key, mixed>  $data  The arguments.
+     */
+    private function kicked(string $channel, array $data): mixed
+    {
+        $user = $data['user'] ?? null;
+        if ($channel === self::GENERAL) {
+            return self::json(['ok' => false, 'error' => 'cant_kick_from_general']);
+        }
+        if (! in_array($user, $this->members[$channel], true)) {
+            return self::json(['ok' => false, 'error' => 'not_in_channel']);
+        }
+        $this->members[$channel] = array_values(array_diff($this->members[$channel], [$user]));
+
+        return self::json(['ok' => true, 'errors' => []]);
+    }
+
+    /**
+     * A channel object, as conversations.list and its kin answer it.
+     *
+     * @param  string  $id  The channel's id.
+     * @param  bool  $member  Whether the app is a member.
+     * @return array<string, mixed>
+     */
+    private static function channelObject(string $id, bool $member): array
+    {
+        $name = match ($id) {
+            self::GENERAL => 'general',
+            self::CHANNEL => 'workshop',
+            self::OTHER_CHANNEL => 'outside',
+            self::SHARED => 'partners',
+            self::PRIVATE => 'admins',
+            default => 'new-channel',
+        };
+
+        return [
+            'id' => $id,
+            'name' => $name,
+            'is_channel' => ! str_starts_with($id, 'G'),
+            'is_group' => str_starts_with($id, 'G'),
+            'is_im' => false,
+            'is_mpim' => false,
+            'is_private' => str_starts_with($id, 'G'),
+            'created' => 1800000000,
+            'is_archived' => false,
+            'is_general' => $id === self::GENERAL,
+            'unlinked' => 0,
+            'name_normalized' => $name,
+            'is_shared' => $id === self::SHARED,
+            'is_org_shared' => false,
+            'is_pending_ext_shared' => false,
+            'pending_shared' => [],
+            'context_team_id' => 'T0123ABCDE',
+            'updated' => 1800000000000,
+            'parent_conversation' => null,
+            'creator' => self::APP_ACCOUNT,
+            'is_moved' => 0,
+            'is_ext_shared' => $id === self::SHARED,
+            'shared_team_ids' => ['T0123ABCDE'],
+            'internal_team_ids' => [],
+            'pending_connected_team_ids' => [],
+            'is_member' => $member,
+            'topic' => ['value' => '', 'creator' => '', 'last_set' => 0],
+            'purpose' => ['value' => '', 'creator' => '', 'last_set' => 0],
+            'properties' => [],
+            'previous_names' => [],
+            'num_members' => 1,
+        ];
     }
 
     /**

@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 use App\Contracts\Capabilities\MessageTransportInterface;
+use App\Contracts\Capabilities\PlaceMemberKeeper;
 use App\Contracts\Capabilities\PluginAbility;
 
 /**
- * The optional abilities of a {@see MessageTransportInterface} (docs/design.md INT-4, section 14.1).
+ * The optional abilities of a {@see MessageTransportInterface} (docs/design.md INT-4, section 14.1). An
+ * ability that adds calls is a PHP interface of its own, which a plugin that declares the ability also
+ * implements ({@see interface()}); the others say what a call of the contract itself may be asked.
  */
 enum MessageTransportAbility: string implements PluginAbility
 {
@@ -29,4 +32,21 @@ enum MessageTransportAbility: string implements PluginAbility
 
     /** It finds a person's account on its channel by their email address. */
     case FindsAccountByEmail = 'findsAccountByEmail';
+
+    /** It keeps the members of a shared place: it lists, creates and joins places, reads their members, and adds and removes accounts (SLK-1). */
+    case KeepsPlaceMembers = 'keepsPlaceMembers';
+
+    /**
+     * The PHP interface of the calls this ability adds, which a plugin that declares it implements; null for
+     * one that adds no call.
+     *
+     * @return ?class-string
+     */
+    public function interface(): ?string
+    {
+        return match ($this) {
+            self::KeepsPlaceMembers => PlaceMemberKeeper::class,
+            self::CarriesEmail, self::CarriesText, self::CarriesChat, self::ToSharedPlace, self::ReportsDeliveries, self::FindsAccountByEmail => null,
+        };
+    }
 }

@@ -10,6 +10,7 @@ use App\Contracts\Capabilities\PluginSettings;
 use Plugins\Slack\EventProof;
 use Plugins\Slack\KeptEvent;
 use Plugins\Slack\SlackApi;
+use Plugins\Slack\SlackChannels;
 use Plugins\Slack\SlackTransport;
 use Tests\Support\Integrations\MemoryPluginStore;
 use Tests\Support\Integrations\StoppedClock;
@@ -68,10 +69,14 @@ final class SlackHarness
     {
         $settings = array_filter([...self::settings(), ...$changes], static fn (?string $value): bool => $value !== null);
 
+        $context = new PluginContext('Slack', new PluginSettings($settings), $this->store);
+        $api = new SlackApi($this->slack->http);
+
         return new SlackTransport(
-            new PluginContext('Slack', new PluginSettings($settings), $this->store),
-            new SlackApi($this->slack->http),
+            $context,
+            $api,
             new EventProof,
+            new SlackChannels($api),
             new StoppedClock($now),
             $this->log,
         );

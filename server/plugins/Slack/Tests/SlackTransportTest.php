@@ -100,7 +100,7 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
 
         $this->assertNull(PluginFolders::unfit($manifest));
         $this->assertSame(Capability::MessageTransportInterface, $manifest->capability);
-        $this->assertSame([MessageTransportAbility::CarriesChat, MessageTransportAbility::ToSharedPlace, MessageTransportAbility::FindsAccountByEmail], $this->abilities());
+        $this->assertSame([MessageTransportAbility::CarriesChat, MessageTransportAbility::ToSharedPlace, MessageTransportAbility::FindsAccountByEmail, MessageTransportAbility::KeepsPlaceMembers], $this->abilities());
         $this->assertTrue($manifest->declares(WebhookReceiverAbility::AnswersWithText));
         $this->assertNotNull($manifest->webhookContractVersion);
         $this->assertTrue($manifest->setting('botToken')?->secret);
@@ -150,7 +150,7 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
 
     /**
      * What is shown is one plain run of rich text holding the subject and the text as written, which
-     * Slack draws with no formatting, link or mention, since it reads the `text` as markup even with
+     * Slack draws with no formatting or mention, since it reads the `text` as markup even with
      * `mrkdwn` off; the words a notification shows have a mention of everyone and a link escaped.
      */
     public function test_marks_mentions_and_links_are_shown_as_written_and_escaped_in_the_notification(): void
@@ -165,6 +165,36 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertArrayNotHasKey('mrkdwn', $posted, 'Slack does not heed it for the text, so it is not sent.');
         $this->assertFalse($posted['unfurl_links']);
         $this->assertFalse($posted['unfurl_media']);
+    }
+
+    /**
+     * A word that is a whole https address is drawn as a link that shows the address, between plain runs
+     * of the words as written; an address in Slack's own form with a label, one of plain HTTP and one
+     * inside other characters stay text.
+     */
+    public function test_a_whole_https_address_is_a_link_showing_the_address_and_other_forms_stay_text(): void
+    {
+        $text = "3 waiting. https://frontend.example.org/admin/queues/7?view=all\nSee <https://example.org|here>, http://example.org and (https://example.org/x) or https:// alone.";
+        $this->harness->transport()->send(new OutgoingMessage('message-link', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::CHANNEL), 'Queue', $text));
+
+        $posted = $this->harness->slack->requestsTo('chat.postMessage')[0]->data();
+        $this->assertSame([['type' => 'rich_text', 'elements' => [['type' => 'rich_text_section', 'elements' => [
+            ['type' => 'text', 'text' => "Queue\n3 waiting. "],
+            ['type' => 'link', 'url' => 'https://frontend.example.org/admin/queues/7?view=all', 'text' => 'https://frontend.example.org/admin/queues/7?view=all'],
+            ['type' => 'text', 'text' => "\nSee <https://example.org|here>, http://example.org and (https://example.org/x) or https:// alone."],
+        ]]]]], $posted['blocks']);
+        $this->assertStringContainsString('https://frontend.example.org/admin/queues/7?view=all', $posted['text']);
+    }
+
+    /**
+     * A message that ends in an address ends in its link, with no empty run after it.
+     */
+    public function test_a_message_that_ends_in_an_address_ends_in_its_link(): void
+    {
+        $this->harness->transport()->send(new OutgoingMessage('message-link-end', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::CHANNEL), null, 'https://example.org/a'));
+
+        $elements = $this->harness->slack->requestsTo('chat.postMessage')[0]->data()['blocks'][0]['elements'][0]['elements'];
+        $this->assertSame([['type' => 'link', 'url' => 'https://example.org/a', 'text' => 'https://example.org/a']], $elements);
     }
 
     /**

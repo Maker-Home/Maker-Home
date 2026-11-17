@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace Plugins\Slack\Tests;
 
+use App\Contracts\Capabilities\MessagePlacePage;
 use App\Contracts\Capabilities\MessageRecipient;
 use App\Contracts\Capabilities\OutgoingMessage;
+use App\Contracts\Capabilities\PlaceAdditions;
+use App\Contracts\Capabilities\PlaceMemberPage;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Capabilities\SentMessage;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\MessageChannel;
+use App\Enums\Integrations\PlaceMemberChange;
 use App\Support\Refusal;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Http\Client\Factory;
@@ -18,6 +22,7 @@ use Illuminate\Http\Client\Response;
 use PHPUnit\Framework\Attributes\Group;
 use Plugins\Slack\EventProof;
 use Plugins\Slack\SlackApi;
+use Plugins\Slack\SlackChannels;
 use Plugins\Slack\SlackTransport;
 use Psr\Clock\ClockInterface;
 use Tests\Support\Integrations\MemoryPluginStore;
@@ -35,7 +40,10 @@ use Tests\TestCase;
  * `outsideChannel`; Slack is not asked for a channel's id, since the plugin never asks for one.
  *
  * What it does not show, and a person reads in the channel: that no preview was unfurled, since Slack
- * unfurls after it answers. Slack over its rate limit is proven by the recorded answer alone, as the
+ * unfurls after it answers, and whether Slack draws an address in a plain run of text as a link, which
+ * is why the plugin sends an address as a link element. That Slack lets an app remove a member of a
+ * public channel it did not create, or of a private one, is to confirm: the workspace kept for testing
+ * has one channel, which the app created. Slack over its rate limit is proven by the recorded answer alone, as the
  * vendor documents it (HTTP 429 with `Retry-After` in seconds), and the body of that answer is to
  * confirm.
  */
@@ -58,7 +66,8 @@ final class SlackSandboxTest extends TestCase
 
     /**
      * A post to the channel is taken, and Slack shows every mark as typed, with nothing drawn as bold,
-     * italic, struck, code, a link or a mention.
+     * italic, struck, code or a mention; a typed `<address|label>` is text, and a whole address is a link
+     * element that shows the address.
      */
     public function test_a_post_to_the_channel_is_taken_with_its_marks_shown_as_typed(): void
     {
@@ -74,7 +83,7 @@ final class SlackSandboxTest extends TestCase
         $answer = $response->json();
         $this->assertArrayNotHasKey('warning', $answer, 'Slack finds nothing to warn of in the call.');
         $message = $answer['message'];
-        $this->assertSame([['type' => 'text', 'text' => "A test\n".$words]], $message['blocks'][0]['elements'][0]['elements'] ?? null, 'One plain run of text, as typed.');
+        $this->assertSame([['type' => 'text', 'text' => "A test\n".substr($words, 0, -strlen('https://example.org'))], ['type' => 'link', 'url' => 'https://example.org', 'text' => 'https://example.org']], $message['blocks'][0]['elements'][0]['elements'] ?? null, 'A plain run of text as typed, then the address as a link.');
         $this->assertArrayNotHasKey('attachments', $message);
     }
 
@@ -145,6 +154,77 @@ final class SlackSandboxTest extends TestCase
     }
 
     /**
+     * The channel the settings name is listed as one the plugin keeps, and the workspace's general
+     * channel is not.
+     */
+    public function test_the_channel_is_listed_and_the_general_channel_is_not(): void
+    {
+        $transport = $this->transport();
+        $listed = [];
+        $ids = [];
+        $cursor = null;
+        do {
+            $page = $transport->listPlaces($cursor);
+            $this->assertInstanceOf(MessagePlacePage::class, $page);
+            foreach ($page->places as $place) {
+                $listed[] = $place->name;
+                $ids[] = $place->place;
+            }
+            $cursor = $page->nextCursor;
+        } while ($cursor !== null);
+
+        $this->assertContains($this->channel(), $ids);
+        $this->assertNotContains('general', $listed);
+    }
+
+    /**
+     * The app removes the account from the channel and adds it back, as a bot: Slack lets the app,
+     * which created the channel and so manages it, remove a member of a public channel.
+     */
+    public function test_the_app_removes_the_account_from_the_channel_and_adds_it_back(): void
+    {
+        $transport = $this->transport();
+        $account = $transport->accountFor($this->accountEmail());
+        $this->assertIsString($account);
+        $this->assertSame(PlaceMemberChange::Done, $transport->joinPlace($this->channel()));
+        $added = $transport->addPlaceMembers($this->channel(), [$account]);
+        $this->assertInstanceOf(PlaceAdditions::class, $added);
+        $this->assertSame([[$account], []], [$added->added, $added->notAllowed], 'An account already in the channel is added.');
+
+        $removed = $transport->removePlaceMember($this->channel(), $account);
+        $again = $transport->removePlaceMember($this->channel(), $account);
+        $membersWithout = $this->members($transport);
+        $back = $transport->addPlaceMembers($this->channel(), [$account]);
+        $membersWith = $this->members($transport);
+
+        $this->assertSame([PlaceMemberChange::Done, PlaceMemberChange::Done], [$removed, $again], 'An account no longer in the channel is removed all the same.');
+        $this->assertNotContains($account, $membersWithout);
+        $this->assertInstanceOf(PlaceAdditions::class, $back);
+        $this->assertSame([[$account], []], [$back->added, $back->notAllowed]);
+        $this->assertContains($account, $membersWith);
+    }
+
+    /**
+     * Every member of the channel the settings name.
+     *
+     * @param  SlackTransport  $transport  The plugin.
+     * @return list<string>
+     */
+    private function members(SlackTransport $transport): array
+    {
+        $members = [];
+        $cursor = null;
+        do {
+            $page = $transport->listPlaceMembers($this->channel(), $cursor);
+            $this->assertInstanceOf(PlaceMemberPage::class, $page);
+            $members = [...$members, ...$page->accounts];
+            $cursor = $page->nextCursor;
+        } while ($cursor !== null);
+
+        return $members;
+    }
+
+    /**
      * The plugin with the sandbox's settings, or those given, made as the registry makes it.
      *
      * @param  ?Factory  $http  The HTTP client; the application's when null.
@@ -152,10 +232,14 @@ final class SlackSandboxTest extends TestCase
      */
     private function transport(?Factory $http = null, ?array $settings = null): SlackTransport
     {
+        $context = new PluginContext('Slack', new PluginSettings($settings ?? $this->sandbox()['settings']), new MemoryPluginStore);
+        $api = $http === null ? $this->app->make(SlackApi::class) : new SlackApi($http);
+
         return new SlackTransport(
-            new PluginContext('Slack', new PluginSettings($settings ?? $this->sandbox()['settings']), new MemoryPluginStore),
-            $http === null ? $this->app->make(SlackApi::class) : new SlackApi($http),
+            $context,
+            $api,
             new EventProof,
+            new SlackChannels($api),
             $this->app->make(ClockInterface::class),
             new MemoryLogger,
         );

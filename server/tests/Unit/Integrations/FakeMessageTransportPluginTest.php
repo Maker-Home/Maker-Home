@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Integrations;
 
+use App\Contracts\Capabilities\MessagePlace;
 use App\Contracts\Capabilities\MessageRecipient;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
+use App\Contracts\Capabilities\PlaceAdditions;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\MessageChannel;
 use App\Enums\Integrations\MessageTransportAbility;
+use App\Enums\Integrations\PlaceMemberChange;
+use App\Enums\Integrations\PlaceNotCreated;
+use App\Support\Refusal;
 use Tests\Support\Integrations\Conformance\MessageTransportInterfaceConformance;
 use Tests\Support\Integrations\FakeMessageTransportPlugin;
 use Tests\Support\Integrations\StoppedClock;
@@ -26,7 +32,10 @@ final class FakeMessageTransportPluginTest extends MessageTransportInterfaceConf
     #[\Override]
     protected function transport(): MessageTransportInterface
     {
-        return new FakeMessageTransportPlugin(new StoppedClock(new \DateTimeImmutable('@1800000000')), ['member@example.org' => 'U0000000001', 'shared@example.org' => ['U0000000002', 'U0000000003']]);
+        $fake = new FakeMessageTransportPlugin(new StoppedClock(new \DateTimeImmutable('@1800000000')), ['member@example.org' => 'U0000000001', 'shared@example.org' => ['U0000000002', 'U0000000003']]);
+        $fake->places['announcements'] = ['name' => 'announcements', 'private' => false, 'members' => [FakeMessageTransportPlugin::OWN_ACCOUNT]];
+
+        return $fake;
     }
 
     /**
@@ -102,5 +111,27 @@ final class FakeMessageTransportPluginTest extends MessageTransportInterfaceConf
 
         $this->assertCount(2, $fake->carried);
         $this->assertNotEquals($first, $second, 'It keeps no answer to give again.');
+    }
+
+    public function test_it_keeps_a_place_s_members_refuses_the_accounts_a_test_names_and_is_unavailable_while_down(): void
+    {
+        $fake = new FakeMessageTransportPlugin(new StoppedClock(new \DateTimeImmutable('@1800000000')));
+        $fake->notAllowed[] = 'U0000000009';
+
+        $place = $fake->createPlace('members', true);
+        $this->assertInstanceOf(MessagePlace::class, $place);
+        $taken = $fake->createPlace('members', false);
+        $added = $fake->addPlaceMembers($place->place, ['U0000000001', 'U0000000009']);
+        $removed = $fake->removePlaceMember($place->place, FakeMessageTransportPlugin::OWN_ACCOUNT);
+        $fake->down = true;
+        $down = $fake->removePlaceMember($place->place, 'U0000000001');
+
+        $this->assertSame(PlaceNotCreated::NameTaken, $taken);
+        $this->assertInstanceOf(PlaceAdditions::class, $added);
+        $this->assertSame([['U0000000001'], ['U0000000009']], [$added->added, $added->notAllowed]);
+        $this->assertSame(PlaceMemberChange::Done, $removed);
+        $this->assertSame(['U0000000001'], $fake->places[$place->place]['members']);
+        $this->assertInstanceOf(Refusal::class, $down);
+        $this->assertSame(RefusalCode::Unavailable, $down->code);
     }
 }

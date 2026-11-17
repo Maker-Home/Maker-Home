@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Sends texts through one Twilio Messaging Service, which picks the sending number from its pool, and hears back from Twilio at one address: each text's delivery state, and the messages people send in reply, of which only a stop or a request for help is acted on and no reply's words are kept. Every call is proven by Twilio's signature over the address and every field of the call.",
   "capability": "messageTransportInterface",
-  "contractVersion": "2",
+  "contractVersion": "3",
   "class": "Plugins\\Twilio\\TwilioPlugin",
   "abilities": ["carriesText", "reportsDeliveries", "answersWithText"],
   "settings": [

@@ -14,7 +14,9 @@ use App\Support\Refusal;
  * Which channels it carries, whether it reaches shared places and whether it reports deliveries are its
  * declared abilities ({@see MessageTransportAbility}). A transport that reports deliveries also receives
  * calls ({@see WebhookReceiver}) and hands each report to the core's {@see DeliveryReports}, which it
- * takes by its constructor. A transport decides nothing about who is sent what (P14).
+ * takes by its constructor. A transport that keeps the members of its shared places declares that too, and
+ * implements the calls of {@see PlaceMemberKeeper} (SLK-1). A transport decides nothing about who is sent
+ * what, nor who belongs in a place (P14).
  *
  * What it is handed is plain text: the subject and the text are exactly what the person is to read, and
  * the core escapes nothing in them for any product (MSG-1, R82). A transport sends them so that every
@@ -31,7 +33,7 @@ use App\Support\Refusal;
 interface MessageTransportInterface extends PluginInterface
 {
     /** The contract's version (INT-12). */
-    public const string VERSION = '2';
+    public const string VERSION = '3';
 
     /**
      * Carry one message, once: the core does not hand the same message over again while a run of it is
