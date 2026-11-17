@@ -1,7 +1,7 @@
 // The people screens (docs/design.md ADM-1, ADM-2, MEM-14, AGE-8), on a desktop: finding a person on
-// the list, changing their details, making a new person in a modal over the list, tying a guardian
-// behind an "are you sure" box, and merging two lookalikes; and on a phone, the list's rows stacked and
-// its filters folded. Suspending asks a reauthentication each time, in the dialog over the page;
+// the list, changing their name and phone in the one form Edit details opens in a modal, making a new
+// person in a modal over the list, adding a guardian found on Add guardian, and merging two lookalikes
+// found on Merge records; and on a phone, the list's rows stacked and its filters folded. Suspending asks a reauthentication each time, in the dialog over the page;
 // suspension.spec.js gives it.
 
 import { runFixture } from '../../helpers/fixtures.js';
@@ -24,12 +24,17 @@ test('a person is found on the roll and their details are changed', async ({ pag
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
     await openPage(page, new URL(page.url()).pathname);
 
-    const details = page.getByTestId('detailsForm');
-    await details.getByLabel('Phone', { exact: true }).fill('+15555550142');
-    await details.getByRole('button', { name: 'Save the details' }).click();
+    await page.getByTestId('editDetails').click();
+    const modal = page.getByTestId('modalDialog');
+    const form = modal.getByTestId('detailsForm');
+    const renamed = ownWord('Renamed');
+    await form.locator('input[name="name"]').fill(renamed);
+    await form.locator('input[name="phone"]').fill('+15555550142');
+    await form.getByRole('button', { name: 'Save' }).click();
 
     await expect(page.getByTestId('done')).toHaveText('The details were saved.');
-    await expect(page.getByTestId('record')).toContainText('+15555550142');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(renamed);
+    await expect(page.getByTestId('details').getByTestId('phone')).toContainText('+15555550142');
 });
 
 test('a new person is made in a modal over the list, and a refused address is marked on its field there', async ({ page, request }) => {
@@ -42,17 +47,17 @@ test('a new person is made in a modal over the list, and a refused address is ma
     await expect(modal).toBeVisible();
     await expect(page).toHaveURL(/\/admin\/people$/);
     const form = modal.getByTestId('createPerson');
-    await form.getByLabel('Name', { exact: true }).fill(name);
+    await form.locator('input[name="name"]').fill(name);
     // The browser itself holds back what is not an address at all; this one it sends, and the API refuses.
-    await form.getByLabel('Email for messages').fill('two..dots@example.org');
+    await form.getByLabel('Email', { exact: true }).fill('two..dots@example.org');
     await form.getByRole('button', { name: 'Add the person' }).click();
     await expect(modal.getByTestId('refusal')).toBeVisible();
     await expect(page).toHaveURL(/\/admin\/people$/);
     const again = modal.getByTestId('createPerson');
-    await expect(again.getByLabel('Name', { exact: true })).toHaveValue(name);
-    await expect(again.getByLabel('Email for messages')).toHaveAttribute('aria-invalid', 'true');
+    await expect(again.locator('input[name="name"]')).toHaveValue(name);
+    await expect(again.getByLabel('Email', { exact: true })).toHaveAttribute('aria-invalid', 'true');
 
-    await again.getByLabel('Email for messages').fill(`${name.toLowerCase()}@example.org`);
+    await again.getByLabel('Email', { exact: true }).fill(`${name.toLowerCase()}@example.org`);
     await again.getByRole('button', { name: 'Add the person' }).click();
     await expect(modal).toBeHidden();
     await expect(page.getByTestId('done')).toHaveText('The person was added.');
@@ -94,39 +99,40 @@ test.describe('on a phone', () => {
     });
 });
 
-test('an adult found on the roll is added as a young person\'s guardian, and the queue lets them go', async ({ page, request }) => {
+test('an adult found on Add guardian is added as a young person\'s guardian, and the queue lets them go', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
     const young = ownWord('Young');
     const adult = ownWord('Guardian');
     const minor = await runFixture(request, 'adminScreens', 'minorWithoutGuardian', { name: young });
     await runFixture(request, 'adminScreens', 'personNamed', { name: adult });
 
-    await openPage(page, `/admin/people/${minor.publicId}?find=${adult}`);
-    await page.getByTestId('found').locator('summary', { hasText: 'Add as guardian' }).click();
-    const confirm = page.getByTestId('modalDialog');
-    await expect(confirm.getByRole('heading', { name: `Add ${adult} as ${young}'s guardian?` })).toBeVisible();
-    await confirm.getByRole('button', { name: 'Add as guardian' }).click();
+    await openPage(page, `/admin/people/${minor.publicId}`);
+    await page.getByTestId('addGuardian').click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add guardian');
+    await page.getByLabel('Name or email').fill(adult);
+    await page.getByRole('button', { name: 'Search' }).click();
+    await page.getByTestId('foundPerson').filter({ hasText: adult }).getByRole('button', { name: 'Add' }).click();
 
     await expect(page.getByTestId('done')).toHaveText('The guardian was added.');
+    await expect(page).toHaveURL(new RegExp(`/admin/people/${minor.publicId}$`));
     await expect(page.getByTestId('guardians')).toContainText(adult);
     await openPage(page, '/admin/queues/guardianMissing');
     await expect(page.getByTestId('queueItem').filter({ hasText: young })).toHaveCount(0);
 });
 
-test('two lookalikes are merged from a search on the person\'s page', async ({ page, request }) => {
+test('two lookalikes are merged from Merge records', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
     const name = ownWord('Twin');
     const pair = await runFixture(request, 'adminScreens', 'lookalikes', { name });
 
-    await openPage(page, `/admin/people/${pair.kept.publicId}?find=${name}`);
-    await expect(page.getByTestId('duplicates')).toHaveCount(0);
-    await page.getByTestId('foundPerson').getByRole('link', { name: 'Review a merge' }).click();
+    await openPage(page, `/admin/people/${pair.kept.publicId}/merges?find=${name}`);
+    await page.getByTestId('foundPerson').getByRole('link', { name: 'Review' }).click();
     await expect(page.getByTestId('merged')).toContainText(name);
     await openPage(page, new URL(page.url()).pathname);
     await page.getByTestId('mergeForm').getByRole('button', { name: 'Merge' }).click();
 
     await expect(page.getByTestId('done')).toHaveText('The records were merged.');
     await expect(page).toHaveURL(new RegExp(`/admin/people/${pair.kept.publicId}$`));
-    await openPage(page, `/admin/people/${pair.kept.publicId}?find=${name}`);
+    await openPage(page, `/admin/people/${pair.kept.publicId}/merges?find=${name}`);
     await expect(page.getByTestId('foundPerson')).toHaveCount(0);
 });

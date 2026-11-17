@@ -10,8 +10,11 @@ use App\ApiClient\Person;
  * The tabs under the head of the admin's pages for one person (docs/design.md ADM-2, PAY-32): each a page
  * of the person, offered where the caller may open it and its page exists. Overview is the person's page
  * itself, which the caller already reads. Billing is the payer's billing, offered to a caller who may see
- * a person's money, and flagged "Overdue" while the person's balance has an amount past its due day. The
- * tabs are made from the person's record as it was read for the page, so they ask the API for nothing.
+ * a person's money, and flagged "Overdue" while the person's balance has an amount past its due day.
+ * Messages is the messages sent to the person and the channels that reach them, offered where the read
+ * gave the caller either: the contact points, of the profile class, or the chat accounts untied by hand,
+ * which the read gives exactly where the caller may see the record of the person's messages. The tabs
+ * are made from the person's record as it was read for the page, so they ask the API for nothing.
  */
 final readonly class PersonTabs
 {
@@ -20,6 +23,9 @@ final readonly class PersonTabs
 
     /** The route of the Billing tab, the payer's billing. */
     public const string BILLING = 'admin.billing.payer';
+
+    /** The route of the Messages tab, the messages sent to the person and their channels. */
+    public const string MESSAGES = 'admin.people.messages';
 
     /** The word of the Billing tab's flag. */
     public const string OVERDUE = 'Overdue';
@@ -50,6 +56,9 @@ final readonly class PersonTabs
             if ($person->balance !== null && $person->balance->overdue->amount > 0) {
                 $flags[self::BILLING] = self::OVERDUE;
             }
+        }
+        if ($person->contactPoints !== null || $person->untiedChatAccounts !== null) {
+            $tabs[self::MESSAGES] = 'Messages';
         }
 
         return new self($tabs, $flags, ['personId' => $person->id]);

@@ -46,10 +46,12 @@ final class PersonHeadTest extends AdminTestCase
         $this->get(self::PAGE)->assertOk()->assertSee('aria-label="Pages of', false)->assertSee('>Billing</a>', false)->assertDontSee('Overdue');
     }
 
-    public function test_no_tabs_are_drawn_for_a_caller_who_may_not_see_money_and_a_plan_not_paid_for_shows_no_day(): void
+    public function test_no_tabs_are_drawn_for_a_caller_who_may_see_neither_money_nor_messages_and_a_plan_not_paid_for_shows_no_day(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'name' => 'Sample plan'], 'paidThrough' => null]));
+        $person = self::person(self::OTHER, ['plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'name' => 'Sample plan'], 'paidThrough' => null]);
+        unset($person['contactPoints']);
+        $this->api->answer('GET', self::PERSON, 200, $person);
 
         $this->get(self::PAGE)->assertOk()->assertDontSee('aria-label="Pages of', false)->assertDontSee('Billing')
             ->assertSee('data-testid="planLine">Sample plan</span>', false)->assertDontSee('paid through');

@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\People;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /admin/people/{personId}/merges`: Merge records (docs/design.md MEM-14): a search of the roll
+ * ({@see PersonSearch}) whose every person found has Review, which opens the page that compares the two
+ * records and merges the one found into this one ({@see ShowMerge}).
+ */
+final readonly class FindMerge
+{
+    /** What each person found offers. */
+    public const string ACT = 'merge';
+
+    /**
+     * @param  PersonSearch  $search  The search.
+     */
+    public function __construct(private PersonSearch $search) {}
+
+    /**
+     * The page.
+     *
+     * @param  Request  $request  The request, with the words and the cursor in its query.
+     * @param  string  $personId  The person's id, from the path.
+     */
+    public function __invoke(Request $request, string $personId): Response
+    {
+        return $this->search->page($request, $personId, 'Merge records', 'admin.people.merges.find', self::ACT);
+    }
+}

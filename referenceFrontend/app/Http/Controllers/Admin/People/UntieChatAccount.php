@@ -12,14 +12,15 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/people/{personId}/chatAccounts/{pluginId}/removal`: untie a person from their account at
- * a chat transport (docs/design.md SLK-2), by `untieChatAccount`, behind a dialog on the person's page.
+ * a chat transport (docs/design.md SLK-2), by `untieChatAccount`, behind a dialog on the person's Messages tab,
+ * which the browser goes back to.
  * Messages no longer reach them there until an account is tied again or found by their email address.
  */
 final readonly class UntieChatAccount
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  PersonPages  $pages  The person's page.
+     * @param  PersonPages  $pages  The person's Messages tab.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
@@ -37,12 +38,12 @@ final readonly class UntieChatAccount
      */
     public function __invoke(Request $request, string $personId, string $pluginId): RedirectResponse
     {
-        $backTo = $this->pages->person($personId);
+        $backTo = $this->pages->messages($personId);
         $untied = $this->api->untieChatAccount($personId, $pluginId);
         if ($untied instanceof Refusal) {
             return $this->outcome->refused($request, $untied, 'untieChatAccount', 'chatAccount', $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'The chat account was unlinked from the person.');
+        return $this->outcome->done($request, $backTo, 'The chat account was unlinked.');
     }
 }

@@ -1,50 +1,51 @@
-// A person's page beyond the record's own forms (docs/design.md ADM-2, AUD-7, MEM-21, MIG-25, SEC-14),
-// on a desktop: the history about the person after a change, with the way to the whole trail about them,
-// a sign-in address given after a photo ID is checked, through a reauthentication given in the dialog over the page,
-// with the check of the ID read back from the audit trail, and the link that confirms an email address
-// sent again.
+// A person's page (docs/design.md ADM-2, AUD-7, MEM-21, MSG-8, SEC-14), on a desktop: the Overview's cards
+// read, and each opens its own form; a change made in Edit details shows in the history the History card
+// leads to; a sign-in address is given from the Sign-in card's form after a photo ID is checked, through a
+// reauthentication given in the dialog over the page, with the check read back from the audit trail; the
+// link that confirms an email address is sent again from the Details card; and the Messages tab shows the
+// person's channels.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 import { answerReauthentication, ownWord, signInAsAdmin } from '../adminSession.js';
 
-test('a change to a person shows in the history of their record and in the whole trail', async ({ page, request }) => {
+test('a change made in edit details shows in the history the history card leads to', async ({ page, request }) => {
     await signInAsAdmin(page, request);
     const name = ownWord('Recorded');
     const person = await runFixture(request, 'adminScreens', 'personNamed', { name });
 
     await openPage(page, `/admin/people/${person.publicId}`);
-    const details = page.getByTestId('detailsForm');
-    // A field of the record itself: a phone number is a contact point, a record of its own.
-    const address = details.getByRole('group', { name: 'Postal address' });
+    await expect(page.locator('form input[name="postalAddress[city]"]')).toHaveCount(0);
+    await page.getByTestId('editDetails').click();
+    const form = page.getByTestId('modalDialog').getByTestId('detailsForm');
+    const address = form.getByRole('group', { name: 'Address' });
     await address.getByLabel('Address line 1').fill(`1 ${name} Street`);
     await address.getByLabel('City').fill('Sampletown');
-    await address.getByLabel('Region').fill('FL');
+    await address.getByLabel('State or region').fill('FL');
     await address.getByLabel('Postal code').fill('33601');
     await address.getByLabel('Country').fill('US');
-    await details.getByRole('button', { name: 'Save the details' }).click();
+    await form.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByTestId('done')).toHaveText('The details were saved.');
+    await expect(page.getByTestId('details').getByTestId('postalAddress')).toContainText(`1 ${name} Street`);
 
-    const history = page.getByTestId('history');
-    await expect(history.getByTestId('historyEntry').first()).toContainText('Update person details');
-    await expect(history.getByTestId('historyEntry').first()).toContainText('By someone else');
-    await history.getByRole('link', { name: 'The whole history' }).click();
+    await page.getByTestId('history').getByRole('link', { name: 'Changes to this person' }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/audit\\?aboutPersonId=${person.publicId}$`));
     await expect(page.getByLabel('About the person')).toHaveValue(person.publicId);
     await expect(page.getByTestId('auditEntry').first()).toContainText(person.publicId);
 });
 
-test('a sign-in address is given after a photo ID is checked, through a reauthentication', async ({ page, request }) => {
+test('a sign-in address is given from the sign-in card after a photo ID is checked, through a reauthentication', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request);
     const name = ownWord('Unsigned');
     const person = await runFixture(request, 'adminScreens', 'personNamed', { name });
 
     await openPage(page, `/admin/people/${person.publicId}`);
-    const form = page.getByTestId('signInAddressForm');
+    await page.getByTestId('signIn').getByRole('link', { name: 'Add sign-in email' }).click();
+    const form = page.getByTestId('modalDialog').getByTestId('signInAddressForm');
     await form.getByLabel('New sign-in email').fill(`${name.toLowerCase()}@example.org`);
-    await form.getByLabel('Type of photo ID checked').fill('Driver license');
-    await form.getByRole('button', { name: 'Set up their sign-in' }).click();
+    await form.getByLabel('Photo ID type').fill('Driver license');
+    await form.getByRole('button', { name: 'Save' }).click();
 
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await answerReauthentication(page, admin);
@@ -55,15 +56,30 @@ test('a sign-in address is given after a photo ID is checked, through a reauthen
     await expect(page.getByTestId('auditEntry').first()).toContainText('changeSignInAddressForPerson');
 });
 
-test('the link that confirms an email address not yet confirmed is sent again', async ({ page, request }) => {
+test('the link that confirms an email address not yet confirmed is sent again from the details card', async ({ page, request }) => {
     await signInAsAdmin(page, request);
     const person = await runFixture(request, 'adminScreens', 'personNamed', { name: ownWord('Unconfirmed') });
 
     await openPage(page, `/admin/people/${person.publicId}`);
-    await expect(page.getByTestId('emailNotConfirmed')).toBeVisible();
-    await page.getByTestId('emailLink').getByRole('button', { name: 'Send the confirmation link again' }).click();
+    const details = page.getByTestId('details');
+    await expect(details.getByTestId('emailNotConfirmed')).toBeVisible();
+    await details.getByRole('button', { name: 'Resend confirmation email' }).click();
 
     await expect(page.getByTestId('done')).toHaveText('A confirmation link is on its way, if the address can get one. An earlier link still works.');
     await expect(page.getByTestId('refusal')).toHaveCount(0);
     await expect(page.getByTestId('emailNotConfirmed')).toBeVisible();
+});
+
+test('the messages tab shows the person\'s channels under the same head', async ({ page, request }) => {
+    await signInAsAdmin(page, request);
+    const name = ownWord('Reachable');
+    const person = await runFixture(request, 'adminScreens', 'personNamed', { name });
+
+    await openPage(page, `/admin/people/${person.publicId}`);
+    await page.getByRole('navigation', { name: `Pages of ${name}` }).getByRole('link', { name: 'Messages' }).click();
+
+    await expect(page).toHaveURL(new RegExp(`/admin/people/${person.publicId}/messages$`));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+    await expect(page.getByTestId('channels').getByTestId('channel').first()).toContainText('Email:');
+    await expect(page.getByTestId('details')).toHaveCount(0);
 });

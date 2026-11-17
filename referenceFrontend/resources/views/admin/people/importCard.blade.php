@@ -1,0 +1,61 @@
+{{--
+    The Import card of a person's page (MIG-25, MIG-29), for a caller who may refresh people and a person the
+    import source keeps, their details or a membership not ended: when the details were last imported, when
+    each such membership was, and the state of the run a refresh just started ($refreshRun, read only where
+    the page names it, a ShownRefusal where it was refused). Import now, in its head, starts a refresh.
+--}}
+@use('App\ApiClient\ImportRunState')
+@use('App\Support\Admin\Words')
+@use('App\Support\Api\ShownRefusal')
+@php
+    $imported = $person->inChargeElsewhere === true;
+    $importedMemberships = array_values(array_filter($person->memberships ?? [], static fn ($membership): bool => $membership->inChargeElsewhere === true));
+@endphp
+@if ($may['members.person.refresh'] && ($imported || $importedMemberships !== []))
+    <section class="card" aria-labelledby="importTitle" data-testid="importRefresh">
+        <div class="card-header">
+            <h2 class="card-title" id="importTitle">Import</h2>
+            <div class="card-actions">
+                <form method="post" action="{{ route('admin.people.importRefresh', ['personId' => $person->id]) }}">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Import now</button>
+                </form>
+            </div>
+        </div>
+        <div class="card-body">
+            @include('admin.shared.formRefusal', ['form' => 'refresh'])
+            @if ($refreshRun instanceof ShownRefusal)
+                <x-refusal :refusal="$refreshRun" />
+            @elseif ($refreshRun !== null)
+                <div @class(['alert', 'alert-danger' => $refreshRun->state === ImportRunState::Failed, 'alert-info' => $refreshRun->state !== ImportRunState::Failed]) role="status" data-testid="refreshRun">
+                    @switch ($refreshRun->state)
+                        @case (ImportRunState::Waiting)
+                            Waiting to start.
+                            @break
+                        @case (ImportRunState::Running)
+                            Running.
+                            @break
+                        @case (ImportRunState::Finished)
+                            Finished <x-moment :at="$refreshRun->finishedAt" />: {{ $refreshRun->changedCount }} changed, {{ $refreshRun->madeCount }} added, {{ $refreshRun->unchangedCount }} unchanged.
+                            @break
+                        @case (ImportRunState::Failed)
+                            Failed: {{ $refreshRun->failure ?? 'no reason was given.' }}
+                            @break
+                        @default
+                            {{ Words::of($refreshRun->state) }}.
+                    @endswitch
+                </div>
+            @endif
+            <dl class="mb-0">
+                @if ($imported)
+                    <dt>Details imported</dt>
+                    <dd data-testid="importedAt">@if ($person->importedAt !== null)<x-moment :at="$person->importedAt" />@else Not yet @endif</dd>
+                @endif
+                @foreach ($importedMemberships as $membership)
+                    <dt>{{ $membership->plan->name }} imported</dt>
+                    <dd data-testid="membershipBroughtAt">@if ($membership->lastBroughtAt !== null)<x-moment :at="$membership->lastBroughtAt" />@else Not yet @endif</dd>
+                @endforeach
+            </dl>
+        </div>
+    </section>
+@endif

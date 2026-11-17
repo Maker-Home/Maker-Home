@@ -28,7 +28,7 @@ test('a person is suspended through a reauthentication', async ({ page, request 
     await expect(page).toHaveURL(new RegExp(`${personPage}$`));
     await expect(page.getByTestId('done')).toContainText('The person is suspended');
     await expect(page.getByTestId('suspendedBadge')).toBeVisible();
-    await expect(page.getByTestId('suspended')).toHaveText('Yes');
+    await expect(page.getByTestId('suspensionLine')).toContainText('Reason: Left the door propped open.');
     await openPage(page, personPage);
 });
 
@@ -36,7 +36,7 @@ test('a suspension is lifted through a reauthentication', async ({ page, request
     const person = await runFixture(request, 'person', 'suspended');
     const personPage = `/admin/people/${person.publicId}`;
     const admin = await signInAsAdmin(page, request, { ...AS_ADMIN, path: personPage });
-    await expect(page.getByTestId('suspended')).toHaveText('Yes');
+    await expect(page.getByTestId('suspendedBadge')).toBeVisible();
 
     await page.getByTestId('reinstate').locator('summary').click();
     await page.getByTestId('modalDialog').getByRole('button', { name: 'Reinstate' }).click();
@@ -44,5 +44,5 @@ test('a suspension is lifted through a reauthentication', async ({ page, request
 
     await expect(page).toHaveURL(new RegExp(`${personPage}$`));
     await expect(page.getByTestId('suspendedBadge')).toHaveCount(0);
-    await expect(page.getByTestId('suspended')).toHaveText('No');
+    await expect(page.getByTestId('suspensionLine')).toHaveCount(0);
 });

@@ -37,4 +37,25 @@ final readonly class PersonPages
     {
         return $this->urls->route('admin.people.merge', ['personId' => $personId, 'mergedPersonId' => $mergedPersonId]);
     }
+
+    /**
+     * Add guardian, the search a guardian is found with.
+     *
+     * @param  string  $personId  The person the guardian is for.
+     * @param  ?string  $find  The words searched for; null for none.
+     */
+    public function findGuardian(string $personId, ?string $find): string
+    {
+        return $this->urls->route('admin.people.guardians.find', ['personId' => $personId, ...($find === null ? [] : [PersonSearch::FIND => $find])]);
+    }
+
+    /**
+     * A person's Messages tab.
+     *
+     * @param  string  $personId  The person's id.
+     */
+    public function messages(string $personId): string
+    {
+        return $this->urls->route('admin.people.messages', ['personId' => $personId]);
+    }
 }

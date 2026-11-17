@@ -11,7 +11,8 @@ use App\ApiClient\PostalAddressInput;
 use Illuminate\Http\Request;
 
 /**
- * A person form's fields as the people operations take them (createPerson, changePerson). The
+ * A person form's fields as the people operations take them (createPerson, changePersonName,
+ * changePersonDateOfBirth, changePerson). The
  * inputs are named as the operations name their fields (`postalAddress[city]`), so a field the API
  * finds at fault is marked on its input. A field left empty is sent as none; nothing is checked here
  * that the API checks, so a value at fault is answered in the API's words. A field the form did not
@@ -70,6 +71,27 @@ final readonly class PersonInput
     public function textOrNoneIfSent(string $field): string|null|Omitted
     {
         return array_key_exists($field, $this->request->request->all()) ? $this->textOrNone($field) : Omitted::Field;
+    }
+
+    /**
+     * Whether a field of the record's own, such as the name, was sent and typed otherwise than the page was
+     * drawn with. A field the form did not send, one drawn disabled among them, is not changed; one sent
+     * by a form that carries no drawn value for it is.
+     *
+     * @param  string  $field  The field's name.
+     */
+    public function changed(string $field): bool
+    {
+        $sent = $this->request->request->all();
+        if (! array_key_exists($field, $sent)) {
+            return false;
+        }
+        $drawn = $sent[self::DRAWN] ?? null;
+        if (! is_array($drawn) || ! array_key_exists($field, $drawn)) {
+            return true;
+        }
+
+        return $this->textOrNone($field) !== $this->textOrNone(self::DRAWN.'.'.$field);
     }
 
     /**

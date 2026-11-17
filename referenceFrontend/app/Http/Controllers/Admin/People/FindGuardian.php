@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\People;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /admin/people/{personId}/guardians/new`: Add guardian (docs/design.md AGE-8), opened from the
+ * Guardians card of a person under 18: a search of the roll ({@see PersonSearch}) whose every person found
+ * has Add, which ties them to the person as their guardian ({@see AddGuardian}).
+ */
+final readonly class FindGuardian
+{
+    /** What each person found offers. */
+    public const string ACT = 'guardian';
+
+    /**
+     * @param  PersonSearch  $search  The search.
+     */
+    public function __construct(private PersonSearch $search) {}
+
+    /**
+     * The page.
+     *
+     * @param  Request  $request  The request, with the words and the cursor in its query.
+     * @param  string  $personId  The person's id, from the path.
+     */
+    public function __invoke(Request $request, string $personId): Response
+    {
+        return $this->search->page($request, $personId, 'Add guardian', 'admin.people.guardians.find', self::ACT);
+    }
+}

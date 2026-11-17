@@ -12,8 +12,10 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/people/{personId}/guardians`: tie an adult on record to a person under 18 as their
- * guardian (docs/design.md AGE-8, addGuardian). The guardian is chosen from the roll on the person's
- * page. A guardian who is not an adult, or a person who is not under 18, is refused in the API's words.
+ * guardian (docs/design.md AGE-8, addGuardian). The guardian is chosen from the roll on Add guardian
+ * ({@see FindGuardian}). A guardian who is not an adult, or a person who is not under 18, is refused in the
+ * API's words, back on that search with the words that were searched for. Added, the browser goes to the
+ * person's page.
  */
 final readonly class AddGuardian
 {
@@ -36,12 +38,14 @@ final readonly class AddGuardian
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
-        $backTo = $this->pages->person($personId);
-        $added = $this->api->addGuardian($personId, (new PersonInput($request))->text('guardianPersonId'));
+        $input = new PersonInput($request);
+        $added = $this->api->addGuardian($personId, $input->text('guardianPersonId'));
         if ($added instanceof Refusal) {
-            return $this->outcome->refused($request, $added, 'addGuardian', 'guardians', $backTo);
+            $find = $input->textOrNone(PersonSearch::FIND);
+
+            return $this->outcome->refused($request, $added, 'addGuardian', 'guardians', $this->pages->findGuardian($personId, $find));
         }
 
-        return $this->outcome->done($request, $backTo, 'The guardian was added.');
+        return $this->outcome->done($request, $this->pages->person($personId), 'The guardian was added.');
     }
 }

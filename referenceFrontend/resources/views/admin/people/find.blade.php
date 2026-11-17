@@ -1,0 +1,59 @@
+{{--
+    The search an act on one person starts from (App\Http\Controllers\Admin\People\PersonSearch): Add guardian
+    or Merge records ($title), for $person. The box is Name or email with Search, sent to the page's own
+    $route. Each person found ($found, a page of listPeople, null before a search) is a link to their page,
+    with their email address where the API answers it, so two people of one name are told apart, and the
+    act ($act): Add, which makes them the person's guardian, or Review, which opens the page that compares
+    and merges the two records. The person themselves is not offered. A refused search is shown under the
+    box, in the server's words, and so is a refused Add.
+--}}
+@use('App\Http\Controllers\Admin\People\FindGuardian')
+@use('App\Http\Controllers\Admin\People\PersonSearch')
+<x-layouts.admin :title="$title" width="reading">
+    <x-page-header :title="$title" :back="route('admin.people.show', ['personId' => $person->id])" :back-label="$person->name" />
+    <x-card title="Find a person" id="findTitle" class="mb-3">
+        <form method="get" action="{{ route($route, ['personId' => $person->id]) }}" role="search" aria-label="Find a person">
+            <label class="form-label" for="find">Name or email</label>
+            <div class="input-group">
+                <input type="search" class="form-control" id="find" name="{{ PersonSearch::FIND }}" value="{{ $find ?? '' }}" autocomplete="off">
+                <button type="submit" class="btn btn-primary">Search</button>
+            </div>
+        </form>
+    </x-card>
+    @if ($refusal !== null)
+        <x-refusal :refusal="$refusal" />
+    @endif
+    @include('admin.shared.formRefusal', ['form' => 'guardians'])
+    @if ($found !== null)
+        <x-card title="Results" id="foundTitle" testid="found" flush>
+            @if ($found->items === [])
+                <x-empty icon="user">No results.</x-empty>
+            @else
+                <ul class="list-group list-group-flush">
+                    @foreach ($found->items as $other)
+                        @continue($other->id === $person->id)
+                        <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="foundPerson">
+                            <span class="me-auto">
+                                <a href="{{ route('admin.people.show', ['personId' => $other->id]) }}">{{ $other->name }}</a>
+                                @if (is_string($other->email))
+                                    <span class="text-secondary d-block">{{ $other->email }}</span>
+                                @endif
+                            </span>
+                            @if ($act === FindGuardian::ACT)
+                                <form method="post" action="{{ route('admin.people.guardians.add', ['personId' => $person->id]) }}">
+                                    @csrf
+                                    <input type="hidden" name="guardianPersonId" value="{{ $other->id }}">
+                                    <input type="hidden" name="{{ PersonSearch::FIND }}" value="{{ $find }}">
+                                    <button type="submit" class="btn btn-outline-primary btn-sm">Add</button>
+                                </form>
+                            @else
+                                <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.merge', ['personId' => $person->id, 'mergedPersonId' => $other->id]) }}">Review</a>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+            <x-admin.pager :cursor="$found->nextCursor" :name="PersonSearch::CURSOR" :filters="[PersonSearch::FIND]" label="Pages of the people found" :footer="true" />
+        </x-card>
+    @endif
+</x-layouts.admin>
