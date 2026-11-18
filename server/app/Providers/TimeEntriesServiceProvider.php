@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\EventGround\MeetingRemoval;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Services\TimeEntries\TimeEntriesTable;
 use App\Services\TimeEntries\TimeEntryMeetingRemoval;
 use App\Services\TimeEntries\TimeEntryReferenceHolder;
 use App\Support\People\PersonReferenceHolders;
@@ -28,6 +29,7 @@ final class TimeEntriesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(MeetingRemoval::class, TimeEntryMeetingRemoval::class);
+        $this->app->singleton(TimeEntriesTable::class);
     }
 
     /**

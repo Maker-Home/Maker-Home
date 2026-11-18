@@ -10,8 +10,12 @@ use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\TimeEntries\EventTimeEntry;
+use App\Services\Audit\MigrationWindow;
 use App\Services\Events\EventDays;
+use App\Services\TimeEntries\TimeEntriesTable;
+use App\Services\TimeEntries\TimeEntryMeetingRemoval;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -20,7 +24,8 @@ use Symfony\Component\HttpFoundation\Response;
  * EVT-11): a meeting an admin removes takes its entries with it, each removal kept in the audit trail with
  * the times it had, and the other meetings' entries stand; a meeting moved keeps its entry; and an
  * instructor's request to move a class that drops a meeting, once approved, removes that meeting's entries
- * as an admin's own change does.
+ * as an admin's own change does. While the migration that adds the table is pending, a meeting is removed
+ * as before.
  */
 final class TimeEntryMeetingRemovalTest extends TimeEntriesTestCase
 {
@@ -73,6 +78,27 @@ final class TimeEntryMeetingRemovalTest extends TimeEntriesTestCase
         $this->assertNull($this->stored(EventMeeting::class)->whereKey($first->id)->first());
         $this->assertSame(0, $this->stored(EventTimeEntry::class)->where('meeting_id', $first->id)->count());
         $this->travelBack();
+    }
+
+    public function test_while_the_migration_is_pending_a_meeting_is_removed_as_before(): void
+    {
+        [$event] = $this->taughtClass(3, 2);
+        [$first] = $this->meetings($event);
+        $window = $this->app->make(MigrationWindow::class);
+
+        DB::beginTransaction();
+        try {
+            $window->during(static function (): void {
+                DB::statement('DROP TABLE event_time_entries');
+            });
+            $removal = new TimeEntryMeetingRemoval(new TimeEntriesTable(DB::connection()));
+
+            $removal->removing($first->id);
+            $this->assertFalse(Schema::hasTable('event_time_entries'), 'Nothing asked of a table that is not there.');
+        } finally {
+            DB::rollBack();
+        }
+        $this->assertTrue($this->app->make(TimeEntriesTable::class)->isThere(), 'The table is there once its migration is applied.');
     }
 
     /**
