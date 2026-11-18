@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 163 of 313. Partly built: 90. Not started: 60.
+In the whole section, built: 163 of 313. Partly built: 92. Not started: 58.
 
 ### Members and plans
 Built: 15 of 29.
@@ -267,8 +267,8 @@ Built: 2 of 7.
 | Requesters told first when it is scheduled | Launch | Asked | EVT-17 | ✓ |
 | Needs-a-teacher board; instructors told | Launch | Asked | EVT-18 | |
 | Offer to teach from the portal or from Slack | Launch | Asked | EVT-18, SLK-8 | |
-| Demand board: requests, expiring certifications, waitlists | Launch | Useful | EVT-20 | |
-| Courses that regularly start with people still waiting are flagged as not meeting demand | Launch | Asked | REP-10 | |
+| Demand board: requests, expiring certifications, waitlists | Launch | Useful | EVT-20 | Part: each course's demand in numbers on the server, with the class demand queue; the admin's demand page is not built |
+| Courses that regularly start with people still waiting are flagged as not meeting demand | Launch | Asked | REP-10 | Part: the flag on a course, the queue's item and the report of demand by course on the server; no page shows them |
 | Propose a brand-new course to teach | Next | Hand | EVT-19 | |
 
 ### Member portal
