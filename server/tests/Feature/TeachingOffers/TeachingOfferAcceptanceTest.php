@@ -10,9 +10,10 @@ use App\Enums\Events\EventState;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Services\Courses\CourseInstructors;
+use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
 use App\Services\TeachingOffers\InstructorOfTeachingOffer;
-use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 
 /**
@@ -112,42 +113,38 @@ final class TeachingOfferAcceptanceTest extends TeachingOffersTestCase
         $this->assertNull($this->offerRecord($id)->ended_as);
     }
 
-    public function test_deciding_is_for_a_person_so_a_key_that_holds_everything_else_accepts_and_declines_nothing(): void
+    public function test_an_offer_for_a_class_is_refused_where_its_instructor_was_taken_off_the_list_the_class_was_canceled_or_eight_teach_it(): void
     {
-        $course = $this->neededCourse();
-        [$teacher, $as] = $this->teacherOf($course);
-        $id = (string) $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $as)->assertStatus(201)->json('id');
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, Permission::EventsEventManage, Permission::EventsTeachingOfferManage, Permission::EventsTeachingOfferView, Permission::MembersPersonView]);
-        $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
-            'name' => 'Key '.$this->unknownId()->value,
-            'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
-            'permissions' => [Permission::EventsEventManage->value, Permission::EventsTeachingOfferManage->value, Permission::EventsTeachingOfferView->value, Permission::MembersPersonView->value],
-        ], $admin)->assertStatus(201);
-        $key = (string) $key->json('key');
-        $asKey = ['MH-Integration-Key' => $key];
+        [, $asAdmin] = $this->eventsAdmin();
+        foreach (['notCourseInstructor' => 422, 'eventCanceled' => 409, 'malformed' => 400] as $code => $status) {
+            $course = $this->demandCourse();
+            [$teacher, $as] = $this->teacherOf($course);
+            $class = $this->classIn($course, 48);
+            $id = (string) $this->offer($teacher, ['eventId' => $class->public_id], $as)->assertStatus(201)->json('id');
+            $teaching = [];
+            if ($code === 'notCourseInstructor') {
+                $this->revokeInstructor($course->id, $teacher->id);
+            } elseif ($code === 'eventCanceled') {
+                $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($class, 'The room is closed.'));
+            } else {
+                for ($named = 0; $named < EventInstructors::MOST; $named++) {
+                    $person = $this->people->person();
+                    $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $course, $person));
+                    $teaching[] = $person;
+                }
+                $this->assertTrue($this->app->make(EventInstructors::class)->set($class, $teaching));
+            }
 
-        $this->accept($id, ['startsAt' => $this->starts()[0]], $asKey)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('DELETE', '/api/v1/teachingOffers/'.$id.'?reason='.rawurlencode('Not this term.'), headers: $asKey)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+            $this->accept($id, [], $asAdmin)->assertStatus($status)->assertJsonPath('error.code', $code);
 
-        $this->assertNull($this->offerRecord($id)->ended_as);
-        $this->assertSame([], $this->hooksWith(HookName::TeachingOfferAccepted, 'teachingOfferId', $id));
-        $this->assertSame([], $this->hooksWith(HookName::TeachingOfferDeclined, 'teachingOfferId', $id));
-        $this->assertTrue(Permission::EventsTeachingOfferDecide->personOnly(), 'No key may hold it.');
-    }
+            $keys = static function (array $people): array {
+                $found = array_map(static fn (Person $person): int => $person->id, $people);
+                sort($found);
 
-    public function test_an_admin_with_the_events_role_s_edit_level_neither_declines_nor_accepts_and_a_decided_offer_names_who_decided(): void
-    {
-        $course = $this->neededCourse();
-        [$teacher, $as] = $this->teacherOf($course);
-        $id = (string) $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $as)->assertStatus(201)->json('id');
-        [, $asEditor] = $this->signedIn([Permission::EventsTeachingOfferManage, Permission::EventsTeachingOfferView, Permission::MembersPersonView]);
-        [$admin, $asAdmin] = $this->eventsAdmin();
-
-        $this->callOperation('DELETE', '/api/v1/teachingOffers/'.$id.'?reason='.rawurlencode('Not this term.'), headers: $asEditor)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->accept($id, ['startsAt' => $this->starts()[0]], $asEditor)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertNull($this->offerRecord($id)->ended_as);
-
-        $this->accept($id, ['startsAt' => $this->starts()[0]], $asAdmin)->assertStatus(200)->assertJsonPath('status', 'accepted');
-        $this->assertSame($admin->id, $this->offerRecord($id)->ended_by_person_id, 'A decided offer names who decided it.');
+                return $found;
+            };
+            $this->assertSame($keys($teaching), $keys($this->app->make(EventInstructors::class)->of([$class])[$class->id]), "{$code}: nobody is added.");
+            $this->assertNull($this->offerRecord($id)->ended_as, "{$code}: the offer is left open.");
+        }
     }
 }

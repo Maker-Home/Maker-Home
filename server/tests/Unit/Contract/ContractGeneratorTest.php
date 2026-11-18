@@ -113,7 +113,7 @@ final class ContractGeneratorTest extends TestCase
         $personOnly = array_keys(array_filter($permissions, static fn (array $entry): bool => ($entry['personOnly'] ?? false) === true));
 
         $this->assertSame($personOnly, array_values(array_map(static fn (Permission $permission): string => $permission->value, array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->personOnly()))));
-        $this->assertCount(53, $personOnly);
+        $this->assertCount(54, $personOnly);
         $this->assertTrue(Permission::MembersLinkTokenEnd->personOnly(), 'Only a link\'s token ends its own session, never a key alone.');
         $this->assertTrue(Permission::ReportsSavedViewOwn->personOnly(), 'A saved view is one person\'s own, so no key reaches every person\'s views.');
         $this->assertTrue(Permission::SystemAddressBlock->personOnly());

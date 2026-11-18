@@ -8,6 +8,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Events\ListManagedEventsRequest;
 use App\Http\Requests\TeachingOffers\AcceptTeachingOfferRequest;
+use App\Http\Requests\TeachingOffers\DeclineTeachingOfferRequest;
 use App\Http\Requests\TeachingOffers\ListTeachingOffersRequest;
 use App\Http\Requests\TeachingOffers\OfferToTeachRequest;
 use App\Http\Requests\TeachingOffers\WithdrawTeachingOfferRequest;
@@ -35,7 +36,7 @@ use Tests\Feature\ClassDemand\ClassDemandTestCase;
 abstract class TeachingOffersTestCase extends ClassDemandTestCase
 {
     /** The form requests the operations called here bind, forgotten after each call. */
-    private const array FORM_REQUESTS = [OfferToTeachRequest::class, ListTeachingOffersRequest::class, AcceptTeachingOfferRequest::class, WithdrawTeachingOfferRequest::class, ListManagedEventsRequest::class];
+    private const array FORM_REQUESTS = [OfferToTeachRequest::class, ListTeachingOffersRequest::class, AcceptTeachingOfferRequest::class, DeclineTeachingOfferRequest::class, WithdrawTeachingOfferRequest::class, ListManagedEventsRequest::class];
 
     /**
      * Call an operation, as the base class does, forgetting the form requests the call bound.
@@ -99,6 +100,31 @@ abstract class TeachingOffersTestCase extends ClassDemandTestCase
     }
 
     /**
+     * Decline through the operation, with an idempotency key of its own.
+     *
+     * @param  string  $offerId  The offer's public id.
+     * @param  array<string, mixed>  $body  The body.
+     * @param  array<string, string>  $as  Who calls.
+     * @return TestResponse<Response>
+     */
+    protected function decline(string $offerId, array $body, array $as): TestResponse
+    {
+        return $this->callOperation('POST', '/api/v1/teachingOffers/'.$offerId.'/decline', $body, [...$as, 'Idempotency-Key' => 'decline-'.$this->unknownId()->value]);
+    }
+
+    /**
+     * Withdraw through the operation.
+     *
+     * @param  string  $offerId  The offer's public id.
+     * @param  array<string, string>  $as  Who calls.
+     * @return TestResponse<Response>
+     */
+    protected function withdraw(string $offerId, array $as): TestResponse
+    {
+        return $this->callOperation('DELETE', '/api/v1/teachingOffers/'.$offerId, headers: $as);
+    }
+
+    /**
      * Two starts some days on, as an offer sends them.
      *
      * @return list<string>
@@ -117,7 +143,7 @@ abstract class TeachingOffersTestCase extends ClassDemandTestCase
      */
     protected function eventsAdmin(): array
     {
-        return $this->signedIn([Permission::EventsTeachingOfferView, Permission::EventsTeachingOfferManage, Permission::EventsTeachingOfferDecide, Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MembersPersonView, Permission::EventsCourseView, Permission::EventsDemandView]);
+        return $this->signedIn([Permission::EventsTeachingOfferView, Permission::EventsTeachingOfferDecide, Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MembersPersonView, Permission::EventsCourseView, Permission::EventsDemandView]);
     }
 
     /**

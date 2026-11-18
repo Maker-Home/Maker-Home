@@ -1395,8 +1395,7 @@ enum Permission: string
     case EventsTeachingOfferView = 'events.teachingOffer.view';
 
     /**
-     * Withdraw offers to teach: one's own, or decline any with a reason for a role that runs events, which
-     * also asks `events.teachingOffer.decide`.
+     * Withdraw one's own offers to teach: no role gives it, only the relationship `own`.
      *
      * @see docs/design.md EVT-18
      */
@@ -2122,7 +2121,7 @@ enum Permission: string
             self::EventsClassRequestManage => Level::Edit,
             self::EventsTeachingOfferOffer => Level::None,
             self::EventsTeachingOfferView => Level::View,
-            self::EventsTeachingOfferManage => Level::Edit,
+            self::EventsTeachingOfferManage => Level::None,
             self::EventsTeachingOfferDecide => Level::Manage,
             // The class change requests part: an instructor asks through the relationship alone; a role
             // that runs events reads every request and decides it.
@@ -2769,12 +2768,12 @@ enum Permission: string
             self::EventsClassRequestRequest,
             self::EventsClassRequestView,
             self::EventsClassRequestManage => false,
-            // The teaching offers part: an offer is an instructor's own, so no key makes one, and a decision
-            // names the person who made it, so no key accepts or declines one; a key may read them.
+            // The teaching offers part: an offer is an instructor's own, so no key makes or withdraws one, and
+            // a decision names the person who made it, so no key accepts or declines one; a key may read them.
             self::EventsTeachingOfferOffer,
+            self::EventsTeachingOfferManage,
             self::EventsTeachingOfferDecide => true,
-            self::EventsTeachingOfferView,
-            self::EventsTeachingOfferManage => false,
+            self::EventsTeachingOfferView => false,
             // The class change requests part: asking is an instructor's own, so no key asks, and a decision
             // names the person who made it, so no key decides; a key may read them.
             self::EventsChangeRequestMake,

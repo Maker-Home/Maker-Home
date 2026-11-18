@@ -46,7 +46,7 @@ use Psr\Log\LoggerInterface;
  * draft class of the course is made at the start chosen through {@see EventBook::create()}, as an admin's
  * making of a class is, a double booking of its area refused as for anyone until it is allowed, and the
  * instructor is named on it. A refusal part way undoes the whole acceptance. An admin declines it with a
- * reason; its instructor withdraws it. Each is announced, and the instructor is told of an acceptance and
+ * reason ({@see self::decline()}); its instructor alone withdraws it ({@see self::withdraw()}). Each is announced, and the instructor is told of an acceptance and
  * of a refusal by those hooks. Nothing here names a person who asked for the course.
  */
 final readonly class TeachingOffers
@@ -96,7 +96,7 @@ final readonly class TeachingOffers
      *                               or retired, or `eventId` for a class not found, of no course, a draft
      *                               or private, before anything else is asked; `malformed` naming
      *                               `starts.N` for a start that is not later than now, more than a year
-     *                               ahead, or the same moment as one before it;
+     *                               ahead, or the same second as one before it;
      *                               `notCourseInstructor` for a person not on the course's list of
      *                               instructors; `teacherNotNeeded` for a course or a class that needs no
      *                               teacher now; `alreadyOffered` where the person has an open offer for it.
@@ -234,40 +234,67 @@ final readonly class TeachingOffers
     }
 
     /**
-     * Withdraw an offer: by its instructor it ends as withdrawn, and by an admin as declined, with a reason
-     * the instructor is told. One ended already is answered as it stands.
+     * Withdraw an offer, by its own instructor alone: it ends as withdrawn. One ended already is answered
+     * as it stands.
      *
      * @param  TeachingOffer  $offer  The offer.
-     * @param  ?Person  $by  Who ends it; null for a key that names no person, which the operation refuses
-     *                       before it is asked to decline.
-     * @param  ?string  $reason  An admin's reason; null from its instructor.
-     * @return TeachingOffer|Refusal A refusal with code `malformed` naming `reason` for an admin who gives
-     *                               none, or an instructor who gives one for their own offer.
+     * @param  Person  $by  Who withdraws it.
+     * @return TeachingOffer|Refusal A refusal with code `notFound` for another person's offer, which the
+     *                               operation's permission answers so before it is asked.
      */
-    public function withdraw(TeachingOffer $offer, ?Person $by, ?string $reason): TeachingOffer|Refusal
+    public function withdraw(TeachingOffer $offer, Person $by): TeachingOffer|Refusal
     {
-        $own = $by !== null && $by->id === $offer->person_id;
-        if ($own && $reason !== null) {
-            return StandardRefusals::malformed(['reason' => 'A reason is given only when an admin declines another person\'s offer.'], 'An instructor withdraws their own offer with no reason.');
-        }
-        if (! $own && $reason === null) {
-            return StandardRefusals::malformed(['reason' => 'Say why the offer is declined. The instructor is told.'], 'An admin declines another person\'s offer with a reason.');
+        if ($by->id !== $offer->person_id) {
+            return StandardRefusals::notFound();
         }
 
-        return $this->database->transaction(function () use ($offer, $by, $reason, $own): TeachingOffer {
+        return $this->database->transaction(function () use ($offer, $by): TeachingOffer {
             $locked = TeachingOffer::query()->whereKey($offer->id)->lockForUpdate()->firstOrFail();
             if ($locked->ended_as !== null) {
                 return $locked;
             }
-            $this->end($locked, $own ? TeachingOfferEnd::Withdrawn : TeachingOfferEnd::Declined, $by, $own ? null : $reason);
-            $this->hooks->announce($own ? HookName::TeachingOfferWithdrawn : HookName::TeachingOfferDeclined, [
-                'teachingOfferId' => $locked->public_id,
-                'personId' => (string) Person::query()->whereKey($locked->person_id)->value('public_id'),
-                'courseId' => (string) Course::query()->whereKey($locked->course_id)->value('public_id'),
-            ]);
+            $this->end($locked, TeachingOfferEnd::Withdrawn, $by, null);
+            $this->announceEnd(HookName::TeachingOfferWithdrawn, $locked);
 
             return $locked;
         });
+    }
+
+    /**
+     * Decline an open offer, by an admin, with a reason its instructor is told.
+     *
+     * @param  TeachingOffer  $offer  The offer.
+     * @param  Person  $by  Who declines it.
+     * @param  string  $reason  Why, as the instructor reads it.
+     * @return TeachingOffer|Refusal A refusal with code `offerEnded` for an offer ended already.
+     */
+    public function decline(TeachingOffer $offer, Person $by, string $reason): TeachingOffer|Refusal
+    {
+        return $this->database->transaction(function () use ($offer, $by, $reason): TeachingOffer|Refusal {
+            $locked = TeachingOffer::query()->whereKey($offer->id)->lockForUpdate()->firstOrFail();
+            if ($locked->ended_as !== null) {
+                return self::ended($locked, 'decline');
+            }
+            $this->end($locked, TeachingOfferEnd::Declined, $by, $reason);
+            $this->announceEnd(HookName::TeachingOfferDeclined, $locked);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Announce that an offer ended, withdrawn or declined.
+     *
+     * @param  HookName  $hook  The hook.
+     * @param  TeachingOffer  $offer  The offer, locked.
+     */
+    private function announceEnd(HookName $hook, TeachingOffer $offer): void
+    {
+        $this->hooks->announce($hook, [
+            'teachingOfferId' => $offer->public_id,
+            'personId' => (string) Person::query()->whereKey($offer->person_id)->value('public_id'),
+            'courseId' => (string) Course::query()->whereKey($offer->course_id)->value('public_id'),
+        ]);
     }
 
     /**
@@ -341,7 +368,8 @@ final readonly class TeachingOffers
     /**
      * The refusal of the first start offered that is not later than now, is more than
      * {@see ClassScheduling::MOST_DAYS_AHEAD} days ahead, as an instructor's own scheduling is bounded
-     * (EVT-11), or is the same moment as one before it, compared as moments; null where none is.
+     * (EVT-11), or is the same second as one before it, compared as moments kept to the second; null
+     * where none is.
      *
      * @param  list<\DateTimeImmutable>  $starts  The starts, in the order sent.
      * @param  \DateTimeImmutable  $now  The moment now.
@@ -357,9 +385,10 @@ final readonly class TeachingOffers
             if ($start > $latest) {
                 return StandardRefusals::malformed(["starts.{$index}" => 'You can offer a date at most a year ahead.'], 'A start offered is more than '.ClassScheduling::MOST_DAYS_AHEAD.' days ahead.');
             }
-            $moment = $start->format('U.u');
+            // Compared as an offer keeps its starts, to the second.
+            $moment = $start->format('U');
             if (in_array($moment, $seen, true)) {
-                return StandardRefusals::malformed(["starts.{$index}" => 'You gave this date already.'], 'A start offered is the same moment as one before it.');
+                return StandardRefusals::malformed(["starts.{$index}" => 'You gave this date already.'], 'A start offered is the same second as one before it.');
             }
             $seen[] = $moment;
         }
@@ -388,14 +417,15 @@ final readonly class TeachingOffers
     }
 
     /**
-     * The refusal of accepting an offer that ended.
+     * The refusal of accepting or declining an offer that ended.
      *
      * @param  TeachingOffer  $offer  The offer.
+     * @param  'accept'|'decline'  $act  What was asked.
      */
-    private static function ended(TeachingOffer $offer): Refusal
+    private static function ended(TeachingOffer $offer, string $act = 'accept'): Refusal
     {
         $status = TeachingOfferStatus::of($offer->ended_as)->value;
 
-        return new Refusal(RefusalCode::OfferEnded, "You can't accept this offer. It was {$status} already.", 'The offer ended already.');
+        return new Refusal(RefusalCode::OfferEnded, "You can't {$act} this offer. It was {$status} already.", 'The offer ended already.');
     }
 }

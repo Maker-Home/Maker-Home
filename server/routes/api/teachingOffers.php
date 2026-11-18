@@ -3,8 +3,8 @@
 /*
  * The operations of the teaching offers tag (docs/design.md EVT-18, W-51): one of a course's instructors
  * offering to teach the course or a class of it that needs a teacher, a person's own offers and every one
- * for an admin who runs events, an admin accepting one, and withdrawing or declining one. Loaded under
- * /api/v1 in the api group.
+ * for an admin who runs events, an admin accepting or declining one, and an instructor withdrawing their
+ * own. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -15,6 +15,7 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\TeachingOffers\AcceptTeachingOffer;
+use App\Http\Controllers\Api\TeachingOffers\DeclineTeachingOffer;
 use App\Http\Controllers\Api\TeachingOffers\ListPersonTeachingOffers;
 use App\Http\Controllers\Api\TeachingOffers\ListTeachingOffers;
 use App\Http\Controllers\Api\TeachingOffers\OfferToTeach;
@@ -62,8 +63,17 @@ Route::post('/teachingOffers/{teachingOfferId}/acceptance', [AcceptTeachingOffer
     // A repeat answers the offer as the first call accepted it, and makes no second class.
     KeepIdempotency::class,
 ]);
-// Its instructor withdraws it with what they hold over their own; declining another's is decided by a
-// person, and asks events.teachingOffer.decide beside it.
+// An admin who decides offers declines one with a reason; one of a person the caller may not reach is
+// answered not found. It is decided by a person.
+Route::post('/teachingOffers/{teachingOfferId}/decline', [DeclineTeachingOffer::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::EventsTeachingOfferDecide),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::OfferEnded),
+    KeepIdempotency::class,
+]);
+// Its instructor alone withdraws their own; another person's offer is answered as one that is not there.
 Route::delete('/teachingOffers/{teachingOfferId}', [WithdrawTeachingOffer::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::EventsTeachingOfferManage),
     RateLimit::using(RateLimitClass::SignedInMember),

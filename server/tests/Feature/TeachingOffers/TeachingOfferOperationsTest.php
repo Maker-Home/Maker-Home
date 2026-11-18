@@ -170,10 +170,10 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
         [, $asAdmin] = $this->eventsAdmin();
 
         $this->callOperation('DELETE', '/api/v1/teachingOffers/'.$mine.'?reason=No', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('DELETE', '/api/v1/teachingOffers/'.$theirs, headers: $as)->assertStatus(404);
-        $this->callOperation('DELETE', '/api/v1/teachingOffers/'.$mine, headers: $as)->assertStatus(200)->assertJsonPath('status', 'withdrawn');
-        $this->callOperation('DELETE', '/api/v1/teachingOffers/'.$theirs, headers: $asAdmin)->assertStatus(400)->assertJsonPath('error.fields.reason', 'Say why the offer is declined. The instructor is told.');
-        $this->callOperation('DELETE', '/api/v1/teachingOffers/'.$theirs.'?reason='.rawurlencode('Another instructor is teaching it.'), headers: $asAdmin)->assertStatus(200)->assertJsonPath('status', 'declined');
+        $this->withdraw($theirs, $as)->assertStatus(404);
+        $this->withdraw($mine, $as)->assertStatus(200)->assertJsonPath('status', 'withdrawn');
+        $this->decline($theirs, [], $asAdmin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->decline($theirs, ['reason' => 'Another instructor is teaching it.'], $asAdmin)->assertStatus(200)->assertJsonPath('status', 'declined');
 
         $this->assertCount(1, $this->hooksWith(HookName::TeachingOfferWithdrawn, 'teachingOfferId', $mine));
         $this->assertCount(1, $this->hooksWith(HookName::TeachingOfferDeclined, 'teachingOfferId', $theirs));
@@ -225,6 +225,9 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
         $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => [$start->addDays(ClassScheduling::MOST_DAYS_AHEAD)->format('Y-m-d\TH:i:s\Z')]], $as)->assertStatus(400)->assertJsonPath('error.fields', ['starts.0' => 'You can offer a date at most a year ahead.']);
         $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $six], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
 
+        $withinOneSecond = [$start->format('Y-m-d\TH:i:s').'.100Z', $start->format('Y-m-d\TH:i:s').'.200Z'];
+        $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $withinOneSecond], $as)->assertStatus(400)->assertJsonPath('error.fields', ['starts.1' => 'You gave this date already.']);
+
         $this->assertSame(0, $this->stored(TeachingOffer::class)->where('person_id', $teacher->id)->count());
         $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => array_slice($six, 0, TeachingOffers::MOST_STARTS)], $as)->assertStatus(201)->assertJsonCount(TeachingOffers::MOST_STARTS, 'starts');
     }
@@ -246,7 +249,7 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
         $this->assertSame(0, $this->stored(TeachingOffer::class)->whereIn('person_id', [$teacher->id, $stranger->id])->count());
     }
 
-    public function test_withdrawing_or_declining_an_offer_that_ended_answers_it_as_it_stands_and_announces_nothing(): void
+    public function test_withdrawing_an_offer_that_ended_answers_it_as_it_stands_declining_it_is_refused_and_nothing_is_announced(): void
     {
         $course = $this->demandCourse();
         [$teacher, $as] = $this->teacherOf($course);
@@ -255,8 +258,9 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
         [, $asAdmin] = $this->eventsAdmin();
         $this->accept($id, [], $asAdmin)->assertStatus(200);
 
-        $this->callOperation('DELETE', '/api/v1/teachingOffers/'.$id, headers: $as)->assertStatus(200)->assertJsonPath('status', 'accepted');
-        $this->callOperation('DELETE', '/api/v1/teachingOffers/'.$id.'?reason='.rawurlencode('Not this term.'), headers: $asAdmin)->assertStatus(200)->assertJsonPath('status', 'accepted');
+        $this->withdraw($id, $as)->assertStatus(200)->assertJsonPath('status', 'accepted');
+        $this->decline($id, ['reason' => 'Not this term.'], $asAdmin)->assertStatus(409)->assertJsonPath('error.code', 'offerEnded')
+            ->assertJsonPath('error.message', "You can't decline this offer. It was accepted already.");
 
         $this->assertSame([], $this->hooksWith(HookName::TeachingOfferWithdrawn, 'teachingOfferId', $id));
         $this->assertSame([], $this->hooksWith(HookName::TeachingOfferDeclined, 'teachingOfferId', $id));

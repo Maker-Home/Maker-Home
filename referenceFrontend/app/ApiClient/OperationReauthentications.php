@@ -507,6 +507,7 @@ final class OperationReauthentications
         'listTeachingOffers' => Reauthentication::None,
         'withdrawTeachingOffer' => Reauthentication::None,
         'acceptTeachingOffer' => Reauthentication::None,
+        'declineTeachingOffer' => Reauthentication::None,
         'listChangeRequests' => Reauthentication::None,
         'readEventChangeRequest' => Reauthentication::None,
         'withdrawEventChangeRequest' => Reauthentication::None,

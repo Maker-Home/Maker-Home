@@ -11534,17 +11534,12 @@ final readonly class ApiClient
      * `DELETE /api/v1/teachingOffers/{teachingOfferId}`, permission events.teachingOffer.manage.
      *
      * @param  string  $teachingOfferId  The teaching offer's id.
-     * @param  string|null  $reason  Why an admin declines another person's offer, which the instructor is told. Needed from an admin, and refused from the instructor who offered.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function withdrawTeachingOffer(string $teachingOfferId, ?string $reason = null): TeachingOffer|Refusal
+    public function withdrawTeachingOffer(string $teachingOfferId): TeachingOffer|Refusal
     {
-        $query = [];
-        if ($reason !== null) {
-            $query['reason'] = $reason;
-        }
-        $response = $this->transport->send('DELETE', strtr('/api/v1/teachingOffers/{teachingOfferId}', ['{teachingOfferId}' => rawurlencode((string) $teachingOfferId)]), $query, null, []);
+        $response = $this->transport->send('DELETE', strtr('/api/v1/teachingOffers/{teachingOfferId}', ['{teachingOfferId}' => rawurlencode((string) $teachingOfferId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -11570,6 +11565,31 @@ final readonly class ApiClient
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
         $response = $this->transport->send('POST', strtr('/api/v1/teachingOffers/{teachingOfferId}/acceptance', ['{teachingOfferId}' => rawurlencode((string) $teachingOfferId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return TeachingOffer::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Decline an offer to teach.
+     *
+     * `POST /api/v1/teachingOffers/{teachingOfferId}/decline`, permission events.teachingOffer.decide.
+     *
+     * @param  string  $teachingOfferId  The teaching offer's id.
+     * @param  DeclineTeachingOfferRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function declineTeachingOffer(string $teachingOfferId, DeclineTeachingOfferRequest $body, ?string $idempotencyKey = null): TeachingOffer|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/teachingOffers/{teachingOfferId}/decline', ['{teachingOfferId}' => rawurlencode((string) $teachingOfferId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
