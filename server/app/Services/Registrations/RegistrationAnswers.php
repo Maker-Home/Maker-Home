@@ -169,6 +169,10 @@ final readonly class RegistrationAnswers
         $refund = $canceled->refund;
         $every = [$canceled, ...$canceled->withIt];
         $answers = $this->registrations(array_map(static fn (RegistrationCanceled $each): Registration => $each->registration, $every), $byLink);
+        $payerKeys = array_values(array_unique(array_filter(array_map(static fn (RegistrationCanceled $each): ?int => $each->refund?->person_id, $every), static fn (?int $key): bool => $key !== null)));
+        /** @var array<int, Person> $payers */
+        $payers = $payerKeys === [] ? [] : Person::query()->whereKey($payerKeys)->get()->keyBy('id')->all();
+        $payerOf = static fn (?int $key): ?PublicId => $key === null ? null : ($payers[$key] ?? null)?->publicId();
 
         return new RegistrationCancellation(
             $answers[0],
@@ -180,7 +184,10 @@ final readonly class RegistrationAnswers
                 $each->refund === null ? null : Money::of(new MoneyValue($each->refund->amount, $each->refund->currency)),
                 $each->refund?->publicId(),
                 $answer->belongsTo(),
+                $payerOf($each->refund?->person_id),
             ), $every, $answers),
+            // Billed to one payer only where every refund of the cancel goes back to that one.
+            count($payerKeys) === 1 ? $payerOf($payerKeys[0]) : null,
         );
     }
 

@@ -19,7 +19,6 @@ use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Support\Ledger\LedgerAmounts;
-use App\Support\Memberships\Money;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -75,7 +74,7 @@ final readonly class RegistrationNotices
     /**
      * The sentence of a move's notice to a person whose cancel now gives back everything until the start
      * (EVT-8): one who was in the event when it moved. A person who registered after the move is told the
-     * new time and nothing of a refund.
+     * new time and nothing of a refund, and so is one whose registration cost nothing.
      */
     public const string FULL_REFUND_WORDS = 'If that no longer suits, the registration can be canceled for a full refund until it starts.';
 
@@ -180,7 +179,8 @@ final readonly class RegistrationNotices
             $parameters['refund'] = $this->refundWords($registration);
         }
         if ($key === self::CHANGED) {
-            $parameters['fullRefund'] = $this->terms->of([$registration], [$event->id => $event], $this->events->meetingsOf([$event]))[$registration->id]->everythingUntilStart() ? self::FULL_REFUND_WORDS : '';
+            // A registration that cost nothing is told nothing of a refund.
+            $parameters['fullRefund'] = $this->reader->linesOf($registration) !== [] && $this->terms->of([$registration], [$event->id => $event], $this->events->meetingsOf([$event]))[$registration->id]->everythingUntilStart() ? self::FULL_REFUND_WORDS : '';
         }
         if ($earlier !== null && $missed !== []) {
             $earlierEvent = Event::query()->whereKey($earlier->event_id)->firstOrFail();
@@ -243,17 +243,17 @@ final readonly class RegistrationNotices
     }
 
     /**
-     * What a cancel gives back, as one sentence.
+     * What the cancels of a registration give back in all, as one sentence.
      *
      * @param  Registration  $registration  The registration.
      */
     private function refundWords(Registration $registration): string
     {
-        $refund = $this->registrations->refundOf($registration);
+        $refund = $this->registrations->givenBackOf($registration);
 
         return $refund === null
             ? 'Nothing was paid for it, so there is nothing to refund.'
-            : 'What was paid for it, '.LedgerAmounts::words(new Money($refund->amount, $refund->currency)).', is being refunded to the card it was paid with.';
+            : 'What was paid for it, '.LedgerAmounts::words($refund).', is being refunded to the card it was paid with.';
     }
 
     /**

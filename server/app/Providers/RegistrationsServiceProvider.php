@@ -52,6 +52,7 @@ use App\Services\Registrations\MeetingAttendanceReader;
 use App\Services\Registrations\RegistrationAccessReader;
 use App\Services\Registrations\RegistrationChecks;
 use App\Services\Registrations\RegistrationFactsReader;
+use App\Services\Registrations\RegistrationFullRefundColumn;
 use App\Services\Registrations\RegistrationLinks;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\RegistrationPaidLines;
@@ -132,6 +133,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->singleton(CheckInCredentialTypeColumn::class);
         $this->app->singleton(CheckInGuestsPresentColumn::class);
         $this->app->singleton(EventWalkInCodeColumns::class);
+        $this->app->singleton(RegistrationFullRefundColumn::class);
     }
 
     /**

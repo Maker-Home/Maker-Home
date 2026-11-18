@@ -20,7 +20,8 @@ use PHPUnit\Framework\Attributes\Group;
  * who reads the course, and a key without the permission, are given none. The two filters on demand are
  * taken only from a caller who holds the permission for every course, and refused to anyone else as a
  * missing permission is, and counted so; they are in the query, so the pages stay whole. A page of
- * courses costs the same statements whether its caller teaches one of them or ten.
+ * courses costs the same statements whether its caller teaches one of them or ten. A person taken off a
+ * course's list reads no demand of it from their next request.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -52,6 +53,20 @@ final class ClassDemandReadersTest extends ClassDemandTestCase
         $this->assertArrayNotHasKey('access', $read);
         $this->assertArrayNotHasKey('instructorCertification', $read);
         $this->assertArrayHasKey('access', $this->read($taught, $admin));
+    }
+
+    public function test_a_teacher_taken_off_the_list_reads_no_demand_on_their_next_request(): void
+    {
+        $course = $this->demandCourse();
+        [$person, $teacher] = $this->teacherOf($course);
+        $this->assertArrayHasKey('demand', $this->read($course, $teacher));
+        $this->assertArrayHasKey('demand', $this->listed($course, $teacher));
+        [, $courseAdmin] = $this->signedIn([Permission::EventsCourseManage, Permission::CertificationsHoldingRevoke, Permission::MembersPersonView]);
+
+        $this->callOperation('DELETE', '/api/v1/courses/'.$course->public_id.'/instructors/'.$person->public_id, headers: $courseAdmin)->assertStatus(204);
+
+        $this->assertArrayNotHasKey('demand', $this->read($course, $teacher));
+        $this->assertArrayNotHasKey('demand', $this->listed($course, $teacher));
     }
 
     #[Group('slow')]

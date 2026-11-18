@@ -16,13 +16,15 @@ use App\Support\EventGround\RegistrationTerms;
  * a registration whose seat was taken before the event's last move after it was published gives back
  * everything to a cancel until the event, as moved, starts, and a registration of a canceled event gives
  * back everything to a cancel at any moment, whoever cancels it. A seat is taken when its registration is
- * made, or, for a registration a purchase made, when that purchase was opened. A registration canceled
- * already is judged by the terms as they stood when it was canceled: a move or a cancel of the event that
- * came after it changes nothing of them. Only the last move is kept, and the meetings as they stand now,
- * so that is the event's own terms for a cancel made before the last move. Worked out from those moments
- * each time it is asked, and never stored. Every place that works out what a cancel gives back, whether a
- * cancel came in time, or whether a person may cancel now, asks it here. It reads and never writes, in one
- * statement for any number.
+ * made, or, for a registration a purchase made, when that purchase was opened. Worked out from those
+ * moments each time it is asked for a registration that is live. A registration canceled already is judged
+ * by the terms as they stood when it was canceled: the cancel writes the moment its full refund then ran to
+ * ({@see Registration::$full_refund_until}), since an event keeps only its last move and its meetings as
+ * they stand now, and that moment is its deadline from then on, whatever the event does afterwards. One
+ * canceled before that moment was kept is judged as before it: the event's own terms for a cancel made
+ * before the last move, and those worked out from the moments otherwise. Every place that works out what a
+ * cancel gives back, whether a cancel came in time, or whether a person may cancel now, asks it here. It
+ * reads and never writes, in one statement for any number.
  */
 final readonly class RegistrationTermsReader
 {
@@ -57,7 +59,11 @@ final readonly class RegistrationTermsReader
             $held = $this->terms->termsOf($event, $meetings[$event->id] ?? [], $inTheMove ? ($seatTakenAt ?? $registration->created_at->toDateTimeImmutable()) : null);
             $eventCanceledAt = $event->canceled_at?->toDateTimeImmutable();
             $inTheCancel = $eventCanceledAt !== null && ($canceledAt === null || $canceledAt >= $eventCanceledAt);
-            $terms[$registration->id] = $inTheCancel ? $held->givingEverything() : $held;
+            $held = $inTheCancel ? $held->givingEverything() : $held;
+            $kept = $registration->full_refund_until?->toDateTimeImmutable();
+            $terms[$registration->id] = $canceledAt !== null && $kept !== null
+                ? new RegistrationTerms($held->closesAt, $kept, $held->startsAt, $held->cancelHoursBefore, $held->refundPercentAfter)
+                : $held;
         }
 
         return $terms;

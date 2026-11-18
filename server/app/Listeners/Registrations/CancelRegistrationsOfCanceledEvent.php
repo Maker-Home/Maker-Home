@@ -19,9 +19,11 @@ use Psr\Log\LoggerInterface;
  * Cancels every registration of an event the organization canceled (docs/design.md EVT-8; proposal N8 of the
  * plan): the registrations part's listener on `event.canceled`. Each is canceled with everything paid given
  * back, whatever the deadline, ordered by the admin who canceled the event, and its person is told. It runs
- * in a worker, as the system; a registration canceled already orders nothing more, so a hook delivered twice
- * refunds each registration once. A registration whose payment is still going through is left for the job
- * to try again, once every other has been canceled.
+ * in a worker, as the system. A registration its person or an admin canceled at or after the moment the
+ * event was canceled is given back what is left of what was paid, and its person is told where anything
+ * is; what is left is nothing where everything went back already, so a hook delivered twice refunds and
+ * tells each registration once. One canceled before the event was is not reached. A registration whose
+ * payment is still going through is left for the job to try again, once every other has been canceled.
  */
 final readonly class CancelRegistrationsOfCanceledEvent implements HookListener
 {
@@ -58,7 +60,7 @@ final readonly class CancelRegistrationsOfCanceledEvent implements HookListener
         }
         $admin = $hook->causedByPersonId === null ? null : $this->people->find($hook->causedByPersonId);
         $waiting = 0;
-        foreach ($this->registrations->liveOf($event) as $registration) {
+        foreach ($this->registrations->reachedByCancelOf($event) as $registration) {
             $by = $admin ?? $this->registrations->registrarOf($registration);
             if (! $by instanceof Person) {
                 continue;

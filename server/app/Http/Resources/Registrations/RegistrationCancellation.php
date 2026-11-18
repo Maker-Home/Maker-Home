@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Registrations;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\BilledRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Memberships\Money;
 use App\Support\Api\Visibility;
@@ -19,21 +19,24 @@ use App\Support\PublicId;
  * for first, by its id and its event's title, with what was given back for each. The same answer is given
  * however often it is asked. It is the registered person's record, given only to a caller who may see
  * that person's name, so a guardian who cancels a child's registrations reads the list; what is given back
- * only to one who may see their money.
+ * only to one who may see their money, and to the payer it goes back to, as a guardian who paid for a
+ * child's seat, where every refund of the cancel goes back to that one payer (SEC-10).
  */
-final readonly class RegistrationCancellation implements PersonRecordAnswer
+final readonly class RegistrationCancellation implements BilledRecordAnswer
 {
     /**
      * @param  Registration  $registration  The registration, canceled.
      * @param  ?Money  $givenBack  What is given back, tax included; null for nothing.
      * @param  ?PublicId  $refundOrderId  The refund ordered, which the client may read; null for none.
      * @param  list<CanceledRegistration>  $canceled  Each registration this cancel canceled, the one asked for first, then those canceled with it, each class's first meeting first, with what was given back for each.
+     * @param  ?PublicId  $payerId  The one payer every refund of the cancel goes back to; null where nothing is given back, or where it goes back to more than one. Not a field of the answer.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public Registration $registration,
         #[Visibility(VisibilityClass::Money)] public ?Money $givenBack,
         #[Visibility(VisibilityClass::Money)] public ?PublicId $refundOrderId,
         #[Visibility(VisibilityClass::Name)] public array $canceled,
+        private ?PublicId $payerId = null,
     ) {}
 
     /**
@@ -43,5 +46,14 @@ final readonly class RegistrationCancellation implements PersonRecordAnswer
     public function belongsTo(): PublicId
     {
         return $this->registration->belongsTo();
+    }
+
+    /**
+     * The person it is billed to: the one payer what is given back goes to.
+     */
+    #[\Override]
+    public function billedTo(): ?PublicId
+    {
+        return $this->payerId;
     }
 }
