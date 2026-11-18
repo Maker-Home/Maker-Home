@@ -263,7 +263,7 @@ Built: 1 of 7.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Ask for a class; suggest a new one | Launch | Asked | EVT-17 | Part: the server; no page asks, and a member cannot yet open a course to ask for it |
+| Ask for a class; suggest a new one | Launch | Asked | EVT-17 | Part: the server, and a signed-in person reads the courses they can come to; no page asks yet |
 | Requesters told first when it is scheduled | Launch | Asked | EVT-17 | ✓ |
 | Needs-a-teacher board; instructors told | Launch | Asked | EVT-18 | |
 | Offer to teach from the portal or from Slack | Launch | Asked | EVT-18, SLK-8 | |
