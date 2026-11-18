@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 147 of 310. Partly built: 91. Not started: 72.
+In the whole section, built: 147 of 311. Partly built: 92. Not started: 72.
 
 ### Members and plans
 Built: 15 of 29.
@@ -144,7 +144,7 @@ Built: 8 of 12.
 | A second payment method tried when the first fails | Next | Useful | PAY-20 | |
 
 ### Certifications
-Built: 4 of 13.
+Built: 4 of 14.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -152,6 +152,7 @@ Built: 4 of 13.
 | Granted by completing a class | Launch | Asked | CERT-3 | |
 | Granted by hand after a one-to-one check | Launch | Hand | CERT-4 | ✓ |
 | Order: this class before that one | Launch | Asked | CERT-5 | ✓ |
+| A person signed up for the class that grants a certification signs up for a later class that requires it, as though they held it. Canceling the first cancels both, after a warning, and the later one is canceled where the certification is not granted by the time it starts | Launch | Asked | CERT-5, EVT-7 | |
 | Certifications that expire: current, due for renewal, expired, lapsed | Launch | Asked | CERT-6 | ✓ |
 | Renewal by a refresher, a retake or a new grant, with the new period running from the end of the old | Launch | Asked | CERT-7 | Part: renewal by a new grant, with the new period running from the end of the old; a refresher and a retake wait for completing a class |
 | Warning before expiry, feeding class demand | Launch | Asked | CERT-8 | Part: a holder is told when renewal opens, 14 days before the end and once expired, with the refresher course and its next class; expiring holders are not yet counted as class requests |
@@ -210,7 +211,7 @@ Built: 10 of 25.
 |---|---|---|---|---|
 | Classes and general events on one public calendar. Its first slice is built ahead of the rest, beside membership and billing, so that the calendar on the landing page shows real events: categories, courses and events for admins, the public list of events and the page of one event. A class takes its prices, materials fee, length and seats from its course and states none of its own | Launch | Asked | EVT-1, EVT-2, `design.md` section 18 | ✓ |
 | Member registration at member prices | Launch | WA | EVT-3 | ✓ |
-| One or several instructors recorded on each class, with the right to edit its text, see its roster and run its check-in | Launch | Asked | EVT-11 | |
+| One or several instructors recorded on each class, with the right to edit its text, see its roster and run its check-in | Launch | Asked | EVT-11 | Part: who teaches a class is recorded, set by an admin through the API and named on its page; no screen sets it, and editing the text, the roster and check-in are not built |
 | The instructor opens the room and machines for a class with their badge | Launch | Asked | EVT-32 | |
 | A fixed QR code in the confirmation of a registered person who is not a member, which grants limited access on the day: named doors and tools, inside set times. An outside door waits for an instructor of the class unless the class is set otherwise, and a door opens only once the registration's email address is proven. A registered member is given no such code: their own badge is let through the same doors and tools, in the same times | Launch | Asked | EVT-33 to EVT-37 | Part: the pass is issued with the confirmation and checked at a reader, where a registered member also comes in by their own badge; no page shows the pass, and a place that waits for an instructor refuses until instructors' presence is recorded |
 | A door can be set to unlock by itself for a class. The admin who sets the class up chooses which door | Launch | Asked | EVT-39 | |

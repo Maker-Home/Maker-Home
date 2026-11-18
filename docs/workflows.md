@@ -72,6 +72,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-40 | A member registers | Member |
 | W-41 | A nonmember registers and pays | Nonmember |
 | W-42 | Refused for a missing requirement | Member, nonmember |
+| W-125 | Signing up for two classes in order | Member, nonmember |
 | W-43 | A full class and its waitlist | Member, nonmember |
 | W-44 | Canceling a registration | Member, nonmember |
 | W-92 | The instructor opens the room and the machine for a class | Instructor |
@@ -787,9 +788,22 @@ Steps 1 to 5 are built, as a purchase, on the server and on the reference fronte
 2. Registration is refused, and the page says exactly why: a certification not held or expired, members only, an unpaid no-show fee, an age limit.
 3. Each reason has its way forward: the class that grants the certification, the join page, the invoice.
 
-The first slice of events states what an event asks and checks none of it for a person. The check comes with a member's registration, and certifications and an unpaid fee with the rest of phase 3 (EVT-12).
+The check is built for who the event is for, for age and for the certifications a course requires. A certification on its way (W-125) and an unpaid fee are not built yet (EVT-12).
 
 **Needs:** EVT-12, CERT-5, PAY-19.
+
+### W-125 Signing up for two classes in order
+**Who:** a person who wants a class whose course requires a certification they do not hold yet. **Starts when:** they hold a seat in a class that grants it.
+1. They open the later class. Its page says what it requires and that their seat in the earlier class counts toward it. They register and pay as for any class.
+2. Their registration for the later class says that it rests on the earlier one.
+3. They take the earlier class. The instructor marks who completed and submits attendance, at once or in the days after, and the certification is granted (W-46).
+4. The later class starts. They hold the certification, and nothing more is asked.
+
+**Goes wrong:** they cancel the earlier class (the page warns that the later registration is canceled with it, and on their confirming both are, W-44); attendance is submitted without their completion (they are told that the later registration needs the certification by the time its class starts); the later class starts and they do not hold the certification (the later registration is canceled and they are told; what is given back is question 100); the earlier class does not end before the later one starts (the seat does not count, and registering is refused as for any missing certification, W-42).
+
+Not built yet.
+
+**Needs:** CERT-5, CERT-3, EVT-7, EVT-10, EVT-12. **Open:** question 100.
 
 ### W-43 A full class and its waitlist
 The event says which way its waiting list works (EVT-31). Where everyone is told, steps 2 to 5 are one: a seat frees, each person waiting is told at once and asked to sign up, and whoever of them signs up first has it. For a set time the seat is for those waiting alone, and after it anyone may take it. The steps below are the offer in turn.
@@ -805,14 +819,14 @@ The event says which way its waiting list works (EVT-31). Where everyone is told
 
 ### W-44 Canceling a registration
 1. The person cancels from the event's panel or from the list of their registrations, or from the link in their confirmation that manages the registration. The page shows what will be given back under the event's policy.
-2. They confirm. The seat is let go at once, what is still owed for it is voided, and the refund is made to the card the payment came from. The seat goes to the waitlist, and the instructor's roster updates.
+2. They confirm. The seat is let go at once, what is still owed for it is voided, and the refund is made to the card the payment came from. The seat goes to the waitlist, and the instructor's roster updates. Where a later registration of theirs rests on this one, the page says before they confirm that it is canceled too, and both are (W-125).
 3. After the deadline, canceling is still possible until the event starts. It gives back the event's share, or nothing, and the page says so. It will count as a no-show (W-47).
 4. Once the event has started, the page says that it is too late to cancel and offers no Cancel. An admin who manages events cancels a registration at any time.
 
 Canceling from the panel and from the list of a person's registrations is built, with the refund (`design.md` EVT-7). The link in a confirmation is built, for a registration that a nonmember's purchase made, with the page it opens: that page shows the registration, and cancels it behind a box that first says what is given back, or says that it is too late (`design.md` EVT-4). The waitlist is built on the server, and no screen has it yet. The roster and the count as a no-show are not built yet.
 
 **Goes wrong:** someone has only the QR code, as from a photo of it (the code checks in and opens, and cannot cancel or refund anything); the payment for the registration is still going through (the page offers no Cancel meanwhile, and a cancel sent all the same is refused until the payment company has answered).
-**Needs:** EVT-7, EVT-6, EVT-21, SEC-32, SEC-36. **Open:** question 27.
+**Needs:** EVT-7, EVT-6, EVT-21, CERT-5, SEC-32, SEC-36. **Open:** question 27.
 
 ### W-92 The instructor opens the room and the machine for a class
 **Who:** an instructor of the class. **Starts when:** they arrive to teach.
