@@ -7,6 +7,7 @@ namespace App\Services\Events;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\Events\Teaching;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
@@ -14,6 +15,7 @@ use App\Models\Events\EventInstructor;
 use App\Models\People\Person;
 use App\Services\EventChangeRequests\PendingChangeRequests;
 use App\Support\Api\StandardRefusals;
+use App\Support\Events\EventsSettings;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
@@ -43,6 +45,7 @@ final readonly class EventInstructors implements Teaching
      * @param  CourseInstructorList  $courseInstructors  Who is on a course's list of instructors.
      * @param  CourseBook  $courses  The course's name, for a refusal.
      * @param  PendingChangeRequests  $changeRequests  Withdraws the request of a person taken off.
+     * @param  SettingsReader  $settings  How many days after a class's last meeting its instructors' reach ends.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -50,6 +53,7 @@ final readonly class EventInstructors implements Teaching
         private CourseInstructorList $courseInstructors,
         private CourseBook $courses,
         private PendingChangeRequests $changeRequests,
+        private SettingsReader $settings,
     ) {}
 
     /**
@@ -263,16 +267,32 @@ final readonly class EventInstructors implements Teaching
     }
 
     /**
+     * The moment the instructors' reach over a class whose attendance is not submitted ends (EVT-11): the
+     * organization's number of days after its last meeting ends, on the organization's calendar.
+     *
+     * @param  \DateTimeInterface  $lastEnd  When its last meeting ends.
+     */
+    public function reachEndsAt(\DateTimeInterface $lastEnd): \DateTimeImmutable
+    {
+        return $this->days->movedByDays($lastEnd, $this->daysAfterEnd());
+    }
+
+    /**
      * The events a person teaches that count now, as one rule for the menu's Teaching and the relationship
      * `instructor` alike: they are an instructor of it, it is published, or private, which is never
      * published and counts as any other event does, it is not canceled, it takes registrations here, and it
-     * has a meeting yet to end or its attendance is not submitted.
+     * has a meeting yet to end, or its attendance is not submitted and the organization's number of days
+     * have not passed since its last meeting ended ({@see self::reachEndsAt()}). From then on its
+     * instructors reach it no more, as once its attendance is submitted, and an admin who manages events
+     * takes and submits it.
      *
      * @param  int  $personKey  The person's row key.
      */
     private function counted(int $personKey): QueryBuilder
     {
-        $now = CarbonImmutable::instance($this->days->now())->format(self::MOMENT);
+        $at = CarbonImmutable::instance($this->days->now());
+        $now = $at->format(self::MOMENT);
+        $endedAfter = CarbonImmutable::instance($this->days->movedByDays($at, -$this->daysAfterEnd()))->utc()->format(self::MOMENT);
 
         return $this->database->table('event_instructors')
             ->join('events', 'events.id', '=', 'event_instructors.event_id')
@@ -284,10 +304,27 @@ final readonly class EventInstructors implements Teaching
             ->whereNull('events.canceled_at')
             // An event nobody registers for here has no roster to take, so it counts for nothing.
             ->where('events.registration', EventRegistration::Here->value)
-            ->where(static function (QueryBuilder $counts) use ($now): void {
+            ->where(static function (QueryBuilder $counts) use ($now, $endedAfter): void {
                 $counts->whereExists(static function (QueryBuilder $meetings) use ($now): void {
                     $meetings->from('event_meetings')->whereColumn('event_meetings.event_id', 'events.id')->where('event_meetings.ends_at', '>', $now);
-                })->orWhereNull('events.attendance_submitted_at');
+                })->orWhere(static function (QueryBuilder $open) use ($endedAfter): void {
+                    // Its last meeting ended fewer than the organization's days ago, or it has none yet.
+                    $open->whereNull('events.attendance_submitted_at')->where(static function (QueryBuilder $recent) use ($endedAfter): void {
+                        $recent->whereExists(static function (QueryBuilder $meetings) use ($endedAfter): void {
+                            $meetings->from('event_meetings')->whereColumn('event_meetings.event_id', 'events.id')->where('event_meetings.ends_at', '>', $endedAfter);
+                        })->orWhereNotExists(static function (QueryBuilder $meetings): void {
+                            $meetings->from('event_meetings')->whereColumn('event_meetings.event_id', 'events.id');
+                        });
+                    });
+                });
             });
+    }
+
+    /**
+     * How many days after a class's last meeting ends its instructors' reach ends, 1 at least.
+     */
+    private function daysAfterEnd(): int
+    {
+        return max(1, $this->settings->integer(EventsSettings::INSTRUCTOR_DAYS_AFTER_END));
     }
 }

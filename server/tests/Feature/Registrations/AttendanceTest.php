@@ -80,7 +80,7 @@ final class AttendanceTest extends AttendanceTestCase
         $this->registrations->canceled($canceled, $this->people->person());
         [, $early] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView]);
 
-        $this->checkIn($event, $registration, $meeting, $early)->assertStatus(422)->assertJsonPath('error.code', 'registrationNotValid');
+        $this->checkIn($event, $registration, $meeting, $early)->assertStatus(409)->assertJsonPath('error.code', 'tooEarly');
         $this->travelTo($meeting->starts_at);
         [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView]);
         $this->checkIn($other, $registration, $otherMeeting, $as)->assertStatus(422)->assertJsonPath('error.message', 'That registration is for another event.');

@@ -42,6 +42,12 @@ use Illuminate\Http\UploadedFile;
  * tones, kept for the next page under {@see self::SCANNED}. The code is a credential: it is passed on in
  * the call's body and kept nowhere, never flashed back as old input (App\Support\SecretFields).
  *
+ * A check-in too early (EVT-9) is answered `tooEarly`, kept under the form's name, and the page draws the
+ * confirm box that sends it again with `allowEarly` ({@see EarlyCheckIns}). Once a check-in so sent is
+ * taken, the class is remembered as confirmed, and every check-in and scan of it after is sent with
+ * `allowEarly`. A scan is never sent again, since its code is kept nowhere: its box only confirms the
+ * class, and the panel asks for the code to be scanned again.
+ *
  * The ID check step (CERT-15, MEM-18): Check ID records the check and then, where a photo was given,
  * keeps it as the person's orientation photo, and Photo keeps one alone. The photo's bytes go to the API
  * as they came, as the person's own photo does, and are kept nowhere: the file is taken off the request
@@ -82,6 +88,9 @@ final readonly class RosterActions
     /** The name the scan's form is refused under, and its answer kept for the next page. */
     public const string SCANNED = 'scan';
 
+    /** What the panel says once a class is confirmed early from a scan's box. */
+    public const string SCAN_AGAIN = 'Scan the code again to check them in.';
+
     /** What the panel says where the server may have taken a scan and gave no answer. */
     public const string MAY_HAVE_GONE_THROUGH = 'This may have gone through. Check the roster.';
 
@@ -101,6 +110,7 @@ final readonly class RosterActions
      * @param  RefusalsForPeople  $refusals  A refusal of a scan as the panel shows it, the developer's message logged.
      * @param  RandomSource  $random  Where a scan's idempotency key comes from.
      * @param  OrganizationTime  $organization  The time zone a time is written in.
+     * @param  EarlyCheckIns  $early  Whether the class was confirmed early.
      */
     public function __construct(
         private ApiClient $api,
@@ -109,6 +119,7 @@ final readonly class RosterActions
         private RefusalsForPeople $refusals,
         private RandomSource $random,
         private OrganizationTime $organization,
+        private EarlyCheckIns $early,
     ) {}
 
     /**
@@ -175,7 +186,8 @@ final readonly class RosterActions
     }
 
     /**
-     * Check a person in at a meeting (`checkInRegistration`), with the form's idempotency key.
+     * Check a person in at a meeting (`checkInRegistration`), with the form's idempotency key, and with
+     * `allowEarly` where the form confirms it or the class was confirmed early already.
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event.
@@ -185,7 +197,11 @@ final readonly class RosterActions
      */
     public function checkIn(Request $request, string $eventId, string $meetingId, string $registrationId, string $backTo): RedirectResponse
     {
-        $answer = $this->api->checkInRegistration($eventId, new CheckInRegistrationRequest(meetingId: $meetingId, eventRegistrationId: $registrationId), FormInput::filled($request, IdempotencyKeys::FIELD));
+        $early = $this->early->allowed($request, $eventId);
+        $answer = $this->api->checkInRegistration($eventId, new CheckInRegistrationRequest(meetingId: $meetingId, eventRegistrationId: $registrationId, allowEarly: $early ? true : Omitted::Field), FormInput::filled($request, IdempotencyKeys::FIELD));
+        if ($early && $answer instanceof EventCheckIn) {
+            $this->early->remember($eventId);
+        }
 
         return $this->after($request, $answer, 'checkInRegistration', self::form('checkIn', $registrationId), $backTo);
     }
@@ -198,7 +214,10 @@ final readonly class RosterActions
      * else in the server's words), or where the server may have taken it and gave no answer; refused, in
      * the server's words, for any other refusal. A refusal that asks for the second factor, a
      * reauthentication or a new sign-in goes back as every mark's does ({@see FormOutcome}), and the code,
-     * never kept, is not sent again.
+     * never kept, is not sent again. A scan too early goes back the same way, kept under
+     * {@see self::SCANNED}, so the page draws its confirm box; the box sends no code, and confirms the
+     * class early, with the panel asking for the code again. A scan of a class confirmed early is sent
+     * with `allowEarly`.
      *
      * @param  Request  $request  The form, with the code scanned.
      * @param  string  $eventId  The event.
@@ -208,8 +227,14 @@ final readonly class RosterActions
     public function scan(Request $request, string $eventId, string $meetingId, string $backTo): RedirectResponse
     {
         $credential = FormInput::text($request, self::CREDENTIAL);
-        $answer = $this->api->checkInRegistration($eventId, new CheckInRegistrationRequest(meetingId: $meetingId, credential: $credential), bin2hex($this->random->bytes(self::KEY_BYTES)));
-        if ($answer instanceof Refusal && in_array(RefusalCode::tryFrom($answer->error->code), self::LEADING, true)) {
+        if ($credential === '' && EarlyCheckIns::confirming($request)) {
+            $this->early->remember($eventId);
+            $this->feedback->keep(self::SCANNED, ['answer' => self::SCAN_AGAIN, 'tone' => ScanTone::Warning->value, 'notRegistered' => null]);
+
+            return new RedirectResponse($backTo, 303);
+        }
+        $answer = $this->api->checkInRegistration($eventId, new CheckInRegistrationRequest(meetingId: $meetingId, credential: $credential, allowEarly: $this->early->confirmed($eventId) ? true : Omitted::Field), bin2hex($this->random->bytes(self::KEY_BYTES)));
+        if ($answer instanceof Refusal && in_array(RefusalCode::tryFrom($answer->error->code), [...self::LEADING, RefusalCode::TooEarly], true)) {
             return $this->outcome->refused($request, $answer, 'checkInRegistration', self::SCANNED, $backTo);
         }
         [$words, $tone] = $answer instanceof EventCheckIn ? self::accepted($answer) : $this->refused($answer);

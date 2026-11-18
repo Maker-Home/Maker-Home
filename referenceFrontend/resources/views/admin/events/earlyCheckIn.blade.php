@@ -1,0 +1,23 @@
+{{--
+    A check-in or Start class too early (docs/design.md EVT-9, INS-2): where the server answered the press
+    `tooEarly`, the kit's confirm box, drawn open and shown as a modal as the page is drawn, with the
+    server's words, which give the meeting's time, and one button, "Check in" or "Start class", which sends
+    the same press again with the confirmation (App\Services\Events\EarlyCheckIns::FIELD). It is an
+    ordinary form, so with script off the box stands open in the page and its button works the same.
+
+    $early is App\Services\Events\EarlyCheckIns::box(): the words, the press's address, its method, its
+    button and the idempotency key its form carries, or null; nothing is drawn for null.
+--}}
+@if ($early !== null)
+    <div class="mb-3" data-testid="earlyCheckIn">
+        <x-confirm-action id="earlyCheckInBox" :label="$early['confirm']" :title="$early['words']" :confirm="$early['confirm']" :method="$early['method']"
+                          :action="$early['action']" tone="primary" opens>
+            <x-slot:fields>
+                <input type="hidden" name="{{ \App\Services\Events\EarlyCheckIns::FIELD }}" value="1">
+                @if ($early['key'] !== null)
+                    <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $early['key'] }}">
+                @endif
+            </x-slot:fields>
+        </x-confirm-action>
+    </div>
+@endif

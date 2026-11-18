@@ -27,6 +27,7 @@ use App\Services\Events\EventDays;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Registrations\ClassPasses;
 use App\Support\Access\ScannedCredential;
+use App\Support\Events\EventsSettings;
 use App\Support\RateLimits\RateLimitSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -54,7 +55,8 @@ use Tests\Support\TableText;
  * the day's cap included, counted as a security event and kept through a rollback, while a tap still
  * works; a revoked phone and a person waiting are said to be so; the notice of a new phone is left for
  * a reader, where the code that checked them in, and an older one, are used already; a personal token is counted apart; a refused scan is logged; and nothing of what was scanned
- * is in any table, log line or answer.
+ * is in any table, log line or answer. A scan too early is warned of as a tap is, the code left as it
+ * was, and taken once confirmed.
  */
 final class CheckInScanTest extends AttendanceTestCase
 {
@@ -93,6 +95,22 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->scan($event, $code, $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'badgeReplayed');
         $this->assertSame(1, $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->count());
         $this->checkIn($event, $tapped, $meeting, $as)->assertStatus(201)->assertJsonPath('credentialType', null);
+    }
+
+    public function test_a_scan_too_early_is_warned_of_leaves_the_code_unused_and_is_taken_with_allow_early(): void
+    {
+        $event = $this->aClass();
+        $teacher = $this->teacherOf($event);
+        $person = $this->member(null);
+        $registration = $this->registered($event, $person);
+        [$meeting] = $this->meetings($event);
+        $this->travelTo($meeting->starts_at->subMinutes(EventsSettings::DEFAULT_EARLY_CHECK_IN_MINUTES)->subSecond());
+        [, $as] = $this->signedIn(person: $teacher);
+        $code = $this->codeOf($this->phoneOf($person), $person, 2);
+
+        $this->scan($event, $code, $meeting->public_id, $as)->assertStatus(409)->assertJsonPath('error.code', 'tooEarly');
+        $this->assertSame(0, $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->count());
+        $this->scan($event, $code, $meeting->public_id, $as, ['allowEarly' => true])->assertStatus(201)->assertJsonPath('eventRegistrationId', $registration->public_id)->assertJsonPath('credentialType', 'badge');
     }
 
     public function test_a_pass_checks_in_its_nonmember_and_a_pass_of_another_class_or_a_canceled_registration_says_which(): void
@@ -586,10 +604,11 @@ final class CheckInScanTest extends AttendanceTestCase
      * @param  string  $code  What was scanned.
      * @param  string  $meetingId  The meeting's id.
      * @param  array<string, string>  $as  The caller's headers.
+     * @param  array<string, mixed>  $more  Any other fields of the body.
      * @return TestResponse<Response>
      */
-    private function scan(Event $event, string $code, string $meetingId, array $as): TestResponse
+    private function scan(Event $event, string $code, string $meetingId, array $as, array $more = []): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['credential' => $code, 'meetingId' => $meetingId], $as);
+        return $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['credential' => $code, 'meetingId' => $meetingId, ...$more], $as);
     }
 }

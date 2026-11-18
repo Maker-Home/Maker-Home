@@ -32,6 +32,8 @@ use Psr\Clock\ClockInterface;
  *   by letting the person take its attendance (`yours.mayTakeAttendance`). While the person's second
  *   factor is not live the server lets them take none, and says nothing of a submission, so then a class
  *   over is kept unless the server says it was submitted: its roster then leads them to give the factor.
+ *   A class whose instructors' reach has ended, its attendance never submitted, is kept too, as the
+ *   server says by `teachingClosedAt`: its line says so, and that an admin submits it (EVT-11).
  * - **The card on the home** reads only what is to come: one call, made only for a person who teaches.
  */
 final readonly class TeachingClasses
@@ -119,7 +121,7 @@ final readonly class TeachingClasses
         }
         $events = [];
         foreach ([...$back->items, ...$ahead->items] as $event) {
-            if (self::counts($event) && (MeetingChoice::next($event->meetings, $now) !== null || self::notSubmitted($event, $token))) {
+            if (self::counts($event) && (MeetingChoice::next($event->meetings, $now) !== null || self::notSubmitted($event, $token) || $event->teachingClosedAt !== null)) {
                 $events[$event->id] = $event;
             }
         }
@@ -220,7 +222,25 @@ final readonly class TeachingClasses
             self::countWords($event->registeredCount, $meeting->checkedInCount, $event->registeredGuestCount, $meeting->guestsCheckedInCount),
             $today,
             $event->pendingChangeRequest === null ? null : ChangeRequestWords::mark($event->pendingChangeRequest->type),
+            self::closedWords($event),
         );
+    }
+
+    /**
+     * "This class closed 3 days after it ended. Ask an admin to submit its attendance.", where the server
+     * says the class closed to its instructors; null where it does not.
+     *
+     * @param  CalendarEvent  $event  The class.
+     */
+    private static function closedWords(CalendarEvent $event): ?string
+    {
+        $last = MeetingChoice::last($event->meetings);
+        if ($event->teachingClosedAt === null || $last === null) {
+            return null;
+        }
+        $days = max(1, (int) round(($event->teachingClosedAt->getTimestamp() - $last->endsAt->getTimestamp()) / 86400));
+
+        return 'This class closed '.$days.' '.($days === 1 ? 'day' : 'days').' after it ended. Ask an admin to submit its attendance.';
     }
 
     /**

@@ -12,15 +12,18 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
+use App\Services\Events\EarlyCheckIns;
 use App\Services\Events\RosterActions;
 use App\Services\Events\RosterReader;
 use App\Services\Portal\TeachingClasses;
 use App\Services\Portal\TeachingWalkIns;
+use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Events\GuestWords;
 use App\Support\Events\MeetingChoice;
 use App\Support\Events\RosterLine;
 use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -36,7 +39,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * date, chosen as the instructor's roster chooses ({@see MeetingChoice}). Then the roster
  * ({@see RosterReader}), each person a row of the kit with every mark and its Undo, each a form that posts
  * to a route of this page ({@see AttendanceMarks}) and comes back to the same meeting. A refusal of one is
- * shown at the top, in the server's words. Under the roster, Submit attendance, behind a box that counts
+ * shown at the top, in the server's words; a check-in answered as too early opens the kit's confirm box
+ * with the server's words and one button that sends it again confirmed ({@see EarlyCheckIns}). Under the roster, Submit attendance, behind a box that counts
  * what is about to be submitted and says where a walk-in is still paying; reading the event's walk-in codes
  * for that costs the page one call, made only where Submit is drawn.
  *
@@ -64,6 +68,7 @@ final readonly class ShowAttendance
      * @param  UrlGenerator  $urls  The page's routes.
      * @param  Factory  $views  Blade.
      * @param  TeachingWalkIns  $walkIns  How many walk-ins are still paying.
+     * @param  Session  $session  What the last form left.
      */
     public function __construct(
         private ApiClient $api,
@@ -77,6 +82,7 @@ final readonly class ShowAttendance
         private UrlGenerator $urls,
         private Factory $views,
         private TeachingWalkIns $walkIns,
+        private Session $session,
     ) {}
 
     /**
@@ -119,6 +125,10 @@ final readonly class ShowAttendance
             'submit' => $mayTake && RosterActions::submittable($event, $now) && $meeting !== null ? $this->submit($request, $event, $meeting, $lines, $classTime !== null && $classTime['refused'] === null) : null,
             'back' => $this->urls->route('admin.events.show', ['eventId' => $event->id]),
             'classTime' => $classTime,
+            'early' => $meeting === null ? null : EarlyCheckIns::box(FormFaults::fromSession($this->session), fn (string $form): ?array => str_starts_with($form, RosterActions::form('checkIn', '')) ? [
+                'action' => $this->urls->route('admin.events.attendance.checkIn', ['eventId' => $event->id, 'meetingId' => $meeting->id, 'eventRegistrationId' => substr($form, strlen(RosterActions::form('checkIn', '')))]),
+                'method' => 'post', 'confirm' => 'Check in', 'key' => $this->keys->forForm($request, $form),
+            ] : null),
         ])->render());
     }
 

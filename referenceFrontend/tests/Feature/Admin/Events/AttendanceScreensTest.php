@@ -258,6 +258,20 @@ final class AttendanceScreensTest extends EventsScreenTestCase
             ->assertSeeTextInOrder(['This class\'s attendance is already submitted.', 'Amy Arrived']);
     }
 
+    public function test_a_check_in_too_early_opens_the_confirm_box_whose_button_sends_it_again_confirmed(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
+        $words = 'This class starts Friday, December 4 at 6:00 pm. Check in anyway?';
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/checkIns', 409, A::refusal('tooEarly', $words));
+
+        $this->from(self::roster())->post(self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::roster());
+
+        $this->scriptRoster(self::readable(), [self::registrant('amy', 'Amy Arrived')]);
+        $html = (string) $this->get(self::roster())->assertOk()->assertDontSee('data-testid="markRefused"', false)->getContent();
+        $this->assertStringContainsString(e($words), $html);
+        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="'.preg_quote(self::person('amy'), '#').'/checkIn">.*?name="allowEarly" value="1".*?<button type="submit" class="btn btn-primary">Check in</button>#s', $html);
+    }
+
     public function test_the_events_page_offers_take_attendance_and_says_when_it_was_submitted(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll, PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);

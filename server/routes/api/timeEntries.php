@@ -27,15 +27,21 @@ use Illuminate\Support\Facades\Route;
 
 // An instructor presses for themselves alone, through the relationship over the class, while their second
 // factor is live; no role gives it, and the moment is the server's own. The path's person is the caller.
-$press = [
+$pressing = [
     CheckPermission::namingPerson(Permission::EventsTimeEntryRecord),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::NotTeachingTime),
 ];
-Route::put('/eventMeetings/{meetingId}/timeEntries/{personId}/start', [StartClass::class, '__invoke'])->middleware($press);
-Route::put('/eventMeetings/{meetingId}/timeEntries/{personId}/end', [EndClass::class, '__invoke'])->middleware($press);
+// Start class is warned of, or refused, earlier than the organization's minutes before the meeting (EVT-9).
+Route::put('/eventMeetings/{meetingId}/timeEntries/{personId}/start', [StartClass::class, '__invoke'])->middleware([
+    ...$pressing,
+    DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::NotTeachingTime, RefusalCode::TooEarly),
+]);
+Route::put('/eventMeetings/{meetingId}/timeEntries/{personId}/end', [EndClass::class, '__invoke'])->middleware([
+    ...$pressing,
+    DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::NotTeachingTime),
+]);
 // Taken at any time, attendance submitted or not, by a person who has just proven who they are.
 Route::put('/eventMeetings/{meetingId}/timeEntries/{personId}/correction', [CorrectTimeEntry::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MoneyTimeEntryCorrect),

@@ -54,6 +54,9 @@ final class EventFields
     /** What the field that saves a double booking says. */
     public const string DOUBLE_BOOKING_WORDS = 'True to save it although a meeting is at a time another event holds the area: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.';
 
+    /** What sending an early check-in or Start class anyway does (EVT-9, INS-2). */
+    public const string EARLY_WORDS = 'True to take it although the meeting starts later than the organization\'s minutes from now. Left out or false, that is answered with tooEarly, which gives the meeting\'s time, and nothing is taken. Where the organization refuses an early one outright, it is refused whatever this says.';
+
     /** The most seats of one event. */
     private const int MOST_SEATS = 10000;
 
@@ -147,6 +150,26 @@ final class EventFields
     public static function doubleBookingRules(): array
     {
         return ['allowDoubleBooking' => ['sometimes', 'boolean:strict']];
+    }
+
+    /**
+     * The rule of the field that takes an early check-in or Start class (EVT-9, INS-2).
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function earlyRules(): array
+    {
+        return ['allowEarly' => ['sometimes', 'boolean:strict']];
+    }
+
+    /**
+     * Whether the caller said to take an early check-in or Start class: false where the field was left out.
+     *
+     * @param  ApiRequest  $request  The request, validated.
+     */
+    public static function allowEarly(ApiRequest $request): bool
+    {
+        return $request->validated('allowEarly', false) === true;
     }
 
     /**

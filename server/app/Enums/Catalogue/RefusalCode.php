@@ -579,8 +579,9 @@ enum RefusalCode: string
 
     /**
      * The registration is not one to check in, or to mark, at that meeting: it is of another event, it is
-     * not confirmed (waiting, held unpaid or canceled), the meeting is of another event, or the meeting's
-     * day has not come. The words say which (EVT-9).
+     * not confirmed (waiting, held unpaid or canceled), the meeting is of another event, the meeting's
+     * day has not come for a no-show mark, or it is earlier than a check-in is taken where the organization
+     * refuses an early one outright. The words say which, and when it can be done (EVT-9).
      */
     case RegistrationNotValid = 'registrationNotValid';
 
@@ -637,6 +638,13 @@ enum RefusalCode: string
      */
     case PriceChanged = 'priceChanged';
 
+    /**
+     * The meeting starts later than the organization's minutes from now, so a check-in at it, or Start
+     * class, is not taken yet, and nothing changed. The words give the meeting's day and time, so a class
+     * opened on the wrong day is caught. Send allowEarly to take it anyway.
+     */
+    case TooEarly = 'tooEarly';
+
     // The class requests part.
 
     /** A class of the course is coming, so the person registers for it or joins its waitlist instead of asking (EVT-17). */
@@ -671,8 +679,10 @@ enum RefusalCode: string
 
     /**
      * Start class or End class was pressed for a class that is not timed, or outside the time a class's times are taken:
-     * before the start of the meeting's day, or more than twelve hours after its scheduled start. The
-     * message says which; an admin who manages money corrects a time after that (INS-2).
+     * Start class earlier than it is taken where the organization refuses an early one outright, End
+     * class before the start of the meeting's day, or either more than twelve hours after its scheduled
+     * start. The message says which, and when it can be done; an admin who manages money corrects a time
+     * after that (INS-2).
      */
     case NotTeachingTime = 'notTeachingTime';
 
@@ -998,6 +1008,7 @@ enum RefusalCode: string
             self::AlreadyCheckedIn,
             self::AttendanceSubmitted,
             self::PriceChanged,
+            self::TooEarly,
             self::MeetingHasAttendance => RefusalType::Conflict,
             self::RegistrationNotValid,
             self::NotRegistered,

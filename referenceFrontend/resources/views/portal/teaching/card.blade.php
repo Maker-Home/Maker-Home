@@ -5,7 +5,8 @@
     whose forms post to this page's routes, and under it Submit attendance behind a box that counts what
     is about to be submitted ($submit). A refusal of a mark is drawn at the top, in the server's words; a
     refusal of the roster ($rosterRefused) is drawn in its place, and where it asks the second factor again
-    it leads to it. Where the person may no longer take attendance ($editable false) each row draws its
+    it leads to it. A check-in, a scan or Start class answered as too early ($early) draws in its place the
+    kit's confirm box with the server's words and one button (admin.events.earlyCheckIn). Where the person may no longer take attendance ($editable false) each row draws its
     marks in words and no button.
 
     Above the scan panel, where the class's time entries give one for the person at the meeting ($time),
@@ -59,7 +60,9 @@
     </x-slot:scripts>
     <x-page-header :title="$event->title" :back="$back" back-label="Teaching" />
     @include('admin.shared.done')
-    @if ($faults->form !== null && $faults->refusal !== null)
+    @if ($early !== null)
+        @include('admin.events.earlyCheckIn', ['early' => $early])
+    @elseif ($faults->form !== null && $faults->refusal !== null)
         <div class="mb-3" id="markRefused" data-testid="markRefused"><x-refusal :refusal="$faults->refusal" /></div>
     @endif
 

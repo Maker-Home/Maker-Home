@@ -10,6 +10,7 @@ use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\TimeEntries\EventTimeEntry;
+use App\Services\Events\EarlyStarts;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
@@ -25,8 +26,10 @@ use Illuminate\Database\ConnectionInterface;
  * never one a caller sends, once: a repeat changes nothing. Submitting the class's attendance records its
  * moment as the stop of each instructor who started and has none ({@see self::ending()}); End class records
  * one instructor's stop where attendance cannot be submitted yet, as at a meeting before the last.
- * A time is taken from the start of the meeting's day where the organization is, until the class's
- * attendance is submitted, and not more than {@see self::HOURS_AFTER_START} hours after the meeting's
+ * Start class is taken from the organization's minutes before the meeting starts, or earlier where the
+ * instructor confirms it ({@see EarlyStarts}); End class, and the stops submitting records, from the start
+ * of the meeting's day where the organization is. Either is taken until the class's attendance is
+ * submitted, and not more than {@see self::HOURS_AFTER_START} hours after the meeting's
  * scheduled start (EVT-11's bound). A correction sets both times as they should stand, with a reason, at
  * any time. A row is made at the first press or correction, and never before; who taught a meeting and its
  * scheduled times are not stored.
@@ -44,12 +47,14 @@ final readonly class TimeEntries
      * @param  EventDays  $days  The moment now, and the day a meeting falls on where the organization is.
      * @param  EventInstructors  $instructors  Who teaches the class, for a correction.
      * @param  TimedClasses  $timed  Whether the class is timed.
+     * @param  EarlyStarts  $early  How early Start class is taken.
      */
     public function __construct(
         private ConnectionInterface $database,
         private EventDays $days,
         private EventInstructors $instructors,
         private TimedClasses $timed,
+        private EarlyStarts $early,
     ) {}
 
     /**
@@ -58,13 +63,14 @@ final readonly class TimeEntries
      *
      * @param  EventMeeting  $meeting  The meeting.
      * @param  Person  $person  The instructor, who presses for themselves.
+     * @param  bool  $allowEarly  Whether a start earlier than the organization's minutes before the meeting is taken.
      * @return EventTimeEntry|Refusal A refusal: `notTeachingTime` for a class that is not timed, or saying
-     *                                whether the day has not come or the time has passed; `eventCanceled`;
-     *                                `attendanceSubmitted`.
+     *                                whether it is too early or the time has passed; `tooEarly`;
+     *                                `eventCanceled`; `attendanceSubmitted`.
      */
-    public function start(EventMeeting $meeting, Person $person): EventTimeEntry|Refusal
+    public function start(EventMeeting $meeting, Person $person, bool $allowEarly = false): EventTimeEntry|Refusal
     {
-        return $this->press($meeting, $person, true);
+        return $this->press($meeting, $person, true, $allowEarly);
     }
 
     /**
@@ -75,11 +81,12 @@ final readonly class TimeEntries
      *
      * @param  EventMeeting  $meeting  The meeting.
      * @param  Person  $person  The instructor, who presses for themselves.
-     * @return EventTimeEntry|Refusal The refusals of {@see self::start()}.
+     * @return EventTimeEntry|Refusal The refusals of {@see self::start()} but `tooEarly`, the day not come
+     *                                in its place.
      */
     public function end(EventMeeting $meeting, Person $person): EventTimeEntry|Refusal
     {
-        return $this->press($meeting, $person, false);
+        return $this->press($meeting, $person, false, false);
     }
 
     /**
@@ -177,14 +184,15 @@ final readonly class TimeEntries
      * @param  EventMeeting  $meeting  The meeting.
      * @param  Person  $person  The instructor.
      * @param  bool  $start  Start class where true, End class where false.
+     * @param  bool  $allowEarly  For Start class, whether an early one is taken.
      * @return EventTimeEntry|Refusal The entry as it stands after the press, or a refusal of {@see self::start()}.
      */
-    private function press(EventMeeting $meeting, Person $person, bool $start): EventTimeEntry|Refusal
+    private function press(EventMeeting $meeting, Person $person, bool $start, bool $allowEarly): EventTimeEntry|Refusal
     {
-        return $this->database->transaction(function () use ($meeting, $person, $start): EventTimeEntry|Refusal {
+        return $this->database->transaction(function () use ($meeting, $person, $start, $allowEarly): EventTimeEntry|Refusal {
             $event = Event::query()->whereKey($meeting->event_id)->lockForUpdate()->firstOrFail();
             $now = CarbonImmutable::instance($this->days->now());
-            $refused = $this->refusalAt($event, $meeting, $now, $start ? 'start' : 'end');
+            $refused = $this->refusalAt($event, $meeting, $now, $start ? 'start' : 'end', $allowEarly);
             if ($refused instanceof Refusal) {
                 return $refused;
             }
@@ -214,8 +222,9 @@ final readonly class TimeEntries
      * @param  EventMeeting  $meeting  The meeting.
      * @param  CarbonImmutable  $now  The moment now.
      * @param  string  $verb  What the press does, `start` or `end`, as the refusal says it.
+     * @param  bool  $allowEarly  For Start class, whether an early one is taken.
      */
-    private function refusalAt(Event $event, EventMeeting $meeting, CarbonImmutable $now, string $verb): ?Refusal
+    private function refusalAt(Event $event, EventMeeting $meeting, CarbonImmutable $now, string $verb, bool $allowEarly): ?Refusal
     {
         if (! $this->timed->isTimed($event)) {
             return new Refusal(RefusalCode::NotTeachingTime, 'This class isn\'t timed, so there is nothing to '.$verb.'.', 'The class is not paid by the hours taught, so no time is taken.');
@@ -225,6 +234,10 @@ final readonly class TimeEntries
         }
         if ($event->attendance_submitted_at !== null) {
             return new Refusal(RefusalCode::AttendanceSubmitted, 'Attendance is already submitted, so the class can\'t be '.($verb === 'start' ? 'started' : 'ended').'. An admin who manages money can correct the times.', 'The event\'s attendance is submitted.');
+        }
+
+        if ($verb === 'start') {
+            return $this->early->startRefusal($meeting, $allowEarly) ?? $this->tooLate($meeting, $now, $verb);
         }
 
         return $this->timeTakenAt($meeting, $now, $verb);
@@ -243,6 +256,20 @@ final readonly class TimeEntries
         if ($now < CarbonImmutable::instance($this->days->startOf($this->days->dayOf($meeting->starts_at)))) {
             return new Refusal(RefusalCode::NotTeachingTime, 'You can\'t '.$verb.' a class before the day it is on. This class is on '.$this->days->local($meeting->starts_at)->format('l, F j').'.', 'The meeting\'s day has not begun where the organization is.');
         }
+
+        return $this->tooLate($meeting, $now, $verb);
+    }
+
+    /**
+     * Why a time of a meeting is not taken at a moment more than {@see self::HOURS_AFTER_START} hours after
+     * its scheduled start; null where it is.
+     *
+     * @param  EventMeeting  $meeting  The meeting.
+     * @param  CarbonImmutable  $now  The moment.
+     * @param  string  $verb  What is refused, `start` or `end`, as the refusal says it.
+     */
+    private function tooLate(EventMeeting $meeting, CarbonImmutable $now, string $verb): ?Refusal
+    {
         if ($now > $meeting->starts_at->addHours(self::HOURS_AFTER_START)) {
             return new Refusal(RefusalCode::NotTeachingTime, 'You can\'t '.$verb.' a class more than '.self::HOURS_AFTER_START.' hours after its start time. An admin who manages money can correct the times.', 'More than '.self::HOURS_AFTER_START.' hours have passed since the meeting\'s scheduled start.');
         }

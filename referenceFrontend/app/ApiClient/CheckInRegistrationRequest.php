@@ -16,12 +16,14 @@ final readonly class CheckInRegistrationRequest
      * @param  string|Omitted  $eventRegistrationId  The registration of the person checked in, one of this class's. Sent for a tap on a name, and never beside credential: one of the two is sent.
      * @param  string|Omitted  $credential  The code the person showed, a badge or a class pass, exactly as it was scanned with the line ending stripped. Sent for a scan, and never beside eventRegistrationId: one of the two is sent. Any text is taken but one of spaces alone: a scan that is no code is answered credentialNotAccepted, never refused.
      * @param  bool|Omitted  $late  Whether they came late. Taken with eventRegistrationId alone.
+     * @param  bool|Omitted  $allowEarly  True to take it although the meeting starts later than the organization's minutes from now. Left out or false, that is answered with tooEarly, which gives the meeting's time, and nothing is taken. Where the organization refuses an early one outright, it is refused whatever this says.
      */
     public function __construct(
         public string $meetingId,
         public string|Omitted $eventRegistrationId = Omitted::Field,
         #[\SensitiveParameter] public string|Omitted $credential = Omitted::Field,
         public bool|Omitted $late = Omitted::Field,
+        public bool|Omitted $allowEarly = Omitted::Field,
     ) {}
 
     /**
@@ -38,6 +40,7 @@ final readonly class CheckInRegistrationRequest
             eventRegistrationId: array_key_exists('eventRegistrationId', $data) ? (Decode::asString($data['eventRegistrationId'])) : Omitted::Field,
             credential: array_key_exists('credential', $data) ? (Decode::asString($data['credential'])) : Omitted::Field,
             late: array_key_exists('late', $data) ? (Decode::asBool($data['late'])) : Omitted::Field,
+            allowEarly: array_key_exists('allowEarly', $data) ? (Decode::asBool($data['allowEarly'])) : Omitted::Field,
         );
     }
 
@@ -58,6 +61,9 @@ final readonly class CheckInRegistrationRequest
         }
         if ($this->late !== Omitted::Field) {
             $fields['late'] = $this->late;
+        }
+        if ($this->allowEarly !== Omitted::Field) {
+            $fields['allowEarly'] = $this->allowEarly;
         }
 
         return $fields;

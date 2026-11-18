@@ -65,6 +65,7 @@ final readonly class CalendarEvent
      * @param  ?int  $registeredGuestCount  How many guests those registrations bring; left out for a caller who may not read its roster.
      * @param  ?bool  $asksIdentityCheck  Whether its roster has an ID check step, as a class whose course grants a certification that requires an ID check has (CERT-15); left out for a caller who may not read its roster.
      * @param  ?\DateTimeInterface  $attendanceSubmittedAt  When its attendance was submitted, to a caller who may read its roster; left out before that, and for any other caller.
+     * @param  ?\DateTimeInterface  $teachingClosedAt  When the class closed to its instructors, its attendance not submitted: the organization's number of days after its last meeting ended, from which they read no roster and change no mark (EVT-11). Given to a caller named as one of its instructors once it has passed, while its attendance is not submitted; left out otherwise, and for any other caller.
      * @param  ?PendingChangeRequest  $pendingChangeRequest  The request to move or cancel it that waits for an admin, by its id and type, to an instructor of the class and an admin who runs events; left out where none waits, and for any other caller.
      * @param  ?list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class: its course's, by name; empty for a general event, and left out of the short answer.
      * @param  ?list<CertificationSummary>  $grantedCertifications  The certifications completing a class grants: its course's, by name; empty for a general event or a course that grants none, and left out of the short answer.
@@ -103,6 +104,7 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] public ?int $registeredGuestCount = null,
         #[MayBeLeftOut] public ?bool $asksIdentityCheck = null,
         #[MayBeLeftOut] public ?\DateTimeInterface $attendanceSubmittedAt = null,
+        #[MayBeLeftOut] public ?\DateTimeInterface $teachingClosedAt = null,
         #[MayBeLeftOut] public ?PendingChangeRequest $pendingChangeRequest = null,
     ) {}
 }

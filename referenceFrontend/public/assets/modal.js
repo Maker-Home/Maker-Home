@@ -31,6 +31,8 @@
 // An "are you sure" box (a <details data-mh-confirm-action>) shows its own body in the dialog, and gets
 // it back when the dialog closes; its form is sent as an ordinary form. Such a box inside a page the
 // dialog shows opens in place, and its Keep it closes the box alone.
+// A box marked data-mh-confirm-action-opens, which the server draws open where its answer asks the
+// person to confirm, is shown in the dialog as the page is drawn.
 //
 // Opening adds one step to the browser's history, at the same address: Back closes the modal, and so do
 // Cancel and Keep it. A page whose body is marked data-mh-modal-address, an event's own page, adds that
@@ -580,6 +582,11 @@
             finish();
         }
     });
+
+    const opens = document.querySelector('details[data-mh-confirm-action][data-mh-confirm-action-opens]');
+    if (opens instanceof HTMLDetailsElement && !confirming()) {
+        openConfirm(opens);
+    }
 
     window.addEventListener('pageshow', (event) => {
         if (event.persisted && dialog.open) {

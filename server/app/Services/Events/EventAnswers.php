@@ -156,6 +156,7 @@ final readonly class EventAnswers
         $meetings = $this->book->meetingsOf($short);
         $rules = $this->rules->of($short);
         $teaching = $this->teachingYours($short, $meetings, $caller, $asking);
+        $closed = $this->teachingClosed($short, $meetings, $caller, $caller === null ? [] : $this->instructors->of($short));
 
         return array_map(fn (Event $event): CalendarEvent => $whole[$event->id] ?? new CalendarEvent(
             $event->publicId(),
@@ -166,6 +167,7 @@ final readonly class EventAnswers
             cancellation: self::cancellation($event),
             forWhom: $byId ? $outside->message : null,
             yours: $teaching[$event->id] ?? null,
+            teachingClosedAt: $closed[$event->id] ?? null,
         ), $events);
     }
 
@@ -205,6 +207,52 @@ final readonly class EventAnswers
     }
 
     /**
+     * When each of some events closed to its instructors, for a caller named as one of them (EVT-11): an
+     * event that would count for them, published or private, not canceled and registered for here, whose
+     * meetings have all ended and whose attendance is not submitted, and whose relationship `instructor`
+     * no longer holds for them, which is then because the organization's days have passed since its last
+     * meeting ended ({@see EventInstructors::reachEndsAt()}). Nothing asked where they are named on none.
+     *
+     * @param  list<Event>  $events  The events.
+     * @param  array<int, list<EventMeeting>>  $meetings  Their meetings, by their row keys.
+     * @param  ?Person  $caller  The person signed in; null for none.
+     * @param  array<int, list<Person>>  $taught  Who is named on each, by their row keys.
+     * @return array<int, \DateTimeImmutable> By the events' row keys.
+     */
+    private function teachingClosed(array $events, array $meetings, ?Person $caller, array $taught): array
+    {
+        if ($caller === null) {
+            return [];
+        }
+        $now = $this->days->now();
+        $ends = [];
+        foreach ($events as $event) {
+            $named = in_array($caller->id, array_map(static fn (Person $person): int => $person->id, $taught[$event->id] ?? []), true);
+            $own = $meetings[$event->id] ?? [];
+            if (! $named || $own === [] || $event->attendance_submitted_at !== null || $event->canceled_at !== null
+                || $event->registration !== EventRegistration::Here || ($event->published_at === null && ! $event->private)) {
+                continue;
+            }
+            $last = max(array_map(static fn (EventMeeting $meeting): \DateTimeImmutable => \DateTimeImmutable::createFromInterface($meeting->ends_at), $own));
+            if ($last <= $now) {
+                $ends[$event->id] = $last;
+            }
+        }
+        if ($ends === []) {
+            return [];
+        }
+        $still = $this->instructors->taughtBy($caller, array_values(array_filter($events, static fn (Event $event): bool => isset($ends[$event->id]))));
+        $closed = [];
+        foreach ($ends as $key => $last) {
+            if (! in_array($key, $still, true)) {
+                $closed[$key] = $this->instructors->reachEndsAt($last);
+            }
+        }
+
+        return $closed;
+    }
+
+    /**
      * Events answered whole, as a caller in their audience and the admins read them.
      *
      * @param  list<Event>  $events  The events.
@@ -239,8 +287,9 @@ final readonly class EventAnswers
         $counts = $readable === [] ? [] : $this->counts->countsOf($readable);
         $pending = $this->pendingChangeRequests($changeReaders);
         $movable = $yours === [] ? [] : $this->movable($events, $meetings, $askers);
+        $closed = $this->teachingClosed($events, $meetings, $caller, $taught);
 
-        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $counts, $submitted, $granted, $pending, $movable): CalendarEvent {
+        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $counts, $submitted, $granted, $pending, $movable, $closed): CalendarEvent {
             $own = $meetings[$event->id] ?? [];
             $set = $rules[$event->id];
             $course = $event->course_id === null ? null : ($courses[$event->course_id] ?? null);
@@ -294,6 +343,7 @@ final readonly class EventAnswers
                 registeredGuestCount: isset($counts[$event->id]) ? $counts[$event->id]->registeredGuests : null,
                 asksIdentityCheck: isset($counts[$event->id]) ? self::asksIdentityCheck($event->course_id === null ? [] : ($granted[$event->course_id] ?? [])) : null,
                 attendanceSubmittedAt: isset($counts[$event->id]) || in_array($event->id, $submitted, true) ? $event->attendance_submitted_at : null,
+                teachingClosedAt: $closed[$event->id] ?? null,
                 pendingChangeRequest: $pending[$event->id] ?? null,
             );
         }, $events);

@@ -16,12 +16,18 @@ final class SettingWords
     /** @var array<string, string> The settings named in words of their own, by key. */
     private const array NAMES = [
         'classDemandCountsExpiring' => 'Count expiring certifications as class demand',
+        'eventEarlyCheckInMinutes' => 'Minutes before a class that check-in opens',
+        'eventEarlyCheckInRefused' => 'Refuse check-ins before then',
+        'eventInstructorDaysAfterEnd' => 'Days after a class that its instructors can take attendance',
         'organizationReasonsToJoin' => 'Reasons to join',
     ];
 
     /** @var array<string, string> The line under a setting's name, by key. */
     private const array HINTS = [
         'classDemandCountsExpiring' => 'Turn this on when more certifications expire.',
+        'eventEarlyCheckInMinutes' => 'A check-in or Start class earlier than this asks the instructor to confirm.',
+        'eventEarlyCheckInRefused' => 'Turn this on to refuse an early check-in or Start class instead of asking to confirm.',
+        'eventInstructorDaysAfterEnd' => 'After this, an admin submits the attendance.',
         'organizationReasonsToJoin' => 'Shown to a person who is not signed in and opens something for members.',
     ];
 

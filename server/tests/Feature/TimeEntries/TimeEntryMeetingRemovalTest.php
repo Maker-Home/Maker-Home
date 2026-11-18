@@ -11,7 +11,6 @@ use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\TimeEntries\EventTimeEntry;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Events\EventDays;
 use App\Services\TimeEntries\TimeEntriesTable;
 use App\Services\TimeEntries\TimeEntryMeetingRemoval;
 use Illuminate\Support\Facades\DB;
@@ -102,8 +101,8 @@ final class TimeEntryMeetingRemovalTest extends TimeEntriesTestCase
     }
 
     /**
-     * A class of two meetings, its instructor, and Start class pressed at the first on the start of its day,
-     * before it starts; the clock is left there.
+     * A class of two meetings, its instructor, and Start class pressed at the first half an hour before it
+     * starts, as it is taken without a word; the clock is left there.
      *
      * @return array{0: Event, 1: Person, 2: EventMeeting, 3: EventMeeting}
      */
@@ -111,8 +110,7 @@ final class TimeEntryMeetingRemovalTest extends TimeEntriesTestCase
     {
         [$event, $teacher] = $this->taughtClass(3, 2);
         [$first, $second] = $this->meetings($event);
-        $days = $this->app->make(EventDays::class);
-        $this->travelTo($days->startOf($days->dayOf($first->starts_at)));
+        $this->travelTo($first->starts_at->subMinutes(30));
         $this->start($first, $teacher, $this->signedIn(person: $teacher)[1])->assertStatus(200);
 
         return [$event, $teacher, $first, $second];

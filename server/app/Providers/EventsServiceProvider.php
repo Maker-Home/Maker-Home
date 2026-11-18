@@ -55,7 +55,7 @@ final class EventsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the setting, the path parameter and the notice, offer the events to search, and schedule the
+     * Declare the settings, the path parameter and the notice, offer the events to search, and schedule the
      * record of what classes ran at.
      */
     public function boot(): void
@@ -64,7 +64,10 @@ final class EventsServiceProvider extends ServiceProvider
         foreach (EventsSettings::declarations() as $declaration) {
             $settings->declare($declaration);
         }
-        $this->app->make(SettingChecks::class)->add(EventsSettings::FEW_SEATS, SettingChecks::atLeast(1));
+        $checks = $this->app->make(SettingChecks::class);
+        $checks->add(EventsSettings::FEW_SEATS, SettingChecks::atLeast(1));
+        $checks->add(EventsSettings::EARLY_CHECK_IN_MINUTES, SettingChecks::atLeast(1));
+        $checks->add(EventsSettings::INSTRUCTOR_DAYS_AFTER_END, SettingChecks::atLeast(1));
 
         $this->app->make(PathRecords::class)->register('eventId', fn (): PathRecordResolver => $this->app->make(EventPathResolver::class));
         $this->app->make(SearchSources::class)->add(SearchGroup::Events, fn (): SearchSource => $this->app->make(EventsSearchSource::class));

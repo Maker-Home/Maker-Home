@@ -8,6 +8,7 @@ use App\Contracts\Notifications\NotificationReceivers;
 use App\Contracts\SettingsReader;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
+use App\Models\People\Person;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventRules;
@@ -23,7 +24,9 @@ use App\Support\System\SystemSettings;
  * the event the hook `event.attendanceDue` names, with the class's title, its first day, and the address
  * of its roster on the member's side, where the attendance is submitted. The notice is sent after the
  * hook, so the event is read as it stands now: nobody is told of an event gone, canceled, or whose
- * attendance was submitted since. An event nobody teaches tells nobody.
+ * attendance was submitted since. An instructor whose reach over the class has ended, the organization's
+ * days after its last meeting (EVT-11), is told no more, since they can no longer submit it; the queue of
+ * the events role keeps the item. An event nobody teaches tells nobody.
  */
 final readonly class InstructorsOfAttendanceDue implements NotificationReceivers
 {
@@ -58,7 +61,7 @@ final readonly class InstructorsOfAttendanceDue implements NotificationReceivers
     ) {}
 
     /**
-     * Each instructor, where the event's attendance is still not submitted.
+     * Each instructor who still reaches the class, where the event's attendance is still not submitted.
      *
      * @param  NotificationEntry  $entry  The notification.
      * @param  HookAnnouncement  $hook  The hook.
@@ -73,7 +76,7 @@ final readonly class InstructorsOfAttendanceDue implements NotificationReceivers
         if ($event === null || $event->canceled_at !== null || $event->attendance_submitted_at !== null) {
             return [];
         }
-        $people = $this->instructors->of([$event])[$event->id] ?? [];
+        $people = array_values(array_filter($this->instructors->of([$event])[$event->id] ?? [], fn (Person $person): bool => $this->instructors->taughtBy($person, [$event]) !== []));
         if ($people === []) {
             return [];
         }

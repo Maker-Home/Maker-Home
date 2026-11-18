@@ -214,7 +214,7 @@ final class EventInstructorsTest extends EventsTestCase
         $this->teach($class, [$teacher]);
         $this->assertSame([true, false], $read(), 'A class coming up.');
 
-        $this->travelTo($this->at(3 + 13));
+        $this->travelTo($this->at(3 + 1));
         $this->assertSame([true, false], $read(), 'Its last meeting has ended, and its attendance is not submitted.');
         $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, $teacher));
         $this->assertSame([false, false], $read(), 'Its attendance is submitted and no meeting is to come.');

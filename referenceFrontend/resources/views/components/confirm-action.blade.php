@@ -14,15 +14,16 @@
     box closes as the page is drawn again. `id` is the box's id, unique on its page; `testid` names it for
     the tests; `level` is the question's heading level, 2 by default; `open` draws the box open, as the
     component page shows it. `keepLabel` is what Keep it says where "it" points at nothing, as "Stay
-    signed in". `signOut` marks the form as one that signs this browser out (data-mh-sign-out), so
+    signed in". `opens` draws the box open and marks it for public/assets/modal.js to show as a modal as
+    the page is drawn, for a box the server's answer asks of the person. `signOut` marks the form as one that signs this browser out (data-mh-sign-out), so
     public/assets/signOut.js forgets what the browser kept as it is sent.
 --}}
-@props(['id', 'label', 'title', 'action', 'confirm', 'method' => 'post', 'tone' => 'danger', 'small' => false, 'keep' => null, 'testid' => null, 'fields' => null, 'level' => 2, 'open' => false, 'keepLabel' => 'Cancel', 'signOut' => false])
+@props(['id', 'label', 'title', 'action', 'confirm', 'method' => 'post', 'tone' => 'danger', 'small' => false, 'keep' => null, 'testid' => null, 'fields' => null, 'level' => 2, 'open' => false, 'keepLabel' => 'Cancel', 'signOut' => false, 'opens' => false])
 @php
     $verb = strtoupper($method);
     $keepHref = $keep ?? request()->getPathInfo();
 @endphp
-<details class="mh-confirm-action" id="{{ $id }}" data-mh-confirm-action @if ($testid !== null) data-testid="{{ $testid }}" @endif @if ($open) open @endif>
+<details class="mh-confirm-action" id="{{ $id }}" data-mh-confirm-action @if ($testid !== null) data-testid="{{ $testid }}" @endif @if ($open || $opens) open @endif @if ($opens) data-mh-confirm-action-opens @endif>
     <summary @class(['btn', 'btn-outline-'.$tone, 'btn-sm' => $small])>{{ $label }}</summary>
     <div class="mh-confirm-action__body" data-mh-confirm-action-body data-mh-modal-title-id="{{ $id }}Title">
         <header class="mh-modal__header">

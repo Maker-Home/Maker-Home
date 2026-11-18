@@ -8,11 +8,14 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CurrentToken;
+use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
+use App\ApiClient\StartClassRequest;
 use App\ApiClient\TimeEntry;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
+use App\Services\Events\EarlyCheckIns;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -27,7 +30,9 @@ use Illuminate\Http\Request;
  * meeting before the last: where it can, submitting the attendance ends the class. The server takes
  * its own moment and decides when a press is allowed; a refusal goes back with the server's words, kept
  * under the press's name, or with the dialog that confirms it is you where the second factor is needed
- * again ({@see FormOutcome}). Nothing here undoes a press.
+ * again ({@see FormOutcome}). Start class too early is answered `tooEarly`, and the card draws the confirm
+ * box that sends it again with `allowEarly` ({@see EarlyCheckIns}); once so taken, the class is
+ * remembered as confirmed early, as a check-in confirmed early is. Nothing here undoes a press.
  */
 final readonly class TeachingTime
 {
@@ -46,6 +51,7 @@ final readonly class TeachingTime
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
      * @param  UrlGenerator  $urls  The card's routes.
      * @param  FormOutcome  $outcome  Back to the card, with a refusal or the dialog.
+     * @param  EarlyCheckIns  $early  Whether the class was confirmed early.
      */
     public function __construct(
         private ApiClient $api,
@@ -53,6 +59,7 @@ final readonly class TeachingTime
         private OrganizationTime $organization,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
+        private EarlyCheckIns $early,
     ) {}
 
     /**
@@ -84,7 +91,8 @@ final readonly class TeachingTime
     }
 
     /**
-     * Start class (`startClass`), for the signed-in person at the meeting.
+     * Start class (`startClass`), for the signed-in person at the meeting, with `allowEarly` where the form
+     * confirms it or the class was confirmed early already.
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The class.
@@ -93,7 +101,11 @@ final readonly class TeachingTime
     public function start(Request $request, string $eventId, string $meetingId): RedirectResponse
     {
         $token = $this->person->token();
-        $answer = $token instanceof CurrentToken ? $this->api->startClass($meetingId, $token->personId) : ($token ?? PortalRefusals::unreadable());
+        $early = $this->early->allowed($request, $eventId);
+        $answer = $token instanceof CurrentToken ? $this->api->startClass($meetingId, $token->personId, new StartClassRequest($early ? true : Omitted::Field)) : ($token ?? PortalRefusals::unreadable());
+        if ($early && $answer instanceof TimeEntry) {
+            $this->early->remember($eventId);
+        }
 
         return $this->after($request, $answer, 'startClass', self::START_FORM, $eventId, $meetingId);
     }

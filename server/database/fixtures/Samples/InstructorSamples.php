@@ -159,8 +159,8 @@ final readonly class InstructorSamples implements SampleChapter
     }
 
     /**
-     * Name some people on the first of some classes that names nobody yet, unless a person given teaches
-     * one of them already.
+     * Name some people on the first of some classes that names nobody yet, unless a person given is named
+     * on one of them already.
      *
      * @param  list<Event>  $classes  The classes, the one to name first.
      * @param  list<Person>  $people  Who teaches it.
@@ -170,8 +170,12 @@ final readonly class InstructorSamples implements SampleChapter
     private function name(array $classes, array $people, Person $unlessTeaching): int
     {
         $taught = $this->instructors->of($classes);
-        if ($this->instructors->taughtBy($unlessTeaching, $classes) !== []) {
-            return 0;
+        // Named on one already, read from who is named and not from whether they reach it now: a class
+        // ended some days ago and never submitted is closed to its instructors, and they are named on it all the same.
+        foreach ($taught as $named) {
+            if (in_array($unlessTeaching->id, array_map(static fn (Person $person): int => $person->id, $named), true)) {
+                return 0;
+            }
         }
         foreach ($classes as $class) {
             if (($taught[$class->id] ?? []) !== []) {

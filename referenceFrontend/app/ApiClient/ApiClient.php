@@ -11912,12 +11912,13 @@ final readonly class ApiClient
      *
      * @param  string  $meetingId  The meeting's id.
      * @param  string  $personId  The person's id.
+     * @param  StartClassRequest  $body  What the operation takes.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function startClass(string $meetingId, string $personId): TimeEntry|Refusal
+    public function startClass(string $meetingId, string $personId, StartClassRequest $body): TimeEntry|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/start', ['{meetingId}' => rawurlencode((string) $meetingId), '{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        $response = $this->transport->send('PUT', strtr('/api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/start', ['{meetingId}' => rawurlencode((string) $meetingId), '{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

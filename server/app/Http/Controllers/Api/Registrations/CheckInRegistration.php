@@ -27,7 +27,10 @@ use Psr\Log\LoggerInterface;
  * Check a person in at a meeting of a class (docs/design.md EVT-9, AGR-6, POR-12), called by the teacher
  * card and the roster's page when an instructor of the class, or an admin who takes attendance, taps a
  * name or scans the code a person shows: a member's badge, or the pass of a nonmember's confirmation. The
- * registration must be the class's and confirmed, and the meeting the class's, on a day that has come. A
+ * registration must be the class's and confirmed, and the meeting the class's. A check-in is taken without
+ * a word from the organization's minutes before the meeting starts; one earlier is answered `tooEarly`,
+ * with the meeting's time, and taken once it is sent again with `allowEarly`, or, where the organization
+ * refuses an early one outright, `registrationNotValid` saying when it can be taken (EVT-9). A
  * person not current in the waiver the class asks is marked as arrived, and is checked in the moment they
  * sign. A person marked a no-show at that meeting is checked in all the same, and the mark is cleared.
  * Once attendance is submitted only an admin who manages events checks anyone in.
@@ -69,11 +72,11 @@ final readonly class CheckInRegistration
     /**
      * Check them in.
      *
-     * @param  CheckInRegistrationRequest  $request  The registration or the code scanned, the meeting and whether they came late.
+     * @param  CheckInRegistrationRequest  $request  The registration or the code scanned, the meeting, whether they came late and whether an early one is taken.
      * @param  Event  $eventId  The class the path names.
      * @return CheckInAnswer|Refusal|RefusalResponse A refusal: `unknownReference` naming the field of a
      *                                               registration or a meeting not on record;
-     *                                               `eventCanceled`; `attendanceSubmitted`;
+     *                                               `eventCanceled`; `attendanceSubmitted`; `tooEarly`;
      *                                               `registrationNotValid` saying which; `alreadyCheckedIn`
      *                                               carrying the check-in; for a scan, `notRegistered`,
      *                                               `credentialNotAccepted` and `overLimit`.
@@ -98,7 +101,7 @@ final readonly class CheckInRegistration
             return $found;
         }
         [$registration, $scanned] = $found instanceof ScannedRegistration ? [$found->registration, $found->type] : [$found, null];
-        $checkIn = $this->checkIns->checkIn($eventId, $registration, $meeting, $request->late(), $this->reach->manages($caller, $eventId), $scanned);
+        $checkIn = $this->checkIns->checkIn($eventId, $registration, $meeting, $request->late(), $this->reach->manages($caller, $eventId), $scanned, $request->allowEarly());
         if ($checkIn instanceof EventCheckIn) {
             return $this->answers->checkIns($eventId, [$checkIn])[0];
         }

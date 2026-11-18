@@ -10,6 +10,7 @@ use App\Enums\InstructorPay\PayArrangementType;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\TimeEntries\CorrectTimeEntryRequest;
 use App\Http\Requests\TimeEntries\ListEventTimeEntriesRequest;
+use App\Http\Requests\TimeEntries\StartClassRequest;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
@@ -28,7 +29,7 @@ use Tests\Feature\Registrations\AttendanceTestCase;
 abstract class TimeEntriesTestCase extends AttendanceTestCase
 {
     /** The form requests the operations bind, forgotten after each call. */
-    private const array FORM_REQUESTS = [CorrectTimeEntryRequest::class, ListEventTimeEntriesRequest::class, PagedListRequest::class];
+    private const array FORM_REQUESTS = [CorrectTimeEntryRequest::class, ListEventTimeEntriesRequest::class, PagedListRequest::class, StartClassRequest::class];
 
     /**
      * Call an operation, as the base class does, forgetting the form requests the call bound.
@@ -86,11 +87,12 @@ abstract class TimeEntriesTestCase extends AttendanceTestCase
      * @param  EventMeeting  $meeting  The meeting.
      * @param  Person  $person  Whose entry.
      * @param  array<string, string>  $as  The caller's headers.
+     * @param  ?bool  $allowEarly  Whether an early start is taken; null sends no body.
      * @return TestResponse<Response>
      */
-    protected function start(EventMeeting $meeting, Person $person, array $as): TestResponse
+    protected function start(EventMeeting $meeting, Person $person, array $as, ?bool $allowEarly = null): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$person->public_id.'/start', headers: $as);
+        return $this->callOperation('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$person->public_id.'/start', $allowEarly === null ? null : ['allowEarly' => $allowEarly], $as);
     }
 
     /**

@@ -16,6 +16,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\EventNoShow;
 use App\Models\Registrations\Registration;
+use App\Services\Events\EarlyStarts;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Support\Api\CursorPager;
@@ -30,7 +31,8 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * The check-ins and the no-shows of a class, meeting by meeting (docs/design.md EVT-9, AGR-6): the one
  * writer of {@see EventCheckIn} and {@see EventNoShow} rows. A registration confirmed for the event is
- * checked in at a meeting whose day has come, once; a person the event's waiver is still to be signed by
+ * checked in at a meeting once, from the organization's minutes before it starts, or earlier where the
+ * caller confirms it ({@see EarlyStarts}); a person the event's waiver is still to be signed by
  * is marked as arrived, and is checked in the moment they sign. Whether they came late or left early is a
  * mark of the check-in, and so is how many of the registration's guests came: a guest is never checked in
  * alone, and a check-in starts with every guest the registration brings. A person not come is marked a no-show at a meeting, and a check-in at that meeting
@@ -53,6 +55,7 @@ final readonly class CheckIns
      * @param  Completions  $completions  Clears a mark of completion whose last check-in is removed.
      * @param  CheckInCredentialTypeColumn  $credentialType  Whether a check-in keeps the type of code scanned yet.
      * @param  CheckInGuestsPresentColumn  $guestsPresent  Whether a check-in keeps how many guests came yet.
+     * @param  EarlyStarts  $early  How early a check-in is taken.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -63,6 +66,7 @@ final readonly class CheckIns
         private Completions $completions,
         private CheckInCredentialTypeColumn $credentialType,
         private CheckInGuestsPresentColumn $guestsPresent,
+        private EarlyStarts $early,
     ) {}
 
     /**
@@ -74,16 +78,18 @@ final readonly class CheckIns
      * @param  bool  $late  Whether they came late.
      * @param  bool  $asManager  Whether the caller manages events, and so changes marks after submission.
      * @param  ?AccessCredentialType  $scanned  The type of code scanned to check them in; null for a tap on their name.
-     * @return EventCheckIn|Refusal A refusal: `eventCanceled`; `attendanceSubmitted`; `registrationNotValid`
-     *                              saying which; `alreadyCheckedIn`, the check-in found by {@see at()}.
+     * @param  bool  $allowEarly  Whether a check-in earlier than the organization's minutes before the meeting is taken.
+     * @return EventCheckIn|Refusal A refusal: `eventCanceled`; `attendanceSubmitted`; `tooEarly`;
+     *                              `registrationNotValid` saying which; `alreadyCheckedIn`, the check-in
+     *                              found by {@see at()}.
      */
-    public function checkIn(Event $event, Registration $registration, EventMeeting $meeting, bool $late, bool $asManager, ?AccessCredentialType $scanned = null): EventCheckIn|Refusal
+    public function checkIn(Event $event, Registration $registration, EventMeeting $meeting, bool $late, bool $asManager, ?AccessCredentialType $scanned = null, bool $allowEarly = false): EventCheckIn|Refusal
     {
-        return $this->database->transaction(function () use ($event, $registration, $meeting, $late, $asManager, $scanned): EventCheckIn|Refusal {
+        return $this->database->transaction(function () use ($event, $registration, $meeting, $late, $asManager, $scanned, $allowEarly): EventCheckIn|Refusal {
             $event = self::lockedEvent($event->id);
             $locked = $this->locked($registration);
             $meeting = self::meetingNow($meeting);
-            $refusal = $meeting instanceof Refusal ? $meeting : $this->refusal($event, $locked, $meeting, $asManager, true);
+            $refusal = $meeting instanceof Refusal ? $meeting : $this->refusal($event, $locked, $meeting, $asManager, $allowEarly);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -201,7 +207,7 @@ final readonly class CheckIns
             $event = self::lockedEvent($registration->event_id);
             $locked = $this->locked($registration);
             $meeting = self::meetingNow($meeting);
-            $refusal = $meeting instanceof Refusal ? $meeting : $this->refusal($event, $locked, $meeting, $asManager, false);
+            $refusal = $meeting instanceof Refusal ? $meeting : $this->refusal($event, $locked, $meeting, $asManager, null);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -389,16 +395,19 @@ final readonly class CheckIns
     }
 
     /**
-     * The first refusal of a check-in, or of a no-show mark, of a registration at a meeting.
+     * The first refusal of a check-in, or of a no-show mark, of a registration at a meeting. A check-in is
+     * taken by how early it is ({@see EarlyStarts}); a no-show mark from the start of the meeting's day.
      *
      * @param  Event  $event  The event.
      * @param  Registration  $registration  The registration, locked.
      * @param  EventMeeting  $meeting  The meeting.
      * @param  bool  $asManager  Whether the caller manages events.
-     * @param  bool  $checkingIn  Whether it is a check-in, which a canceled event refuses.
+     * @param  ?bool  $allowEarly  For a check-in, which a canceled event refuses, whether an early one is
+     *                             taken; null for a no-show mark.
      */
-    private function refusal(Event $event, Registration $registration, EventMeeting $meeting, bool $asManager, bool $checkingIn): ?Refusal
+    private function refusal(Event $event, Registration $registration, EventMeeting $meeting, bool $asManager, ?bool $allowEarly): ?Refusal
     {
+        $checkingIn = $allowEarly !== null;
         if ($checkingIn && $event->canceled_at !== null) {
             return EventBook::canceled();
         }
@@ -411,6 +420,7 @@ final readonly class CheckIns
             $meeting->event_id !== $event->id => self::notValid('That meeting is not one of this class.'),
             $registration->state() === RegistrationState::Canceled => self::notValid('That registration was canceled.'),
             $registration->state() !== RegistrationState::Confirmed => self::notValid('That registration is not confirmed: it is waiting or not paid yet.'),
+            $allowEarly !== null => $this->early->checkInRefusal($meeting, $allowEarly),
             $this->days->dayOf($this->days->now()) < $this->days->dayOf($meeting->starts_at) => self::notValid('You can\'t check people in before the day of the class. This class is on '.$this->days->local($meeting->starts_at)->format('l, F j').'.'),
             default => null,
         };

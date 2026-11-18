@@ -12,6 +12,7 @@ use App\ApiClient\Refusal;
 use App\Enums\ScanTone;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Events\ChangeRequestReader;
+use App\Services\Events\EarlyCheckIns;
 use App\Services\Events\RosterActions;
 use App\Services\Events\RosterReader;
 use App\Services\Portal\PortalAnswers;
@@ -42,7 +43,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * their photo, their guests, "Waiver not signed", and Check in, No-show, Late, Left early and Mark
  * completed, each with its Undo: every one a form that posts to a route of this page and comes back to
  * the roster at the same meeting ({@see RosterActions}). A refusal of one is shown at the top, in the
- * server's words, with the roster as it stands. Under the roster, Submit attendance, behind a box that
+ * server's words, with the roster as it stands; a check-in, a scan or Start class answered as too early
+ * opens the kit's confirm box with the server's words and one button that sends it again confirmed
+ * ({@see EarlyCheckIns}). Under the roster, Submit attendance, behind a box that
  * counts what is about to be submitted. Under that, Ask to move and Ask to cancel, each opening its form
  * ({@see ShowAskToMove}, {@see ShowAskToCancel}, EVT-11); where the event answers that a change by this
  * person would be made at once (`yours.mayMoveOrCancel`), they read Move and Cancel class. While a
@@ -151,6 +154,7 @@ final readonly class ShowTeachingCard
         $editable = $event->yours?->mayTakeAttendance === true;
         $time = $meeting === null ? ['timed' => false, 'line' => null] : $this->time->of($event, $meeting, $submittable);
         $walkIn = $editable && is_array($lines) && $meeting !== null && $event->attendanceSubmittedAt === null ? $this->walkIns->of($request, $event, $meeting->id) : null;
+        $faults = FormFaults::fromSession($this->session);
 
         return new Response($this->views->make('portal.teaching.card', [
             'event' => $event,
@@ -164,11 +168,37 @@ final readonly class ShowTeachingCard
             'scan' => $editable && is_array($lines) && $meeting !== null ? $this->scan($event, $meeting, $walkIn['make'] ?? null) : null,
             'walkIn' => $walkIn,
             'time' => $time['line'],
-            'faults' => FormFaults::fromSession($this->session),
+            'faults' => $faults,
+            'early' => $meeting === null ? null : $this->early($request, $faults, $eventId, $meeting->id),
             'back' => $this->urls->route('portal.teaching'),
             'pending' => $this->pending($event),
             'ask' => $this->ask($event),
         ])->render());
+    }
+
+    /**
+     * The confirm box of a press answered as too early: a check-in of a row sent again with a new key, a
+     * scan, which confirms the class alone, or Start class; null for none.
+     *
+     * @param  Request  $request  The request, for a check-in's key.
+     * @param  FormFaults  $faults  What the last form left.
+     * @param  string  $eventId  The class.
+     * @param  string  $meetingId  The meeting the card shows.
+     * @return ?array{words: string, action: string, method: string, confirm: string, key: ?string}
+     */
+    private function early(Request $request, FormFaults $faults, string $eventId, string $meetingId): ?array
+    {
+        $at = ['eventId' => $eventId, 'meetingId' => $meetingId];
+
+        return EarlyCheckIns::box($faults, fn (string $form): ?array => match (true) {
+            str_starts_with($form, RosterActions::form('checkIn', '')) => [
+                'action' => $this->urls->route('portal.teaching.checkIn', [...$at, 'eventRegistrationId' => substr($form, strlen(RosterActions::form('checkIn', '')))]),
+                'method' => 'post', 'confirm' => 'Check in', 'key' => $this->keys->forForm($request, $form),
+            ],
+            $form === RosterActions::SCANNED => ['action' => $this->urls->route('portal.teaching.scan', $at), 'method' => 'post', 'confirm' => 'Check in', 'key' => null],
+            $form === TeachingTime::START_FORM => ['action' => $this->urls->route('portal.teaching.start', $at), 'method' => 'put', 'confirm' => 'Start class', 'key' => null],
+            default => null,
+        });
     }
 
     /**

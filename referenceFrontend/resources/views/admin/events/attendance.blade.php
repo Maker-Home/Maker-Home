@@ -6,7 +6,9 @@
     that counts what is about to be submitted ($submit). Once attendance is submitted ($submitted) the
     page says so with the moment, and the rows draw their marks in words and no button where the admin may
     no longer change them ($editable false). A refusal of a mark is drawn at the top, in the server's
-    words; a refusal of the roster ($rosterRefused) is drawn in its place. Last, the Class time card
+    words; a check-in answered as too early ($early) draws in its place the kit's confirm box with the
+    server's words and one button (admin.events.earlyCheckIn); a refusal of the roster ($rosterRefused) is
+    drawn in its place. Last, the Class time card
     (admin/events/classTime.blade.php), where the admin may read the times and the list gives entries, as it
     does only for a timed class ($classTime not null); for one Submit reads as $submit['label'] says.
     Where the rows lead to Check ID or Photo ($camera), the page loads public/assets/camera.js, which takes
@@ -21,7 +23,9 @@
     @endif
     <x-page-header :title="$event->title" :back="$back" back-label="Event" />
     @include('admin.shared.done')
-    @if ($faults->form !== null && $faults->refusal !== null)
+    @if ($early !== null)
+        @include('admin.events.earlyCheckIn', ['early' => $early])
+    @elseif ($faults->form !== null && $faults->refusal !== null)
         <div class="mb-3" data-testid="markRefused"><x-refusal :refusal="$faults->refusal" /></div>
     @endif
     @if ($submitted !== null)

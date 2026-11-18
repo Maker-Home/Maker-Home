@@ -16,6 +16,7 @@ use App\Services\TimeEntries\TimeEntryAnswers;
 use App\Services\TimeEntries\TimeEntryClassEnding;
 use App\Services\TimeEntries\TimeEntryReferenceHolder;
 use App\Support\Api\PageRequest;
+use App\Support\Events\EventsSettings;
 use App\Support\People\PersonMerge;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -24,9 +25,11 @@ use Tests\Support\Audit\AuditedModelCensus;
 /**
  * What Start class, End class, the submission of attendance, the correction and the list do (docs/design.md INS-1,
  * INS-2, POR-12, EVT-11, MEM-14): only a class paid by the hours taught is timed, and one that is not is
- * not started, lists nothing, has no time to correct and records none at its submission; a press is taken
- * from the start of the meeting's day until attendance is submitted and for twelve hours after the
- * scheduled start, at the server's moment, once; submitting the attendance records its moment as the stop
+ * not started, lists nothing, has no time to correct and records none at its submission; Start class is
+ * taken without a word from the organization's minutes before the meeting starts, warned of earlier and
+ * taken once confirmed, or refused earlier where the organization says so, and End class from the start
+ * of the meeting's day, each until attendance is submitted and for twelve hours after the scheduled
+ * start, at the server's moment, once; submitting the attendance records its moment as the stop
  * of each instructor who started, at each meeting whose times are still taken, and a submission refused
  * records nothing; a correction sets both times with a reason at any time, and the audit trail keeps the
  * times before and after; the list holds every instructor at every meeting, a stored row or not, and the
@@ -35,33 +38,59 @@ use Tests\Support\Audit\AuditedModelCensus;
  */
 final class TimeEntryOperationsTest extends TimeEntriesTestCase
 {
-    public function test_a_press_is_taken_on_the_meetings_day_once_and_refused_before_it_and_twelve_hours_after_the_start(): void
+    public function test_a_start_is_taken_from_an_hour_before_once_warned_of_earlier_and_refused_twelve_hours_after_the_start(): void
     {
         [$event, $teacher] = $this->taughtClass();
         $meeting = $this->meetings($event)[0];
         $days = $this->app->make(EventDays::class);
-        $dayStarts = $days->startOf($days->dayOf($meeting->starts_at));
+        $from = $meeting->starts_at->subMinutes(EventsSettings::DEFAULT_EARLY_CHECK_IN_MINUTES);
+        $starts = $days->local($meeting->starts_at);
 
-        $this->travelTo((new \DateTimeImmutable('@'.$dayStarts->getTimestamp()))->modify('-1 minute'));
+        $this->travelTo($from->subSecond());
         [, $as] = $this->signedIn(person: $teacher);
-        $this->start($meeting, $teacher, $as)->assertStatus(422)->assertJsonPath('error.code', 'notTeachingTime')
-            ->assertJsonPath('error.message', 'You can\'t start a class before the day it is on. This class is on '.$days->local($meeting->starts_at)->format('l, F j').'.');
+        $this->start($meeting, $teacher, $as)->assertStatus(409)->assertJsonPath('error.code', 'tooEarly')
+            ->assertJsonPath('error.message', 'This class starts '.$starts->format('l, F j').' at '.$starts->format('g:i a').'. Start it anyway?');
+        $this->start($meeting, $teacher, $as, false)->assertStatus(409)->assertJsonPath('error.code', 'tooEarly');
         $this->assertSame(0, $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->count(), 'No row is made before a press is taken.');
+        $this->start($meeting, $teacher, $as, true)->assertStatus(200)->assertJsonPath('startedAt', self::iso($from->subSecond()));
 
-        $this->travelTo($dayStarts);
-        [, $as] = $this->signedIn(person: $teacher);
-        $this->start($meeting, $teacher, $as)->assertStatus(200)->assertJsonPath('startedAt', self::iso($dayStarts))
-            ->assertJsonPath('scheduledStartsAt', self::iso($meeting->starts_at))->assertJsonPath('scheduledEndsAt', self::iso($meeting->ends_at));
-        $this->travelTo($meeting->starts_at);
-        [, $as] = $this->signedIn(person: $teacher);
-        $this->start($meeting, $teacher, $as)->assertStatus(200)->assertJsonPath('startedAt', self::iso($dayStarts));
-        $this->assertSame(1, $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->count(), 'A repeat changes nothing.');
+        [$other, $otherTeacher] = $this->taughtClass();
+        $otherMeeting = $this->meetings($other)[0];
+        $this->travelTo($otherMeeting->starts_at->subMinutes(EventsSettings::DEFAULT_EARLY_CHECK_IN_MINUTES));
+        [, $asOther] = $this->signedIn(person: $otherTeacher);
+        $this->start($otherMeeting, $otherTeacher, $asOther)->assertStatus(200)->assertJsonPath('startedAt', self::iso($otherMeeting->starts_at->subMinutes(EventsSettings::DEFAULT_EARLY_CHECK_IN_MINUTES)))
+            ->assertJsonPath('scheduledStartsAt', self::iso($otherMeeting->starts_at))->assertJsonPath('scheduledEndsAt', self::iso($otherMeeting->ends_at));
+        $this->travelTo($otherMeeting->starts_at);
+        [, $asOther] = $this->signedIn(person: $otherTeacher);
+        $this->start($otherMeeting, $otherTeacher, $asOther)->assertStatus(200)->assertJsonPath('startedAt', self::iso($otherMeeting->starts_at->subMinutes(EventsSettings::DEFAULT_EARLY_CHECK_IN_MINUTES)));
+        $this->assertSame(1, $this->stored(EventTimeEntry::class)->where('meeting_id', $otherMeeting->id)->count(), 'A repeat changes nothing.');
 
         $this->travelTo($meeting->starts_at->addHours(12)->addMinute());
         [, $as] = $this->signedIn(person: $teacher);
-        $this->start($meeting, $teacher, $as)->assertStatus(422)->assertJsonPath('error.code', 'notTeachingTime')
+        $this->start($meeting, $teacher, $as, true)->assertStatus(422)->assertJsonPath('error.code', 'notTeachingTime')
             ->assertJsonPath('error.message', 'You can\'t start a class more than 12 hours after its start time. An admin who manages money can correct the times.');
-        $this->assertNull($this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->sole()->stopped_at);
+        $this->travelBack();
+    }
+
+    public function test_where_an_early_start_is_refused_outright_it_is_refused_whatever_it_carries_and_the_minutes_are_the_settings(): void
+    {
+        $this->settings->set(EventsSettings::EARLY_CHECK_IN_REFUSED, true);
+        $this->settings->set(EventsSettings::EARLY_CHECK_IN_MINUTES, 15);
+        [$event, $teacher] = $this->taughtClass();
+        $meeting = $this->meetings($event)[0];
+        $days = $this->app->make(EventDays::class);
+        $from = $days->local($meeting->starts_at->subMinutes(15));
+
+        $this->travelTo($meeting->starts_at->subMinutes(15)->subSecond());
+        [, $as] = $this->signedIn(person: $teacher);
+        $this->start($meeting, $teacher, $as, true)->assertStatus(422)->assertJsonPath('error.code', 'notTeachingTime')
+            ->assertJsonPath('error.message', 'You can\'t start this class until '.$from->format('g:i a').' on '.$from->format('l, F j').'.');
+        $this->start($meeting, $teacher, $as)->assertStatus(422)->assertJsonPath('error.code', 'notTeachingTime');
+        $this->assertSame(0, $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->count());
+
+        $this->travelTo($meeting->starts_at->subMinutes(15));
+        [, $as] = $this->signedIn(person: $teacher);
+        $this->start($meeting, $teacher, $as)->assertStatus(200);
         $this->travelBack();
     }
 
@@ -214,8 +243,7 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
     {
         [$event, $teacher] = $this->taughtClass();
         $meeting = $this->meetings($event)[0];
-        $days = $this->app->make(EventDays::class);
-        $this->travelTo($days->startOf($days->dayOf($meeting->starts_at)));
+        $this->travelTo($meeting->starts_at->subMinutes(30));
         [, $as] = $this->signedIn(person: $teacher);
         $this->start($meeting, $teacher, $as)->assertStatus(200);
 
