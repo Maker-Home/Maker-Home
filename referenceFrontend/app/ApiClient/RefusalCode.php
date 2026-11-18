@@ -143,6 +143,7 @@ enum RefusalCode: string
     case PrivateNotPublished = 'privateNotPublished';
     case SetOnTheCourse = 'setOnTheCourse';
     case CourseFixed = 'courseFixed';
+    case NotCourseInstructor = 'notCourseInstructor';
     case EventFull = 'eventFull';
     case EventNotFull = 'eventNotFull';
     case RegistrationClosed = 'registrationClosed';

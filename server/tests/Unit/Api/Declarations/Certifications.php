@@ -56,7 +56,7 @@ final class Certifications
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['unknownReference'],
+            'refusals' => ['certificationInUse', 'unknownReference'],
         ],
         'deleteCertification' => [
             'permission' => 'certifications.certification.manage',

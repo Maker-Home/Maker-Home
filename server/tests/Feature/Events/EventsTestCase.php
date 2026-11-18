@@ -18,9 +18,11 @@ use App\Http\Requests\Events\RepeatEventRequest;
 use App\Http\Requests\Events\SetEventAccessRequest;
 use App\Http\Requests\Events\SetEventInstructorsRequest;
 use App\Http\Requests\Events\SetEventMeetingsRequest;
+use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
+use App\Services\Courses\CourseInstructors;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Memberships\Money;
 use Carbon\CarbonImmutable;
@@ -81,6 +83,24 @@ abstract class EventsTestCase extends MembershipsTestCase
     protected function admin(): array
     {
         return $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+    }
+
+    /**
+     * Put some people on the list of instructors of a class's course, as the courses part adds them,
+     * so they may be named on its classes (CERT-11).
+     *
+     * @param  Event  $event  The class; an event with no course is left as it is.
+     * @param  list<Person>  $people  Who is added.
+     */
+    protected function onCourseList(Event $event, array $people): void
+    {
+        $course = $event->course_id === null ? null : $this->stored(Course::class)->whereKey($event->course_id)->firstOrFail();
+        if ($course === null) {
+            return;
+        }
+        foreach ($people as $person) {
+            $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $course, $person));
+        }
     }
 
     /**

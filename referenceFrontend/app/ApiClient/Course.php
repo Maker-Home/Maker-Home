@@ -29,6 +29,7 @@ final readonly class Course
      * @param  list<CertificationSummary>  $grantedCertifications  The certifications completing a class of it grants, by name.
      * @param  list<CertificationSummary>  $refreshedCertifications  The certifications it refreshes, by name; set on each certification.
      * @param  list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class of it, by name.
+     * @param  CertificationSummary|null  $instructorCertification  The certification its instructors hold, made with its first instructor; null until then (CERT-11).
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired, and so offered to no new class; null while it is offered.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
@@ -49,6 +50,7 @@ final readonly class Course
         public array $grantedCertifications,
         public array $refreshedCertifications,
         public array $requiredCertifications,
+        public ?CertificationSummary $instructorCertification,
         public ?\DateTimeImmutable $retiredAt,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
@@ -79,6 +81,7 @@ final readonly class Course
             grantedCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'grantedCertifications'))),
             refreshedCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'refreshedCertifications'))),
             requiredCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'requiredCertifications'))),
+            instructorCertification: (Decode::field($data, 'instructorCertification')) === null ? null : CertificationSummary::fromArray(Decode::asObject(Decode::field($data, 'instructorCertification'))),
             retiredAt: (Decode::field($data, 'retiredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'retiredAt')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
@@ -108,6 +111,7 @@ final readonly class Course
         $fields['grantedCertifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->grantedCertifications);
         $fields['refreshedCertifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->refreshedCertifications);
         $fields['requiredCertifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->requiredCertifications);
+        $fields['instructorCertification'] = $this->instructorCertification === null ? null : $this->instructorCertification->toArray();
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);

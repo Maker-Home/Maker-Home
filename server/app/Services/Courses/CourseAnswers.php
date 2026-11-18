@@ -22,8 +22,8 @@ use App\Support\Memberships\Money as MoneyValue;
  * The answers of the courses operations: a course with its categories, and who can come with a line for
  * every age band as the bands are set now, a band with no line of its own reading alone, what its
  * classes' registrations open, and its certifications that the caller may see. A page is read together,
- * one query for its lines, one for its categories, four for the places its classes open and two for its
- * certifications.
+ * one query for its lines, one for its categories, four for the places its classes open, two for its
+ * certifications and one for those its teachers hold.
  */
 final readonly class CourseAnswers
 {
@@ -33,6 +33,7 @@ final readonly class CourseAnswers
      * @param  EventCategoryBook  $categories  The categories' names.
      * @param  EventAccessPlaces  $places  What each course's classes' registrations open, each place by its summary.
      * @param  CourseCertifications  $certifications  What each grants, refreshes and requires.
+     * @param  CourseInstructors  $instructors  The certification each names for its teachers.
      */
     public function __construct(
         private Courses $courses,
@@ -40,6 +41,7 @@ final readonly class CourseAnswers
         private EventCategoryBook $categories,
         private EventAccessPlaces $places,
         private CourseCertifications $certifications,
+        private CourseInstructors $instructors,
     ) {}
 
     /**
@@ -52,6 +54,7 @@ final readonly class CourseAnswers
     public function courses(array $courses, Caller $caller): array
     {
         $certifications = $this->certifications->listsOf($courses, $caller);
+        $teachers = $this->instructors->certificationsOf($courses);
         $lines = $this->courses->linesOf($courses);
         $categoryKeys = $this->courses->categoryKeysOf($courses);
         $categories = $this->categories->byKeys(array_values(array_unique(array_merge([], ...array_values($categoryKeys)))));
@@ -85,6 +88,7 @@ final readonly class CourseAnswers
                 array_map(CertificationSummary::of(...), $certifications[$course->id]['granted']),
                 array_map(CertificationSummary::of(...), $certifications[$course->id]['refreshed']),
                 array_map(CertificationSummary::of(...), $certifications[$course->id]['required']),
+                isset($teachers[$course->id]) ? CertificationSummary::of($teachers[$course->id]) : null,
                 $course->retired_at,
                 $course->created_at,
                 $course->updated_at,

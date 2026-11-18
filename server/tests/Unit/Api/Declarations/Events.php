@@ -129,7 +129,7 @@ final class Events
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['eventCanceled', 'unknownReference'],
+            'refusals' => ['eventCanceled', 'notCourseInstructor', 'unknownReference'],
         ],
         'setEventMeetings' => [
             'permission' => 'events.event.manage',

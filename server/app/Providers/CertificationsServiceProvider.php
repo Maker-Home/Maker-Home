@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Activity\ActivitySource;
+use App\Contracts\Certifications\CertificationGrants;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Activity\ActivityType;
@@ -15,6 +16,7 @@ use App\Services\Certifications\CertificationActivitySource;
 use App\Services\Certifications\CertificationNotices;
 use App\Services\Certifications\CertificationPathResolver;
 use App\Services\Certifications\CertificationReferenceHolder;
+use App\Services\Certifications\HandGrants;
 use App\Services\Courses\Courses;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Api\PathRecords;
@@ -30,8 +32,9 @@ use Illuminate\Support\ServiceProvider;
  * PRM-5): the certifications as admins define them, who holds each, granting by hand, revoking, and where
  * each holding stands, worked out from its grants.
  *
- * It resolves the path parameters `certificationId` and `certificationHoldingId`; answers which records a
- * holding may be limited to as a course, since a limit to a course is what reaches the certifications a
+ * It answers another part that keeps a list of one certification's holders through
+ * {@see CertificationGrants}, as a course keeps its instructors (CERT-11). It resolves the path
+ * parameters `certificationId` and `certificationHoldingId`; answers which records a holding may be limited to as a course, since a limit to a course is what reaches the certifications a
  * course grants or refreshes; registers its holder of references to people, so a merge moves a person's
  * holdings; gives the certification lines of a person's activity; declares the notices of a grant, a
  * revocation, renewal opening, the end coming soon and the end passed; and schedules the daily job that
@@ -40,6 +43,15 @@ use Illuminate\Support\ServiceProvider;
  */
 final class CertificationsServiceProvider extends ServiceProvider
 {
+    /**
+     * Answer another part that keeps a list of a certification's holders, such as a course's instructors.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(CertificationGrants::class, HandGrants::class);
+    }
+
     /**
      * Add the path parameters, the limit's records, the holder, the activity source and the notices.
      */

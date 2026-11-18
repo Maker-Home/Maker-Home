@@ -6,10 +6,14 @@
     Under its description, its rules, which every class of it follows from the moment they change:
     its categories, who can come (<x-who-can-come>, read only here) and the waiver. Then its certifications:
     what completing a class of it grants, what it refreshes and what a person must hold to register, each
-    a link to the certification's page, of those the admin may see. Then its coming classes
+    a link to the certification's page, of those the admin may see. Then its instructors ($instructors,
+    App\Http\Controllers\Admin\Courses\CourseInstructorCard): each name a link to the person's page where the
+    admin may see people, with Remove behind a box that asks first, and Add an instructor, each drawn only
+    where the admin may use it; "No instructors yet" for none. Then its coming classes
     ($classes: the list, a ShownRefusal, or null for a person who may not see every event), each a link to
     its page, and, where $maySchedule, Schedule a class, which opens the event form with the course chosen.
 --}}
+@use('App\Http\Controllers\Admin\Courses\CourseInstructorCard')
 @use('App\Http\Controllers\Admin\Courses\CourseWords')
 @use('App\Support\Admin\Events\EventWords')
 @use('App\Support\Api\ShownRefusal')
@@ -82,6 +86,40 @@
                 @endforeach
             </dl>
         </x-card>
+        <section class="card mt-3" aria-labelledby="instructorsTitle" data-testid="instructors">
+            <div class="card-header">
+                <h2 class="card-title" id="instructorsTitle">Instructors</h2>
+                @if ($instructors['mayAdd'])
+                    <div class="card-actions"><a class="btn btn-outline-primary" href="{{ route('admin.courses.instructors.find', ['courseId' => $course->id]) }}" data-testid="addInstructor">Add an instructor</a></div>
+                @endif
+            </div>
+            @if ($instructors['list'] instanceof ShownRefusal)
+                <div class="card-body"><x-refusal :refusal="$instructors['list']" /></div>
+            @elseif ($instructors['list']->items === [])
+                <x-empty icon="user" testid="noInstructors">No instructors yet</x-empty>
+            @else
+                <x-table label="Instructors" :headings="$instructors['mayRemove'] ? ['Name', 'Remove'] : ['Name']" :actions="$instructors['mayRemove']">
+                    @foreach ($instructors['list']->items as $instructor)
+                        <tr data-testid="instructor">
+                            <td>
+                                @if ($instructors['mayOpen'])
+                                    <a href="{{ route('admin.people.show', ['personId' => $instructor->id]) }}">{{ $instructor->name }}</a>
+                                @else
+                                    {{ $instructor->name }}
+                                @endif
+                            </td>
+                            @if ($instructors['mayRemove'])
+                                <td>
+                                    <x-confirm-action :id="'removeInstructor'.$loop->index" testid="removeInstructor" label="Remove" small :title="'Remove '.$instructor->name.' from the instructors?'" confirm="Remove" method="delete"
+                                                      :action="route('admin.courses.instructors.remove', ['courseId' => $course->id, 'personId' => $instructor->id])" />
+                                </td>
+                            @endif
+                        </tr>
+                    @endforeach
+                </x-table>
+                <x-admin.pager :cursor="$instructors['list']->nextCursor" :name="CourseInstructorCard::CURSOR" :filters="[]" label="Pages of the instructors" :footer="true" />
+            @endif
+        </section>
         @if ($classes !== null)
             <x-card title="Upcoming classes" id="classesTitle" testid="classes" class="mt-3">
                 @if ($classes instanceof ShownRefusal)

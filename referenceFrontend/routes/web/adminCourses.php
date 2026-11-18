@@ -2,16 +2,20 @@
 
 /*
  * The admin screens for courses (docs/design.md EVT-1, EVT-5, AGE-4): the courses listed; a course made,
- * read, changed and retired; and its lines for the age bands saved together. The new course's form and
+ * read, changed and retired; its lines for the age bands saved together; and its instructors added, found
+ * and taken off. The new course's form and
  * the form that changes one are pages of their own, which the list and the course's page open in a
  * modal. App\Providers\CoursesAdminServiceProvider adds the menu entry.
  */
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\Courses\AddCourseInstructor;
 use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Http\Controllers\Admin\Courses\CreateCourse;
+use App\Http\Controllers\Admin\Courses\FindCourseInstructor;
 use App\Http\Controllers\Admin\Courses\ListCourses;
+use App\Http\Controllers\Admin\Courses\RemoveCourseInstructor;
 use App\Http\Controllers\Admin\Courses\RetireCourse;
 use App\Http\Controllers\Admin\Courses\ShowCourse;
 use App\Http\Controllers\Admin\Courses\ShowCreateCourse;
@@ -29,4 +33,7 @@ Route::prefix('admin/courses')->middleware(RequireSignIn::ALIAS)->name('admin.co
     Route::get('/{courseId}/edit', ShowEditCourse::class)->where('courseId', $id)->name('edit');
     Route::patch('/{courseId}', ChangeCourse::class)->where('courseId', $id)->name('change');
     Route::delete('/{courseId}', RetireCourse::class)->where('courseId', $id)->name('retire');
+    Route::get('/{courseId}/instructors/new', FindCourseInstructor::class)->where('courseId', $id)->name('instructors.find');
+    Route::put('/{courseId}/instructors/{personId}', AddCourseInstructor::class)->where(['courseId' => $id, 'personId' => $id])->name('instructors.add');
+    Route::delete('/{courseId}/instructors/{personId}', RemoveCourseInstructor::class)->where(['courseId' => $id, 'personId' => $id])->name('instructors.remove');
 });

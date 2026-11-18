@@ -60,6 +60,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
             'grantedCertifications' => [],
             'refreshedCertifications' => [],
             'requiredCertifications' => [],
+            'instructorCertification' => null,
             'retiredAt' => null,
             'createdAt' => A::MOMENT,
             'updatedAt' => A::MOMENT,
@@ -130,6 +131,68 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         parent::setUp();
         $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => A::id('woodwork'), 'name' => 'Woodworking'], ['id' => A::id('sewing'), 'name' => 'Sewing']]));
+        foreach (['members', 'two'] as $word) {
+            $this->api->fallback('GET', $this->coursePath($word).'/instructors', 200, A::list([]));
+        }
+    }
+
+    public function test_the_instructors_card_names_each_with_a_link_and_offers_add_and_remove_only_to_who_may_use_them(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE, 'certifications.holding.grant', 'certifications.holding.revoke', 'certifications.certification.manage', 'members.person.list', 'members.person.view']);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, A::list([['id' => A::id('avery'), 'name' => 'Avery Example']]));
+
+        $page = $this->get('/admin/courses/'.A::id('members'))->assertOk();
+
+        $page->assertSeeInOrder(['Certifications', 'Instructors']);
+        $page->assertSee('<a href="http://localhost/admin/people/'.A::id('avery').'">Avery Example</a>', false);
+        $page->assertSee('data-testid="addInstructor">Add an instructor</a>', false)->assertSee('data-testid="removeInstructor"', false);
+        $page->assertSee('action="http://localhost/admin/courses/'.A::id('members').'/instructors/'.A::id('avery').'"', false);
+    }
+
+    public function test_the_instructors_card_draws_no_link_and_no_control_for_an_admin_who_may_not_use_them(): void
+    {
+        $this->signInHolding([self::VIEW]);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, A::list([['id' => A::id('avery'), 'name' => 'Avery Example']]));
+        $plain = $this->get('/admin/courses/'.A::id('members'))->assertOk();
+        $plain->assertSee('Avery Example')->assertDontSee('admin/people/'.A::id('avery'), false)->assertDontSee('data-testid="addInstructor"', false)->assertDontSee('data-testid="removeInstructor"', false);
+    }
+
+    public function test_a_course_with_no_instructors_says_so(): void
+    {
+        $this->signInHolding([self::VIEW]);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+
+        $this->get('/admin/courses/'.A::id('members'))->assertOk()->assertSee('No instructors yet');
+    }
+
+    public function test_adding_an_instructor_finds_the_person_and_sends_the_addition_and_a_refusal_is_shown_in_the_servers_words(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE, 'certifications.holding.grant', 'members.person.list']);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('avery', 'Avery Example')]));
+
+        $found = $this->get('/admin/courses/'.A::id('members').'/instructors/new?find=avery')->assertOk();
+        $found->assertSee('Avery Example')->assertSee('action="http://localhost/admin/courses/'.A::id('members').'/instructors/'.A::id('avery').'"', false);
+
+        $this->api->answer('PUT', $this->coursePath('members').'/instructors/'.A::id('avery'), 200, ['id' => A::id('avery'), 'name' => 'Avery Example']);
+        $this->put('/admin/courses/'.A::id('members').'/instructors/'.A::id('avery'))->assertRedirect('/admin/courses/'.A::id('members'));
+        $this->assertCount(1, $this->api->callsTo('PUT', $this->coursePath('members').'/instructors/'.A::id('avery')));
+
+        $this->api->answer('PUT', $this->coursePath('members').'/instructors/'.A::id('blake'), 422, A::refusal('notGrantedByHand', 'This certification is not granted by hand.'));
+        $this->from('/admin/courses/'.A::id('members').'/instructors/new')->put('/admin/courses/'.A::id('members').'/instructors/'.A::id('blake'))->assertRedirect('/admin/courses/'.A::id('members').'/instructors/new');
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->get('/admin/courses/'.A::id('members').'/instructors/new')->assertSee('This certification is not granted by hand.');
+    }
+
+    public function test_removing_an_instructor_sends_the_removal(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE, 'certifications.holding.revoke']);
+        $this->api->answer('DELETE', $this->coursePath('members').'/instructors/'.A::id('avery'), 204);
+
+        $this->delete('/admin/courses/'.A::id('members').'/instructors/'.A::id('avery'))->assertRedirect('/admin/courses/'.A::id('members'));
+        $this->assertCount(1, $this->api->callsTo('DELETE', $this->coursePath('members').'/instructors/'.A::id('avery')));
     }
 
     public function test_the_list_shows_each_course_with_its_defaults_and_courses_is_a_group_of_the_menu_of_its_own(): void

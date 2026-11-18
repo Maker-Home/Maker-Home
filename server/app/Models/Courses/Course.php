@@ -7,10 +7,13 @@ namespace App\Models\Courses;
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Enums\Events\EventAudience;
+use App\Models\Certifications\Certification;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\WritesMoments;
+use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
+use App\Support\Audit\AuditReference;
 use App\Support\Memberships\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -27,7 +30,8 @@ use Illuminate\Database\Eloquent\Model;
  * the length of a meeting and the number of seats. Null is not set and zero is free. A class takes, when it
  * is made, what its registrations open (EVT-34), which is always given: the window around each meeting, whether an outside
  * door waits, and the places of {@see CourseAccessArea} and {@see CourseAccessTool} rows. It is retired,
- * never deleted. A course's name is data, never code. Made and changed only through {@see Courses}.
+ * never deleted. A course's name is data, never code. Made and changed only through {@see Courses}, and the
+ * certification its teachers hold named only by {@see CourseInstructors}.
  *
  * @property int $id
  * @property string $public_id
@@ -47,11 +51,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $access_starts_before_seconds How long before each meeting starts a class's registrations open its places, as a usual arrangement (EVT-34).
  * @property int $access_ends_after_seconds How long after each meeting ends they stop, as a usual arrangement.
  * @property bool $instructor_first_at_outside_doors Whether an outside door waits for an instructor of the class, as a usual arrangement (D122).
+ * @property ?int $instructor_certification_id The certification its teachers hold, made with its first instructor; null until then (CERT-11).
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('courses')]
-#[Fillable(['name', 'description', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'seats', 'audience', 'waiver_asked', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors'])]
+#[Fillable(['name', 'description', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'seats', 'audience', 'waiver_asked', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'instructor_certification_id'])]
 final class Course extends Model implements AuditedRecord
 {
     use Audited;
@@ -84,9 +89,21 @@ final class Course extends Model implements AuditedRecord
             'access_starts_before_seconds' => AuditClass::Ordinary,
             'access_ends_after_seconds' => AuditClass::Ordinary,
             'instructor_first_at_outside_doors' => AuditClass::Ordinary,
+            'instructor_certification_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
+    }
+
+    /**
+     * What each reference column refers to.
+     *
+     * @return array<string, AuditReference>
+     */
+    #[\Override]
+    public static function auditReferences(): array
+    {
+        return ['instructor_certification_id' => AuditReference::toRecord(Certification::class)];
     }
 
     /**

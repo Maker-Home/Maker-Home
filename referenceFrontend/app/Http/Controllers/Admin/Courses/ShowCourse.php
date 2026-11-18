@@ -11,7 +11,9 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\FormInput;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
@@ -22,7 +24,8 @@ use Psr\Clock\ClockInterface;
  * can come and the waiver, and its prices, materials fee, duration and seats, which every class of it
  * follows, a price not set told apart from zero. Under them stand its coming classes, each a link to its
  * page (listManagedEvents for the course, from today), for a person who may see every event, and, for one
- * who may manage events, Schedule a class, which opens the event form with the course chosen.
+ * who may manage events, Schedule a class, which opens the event form with the course chosen. Under its
+ * certifications stand its instructors ({@see CourseInstructorCard}).
  */
 final readonly class ShowCourse
 {
@@ -37,6 +40,7 @@ final readonly class ShowCourse
      * @param  OrganizationTime  $organization  Today, where the organization is.
      * @param  ClockInterface  $clock  Now.
      * @param  RefusalsForPeople  $refusals  The list's refusal, as the page shows it.
+     * @param  CourseInstructorCard  $instructors  The Instructors card.
      */
     public function __construct(
         private ApiClient $api,
@@ -46,14 +50,16 @@ final readonly class ShowCourse
         private OrganizationTime $organization,
         private ClockInterface $clock,
         private RefusalsForPeople $refusals,
+        private CourseInstructorCard $instructors,
     ) {}
 
     /**
      * The page.
      *
+     * @param  Request  $request  The request, with the Instructors card's cursor in its query.
      * @param  string  $courseId  The course's id, from the path.
      */
-    public function __invoke(string $courseId): Response
+    public function __invoke(Request $request, string $courseId): Response
     {
         $course = $this->api->readCourse($courseId);
         if ($course instanceof Refusal) {
@@ -71,6 +77,7 @@ final readonly class ShowCourse
             'course' => $course,
             'mayManage' => $this->access->holds(PermissionKey::EventsCourseManage),
             'classes' => $classes,
+            'instructors' => $this->instructors->of($courseId, $course->instructorCertification !== null, $course->retiredAt !== null, FormInput::query($request, CourseInstructorCard::CURSOR)),
             'maySchedule' => $this->access->holds(PermissionKey::EventsEventManage) && $course->retiredAt === null,
         ])->render());
     }

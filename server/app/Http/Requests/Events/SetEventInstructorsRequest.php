@@ -14,7 +14,7 @@ use App\Support\Contract\Example;
  * each by their id.
  */
 #[Describes('Every person who teaches the event from now, each once: none for nobody.', field: 'personIds')]
-#[Describes('A person on record.', field: 'personIds.*')]
+#[Describes('A person on record. On a class, one on its course\'s list of instructors, or named on the class already.', field: 'personIds.*')]
 #[Example(['personIds' => ['Kq7mZx2NvR9tLb4WpY8sHd']])]
 final class SetEventInstructorsRequest extends ApiRequest
 {

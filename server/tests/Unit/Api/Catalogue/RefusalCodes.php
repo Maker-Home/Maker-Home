@@ -150,6 +150,7 @@ final class RefusalCodes
         'privateNotPublished' => 422,
         'setOnTheCourse' => 422,
         'courseFixed' => 422,
+        'notCourseInstructor' => 422,
         // The registrations part.
         'eventFull' => 409,
         'eventNotFull' => 409,

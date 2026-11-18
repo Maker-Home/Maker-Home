@@ -535,6 +535,9 @@ enum RefusalCode: string
     /** An event's course is named when it is made and changes only while it is not published (EVT-1). */
     case CourseFixed = 'courseFixed';
 
+    /** A person named newly as an instructor of a class is not on its course's list of instructors. fields names each (EVT-11, CERT-11). */
+    case NotCourseInstructor = 'notCourseInstructor';
+
     // The registrations part.
 
     /** Every seat of the event is taken, so nobody more can register (EVT-6). */
@@ -879,7 +882,8 @@ enum RefusalCode: string
             self::AgeBandUnknown,
             self::PrivateNotPublished,
             self::SetOnTheCourse,
-            self::CourseFixed => RefusalType::Rule,
+            self::CourseFixed,
+            self::NotCourseInstructor => RefusalType::Rule,
             // The registrations part.
             self::EventFull,
             self::EventNotFull,

@@ -7,17 +7,20 @@ namespace Tests\Feature\Events;
 use App\Contracts\People\Households;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
+use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Events\EventInstructors;
 use App\Support\EventGround\EventCategoryFacts;
+use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Who teaches an event (docs/design.md EVT-11, POR-12, EVT-2): an admin who manages events sets them whole,
- * eight at most, any person on record; the change is audited and answered on the managed event; a class's
+ * Who teaches an event (docs/design.md EVT-11, POR-12, EVT-2, CERT-11): an admin who manages events sets
+ * them whole, eight at most, a class's from its course's list and an event with no course's from anyone the
+ * admin may see; the change is audited and answered on the managed event; a class's
  * page names its instructors to everyone who may read it whole and leaves them out of the short answer; the
  * calendar lists only what one person teaches when asked; each event says whether the caller may take its
  * attendance; and the read of who is calling says whether the person teaches and whether they are on a
@@ -27,10 +30,11 @@ final class EventInstructorsTest extends EventsTestCase
 {
     public function test_who_teaches_an_event_is_set_whole_answered_on_the_event_audited_and_a_setting_that_changes_nothing_writes_nothing(): void
     {
-        [$admin, $as] = $this->admin();
+        [$admin, $as] = $this->namingAdmin();
         $event = $this->aClass();
         $first = $this->people->person(name: 'Avery Example');
         $second = $this->people->person(name: 'Blake Example');
+        $this->onCourseList($event, [$first, $second]);
         $path = '/api/v1/events/'.$event->public_id.'/instructors';
 
         $response = $this->callOperation('PUT', $path, ['personIds' => [$second->public_id, $first->public_id]], $as)->assertStatus(200);
@@ -52,10 +56,11 @@ final class EventInstructorsTest extends EventsTestCase
 
     public function test_a_person_not_on_record_more_than_eight_a_canceled_event_and_an_undeclared_field_are_refused_and_nothing_is_written(): void
     {
-        [, $as] = $this->admin();
+        [, $as] = $this->namingAdmin();
         $event = $this->aClass();
         $path = '/api/v1/events/'.$event->public_id.'/instructors';
         $someone = $this->people->person();
+        $this->onCourseList($event, [$someone]);
 
         $this->callOperation('PUT', $path, ['personIds' => [$someone->public_id, $this->unknownId()->value]], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', ['personIds.1' => 'It names no person on record.']);
@@ -66,6 +71,63 @@ final class EventInstructorsTest extends EventsTestCase
 
         $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/cancellation', ['reason' => 'The room flooded.'], $as)->assertStatus(200);
         $this->callOperation('PUT', $path, ['personIds' => [$someone->public_id]], $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
+        $this->assertFalse($this->stored(EventInstructor::class)->where('event_id', $event->id)->exists());
+    }
+
+    public function test_a_class_takes_a_person_on_its_course_list_refuses_one_not_on_it_keeps_one_named_already_and_an_event_with_no_course_takes_anyone(): void
+    {
+        [, $as] = $this->namingAdmin();
+        $event = $this->aClass();
+        $path = '/api/v1/events/'.$event->public_id.'/instructors';
+        $listed = $this->people->person(name: 'Avery Example');
+        $other = $this->people->person(name: 'Dana Ruiz');
+        $this->onCourseList($event, [$listed]);
+
+        $this->callOperation('PUT', $path, ['personIds' => [$listed->public_id]], $as)->assertStatus(200);
+        $course = $this->stored(Course::class)->whereKey($event->course_id)->firstOrFail();
+        $this->callOperation('PUT', $path, ['personIds' => [$listed->public_id, $other->public_id]], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'notCourseInstructor')
+            ->assertJsonPath('error.message', "Dana Ruiz is not an instructor of {$course->name}.")
+            ->assertJsonPath('error.fields', ['personIds.1' => "Not an instructor of {$course->name}."]);
+        $this->assertSame([$listed->id], $this->stored(EventInstructor::class)->where('event_id', $event->id)->pluck('person_id')->all());
+
+        [, $courseAdmin] = $this->signedIn([Permission::EventsCourseManage, Permission::CertificationsHoldingRevoke, Permission::MembersPersonView]);
+        $this->callOperation('DELETE', '/api/v1/courses/'.$course->public_id.'/instructors/'.$listed->public_id, headers: $courseAdmin)->assertStatus(204);
+        $this->assertTrue($this->stored(EventInstructor::class)->where('event_id', $event->id)->where('person_id', $listed->id)->exists(), 'Taken off the course, they stay on its class.');
+        $this->callOperation('PUT', $path, ['personIds' => [$listed->public_id, $other->public_id]], $as)->assertStatus(422)->assertJsonPath('error.fields', ['personIds.1' => "Not an instructor of {$course->name}."]);
+        $this->callOperation('PUT', $path, ['personIds' => [$listed->public_id]], $as)->assertStatus(200)->assertJsonPath('event.instructors.0.id', $listed->public_id);
+
+        $general = $this->events->event('A draft meetup', [$this->ground->category()], self::elsewhere(), $this->at(3), publish: false);
+        $this->callOperation('PUT', '/api/v1/events/'.$general->public_id.'/instructors', ['personIds' => [$other->public_id]], $as)->assertStatus(200);
+    }
+
+    public function test_a_person_the_caller_may_not_see_is_answered_as_nobody_unless_they_teach_the_event_already(): void
+    {
+        [, $as] = $this->admin();
+        $event = $this->aClass();
+        $path = '/api/v1/events/'.$event->public_id.'/instructors';
+        $unseen = $this->people->person(name: 'Hidden Example');
+        $this->onCourseList($event, [$unseen]);
+
+        $hidden = $this->callOperation('PUT', $path, ['personIds' => [$unseen->public_id]], $as)->assertStatus(422);
+        $nobody = $this->callOperation('PUT', $path, ['personIds' => [$this->unknownId()->value]], $as)->assertStatus(422);
+        $this->assertSame($nobody->json('error'), $hidden->json('error'));
+        $this->assertStringNotContainsString('Hidden Example', (string) $hidden->getContent());
+        $this->assertFalse($this->stored(EventInstructor::class)->where('event_id', $event->id)->exists());
+
+        $this->teach($event, [$unseen]);
+        $this->callOperation('PUT', $path, ['personIds' => [$unseen->public_id]], $as)->assertStatus(200);
+        $this->assertSame([$unseen->id], $this->stored(EventInstructor::class)->where('event_id', $event->id)->pluck('person_id')->all());
+    }
+
+    public function test_the_one_writer_refuses_more_than_eight(): void
+    {
+        $event = $this->aClass();
+        $nine = array_map(fn (int $n): Person => $this->people->person(), range(1, 9));
+
+        $refused = $this->app->make(EventInstructors::class)->set($event, $nine);
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame('malformed', $refused->code->value);
         $this->assertFalse($this->stored(EventInstructor::class)->where('event_id', $event->id)->exists());
     }
 
@@ -166,6 +228,16 @@ final class EventInstructorsTest extends EventsTestCase
     }
 
     /**
+     * An admin who manages events and may see people's names.
+     *
+     * @return array{0: Person, 1: array<string, string>}
+     */
+    private function namingAdmin(): array
+    {
+        return $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MembersPersonView]);
+    }
+
+    /**
      * A published class open to everyone, on a day from now.
      *
      * @param  ?EventCategoryFacts  $category  Its category; a new one when null.
@@ -186,6 +258,7 @@ final class EventInstructorsTest extends EventsTestCase
      */
     private function teach(Event $event, array $people): void
     {
+        $this->onCourseList($event, $people);
         $this->assertTrue($this->app->make(EventInstructors::class)->set($event, $people));
     }
 }

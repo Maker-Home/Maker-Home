@@ -17,6 +17,17 @@ final class Courses
 {
     /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
+        'addCourseInstructor' => [
+            'permission' => 'events.course.manage',
+            'rateLimitClass' => 'admin',
+            'reauthentication' => 'recent',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
+            'idempotencyKey' => false,
+            'refusals' => ['notGrantedByHand', 'renewalMethodNotAllowed'],
+        ],
         'changeCourse' => [
             'permission' => 'events.course.manage',
             'rateLimitClass' => 'admin',
@@ -25,7 +36,7 @@ final class Courses
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['ageBandUnknown', 'currencyRefused', 'eventIncomplete', 'unknownReference'],
+            'refusals' => ['ageBandUnknown', 'certificationInUse', 'currencyRefused', 'eventIncomplete', 'unknownReference'],
         ],
         'createCourse' => [
             'permission' => 'events.course.manage',
@@ -35,9 +46,19 @@ final class Courses
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => true,
-            'refusals' => ['ageBandUnknown', 'currencyRefused', 'unknownReference'],
+            'refusals' => ['ageBandUnknown', 'certificationInUse', 'currencyRefused', 'unknownReference'],
             'answerStatus' => 201,
             'idempotencyKeyRequired' => true,
+        ],
+        'listCourseInstructors' => [
+            'permission' => 'events.course.view',
+            'rateLimitClass' => 'admin',
+            'reauthentication' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
         ],
         'listCourses' => [
             'permission' => 'events.course.view',
@@ -58,6 +79,18 @@ final class Courses
             'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
+        ],
+        'removeCourseInstructor' => [
+            'permission' => 'events.course.manage',
+            'rateLimitClass' => 'admin',
+            'reauthentication' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
+            'idempotencyKey' => false,
+            'refusals' => [],
+            'answerStatus' => 204,
         ],
         'retireCourse' => [
             'permission' => 'events.course.manage',

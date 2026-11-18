@@ -1,9 +1,9 @@
 <?php
 
 /*
- * The operations of the courses tag (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13): the courses, the
- * reusable definitions of classes, which the admins who schedule events read, make, change and retire,
- * with their defaults and their lines for the age bands. No operation here is public. Loaded under
+ * The operations of the courses tag (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13, CERT-11): the courses,
+ * the reusable definitions of classes, which the admins who schedule events read, make, change and retire,
+ * with their defaults and their lines for the age bands, and each course's list of instructors. No operation here is public. Loaded under
  * /api/v1 in the api group.
  */
 
@@ -14,10 +14,13 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Courses\AddCourseInstructor;
 use App\Http\Controllers\Api\Courses\ChangeCourse;
 use App\Http\Controllers\Api\Courses\CreateCourse;
+use App\Http\Controllers\Api\Courses\ListCourseInstructors;
 use App\Http\Controllers\Api\Courses\ListCourses;
 use App\Http\Controllers\Api\Courses\ReadCourse;
+use App\Http\Controllers\Api\Courses\RemoveCourseInstructor;
 use App\Http\Controllers\Api\Courses\RetireCourse;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -40,7 +43,7 @@ Route::post('/courses', [CreateCourse::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::UnknownReference),
+    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::UnknownReference, RefusalCode::CertificationInUse),
     KeepIdempotency::class,
     // A course sent twice by a person's hand is made once (API-4).
     RequireIdempotencyKey::class,
@@ -57,11 +60,33 @@ Route::patch('/courses/{courseId}', [ChangeCourse::class, '__invoke'])->middlewa
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::UnknownReference, RefusalCode::EventIncomplete),
+    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::UnknownReference, RefusalCode::EventIncomplete, RefusalCode::CertificationInUse),
 ]);
 Route::delete('/courses/{courseId}', [RetireCourse::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsCourseManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+]);
+// A course's instructors are the holders of its certification for teachers: adding one grants it, and
+// taking one off revokes it, each asking in its own code what granting and revoking ask (CERT-11).
+Route::get('/courses/{courseId}/instructors', [ListCourseInstructors::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsCourseView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::put('/courses/{courseId}/instructors/{personId}', [AddCourseInstructor::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsCourseManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::NotGrantedByHand, RefusalCode::RenewalMethodNotAllowed),
+]);
+Route::delete('/courses/{courseId}/instructors/{personId}', [RemoveCourseInstructor::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::EventsCourseManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    AnswerStatus::using(204),
 ]);

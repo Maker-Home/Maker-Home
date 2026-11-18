@@ -7,6 +7,8 @@ namespace Database\Fixtures\Samples;
 use App\Enums\Events\EventType;
 use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Services\Courses\CourseInstructors;
+use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventLists;
@@ -21,7 +23,9 @@ use App\Support\Refusal;
  * in, with the second beside them; the class after it by the third; and the last class that ended in the
  * past days by the first again, so their menu offers Teaching with a class coming and one whose attendance
  * is still to be submitted. A class that names an instructor already is left as it is, and a person who
- * teaches a class to come already is given none more, so a second load on the same day adds nothing.
+ * teaches a class to come already is given none more, so a second load on the same day adds nothing. Each
+ * person is first put on the list of instructors of the class's course, as a class's instructors come from
+ * it (CERT-11).
  */
 final readonly class InstructorSamples implements SampleChapter
 {
@@ -38,11 +42,15 @@ final readonly class InstructorSamples implements SampleChapter
      * @param  EventLists  $lists  The calendar, for the classes.
      * @param  EventBook  $book  Each class's meetings.
      * @param  EventInstructors  $instructors  Who teaches each.
+     * @param  Courses  $courses  Each class's course.
+     * @param  CourseInstructors  $courseInstructors  Each course's list of instructors.
      */
     public function __construct(
         private EventLists $lists,
         private EventBook $book,
         private EventInstructors $instructors,
+        private Courses $courses,
+        private CourseInstructors $courseInstructors,
     ) {}
 
     /**
@@ -131,6 +139,7 @@ final readonly class InstructorSamples implements SampleChapter
             if (($taught[$class->id] ?? []) !== []) {
                 continue;
             }
+            $this->onCourseList($class, $people);
             $set = $this->instructors->set($class, $people);
             if ($set instanceof Refusal) {
                 throw new \LogicException('A sample class refused its instructors: '.$set->devMessage);
@@ -140,6 +149,28 @@ final readonly class InstructorSamples implements SampleChapter
         }
 
         return 0;
+    }
+
+    /**
+     * Put some people on the list of instructors of a class's course, as an admin adds them on the
+     * course's page, so they may be named on the class (CERT-11). One on it already is left as they are.
+     *
+     * @param  Event  $class  The class.
+     * @param  list<Person>  $people  Who teaches it.
+     */
+    private function onCourseList(Event $class, array $people): void
+    {
+        $facts = $class->course_id === null ? null : ($this->courses->byKeys([$class->course_id])[$class->course_id] ?? null);
+        $course = $facts === null ? null : $this->courses->record($facts->id);
+        if ($course === null) {
+            return;
+        }
+        foreach ($people as $person) {
+            $added = $this->courseInstructors->add(null, $course, $person);
+            if ($added instanceof Refusal) {
+                throw new \LogicException('A sample course refused an instructor: '.$added->devMessage);
+            }
+        }
     }
 
     /**

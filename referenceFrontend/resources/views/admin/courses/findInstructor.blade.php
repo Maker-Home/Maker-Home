@@ -1,0 +1,50 @@
+{{--
+    Add an instructor, from a course's page (App\Http\Controllers\Admin\Courses\FindCourseInstructor,
+    CERT-11): a search of the roll for the person to add to $course's instructors. The box is Name or email
+    with Search, sent to this page; each person found ($found, a page of listPeople, null before a search)
+    is named, with their email address where the API answers it, and Add, a form that adds them. A refused
+    search is shown under the box, and a refused addition at the top, each in the server's words.
+--}}
+@use('App\Http\Controllers\Admin\Courses\FindCourseInstructor')
+<x-layouts.admin :title="FindCourseInstructor::TITLE" width="reading">
+    <x-page-header :title="FindCourseInstructor::TITLE" :back="route('admin.courses.show', ['courseId' => $course->id])" :back-label="$course->name" />
+    @include('admin.shared.done')
+    <x-card title="Find a person" id="findTitle">
+        <form method="get" action="{{ route('admin.courses.instructors.find', ['courseId' => $course->id]) }}" role="search" aria-label="Find a person">
+            <label class="form-label" for="find">Name or email</label>
+            <div class="input-group">
+                <input type="search" class="form-control" id="find" name="{{ FindCourseInstructor::FIND }}" value="{{ $find ?? '' }}" autocomplete="off">
+                <button type="submit" class="btn btn-primary">Search</button>
+            </div>
+        </form>
+    </x-card>
+    @if ($refusal !== null)
+        <x-refusal :refusal="$refusal" />
+    @endif
+    @if ($found !== null)
+        <x-card title="Results" id="foundTitle" testid="found" flush>
+            @if ($found->items === [])
+                <x-empty icon="user">No results.</x-empty>
+            @else
+                <ul class="list-group list-group-flush">
+                    @foreach ($found->items as $person)
+                        <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="foundPerson">
+                            <span class="me-auto">
+                                {{ $person->name }}
+                                @if (is_string($person->email))
+                                    <span class="text-secondary d-block">{{ $person->email }}</span>
+                                @endif
+                            </span>
+                            <form method="post" action="{{ route('admin.courses.instructors.add', ['courseId' => $course->id, 'personId' => $person->id]) }}" class="m-0">
+                                @csrf
+                                @method('put')
+                                <button type="submit" class="btn btn-outline-primary btn-sm" data-testid="addThisInstructor">Add<span class="visually-hidden"> {{ $person->name }}</span></button>
+                            </form>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+            <x-admin.pager :cursor="$found->nextCursor" :name="FindCourseInstructor::CURSOR" :filters="[FindCourseInstructor::FIND]" label="Pages of the people found" :footer="true" />
+        </x-card>
+    @endif
+</x-layouts.admin>

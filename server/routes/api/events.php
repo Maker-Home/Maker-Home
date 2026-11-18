@@ -73,7 +73,7 @@ Route::put('/events/{eventId}/instructors', [SetEventInstructors::class, '__invo
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventCanceled),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventCanceled, RefusalCode::NotCourseInstructor),
 ]);
 Route::post('/events/{eventId}/publication', [PublishEvent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),

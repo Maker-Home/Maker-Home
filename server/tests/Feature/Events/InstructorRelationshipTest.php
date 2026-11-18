@@ -145,6 +145,7 @@ final class InstructorRelationshipTest extends EventsTestCase
      */
     private function teach(Event $event, array $people): void
     {
+        $this->onCourseList($event, $people);
         $this->assertTrue($this->instructors->set($event, $people));
     }
 

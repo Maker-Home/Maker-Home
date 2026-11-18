@@ -18,7 +18,8 @@ use App\Support\PublicId;
  * none, and zero where it is free. What a class's registrations open is taken when the class is made.
  * Its certifications are three lists, always given, each of those the caller may see and not deleted, by
  * name: what completing a class of it grants, what it refreshes, and what a person must hold before
- * registering for a class of it (CERT-1, CERT-5).
+ * registering for a class of it (CERT-1, CERT-5). Its instructors are the people who hold the certification
+ * it names for its teachers (CERT-11).
  */
 final readonly class Course
 {
@@ -43,6 +44,7 @@ final readonly class Course
      * @param  list<CertificationSummary>  $grantedCertifications  The certifications completing a class of it grants, by name.
      * @param  list<CertificationSummary>  $refreshedCertifications  The certifications it refreshes, by name; set on each certification.
      * @param  list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class of it, by name.
+     * @param  ?CertificationSummary  $instructorCertification  The certification its instructors hold, made with its first instructor; null until then (CERT-11).
      * @param  ?\DateTimeInterface  $retiredAt  When it was retired, and so offered to no new class; null
      *                                          while it is offered.
      * @param  \DateTimeInterface  $createdAt  When it was made.
@@ -64,6 +66,7 @@ final readonly class Course
         public array $grantedCertifications,
         public array $refreshedCertifications,
         public array $requiredCertifications,
+        public ?CertificationSummary $instructorCertification,
         public ?\DateTimeInterface $retiredAt,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,

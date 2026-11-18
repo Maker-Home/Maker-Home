@@ -162,7 +162,8 @@ final readonly class CourseCertifications
      *                                           `unknownReference` naming the field for a certification not
      *                                           found, deleted or not the caller's to reach; `malformed`
      *                                           naming the field where the course would require one it
-     *                                           grants, or more than eight.
+     *                                           grants, or more than eight; `certificationInUse` naming the
+     *                                           field for one another course names for its teachers.
      */
     public function choose(Caller $caller, ?Course $course, ?array $grantedIds, ?array $requiredIds): CourseCertificationChoice|Refusal
     {
@@ -186,6 +187,10 @@ final readonly class CourseCertifications
             if ($named instanceof Refusal) {
                 return $named;
             }
+            $teachers = $this->teachersOfAnother($course, $named, self::GRANTED);
+            if ($teachers instanceof Refusal) {
+                return $teachers;
+            }
             $kept = $this->unreached($caller, Permission::CertificationsCertificationManage, $grantsNow, $named);
             $granted = array_values(array_unique([...$named, ...$kept]));
             $newlyNamed = array_values(array_diff($named, $grantsNow));
@@ -196,6 +201,10 @@ final readonly class CourseCertifications
             $named = $this->named($caller, Permission::CertificationsCertificationView, $requiredIds, self::REQUIRED);
             if ($named instanceof Refusal) {
                 return $named;
+            }
+            $teachers = $this->teachersOfAnother($course, $named, self::REQUIRED);
+            if ($teachers instanceof Refusal) {
+                return $teachers;
             }
             $required = array_values(array_unique([...$named, ...($course === null ? [] : $this->unreached($caller, Permission::CertificationsCertificationView, $this->requiredKeys($course), $named))]));
             if (count($required) > self::MOST_REQUIRED) {
@@ -369,6 +378,26 @@ final readonly class CourseCertifications
         }
 
         return array_values(array_unique($ordered));
+    }
+
+    /**
+     * The refusal of a list that names a certification another course names for its teachers (CERT-11);
+     * null where it names none.
+     *
+     * @param  ?Course  $course  The course as it stands; null for one being made.
+     * @param  list<int>  $keys  The row keys named.
+     * @param  string  $field  The field that named them.
+     */
+    private function teachersOfAnother(?Course $course, array $keys, string $field): ?Refusal
+    {
+        foreach ($keys as $key) {
+            $teachers = $this->certifications->teachersCourseOf($key);
+            if ($teachers !== null && $teachers !== $course?->id) {
+                return Certifications::forTeachers($field);
+            }
+        }
+
+        return null;
     }
 
     /**

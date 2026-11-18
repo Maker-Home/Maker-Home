@@ -1,0 +1,222 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Certifications;
+
+use App\Contracts\Certifications\CertificationGrants;
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Certifications\CertificationState;
+use App\Enums\Certifications\GrantMethod;
+use App\Enums\Certifications\RenewalMethod;
+use App\Models\Certifications\Certification;
+use App\Models\Certifications\CertificationHolding;
+use App\Models\People\Person;
+use App\Support\Api\Caller;
+use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Api\StandardRefusals;
+use App\Support\Certifications\CertificationFacts;
+use App\Support\Refusal;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+
+/**
+ * The certifications part's answer to another part that keeps a list of people as the holders of one
+ * certification (docs/design.md CERT-4, CERT-9, CERT-11): through {@see Certifications} it defines one, and
+ * through {@see CertificationHoldings} it grants and revokes, asking the one permission function of the
+ * caller what granting and revoking ask, so a caller who may not grant a certification on its own page
+ * may not grant it here either. Who holds one is read from the holdings each time, a holding current or
+ * due for renewal counting (CERT-6).
+ */
+final readonly class HandGrants implements CertificationGrants
+{
+    /**
+     * @param  Certifications  $certifications  Defines a certification and finds one.
+     * @param  CertificationHoldings  $holdings  Grants and revokes.
+     * @param  CertificationStandings  $standings  The condition of a holding that counts.
+     * @param  CertificationReferences  $references  The person a caller stands for.
+     * @param  PermissionAnswer  $permissions  Whether the caller may grant, revoke and define.
+     * @param  CursorPager  $pager  Pages the holders.
+     */
+    public function __construct(
+        private Certifications $certifications,
+        private CertificationHoldings $holdings,
+        private CertificationStandings $standings,
+        private CertificationReferences $references,
+        private PermissionAnswer $permissions,
+        private CursorPager $pager,
+    ) {}
+
+    /**
+     * Whether the caller may define a certification managed from no area, which a system admin defines
+     * (CERT-1), and grant it.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @return true|Refusal A refusal with code `permissionMissing`, or `secondFactorNeeded`.
+     */
+    #[\Override]
+    public function mayDefineAndGrant(Caller $caller): true|Refusal
+    {
+        foreach ([Permission::CertificationsCertificationManage, Permission::CertificationsHoldingGrant] as $permission) {
+            $may = $this->permissions->holdsForEveryRecord($caller, $permission);
+            if ($may !== true) {
+                return $may->code === RefusalCode::SecondFactorNeeded ? $may : StandardRefusals::permissionMissing($permission);
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Define it.
+     *
+     * @param  string  $name  Its name.
+     */
+    #[\Override]
+    public function define(string $name): Certification
+    {
+        return $this->certifications->create(new CertificationFacts($name, '', null, null, 0, 0, [RenewalMethod::Grant], null, null, true));
+    }
+
+    /**
+     * The certification, locked.
+     *
+     * @param  int  $key  Its row key.
+     */
+    #[\Override]
+    public function inUseForUpdate(int $key): ?Certification
+    {
+        $certification = $this->certifications->byKeys([$key])[$key] ?? null;
+
+        return $certification === null ? null : $this->certifications->inUseForUpdate($certification->public_id);
+    }
+
+    /**
+     * Grant it by hand.
+     *
+     * @param  ?Caller  $caller  Who is calling; null for none.
+     * @param  Person  $person  Who is granted it.
+     * @param  Certification  $certification  What.
+     * @return true|Refusal What {@see CertificationHoldings::grant()} refuses, or the caller's refusal.
+     */
+    #[\Override]
+    public function grant(?Caller $caller, Person $person, Certification $certification): true|Refusal
+    {
+        if ($caller !== null) {
+            $may = $this->permissions->forRecord($caller, Permission::CertificationsHoldingGrant, $certification);
+            if ($may !== true) {
+                return self::refused($may, Permission::CertificationsHoldingGrant);
+            }
+        }
+        $granted = $this->holdings->grant($person, $certification, GrantMethod::Hand, $caller === null ? null : $this->references->personOf($caller), null);
+
+        return $granted instanceof Refusal ? $granted : true;
+    }
+
+    /**
+     * Revoke the holding that counts.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Person  $person  The holder.
+     * @param  Certification  $certification  What.
+     * @param  string  $reason  Why.
+     * @return bool|Refusal False for none that counts.
+     */
+    #[\Override]
+    public function revoke(Caller $caller, Person $person, Certification $certification, string $reason): bool|Refusal
+    {
+        $holding = CertificationHolding::query()->where('person_id', $person->id)->where('certification_id', $certification->id)->whereNull('revoked_at')->lockForUpdate()->first();
+        if ($holding === null || $this->holdersAmong($certification->id, [$person->id]) === []) {
+            return false;
+        }
+        $may = $this->permissions->forRecord($caller, Permission::CertificationsHoldingRevoke, $holding);
+        if ($may !== true) {
+            return self::refused($may, Permission::CertificationsHoldingRevoke);
+        }
+        $this->holdings->revoke($holding, $this->references->personOf($caller), $reason);
+
+        return true;
+    }
+
+    /**
+     * Which of them hold it.
+     *
+     * @param  int  $certificationKey  The certification's row key.
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return list<int>
+     */
+    #[\Override]
+    public function holdersAmong(int $certificationKey, array $personKeys): array
+    {
+        if ($personKeys === []) {
+            return [];
+        }
+
+        return array_values(array_unique(array_map(intval(...), $this->counting($certificationKey)->whereIn('certification_holdings.person_id', array_values(array_unique($personKeys)))->pluck('certification_holdings.person_id')->all())));
+    }
+
+    /**
+     * One page of the holders.
+     *
+     * @param  int  $certificationKey  The certification's row key.
+     * @param  PageRequest  $page  The page asked for.
+     * @return Page<Person>|Refusal
+     */
+    #[\Override]
+    public function holdersPage(int $certificationKey, PageRequest $page): Page|Refusal
+    {
+        $holders = $this->counting($certificationKey)->select('certification_holdings.person_id');
+        /** @var Builder<Model> $ordered The pager takes any model's query. */
+        $ordered = Person::query()->whereIn('id', $holders)->orderBy('name')->orderBy('id');
+
+        /** @var Page<Person>|Refusal */
+        return $this->pager->page($ordered, $page);
+    }
+
+    /**
+     * The certifications.
+     *
+     * @param  list<int>  $keys  The row keys.
+     * @return array<int, Certification>
+     */
+    #[\Override]
+    public function byKeys(array $keys): array
+    {
+        return $this->certifications->byKeys($keys);
+    }
+
+    /**
+     * The holdings of a certification that count today, joined to it.
+     *
+     * @param  int  $certificationKey  The certification's row key.
+     */
+    private function counting(int $certificationKey): QueryBuilder
+    {
+        $today = $this->holdings->today();
+        [$current, $currentBindings] = $this->standings->condition(CertificationState::Current, $today);
+        [$due, $dueBindings] = $this->standings->condition(CertificationState::DueForRenewal, $today);
+
+        return CertificationHolding::query()->getQuery()
+            ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
+            ->where('certification_holdings.certification_id', $certificationKey)
+            ->whereRaw("({$current} OR {$due})", [...$currentBindings, ...$dueBindings]);
+    }
+
+    /**
+     * The refusal of a caller the permission function did not let through: the second factor where only
+     * that stands in the way, and otherwise the permission missing, since the course's page shows the
+     * certification already.
+     *
+     * @param  Refusal  $answer  The permission function's answer.
+     * @param  Permission  $permission  The permission asked.
+     */
+    private static function refused(Refusal $answer, Permission $permission): Refusal
+    {
+        return $answer->code === RefusalCode::SecondFactorNeeded ? $answer : StandardRefusals::permissionMissing($permission);
+    }
+}

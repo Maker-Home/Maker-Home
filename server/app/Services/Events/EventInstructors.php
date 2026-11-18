@@ -4,20 +4,26 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
+use App\Contracts\EventGround\CourseBook;
+use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\Events\Teaching;
+use App\Enums\Catalogue\RefusalCode;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
 use App\Models\People\Person;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Who teaches each event (docs/design.md EVT-11, POR-12): the one writer and reader of
- * {@see EventInstructor} rows. An admin who manages events sets them whole, eight at most; any person on
- * record can be named, since what a course asks of its teachers is not built (CERT-11). Whether a person
- * teaches now is worked out when it is asked, and stored nowhere.
+ * Who teaches each event (docs/design.md EVT-11, POR-12, CERT-11): the one writer and reader of
+ * {@see EventInstructor} rows. An admin who manages events sets them whole, eight at most. A class's
+ * instructors come from its course's list: a person named newly who is not on it is refused, and one named
+ * already stays without being asked again, so a person taken off the course's list stays on the classes
+ * they teach. An event with no course takes any person on record. Whether a person teaches now is worked
+ * out when it is asked, and stored nowhere.
  */
 final readonly class EventInstructors implements Teaching
 {
@@ -37,10 +43,14 @@ final readonly class EventInstructors implements Teaching
     /**
      * @param  ConnectionInterface  $database  The transaction a change runs in.
      * @param  EventDays  $days  The moment now.
+     * @param  CourseInstructorList  $courseInstructors  Who is on a course's list of instructors.
+     * @param  CourseBook  $courses  The course's name, for a refusal.
      */
     public function __construct(
         private ConnectionInterface $database,
         private EventDays $days,
+        private CourseInstructorList $courseInstructors,
+        private CourseBook $courses,
     ) {}
 
     /**
@@ -48,8 +58,11 @@ final readonly class EventInstructors implements Teaching
      * setting that changes nothing writes nothing. Each change is in the audit trail.
      *
      * @param  Event  $event  The event.
-     * @param  list<Person>  $people  Who teaches it from now, each once, eight at most.
-     * @return true|Refusal A refusal with code `eventCanceled` for a canceled event.
+     * @param  list<Person>  $people  Who teaches it from now, each once, eight at most, in the order sent.
+     * @return true|Refusal A refusal with code `malformed` naming `personIds` for more than eight people,
+     *                      `eventCanceled` for a canceled event, or
+     *                      `notCourseInstructor` naming `personIds.N` for each person named newly on a class
+     *                      who is not on its course's list of instructors.
      */
     public function set(Event $event, array $people): true|Refusal
     {
@@ -59,14 +72,20 @@ final readonly class EventInstructors implements Teaching
                 return EventBook::canceled();
             }
             $wanted = array_values(array_unique(array_map(static fn (Person $person): int => $person->id, $people)));
-            $had = [];
-            foreach (EventInstructor::query()->where('event_id', $locked->id)->orderBy('id')->get()->all() as $row) {
+            if (count($wanted) > self::MOST) {
+                return StandardRefusals::malformed(['personIds' => 'An event has at most '.self::MOST.' instructors.'], 'More than '.self::MOST.' people were named.');
+            }
+            $rows = EventInstructor::query()->where('event_id', $locked->id)->orderBy('id')->get()->all();
+            $had = array_values(array_map(static fn (EventInstructor $row): int => $row->person_id, $rows));
+            // Asked before anything is written, so a refusal leaves the event as it was.
+            $refused = $this->notOnCourseList($locked, $people, $had);
+            if ($refused instanceof Refusal) {
+                return $refused;
+            }
+            foreach ($rows as $row) {
                 if (! in_array($row->person_id, $wanted, true)) {
                     $row->delete();
-
-                    continue;
                 }
-                $had[] = $row->person_id;
             }
             foreach ($wanted as $key) {
                 if (! in_array($key, $had, true)) {
@@ -76,6 +95,42 @@ final readonly class EventInstructors implements Teaching
 
             return true;
         });
+    }
+
+    /**
+     * The refusal of the people named newly on a class who are not on its course's list; null where there
+     * are none, or where the event has no course.
+     *
+     * @param  Event  $event  The event, locked.
+     * @param  list<Person>  $people  Who is named, in the order sent.
+     * @param  list<int>  $had  The row keys of those named on it already, who are not asked again.
+     */
+    private function notOnCourseList(Event $event, array $people, array $had): ?Refusal
+    {
+        if ($event->course_id === null) {
+            return null;
+        }
+        $new = array_values(array_filter($people, static fn (Person $person): bool => ! in_array($person->id, $had, true)));
+        if ($new === []) {
+            return null;
+        }
+        $on = $this->courseInstructors->instructorsAmong($event->course_id, array_map(static fn (Person $person): int => $person->id, $new));
+        $course = $this->courses->byKeys([$event->course_id])[$event->course_id] ?? throw new \LogicException('A class names a course on record.');
+        $fields = [];
+        $names = [];
+        foreach ($people as $index => $person) {
+            if (! in_array($person->id, $had, true) && ! in_array($person->id, $on, true)) {
+                $fields["personIds.{$index}"] = "Not an instructor of {$course->name}.";
+                $names[] = $person->name;
+            }
+        }
+        if ($names === []) {
+            return null;
+        }
+        $last = array_pop($names);
+        $message = $names === [] ? "{$last} is not an instructor of {$course->name}." : implode(', ', $names)." and {$last} are not instructors of {$course->name}.";
+
+        return new Refusal(RefusalCode::NotCourseInstructor, $message, 'A person named newly is not on the list of instructors of the class\'s course.', $fields);
     }
 
     /**

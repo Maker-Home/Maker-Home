@@ -9961,6 +9961,74 @@ final readonly class ApiClient
     }
 
     /**
+     * List a course's instructors.
+     *
+     * `GET /api/v1/courses/{courseId}/instructors`, permission events.course.view.
+     *
+     * @param  string  $courseId  The course's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listCourseInstructors(string $courseId, ?string $cursor = null, ?int $limit = null): PersonSummaryList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/courses/{courseId}/instructors', ['{courseId}' => rawurlencode((string) $courseId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PersonSummaryList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Add a person to a course's instructors.
+     *
+     * `PUT /api/v1/courses/{courseId}/instructors/{personId}`, permission events.course.manage.
+     *
+     * @param  string  $courseId  The course's id.
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function addCourseInstructor(string $courseId, string $personId): PersonSummary|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/courses/{courseId}/instructors/{personId}', ['{courseId}' => rawurlencode((string) $courseId), '{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PersonSummary::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Take a person off a course's instructors.
+     *
+     * `DELETE /api/v1/courses/{courseId}/instructors/{personId}`, permission events.course.manage.
+     *
+     * @param  string  $courseId  The course's id.
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function removeCourseInstructor(string $courseId, string $personId): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/courses/{courseId}/instructors/{personId}', ['{courseId}' => rawurlencode((string) $courseId), '{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
      * List the areas an event can be held in.
      *
      * `GET /api/v1/eventAreas`, permission events.event.manage.
