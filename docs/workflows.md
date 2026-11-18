@@ -75,7 +75,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-42 | Refused for a missing requirement | Member, nonmember |
 | W-125 | Signing up for two classes in order | Member, nonmember |
 | W-126 | An instructor asks for a class to be moved or canceled | Instructor, admins |
-| W-127 | A class walk-in: an instructor lets a person in at the door | Instructor, member, nonmember |
+| W-127 | An event walk-in: an instructor lets a person in at the door | Instructor, member, nonmember |
 | W-43 | A full class and its waitlist | Member, nonmember |
 | W-44 | Canceling a registration | Member, nonmember |
 | W-92 | The instructor opens the room and the machine for a class | Instructor |
@@ -826,10 +826,10 @@ Built.
 
 **Needs:** EVT-11, EVT-8, EVT-25, EVT-9, QUE-2, QUE-3.
 
-### W-127 A class walk-in: an instructor lets a person in at the door
+### W-127 An event walk-in: an instructor lets a person in at the door
 **Who:** an instructor of the class, and a person who is not on its roster, member or not. **Starts when:** a person arrives whom the class would not take by itself: it is full, registration has closed, it has started, or they lack something it asks for. The instructor decides to let them in.
-1. On the teacher card the instructor presses Add a class walk-in. A scan of the badge of a member who is not registered offers the same.
-2. The card shows a class walk-in code, with a few short lines beside it that say what to do. It is good for one seat and for ten minutes.
+1. On the teacher card the instructor presses Add a walk-in. A scan of the badge of a member who is not registered offers the same.
+2. The card shows an event walk-in code, with a few short lines beside it that say what to do. It is good for one seat and for ten minutes.
 3. The person scans the code with their own phone. A member signs in. A person who is not a member gives their name and email address.
 4. They sign the waiver, where the class asks one and they are not current in it, and they pay: a member with their saved payment method or another, anyone else as a visitor pays. Where the class costs them nothing, there is nothing to pay.
 5. Their name comes onto the roster, and the card no longer says that a person is paying.
@@ -922,7 +922,7 @@ The other way in, the instructor opening the room and the tools, is W-92.
 2. A check-in tablet is hardware that the hackerspace keeps for this (W-32). An instructor of the class points an idle tablet at their own class, from the class's page or the teacher card. From then until the class's window ends the tablet serves that one class, and it holds no person's sign-in. So it can be left at the door.
 3. At the tablet an attendee scans their badge or confirmation code, or types their name. The tablet finds a name only as it is typed. It never shows the roster, and shows nothing else about a person.
 4. A person who is not current in the waiver is asked to sign on the tablet or their own phone, and is then checked in. A waiver signed on the tablet names the tablet and the instructor who pointed it, and is accepted like one signed anywhere else.
-5. A person not on the roster is added by the instructor as a class walk-in (W-127). When the teacher card scans the badge of a member who is not registered, it says so and offers this.
+5. A person not on the roster is added by the instructor as an event walk-in (W-127). When the teacher card scans the badge of a member who is not registered, it says so and offers this.
 6. The tablet goes back to idle when the class's window ends, or sooner when the instructor releases it.
 
 An instructor who opens the roster page on a tablet of their own is signed in as themselves. That is the roster page of step 1, and the tablet is not hardware.
@@ -951,7 +951,7 @@ The marks, the Hand in button and what handing in grants are W-95.
 The other ways to check in, and people not on the roster, are W-45. Attendance that is not handed in is W-46.
 
 **Ends with:** a class on record with who came, who passed, and when its instructor started and stopped. Everything the pay and the no-show rules need follows from it (W-96, W-47).
-**Goes wrong:** the instructor forgets Start or End (the scheduled time stands, marked as not recorded, and the treasurer's report lists it); a second instructor is teaching too (each has their own Start and End on their own phone, and either can mark the roster); the internet is down (the card works on the building's network); a code is scanned for a person who is already checked in (the card says so, with the time, and changes nothing, which is how a copy of a pass shown by a second person is seen); the pass is for another class or another day (the card says which, and checks nobody in); the registration was canceled or refunded (the card says so); a member who is not registered shows their badge (the card says so, and offers to add them as a class walk-in, W-127); the code cannot be read or is not known, or the badge has run out (the card says which).
+**Goes wrong:** the instructor forgets Start or End (the scheduled time stands, marked as not recorded, and the treasurer's report lists it); a second instructor is teaching too (each has their own Start and End on their own phone, and either can mark the roster); the internet is down (the card works on the building's network); a code is scanned for a person who is already checked in (the card says so, with the time, and changes nothing, which is how a copy of a pass shown by a second person is seen); the pass is for another class or another day (the card says which, and checks nobody in); the registration was canceled or refunded (the card says so); a member who is not registered shows their badge (the card says so, and offers to add them as an event walk-in, W-127); the code cannot be read or is not known, or the badge has run out (the card says which).
 **Needs:** POR-12, INS-1, INS-2, EVT-9, EVT-10, EVT-24, EVT-33, EVT-35, CERT-3, AGR-6, SLK-12.
 
 ### W-96 What an instructor earned is worked out
