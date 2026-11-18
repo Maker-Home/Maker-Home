@@ -126,10 +126,7 @@ final readonly class TeachingWalkIns
         $codes = $this->codes($event->id);
         $mayMake = $this->mayMake($event);
         $panel = $mayMake ? $this->panel($event->id, $codes) : null;
-        $paying = 0;
-        foreach ($codes ?? [] as $code) {
-            $paying += $code->status === EventWalkInCodeStatus::Paying ? 1 : 0;
-        }
+        $paying = self::payingAmong($codes ?? []);
         $state = $panel['state'] ?? null;
 
         return [
@@ -142,6 +139,17 @@ final readonly class TeachingWalkIns
             'paying' => $paying,
             'live' => $state === CodePanelState::Open || $state === CodePanelState::Paying || $paying > 0,
         ];
+    }
+
+    /**
+     * How many people are paying for a seat at the event with one of its codes; none where the codes
+     * cannot be read. The admin's attendance page asks it for the box that confirms Submit attendance.
+     *
+     * @param  string  $eventId  The event.
+     */
+    public function payingAt(string $eventId): int
+    {
+        return self::payingAmong($this->codes($eventId) ?? []);
     }
 
     /**
@@ -172,6 +180,16 @@ final readonly class TeachingWalkIns
         }
 
         return array_any($event->instructors ?? [], static fn (CalendarInstructor $instructor): bool => $instructor->id === $personId);
+    }
+
+    /**
+     * How many of some codes a person is paying with.
+     *
+     * @param  list<EventWalkInCode>  $codes  The codes.
+     */
+    private static function payingAmong(array $codes): int
+    {
+        return count(array_filter($codes, static fn (EventWalkInCode $code): bool => $code->status === EventWalkInCodeStatus::Paying));
     }
 
     /**

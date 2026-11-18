@@ -14,11 +14,13 @@ use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
 use App\Models\Certifications\Certification;
 use App\Models\Events\Event;
+use App\Models\PaymentReports\RefundOrder;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Support\Ledger\LedgerAmounts;
+use App\Support\Memberships\Money;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -176,7 +178,7 @@ final readonly class RegistrationNotices
             $parameters['reason'] = rtrim((string) ($key === self::CANCELED ? $event->cancel_reason : $event->move_reason), '.');
         }
         if ($key === self::CANCELED) {
-            $parameters['refund'] = $this->refundWords($registration);
+            $parameters['refund'] = $this->refundWords($registration, $cause);
         }
         if ($key === self::CHANGED) {
             // A registration that cost nothing is told nothing of a refund.
@@ -243,13 +245,24 @@ final readonly class RegistrationNotices
     }
 
     /**
-     * What the cancels of a registration give back in all, as one sentence.
+     * What the cancels of a registration give back in all, as one sentence; or, for one its person had
+     * canceled before the event was, what the event's cancel gave back now, as the rest of what was paid
+     * where something went back before it (EVT-8).
      *
      * @param  Registration  $registration  The registration.
+     * @param  ?string  $cause  The public id of the refund the event's cancel gave a registration canceled before it; null otherwise.
      */
-    private function refundWords(Registration $registration): string
+    private function refundWords(Registration $registration, ?string $cause): string
     {
         $refund = $this->registrations->givenBackOf($registration);
+        $now = $cause === null ? null : RefundOrder::query()->where('public_id', $cause)->first();
+        if ($now instanceof RefundOrder) {
+            $amount = new Money($now->amount, $now->currency);
+
+            return $refund !== null && $refund->amount > $now->amount
+                ? 'It was canceled already, and the rest of what was paid for it, '.LedgerAmounts::words($amount).', is being refunded to the card it was paid with.'
+                : 'It was canceled already, and what was paid for it, '.LedgerAmounts::words($amount).', is being refunded to the card it was paid with.';
+        }
 
         return $refund === null
             ? 'Nothing was paid for it, so there is nothing to refund.'

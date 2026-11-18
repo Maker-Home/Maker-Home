@@ -51,7 +51,6 @@ use App\Support\Registrations\SeatCharge;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
-use Illuminate\Database\Eloquent\Builder;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -352,12 +351,11 @@ final readonly class Registrations
     /**
      * Cancel a registration because the organization canceled its event (EVT-8; proposal N8 of the plan):
      * everything paid is given back, whatever the deadline, as the terms of a registration of a canceled
-     * event say for any cancel of it, and the person is told. One canceled at or after the moment the event
-     * was canceled, by its person or an admin, is given back what is left of what was paid, so a cancel
-     * that met the event's own cancel and was given only the share is made whole, and its person is told
-     * then; what is left is nothing where everything went back already, so nothing is given twice, and a
-     * hook delivered twice refunds once and tells once. One canceled before the event was is answered as
-     * it is, and orders nothing more.
+     * event say for any cancel of it, and the person is told. One canceled already, by its person or an
+     * admin, before the event was or since, is given back what is left of what was paid, so a cancel given
+     * only the share by the event's terms is made whole, and its person is told then; what is left is
+     * nothing where everything went back already, so nothing is given twice, and a hook delivered twice
+     * refunds once and tells once.
      *
      * @param  Registration  $registration  The registration.
      * @param  Person  $by  Who orders the refund: the admin who canceled the event, or the person who registered.
@@ -373,7 +371,7 @@ final readonly class Registrations
                 $stored = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
                 $event = Event::query()->whereKey($stored->event_id)->firstOrFail();
                 if ($stored->canceled_at !== null) {
-                    return $this->madeWhole($stored, $event->canceled_at !== null && $stored->canceled_at >= $event->canceled_at, $by, $reason);
+                    return $this->madeWhole($stored, $event->canceled_at !== null && $stored->canceled_at < $event->canceled_at, $by, $reason);
                 }
                 $canceled = $this->canceling($stored, $by, true, $reason, false);
                 $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::CANCELED, $canceled->registration->public_id));
@@ -397,24 +395,21 @@ final readonly class Registrations
     }
 
     /**
-     * The registrations an event's cancel reaches, the oldest first: those not canceled, and those
-     * canceled at or after the moment the event was canceled. None but the live ones for an event not
-     * canceled.
+     * The registrations an event's cancel reaches, the oldest first: every one of a canceled event, those
+     * canceled already among them, since each is given back what is left of what was paid. None but the
+     * live ones for an event not canceled.
      *
      * @param  Event  $event  The event.
      * @return list<Registration>
      */
     public function reachedByCancelOf(Event $event): array
     {
-        $canceledAt = $event->canceled_at;
+        $reached = Registration::query()->where('event_id', $event->id);
+        if ($event->canceled_at === null) {
+            $reached->whereNull('canceled_at');
+        }
 
-        return array_values(Registration::query()->where('event_id', $event->id)
-            ->where(static function (Builder $reached) use ($canceledAt): void {
-                $reached->whereNull('canceled_at');
-                if ($canceledAt !== null) {
-                    $reached->orWhere('canceled_at', '>=', $canceledAt);
-                }
-            })->orderBy('id')->get()->all());
+        return array_values($reached->orderBy('id')->get()->all());
     }
 
     /**
@@ -651,24 +646,24 @@ final readonly class Registrations
     }
 
     /**
-     * Give back what is left of what was paid for a registration canceled at or after the moment its
-     * event was canceled, inside the transaction of the event's cancel of it: everything, less what went
-     * back already, so nothing is given twice. Where something is given back, its person is told, since
-     * their own cancel was made without knowing of the event's. The registration keeps the refund its own
-     * cancel ordered, and names this one only where that cancel ordered none.
+     * Give back what is left of what was paid for a registration canceled already, inside the transaction
+     * of the event's cancel of it: everything, less what went back already, so nothing is given twice.
+     * Where something is given back, its person is told, since their own cancel was made without knowing
+     * of the event's. One canceled at or after the moment the event was is told of everything given back,
+     * once, as its own cancel's notice would tell it. One canceled before is told of this refund alone, as
+     * the rest of what was paid, under a cause of its own, since nothing told it of the event's cancel
+     * before. The registration keeps the refund its own cancel ordered, and names this one only where
+     * that cancel ordered none.
      *
      * @param  Registration  $stored  The registration, canceled, its row locked.
-     * @param  bool  $inTheCancel  Whether it was canceled at or after the moment its event was; one canceled before is answered as it is.
+     * @param  bool  $before  Whether it was canceled before the moment its event was.
      * @param  Person  $by  Who orders the refund.
      * @param  string  $reason  Why the event was canceled.
      *
      * @throws RegistrationRefused Where the refunds part refuses.
      */
-    private function madeWhole(Registration $stored, bool $inTheCancel, Person $by, string $reason): RegistrationCanceled
+    private function madeWhole(Registration $stored, bool $before, Person $by, string $reason): RegistrationCanceled
     {
-        if (! $inTheCancel) {
-            return new RegistrationCanceled($stored, $this->refundOf($stored));
-        }
         $lines = $this->reader->linesOf($stored);
         $refund = $this->giveBack($stored, $lines, $this->chargesOf($lines), 100, $by, $reason);
         if ($refund !== null) {
@@ -676,7 +671,7 @@ final readonly class Registrations
                 $stored->refund_order_id = $refund->id;
                 $stored->save();
             }
-            $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::CANCELED, $stored->public_id));
+            $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::CANCELED, $stored->public_id, $before ? $refund->public_id : null));
         }
 
         return new RegistrationCanceled($stored, $this->refundOf($stored) ?? $refund);

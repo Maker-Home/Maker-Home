@@ -221,30 +221,6 @@ final readonly class EventWalkInCodes
     }
 
     /**
-     * Whether a person is paying for a seat at an event with one of its codes now: a code of the event is
-     * `paying`, by the rule of where a code stands. Attendance is not submitted while one is, so a charge
-     * ordered before the submission settles into a seat the instructor can still check in. Asked under the
-     * event's row lock, which both ways of registering with a code take too; false while the codes'
-     * migration is pending, since no code exists then.
-     *
-     * @param  Event  $event  The event, locked.
-     */
-    public function payingAt(Event $event): bool
-    {
-        if (! $this->columns->areThere()) {
-            return false;
-        }
-        $codes = array_values(EventWalkInCode::query()->where('event_id', $event->id)->orderBy('id')->get()->all());
-        foreach ($this->statusesOf($codes) as $standing) {
-            if ($standing->status === EventWalkInCodeStatus::Paying) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
      * Whether a code would let a person in if they pressed now, as their read of it asks: it is `open`, or
      * is `paying` only by their own open purchases, which registering lets go first.
      *

@@ -304,7 +304,7 @@ Route::post('/events/{eventId}/attendanceSubmission', [SubmitEventAttendance::cl
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::LastMeetingNotStarted, RefusalCode::PaymentUnderWay, RefusalCode::IdentityCheckNeeded),
+    DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::LastMeetingNotStarted, RefusalCode::IdentityCheckNeeded),
     KeepIdempotency::class,
 ]);
 // An event walk-in code: an instructor of the event makes one, through the relationship alone while their

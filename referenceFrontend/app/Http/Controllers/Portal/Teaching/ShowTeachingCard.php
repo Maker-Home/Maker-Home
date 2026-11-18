@@ -160,7 +160,7 @@ final readonly class ShowTeachingCard
             'rosterRefused' => is_array($lines) ? null : $lines,
             'editable' => $editable && is_array($lines),
             'camera' => $editable && is_array($lines) && $event->asksIdentityCheck === true,
-            'submit' => $editable && $submittable && is_array($lines) && $meeting !== null ? $this->submit($request, $event, $meeting, $lines, $time['timed']) : null,
+            'submit' => $editable && $submittable && is_array($lines) && $meeting !== null ? $this->submit($request, $event, $meeting, $lines, $time['timed'], $walkIn['paying'] ?? 0) : null,
             'scan' => $editable && is_array($lines) && $meeting !== null ? $this->scan($event, $meeting, $walkIn['make'] ?? null) : null,
             'walkIn' => $walkIn,
             'time' => $time['line'],
@@ -261,23 +261,25 @@ final readonly class ShowTeachingCard
     }
 
     /**
-     * Submit attendance: where it goes, its key, what its button reads, and the words that count what is
-     * about to be submitted.
+     * Submit attendance: where it goes, its key, what its button reads, the words that count what is
+     * about to be submitted, and the line that says where a walk-in is still paying.
      *
      * @param  Request  $request  The request, for the form's key.
      * @param  CalendarEvent  $event  The class.
      * @param  CalendarMeeting  $meeting  The meeting chosen, which a refusal comes back to.
      * @param  list<RosterLine>  $lines  The roster.
      * @param  bool  $timed  Whether the class is timed, so submitting also ends it.
-     * @return array{action: string, key: string, label: string, words: string}
+     * @param  int  $paying  How many people are paying with an event walk-in code.
+     * @return array{action: string, key: string, label: string, words: string, paying: ?string}
      */
-    private function submit(Request $request, CalendarEvent $event, CalendarMeeting $meeting, array $lines, bool $timed): array
+    private function submit(Request $request, CalendarEvent $event, CalendarMeeting $meeting, array $lines, bool $timed, int $paying): array
     {
         return [
             'label' => RosterActions::submitLabel($timed),
             'action' => $this->urls->route('portal.teaching.submit', ['eventId' => $event->id, 'meetingId' => $meeting->id]),
             'key' => $this->keys->forForm($request, RosterActions::SUBMIT_FORM),
             'words' => RosterActions::counts($lines),
+            'paying' => RosterActions::stillPaying($paying),
         ];
     }
 

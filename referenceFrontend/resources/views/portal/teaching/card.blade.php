@@ -188,7 +188,7 @@
                 <x-slot:fields>
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $submit['key'] }}">
                 </x-slot:fields>
-                <p class="mb-0" id="submitCounts" data-testid="submitCounts">{{ $submit['words'] }}</p>
+                <p class="mb-0" id="submitCounts" data-testid="submitCounts">{{ $submit['words'] }}@if ($submit['paying'] !== null)<br><span data-testid="submitPaying">{{ $submit['paying'] }}</span>@endif</p>
             </x-confirm-action>
         </div>
     @endif

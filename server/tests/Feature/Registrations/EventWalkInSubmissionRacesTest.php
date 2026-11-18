@@ -17,8 +17,8 @@ use Tests\Support\Registrations\ConcurrentEventPurchase;
 /**
  * An instructor submits attendance as a visitor opens a purchase with an event walk-in code (docs/design.md
  * EVT-40, EVT-10): each in a process of its own, released together from a gate, so they truly meet. Both
- * take the event's row lock, so either the purchase is held and the submission refused while it is paid
- * for, or the submission is made and the code no longer lets anyone in.
+ * take the event's row lock, and a person paying holds no submission up: the submission is made either
+ * way, and either the purchase was held first, or the code no longer lets anyone in.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -27,7 +27,7 @@ final class EventWalkInSubmissionRacesTest extends EventWalkInsTestCase
 {
     use ReleasesProcessesTogether;
 
-    public function test_a_submission_and_a_purchase_with_a_code_at_once_one_of_the_two_is_refused(): void
+    public function test_a_submission_and_a_purchase_with_a_code_at_once_the_submission_is_made_either_way(): void
     {
         $event = $this->openClass(seats: 5);
         $teacher = $this->people->withSignIn();
@@ -48,14 +48,13 @@ final class EventWalkInSubmissionRacesTest extends EventWalkInsTestCase
         $codeKey = $this->stored(EventWalkInCode::class)->where('public_id', $code['id'])->sole()->id;
         $submitted = $this->stored(Event::class)->whereKey($event->id)->sole()->attendance_submitted_at !== null;
         $held = $this->stored(EventPurchase::class)->where('event_walk_in_code_id', $codeKey)->count();
-        if ($answers[0] === 'submitted') {
-            $this->assertSame('walkInCodeRefused', $answers[1], 'Submitted first, the code lets nobody in.');
-            $this->assertTrue($submitted);
-            $this->assertSame(0, $held);
+        $this->assertSame('submitted', $answers[0], 'A person paying holds no submission up.');
+        $this->assertTrue($submitted);
+        if ($answers[1] === 'held') {
+            $this->assertSame(1, $held, 'Held first.');
         } else {
-            $this->assertSame(['paymentUnderWay', 'held'], $answers, 'Held first, the submission waits for it.');
-            $this->assertFalse($submitted);
-            $this->assertSame(1, $held);
+            $this->assertSame('walkInCodeRefused', $answers[1], 'Submitted first, the code lets nobody in.');
+            $this->assertSame(0, $held);
         }
     }
 }

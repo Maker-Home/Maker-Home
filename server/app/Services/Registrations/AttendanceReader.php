@@ -18,7 +18,8 @@ use App\Support\Registrations\RegistrationAttendance;
  * Attendance as it is worked out, never stored (docs/design.md EVT-9, EVT-10, P6): for each registration,
  * attended once it is checked in at any meeting; a no-show once its event's attendance is submitted, where
  * it is checked in at none and was not canceled before the cancellation deadline, the end of the full
- * refund that held for it (EVT-8); nothing otherwise. A row that waits for the waiver is no check-in, and a no-show mark changes
+ * refund that held for it (EVT-8), and was not confirmed after the submission, as a seat a walk-in's
+ * payment confirmed late, which was on no roster while attendance was taken (EVT-40); nothing otherwise. A row that waits for the waiver is no check-in, and a no-show mark changes
  * nothing of it. For the events part, how many are registered and, at each meeting, how many are checked
  * in and marked no-shows, and the guests among those registered and checked in ({@see RosterCounts}).
  * Each read takes a fixed number of statements.
@@ -53,7 +54,7 @@ final readonly class AttendanceReader implements RosterCounts
         $terms = $this->terms->of($registrations, $events, $this->events->meetingsOf(array_values($events)));
         $submitted = [];
         foreach ($events as $event) {
-            $submitted[$event->id] = $event->attendance_submitted_at !== null;
+            $submitted[$event->id] = $event->attendance_submitted_at;
         }
         $latest = [];
         foreach (EventCheckIn::query()->whereIn('event_registration_id', $keys)->whereNotNull('checked_in_at')->get()->all() as $checkIn) {
@@ -70,9 +71,11 @@ final readonly class AttendanceReader implements RosterCounts
         $answers = [];
         foreach ($registrations as $registration) {
             $checkedInAt = $latest[$registration->id] ?? null;
-            $isSubmitted = $submitted[$registration->event_id] ?? false;
+            $submittedAt = $submitted[$registration->event_id] ?? null;
+            $isSubmitted = $submittedAt !== null;
             $deadline = $terms[$registration->id]->fullRefundUntil;
-            $excused = $registration->canceled_at !== null && ($deadline === null || $registration->canceled_at <= $deadline);
+            $excused = ($registration->canceled_at !== null && ($deadline === null || $registration->canceled_at <= $deadline))
+                || ($submittedAt !== null && $registration->confirmed_at !== null && $registration->confirmed_at > $submittedAt);
             $answers[$registration->id] = new RegistrationAttendance(
                 match (true) {
                     $checkedInAt !== null => Attendance::Attended,

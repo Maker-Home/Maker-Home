@@ -170,6 +170,21 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->assertStringContainsString('data-mh-walk-in-live="true"', $html);
     }
 
+    public function test_the_box_that_confirms_submit_attendance_says_where_a_walk_in_is_still_paying(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass();
+        $this->travelTo($this->now->setTime(18, 30));
+        $other = ['createdBy' => ['id' => A::id('otherTeacher'), 'name' => 'Other Teacher']];
+        $this->scriptCodes([$this->code('first', 'paying', $other)]);
+
+        $html = (string) $this->get(self::card())->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<p class="mb-0" id="submitCounts" data-testid="submitCounts">0 checked in, 0 completed, 1 did not come\.<br><span data-testid="submitPaying">A person is still paying\. They won&\#039;t be on this roster if you submit now\.</span></p>#', $html);
+
+        $this->scriptCodes([$this->code('first', 'used', $other)]);
+        $this->assertStringNotContainsString('data-testid="submitPaying"', (string) $this->get(self::card())->assertOk()->getContent(), 'Nobody paying, no line.');
+    }
+
     public function test_a_code_used_says_who_is_on_the_roster_once(): void
     {
         $this->signInTeaching();

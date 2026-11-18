@@ -89,6 +89,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, $event);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list($registrants));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/checkIns', 200, A::list($checkIns));
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/walkInCodes', 200, A::list([]));
     }
 
     /**
@@ -143,6 +144,23 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $page->assertSee('action="'.self::person('bob').'/checkIn"', false);
         $page->assertSeeTextInOrder(['Submit attendance', '1 checked in, 0 completed, 1 did not come.']);
         $page->assertDontSee('data-testid="attendanceSubmitted"', false);
+        $page->assertDontSee('data-testid="submitPaying"', false);
+    }
+
+    public function test_the_box_that_confirms_submit_attendance_says_where_a_walk_in_is_still_paying(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
+        $this->scriptRoster(self::readable(true, null, self::startedMeeting()), [self::registrant('amy', 'Amy Arrived')]);
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/walkInCodes', 200, A::list([[
+            'id' => A::id('code'), 'eventId' => self::EVENT, 'createdAt' => self::at('-5 minutes'), 'expiresAt' => self::at('+5 minutes'),
+            'status' => 'paying', 'createdBy' => ['id' => A::id('teacher'), 'name' => 'Terry Teacher'],
+        ]]));
+
+        $page = $this->get('/admin/events/'.self::EVENT.'/attendance');
+
+        self::assertAdminPage($page);
+        $page->assertSee('<span data-testid="submitPaying">A person is still paying. They won&#039;t be on this roster if you submit now.</span>', false);
+        $page->assertSeeTextInOrder(['Submit attendance', '0 checked in, 0 completed, 1 did not come.', 'A person is still paying.']);
     }
 
     public function test_each_mark_calls_its_one_operation_and_comes_back_to_the_roster_at_the_meeting(): void

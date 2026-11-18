@@ -15,6 +15,7 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Events\RosterActions;
 use App\Services\Events\RosterReader;
 use App\Services\Portal\TeachingClasses;
+use App\Services\Portal\TeachingWalkIns;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Events\GuestWords;
 use App\Support\Events\MeetingChoice;
@@ -36,7 +37,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * ({@see RosterReader}), each person a row of the kit with every mark and its Undo, each a form that posts
  * to a route of this page ({@see AttendanceMarks}) and comes back to the same meeting. A refusal of one is
  * shown at the top, in the server's words. Under the roster, Submit attendance, behind a box that counts
- * what is about to be submitted.
+ * what is about to be submitted and says where a walk-in is still paying; reading the event's walk-in codes
+ * for that costs the page one call, made only where Submit is drawn.
  *
  * Whether the admin may take the attendance is the server's answer (`mayTakeAttendance`). Once it is
  * submitted the page says "Attendance submitted" with the moment and offers no Submit; the rows keep their
@@ -61,6 +63,7 @@ final readonly class ShowAttendance
      * @param  ClockInterface  $clock  Today.
      * @param  UrlGenerator  $urls  The page's routes.
      * @param  Factory  $views  Blade.
+     * @param  TeachingWalkIns  $walkIns  How many walk-ins are still paying.
      */
     public function __construct(
         private ApiClient $api,
@@ -73,6 +76,7 @@ final readonly class ShowAttendance
         private ClockInterface $clock,
         private UrlGenerator $urls,
         private Factory $views,
+        private TeachingWalkIns $walkIns,
     ) {}
 
     /**
@@ -208,15 +212,16 @@ final readonly class ShowAttendance
     }
 
     /**
-     * Submit attendance: where it goes, its key, what its button reads, and the words that count what is
-     * about to be submitted.
+     * Submit attendance: where it goes, its key, what its button reads, the words that count what is
+     * about to be submitted, and the line that says where a walk-in is still paying, read from the
+     * event's walk-in codes.
      *
      * @param  Request  $request  The request, for the form's key.
      * @param  CalendarEvent  $event  The event.
      * @param  CalendarMeeting  $meeting  The meeting chosen, which the browser comes back to.
      * @param  list<RosterLine>  $lines  The roster.
      * @param  bool  $timed  Whether the class is timed, as the Class time card's entries show, so submitting also ends it.
-     * @return array{action: string, key: string, label: string, words: string}
+     * @return array{action: string, key: string, label: string, words: string, paying: ?string}
      */
     private function submit(Request $request, CalendarEvent $event, CalendarMeeting $meeting, array $lines, bool $timed): array
     {
@@ -225,6 +230,7 @@ final readonly class ShowAttendance
             'action' => $this->urls->route('admin.events.attendance.submit', ['eventId' => $event->id, 'meetingId' => $meeting->id]),
             'key' => $this->keys->forForm($request, RosterActions::SUBMIT_FORM),
             'words' => RosterActions::counts($lines),
+            'paying' => RosterActions::stillPaying($this->walkIns->payingAt($event->id)),
         ];
     }
 }

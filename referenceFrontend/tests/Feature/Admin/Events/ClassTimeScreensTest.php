@@ -63,6 +63,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-3 days'), 'mayTakeAttendance' => true], $started ? self::startedMeeting() : []));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/checkIns', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/walkInCodes', 200, A::list([]));
         if ($entries !== null) {
             $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list($entries));
         }

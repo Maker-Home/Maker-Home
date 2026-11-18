@@ -150,6 +150,17 @@ final readonly class RosterActions
     }
 
     /**
+     * The line the box that confirms Submit attendance adds where a walk-in of the class is paying: they
+     * are on no roster until paid, and attendance is submitted whatever their payment is doing (EVT-40).
+     *
+     * @param  int  $paying  How many are paying with an event walk-in code.
+     */
+    public static function stillPaying(int $paying): ?string
+    {
+        return $paying > 0 ? 'A person is still paying. They won\'t be on this roster if you submit now.' : null;
+    }
+
+    /**
      * The words of the box that confirms Submit attendance: how many are checked in, how many completed
      * and how many did not come, of the roster as it stands.
      *
