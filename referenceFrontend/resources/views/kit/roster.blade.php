@@ -1,10 +1,12 @@
 {{--
     The roster's parts (App\Http\Controllers\Kit\ShowRosterParts), in the member's layout, with sample
     words: the scan panel (<x-scan-panel>) closed, open with a stand-in for the camera's view, and open
-    under an answer in each of its three tones; then the roster (<x-roster>) with a row in each state.
-    The panel's button opens nothing and nothing reads a code. Each row's forms send to $send, which keeps
-    nothing and comes back here. $arrived is the sample moment of a check-in, $components the component
-    page in the member's layout.
+    under an answer in each of its three tones; then the roster (<x-roster>) with a row in each state,
+    with a photo, marked a no-show, late or left early, and with marks that can no longer be changed.
+    The panel's button opens nothing and nothing reads a code. Each row's forms send to $send, which
+    keeps nothing and comes back here.
+    $arrived is the sample moment of a check-in, $photo a sample photo's address and $photoSize its width
+    and height, $components the component page in the member's layout.
 --}}
 <x-layouts.portal title="Roster parts" width="reading">
     <x-page-header title="Roster parts" :back="$components" back-label="Components">
@@ -55,6 +57,15 @@
             <x-roster.row name="A Third Person" :waiver-signed="false" :check-in="$send" :completion="$send" key="sampleKeyThree" testid="sampleRowWaiver" />
             <x-roster.row name="A Fourth Person" :guests="1" :checked-in-at="$arrived" :check-in="$send" :completion="$send" testid="sampleRowCheckedIn" />
             <x-roster.row name="A Fifth Person" :checked-in-at="$arrived" :completed="true" :check-in="$send" :completion="$send" testid="sampleRowCompleted" />
+            <x-roster.row name="A Sixth Person" :photo="$photo" :photo-width="$photoSize" :photo-height="$photoSize" :guests="1" :check-in="$send" :completion="$send" key="sampleKeySix" testid="sampleRowPhoto" />
+            <x-roster.row name="A Seventh Person" :photo="$photo" :photo-width="$photoSize" :photo-height="$photoSize" :checked-in-at="$arrived" :completed="true" :editable="false" :check-in="$send" :completion="$send" testid="sampleRowLockedDone" />
+            <x-roster.row name="An Eighth Person" :editable="false" :check-in="$send" :completion="$send" testid="sampleRowLockedAbsent" />
+            <x-roster.row name="A Ninth Person" :check-in="$send" :completion="$send" :no-show-action="$send" :check-in-change="$send" key="sampleKeyNine" testid="sampleRowOffersNoShow" />
+            <x-roster.row name="A Tenth Person" :no-show="true" :check-in="$send" :completion="$send" :no-show-action="$send" :check-in-change="$send" key="sampleKeyTen" testid="sampleRowNoShow" />
+            <x-roster.row name="An Eleventh Person" :checked-in-at="$arrived" :late="true" :check-in="$send" :completion="$send" :no-show-action="$send" :check-in-change="$send" testid="sampleRowLate" />
+            <x-roster.row name="A Twelfth Person" :checked-in-at="$arrived" :late="true" :left-early="true" :check-in="$send" :completion="$send" :no-show-action="$send" :check-in-change="$send" testid="sampleRowLateLeftEarly" />
+            <x-roster.row name="A Thirteenth Person" :checked-in-at="$arrived" :late="true" :left-early="true" :editable="false" :check-in="$send" :completion="$send" testid="sampleRowLockedMarks" />
+            <x-roster.row name="A Fourteenth Person" :no-show="true" :editable="false" :check-in="$send" :completion="$send" testid="sampleRowLockedNoShow" />
         </x-roster>
     </section>
 </x-layouts.portal>

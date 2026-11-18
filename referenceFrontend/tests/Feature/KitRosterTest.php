@@ -44,7 +44,7 @@ final class KitRosterTest extends TestCase
             '<form method="post" action="/roster/completion" class="mh-roster__form" data-testid="rosterRowCompletion">',
             'name="_token"',
             '<input type="hidden" name="_method" value="PUT">',
-            '<button type="submit" class="btn btn-outline-primary w-100">Mark completed<span class="visually-hidden"> for Sample Person</span></button>',
+            '<button type="submit" class="btn btn-outline-primary w-100" disabled>Mark completed<span class="visually-hidden"> for Sample Person</span></button>',
             '</form>',
             '</li>',
         ]);
@@ -115,6 +115,123 @@ final class KitRosterTest extends TestCase
             '<button type="submit" class="btn btn-outline-secondary w-100">Undo<span class="visually-hidden"> completed for Sample Person</span></button>',
         ]);
         $this->assertStringNotContainsString('Mark completed', $html);
+    }
+
+    public function test_mark_completed_is_disabled_until_the_person_is_checked_in(): void
+    {
+        $waiting = (string) $this->blade('<x-roster.row name="Sample Person" check-in="/a" completion="/b" />');
+        $arrived = (string) $this->blade('<x-roster.row name="Sample Person" :checked-in-at="$arrived" check-in="/a" completion="/b" />', ['arrived' => $this->app->make(ClockInterface::class)->now()]);
+
+        $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary w-100" disabled>Mark completed', $waiting);
+        $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary w-100" >Mark completed', $arrived);
+        $this->assertStringNotContainsString('disabled', $arrived);
+    }
+
+    public function test_a_photo_stands_before_the_name_with_its_size_and_nothing_stands_in_its_place_without_one(): void
+    {
+        $with = (string) $this->blade('<x-roster.row name="Sample Person" photo="/photo/one" :photo-width="96" :photo-height="96" check-in="/a" completion="/b" />');
+        $without = (string) $this->blade('<x-roster.row name="Sample Person" check-in="/a" completion="/b" />');
+
+        $this->assertMatchesRegularExpression('#^<li class="mh-roster__row mh-roster__row--photo" data-testid="rosterRow">\s*<img class="mh-roster__photo" src="/photo/one"\s+width="96"\s+height="96"\s+alt="" loading="lazy" data-testid="rosterRowPhoto">\s*<div class="mh-roster__who">#', trim($with));
+        $this->assertMatchesRegularExpression('#^<li class="mh-roster__row" data-testid="rosterRow">\s*<div class="mh-roster__who">#', trim($without));
+    }
+
+    public function test_marks_that_can_no_longer_be_changed_are_words_with_no_buttons_and_no_forms(): void
+    {
+        $done = (string) $this->blade('<x-roster.row name="Sample Person" :checked-in-at="$arrived" :completed="true" :editable="false" check-in="/a" completion="/b" />', ['arrived' => $this->app->make(ClockInterface::class)->now()]);
+        $absent = (string) $this->blade('<x-roster.row name="Sample Person" :editable="false" check-in="/a" completion="/b" />');
+
+        $this->assertSeeInOrderIn($done, ['Checked in <time', ' Completed</span>']);
+        $this->assertStringContainsString('<span class="mh-roster__mark">Not checked in</span>', $absent);
+        foreach ([$done, $absent] as $html) {
+            $this->assertStringNotContainsString('<button', $html);
+            $this->assertStringNotContainsString('<form', $html);
+            $this->assertStringNotContainsString('mh-roster__actions', $html);
+        }
+    }
+
+    public function test_without_the_new_marks_the_row_is_unchanged(): void
+    {
+        $waiting = (string) $this->blade('<x-roster.row name="Sample Person" check-in="/a" completion="/b" />');
+        $arrived = (string) $this->blade('<x-roster.row name="Sample Person" :checked-in-at="$arrived" :late="true" check-in="/a" completion="/b" />', ['arrived' => $this->app->make(ClockInterface::class)->now()]);
+
+        foreach ([$waiting, $arrived] as $html) {
+            $this->assertSame(2, substr_count($html, '<form '));
+            foreach (['No-show', 'PATCH', 'aria-pressed', 'mh-roster__toggles', 'mh-roster__row--wide'] as $absent) {
+                $this->assertStringNotContainsString($absent, $html);
+            }
+        }
+        $this->assertStringContainsString('<span class="mh-roster__mark">Late</span>', $arrived, 'With no toggle drawn, a set mark is said in words.');
+    }
+
+    public function test_a_person_not_checked_in_can_be_marked_a_no_show_beside_check_in(): void
+    {
+        $html = (string) $this->blade('<x-roster.row name="Sample Person" check-in="/a" completion="/b" no-show-action="/roster/noShow" check-in-change="/roster/change" />');
+
+        $this->assertSeeInOrderIn($html, [
+            '<li class="mh-roster__row mh-roster__row--wide" data-testid="rosterRow">',
+            '<span class="mh-roster__mark">Not checked in</span>',
+            'Check in<span class="visually-hidden"> Sample Person</span>',
+            '<form method="post" action="/roster/noShow" class="mh-roster__form" data-testid="rosterRowNoShow">',
+            '<input type="hidden" name="_method" value="PUT">',
+            '<button type="submit" class="btn btn-ghost-secondary w-100"><span class="visually-hidden">Mark Sample Person a </span>No-show</button>',
+            'disabled>Mark completed',
+        ]);
+        $this->assertStringNotContainsString('/roster/change', $html, 'The toggles wait for a check-in.');
+    }
+
+    public function test_a_no_show_says_so_with_the_warnings_icon_and_offers_undo_with_check_in_still_beside_it(): void
+    {
+        $html = (string) $this->blade('<x-roster.row name="Sample Person" :no-show="true" check-in="/a" completion="/b" no-show-action="/roster/noShow" />');
+
+        $this->assertSeeInOrderIn($html, [
+            '<span class="mh-roster__mark mh-roster__mark--absent"><svg aria-hidden="true" focusable="false"',
+            'icon-tabler-alert-triangle',
+            '</svg>', ' No-show</span>',
+            'Check in<span class="visually-hidden"> Sample Person</span>',
+            '<form method="post" action="/roster/noShow"',
+            '<input type="hidden" name="_method" value="DELETE">',
+            '<button type="submit" class="btn btn-ghost-secondary w-100">Undo<span class="visually-hidden"> no-show for Sample Person</span></button>',
+            'disabled>Mark completed',
+        ]);
+        $this->assertStringNotContainsString('Not checked in', $html);
+    }
+
+    public function test_once_checked_in_late_and_left_early_are_toggles_that_send_the_value_they_would_change_to(): void
+    {
+        $html = (string) $this->blade('<x-roster.row name="Sample Person" :checked-in-at="$arrived" :late="true" check-in="/a" completion="/b" no-show-action="/roster/noShow" check-in-change="/roster/change" />', ['arrived' => $this->app->make(ClockInterface::class)->now()]);
+
+        $this->assertSeeInOrderIn($html, [
+            '<li class="mh-roster__row" data-testid="rosterRow">',
+            'Undo<span class="visually-hidden"> check-in for Sample Person</span>',
+            'Mark completed',
+            '<div class="mh-roster__toggles" data-testid="rosterRowToggles">',
+            '<form method="post" action="/roster/change" class="mh-roster__form" data-testid="rosterRowLate">',
+            '<input type="hidden" name="_method" value="PATCH">',
+            '<input type="hidden" name="late" value="0">',
+            '<button type="submit" class="btn btn-outline-secondary w-100 mh-roster__toggle active" aria-pressed="true"><svg aria-hidden="true" focusable="false"',
+            'icon-tabler-circle-check',
+            '<span class="visually-hidden">Mark Sample Person </span>Late</button>',
+            '<form method="post" action="/roster/change" class="mh-roster__form" data-testid="rosterRowLeftEarly">',
+            '<input type="hidden" name="_method" value="PATCH">',
+            '<input type="hidden" name="leftEarly" value="1">',
+            '<button type="submit" class="btn btn-outline-secondary w-100 mh-roster__toggle" aria-pressed="false"><span class="visually-hidden">Mark Sample Person as </span>Left early</button>',
+        ]);
+        $this->assertStringNotContainsString('/roster/noShow', $html, 'A person checked in is no no-show.');
+        $this->assertStringNotContainsString('<span class="mh-roster__mark">Late</span>', $html, 'The pressed toggle says it.');
+    }
+
+    public function test_marks_that_can_no_longer_be_changed_say_no_show_late_and_left_early_in_words(): void
+    {
+        $marks = (string) $this->blade('<x-roster.row name="Sample Person" :checked-in-at="$arrived" :late="true" :left-early="true" :editable="false" check-in="/a" completion="/b" check-in-change="/c" />', ['arrived' => $this->app->make(ClockInterface::class)->now()]);
+        $absent = (string) $this->blade('<x-roster.row name="Sample Person" :no-show="true" :editable="false" check-in="/a" completion="/b" no-show-action="/c" />');
+
+        $this->assertSeeInOrderIn($marks, ['Checked in <time', '<span class="mh-roster__mark">Late</span>', '<span class="mh-roster__mark">Left early</span>']);
+        $this->assertStringContainsString(' No-show</span>', $absent);
+        foreach ([$marks, $absent] as $html) {
+            $this->assertStringNotContainsString('<button', $html);
+            $this->assertStringNotContainsString('<form', $html);
+        }
     }
 
     public function test_a_name_is_escaped_wherever_the_row_writes_it(): void
@@ -217,13 +334,22 @@ final class KitRosterTest extends TestCase
             'data-testid="sampleRowWaiver"', 'Waiver not signed',
             'data-testid="sampleRowCheckedIn"', '1 guest', 'Checked in <time',
             'data-testid="sampleRowCompleted"', 'Checked in <time', 'Completed',
+            'data-testid="sampleRowPhoto"', 'mh-roster__photo',
+            'data-testid="sampleRowLockedDone"', 'mh-roster__photo', 'Checked in <time', 'Completed',
+            'data-testid="sampleRowLockedAbsent"', 'Not checked in',
+            'data-testid="sampleRowOffersNoShow"', 'No-show</button>',
+            'data-testid="sampleRowNoShow"', ' No-show</span>', 'Undo<span class="visually-hidden"> no-show for A Tenth Person',
+            'data-testid="sampleRowLate"', 'aria-pressed="true"', 'Late</button>', 'aria-pressed="false"', 'Left early</button>',
+            'data-testid="sampleRowLateLeftEarly"', 'aria-pressed="true"', 'Late</button>', 'aria-pressed="true"', 'Left early</button>',
+            'data-testid="sampleRowLockedMarks"', '<span class="mh-roster__mark">Late</span>', '<span class="mh-roster__mark">Left early</span>',
+            'data-testid="sampleRowLockedNoShow"', ' No-show</span>',
         ]);
-        $this->assertSame(10, substr_count($html, 'action="'.$send.'"'), 'Each of the five rows sends its two forms to the kit\'s own address.');
+        $this->assertSame(26, substr_count($html, 'action="'.$send.'"'), 'Every form of the rows that can be changed sends to the kit\'s own address.');
     }
 
     public function test_a_sample_rows_form_keeps_nothing_and_comes_back_to_the_page(): void
     {
-        foreach (['post', 'put', 'delete'] as $verb) {
+        foreach (['post', 'put', 'patch', 'delete'] as $verb) {
             $this->{$verb}('/components/roster/sample')->assertStatus(303)->assertRedirect(route('kit.roster'));
         }
         $this->assertSame([], $this->api->callsBesideTheOrganization(), 'A sample row\'s form calls nothing.');

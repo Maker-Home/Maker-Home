@@ -12,15 +12,22 @@ use Illuminate\Contracts\View\View;
 /**
  * `GET /components/roster`: the roster's parts, in the member's layout, with sample words: the scan
  * panel closed, open with a stand-in for the camera's view, and open under an answer in each of its
- * three tones; and the roster's row in each state, not checked in, with guests, with the waiver not
- * signed, checked in with its time, and completed. So the parts can be seen at a phone's width and a
- * desktop's, and held by the browser tests to the accessibility check, 360 pixels and the policy, before
- * a page is built on them. The panel's button opens nothing, and each row's forms send to this page's
+ * three tones; the roster's row in each state, not checked in, with guests, with the waiver not
+ * signed, checked in with its time, completed, with a photo, a no-show, late and left early, and with
+ * marks that can no longer be changed. So the parts can be seen at a phone's width and a desktop's, and
+ * held by the browser tests to the accessibility check, 360 pixels and the policy, before a page is
+ * built on them. The panel's button opens nothing, and each row's forms send to this page's
  * own address, which keeps nothing and comes back here (SendRosterSample). It is served where the
  * component page is, and nowhere else (routes/web/kit.php).
  */
 final readonly class ShowRosterParts
 {
+    /** The sample photo: a plain picture of a head and shoulders, drawn inline so it needs no file. */
+    private const string PHOTO = 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2096%2096%22%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20fill%3D%22%235b6f86%22%2F%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2238%22%20r%3D%2218%22%20fill%3D%22%23c9d3de%22%2F%3E%3Cpath%20d%3D%22M14%2096c4-22%2018-32%2034-32s30%2010%2034%2032z%22%20fill%3D%22%23c9d3de%22%2F%3E%3C%2Fsvg%3E';
+
+    /** The sample photo's width and height, in pixels. */
+    private const int PHOTO_SIZE = 96;
+
     /**
      * @param  Factory  $views  Blade.
      * @param  ComponentSamples  $samples  Now, in the organization's time zone.
@@ -40,6 +47,8 @@ final readonly class ShowRosterParts
         return $this->views->make('kit.roster', [
             'arrived' => $this->samples->today()->modify('-25 minutes'),
             'send' => $this->urls->route('kit.roster.send', [], false),
+            'photo' => self::PHOTO,
+            'photoSize' => self::PHOTO_SIZE,
             'components' => $this->urls->route('kit.components', ['face' => 'portal'], false),
         ]);
     }

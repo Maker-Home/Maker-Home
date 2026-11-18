@@ -1,31 +1,55 @@
 {{--
-    One person on the roster (<x-roster>): the name; under it one line, drawn only where it has something
-    to say, with how many guests they bring (`guests`) and "Waiver not signed" where they have not signed
-    the waiver the event asks (`waiverSigned`); then the state, "Not checked in" or "Checked in" with the
-    time (`checkedInAt`, in the organization's time zone), and "Completed" where the mark is set
-    (`completed`); then two buttons, each a form of its own, so the row works with script off.
+    One person on the roster (<x-roster>): the photo (`photo`, its address, with `photoWidth` and
+    `photoHeight`), 3rem square, where there is one, and nothing in its place where there is none; the
+    name; under it one line, drawn only where it has something to say, with how many guests they bring
+    (`guests`) and "Waiver not signed" where they have not signed the waiver the event asks
+    (`waiverSigned`); then the state, "Not checked in", "No-show" (`noShow`) with the warning's icon, or
+    "Checked in" with the time (`checkedInAt`, in the organization's time zone), and "Completed" where the
+    mark is set (`completed`); then the buttons, each a form of its own, so the row works with script off.
 
     The first sends to `checkIn`: "Check in" as a POST, carrying the idempotency key `key` where one is
-    given, or, once checked in, "Undo" as a DELETE. The second sends to `completion`: "Mark completed" as a
-    PUT or, once completed, "Undo" as a DELETE. Both addresses and every value are the page's: the row
-    calls nothing and works nothing out. Each button names the person to a screen reader, and each state
-    has its words and its icon, so the colour is never the only sign. `testid` names the row.
+    given, or, once checked in, "Undo" as a DELETE. Where `noShowAction` is given and the person is not
+    checked in, a quiet "No-show" beside it sends a PUT there, or, once marked, "Undo" a DELETE; "Check
+    in" stays, since a person may arrive after all. The last sends to `completion`: "Mark completed" as a
+    PUT or, once completed, "Undo" as a DELETE; "Mark completed" is disabled while the person is not
+    checked in. Once checked in, where `checkInChange` is given, a line under the buttons holds two
+    toggles, "Late" (`late`) and "Left early" (`leftEarly`), each a PATCH there carrying its one field
+    with the value it would change to; a set mark is drawn pressed, with the check icon. Where no toggle
+    is drawn, a set mark is said in words in the state.
+
+    Where the marks can no longer be changed (`editable` false) the row draws the words and no button and
+    no form. Every address and value is the page's: the row calls nothing and works nothing out. Each
+    button names the person to a screen reader, and each state has its words and its icon, so the colour
+    is never the only sign. `testid` names the row.
 
         <x-roster.row name="Sample Person" :guests="2" :waiver-signed="false" :checked-in-at="$arrived"
-            :completed="false" :check-in="$checkIn" :completion="$completion" :key="$key" />
+            :completed="false" :late="true" :check-in="$checkIn" :completion="$completion" :key="$key"
+            :no-show-action="$noShow" :check-in-change="$change" />
 
-    Classes: .mh-roster__row, .mh-roster__who, .mh-roster__name, .mh-roster__line, .mh-roster__waiver,
-    .mh-roster__state, .mh-roster__mark, .mh-roster__mark--in, .mh-roster__mark--done,
-    .mh-roster__actions, .mh-roster__form.
+    Classes: .mh-roster__row, .mh-roster__row--photo, .mh-roster__row--wide, .mh-roster__photo,
+    .mh-roster__who, .mh-roster__name, .mh-roster__line, .mh-roster__waiver, .mh-roster__state,
+    .mh-roster__mark, .mh-roster__mark--in, .mh-roster__mark--done, .mh-roster__mark--absent,
+    .mh-roster__actions, .mh-roster__form, .mh-roster__toggles, .mh-roster__toggle.
 --}}
-@props(['name', 'checkIn', 'completion', 'guests' => 0, 'waiverSigned' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'testid' => 'rosterRow'])
+@props(['name', 'checkIn', 'completion', 'guests' => 0, 'waiverSigned' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'noShowAction' => null, 'checkInChange' => null, 'testid' => 'rosterRow'])
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @php
     $checkedIn = $checkedInAt instanceof \DateTimeInterface;
     $guestCount = max(0, (int) $guests);
     $arrived = $checkedIn ? \DateTimeImmutable::createFromInterface($checkedInAt) : null;
+    $hasPhoto = is_string($photo) && $photo !== '';
+    $absent = ! $checkedIn && (bool) $noShow;
+    $offersNoShow = $editable && ! $checkedIn && is_string($noShowAction) && $noShowAction !== '';
+    $offersToggles = $editable && $checkedIn && is_string($checkInChange) && $checkInChange !== '';
+    $toggles = [
+        ['field' => 'late', 'set' => (bool) $late, 'word' => 'Late', 'before' => 'Mark '.$name.' ', 'testid' => 'Late'],
+        ['field' => 'leftEarly', 'set' => (bool) $leftEarly, 'word' => 'Left early', 'before' => 'Mark '.$name.' as ', 'testid' => 'LeftEarly'],
+    ];
 @endphp
-<li {{ $attributes->class(['mh-roster__row']) }} data-testid="{{ $testid }}">
+<li {{ $attributes->class(['mh-roster__row', 'mh-roster__row--photo' => $hasPhoto, 'mh-roster__row--wide' => $offersNoShow]) }} data-testid="{{ $testid }}">
+    @if ($hasPhoto)
+        <img class="mh-roster__photo" src="{{ $photo }}" @if ($photoWidth !== null) width="{{ (int) $photoWidth }}" @endif @if ($photoHeight !== null) height="{{ (int) $photoHeight }}" @endif alt="" loading="lazy" data-testid="{{ $testid }}Photo">
+    @endif
     <div class="mh-roster__who">
         <span class="mh-roster__name" data-testid="{{ $testid }}Name">{{ $name }}</span>
         @if ($guestCount > 0 || ! $waiverSigned)
@@ -42,6 +66,15 @@
     <p class="mh-roster__state" data-testid="{{ $testid }}State">
         @if ($arrived !== null)
             <span class="mh-roster__mark mh-roster__mark--in"><x-icon name="circle-check" /> Checked in <time datetime="{{ $arrived->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z') }}">{{ $arrived->setTimezone($organizationTime->zone())->format('g:i A') }}</time></span>
+            @if (! $offersToggles)
+                @foreach ($toggles as $toggle)
+                    @if ($toggle['set'])
+                        <span class="mh-roster__mark">{{ $toggle['word'] }}</span>
+                    @endif
+                @endforeach
+            @endif
+        @elseif ($absent)
+            <span class="mh-roster__mark mh-roster__mark--absent"><x-icon name="alert-triangle" /> No-show</span>
         @else
             <span class="mh-roster__mark">Not checked in</span>
         @endif
@@ -49,28 +82,54 @@
             <span class="mh-roster__mark mh-roster__mark--done"><x-icon name="circle-check" /> Completed</span>
         @endif
     </p>
-    <div class="mh-roster__actions">
-        <form method="post" action="{{ $checkIn }}" class="mh-roster__form" data-testid="{{ $testid }}CheckIn">
-            @csrf
-            @if ($checkedIn)
-                @method('DELETE')
-                <button type="submit" class="btn btn-outline-secondary w-100">Undo<span class="visually-hidden"> check-in for {{ $name }}</span></button>
-            @else
-                @if ($key !== null && $key !== '')
-                    <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $key }}">
+    @if ($editable)
+        <div class="mh-roster__actions">
+            <form method="post" action="{{ $checkIn }}" class="mh-roster__form" data-testid="{{ $testid }}CheckIn">
+                @csrf
+                @if ($checkedIn)
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-outline-secondary w-100">Undo<span class="visually-hidden"> check-in for {{ $name }}</span></button>
+                @else
+                    @if ($key !== null && $key !== '')
+                        <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $key }}">
+                    @endif
+                    <button type="submit" class="btn btn-primary w-100">Check in<span class="visually-hidden"> {{ $name }}</span></button>
                 @endif
-                <button type="submit" class="btn btn-primary w-100">Check in<span class="visually-hidden"> {{ $name }}</span></button>
+            </form>
+            @if ($offersNoShow)
+                <form method="post" action="{{ $noShowAction }}" class="mh-roster__form" data-testid="{{ $testid }}NoShow">
+                    @csrf
+                    @if ($absent)
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-ghost-secondary w-100">Undo<span class="visually-hidden"> no-show for {{ $name }}</span></button>
+                    @else
+                        @method('PUT')
+                        <button type="submit" class="btn btn-ghost-secondary w-100"><span class="visually-hidden">Mark {{ $name }} a </span>No-show</button>
+                    @endif
+                </form>
             @endif
-        </form>
-        <form method="post" action="{{ $completion }}" class="mh-roster__form" data-testid="{{ $testid }}Completion">
-            @csrf
-            @if ($completed)
-                @method('DELETE')
-                <button type="submit" class="btn btn-outline-secondary w-100">Undo<span class="visually-hidden"> completed for {{ $name }}</span></button>
-            @else
-                @method('PUT')
-                <button type="submit" class="btn btn-outline-primary w-100">Mark completed<span class="visually-hidden"> for {{ $name }}</span></button>
-            @endif
-        </form>
-    </div>
+            <form method="post" action="{{ $completion }}" class="mh-roster__form" data-testid="{{ $testid }}Completion">
+                @csrf
+                @if ($completed)
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-outline-secondary w-100">Undo<span class="visually-hidden"> completed for {{ $name }}</span></button>
+                @else
+                    @method('PUT')
+                    <button type="submit" class="btn btn-outline-primary w-100" @disabled(! $checkedIn)>Mark completed<span class="visually-hidden"> for {{ $name }}</span></button>
+                @endif
+            </form>
+        </div>
+        @if ($offersToggles)
+            <div class="mh-roster__toggles" data-testid="{{ $testid }}Toggles">
+                @foreach ($toggles as $toggle)
+                    <form method="post" action="{{ $checkInChange }}" class="mh-roster__form" data-testid="{{ $testid }}{{ $toggle['testid'] }}">
+                        @csrf
+                        @method('PATCH')
+                        <input type="hidden" name="{{ $toggle['field'] }}" value="{{ $toggle['set'] ? '0' : '1' }}">
+                        <button type="submit" @class(['btn', 'btn-outline-secondary', 'w-100', 'mh-roster__toggle', 'active' => $toggle['set']]) aria-pressed="{{ $toggle['set'] ? 'true' : 'false' }}">@if ($toggle['set'])<x-icon name="circle-check" /> @endif<span class="visually-hidden">{{ $toggle['before'] }}</span>{{ $toggle['word'] }}</button>
+                    </form>
+                @endforeach
+            </div>
+        @endif
+    @endif
 </li>
