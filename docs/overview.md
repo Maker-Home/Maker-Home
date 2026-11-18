@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 152 of 312. Partly built: 94. Not started: 66.
+In the whole section, built: 153 of 312. Partly built: 93. Not started: 66.
 
 ### Members and plans
 Built: 15 of 29.
@@ -236,15 +236,15 @@ Built: 10 of 25.
 | Closure: cancel, tell and refund in one action | Launch | Hand | EVT-27 | |
 
 ### Check-in, completion and no-shows
-Built: 1 of 15.
+Built: 2 of 15.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | Teacher card on the instructor's phone, in the installed portal, reached from a Teaching entry in the member's menu that only an instructor sees: the instructor takes the roster by scanning each attendee's code, which is their ticket to the class. A member shows their badge, and a nonmember the pass from their confirmation, on their phone or printed on paper | Launch | Asked | POR-12, EVT-9, EVT-33 | Part: the Teaching entry, the list of classes, the roster with check-in by hand, the marks, completion and Submit attendance are built; scanning a code, Start class and End class, the message to the class and the form of several certifications are not |
 | The teacher card answers every scan: checked in, already checked in, for another class or day, canceled, not registered, or not known | Launch | Useful | POR-12 | |
 | A check-in tablet at the room: hardware that an instructor points at their own class and leaves at the door. It shows no roster | Launch | Asked | ADM-7, HW-11, EVT-9 | |
-| Web page roster check-in | Launch | Asked | EVT-9 | Part: the instructor's roster is a web page on any computer; the admin's roster has no check-in yet |
-| The instructor marks who completed the class | Launch | Asked | EVT-10 | Part: built for an instructor, on their roster; where a course gives several certifications the instructor cannot yet say who earned which, and the admin's roster does not have it |
+| Web page roster check-in | Launch | Asked | EVT-9 | ✓ |
+| The instructor marks who completed the class | Launch | Asked | EVT-10 | Part: built for an instructor and for an events admin; where a course gives several certifications nobody can yet say who earned which |
 | The instructor marks a person on the roster as a no-show, as late or as having left early | Launch | Asked | EVT-9, POR-12 | ✓ |
 | Attendance chased until handed in | Launch | Hand | EVT-24 | |
 | The no-show policy carried out: warning, rising fees, blocks | Launch | Hand | EVT-21 | |
