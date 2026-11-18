@@ -16,6 +16,7 @@ use App\Services\Events\RosterActions;
 use App\Services\Events\RosterReader;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\TeachingClasses;
+use App\Services\Portal\TeachingTime;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Events\ChangeRequestWords;
@@ -46,6 +47,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * read from the class's requests ({@see ChangeRequestReader}), and Withdraw behind the kit's "are you
  * sure" ({@see WithdrawChangeRequest}), and the two buttons are not drawn.
  *
+ * Above the scan panel, where the class's time entries give one for the person at the meeting, a line
+ * about their own time there, with Start class or End class while attendance is not submitted
+ * ({@see TeachingTime}); it costs the card one call.
+ *
  * Above the roster, where the person may take attendance and the roster was read, the scan panel, drawn
  * hidden for public/assets/portal/scan.js to show where the browser can open a camera: a code read is
  * sent by the page's one scan form ({@see ScanCode}), and the panel shows the answer kept for this page
@@ -73,6 +78,7 @@ final readonly class ShowTeachingCard
      * @param  Factory  $views  Blade.
      * @param  ChangeRequestReader  $changeRequests  The request of the class that waits.
      * @param  RosterActions  $actions  The answer to the last scan.
+     * @param  TeachingTime  $time  The person's own time at the meeting.
      */
     public function __construct(
         private ApiClient $api,
@@ -86,6 +92,7 @@ final readonly class ShowTeachingCard
         private Factory $views,
         private ChangeRequestReader $changeRequests,
         private RosterActions $actions,
+        private TeachingTime $time,
     ) {}
 
     /**
@@ -120,6 +127,7 @@ final readonly class ShowTeachingCard
             'editable' => $editable && is_array($lines),
             'submit' => $editable && is_array($lines) && $meeting !== null ? $this->submit($request, $event, $meeting, $lines) : null,
             'scan' => $editable && is_array($lines) && $meeting !== null ? $this->scan($event, $meeting) : null,
+            'time' => $meeting === null ? null : $this->time->line($event, $meeting),
             'faults' => FormFaults::fromSession($this->session),
             'back' => $this->urls->route('portal.teaching'),
             'pending' => $this->pending($event),

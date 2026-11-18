@@ -8,6 +8,10 @@
     it leads to it. Where the person may no longer take attendance ($editable false) each row draws its
     marks in words and no button.
 
+    Above the scan panel, where the class's time entries give one for the person at the meeting ($time),
+    a line about their own time there: what is recorded, and Start class, or End class behind the kit's
+    "are you sure", while attendance is not submitted; each a form, so it works with script off.
+
     Above the roster, where the person may take attendance and the roster was read ($scan), the scan
     panel (portal.teaching.scanPanel) with the answer to the last scan, and the script that reads a code
     with the camera and sends it, public/assets/portal/scan.js. From the page a scan comes back to, the
@@ -57,6 +61,25 @@
             @endif
             <x-confirm-action id="withdrawChangeRequest" testid="withdrawBox" label="Withdraw" title="Withdraw this request?" confirm="Withdraw" method="delete"
                               :action="$pending['withdraw']" small />
+        </div>
+    @endif
+
+    @if ($time !== null)
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3" data-testid="teachingTime">
+            @if ($time['words'] !== null)
+                <p class="mb-0" data-testid="teachingTimeWords">{{ $time['words'] }}</p>
+            @endif
+            @if ($time['start'] !== null)
+                <form method="post" action="{{ $time['start'] }}" data-testid="startClass">
+                    @csrf
+                    @method('PUT')
+                    <button type="submit" class="btn btn-primary">Start class</button>
+                </form>
+            @endif
+            @if ($time['end'] !== null)
+                <x-confirm-action id="endClassBox" testid="endClass" label="End class" title="End class?" confirm="End class" method="put" tone="primary"
+                                  :action="$time['end']" />
+            @endif
         </div>
     @endif
 

@@ -28,6 +28,7 @@ final class ScheduleClassTest extends PortalTestCase
     {
         parent::setUp();
         $this->travelTo(CarbonImmutable::now('UTC')->setTime(12, 0));
+        $this->api->fallback('GET', '/api/v1/events/'.A::id('made').'/timeEntries', 200, A::list([]));
     }
 
     /**
