@@ -49,6 +49,7 @@
             <dt class="col-5">Course</dt><dd class="col-7" data-testid="certificationCourse">{{ $certification->course?->name ?? 'None' }}</dd>
             <dt class="col-5">Refresher course</dt><dd class="col-7" data-testid="certificationRefresher">{{ $certification->refresherCourse?->name ?? 'None' }}</dd>
             <dt class="col-5">Granted by hand</dt><dd class="col-7" data-testid="certificationByHand">{{ $certification->grantedByHand ? 'Yes, after a one-to-one check' : 'No' }}</dd>
+            <dt class="col-5">Requires ID check</dt><dd class="col-7" data-testid="certificationRequiresIdCheck">{{ $certification->requiresIdCheck ? 'Yes' : 'No' }}</dd>
             <dt class="col-5">Description</dt>
             <dd class="col-7" data-testid="certificationDescription">
                 @forelse ($description as $line)

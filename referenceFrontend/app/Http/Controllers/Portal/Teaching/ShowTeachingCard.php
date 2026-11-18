@@ -20,6 +20,7 @@ use App\Services\Portal\TeachingTime;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Events\ChangeRequestWords;
+use App\Support\Events\GuestWords;
 use App\Support\Events\MeetingChoice;
 use App\Support\Events\RosterLine;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -127,6 +128,7 @@ final readonly class ShowTeachingCard
             'rows' => is_array($lines) && $meeting !== null ? array_map(fn (RosterLine $line): array => $this->row($request, $event, $meeting, $line), $lines) : [],
             'rosterRefused' => is_array($lines) ? null : $lines,
             'editable' => $editable && is_array($lines),
+            'camera' => $editable && is_array($lines) && $event->asksIdentityCheck === true,
             'submit' => $editable && is_array($lines) && $meeting !== null ? $this->submit($request, $event, $meeting, $lines) : null,
             'scan' => $editable && is_array($lines) && $meeting !== null ? $this->scan($event, $meeting) : null,
             'time' => $meeting === null ? null : $this->time->line($event, $meeting),
@@ -139,7 +141,8 @@ final readonly class ShowTeachingCard
 
     /**
      * The class's facts: when the meeting chosen is, where, how many are registered, and how many are
-     * checked in at that meeting, each where the server says.
+     * checked in at that meeting, each where the server says, with the guests apart for an event that
+     * brings any ({@see GuestWords}).
      *
      * @param  CalendarEvent  $event  The class.
      * @param  ?CalendarMeeting  $meeting  The meeting chosen; null where there is none.
@@ -157,11 +160,12 @@ final readonly class ShowTeachingCard
         if ($where !== null && $where !== '') {
             $facts[] = ['label' => 'Where', 'value' => $where];
         }
+        $guests = $event->registeredGuestCount;
         if ($event->registeredCount !== null) {
-            $facts[] = ['label' => 'Registered', 'value' => (string) $event->registeredCount];
+            $facts[] = ['label' => 'Registered', 'value' => GuestWords::fact($event->registeredCount, GuestWords::apart($guests, $guests))];
         }
         if ($meeting?->checkedInCount !== null) {
-            $facts[] = ['label' => 'Checked in', 'value' => (string) $meeting->checkedInCount];
+            $facts[] = ['label' => 'Checked in', 'value' => GuestWords::fact($meeting->checkedInCount, GuestWords::apart($guests, $meeting->guestsCheckedInCount))];
         }
 
         return $facts;
@@ -191,7 +195,10 @@ final readonly class ShowTeachingCard
     /**
      * What one row of the kit's roster is given: the person's marks and the address of each form. Where
      * the course grants more than one certification, Mark completed opens the form that names which were
-     * earned, and a row marked completed names those earned where they are fewer than it grants.
+     * earned, and a row marked completed names those earned where they are fewer than it grants. A row
+     * checked in with guests changes how many came while attendance is not submitted, and a row of a class
+     * with an ID check step leads to Check ID while it is needed, and to Photo once it is done, for a
+     * person with no photo, since an instructor sets an orientation photo only where there is none.
      *
      * @param  Request  $request  The request, for the key the row's Check in carries.
      * @param  CalendarEvent  $event  The class.
@@ -215,6 +222,9 @@ final readonly class ShowTeachingCard
             'completionForm' => count($granted) > 1 && ! $line->completed ? $this->urls->route('portal.teaching.completion.show', $at) : null,
             'earned' => $line->completed && count($line->earned) < count($granted) ? $line->earned : [],
             'key' => $this->keys->forForm($request, RosterActions::form('checkIn', $line->registrationId)),
+            'guestsChange' => $line->checkedInAt !== null && $line->guests > 0 && $event->attendanceSubmittedAt === null ? $checkIn : null,
+            'identityCheck' => $line->identityChecked === false ? $this->urls->route('portal.teaching.identityCheck.show', $at) : null,
+            'orientationPhoto' => $line->identityChecked === true && ! $line->hasPhoto ? $this->urls->route('portal.teaching.orientationPhoto.show', $at) : null,
         ];
     }
 

@@ -8,9 +8,16 @@
     no longer change them ($editable false). A refusal of a mark is drawn at the top, in the server's
     words; a refusal of the roster ($rosterRefused) is drawn in its place. Last, the Class time card
     (admin/events/classTime.blade.php), where the admin may read the times ($classTime not null).
+    Where the rows lead to Check ID or Photo ($camera), the page loads public/assets/camera.js, which takes
+    the orientation photo with the device's camera when that form opens in the modal here.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.admin :title="$event->title">
+    @if ($camera)
+        <x-slot:scripts>
+            <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
+        </x-slot:scripts>
+    @endif
     <x-page-header :title="$event->title" :back="$back" back-label="Event" />
     @include('admin.shared.done')
     @if ($faults->form !== null && $faults->refusal !== null)
@@ -44,7 +51,10 @@
                               :late="$row['line']->late" :left-early="$row['line']->leftEarly" :photo="$row['photo']" :editable="$editable"
                               :check-in="$row['checkIn']" :check-in-change="$row['checkInChange']" :no-show-action="$row['noShow']"
                               :completion="$row['completion']" :key="$row['key']" :arrived="$row['line']->arrived"
-                              :completion-form="$row['completionForm']" :earned="$row['earned']" />
+                              :completion-form="$row['completionForm']" :earned="$row['earned']"
+                              :guests-present="$row['line']->guestsPresent" :guests-change="$row['guestsChange']"
+                              :identity-checked="$row['line']->identityChecked" :identity-check="$row['identityCheck']"
+                              :orientation-photo="$row['orientationPhoto']" />
             @endforeach
         </x-roster>
     @endif

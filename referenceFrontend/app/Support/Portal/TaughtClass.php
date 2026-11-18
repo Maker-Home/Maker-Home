@@ -18,7 +18,7 @@ final readonly class TaughtClass
      * @param  string  $href  Its roster's address.
      * @param  string  $when  When the meeting shown starts, in words.
      * @param  ?string  $where  Where it is; null where the server says nowhere.
-     * @param  ?string  $counts  "8 registered, 5 checked in"; null where the server gives no count.
+     * @param  ?string  $counts  "8 registered, 5 checked in", with "and 4 guests" after each for a class whose registrations bring guests; null where the server gives no count.
      * @param  bool  $today  Whether a meeting of it is on today.
      * @param  ?string  $requested  "Move requested" or "Cancel requested"; null where no request waits.
      */

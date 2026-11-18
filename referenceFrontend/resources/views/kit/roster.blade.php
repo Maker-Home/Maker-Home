@@ -4,7 +4,8 @@
     under an answer in each of its three tones; the code panel (<x-code-panel>) in each of its four
     states, open with a stand-in for the code, its buttons sending the page's own forms to $send; then the roster (<x-roster>) with a row in each state,
     with a photo, marked a no-show, late or left early, with marks that can no longer be changed, and
-    arrived while the waiver is not signed.
+    arrived while the waiver is not signed, with the ID check needed and done, and checked in with
+    guests, none of them here, some, and all.
     The panel's button opens nothing and nothing reads a code. Each row's forms send to $send, which
     keeps nothing and comes back here.
     $arrived is the sample moment of a check-in, $photo a sample photo's address and $photoSize its width
@@ -110,6 +111,11 @@
             <x-roster.row name="A Thirteenth Person" :checked-in-at="$arrived" :late="true" :left-early="true" :editable="false" :check-in="$send" :completion="$send" testid="sampleRowLockedMarks" />
             <x-roster.row name="A Fourteenth Person" :no-show="true" :editable="false" :check-in="$send" :completion="$send" testid="sampleRowLockedNoShow" />
             <x-roster.row name="A Fifteenth Person" :waiver-signed="false" :arrived="true" :check-in="$send" :completion="$send" :no-show-action="$send" :check-in-change="$send" testid="sampleRowArrived" />
+            <x-roster.row name="A Sixteenth Person" :identity-checked="false" :identity-check="$send" :check-in="$send" :completion="$send" key="sampleKeySixteen" testid="sampleRowIdNotChecked" />
+            <x-roster.row name="A Seventeenth Person" :identity-checked="true" :orientation-photo="$send" :checked-in-at="$arrived" :check-in="$send" :completion="$send" testid="sampleRowIdChecked" />
+            <x-roster.row name="An Eighteenth Person" :guests="2" :guests-present="0" :guests-change="$send" :checked-in-at="$arrived" :check-in="$send" :completion="$send" :check-in-change="$send" testid="sampleRowGuestsNone" />
+            <x-roster.row name="A Nineteenth Person" :guests="2" :guests-present="1" :guests-change="$send" :checked-in-at="$arrived" :check-in="$send" :completion="$send" :check-in-change="$send" testid="sampleRowGuestsSome" />
+            <x-roster.row name="A Twentieth Person" :guests="2" :guests-present="2" :guests-change="$send" :checked-in-at="$arrived" :check-in="$send" :completion="$send" :check-in-change="$send" testid="sampleRowGuestsAll" />
         </x-roster>
     </section>
 </x-layouts.portal>

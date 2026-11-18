@@ -16,6 +16,7 @@ use App\Services\Events\RosterActions;
 use App\Services\Events\RosterReader;
 use App\Services\Portal\TeachingClasses;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Events\GuestWords;
 use App\Support\Events\MeetingChoice;
 use App\Support\Events\RosterLine;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -96,6 +97,7 @@ final readonly class ShowAttendance
         $lines = $meeting === null ? [] : $this->roster->lines($eventId, $meeting->id);
         $mayTake = $managed->mayTakeAttendance === true && is_array($lines);
         $submitted = $event->attendanceSubmittedAt;
+        $editable = $mayTake && ($submitted === null || $this->person->holds(PermissionKey::EventsEventManage));
 
         return new Response($this->views->make('admin.events.attendance', [
             'event' => $event,
@@ -103,7 +105,8 @@ final readonly class ShowAttendance
             'meetings' => $meeting === null ? [] : $this->meetingChoices($event, $meeting, $zone),
             'rows' => is_array($lines) && $meeting !== null ? array_map(fn (RosterLine $line): array => $this->row($request, $event, $meeting, $line), $lines) : [],
             'rosterRefused' => is_array($lines) ? null : $lines,
-            'editable' => $mayTake && ($submitted === null || $this->person->holds(PermissionKey::EventsEventManage)),
+            'editable' => $editable,
+            'camera' => $editable && $event->asksIdentityCheck === true,
             'submitted' => $submitted,
             'submit' => $mayTake && $submitted === null && $meeting !== null ? $this->submit($request, $event, $meeting, $lines) : null,
             'back' => $this->urls->route('admin.events.show', ['eventId' => $event->id]),
@@ -113,7 +116,8 @@ final readonly class ShowAttendance
 
     /**
      * The event's facts: when the meeting chosen is, where, how many are registered, and how many are
-     * checked in at that meeting, each where the server says.
+     * checked in at that meeting, each where the server says, with the guests apart for an event that
+     * brings any ({@see GuestWords}).
      *
      * @param  CalendarEvent  $event  The event.
      * @param  ?CalendarMeeting  $meeting  The meeting chosen; null where there is none.
@@ -131,11 +135,12 @@ final readonly class ShowAttendance
         if ($where !== null && $where !== '') {
             $facts[] = ['label' => 'Where', 'value' => $where];
         }
+        $guests = $event->registeredGuestCount;
         if ($event->registeredCount !== null) {
-            $facts[] = ['label' => 'Registered', 'value' => (string) $event->registeredCount];
+            $facts[] = ['label' => 'Registered', 'value' => GuestWords::fact($event->registeredCount, GuestWords::apart($guests, $guests))];
         }
         if ($meeting?->checkedInCount !== null) {
-            $facts[] = ['label' => 'Checked in', 'value' => (string) $meeting->checkedInCount];
+            $facts[] = ['label' => 'Checked in', 'value' => GuestWords::fact($meeting->checkedInCount, GuestWords::apart($guests, $meeting->guestsCheckedInCount))];
         }
 
         return $facts;
@@ -165,7 +170,10 @@ final readonly class ShowAttendance
     /**
      * What one row of the kit's roster is given: the person's marks and the address of each form. Where
      * the course grants more than one certification, Mark completed opens the form that names which were
-     * earned, and a row marked completed names those earned where they are fewer than it grants.
+     * earned, and a row marked completed names those earned where they are fewer than it grants. A row
+     * checked in with guests changes how many came while attendance is not submitted, and a row of a class
+     * with an ID check step leads to Check ID while it is needed, and to Photo once it is done, for a
+     * person with no photo, or for any where the admin may replace an orientation photo.
      *
      * @param  Request  $request  The request, for the key the row's Check in carries.
      * @param  CalendarEvent  $event  The event.
@@ -189,6 +197,9 @@ final readonly class ShowAttendance
             'completionForm' => count($granted) > 1 && ! $line->completed ? $this->urls->route('admin.events.attendance.completion.show', $at) : null,
             'earned' => $line->completed && count($line->earned) < count($granted) ? $line->earned : [],
             'key' => $this->keys->forForm($request, RosterActions::form('checkIn', $line->registrationId)),
+            'guestsChange' => $line->checkedInAt !== null && $line->guests > 0 && $event->attendanceSubmittedAt === null ? $checkIn : null,
+            'identityCheck' => $line->identityChecked === false ? $this->urls->route('admin.events.attendance.identityCheck.show', $at) : null,
+            'orientationPhoto' => $line->identityChecked === true && (! $line->hasPhoto || $this->person->holds(PermissionKey::MembersOrientationPhotoSet)) ? $this->urls->route('admin.events.attendance.orientationPhoto.show', $at) : null,
         ];
     }
 

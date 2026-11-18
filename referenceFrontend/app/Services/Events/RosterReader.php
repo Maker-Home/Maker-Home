@@ -10,6 +10,7 @@ use App\ApiClient\CertificationSummary;
 use App\ApiClient\EventCheckIn;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registrant;
+use App\ApiClient\RegistrantIdentityCheck;
 use App\ApiClient\RegistrationState;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
@@ -117,6 +118,25 @@ final readonly class RosterReader
             $registrant->attendance === Attendance::Attended || $checkIn?->checkedInAt !== null,
             $checkIn !== null && $checkIn->checkedInAt === null,
             array_map(static fn (CertificationSummary $certification): string => $certification->name, $registrant->earnedCertifications),
+            $checkIn?->guestsPresent,
+            self::identityChecked($registrant->identityCheck),
         );
+    }
+
+    /**
+     * The ID check step as a row draws it: false while the check is needed, true once one is on record,
+     * and null where the class asks none, or where none is needed and none is on record, as for a person
+     * renewing what they hold.
+     *
+     * @param  ?RegistrantIdentityCheck  $step  The step, as the roster lists it.
+     */
+    private static function identityChecked(?RegistrantIdentityCheck $step): ?bool
+    {
+        return match (true) {
+            $step === null => null,
+            $step->needed => false,
+            $step->checkedAt !== null => true,
+            default => null,
+        };
     }
 }

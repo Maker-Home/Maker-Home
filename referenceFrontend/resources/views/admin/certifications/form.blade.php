@@ -6,7 +6,7 @@
     one that never expires, how many days before its end renewal opens and how many after its end it can
     still be renewed, the ways it renews, the course that grants it and the one that refreshes it, chosen
     from $courses where the caller may see courses (null otherwise, and then not drawn), and whether it may
-    be granted by hand. Each field is named as App\Http\Controllers\Admin\Certifications\SaveCertification
+    be granted by hand and whether it requires an ID check. Each field is named as App\Http\Controllers\Admin\Certifications\SaveCertification
     reads it. $idempotencyKey is a new one's key. It is a form's own page (<x-modal-page>).
 --}}
 @use('App\ApiClient\RenewalMethod')
@@ -24,6 +24,7 @@
         ? array_map('strval', (array) old('renewalMethods', []))
         : array_map(static fn (RenewalMethod|string $method): string => $method instanceof RenewalMethod ? $method->value : $method, $certification?->renewalMethods ?? []);
     $byHand = $typed ? old('grantedByHand') === '1' : ($certification?->grantedByHand ?? true);
+    $idCheck = $typed ? old('requiresIdCheck') === '1' : ($certification?->requiresIdCheck ?? false);
     $drawnValidity = $certification === null || $certification->validityDays === null ? '' : (string) $certification->validityDays;
 @endphp
 <x-layouts.admin :title="$title" width="reading">
@@ -90,6 +91,13 @@
                 <span class="form-check-label">May be granted by hand</span>
             </label>
             <div class="form-hint" id="certificationByHandHint">A person allowed to grant it does so after a one-to-one check, with a note.</div>
+        </div>
+        <div class="mb-3">
+            <input type="hidden" name="requiresIdCheck" value="0">
+            <label class="form-check">
+                <input class="form-check-input" type="checkbox" name="requiresIdCheck" value="1" @checked($idCheck) data-testid="certificationRequiresIdCheck">
+                <span class="form-check-label">Requires ID check</span>
+            </label>
         </div>
     </x-modal-page>
 </x-layouts.admin>

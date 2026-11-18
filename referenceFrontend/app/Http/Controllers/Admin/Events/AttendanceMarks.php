@@ -11,8 +11,8 @@ use Illuminate\Http\Request;
 
 /**
  * The marks of an event's roster on the admin's side (docs/design.md EVT-9, EVT-10), under
- * `/admin/events/{eventId}/attendance/meetings/{meetingId}`: Check in, Late and Left early, No-show and
- * Mark completed, each with its Undo, and Submit attendance. Each calls its one operation
+ * `/admin/events/{eventId}/attendance/meetings/{meetingId}`: Check in, Late and Left early, how many
+ * guests came, No-show and Mark completed, each with its Undo, Check ID and Photo, and Submit attendance. Each calls its one operation
  * ({@see RosterActions}) and comes back to the roster at the meeting it was pressed at
  * ({@see ShowAttendance}), with a refusal in the server's words where there is one.
  */
@@ -41,7 +41,7 @@ final readonly class AttendanceMarks
     }
 
     /**
-     * Late or Left early: sets or clears the one mark the form sends.
+     * Late or Left early, or how many guests came: sets the one mark the form sends.
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event.
@@ -108,6 +108,38 @@ final readonly class AttendanceMarks
         $form = $this->urls->route('admin.events.attendance.completion', ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId]);
 
         return $this->actions->complete($request, $eventRegistrationId, $this->roster($eventId, $meetingId), $form);
+    }
+
+    /**
+     * Check ID: the check, then the photo where one was given; a refusal of the check goes back to its
+     * form, and one of the photo to the photo's form ({@see ShowAttendanceIdentityCheck}).
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $eventId  The event.
+     * @param  string  $meetingId  The meeting the roster shows.
+     * @param  string  $eventRegistrationId  The registration.
+     */
+    public function checkIdentity(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
+    {
+        $at = ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId];
+
+        return $this->actions->checkIdentity($request, $eventRegistrationId, $this->roster($eventId, $meetingId),
+            $this->urls->route('admin.events.attendance.identityCheck.show', $at), $this->urls->route('admin.events.attendance.orientationPhoto.show', $at));
+    }
+
+    /**
+     * Photo: the orientation photo alone, a refusal going back to its form.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $eventId  The event.
+     * @param  string  $meetingId  The meeting the roster shows.
+     * @param  string  $eventRegistrationId  The registration.
+     */
+    public function setOrientationPhoto(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
+    {
+        $at = ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId];
+
+        return $this->actions->setOrientationPhoto($request, $eventRegistrationId, $this->roster($eventId, $meetingId), $this->urls->route('admin.events.attendance.orientationPhoto.show', $at));
     }
 
     /**

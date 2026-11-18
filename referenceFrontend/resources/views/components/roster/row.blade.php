@@ -20,6 +20,16 @@
     with the value it would change to; a set mark is drawn pressed, with the check icon. Where no toggle
     is drawn, a set mark is said in words in the state.
 
+    Once checked in at the meeting shown, where `guestsPresent` is given for a person who brings guests,
+    the line says "Guests here: 2 of 3" in place of how many they bring; where `guestsChange` is given,
+    two small buttons beside it, "One guest fewer" and "One guest more" to a screen reader, each a PATCH
+    there carrying `guestsPresent` one lower or one higher, each drawn only where it has somewhere to go.
+
+    Where the class has an ID check step (`identityChecked` not null) the line says "ID not checked", in
+    the colour and with the icon of "Waiver not signed", with a small "Check ID", a link to the form's page
+    `identityCheck`, which the modal opens; or "ID checked", in the colour of a thing done, with a small
+    "Photo", a link to the photo's form `orientationPhoto`. Each link is drawn only where it is given.
+
     Where the marks can no longer be changed (`editable` false) the row draws the words and no button and
     no form. Every address and value is the page's: the row calls nothing and works nothing out. Each
     button names the person to a screen reader, and each state has its words and its icon, so the colour
@@ -30,13 +40,16 @@
             :no-show-action="$noShow" :check-in-change="$change" />
         <x-roster.row name="Waiting Person" :waiver-signed="false" :arrived="true" :check-in="$checkIn"
             :completion="$completion" />
+        <x-roster.row name="Guest Person" :guests="3" :guests-present="2" :guests-change="$change" :checked-in-at="$arrived"
+            :identity-checked="false" :identity-check="$checkForm" :check-in="$checkIn" :completion="$completion" />
 
     Classes: .mh-roster__row, .mh-roster__row--photo, .mh-roster__row--wide, .mh-roster__photo,
     .mh-roster__who, .mh-roster__name, .mh-roster__line, .mh-roster__waiver, .mh-roster__state,
     .mh-roster__mark, .mh-roster__mark--in, .mh-roster__mark--done, .mh-roster__mark--absent, .mh-roster__mark--arrived,
-    .mh-roster__actions, .mh-roster__form, .mh-roster__toggles, .mh-roster__toggle.
+    .mh-roster__actions, .mh-roster__form, .mh-roster__toggles, .mh-roster__toggle, .mh-roster__guests,
+    .mh-roster__step, .mh-roster__step--needed, .mh-roster__step--done, .mh-roster__small.
 --}}
-@props(['name', 'checkIn', 'completion', 'guests' => 0, 'waiverSigned' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'noShowAction' => null, 'checkInChange' => null, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'testid' => 'rosterRow'])
+@props(['name', 'checkIn', 'completion', 'guests' => 0, 'waiverSigned' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'noShowAction' => null, 'checkInChange' => null, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'guestsChange' => null, 'identityChecked' => null, 'identityCheck' => null, 'orientationPhoto' => null, 'testid' => 'rosterRow'])
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @php
     $checkedIn = $checkedInAt instanceof \DateTimeInterface;
@@ -53,6 +66,16 @@
         ['field' => 'late', 'set' => (bool) $late, 'word' => 'Late', 'before' => 'Mark '.$name.' ', 'testid' => 'Late'],
         ['field' => 'leftEarly', 'set' => (bool) $leftEarly, 'word' => 'Left early', 'before' => 'Mark '.$name.' as ', 'testid' => 'LeftEarly'],
     ];
+    $present = $checkedIn && $guestCount > 0 && $guestsPresent !== null ? max(0, min($guestCount, (int) $guestsPresent)) : null;
+    $offersGuests = $editable && $present !== null && is_string($guestsChange) && $guestsChange !== '';
+    $guestSteps = [
+        ['to' => $present === null ? null : $present - 1, 'glyph' => '−', 'words' => 'One guest fewer', 'testid' => 'Fewer'],
+        ['to' => $present === null ? null : $present + 1, 'glyph' => '+', 'words' => 'One guest more', 'testid' => 'More'],
+    ];
+    $asksId = $identityChecked !== null;
+    $idDone = $identityChecked === true;
+    $idLink = ! $editable ? null : ($idDone ? $orientationPhoto : $identityCheck);
+    $idLink = is_string($idLink) && $idLink !== '' ? $idLink : null;
 @endphp
 <li {{ $attributes->class(['mh-roster__row', 'mh-roster__row--photo' => $hasPhoto, 'mh-roster__row--wide' => $offersNoShow]) }} data-testid="{{ $testid }}">
     @if ($hasPhoto)
@@ -60,13 +83,41 @@
     @endif
     <div class="mh-roster__who">
         <span class="mh-roster__name" data-testid="{{ $testid }}Name">{{ $name }}</span>
-        @if ($guestCount > 0 || ! $waiverSigned)
+        @if ($guestCount > 0 || ! $waiverSigned || $asksId)
             <span class="mh-roster__line">
-                @if ($guestCount > 0)
+                @if ($present !== null)
+                    <span class="mh-roster__guests" data-testid="{{ $testid }}Guests">
+                        <span>Guests here: {{ $present }} of {{ $guestCount }}</span>
+                        @if ($offersGuests)
+                            @foreach ($guestSteps as $step)
+                                @if ($step['to'] >= 0 && $step['to'] <= $guestCount)
+                                    <form method="post" action="{{ $guestsChange }}" class="mh-roster__form" data-testid="{{ $testid }}Guests{{ $step['testid'] }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="guestsPresent" value="{{ $step['to'] }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary mh-roster__small"><span aria-hidden="true">{{ $step['glyph'] }}</span><span class="visually-hidden">{{ $step['words'] }} for {{ $name }}</span></button>
+                                    </form>
+                                @endif
+                            @endforeach
+                        @endif
+                    </span>
+                @elseif ($guestCount > 0)
                     <span>{{ $guestCount }} {{ $guestCount === 1 ? 'guest' : 'guests' }}</span>
                 @endif
                 @if (! $waiverSigned)
                     <span class="mh-roster__waiver"><x-icon name="alert-triangle" /> Waiver not signed</span>
+                @endif
+                @if ($asksId)
+                    <span @class(['mh-roster__step', 'mh-roster__step--done' => $idDone, 'mh-roster__step--needed' => ! $idDone]) data-testid="{{ $testid }}Id">
+                        @if ($idDone)
+                            <span class="mh-roster__mark"><x-icon name="circle-check" /> ID checked</span>
+                        @else
+                            <span class="mh-roster__mark"><x-icon name="alert-triangle" /> ID not checked</span>
+                        @endif
+                        @if ($idLink !== null)
+                            <a @class(['btn', 'btn-sm', 'mh-roster__small', 'btn-outline-secondary' => $idDone, 'btn-outline-primary' => ! $idDone]) href="{{ $idLink }}" data-mh-modal data-testid="{{ $testid }}{{ $idDone ? 'OrientationPhoto' : 'CheckId' }}">{{ $idDone ? 'Photo' : 'Check ID' }}<span class="visually-hidden"> for {{ $name }}</span></a>
+                        @endif
+                    </span>
                 @endif
             </span>
         @endif

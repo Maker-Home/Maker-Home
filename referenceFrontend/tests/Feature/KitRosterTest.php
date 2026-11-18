@@ -78,6 +78,73 @@ final class KitRosterTest extends TestCase
         $this->assertStringNotContainsString('guest', $waiver);
     }
 
+    public function test_the_id_check_step_needed_says_so_in_the_waivers_colour_and_icon_and_leads_to_check_id(): void
+    {
+        $html = (string) $this->blade('<x-roster.row name="Sample Person" :identity-checked="false" identity-check="/roster/identityCheck" orientation-photo="/roster/photo" check-in="/a" completion="/b" />');
+
+        $this->assertSeeInOrderIn($html, [
+            '<span class="mh-roster__name" data-testid="rosterRowName">Sample Person</span>',
+            '<span class="mh-roster__line">',
+            '<span class="mh-roster__step mh-roster__step--needed" data-testid="rosterRowId">',
+            '<span class="mh-roster__mark"><svg aria-hidden="true" focusable="false"', 'icon-tabler-alert-triangle', '</svg>', ' ID not checked</span>',
+            '<a class="btn btn-sm mh-roster__small btn-outline-primary" href="/roster/identityCheck" data-mh-modal data-testid="rosterRowCheckId">Check ID<span class="visually-hidden"> for Sample Person</span></a>',
+            'mh-roster__state',
+        ]);
+        $this->assertStringNotContainsString('/roster/photo', $html);
+        $sheet = (string) file_get_contents(public_path('assets/app.css'));
+        $this->assertMatchesRegularExpression('#\.mh-roster__step--needed \.mh-roster__mark \{\s*color: var\(--tblr-warning\);#', $sheet, 'In the colour of "Waiver not signed".');
+        $this->assertMatchesRegularExpression('#\.mh-roster__step--done \.mh-roster__mark \{\s*color: var\(--tblr-success\);#', $sheet, 'In the colour of a thing done.');
+    }
+
+    public function test_the_id_check_step_done_says_so_and_leads_to_photo_and_a_row_that_asks_none_says_nothing(): void
+    {
+        $done = (string) $this->blade('<x-roster.row name="Sample Person" :identity-checked="true" identity-check="/roster/identityCheck" orientation-photo="/roster/photo" check-in="/a" completion="/b" />');
+        $none = (string) $this->blade('<x-roster.row name="Sample Person" identity-check="/roster/identityCheck" orientation-photo="/roster/photo" check-in="/a" completion="/b" />');
+        $locked = (string) $this->blade('<x-roster.row name="Sample Person" :identity-checked="false" :editable="false" identity-check="/roster/identityCheck" check-in="/a" completion="/b" />');
+
+        $this->assertSeeInOrderIn($done, [
+            '<span class="mh-roster__step mh-roster__step--done" data-testid="rosterRowId">',
+            'icon-tabler-circle-check', ' ID checked</span>',
+            '<a class="btn btn-sm mh-roster__small btn-outline-secondary" href="/roster/photo" data-mh-modal data-testid="rosterRowOrientationPhoto">Photo<span class="visually-hidden"> for Sample Person</span></a>',
+        ]);
+        $this->assertStringNotContainsString('/roster/identityCheck', $done);
+        $this->assertStringNotContainsString('ID ', $none);
+        $this->assertStringNotContainsString('mh-roster__line', $none);
+        $this->assertStringContainsString('ID not checked', $locked);
+        $this->assertStringNotContainsString('<a ', $locked, 'Marks that can no longer be changed lead nowhere.');
+    }
+
+    public function test_guests_not_checked_in_are_counted_and_checked_in_are_said_here_with_a_button_each_way_where_it_has_somewhere_to_go(): void
+    {
+        $arrived = ['arrived' => $this->app->make(ClockInterface::class)->now()];
+        $before = (string) $this->blade('<x-roster.row name="Sample Person" :guests="3" :guests-present="3" guests-change="/roster/change" check-in="/a" completion="/b" />');
+        $none = (string) $this->blade('<x-roster.row name="Sample Person" :guests="3" :guests-present="0" :checked-in-at="$arrived" guests-change="/roster/change" check-in="/a" completion="/b" />', $arrived);
+        $some = (string) $this->blade('<x-roster.row name="Sample Person" :guests="3" :guests-present="2" :checked-in-at="$arrived" guests-change="/roster/change" check-in="/a" completion="/b" />', $arrived);
+        $all = (string) $this->blade('<x-roster.row name="Sample Person" :guests="3" :guests-present="3" :checked-in-at="$arrived" guests-change="/roster/change" check-in="/a" completion="/b" />', $arrived);
+        $fixed = (string) $this->blade('<x-roster.row name="Sample Person" :guests="3" :guests-present="2" :checked-in-at="$arrived" check-in="/a" completion="/b" />', $arrived);
+
+        $this->assertStringContainsString('<span>3 guests</span>', $before);
+        $this->assertStringNotContainsString('Guests here', $before);
+        $this->assertStringNotContainsString('/roster/change', $before);
+        $this->assertSeeInOrderIn($some, [
+            '<span class="mh-roster__guests" data-testid="rosterRowGuests">', '<span>Guests here: 2 of 3</span>',
+            '<form method="post" action="/roster/change" class="mh-roster__form" data-testid="rosterRowGuestsFewer">',
+            '<input type="hidden" name="_method" value="PATCH">', '<input type="hidden" name="guestsPresent" value="1">',
+            '<button type="submit" class="btn btn-sm btn-outline-secondary mh-roster__small"><span aria-hidden="true">−</span><span class="visually-hidden">One guest fewer for Sample Person</span></button>',
+            '<form method="post" action="/roster/change" class="mh-roster__form" data-testid="rosterRowGuestsMore">',
+            '<input type="hidden" name="guestsPresent" value="3">',
+            '<span class="visually-hidden">One guest more for Sample Person</span>',
+        ]);
+        $this->assertStringContainsString('Guests here: 0 of 3', $none);
+        $this->assertStringNotContainsString('One guest fewer', $none, 'None here goes no lower.');
+        $this->assertStringContainsString('name="guestsPresent" value="1"', $none);
+        $this->assertStringContainsString('Guests here: 3 of 3', $all);
+        $this->assertStringNotContainsString('One guest more', $all, 'Every guest here goes no higher.');
+        $this->assertStringContainsString('name="guestsPresent" value="2"', $all);
+        $this->assertStringContainsString('Guests here: 2 of 3', $fixed);
+        $this->assertStringNotContainsString('guestsPresent', $fixed, 'Where the page gives no address, no button is drawn.');
+    }
+
     public function test_a_row_checked_in_shows_the_time_in_the_organizations_zone_and_offers_undo_as_a_delete(): void
     {
         $now = \DateTimeImmutable::createFromInterface($this->app->make(ClockInterface::class)->now())->setTimezone(new \DateTimeZone('UTC'));
@@ -457,12 +524,19 @@ final class KitRosterTest extends TestCase
             'data-testid="sampleRowLockedNoShow"', ' No-show</span>',
             'data-testid="sampleRowArrived"', 'Waiver not signed', 'mh-roster__mark--arrived', 'Arrived, waiver not signed', 'Undo<span class="visually-hidden"> check-in for A Fifteenth Person',
         ]);
-        $this->assertSame(31, substr_count($html, 'action="'.$send.'"'), 'Every form of the rows that can be changed, and the code panel\'s three, sends to the kit\'s own address.');
+        $this->assertSeeInOrderIn($html, [
+            'data-testid="sampleRowIdNotChecked"', 'ID not checked', '>Check ID<',
+            'data-testid="sampleRowIdChecked"', 'ID checked', '>Photo<',
+            'data-testid="sampleRowGuestsNone"', 'Guests here: 0 of 2', 'One guest more',
+            'data-testid="sampleRowGuestsSome"', 'Guests here: 1 of 2', 'One guest fewer', 'One guest more',
+            'data-testid="sampleRowGuestsAll"', 'Guests here: 2 of 2', 'One guest fewer',
+        ]);
+        $this->assertSame(51, substr_count($html, 'action="'.$send.'"'), 'Every form of the rows that can be changed, and the code panel\'s three, sends to the kit\'s own address.');
     }
 
     public function test_a_sample_rows_form_keeps_nothing_and_comes_back_to_the_page(): void
     {
-        foreach (['post', 'put', 'patch', 'delete'] as $verb) {
+        foreach (['get', 'post', 'put', 'patch', 'delete'] as $verb) {
             $this->{$verb}('/components/roster/sample')->assertStatus(303)->assertRedirect(route('kit.roster'));
         }
         $this->assertSame([], $this->api->callsBesideTheOrganization(), 'A sample row\'s form calls nothing.');

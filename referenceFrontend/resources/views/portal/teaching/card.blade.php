@@ -23,10 +23,16 @@
     kit's "are you sure". Under the roster ($ask) the two buttons, each opening its form in the modal:
     Move and Cancel class where the change would be made at once, drawn even while a request waits, and
     otherwise Ask to move and Ask to cancel, drawn only while none waits.
+
+    Where the rows lead to Check ID or Photo ($camera), the page loads public/assets/camera.js, which takes
+    the orientation photo with the device's camera when that form opens in the modal here.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.portal :title="$event->title">
     <x-slot:scripts>
+        @if ($camera)
+            <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
+        @endif
         @if ($scan !== null)
             <script src="/assets/portal/scan.js?v={{ (int) filemtime(public_path('assets/portal/scan.js')) }}" defer></script>
         @endif
@@ -101,7 +107,10 @@
                                   :late="$row['line']->late" :left-early="$row['line']->leftEarly" :photo="$row['photo']" :editable="$editable"
                                   :check-in="$row['checkIn']" :check-in-change="$row['checkInChange']" :no-show-action="$row['noShow']"
                                   :completion="$row['completion']" :key="$row['key']" :arrived="$row['line']->arrived"
-                                  :completion-form="$row['completionForm']" :earned="$row['earned']" />
+                                  :completion-form="$row['completionForm']" :earned="$row['earned']"
+                                  :guests-present="$row['line']->guestsPresent" :guests-change="$row['guestsChange']"
+                                  :identity-checked="$row['line']->identityChecked" :identity-check="$row['identityCheck']"
+                                  :orientation-photo="$row['orientationPhoto']" />
                 @endforeach
             </x-roster>
         @endif

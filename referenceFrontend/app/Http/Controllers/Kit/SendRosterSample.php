@@ -9,7 +9,7 @@ use Illuminate\Http\RedirectResponse;
 
 /**
  * `POST`, `PUT`, `PATCH` or `DELETE /components/roster/sample`: a sample row's form sent, from the roster's parts
- * (ShowRosterParts). It keeps nothing and calls nothing, and sends the browser back to the page, so a
+ * (ShowRosterParts), or, as a `GET`, a sample row's Check ID or Photo followed. It keeps nothing and calls nothing, and sends the browser back to the page, so a
  * row's buttons can be pressed with script off. It is served where the component page is, and nowhere
  * else (routes/web/kit.php).
  */

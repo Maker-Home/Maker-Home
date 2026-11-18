@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
 use App\Services\Admin\AdminFeedback;
+use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
@@ -13,7 +14,9 @@ use Tests\Support\Admin\ContractAnswers as A;
  * the roster page for an admin who may take it; each mark's call and where it comes back to; the choice
  * of meeting; Submit attendance; after submission, with and without the right to manage events; a refusal
  * shown; the link and the words on the event's page, and none for an admin who may not take attendance;
- * and the words of attendance in the list of registrations.
+ * and the words of attendance in the list of registrations. Then the ID check step and the guests: each
+ * state of the row and the counts with the guests apart, Check ID and Photo through this page's routes,
+ * and no guest button once attendance is submitted.
  */
 final class AttendanceScreensTest extends EventsScreenTestCase
 {
@@ -316,5 +319,103 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $page->assertSeeTextInOrder(['Zed Waiting', 'Arrived, waiver not signed', 'Undo', 'Mark completed']);
         $page->assertSee('action="'.self::person('zed').'/checkIns/'.A::id('zedC').'"', false);
         $page->assertDontSeeText('Not checked in');
+    }
+
+    /**
+     * The roster with Amy checked in, her ID still to check and one of her two guests here, and Bob not
+     * checked in, his ID checked and one guest, at an event whose 3 registered bring 3 guests.
+     *
+     * @param  ?string  $submittedAt  When its attendance was submitted; null for not yet.
+     */
+    private function scriptGuestsAndChecks(?string $submittedAt = null): void
+    {
+        $event = self::readable(true, $submittedAt, ['asksIdentityCheck' => true, 'registeredGuestCount' => 3]);
+        $event['event']['meetings'][0]['guestsCheckedInCount'] = 1;
+        $this->scriptRoster($event, [
+            self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'guestCount' => 2, 'identityCheck' => ['needed' => true, 'checkedAt' => null]]),
+            self::registrant('bob', 'Bob Waiting', ['guestCount' => 1, 'identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT]]),
+        ], [self::checkIn('amy', 'Amy Arrived', ['guestCount' => 2, 'guestsPresent' => 1])]);
+    }
+
+    public function test_an_event_with_an_id_check_step_and_guests_draws_each_state_and_counts_the_guests_apart(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
+        $this->scriptGuestsAndChecks();
+
+        $page = $this->get(self::roster())->assertOk();
+
+        $page->assertSeeTextInOrder(['Registered', '3, and 3 guests', 'Checked in', '1, and 1 guest']);
+        $page->assertSeeTextInOrder(['Amy Arrived', 'Guests here: 1 of 2', 'ID not checked', 'Check ID', 'Bob Waiting', '1 guest', 'ID checked', 'Photo', 'Not checked in']);
+        $page->assertSee('href="'.self::person('amy').'/identityCheck" data-mh-modal', false)->assertSee('href="'.self::person('bob').'/orientationPhoto" data-mh-modal', false);
+        $page->assertSee('action="'.self::person('amy').'/checkIns/'.A::id('amyC').'" class="mh-roster__form" data-testid="rosterRowGuestsFewer"', false)
+            ->assertSee('action="'.self::person('amy').'/checkIns/'.A::id('amyC').'" class="mh-roster__form" data-testid="rosterRowGuestsMore"', false);
+        $this->assertMatchesRegularExpression('#<script src="/assets/camera\.js\?v=\d+" defer></script>#', (string) $page->getContent());
+    }
+
+    public function test_check_id_and_photo_on_the_admins_side_send_their_calls_in_order_and_come_back_to_the_roster(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::readable(true, null, ['asksIdentityCheck' => true]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([self::registrant('amy', 'Amy Arrived', ['identityCheck' => ['needed' => true, 'checkedAt' => null]])]));
+        $record = '/api/v1/eventRegistrations/'.A::id('amy').'/identityCheck';
+        $photo = '/api/v1/eventRegistrations/'.A::id('amy').'/orientationPhoto';
+        $picture = "\x89PNG\r\n\x1a\nadminOrientationBytes";
+
+        $form = $this->get(self::person('amy').'/identityCheck');
+
+        self::assertAdminPage($form);
+        $form->assertSeeTextInOrder(['Check ID', 'Amy Arrived', 'Document type', 'Orientation photo', 'Save'])->assertSee('action="'.self::person('amy').'/identityCheck"', false);
+        $this->get(self::person('amy').'/orientationPhoto')->assertOk()->assertSeeText('Orientation photo')->assertDontSeeText('Document type')
+            ->assertSee('action="'.self::person('amy').'/orientationPhoto"', false);
+
+        $this->api->answer('POST', $record, 201, ['needed' => false, 'checkedAt' => A::MOMENT]);
+        $this->api->answer('PUT', $photo, 204);
+        $this->post(self::person('amy').'/identityCheck', ['documentType' => 'drivingLicense', 'idempotencyKey' => str_repeat('g', 32), 'photo' => UploadedFile::fake()->createWithContent('id.png', $picture)])
+            ->assertRedirect(self::roster());
+        $this->api->answer('PUT', $photo, 204);
+        $this->put(self::person('amy').'/orientationPhoto', ['photo' => UploadedFile::fake()->createWithContent('id.png', $picture)])->assertRedirect(self::roster());
+
+        $sent = array_values(array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => in_array($call['path'], [$record, $photo], true)));
+        $this->assertSame(['POST '.$record, 'PUT '.$photo, 'PUT '.$photo], array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $sent));
+        $this->assertSame(['documentType' => 'drivingLicense'], $sent[0]['body']);
+        $this->assertSame($picture, $sent[1]['body']);
+        $this->assertSame($picture, $sent[2]['body']);
+    }
+
+    public function test_once_submitted_an_admin_who_manages_events_is_offered_no_guest_button(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsEventManage);
+        $this->scriptGuestsAndChecks(self::at('-1 hour'));
+
+        $page = $this->get(self::roster())->assertOk();
+
+        $page->assertSeeText('Attendance submitted')->assertSeeText('Guests here: 1 of 2')->assertDontSee('name="guestsPresent"', false);
+        $page->assertSee('action="'.self::person('amy').'/checkIns/'.A::id('amyC').'"', false);
+    }
+
+    public function test_photo_for_a_person_with_a_photo_is_not_offered_to_an_admin_who_may_not_replace_an_orientation_photo(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
+        $this->scriptPhotoHolder();
+
+        $this->get(self::roster())->assertOk()->assertSeeText('ID checked')->assertDontSee('data-testid="rosterRowOrientationPhoto"', false);
+    }
+
+    public function test_photo_for_a_person_with_a_photo_is_offered_to_an_admin_who_may_replace_an_orientation_photo(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::MembersOrientationPhotoSet);
+        $this->scriptPhotoHolder();
+
+        $this->get(self::roster())->assertOk()->assertSee('href="'.self::person('bob').'/orientationPhoto" data-mh-modal', false);
+    }
+
+    /**
+     * Script the roster with Bob, whose ID is checked and who has a photo.
+     */
+    private function scriptPhotoHolder(): void
+    {
+        $this->scriptRoster(self::readable(true, null, ['asksIdentityCheck' => true]), [
+            self::registrant('bob', 'Bob Waiting', ['hasPhoto' => true, 'identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT]]),
+        ]);
     }
 }

@@ -8,9 +8,12 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeEventCheckInRequest;
 use App\ApiClient\CheckInRegistrationRequest;
 use App\ApiClient\EventCheckIn;
+use App\ApiClient\IdentityDocumentType;
 use App\ApiClient\Omitted;
+use App\ApiClient\RecordRegistrationIdentityCheckRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\ApiClient\RefusalError;
 use App\ApiClient\SetRegistrationCompletionRequest;
 use App\Contracts\RandomSource;
 use App\Enums\ScanTone;
@@ -23,6 +26,7 @@ use App\Support\Admin\IdempotencyKeys;
 use App\Support\Events\RosterLine;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 
 /**
  * The marks of a roster (docs/design.md POR-12, EVT-9, EVT-10, EVT-24, AGR-6), for any page that takes
@@ -35,6 +39,11 @@ use Illuminate\Http\Request;
  * A scanned code ({@see self::scan()}) goes back with one line for the scan panel, in one of its three
  * tones, kept for the next page under {@see self::SCANNED}. The code is a credential: it is passed on in
  * the call's body and kept nowhere, never flashed back as old input (App\Support\SecretFields).
+ *
+ * The ID check step (CERT-15, MEM-18): Check ID records the check and then, where a photo was given,
+ * keeps it as the person's orientation photo, and Photo keeps one alone. The photo's bytes go to the API
+ * as they came, as the person's own photo does, and are kept nowhere: the file is taken off the request
+ * before anything is flashed back.
  */
 final readonly class RosterActions
 {
@@ -55,6 +64,15 @@ final readonly class RosterActions
      * empty, so a form with no box ticked still says that none was earned.
      */
     public const string CERTIFICATIONS = 'certificationIds';
+
+    /** The form field that carries how many of a person's guests came. */
+    public const string GUESTS_PRESENT = 'guestsPresent';
+
+    /** The form field that carries the type of document an ID was checked on. */
+    public const string DOCUMENT_TYPE = 'documentType';
+
+    /** The form field that carries the orientation photo. */
+    public const string PHOTO = 'photo';
 
     /** The form field that carries the code scanned. */
     public const string CREDENTIAL = 'credential';
@@ -95,7 +113,7 @@ final readonly class RosterActions
      * The name a row's form is refused under: its control and the registration, so the key it carries is
      * put back for that one form alone ({@see IdempotencyKeys}).
      *
-     * @param  string  $control  The control: `checkIn`, `noShow` or `completion`.
+     * @param  string  $control  The control: `checkIn`, `noShow`, `completion`, `identityCheck` or `orientationPhoto`.
      * @param  string  $registrationId  The registration.
      */
     public static function form(string $control, string $registrationId): string
@@ -180,7 +198,9 @@ final readonly class RosterActions
 
     /**
      * Set or clear Late or Left early on a check-in (`changeEventCheckIn`): the field the form sends, `1`
-     * to set it and `0` to clear it. A field with any other value is not sent.
+     * to set it and `0` to clear it. A field with any other value is not sent. How many guests came
+     * ({@see self::GUESTS_PRESENT}) is sent where the form sends a whole number, and the server holds it
+     * to the guests the registration brings.
      *
      * @param  Request  $request  The form.
      * @param  string  $checkInId  The check-in.
@@ -189,7 +209,7 @@ final readonly class RosterActions
      */
     public function changeCheckIn(Request $request, string $checkInId, string $registrationId, string $backTo): RedirectResponse
     {
-        $answer = $this->api->changeEventCheckIn($checkInId, new ChangeEventCheckInRequest(self::mark($request, self::LATE), self::mark($request, self::LEFT_EARLY)));
+        $answer = $this->api->changeEventCheckIn($checkInId, new ChangeEventCheckInRequest(self::mark($request, self::LATE), self::mark($request, self::LEFT_EARLY), self::count($request, self::GUESTS_PRESENT)));
 
         return $this->after($request, $answer, 'changeEventCheckIn', self::form('checkIn', $registrationId), $backTo);
     }
@@ -257,6 +277,52 @@ final readonly class RosterActions
     }
 
     /**
+     * Check ID: record that the person's ID was checked on the document type the form names
+     * (`recordRegistrationIdentityCheck`), with the form's idempotency key, then, where the form carries
+     * a photo, keep it as their orientation photo (`setRegistrationOrientationPhoto`). Done, back to the
+     * roster, whose row then says so. A refusal of the check goes back to its form; a refusal of the photo,
+     * once the check is recorded, goes back to the photo's form, which holds the photo alone.
+     *
+     * @param  Request  $request  The form, with the photo where one was given.
+     * @param  string  $registrationId  The registration.
+     * @param  string  $backTo  The roster's address.
+     * @param  string  $formAt  The address of the Check ID form.
+     * @param  string  $photoAt  The address of the photo's form.
+     */
+    public function checkIdentity(Request $request, string $registrationId, string $backTo, string $formAt, string $photoAt): RedirectResponse
+    {
+        $photo = self::photo($request);
+        $type = IdentityDocumentType::tryFrom(FormInput::text($request, self::DOCUMENT_TYPE));
+        $operation = 'recordRegistrationIdentityCheck';
+        $recorded = $type === null
+            ? self::noDocumentType()
+            : $this->api->recordRegistrationIdentityCheck($registrationId, new RecordRegistrationIdentityCheckRequest($type), FormInput::filled($request, IdempotencyKeys::FIELD));
+        if ($recorded instanceof Refusal) {
+            return $this->outcome->refused($request, $recorded, $operation, self::form('identityCheck', $registrationId), $formAt);
+        }
+        if ($photo === '') {
+            return new RedirectResponse($backTo, 303);
+        }
+
+        return $this->keepPhoto($request, $registrationId, $photo, $backTo, $photoAt);
+    }
+
+    /**
+     * Photo: keep the picture the form carries as the person's orientation photo, in place of the one
+     * they had (`setRegistrationOrientationPhoto`). Its bytes go as they came, an empty field as nothing,
+     * and the server refuses what it does not take, in its own words, on the form.
+     *
+     * @param  Request  $request  The form, with the photo.
+     * @param  string  $registrationId  The registration.
+     * @param  string  $backTo  The roster's address.
+     * @param  string  $formAt  The address of the photo's form.
+     */
+    public function setOrientationPhoto(Request $request, string $registrationId, string $backTo, string $formAt): RedirectResponse
+    {
+        return $this->keepPhoto($request, $registrationId, self::photo($request), $backTo, $formAt);
+    }
+
+    /**
      * Undo Completed (`clearRegistrationCompletion`).
      *
      * @param  Request  $request  The form.
@@ -304,6 +370,48 @@ final readonly class RosterActions
         }
 
         return new RedirectResponse($backTo, 303);
+    }
+
+    /**
+     * Keep the orientation photo, and back to the roster; or back to the photo's form with the refusal.
+     *
+     * @param  Request  $request  The form, its file taken off.
+     * @param  string  $registrationId  The registration.
+     * @param  string  $photo  The picture's bytes.
+     * @param  string  $backTo  The roster's address.
+     * @param  string  $formAt  The address of the photo's form.
+     */
+    private function keepPhoto(Request $request, string $registrationId, string $photo, string $backTo, string $formAt): RedirectResponse
+    {
+        $kept = $this->api->setRegistrationOrientationPhoto($registrationId, $photo);
+        if ($kept instanceof Refusal) {
+            return $this->outcome->refused($request, $kept, 'setRegistrationOrientationPhoto', self::form('orientationPhoto', $registrationId), $formAt);
+        }
+
+        return new RedirectResponse($backTo, 303);
+    }
+
+    /**
+     * The photo's bytes the form carries, empty where it carries none whole; the file is taken off the
+     * request, so nothing flashed back after a refusal holds it.
+     *
+     * @param  Request  $request  The form.
+     */
+    private static function photo(Request $request): string
+    {
+        $file = $request->files->get(self::PHOTO);
+        $bytes = $file instanceof UploadedFile && $file->isValid() ? $file->getContent() : '';
+        $request->files->replace([]);
+
+        return $bytes;
+    }
+
+    /**
+     * The Check ID form named no document type the server knows, which its choice always names.
+     */
+    private static function noDocumentType(): Refusal
+    {
+        return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Choose the type of document you checked.', 'The ID check form carried no document type of the catalogue.', [], null, null, null, null, null, null, null, null));
     }
 
     /**
@@ -358,6 +466,19 @@ final readonly class RosterActions
         }
 
         return array_values(array_filter(FormInput::values($request, self::CERTIFICATIONS), static fn (string $id): bool => $id !== ''));
+    }
+
+    /**
+     * A count as the form sends it: a whole number, or left out for anything else.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $field  The field.
+     */
+    private static function count(Request $request, string $field): int|Omitted
+    {
+        $sent = FormInput::sent($request, $field);
+
+        return $sent !== null && preg_match('/^\d{1,4}$/', $sent) === 1 ? (int) $sent : Omitted::Field;
     }
 
     /**

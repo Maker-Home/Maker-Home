@@ -3102,6 +3102,34 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     background: var(--mh-raised);
 }
 
+/*
+ * In the line under the name: the guests here at the meeting with their two small buttons, and the ID
+ * check step, amber with the warning's icon while it is needed and green once done, each with its small
+ * button beside its words. A small button is a small control's height, and as wide as it is high.
+ */
+.mh-roster__guests,
+.mh-roster__step {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.mh-roster__step--needed .mh-roster__mark {
+    color: var(--tblr-warning);
+    font-weight: 600;
+}
+
+.mh-roster__step--done .mh-roster__mark {
+    color: var(--tblr-success);
+    font-weight: 600;
+}
+
+.mh-roster__small {
+    min-width: var(--mh-control-small);
+    min-height: var(--mh-control-small);
+}
+
 @media (min-width: 36rem) {
     .mh-roster__row {
         grid-template-columns: minmax(0, 1fr) auto 18rem;

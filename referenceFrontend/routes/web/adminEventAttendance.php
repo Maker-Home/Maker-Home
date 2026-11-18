@@ -2,7 +2,7 @@
 
 /*
  * Taking an event's attendance on the admin's side (docs/design.md EVT-9, EVT-10): the roster at one
- * meeting, the photo of a person on it, each mark with its Undo, the form that names the certifications a person earned, and Submit attendance, each mark coming
+ * meeting, the photo of a person on it, each mark with its Undo, the form that names the certifications a person earned, Check ID and Photo, each a form of its own, and Submit attendance, each mark coming
  * back to the roster at the meeting it was made at; and the form that corrects when an instructor started and stopped a meeting (INS-2). The event's page leads here. Every route passes the
  * sign-in door, and the API says who may.
  */
@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\Events\AttendanceMarks;
 use App\Http\Controllers\Admin\Events\CorrectTimeEntry;
 use App\Http\Controllers\Admin\Events\ShowAttendance;
 use App\Http\Controllers\Admin\Events\ShowAttendanceCompletion;
+use App\Http\Controllers\Admin\Events\ShowAttendanceIdentityCheck;
 use App\Http\Controllers\Admin\Events\ShowCorrectTimeEntry;
 use App\Http\Controllers\Portal\Teaching\ShowRosterPhoto;
 use App\Http\Middleware\RequireSignIn;
@@ -38,6 +39,10 @@ Route::prefix('admin/events/{eventId}/attendance')->middleware(RequireSignIn::AL
     Route::get($person.'/completion', ShowAttendanceCompletion::class)->where($registration)->name('.completion.show');
     Route::put($person.'/completion', [AttendanceMarks::class, 'complete'])->where($registration)->name('.completion');
     Route::delete($person.'/completion', [AttendanceMarks::class, 'clearCompletion'])->where($registration)->name('.completion.clear');
+    Route::get($person.'/identityCheck', [ShowAttendanceIdentityCheck::class, 'check'])->where($registration)->name('.identityCheck.show');
+    Route::post($person.'/identityCheck', [AttendanceMarks::class, 'checkIdentity'])->where($registration)->name('.identityCheck');
+    Route::get($person.'/orientationPhoto', [ShowAttendanceIdentityCheck::class, 'photo'])->where($registration)->name('.orientationPhoto.show');
+    Route::put($person.'/orientationPhoto', [AttendanceMarks::class, 'setOrientationPhoto'])->where($registration)->name('.orientationPhoto');
     Route::post('/meetings/{meetingId}/attendanceSubmission', [AttendanceMarks::class, 'submit'])->where($meeting)->name('.submit');
     Route::get('/meetings/{meetingId}/timeEntries/{personId}', ShowCorrectTimeEntry::class)->where($timeEntry)->name('.timeEntry');
     Route::put('/meetings/{meetingId}/timeEntries/{personId}', CorrectTimeEntry::class)->where($timeEntry)->name('.timeEntry.correct');

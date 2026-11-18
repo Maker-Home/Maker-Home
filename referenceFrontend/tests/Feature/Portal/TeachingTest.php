@@ -8,6 +8,7 @@ use App\Services\Admin\Reauthentications;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 
@@ -17,11 +18,16 @@ use Tests\Support\CalendarAnswers as C;
  * with none; a class's roster with its facts and each state of a row; each mark's call and where it comes
  * back to; the choice of meeting; a refusal shown; Submit attendance and where it goes; the lead to the
  * second factor; the photo's address; the card on the home; and the three words of My registrations.
+ * Then the ID check step and the guests: each state of the row, the counts with the guests apart, Check ID
+ * and Photo with their calls in order and their refusals, the photo kept nowhere, and the guest buttons.
  */
 final class TeachingTest extends PortalTestCase
 {
     /** The class most tests open. */
     private const string CLASS_WORD = 'woodClass';
+
+    /** A picture's bytes: the eight bytes that begin every PNG, and a little more. */
+    private const string PICTURE = "\x89PNG\r\n\x1a\nsampleOrientationBytes";
 
     /** Now, for every test: noon of today, where the organization is. */
     private CarbonImmutable $now;
@@ -465,5 +471,247 @@ final class TeachingTest extends PortalTestCase
 
         $this->get('/portal/registrations')->assertOk()
             ->assertSeeTextInOrder(['A class attended', 'Registered', 'Checked in 6:02 PM', 'Completed', 'A class missed', 'Registered', 'No-show']);
+    }
+
+    /**
+     * The class most tests open, with an ID check step and guests: 8 registered bringing 4 guests, and 5
+     * checked in bringing 2.
+     *
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private function tonightWithGuests(array $fields = []): array
+    {
+        $event = self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), 1, true, ['asksIdentityCheck' => true, 'registeredGuestCount' => 4, ...$fields]);
+        $event['meetings'][0]['guestsCheckedInCount'] = 2;
+
+        return $event;
+    }
+
+    /**
+     * The roster with Amy checked in, her ID still to check and two of her three guests here, and Bob not
+     * checked in, his ID checked and one guest.
+     *
+     * @param  array<string, mixed>  $event  The class.
+     */
+    private function scriptGuestsAndChecks(array $event): void
+    {
+        $meeting = A::id(self::CLASS_WORD.'m0');
+        $this->scriptRoster($event, [
+            self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'guestCount' => 3, 'identityCheck' => ['needed' => true, 'checkedAt' => null]]),
+            self::registrant('bob', 'Bob Waiting', ['guestCount' => 1, 'identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT]]),
+        ], [self::checkIn('amy', 'Amy Arrived', $meeting, ['guestCount' => 3, 'guestsPresent' => 2])]);
+    }
+
+    /**
+     * Script what the ID check's form reads: the class and its roster.
+     *
+     * @param  array<string, mixed>  $registrant  Amy's registration.
+     */
+    private function scriptCheckForm(array $registrant): void
+    {
+        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->tonightWithGuests());
+        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/registrations', 200, A::list([$registrant]));
+    }
+
+    /**
+     * Amy, whose ID is still to check.
+     *
+     * @return array<string, mixed>
+     */
+    private static function amyToCheck(): array
+    {
+        return self::registrant('amy', 'Amy Arrived', ['identityCheck' => ['needed' => true, 'checkedAt' => null]]);
+    }
+
+    /**
+     * Assert that nothing the session holds carries the picture's bytes.
+     */
+    private function assertPictureKeptNowhere(): void
+    {
+        $this->assertStringNotContainsString('sampleOrientationBytes', serialize($this->app->make('session.store')->all()), 'The photo is kept nowhere by the frontend.');
+    }
+
+    public function test_a_class_with_an_id_check_step_and_guests_draws_each_state_and_counts_the_guests_apart(): void
+    {
+        $this->signInTeaching();
+        $this->scriptGuestsAndChecks($this->tonightWithGuests());
+
+        $page = $this->get(self::card())->assertOk();
+
+        $page->assertSeeTextInOrder(['Registered', '8, and 4 guests', 'Checked in', '5, and 2 guests']);
+        $page->assertSeeTextInOrder(['Amy Arrived', 'Guests here: 2 of 3', 'ID not checked', 'Check ID', 'Checked in 11:02 AM', 'Bob Waiting', '1 guest', 'ID checked', 'Photo', 'Not checked in']);
+        $page->assertSee('href="'.self::person('amy').'/identityCheck" data-mh-modal data-testid="rosterRowCheckId"', false);
+        $page->assertSee('href="'.self::person('bob').'/orientationPhoto" data-mh-modal data-testid="rosterRowOrientationPhoto"', false);
+        $html = (string) $page->getContent();
+        $this->assertSame(2, substr_count($html, '<form method="post" action="'.self::person('amy').'/checkIns/'.A::id('amyC').'" class="mh-roster__form" data-testid="rosterRowGuests'));
+        $page->assertSee('name="guestsPresent" value="1"', false)->assertSee('name="guestsPresent" value="3"', false);
+        $this->assertMatchesRegularExpression('#<script src="/assets/camera\.js\?v=\d+" defer></script>#', $html, 'The page loads the camera for the photo form in its modal.');
+    }
+
+    public function test_a_class_without_guests_or_an_id_check_says_neither(): void
+    {
+        $this->signInTeaching();
+        $this->scriptRoster($this->tonight(), [self::registrant('amy', 'Amy Arrived')]);
+
+        $page = $this->get(self::card())->assertOk();
+
+        $page->assertSeeTextInOrder(['Registered', '8', 'Checked in', '5']);
+        $page->assertDontSeeText('guests')->assertDontSeeText('ID not checked')->assertDontSee('camera.js', false);
+    }
+
+    public function test_the_list_and_the_home_say_the_guests_apart_for_a_class_that_brings_any(): void
+    {
+        $this->signInTeaching();
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([$this->tonightWithGuests()]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([$this->tonightWithGuests()]));
+
+        $this->get('/portal/teaching')->assertOk()->assertSeeText('8 registered and 4 guests, 5 checked in and 2 guests');
+        $this->get('/portal')->assertOk()->assertSeeText('8 registered and 4 guests, 5 checked in and 2 guests');
+    }
+
+    public function test_check_id_records_the_check_then_the_photo_in_that_order_and_comes_back_to_the_roster(): void
+    {
+        $this->signInTeaching();
+        $this->scriptCheckForm(self::amyToCheck());
+
+        $form = $this->get(self::person('amy').'/identityCheck')->assertOk();
+
+        $form->assertSee('data-mh-modal-body', false)->assertSee('enctype="multipart/form-data"', false)
+            ->assertSeeTextInOrder(['Check ID', 'Amy Arrived', 'Document type', 'Driving license', 'ID card', 'Passport', 'Orientation photo', 'A PNG, JPEG, GIF or WebP picture.', 'Take a picture', 'Save']);
+        $form->assertDontSeeText('Proof of address');
+        $form->assertSee('action="'.self::person('amy').'/identityCheck"', false)->assertSee('name="idempotencyKey"', false)->assertDontSee('name="_method"', false);
+        $form->assertSee('data-mh-camera="identityCheck-photo"', false)->assertSee('id="identityCheck-photo" name="photo"', false);
+        $this->assertDoesNotMatchRegularExpression('#name="photo"[^>]*required#', (string) $form->getContent(), 'The photo is not required.');
+
+        $record = '/api/v1/eventRegistrations/'.A::id('amy').'/identityCheck';
+        $photo = '/api/v1/eventRegistrations/'.A::id('amy').'/orientationPhoto';
+        $this->api->answer('POST', $record, 201, ['needed' => false, 'checkedAt' => A::MOMENT]);
+        $this->post(self::person('amy').'/identityCheck', ['documentType' => 'passport', 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect(self::card());
+        $this->assertSame(['documentType' => 'passport'], $this->api->callsTo('POST', $record)[0]['body']);
+        $this->assertSame(str_repeat('c', 32), $this->api->callsTo('POST', $record)[0]['headers']['Idempotency-Key'] ?? null);
+        $this->assertSame([], $this->api->callsTo('PUT', $photo), 'With no photo, the check alone is sent.');
+
+        $this->api->answer('POST', $record, 201, ['needed' => false, 'checkedAt' => A::MOMENT]);
+        $this->api->answer('PUT', $photo, 204);
+        $this->post(self::person('amy').'/identityCheck', ['documentType' => 'idCard', 'idempotencyKey' => str_repeat('d', 32), 'photo' => UploadedFile::fake()->createWithContent('id.png', self::PICTURE)])
+            ->assertRedirect(self::card())->assertSessionMissing('errors');
+        $sent = array_values(array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => in_array($call['path'], [$record, $photo], true)));
+        $this->assertSame(['POST '.$record, 'POST '.$record, 'PUT '.$photo], array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $sent), 'The check, then the photo.');
+        $this->assertSame(self::PICTURE, $sent[2]['body']);
+        $this->assertPictureKeptNowhere();
+    }
+
+    public function test_a_photo_refused_once_the_check_is_recorded_goes_back_to_the_photo_form_in_the_servers_words_and_is_kept_nowhere(): void
+    {
+        $this->signInTeaching();
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('amy').'/identityCheck', 201, ['needed' => false, 'checkedAt' => A::MOMENT]);
+        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/orientationPhoto', 422, A::refusal('fileRefused', 'That file is not a picture we can use.'));
+
+        $this->post(self::person('amy').'/identityCheck', ['documentType' => 'drivingLicense', 'idempotencyKey' => str_repeat('e', 32), 'photo' => UploadedFile::fake()->createWithContent('id.png', self::PICTURE)])
+            ->assertRedirect(self::person('amy').'/orientationPhoto');
+
+        $this->assertPictureKeptNowhere();
+        $this->scriptCheckForm(self::registrant('amy', 'Amy Arrived', ['identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT]]));
+        $form = $this->get(self::person('amy').'/orientationPhoto')->assertOk();
+        $form->assertSeeTextInOrder(['Orientation photo', 'Amy Arrived', 'That file is not a picture we can use.', 'Orientation photo', 'Save'])->assertDontSeeText('Document type');
+    }
+
+    public function test_photo_alone_sends_the_picture_as_a_put_and_comes_back_to_the_roster(): void
+    {
+        $this->signInTeaching();
+        $this->scriptCheckForm(self::registrant('amy', 'Amy Arrived', ['identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT]]));
+
+        $form = $this->get(self::person('amy').'/orientationPhoto')->assertOk();
+
+        $form->assertSeeTextInOrder(['Orientation photo', 'Amy Arrived', 'Orientation photo', 'Take a picture', 'Save'])->assertDontSeeText('Document type');
+        $form->assertSee('<input type="hidden" name="_method" value="PUT">', false)->assertDontSee('name="idempotencyKey"', false);
+        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/orientationPhoto', 204);
+        $this->put(self::person('amy').'/orientationPhoto', ['photo' => UploadedFile::fake()->createWithContent('id.png', self::PICTURE)])->assertRedirect(self::card());
+        $this->assertSame(self::PICTURE, $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/orientationPhoto')[0]['body']);
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.A::id('amy').'/identityCheck'));
+    }
+
+    public function test_a_check_refused_is_shown_on_its_form_and_sends_no_photo(): void
+    {
+        $this->signInTeaching();
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('amy').'/identityCheck', 422, A::refusal('ownRecord', 'You cannot check your own ID.'));
+
+        $this->post(self::person('amy').'/identityCheck', ['documentType' => 'passport', 'idempotencyKey' => str_repeat('f', 32), 'photo' => UploadedFile::fake()->createWithContent('id.png', self::PICTURE)])
+            ->assertRedirect(self::person('amy').'/identityCheck');
+
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/orientationPhoto'));
+        $this->assertPictureKeptNowhere();
+        $this->scriptCheckForm(self::amyToCheck());
+        $this->get(self::person('amy').'/identityCheck')->assertOk()->assertSeeTextInOrder(['Check ID', 'You cannot check your own ID.', 'Document type'])
+            ->assertSee('<option value="passport" selected>', false);
+    }
+
+    public function test_mark_completed_refused_for_the_id_check_is_shown_at_the_top_in_the_servers_words(): void
+    {
+        $this->signInTeaching();
+        $refusal = A::refusal('identityCheckNeeded', 'Check this person\'s ID before marking them completed: Orientation requires it.');
+        $refusal['error']['certifications'] = [['id' => A::id('orient'), 'name' => 'Orientation']];
+        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 422, $refusal);
+
+        $this->from(self::card())->put(self::person('amy').'/completion')->assertRedirect(self::card());
+
+        $this->scriptGuestsAndChecks($this->tonightWithGuests());
+        $this->get(self::card())->assertOk()->assertSee('data-testid="markRefused"', false)
+            ->assertSeeTextInOrder(['Check this person\'s ID before marking them completed: Orientation requires it.', 'Amy Arrived', 'ID not checked', 'Mark completed']);
+    }
+
+    public function test_a_guest_button_sends_how_many_came_and_comes_back_to_the_roster(): void
+    {
+        $this->signInTeaching();
+        $checkIn = self::checkIn('amy', 'Amy Arrived', A::id(self::CLASS_WORD.'m0'), ['guestCount' => 3, 'guestsPresent' => 1]);
+        $this->api->answer('PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'), 200, $checkIn);
+
+        $this->from(self::card())->patch(self::person('amy').'/checkIns/'.A::id('amyC'), ['guestsPresent' => '1'])->assertRedirect(self::card());
+
+        $this->assertSame(['guestsPresent' => 1], $this->api->callsTo('PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'))[0]['body']);
+    }
+
+    public function test_no_guest_button_once_attendance_is_submitted_and_no_control_where_the_person_may_not_take_it(): void
+    {
+        $this->signInTeaching();
+        $locked = $this->tonightWithGuests();
+        $locked['yours']['mayTakeAttendance'] = false;
+        $this->scriptGuestsAndChecks($this->tonightWithGuests(['attendanceSubmittedAt' => A::MOMENT]));
+        $this->scriptGuestsAndChecks($locked);
+
+        $submitted = $this->get(self::card())->assertOk();
+
+        $submitted->assertSeeText('Guests here: 2 of 3')->assertDontSee('name="guestsPresent"', false);
+        $page = $this->get(self::card())->assertOk();
+        $page->assertSeeTextInOrder(['Guests here: 2 of 3', 'ID not checked', 'ID checked'])->assertDontSee('name="guestsPresent"', false)
+            ->assertDontSee('/identityCheck"', false)->assertDontSee('/orientationPhoto"', false)->assertDontSee('camera.js', false);
+    }
+
+    public function test_a_person_with_a_photo_is_offered_no_photo_by_an_instructor_neither_on_the_row_nor_in_check_id(): void
+    {
+        $this->signInTeaching();
+        $this->scriptRoster($this->tonightWithGuests(), [
+            self::registrant('amy', 'Amy Arrived', ['hasPhoto' => true, 'identityCheck' => ['needed' => true, 'checkedAt' => null]]),
+            self::registrant('bob', 'Bob Waiting', ['hasPhoto' => true, 'identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT]]),
+        ]);
+
+        $this->get(self::card())->assertOk()->assertSeeText('ID checked')->assertDontSee('data-testid="rosterRowOrientationPhoto"', false);
+
+        $this->get(self::person('amy').'/identityCheck')->assertOk()->assertSeeText('Document type')
+            ->assertDontSee('name="photo"', false)->assertDontSeeText('Orientation photo');
+    }
+
+    public function test_a_refused_submit_attendance_stays_on_the_roster_with_the_servers_words_at_the_top(): void
+    {
+        $this->signInTeaching();
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/attendanceSubmission', 422, A::refusal('lastMeetingNotStarted', 'The last meeting has not started yet.'));
+
+        $this->from(self::card())->post(self::card().'/attendanceSubmission', ['idempotencyKey' => str_repeat('h', 32)])->assertRedirect(self::card());
+
+        $this->scriptGuestsAndChecks($this->tonightWithGuests());
+        $this->get(self::card())->assertOk()->assertSee('data-testid="markRefused"', false)
+            ->assertSeeTextInOrder(['The last meeting has not started yet.', 'Amy Arrived', 'Submit attendance']);
     }
 }

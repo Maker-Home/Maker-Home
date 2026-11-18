@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Events;
 
 /**
- * One person on a roster at one meeting (docs/design.md POR-12, EVT-9, EVT-10), as the server answers
+ * One person on a roster at one meeting (docs/design.md POR-12, EVT-9, EVT-10, CERT-15), as the server answers
  * their registration and their check-in there: what a roster's row draws, and the ids its forms send.
  */
 final readonly class RosterLine
@@ -26,6 +26,9 @@ final readonly class RosterLine
      * @param  bool  $arrived  Whether they arrived at the meeting and wait on the waiver the event asks: a
      *                         check-in there with no moment of being checked in.
      * @param  list<string>  $earned  The certifications they earned by completing it, by name; empty for none.
+     * @param  ?int  $guestsPresent  How many of their guests came, as their check-in at the meeting says; null for no check-in there.
+     * @param  ?bool  $identityChecked  Their ID check step: false while it is needed, true once their check is on
+     *                                  record; null where the class asks none, or where nothing is needed and none is on record.
      */
     public function __construct(
         public string $registrationId,
@@ -42,5 +45,7 @@ final readonly class RosterLine
         public bool $attended,
         public bool $arrived,
         public array $earned,
+        public ?int $guestsPresent,
+        public ?bool $identityChecked,
     ) {}
 }

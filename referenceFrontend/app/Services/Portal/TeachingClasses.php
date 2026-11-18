@@ -15,6 +15,7 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 use App\Support\Events\ChangeRequestWords;
+use App\Support\Events\GuestWords;
 use App\Support\Events\MeetingChoice;
 use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\TaughtClass;
@@ -216,26 +217,40 @@ final readonly class TeachingClasses
             $this->urls->route('portal.teaching.class', ['eventId' => $event->id]),
             $meeting->startsAt->setTimezone($zone)->format('D j F, g:i a'),
             self::where($event),
-            self::countWords($event->registeredCount, $meeting->checkedInCount),
+            self::countWords($event->registeredCount, $meeting->checkedInCount, $event->registeredGuestCount, $meeting->guestsCheckedInCount),
             $today,
             $event->pendingChangeRequest === null ? null : ChangeRequestWords::mark($event->pendingChangeRequest->type),
         );
     }
 
     /**
-     * "8 registered, 5 checked in", from the counts the server gives; null where it gives none.
+     * "8 registered, 5 checked in", from the counts the server gives; null where it gives none. For a
+     * class whose registrations bring guests, "8 registered and 4 guests, 5 checked in and 2 guests".
      *
      * @param  ?int  $registered  How many are registered.
      * @param  ?int  $checkedIn  How many are checked in at the meeting.
+     * @param  ?int  $registeredGuests  How many guests the registrations bring.
+     * @param  ?int  $guestsCheckedIn  How many guests came with those checked in at the meeting.
      */
-    public static function countWords(?int $registered, ?int $checkedIn): ?string
+    public static function countWords(?int $registered, ?int $checkedIn, ?int $registeredGuests = null, ?int $guestsCheckedIn = null): ?string
     {
         $words = array_filter([
-            $registered === null ? null : $registered.' registered',
-            $checkedIn === null ? null : $checkedIn.' checked in',
+            $registered === null ? null : self::withGuests($registered.' registered', GuestWords::apart($registeredGuests, $registeredGuests)),
+            $checkedIn === null ? null : self::withGuests($checkedIn.' checked in', GuestWords::apart($registeredGuests, $guestsCheckedIn)),
         ], static fn (?string $part): bool => $part !== null);
 
         return $words === [] ? null : implode(', ', $words);
+    }
+
+    /**
+     * A count's words with its guests after them, where there are any to say.
+     *
+     * @param  string  $count  "8 registered".
+     * @param  ?string  $guests  "4 guests"; null for none to say.
+     */
+    private static function withGuests(string $count, ?string $guests): string
+    {
+        return $guests === null ? $count : $count.' and '.$guests;
     }
 
     /**
