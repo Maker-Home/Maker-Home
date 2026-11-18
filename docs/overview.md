@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 153 of 312. Partly built: 93. Not started: 66.
+In the whole section, built: 153 of 312. Partly built: 94. Not started: 65.
 
 ### Members and plans
 Built: 15 of 29.
@@ -152,7 +152,7 @@ Built: 5 of 14.
 | Granted by completing a class | Launch | Asked | CERT-3 | Part: built on the server: submitting a class's attendance grants what each person earned, with the class as its source, and renews a refresher; no screen marks completion yet |
 | Granted by hand after a one-to-one check | Launch | Hand | CERT-4 | ✓ |
 | Order: this class before that one | Launch | Asked | CERT-5 | ✓ |
-| A person signed up for the class that grants a certification signs up for a later class that requires it, as though they held it. Canceling the first cancels both, after a warning. Where the certification is not earned in time, the later registration goes to Needs Attention for an admin to cancel or let stand | Launch | Asked | CERT-5, EVT-7, QUE-3 | |
+| A person signed up for the class that grants a certification signs up for a later class that requires it, as though they held it. Canceling the first cancels both, after a warning. Where the certification is not earned in time, the later registration goes to Needs Attention for an admin to cancel or let stand | Launch | Asked | CERT-5, EVT-7, QUE-3 | Part: built on the server: registering, the cancel that takes the later registrations with it, the notice and the queue's item; no page shows what a registration depends on or warns before the cancel |
 | Certifications that expire: current, due for renewal, expired, lapsed | Launch | Asked | CERT-6 | ✓ |
 | Renewal by a refresher, a retake or a new grant, with the new period running from the end of the old | Launch | Asked | CERT-7 | Part: renewal by a new grant, with the new period running from the end of the old; a refresher and a retake wait for completing a class |
 | Warning before expiry, feeding class demand | Launch | Asked | CERT-8 | Part: a holder is told when renewal opens, 14 days before the end and once expired, with the refresher course and its next class; expiring holders are not yet counted as class requests |

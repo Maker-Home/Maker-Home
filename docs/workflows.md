@@ -788,7 +788,7 @@ Steps 1 to 5 are built, as a purchase, on the server and on the reference fronte
 2. Registration is refused, and the page says exactly why: a certification not held or expired, members only, an unpaid no-show fee, an age limit.
 3. Each reason has its way forward: the class that grants the certification, the join page, the invoice.
 
-The check is built for who the event is for, for age and for the certifications a course requires. A certification on its way (W-125) and an unpaid fee are not built yet (EVT-12).
+The check is built for who the event is for, for age and for the certifications a course requires. A certification on its way counts as held (W-125). An unpaid fee is not checked yet (EVT-12).
 
 **Needs:** EVT-12, CERT-5, PAY-19.
 
@@ -801,7 +801,7 @@ The check is built for who the event is for, for age and for the certifications 
 
 **Goes wrong:** they cancel the earlier class (the page warns that the later registration is canceled with it, and on their confirming both are, W-44); attendance is submitted without their completion (they are told that the later registration needs the certification by the time its class starts, and the registration is an item under Needs Attention for the events role, where an admin cancels it, choosing what is given back, or lets it stand); the later class starts and they still do not hold the certification (the same item, where it is not there already; nothing is canceled by the system); the earlier class does not end before the later one starts (the seat does not count, and registering is refused as for any missing certification, W-42).
 
-Not built yet.
+Built on the server. The pages that say what a registration depends on, and that warn before the cancel, are not built yet.
 
 **Needs:** CERT-5, CERT-3, EVT-7, EVT-10, EVT-12, QUE-2, QUE-3.
 
