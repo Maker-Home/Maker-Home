@@ -17,7 +17,8 @@ use App\Support\Ledger\DueItem;
  * The person a recurring item is billed to reads it and ends it (docs/design.md SVC-8, PRM-15, SEC-10):
  * a household's payer takes a tote for one of its adults, the adult is then taken out of the household,
  * and the payer, still billed for it, reads it, finds it in their own list and ends it, so it is raised no
- * more; anyone else is answered as for a recurring item that does not exist.
+ * more; anyone else is answered as for a recurring item that does not exist. The payer reaches nothing
+ * else of the adult by it: not their record, not their own list, not a recurring item they pay for.
  */
 final class RecurringItemPayerTest extends RecurringItemsTestCase
 {
@@ -44,6 +45,15 @@ final class RecurringItemPayerTest extends RecurringItemsTestCase
             ->assertJsonPath('id', $holding->public_id)->assertJsonPath('holder.id', $adult->public_id)->assertJsonPath('payer.id', $payer->public_id)->assertJsonPath('state', 'active');
         $list = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/recurringItems', headers: $asPayer)->assertStatus(200);
         $this->assertContains($holding->public_id, array_column((array) $list->json('items'), 'id'), 'It stands in the payer\'s own list.');
+        $ownItem = $this->holdings->brought($adult, $this->items->term($this->items->item(monthly: 700, numbered: false), ItemPriceTerm::Monthly), null);
+        $this->assertSame($adult->id, $ownItem->payer_person_id, 'The adult pays for this one themselves.');
+        $this->assertNotContains($ownItem->public_id, array_column((array) $list->json('items'), 'id'));
+        $unknownPerson = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value, headers: $asPayer)->assertStatus(404)->getContent();
+        $this->assertSame($unknownPerson, $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $asPayer)->assertStatus(404)->getContent(), 'The payer is not given the holder\'s own record.');
+        $this->callOperation('GET', '/api/v1/people/'.$adult->public_id.'/recurringItems', headers: $asPayer)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/recurringItems/'.$ownItem->public_id, headers: $asPayer)->assertStatus(404);
+        $this->callOperation('PUT', '/api/v1/recurringItems/'.$ownItem->public_id.'/ending', null, $asPayer)->assertStatus(404);
+        $this->assertNull($this->stored(RecurringItem::class)->whereKey($ownItem->id)->sole()->ending_asked_at);
 
         [, $asOther] = $this->signedIn();
         $notFound = $this->callOperation('GET', $path, headers: $asOther)->assertStatus(404)->getContent();

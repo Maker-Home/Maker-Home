@@ -857,7 +857,8 @@ final readonly class Purchases
     private static function pricedOf(PurchaseLine $row, string $currency): PricedLine
     {
         $term = $row->starts_on === null || $row->ends_on === null ? null : new LineTerm(substr($row->starts_on, 0, 10), substr($row->ends_on, 0, 10));
-        $item = new DueItem($row->type, $row->for_reference, $row->words, new Money($row->list_amount, $currency), $term);
+        // The line keeps the class it was priced in, so pricing it again, as a code does, taxes it the same.
+        $item = new DueItem($row->type, $row->for_reference, $row->words, new Money($row->list_amount, $currency), $term, $row->tax_class_key);
 
         return new PricedLine(
             $item,

@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * The charger and its worker (docs/design.md PAY-16, MIG-14, section 8.2): an order is a charge row and a
  * job, made in the caller's transaction and gone with it; the job run twice charges once; a line billed
- * elsewhere is refused; an order made with the payer there is dropped unsent past its life and a
+ * elsewhere is refused; an order of no lines is never made; an order made with the payer there is dropped unsent past its life and a
  * renewal's never is; a pending charge is settled by reading it; a charge whose answer was lost stays in
  * sending and the settling job records the one charge; an answer after the guard's limit is recorded as
  * it came; a refusal says nothing was done; a handler that throws leaves the payment as credit awaiting a
@@ -127,6 +127,14 @@ final class ChargerTest extends PaymentsTestCase
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
         $this->expectException(\LogicException::class);
         $this->app->make(Charger::class)->chargeSavedMethod($order);
+    }
+
+    public function test_an_order_of_no_lines_is_never_made_so_it_never_reaches_the_charger(): void
+    {
+        $payer = $this->people->person();
+
+        $this->expectException(\InvalidArgumentException::class);
+        new ChargeOrder($payer, [], PaymentsChargeOrigin::Renewal, 'Dues', false);
     }
 
     public function test_an_order_made_with_the_payer_there_is_dropped_unsent_past_its_life_and_a_renewal_s_never_is(): void
