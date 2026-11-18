@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 165 of 323. Partly built: 96. Not started: 62.
+In the whole section, built: 165 of 322. Partly built: 96. Not started: 61.
 
 ### Members and plans
 Built: 15 of 29.
@@ -241,7 +241,7 @@ Built: 12 of 30.
 | A quiz lesson: a basic quiz written in MakerHome, with questions, choices and a pass mark. The server checks the answers, so the result cannot be made up in the browser | Later | Asked | ONL-7 | |
 
 ### Check-in, completion and no-shows
-Built: 8 of 17.
+Built: 8 of 16.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -254,9 +254,8 @@ Built: 8 of 17.
 | An event walk-in: the instructor lets a person in at the door, at any time, whatever would stop them registering themselves. The card shows a code for one seat. The person scans it, registers and pays on their own phone, and is on the roster once the seat is paid, so nobody is checked in unpaid and nothing is owed | Launch | Asked | EVT-40, EVT-11, POR-12 | ✓ |
 | A guided tour of a page that has many controls: the page dims, each control is lit in turn and a short text says what it does. First on the teacher card, on a practice class that is always in an instructor's list and shows every case: it stands out until they have done it, and is then dimmed at the foot of the list to do again | Launch | Asked | POR-21, POR-12 | |
 | Attendance chased until handed in | Launch | Hand | EVT-24 | ✓ |
-| The no-show policy carried out: warning, rising fees, blocks | Launch | Hand | EVT-21 | |
-| Appeals | Launch | Hand | EVT-22 | |
-| No-show fees credited to the instructor | Launch | Hand | EVT-23 | |
+| The no-show policy carried out: a first no-show brings a warning that the person must acknowledge, and each repeat a block from registering for a set time, longer with each repeat. No fee is raised, so nothing is owed | Launch | Asked | EVT-21 | |
+| Appeals: a person asks that a no-show, or the block that followed it, be lifted. No money moves | Launch | Hand | EVT-22 | |
 | Start and stop times recorded for each instructor of a class | Launch | Asked | INS-2 | ✓ |
 | A pay arrangement on each class: none, a set amount, by the hour, by the head, or a share of the fees | Launch | Asked | INS-3 | ✓ |
 | Earnings worked out when attendance is handed in, each showing the facts behind it | Launch | Asked | INS-4 | Part: built on the server: each instructor's line worked out at the submitting from what the class kept, and a correcting line when a fact changes; no page shows them yet |

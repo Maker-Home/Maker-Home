@@ -822,12 +822,12 @@ Steps 1 to 5 are built, as a purchase, on the server and on the reference fronte
 
 ### W-42 Refused for a missing requirement
 1. The event's page says beforehand what the event asks, in the server's words: that it is for members, an age, the waiver.
-2. Registration is refused, and the page says exactly why: a certification not held or expired, members only, an unpaid no-show fee, an age limit.
-3. Each reason has its way forward: the class that grants the certification, the join page, the invoice.
+2. Registration is refused, and the page says exactly why: a certification not held or expired, members only, a block for no-shows, an age limit.
+3. Each reason has its way forward: the class that grants the certification, the join page, the day the block ends.
 
-The check is built for who the event is for, for age and for the certifications a course requires. A certification on its way counts as held (W-125). An unpaid fee is not checked yet (EVT-12).
+The check is built for who the event is for, for age and for the certifications a course requires. A certification on its way counts as held (W-125). A block for no-shows is not checked yet (EVT-12).
 
-**Needs:** EVT-12, CERT-5, PAY-19.
+**Needs:** EVT-12, CERT-5, EVT-21.
 
 ### W-126 An instructor asks for a class to be moved or canceled
 **Who:** an instructor of the class, and an admin who manages events. **Starts when:** the instructor cannot teach the class as it is scheduled, and somebody is signed up for it. While nobody is signed up, the instructor moves or cancels the class themselves from the same page, at once, and the events role is told: nothing waits for an admin.
@@ -977,11 +977,11 @@ The other ways to check in, and people not on the roster, are W-45. Attendance t
 1. The system reads the class's pay arrangement (INS-3).
 2. It works out a line for each instructor of the class, and each line shows the facts it was worked from.
 3. Where a class has several instructors, the amount is shared as the class says.
-4. A no-show fee paid later is added as a line of its own when it is paid. A refund made later adds a line that takes back the share it affects.
+4. A refund made later adds a line that takes back the share it affects.
 5. The lines wait in the treasurer's queue (W-97).
 
 **Ends with:** earnings on record that anyone can check against the class. A class with no pay arrangement produces no money line, and its hours are still counted.
-**Needs:** INS-3, INS-4, EVT-23, QUE-3.
+**Needs:** INS-3, INS-4, QUE-3.
 
 ### W-97 The treasurer reviews and pays instructors
 **Who:** the treasurer. **Starts when:** they open the instructor pay queue, or their usual day for paying comes round.
@@ -1004,19 +1004,19 @@ The other ways to check in, and people not on the roster, are W-45. Attendance t
 
 ### W-47 A no-show
 1. Attendance is in (W-95). A person who neither canceled in time nor was checked in is a no-show.
-2. The system works out which repeat this is for that person and prepares the consequence from the policy: a warning to acknowledge, or a fee.
-3. A board member confirms it in the "No-shows to confirm" queue, or it is issued automatically, as the hackerspace chooses.
-4. The person is told, with the appeal link (W-48). A fee is an invoice. While it is unpaid they cannot register, and from the configured repeat their other registrations move to the waitlist.
-5. When the fee is paid, it is credited to what the instructor of the missed class is owed (W-96).
+2. The system works out which repeat this is for that person and prepares the consequence from the policy: a warning to acknowledge for the first, or a block from registering for a set time for a repeat.
+3. A board member confirms it in the "No-shows to confirm" queue, or it counts at once, as the hackerspace chooses.
+4. The person is told, with the appeal link (W-48). A warning is theirs to acknowledge. While a block holds they cannot register, and a refusal says the day it ends (W-42).
 
-**Needs:** EVT-21, EVT-23, EVT-30, PAY-19. **Open:** question 26.
+**Ends with:** a warning acknowledged, or a block that ends on its day. No fee is raised and nothing is owed.
+**Needs:** EVT-21, EVT-12, QUE-3. **Open:** question 26.
 
 ### W-48 Appealing a no-show
 1. The person opens the appeal link within the window and gives their reason.
-2. The appeal appears in the board's queue. A board member waives, reduces or upholds it, with a reason.
-3. The ledger is corrected by a new row and the person is told.
+2. The appeal appears in the board's queue. A board member lifts the no-show, lifts the block that followed it, or upholds both, with a reason.
+3. The person is told. A no-show that is lifted no longer counts toward a repeat. No money moves.
 
-**Needs:** EVT-22, PAY-5, SEC-32.
+**Needs:** EVT-22, QUE-3, SEC-32.
 
 ### W-49 The hackerspace moves or cancels an event
 1. Admins change the time or the place, or cancel, and give a reason each time. An instructor asks the events role for any of these (W-94).
