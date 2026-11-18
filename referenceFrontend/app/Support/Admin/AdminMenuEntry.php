@@ -15,11 +15,23 @@ use App\ApiClient\PermissionKey;
  */
 final readonly class AdminMenuEntry
 {
+    /** What an entry drawn disabled says of itself, in a few words. */
+    public const string NO_PERMISSION = 'You do not have permission for this page.';
+
     /** @var list<PermissionKey> The entry is offered to a person who holds any of these; empty, to every signed-in person. */
     public array $permissions;
 
     /** The group it stands in, which {@see in()} names; null for none named, which the menu draws under More. */
     public ?AdminMenuGroup $group;
+
+    /**
+     * Whether it is drawn for every person of the admin pages, disabled for one who holds none of its
+     * permissions, in place of being left out ({@see disabledWithout()}).
+     */
+    public bool $disabledWithout;
+
+    /** Whether it is drawn disabled for the person the menu is drawn for, as {@see AdminMenu::sectionsFor()} decides. */
+    public bool $disabled;
 
     /**
      * @param  string  $label  What the menu says, in the project's words.
@@ -37,6 +49,8 @@ final readonly class AdminMenuEntry
     ) {
         $this->permissions = array_values($permissions);
         $this->group = null;
+        $this->disabledWithout = false;
+        $this->disabled = false;
     }
 
     /**
@@ -47,6 +61,23 @@ final readonly class AdminMenuEntry
     public function in(AdminMenuGroup $group): self
     {
         return clone ($this, ['group' => $group]);
+    }
+
+    /**
+     * The same entry drawn for a person who holds none of its permissions, disabled, so that they learn
+     * the page exists and can ask for it (docs/codingStandards.md, Pages).
+     */
+    public function disabledWithout(): self
+    {
+        return clone ($this, ['disabledWithout' => true]);
+    }
+
+    /**
+     * The same entry as the menu draws it for a person who may not open it: disabled.
+     */
+    public function disabledFor(): self
+    {
+        return clone ($this, ['disabled' => true]);
     }
 
     /**

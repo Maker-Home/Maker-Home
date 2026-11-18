@@ -70,7 +70,8 @@ final class AdminMenu
     }
 
     /**
-     * The menu as a person is shown it: the entries they are offered, the ones that stand alone first,
+     * The menu as a person is shown it: the entries they are offered, and those drawn disabled for a
+     * person who may not open them ({@see AdminMenuEntry::disabledWithout()}), the ones that stand alone first,
      * then each group in its order with its entries by position. A group left with one entry is drawn as
      * that entry alone, with no heading, and a person offered {@see FLAT_MOST} entries or fewer in all is
      * given one flat list, in the same order. The group that holds the page shown is open; when none
@@ -82,7 +83,14 @@ final class AdminMenu
      */
     public function sectionsFor(\Closure $holds, ?string $routeName): array
     {
-        $offered = $this->entriesFor($holds);
+        $offered = [];
+        foreach ($this->entries() as $entry) {
+            if ($entry->isOfferedTo($holds)) {
+                $offered[] = $entry;
+            } elseif ($entry->disabledWithout) {
+                $offered[] = $entry->disabledFor();
+            }
+        }
         usort($offered, static fn (AdminMenuEntry $first, AdminMenuEntry $second): int => [$first->shownIn()->order(), $first->position, $first->label] <=> [$second->shownIn()->order(), $second->position, $second->label]);
         if (count($offered) <= self::FLAT_MOST) {
             return $offered === [] ? [] : [new AdminMenuSection(null, $offered)];

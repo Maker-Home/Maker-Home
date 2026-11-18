@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Queues;
 
 use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueItem;
+use App\ApiClient\QueueKey;
 use App\ApiClient\QueueRecordType;
 use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -20,6 +21,9 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * plugin's fault to that plugin's page, where the item names it, and otherwise to the plugins;
  * an item of the security events to its own page, which reads it by its id; a payment waiting for a
  * decision and a dispute each to its own page, even where the item is about a person ({@see OWN_PAGE}).
+ * A course that is not meeting demand, or that needs a teacher, leads to the Demand tab of Class demand
+ * filtered to courses like it; a class that needs a teacher to its page; an offer to teach to its row of
+ * the Offers tab.
  * The one map from a type of record to its screen is here.
  */
 final readonly class RecordLinks
@@ -38,14 +42,19 @@ final readonly class RecordLinks
         'payment' => ['admin.payments.show', PermissionKey::MoneyPaymentView, 'The payment'],
         'dispute' => ['admin.disputes.show', PermissionKey::MoneyDisputeView, 'The dispute'],
         'recoveryCase' => ['admin.recoveryCases.show', PermissionKey::MoneyRecoveryView, 'The recovery case'],
+        'courseNotMeetingDemand' => ['admin.classDemand.index', PermissionKey::EventsDemandView, 'Class demand'],
+        'courseNeedsTeacher' => ['admin.classDemand.index', PermissionKey::EventsDemandView, 'Class demand'],
+        'classNeedsTeacher' => ['admin.events.show', PermissionKey::EventsEventViewAll, 'The class'],
+        'teachingOffer' => ['admin.classDemand.offers', PermissionKey::EventsTeachingOfferView, 'The offer'],
     ];
 
     /**
      * The types of record that lead to their own page even where the item is about a person: a payment
      * waiting for the treasurer's decision, a dispute and a case of a failed payment are worked on their
-     * own pages (W-16, W-123, PAY-26).
+     * own pages (W-16, W-123, PAY-26), and an offer to teach, which is about its instructor, is answered
+     * on the Offers tab of Class demand (EVT-18).
      */
-    public const array OWN_PAGE = ['payment', 'dispute', 'recoveryCase'];
+    public const array OWN_PAGE = ['payment', 'dispute', 'recoveryCase', 'teachingOffer'];
 
     /**
      * @param  UrlGenerator  $urls  The screens' addresses.
@@ -66,9 +75,13 @@ final readonly class RecordLinks
     public function for(QueueItem $item): ?array
     {
         $type = $item->record->type instanceof QueueRecordType ? $item->record->type->value : $item->record->type;
+        $queue = $item->queueKey instanceof QueueKey ? $item->queueKey->value : $item->queueKey;
         $screen = match (true) {
             $type === 'logEntry' && $item->staleBackup === true => 'staleBackup',
             $type === 'pluginFault' && $item->pluginId !== null => 'pluginFaultAt',
+            $type === 'course' && $queue === QueueKey::ClassDemand->value => 'courseNotMeetingDemand',
+            $type === 'course' && $queue === QueueKey::NeedsTeacher->value => 'courseNeedsTeacher',
+            $type === 'event' && $queue === QueueKey::NeedsTeacher->value => 'classNeedsTeacher',
             default => $type,
         };
         $to = self::SCREENS[$screen] ?? null;
@@ -86,9 +99,13 @@ final readonly class RecordLinks
             'payment' => ['paymentId' => $id],
             'dispute' => ['disputeId' => $id],
             'recoveryCase' => ['recoveryCaseId' => $id],
+            'courseNotMeetingDemand' => ['notMeetingDemand' => 'yes'],
+            'courseNeedsTeacher' => ['needsTeacher' => 'yes'],
+            'classNeedsTeacher' => ['eventId' => $id],
             default => [],
         };
+        $address = $this->urls->route($to[0], $parameters);
 
-        return ['label' => $to[2], 'address' => $this->urls->route($to[0], $parameters)];
+        return ['label' => $to[2], 'address' => $screen === 'teachingOffer' ? $address.'#offer-'.$id : $address];
     }
 }

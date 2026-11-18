@@ -10,6 +10,7 @@ use App\ApiClient\CalendarInstructor;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueItem;
+use App\ApiClient\QueueKey;
 use App\ApiClient\QueueRecordType;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Portal\OnItsWayWords;
@@ -19,7 +20,8 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * What an item of the queue "Attendance due" says (docs/design.md QUE-3, EVT-24): the class by its title
  * and first day and who teaches it, "Router Table, Saturday, March 14. Taught by Sample Teacher."; and
  * where it opens: the class's attendance page on the admin's side, for an admin who may read every event.
- * The item names only the event, so each is read (`readEvent`). Where it cannot be read, the item says
+ * The item names only the event, so each is read (`readEvent`). A class of another queue, one that needs
+ * a teacher, is not this queue's. Where it cannot be read, the item says
  * nothing more, and still opens the attendance page.
  */
 final readonly class AttendanceDueItems
@@ -45,7 +47,7 @@ final readonly class AttendanceDueItems
     {
         $shown = [];
         foreach ($items as $item) {
-            if ($item->record->type !== QueueRecordType::Event) {
+            if ($item->record->type !== QueueRecordType::Event || $item->queueKey !== QueueKey::AttendanceDue) {
                 continue;
             }
             $event = $this->api->readEvent($item->record->id);

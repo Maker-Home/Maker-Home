@@ -26,7 +26,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * leads to the registration ({@see NotEarnedItems}). An item about an instructor's request says what was
  * asked and the class with its first day, and leads to the request ({@see ChangeRequestItems}). An item
  * about an event whose attendance is due says the class, its first day and who teaches it, and leads to
- * its attendance page ({@see AttendanceDueItems}).
+ * its attendance page ({@see AttendanceDueItems}). An item of the queues of class demand names its course,
+ * its class or what an offer to teach is for ({@see ClassDemandItems}).
  */
 final readonly class ShowQueue
 {
@@ -42,6 +43,7 @@ final readonly class ShowQueue
      * @param  Factory  $views  Blade.
      * @param  ChangeRequestItems  $changeRequests  What an item about an instructor's request says, and where it leads.
      * @param  AttendanceDueItems  $attendanceDue  What an item about an event whose attendance is due says, and where it leads.
+     * @param  ClassDemandItems  $classDemand  What an item of the queues of class demand says, and where it leads.
      */
     public function __construct(
         private ApiClient $api,
@@ -52,6 +54,7 @@ final readonly class ShowQueue
         private Factory $views,
         private ChangeRequestItems $changeRequests,
         private AttendanceDueItems $attendanceDue,
+        private ClassDemandItems $classDemand,
     ) {}
 
     /**
@@ -79,7 +82,7 @@ final readonly class ShowQueue
             $type = $item->record->type instanceof QueueRecordType ? $item->record->type->value : $item->record->type;
             $links[$item->id] = $item->person === null || in_array($type, RecordLinks::OWN_PAGE, true) ? $this->links->for($item) : null;
         }
-        $notEarned = [...$this->notEarned->of($items->items), ...$this->changeRequests->of($items->items), ...$this->attendanceDue->of($items->items)];
+        $notEarned = [...$this->notEarned->of($items->items), ...$this->changeRequests->of($items->items), ...$this->attendanceDue->of($items->items), ...$this->classDemand->of($items->items)];
         foreach ($notEarned as $itemId => $shown) {
             $links[$itemId] = $shown['link'];
         }

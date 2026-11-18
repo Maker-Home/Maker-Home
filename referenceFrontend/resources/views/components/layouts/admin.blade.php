@@ -7,7 +7,8 @@
     sheet the header's menu button opens, with the switch first.
 
     The menu is $adminMenu, in its groups (App\Support\Admin\AdminMenu::sectionsFor()); each screen adds
-    its entry in its own service provider and never edits this file to add itself. Each group is a
+    its entry in its own service provider and never edits this file to add itself. An entry drawn for a
+    person who may not open it is disabled and says so in a few words. Each group is a
     <details> element, open when it holds the page shown, so the menu works with script off. The switch is drawn only where
     $showsSwitch says the API gives the person a permission a role gives, so a member with no role, who
     holds only what their standing gives, never sees it; the
@@ -42,12 +43,12 @@
             @foreach ($adminMenu as $section)
                 @if ($section->group === null)
                     @foreach ($section->entries as $entry)
-                        <x-menu.entry :href="route($entry->routeName)" :label="$entry->label" :current="request()->routeIs($entry->routeName)" />
+                        <x-menu.entry :href="route($entry->routeName)" :label="$entry->label" :current="request()->routeIs($entry->routeName)" :disabled="$entry->disabled" :title="$entry->disabled ? \App\Support\Admin\AdminMenuEntry::NO_PERMISSION : null" />
                     @endforeach
                 @else
                     <x-menu.group :label="(string) $section->group->label()" :open="$section->open" data-testid="menuGroup-{{ $section->group->value }}">
                         @foreach ($section->entries as $entry)
-                            <x-menu.entry :href="route($entry->routeName)" :label="$entry->label" :current="request()->routeIs($entry->routeName)" />
+                            <x-menu.entry :href="route($entry->routeName)" :label="$entry->label" :current="request()->routeIs($entry->routeName)" :disabled="$entry->disabled" :title="$entry->disabled ? \App\Support\Admin\AdminMenuEntry::NO_PERMISSION : null" />
                         @endforeach
                     </x-menu.group>
                 @endif

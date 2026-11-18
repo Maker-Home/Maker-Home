@@ -61,7 +61,7 @@
                                 @elseif ($item->securityEvent !== null)
                                     {{ $word('event', $item->securityEvent->type) }}, {{ $item->securityEvent->count === 1 ? 'once' : $item->securityEvent->count.' times' }}
                                 @else
-                                    {{ $word('record', $type) }}
+                                    {{ QueueWords::record($queue, $type) ?? $word('record', $type) }}
                                 @endif
                             </h2>
                             @if ($links[$item->id] !== null)

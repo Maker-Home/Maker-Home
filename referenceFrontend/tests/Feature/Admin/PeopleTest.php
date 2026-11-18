@@ -374,7 +374,8 @@ final class PeopleTest extends AdminTestCase
         $page->assertSee('data-mh-modal-body', false)->assertSee('<h1 class="mh-modal__title" id="detailsTitle">Edit details</h1>', false)->assertSee('>Save</button>', false)->assertSee('>Cancel</a>', false);
         $page->assertSee('action="http://localhost/admin/people/'.self::OTHER.'/details"', false);
         $page->assertSeeInOrder(['>Name</label>', '>Date of birth</label>', '>Email</label>', '>Phone</label>', 'Address', 'Address line 1', 'Address line 2', 'City', 'State or region', 'Postal code', 'Country', 'Emergency contact', '>Name</label>', '>Phone</label>', '>Relationship</label>'], false);
-        $page->assertDontSee('Address line 3')->assertDontSee('disabled', false)->assertDontSee('Imported');
+        $page->assertDontSee('Address line 3')->assertDontSee('Imported');
+        $this->assertSame(0, preg_match_all('/<(input|select|textarea)\b[^>]*\sdisabled\b/', (string) $page->getContent()), 'No field is drawn disabled.');
         $page->assertSee('name="drawn[name]" value="Sample Person"', false)->assertSee('name="drawn[dateOfBirth]" value="'.self::on('-34 years').'"', false);
         $page->assertSee('name="drawn[email]" value="sample@example.org"', false)->assertSee('name="drawn[emergencyContact][relationship]" value="Sister"', false);
         self::assertEveryFormCarriesTheToken($page);

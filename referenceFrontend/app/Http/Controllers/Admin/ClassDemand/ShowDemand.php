@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\ClassDemand;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
+use App\ApiClient\Refusal;
+use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
+use App\Support\Admin\FormInput;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /admin/classDemand`: the Demand tab of Class demand (docs/design.md EVT-20, REP-10, listCourses),
+ * each course with its demand in numbers and its status, paged by the API's cursor and filtered on
+ * Needs a teacher and Not meeting demand. A person who may not read the demand but may open another tab
+ * is led to the first of those; one who may open none is refused as the API refuses a missing permission.
+ */
+final readonly class ShowDemand
+{
+    /** The filters, by the query's field, and what each says. */
+    public const array FILTERS = ['needsTeacher' => ClassDemandWords::NEEDS_TEACHER, 'notMeetingDemand' => ClassDemandWords::NOT_MEETING_DEMAND];
+
+    /** Each filter's values in the query, and what each asks the API. */
+    public const array VALUES = ['yes' => true, 'no' => false];
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  What the person may do.
+     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  ClassDemandTabs  $tabs  The tabs the person may not open.
+     * @param  UrlGenerator  $urls  The tab the person is led to.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private CurrentPerson $access,
+        private AdminAnswers $pages,
+        private ClassDemandTabs $tabs,
+        private UrlGenerator $urls,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  Request  $request  The request, with the filters and the cursor in its query.
+     */
+    public function __invoke(Request $request): Response|RedirectResponse
+    {
+        $first = $this->tabs->firstOpen();
+        if ($first !== null && $first !== 'admin.classDemand.index') {
+            return new RedirectResponse($this->urls->route($first));
+        }
+        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsDemandView, ClassDemandTabs::TITLE);
+        if ($unopened !== null) {
+            return $unopened;
+        }
+        $filters = [];
+        foreach (array_keys(self::FILTERS) as $name) {
+            $value = FormInput::query($request, $name);
+            if ($value !== null && array_key_exists($value, self::VALUES)) {
+                $filters[$name] = $value;
+            }
+        }
+        $cursor = FormInput::query($request, 'cursor');
+        $courses = $this->api->listCourses(
+            needsTeacher: isset($filters['needsTeacher']) ? self::VALUES[$filters['needsTeacher']] : null,
+            notMeetingDemand: isset($filters['notMeetingDemand']) ? self::VALUES[$filters['notMeetingDemand']] : null,
+            cursor: $cursor,
+        );
+        if ($courses instanceof Refusal) {
+            return $this->pages->refusedPage($courses, 'listCourses', ClassDemandTabs::TITLE);
+        }
+
+        return new Response($this->views->make('admin.classDemand.demand', [
+            'courses' => $courses,
+            'filters' => $filters,
+            'disabledTabs' => $this->tabs->disabled(),
+            'mayOpenCourse' => $this->access->holds(PermissionKey::EventsCourseView),
+            'mayOpenClass' => $this->access->holds(PermissionKey::EventsEventViewAll),
+        ])->render());
+    }
+}

@@ -1,0 +1,79 @@
+{{--
+    The Offers tab of Class demand (App\Http\Controllers\Admin\ClassDemand\ShowOffers, EVT-18): each open
+    offer to teach ($listed, paged by the API's cursor), narrowed to one course where $courseId names it,
+    each row its own anchor (`offer-` and its id). Its course, or its class with the class's first start;
+    the instructor as the server names them, or nothing; for an offer for a course, the starts offered;
+    the note; and when it was offered. Accept: for a class's offer behind the confirm box, for a course's
+    a link to its form (admin.classDemand.offers.accept), opened in a modal. Decline asks the reason
+    behind the confirm box. Each form sends its row's key ($keys). Both are drawn disabled for a person
+    who may not decide offers ($mayDecide).
+--}}
+@use('App\Support\Admin\IdempotencyKeys')
+<x-layouts.admin title="Class demand">
+    @include('admin.classDemand.head')
+    <x-card title="Offers" id="offersTitle" flush testid="offers">
+        @if ($courseId !== null)
+            <div class="card-body pb-0"><a href="{{ route('admin.classDemand.offers') }}" data-testid="everyCourse">Show every course</a></div>
+        @endif
+        @if ($listed->items === [])
+            <x-empty icon="inbox" testid="noOffers">No open offers.</x-empty>
+        @else
+            <x-table label="Open offers to teach" :headings="['Course or class', 'Instructor', 'Dates offered', 'Note', 'Offered', 'Actions']" actions>
+                @foreach ($listed->items as $offer)
+                    @php($forClass = $offer->event !== null && $offer->starts === [])
+                    <tr id="offer-{{ $offer->id }}" data-testid="offerRow">
+                        <td>
+                            @if ($forClass)
+                                @if ($mayOpenClass)
+                                    <a href="{{ route('admin.events.show', ['eventId' => $offer->event->id]) }}">{{ $offer->event->title }}</a>,
+                                @else
+                                    {{ $offer->event->title }},
+                                @endif
+                                <x-moment :at="$offer->event->startsAt" />
+                            @elseif ($mayOpenCourse)
+                                <a href="{{ route('admin.courses.show', ['courseId' => $offer->course->id]) }}">{{ $offer->course->name }}</a>
+                            @else
+                                {{ $offer->course->name }}
+                            @endif
+                        </td>
+                        <td>{{ $offer->person?->name }}</td>
+                        <td data-testid="offerStarts">
+                            @foreach ($offer->starts as $start)
+                                <div><x-moment :at="$start" /></div>
+                            @endforeach
+                        </td>
+                        <td>{{ $offer->note }}</td>
+                        <td><x-moment :at="$offer->createdAt" /></td>
+                        <td>
+                            <div class="btn-list flex-nowrap">
+                                @if (! $mayDecide)
+                                    @include('admin.classDemand.disabled', ['label' => 'Accept', 'testid' => 'accept'])
+                                    @include('admin.classDemand.disabled', ['label' => 'Decline', 'testid' => 'decline'])
+                                @else
+                                    @if ($forClass)
+                                        <x-confirm-action :id="'accept-'.$offer->id" testid="accept" label="Accept" small tone="primary" title="Accept this offer?" confirm="Accept"
+                                                          :action="route('admin.classDemand.offers.acceptance', ['teachingOfferId' => $offer->id])">
+                                            <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $keys[$offer->id]['accept'] }}"></x-slot:fields>
+                                            <p class="mb-0">{{ $offer->person?->name ?? 'The instructor' }} is added as an instructor of {{ $offer->event->title }}.</p>
+                                        </x-confirm-action>
+                                    @else
+                                        <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.classDemand.offers.accept', ['teachingOfferId' => $offer->id]) }}" data-mh-modal data-testid="accept">Accept</a>
+                                    @endif
+                                    <x-confirm-action :id="'decline-'.$offer->id" testid="decline" label="Decline" small title="Decline this offer?" confirm="Decline"
+                                                      :action="route('admin.classDemand.offers.decline', ['teachingOfferId' => $offer->id])">
+                                        <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $keys[$offer->id]['decline'] }}"></x-slot:fields>
+                                        <div class="mb-0">
+                                            <label class="form-label required" for="decline-{{ $offer->id }}-reason">Reason</label>
+                                            <textarea class="form-control" id="decline-{{ $offer->id }}-reason" name="reason" rows="3" required></textarea>
+                                        </div>
+                                    </x-confirm-action>
+                                @endif
+                            </div>
+                        </td>
+                    </tr>
+                @endforeach
+            </x-table>
+        @endif
+        <x-admin.pager :cursor="$listed->nextCursor" :filters="['courseId']" label="Pages of the offers" footer />
+    </x-card>
+</x-layouts.admin>

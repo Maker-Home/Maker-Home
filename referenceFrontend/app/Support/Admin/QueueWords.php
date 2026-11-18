@@ -10,7 +10,7 @@ use App\ApiClient\QueueKey;
  * What each queue is called on a page (docs/design.md QUE-1, QUE-3): one table, which the admin's home
  * and a queue's own page both read, with the words for one item and for several. A queue with no words
  * here, or a key a newer server sends that this frontend's client does not know, reads as its key in
- * words ({@see Words::of()}).
+ * words ({@see Words::of()}). An item about a course or a class is called by what its queue says of it.
  */
 final class QueueWords
 {
@@ -27,6 +27,19 @@ final class QueueWords
         'certificationNotEarned' => ['Certification not earned', 'Certifications not earned'],
         'instructorRequests' => ['Request from an instructor', 'Requests from instructors'],
         'attendanceDue' => ['Attendance due', 'Attendance due'],
+        'classDemand' => ['Course not meeting demand', 'Courses not meeting demand'],
+        'needsTeacher' => ['Needs a teacher', 'Need a teacher'],
+        'teachingOffers' => ['Offer to teach', 'Offers to teach'],
+    ];
+
+    /**
+     * @var array<string, array<string, string>> For each queue whose items about one type of record are
+     *                                           called apart from the same type in another queue, what an
+     *                                           item about that type is called there.
+     */
+    private const array RECORDS = [
+        'classDemand' => ['course' => 'A course not meeting demand'],
+        'needsTeacher' => ['course' => 'A course that needs a teacher', 'event' => 'A class that needs a teacher'],
     ];
 
     /**
@@ -41,5 +54,19 @@ final class QueueWords
         $titles = self::TITLES[$value] ?? null;
 
         return $titles === null ? Words::of($key) : $titles[$count === 1 ? 0 : 1];
+    }
+
+    /**
+     * What an item about a type of record is called in one queue, where it is called apart from the
+     * same type in another; null where the queue's page says it as every queue does.
+     *
+     * @param  QueueKey|string  $key  The queue's key.
+     * @param  string  $type  The type of record, as the API sent it.
+     */
+    public static function record(QueueKey|string $key, string $type): ?string
+    {
+        $value = $key instanceof QueueKey ? $key->value : $key;
+
+        return self::RECORDS[$value][$type] ?? null;
     }
 }

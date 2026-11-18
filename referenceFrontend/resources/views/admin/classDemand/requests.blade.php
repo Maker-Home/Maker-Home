@@ -1,0 +1,40 @@
+{{--
+    The Requests tab of Class demand (App\Http\Controllers\Admin\ClassDemand\ShowClassRequests, EVT-17):
+    each open request for a course ($listed, paged by the API's cursor), narrowed to one course where
+    $courseId names it, with the course, the person as the server names them or nothing where it names
+    nobody, the days and the times that suit, when it was asked, and Close (admin.classDemand.close).
+--}}
+@use('App\Http\Controllers\Admin\ClassDemand\ClassDemandWords')
+<x-layouts.admin title="Class demand">
+    @include('admin.classDemand.head')
+    <x-card title="Requests" id="requestsTitle" flush testid="requests">
+        @if ($courseId !== null)
+            <div class="card-body pb-0"><a href="{{ route('admin.classDemand.requests') }}" data-testid="everyCourse">Show every course</a></div>
+        @endif
+        @if ($listed->items === [])
+            <x-empty icon="inbox" testid="noRequests">No open requests.</x-empty>
+        @else
+            <x-table label="Open requests" :headings="['Course', 'Person', 'Days', 'Times', 'Asked', 'Close']" actions>
+                @foreach ($listed->items as $asked)
+                    <tr data-testid="requestRow">
+                        <td>
+                            @if ($asked->course === null)
+                                —
+                            @elseif ($mayOpenCourse)
+                                <a href="{{ route('admin.courses.show', ['courseId' => $asked->course->id]) }}">{{ $asked->course->name }}</a>
+                            @else
+                                {{ $asked->course->name }}
+                            @endif
+                        </td>
+                        <td>{{ $asked->person?->name }}</td>
+                        <td>{{ ClassDemandWords::days($asked->weekdays) }}</td>
+                        <td>{{ ClassDemandWords::times($asked->timesOfDay) }}</td>
+                        <td><x-moment :at="$asked->createdAt" /></td>
+                        <td>@include('admin.classDemand.close', ['asked' => $asked, 'from' => 'requests'])</td>
+                    </tr>
+                @endforeach
+            </x-table>
+        @endif
+        <x-admin.pager :cursor="$listed->nextCursor" :filters="['courseId']" label="Pages of the requests" footer />
+    </x-card>
+</x-layouts.admin>

@@ -6,7 +6,8 @@
     Under its description, its rules, which every class of it follows from the moment they change:
     its categories, who can come (<x-who-can-come>, read only here) and the waiver. Then its certifications:
     what completing a class of it grants, what it refreshes and what a person must hold to register, each
-    a link to the certification's page, of those the admin may see. Then its instructors ($instructors,
+    a link to the certification's page, of those the admin may see. Above its rules, where the API gives
+    it, its demand (admin/courses/demand.blade.php). Then its instructors ($instructors,
     App\Http\Controllers\Admin\Courses\CourseInstructorCard): each name a link to the person's page where the
     admin may see people, with Remove behind a box that asks first, and Add an instructor, each drawn only
     where the admin may use it; "No instructors yet" for none. Then, where $pay is given, how they are paid
@@ -70,6 +71,9 @@
                 </p>
             @endif
         </x-card>
+        @if ($course->demand !== null)
+            @include('admin.courses.demand', ['demand' => $course->demand])
+        @endif
         <x-card title="Its rules, for every class of it" id="rulesTitle" testid="rules" class="mt-3">
             <dl class="row">
                 <dt class="col-6">Categories</dt>

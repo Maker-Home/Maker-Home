@@ -36,6 +36,8 @@
             'registration' => 'A registration for a class',
             'eventChangeRequest' => 'A request to move or cancel a class',
             'event' => 'A class whose attendance is due',
+            'course' => 'A course',
+            'teachingOffer' => 'An offer to teach',
         ],
         'per' => [
             'address' => 'IP address',

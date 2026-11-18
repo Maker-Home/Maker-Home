@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Queues;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\CalendarEvent;
+use App\ApiClient\CalendarMeeting;
+use App\ApiClient\Course;
+use App\ApiClient\QueueItem;
+use App\ApiClient\QueueKey;
+use App\Support\Portal\OnItsWayWords;
+
+/**
+ * What an item of the queues of class demand says (docs/design.md QUE-3, EVT-18, EVT-20): a course not
+ * meeting demand, or one that needs a teacher, by its name; a class that needs a teacher by its title and
+ * first day, "Router Table, Saturday, March 14."; and an open offer to teach by what it is for, "Offer to
+ * teach: Router Table, Saturday, March 14." for a class, "Offer to teach: Woodshop basics" for a course.
+ * Each leads where {@see RecordLinks} says. An item names only its record, so each course and each class
+ * is read once (`readCourse`, `readEvent`); where it cannot be read, a course's item says nothing more,
+ * and an offer for a class names its course.
+ */
+final readonly class ClassDemandItems
+{
+    /** The queues whose items are said here. */
+    private const array QUEUES = [QueueKey::ClassDemand, QueueKey::NeedsTeacher, QueueKey::TeachingOffers];
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  RecordLinks  $links  Where each item leads.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private RecordLinks $links,
+    ) {}
+
+    /**
+     * What each item of those queues says, and where it leads.
+     *
+     * @param  list<QueueItem>  $items  The page's items.
+     * @return array<string, array{line: ?string, link: ?array{label: string, address: string}}> By the item's id, for the items of those queues alone.
+     */
+    public function of(array $items): array
+    {
+        $shown = [];
+        $events = [];
+        foreach ($items as $item) {
+            if (! in_array($item->queueKey, self::QUEUES, true)) {
+                continue;
+            }
+            $type = $item->record->type instanceof \BackedEnum ? (string) $item->record->type->value : $item->record->type;
+            $line = null;
+            if ($item->teachingOffer !== null) {
+                $eventId = $item->teachingOffer->eventId;
+                $event = $eventId === null ? null : ($events[$eventId] ??= $this->event($eventId));
+                $line = 'Offer to teach: '.($event instanceof CalendarEvent ? self::classLine($event) : $item->teachingOffer->courseName);
+            } elseif ($type === 'course') {
+                $course = $this->api->readCourse($item->record->id);
+                $line = $course instanceof Course ? $course->name : null;
+            } elseif ($type === 'event') {
+                $event = $events[$item->record->id] ??= $this->event($item->record->id);
+                $line = $event instanceof CalendarEvent ? self::classLine($event).'.' : null;
+            }
+            $shown[$item->id] = ['line' => $line, 'link' => $this->links->for($item)];
+        }
+
+        return $shown;
+    }
+
+    /**
+     * A class, read by itself; false where it cannot be read.
+     *
+     * @param  string  $eventId  The class.
+     */
+    private function event(string $eventId): CalendarEvent|false
+    {
+        $read = $this->api->readEvent($eventId);
+
+        return $read instanceof CalendarEvent ? $read : false;
+    }
+
+    /**
+     * A class by its title and its first day.
+     *
+     * @param  CalendarEvent  $event  The class.
+     */
+    private static function classLine(CalendarEvent $event): string
+    {
+        $days = array_map(static fn (CalendarMeeting $meeting): string => $meeting->day, $event->meetings);
+        sort($days);
+
+        return $event->title.($days === [] ? '' : ', '.OnItsWayWords::day($days[0]));
+    }
+}

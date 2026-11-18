@@ -275,7 +275,8 @@ final class HomeTest extends AdminTestCase
 
         $html = (string) $this->get('/admin')->getContent();
 
-        $this->assertSame(4, preg_match_all('/<span class="nav-link-title">/', $html));
+        $this->assertSame(5, preg_match_all('/<span class="nav-link-title">/', $html), 'Class demand is drawn too, disabled.');
+        $this->assertStringContainsString('aria-disabled="true"><span class="nav-link-title">Class demand</span>', $html);
         $this->assertStringContainsString('<span class="nav-link-title">Home</span>', $html);
         $this->assertStringContainsString('<span class="nav-link-title">API documentation</span>', $html, 'The API documentation is open to everyone signed in.');
         $this->assertStringNotContainsString('<span class="nav-link-title">Sign-in sessions</span>', $html, 'Their own sessions are not an admin screen.');
