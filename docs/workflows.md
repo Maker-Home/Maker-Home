@@ -875,7 +875,7 @@ The marks, the Hand in button and what handing in grants are W-95.
 **Needs:** EVT-10, EVT-24, CERT-3, QUE-3.
 
 ### W-95 An instructor runs a class from their phone
-**Who:** an instructor of the class. **Starts when:** they arrive to teach and open the teacher card on their phone.
+**Who:** an instructor of the class. **Starts when:** they arrive to teach and open the teacher card on their phone, from Teaching in the member's menu or from the class on their portal home.
 1. The card shows the class: its time and place, how many are registered, how many have arrived.
 2. They press **Start class**. The time they really started is recorded against them.
 3. The roster lists everyone registered, with two marks beside each name. As people arrive the instructor taps **showed up**, or scans the code the person shows, which is their ticket to the class: a member's badge, or a nonmember's pass, on their phone or printed on paper. The card answers each scan. For a person registered for this class it shows their name and their waiver state, and sets **showed up**. Anyone whose waiver is not signed is marked as waiting on it. The card offers a code that the person scans to sign on their own phone, or sends the link to their email address, which the instructor can replace for that message. The instructor goes on to the next person, and the person is marked the moment they sign.
