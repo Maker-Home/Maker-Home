@@ -95,7 +95,8 @@ final readonly class AttendanceMarks
     }
 
     /**
-     * Mark completed.
+     * Mark completed: from the row's own button, every certification the course grants; from the form
+     * that names them ({@see ShowAttendanceCompletion}), the ones ticked, a refusal going back to it.
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event.
@@ -104,7 +105,9 @@ final readonly class AttendanceMarks
      */
     public function complete(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
     {
-        return $this->actions->complete($request, $eventRegistrationId, $this->roster($eventId, $meetingId));
+        $form = $this->urls->route('admin.events.attendance.completion', ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId]);
+
+        return $this->actions->complete($request, $eventRegistrationId, $this->roster($eventId, $meetingId), $form);
     }
 
     /**

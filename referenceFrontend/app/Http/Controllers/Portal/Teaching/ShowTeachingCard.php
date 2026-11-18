@@ -159,7 +159,9 @@ final readonly class ShowTeachingCard
     }
 
     /**
-     * What one row of the kit's roster is given: the person's marks and the address of each form.
+     * What one row of the kit's roster is given: the person's marks and the address of each form. Where
+     * the course grants more than one certification, Mark completed opens the form that names which were
+     * earned, and a row marked completed names those earned where they are fewer than it grants.
      *
      * @param  Request  $request  The request, for the key the row's Check in carries.
      * @param  CalendarEvent  $event  The class.
@@ -170,15 +172,18 @@ final readonly class ShowTeachingCard
     private function row(Request $request, CalendarEvent $event, CalendarMeeting $meeting, RosterLine $line): array
     {
         $at = ['eventId' => $event->id, 'meetingId' => $meeting->id, 'eventRegistrationId' => $line->registrationId];
+        $granted = $event->grantedCertifications ?? [];
         $checkIn = $line->checkInId === null ? null : $this->urls->route('portal.teaching.checkIns', [...$at, 'eventCheckInId' => $line->checkInId]);
 
         return [
             'line' => $line,
             'photo' => $line->hasPhoto ? $this->urls->route('portal.teaching.photo', ['eventId' => $event->id, 'eventRegistrationId' => $line->registrationId]) : null,
-            'checkIn' => $line->checkedInAt !== null && $checkIn !== null ? $checkIn : $this->urls->route('portal.teaching.checkIn', $at),
+            'checkIn' => $checkIn ?? $this->urls->route('portal.teaching.checkIn', $at),
             'checkInChange' => $line->checkedInAt !== null ? $checkIn : null,
             'noShow' => $this->urls->route('portal.teaching.noShow', $at),
             'completion' => $this->urls->route('portal.teaching.completion', $at),
+            'completionForm' => count($granted) > 1 && ! $line->completed ? $this->urls->route('portal.teaching.completion.show', $at) : null,
+            'earned' => $line->completed && count($line->earned) < count($granted) ? $line->earned : [],
             'key' => $this->keys->forForm($request, RosterActions::form('checkIn', $line->registrationId)),
         ];
     }

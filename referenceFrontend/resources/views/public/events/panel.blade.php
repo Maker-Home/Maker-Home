@@ -8,7 +8,7 @@
     Across the top: the first mark and any further categories, the title, the description as plain
     text, the note for this one event where it has one, the facts (who teaches it, each instructor on a
     line with the photo they gave beside their name, public/events/instructorsFact.blade.php), the certifications a class requires
-    before registering, "Requires:" and their names, the line that names each meeting's day for an event of several, what the event asks
+    before registering, "Requires:" and their names, and those completing it grants, "Grants:" and their names, the line that names each meeting's day for an event of several, what the event asks
     in the server's words, what its waiting list is to the caller (how a seat that opens is given out, to a
     person waiting, or until when a seat open is for the waiting list alone, to anyone else), and a move or
     a canceling as one sentence. Under it, as $panel says
@@ -61,6 +61,9 @@
         @endif
         @if (($event->requiredCertifications ?? []) !== [])
             <p class="mh-modal__notice" data-testid="eventRequires">Requires: {{ implode(', ', array_map(static fn (\App\ApiClient\CertificationSummary $certification): string => $certification->name, $event->requiredCertifications)) }}.</p>
+        @endif
+        @if (($event->grantedCertifications ?? []) !== [])
+            <p class="mh-modal__notice" data-testid="eventGrants">Grants: {{ implode(', ', array_map(static fn (\App\ApiClient\CertificationSummary $certification): string => $certification->name, $event->grantedCertifications)) }}.</p>
         @endif
         @if ($panel->meetingDays !== null)
             <p class="mh-modal__notice" data-testid="eventMeetings">{{ $panel->meetingDays }}</p>

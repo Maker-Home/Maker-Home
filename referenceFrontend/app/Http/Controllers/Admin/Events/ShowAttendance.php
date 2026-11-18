@@ -28,7 +28,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /**
  * `GET /admin/events/{eventId}/attendance`, and `/meetings/{meetingId}` under it: an event's roster on
  * the admin's side, where an admin takes its attendance (docs/design.md EVT-9, EVT-10, POR-12). The event
- * as the calendar answers it to the admin (`readEvent`): its title, with the way back to its page, then
+ * as the admins' read of it answers it (`readManagedEvent`), so a draft or a private event has the page
+ * too: its title, with the way back to its page, then
  * When, Where, Registered and Checked in. For an event of several meetings, the meetings as a choice by
  * date, chosen as the instructor's roster chooses ({@see MeetingChoice}). Then the roster
  * ({@see RosterReader}), each person a row of the kit with every mark and its Undo, each a form that posts
@@ -79,17 +80,18 @@ final readonly class ShowAttendance
      */
     public function __invoke(Request $request, string $eventId, ?string $meetingId = null): Response
     {
-        $event = $this->api->readEvent($eventId);
-        if ($event instanceof Refusal) {
-            return $this->answers->refusedPage($event, 'readEvent', self::TITLE);
+        $managed = $this->api->readManagedEvent($eventId);
+        if ($managed instanceof Refusal) {
+            return $this->answers->refusedPage($managed, 'readManagedEvent', self::TITLE);
         }
+        $event = $managed->event;
         $zone = $this->organization->zone();
         $meeting = MeetingChoice::chosen($event->meetings, $meetingId, \DateTimeImmutable::createFromInterface($this->clock->now()), $zone);
         if ($meeting === null && $meetingId !== null) {
             throw new NotFoundHttpException('The event has no such meeting.');
         }
         $lines = $meeting === null ? [] : $this->roster->lines($eventId, $meeting->id);
-        $mayTake = $event->yours?->mayTakeAttendance === true && is_array($lines);
+        $mayTake = $managed->mayTakeAttendance === true && is_array($lines);
         $submitted = $event->attendanceSubmittedAt;
 
         return new Response($this->views->make('admin.events.attendance', [
@@ -157,7 +159,9 @@ final readonly class ShowAttendance
     }
 
     /**
-     * What one row of the kit's roster is given: the person's marks and the address of each form.
+     * What one row of the kit's roster is given: the person's marks and the address of each form. Where
+     * the course grants more than one certification, Mark completed opens the form that names which were
+     * earned, and a row marked completed names those earned where they are fewer than it grants.
      *
      * @param  Request  $request  The request, for the key the row's Check in carries.
      * @param  CalendarEvent  $event  The event.
@@ -168,15 +172,18 @@ final readonly class ShowAttendance
     private function row(Request $request, CalendarEvent $event, CalendarMeeting $meeting, RosterLine $line): array
     {
         $at = ['eventId' => $event->id, 'meetingId' => $meeting->id, 'eventRegistrationId' => $line->registrationId];
+        $granted = $event->grantedCertifications ?? [];
         $checkIn = $line->checkInId === null ? null : $this->urls->route('admin.events.attendance.checkIns', [...$at, 'eventCheckInId' => $line->checkInId]);
 
         return [
             'line' => $line,
             'photo' => $line->hasPhoto ? $this->urls->route('admin.events.attendance.photo', ['eventId' => $event->id, 'eventRegistrationId' => $line->registrationId]) : null,
-            'checkIn' => $line->checkedInAt !== null && $checkIn !== null ? $checkIn : $this->urls->route('admin.events.attendance.checkIn', $at),
+            'checkIn' => $checkIn ?? $this->urls->route('admin.events.attendance.checkIn', $at),
             'checkInChange' => $line->checkedInAt !== null ? $checkIn : null,
             'noShow' => $this->urls->route('admin.events.attendance.noShow', $at),
             'completion' => $this->urls->route('admin.events.attendance.completion', $at),
+            'completionForm' => count($granted) > 1 && ! $line->completed ? $this->urls->route('admin.events.attendance.completion.show', $at) : null,
+            'earned' => $line->completed && count($line->earned) < count($granted) ? $line->earned : [],
             'key' => $this->keys->forForm($request, RosterActions::form('checkIn', $line->registrationId)),
         ];
     }

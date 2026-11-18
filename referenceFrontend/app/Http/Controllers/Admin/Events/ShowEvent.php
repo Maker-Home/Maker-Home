@@ -86,7 +86,7 @@ final readonly class ShowEvent
             'publishKey' => $this->keys->forForm($request, self::PUBLISH_FORM),
             'cancelKey' => $this->keys->forForm($request, self::CANCEL_FORM),
             'registrants' => $registrants,
-            'attendance' => $this->attendance->of($event->event, $registrants['list']),
+            'attendance' => $this->attendance->of($event),
             'registrantKey' => $this->keys->forForm($request, CancelRegistrant::FORM),
             'holds' => $this->holds->of($eventId),
             'instructors' => $this->instructors->of($event->event),

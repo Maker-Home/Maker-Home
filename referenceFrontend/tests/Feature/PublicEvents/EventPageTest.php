@@ -261,6 +261,18 @@ final class EventPageTest extends PortalTestCase
         $this->assertSeeInOrder($panel, ['data-testid="eventFacts"', '<p class="mh-modal__notice" data-testid="eventRequires">Requires: Laser cutter safety, Shop safety.</p>']);
     }
 
+    public function test_a_class_that_grants_certifications_names_them_beside_what_it_requires(): void
+    {
+        $this->scriptEvent([
+            'requiredCertifications' => [['id' => A::id('shop'), 'name' => 'Shop safety']],
+            'grantedCertifications' => [['id' => A::id('router'), 'name' => 'Router table'], ['id' => A::id('saw'), 'name' => 'Table saw']],
+        ]);
+
+        $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
+
+        $this->assertSeeInOrder($panel, ['data-testid="eventRequires">Requires: Shop safety.</p>', '<p class="mh-modal__notice" data-testid="eventGrants">Grants: Router table, Table saw.</p>']);
+    }
+
     public function test_a_canceled_event_says_so_with_its_reason_and_draws_no_sides(): void
     {
         $this->scriptEvent(['cancellation' => ['canceledAt' => A::MOMENT, 'reason' => 'Snow.']]);

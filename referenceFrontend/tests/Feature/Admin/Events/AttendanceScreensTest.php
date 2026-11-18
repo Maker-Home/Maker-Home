@@ -17,28 +17,26 @@ use Tests\Support\Admin\ContractAnswers as A;
 final class AttendanceScreensTest extends EventsScreenTestCase
 {
     /**
-     * The event as readEvent answers it to the admin.
+     * The event as the admins' read of it answers it to an admin who may read its roster.
      *
      * @param  bool  $mayTake  Whether the server lets the admin take its attendance.
      * @param  ?string  $submittedAt  When its attendance was submitted; null for not yet.
-     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @param  array<string, mixed>  $fields  Fields of its calendar part in place of the defaults.
+     * @param  string  $state  The event's state.
      * @return array<string, mixed>
      */
-    private static function readable(bool $mayTake = true, ?string $submittedAt = null, array $fields = []): array
+    private static function readable(bool $mayTake = true, ?string $submittedAt = null, array $fields = [], string $state = 'published'): array
     {
-        $event = self::calendarEvent([
-            'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'mayCancel' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => $mayTake],
-            'registeredCount' => 3,
-            ...$fields,
-        ]);
+        $event = self::calendarEvent(['registeredCount' => 3, ...$fields]);
         foreach ($event['meetings'] as $at => $meeting) {
             $event['meetings'][$at] = [...$meeting, 'checkedInCount' => 1, 'noShowCount' => 0];
         }
         if ($submittedAt !== null) {
             $event['attendanceSubmittedAt'] = $submittedAt;
         }
+        $published = $state === 'draft' ? [] : ['publishedAt' => self::at('-1 day')];
 
-        return $event;
+        return [...self::managed(['state' => $state, 'mayTakeAttendance' => $mayTake, ...$published]), 'event' => $event];
     }
 
     /**
@@ -78,31 +76,28 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     /**
      * Script the roster: the event, its registrations and its check-ins at the meeting.
      *
-     * @param  array<string, mixed>  $event  The event, as readEvent answers it.
+     * @param  array<string, mixed>  $event  The event, as readManagedEvent answers it.
      * @param  list<array<string, mixed>>  $registrants  Its registrations.
      * @param  list<array<string, mixed>>  $checkIns  Its check-ins at the meeting.
      */
     private function scriptRoster(array $event, array $registrants, array $checkIns = []): void
     {
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $event);
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, $event);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list($registrants));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/checkIns', 200, A::list($checkIns));
     }
 
     /**
-     * Script the event's admin page, with these registrations and, where given, its calendar answer.
+     * Script the event's admin page, with these registrations.
      *
      * @param  list<array<string, mixed>>  $registrants  Its registrations.
-     * @param  ?array<string, mixed>  $event  The event as readEvent answers it; null where the page should not read it.
+     * @param  ?array<string, mixed>  $event  The event as readManagedEvent answers it; null for one with no attendance facts.
      */
     private function scriptPage(array $registrants, ?array $event = null): void
     {
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, $event ?? self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list($registrants));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
-        if ($event !== null) {
-            $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $event);
-        }
     }
 
     /**
@@ -195,7 +190,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     public function test_submit_attendance_calls_the_operation_and_comes_back_to_the_roster_at_the_meeting(): void
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/attendanceSubmission', 200, self::readable(true, self::at('-1 minute')));
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/attendanceSubmission', 200, self::readable(true, self::at('-1 minute'))['event']);
 
         $this->post(self::roster().'/attendanceSubmission', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::roster());
 
@@ -249,6 +244,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
 
         $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/attendance" data-testid="takeAttendance">Take attendance</a>', false);
         $page->assertSeeTextInOrder(['Who is registered', 'Attendance submitted', self::shown($submitted)]);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT), 'The admins\' read is the one read.');
     }
 
     public function test_an_admin_the_server_does_not_let_take_attendance_is_not_offered_the_link(): void
@@ -259,15 +255,63 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->get('/admin/events/'.self::EVENT)->assertOk()->assertSeeText('Who is registered')->assertDontSee('data-testid="takeAttendance"', false);
     }
 
-    public function test_the_list_of_registrations_says_checked_in_completed_and_no_show(): void
+    public function test_the_list_of_registrations_says_checked_in_with_the_time_completed_and_no_show(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll);
+        $checkedIn = self::at('-1 hour');
         $this->scriptPage([
-            self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'completedAt' => A::MOMENT]),
+            self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'checkedInAt' => $checkedIn, 'completedAt' => A::MOMENT]),
             self::registrant('bob', 'Bob Absent', ['attendance' => 'noShow']),
         ]);
+        $time = (new \DateTimeImmutable($checkedIn))->setTimezone(new \DateTimeZone(self::ZONE))->format('g:i A');
 
         $this->get('/admin/events/'.self::EVENT)->assertOk()
-            ->assertSeeTextInOrder(['Amy Arrived', 'Registered', 'Checked in', 'Completed', 'Bob Absent', 'Registered', 'No-show']);
+            ->assertSeeTextInOrder(['Amy Arrived', 'Registered', 'Checked in '.$time, 'Completed', 'Bob Absent', 'Registered', 'No-show']);
+    }
+
+    public function test_a_draft_has_its_attendance_page_from_the_admins_read(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
+        $this->scriptRoster(self::readable(true, null, [], 'draft'), [self::registrant('amy', 'Amy Arrived')]);
+
+        $page = $this->get('/admin/events/'.self::EVENT.'/attendance');
+
+        self::assertAdminPage($page);
+        $page->assertSeeTextInOrder(['Safety class one', 'Registered', '3', 'Checked in', '1', 'Amy Arrived', 'Check in', 'Submit attendance']);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT));
+    }
+
+    public function test_an_event_granting_two_certifications_opens_the_form_on_the_admins_side(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
+        $granted = [['id' => A::id('router'), 'name' => 'Router table'], ['id' => A::id('saw'), 'name' => 'Table saw']];
+        $event = self::readable(true, null, ['grantedCertifications' => $granted]);
+        $amy = self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']);
+        $this->scriptRoster($event, [$amy], [self::checkIn('amy', 'Amy Arrived')]);
+
+        $this->get(self::roster())->assertOk()
+            ->assertSee('href="'.self::person('amy').'/completion" data-mh-modal>Mark completed', false);
+
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, $event);
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([$amy]));
+        $form = $this->get(self::person('amy').'/completion');
+
+        self::assertAdminPage($form);
+        $form->assertSeeTextInOrder(['Mark completed', 'Amy Arrived', 'Router table', 'Table saw', 'Mark completed']);
+        $form->assertSee('action="'.self::person('amy').'/completion"', false);
+    }
+
+    public function test_a_person_who_arrived_and_waits_on_the_waiver_is_shown_so_on_the_admins_roster(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
+        $this->scriptRoster(self::readable(), [self::registrant('zed', 'Zed Waiting', ['waiverCurrent' => false])], [
+            self::checkIn('zed', 'Zed Waiting', ['checkedInAt' => null, 'waiverCurrent' => false]),
+        ]);
+
+        $page = $this->get(self::roster())->assertOk();
+
+        $page->assertSeeTextInOrder(['Zed Waiting', 'Arrived, waiver not signed', 'Undo', 'Mark completed']);
+        $page->assertSee('action="'.self::person('zed').'/checkIns/'.A::id('zedC').'"', false);
+        $page->assertDontSeeText('Not checked in');
     }
 }

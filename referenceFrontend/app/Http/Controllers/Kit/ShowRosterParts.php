@@ -13,8 +13,8 @@ use Illuminate\Contracts\View\View;
  * `GET /components/roster`: the roster's parts, in the member's layout, with sample words: the scan
  * panel closed, open with a stand-in for the camera's view, and open under an answer in each of its
  * three tones; the roster's row in each state, not checked in, with guests, with the waiver not
- * signed, checked in with its time, completed, with a photo, a no-show, late and left early, and with
- * marks that can no longer be changed. So the parts can be seen at a phone's width and a desktop's, and
+ * signed, checked in with its time, completed, with a photo, a no-show, late and left early, with
+ * marks that can no longer be changed, and arrived while the waiver is not signed. So the parts can be seen at a phone's width and a desktop's, and
  * held by the browser tests to the accessibility check, 360 pixels and the policy, before a page is
  * built on them. The panel's button opens nothing, and each row's forms send to this page's
  * own address, which keeps nothing and comes back here (SendRosterSample). It is served where the

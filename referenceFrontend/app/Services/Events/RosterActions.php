@@ -40,6 +40,12 @@ final readonly class RosterActions
     public const string LEFT_EARLY = 'leftEarly';
 
     /**
+     * The form field that carries the certifications ticked as earned. The form always sends it once
+     * empty, so a form with no box ticked still says that none was earned.
+     */
+    public const string CERTIFICATIONS = 'certificationIds';
+
+    /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the page, with a refusal or the dialog.
      */
@@ -146,16 +152,24 @@ final readonly class RosterActions
     }
 
     /**
-     * Mark a person completed (`setRegistrationCompletion`), earning every certification the class's
-     * course grants.
+     * Mark a person completed (`setRegistrationCompletion`). Sent from the form that names which
+     * certifications they earned ({@see self::CERTIFICATIONS}), it sends the ones ticked; sent from the
+     * row's own button, it sends none, so they earn every certification the class's course grants. A
+     * refusal goes back to the form where it was sent from one.
      *
      * @param  Request  $request  The form.
      * @param  string  $registrationId  The registration.
      * @param  string  $backTo  The page's address.
+     * @param  ?string  $formAt  The address of the form that names the certifications; null for none.
      */
-    public function complete(Request $request, string $registrationId, string $backTo): RedirectResponse
+    public function complete(Request $request, string $registrationId, string $backTo, ?string $formAt = null): RedirectResponse
     {
-        $answer = $this->api->setRegistrationCompletion($registrationId, new SetRegistrationCompletionRequest);
+        $chosen = self::chosen($request);
+        $answer = $this->api->setRegistrationCompletion($registrationId, new SetRegistrationCompletionRequest($chosen ?? Omitted::Field));
+
+        if ($answer instanceof Refusal && $chosen !== null && $formAt !== null) {
+            return $this->outcome->refused($request, $answer, 'setRegistrationCompletion', self::form('completion', $registrationId), $formAt);
+        }
 
         return $this->after($request, $answer, 'setRegistrationCompletion', self::form('completion', $registrationId), $backTo);
     }
@@ -207,6 +221,21 @@ final readonly class RosterActions
         }
 
         return new RedirectResponse($backTo, 303);
+    }
+
+    /**
+     * The certifications ticked as earned, where the form that names them sent this.
+     *
+     * @param  Request  $request  The form.
+     * @return ?list<string> Null where no such form was sent.
+     */
+    private static function chosen(Request $request): ?array
+    {
+        if (! array_key_exists(self::CERTIFICATIONS, $request->request->all())) {
+            return null;
+        }
+
+        return array_values(array_filter(FormInput::values($request, self::CERTIFICATIONS), static fn (string $id): bool => $id !== ''));
     }
 
     /**

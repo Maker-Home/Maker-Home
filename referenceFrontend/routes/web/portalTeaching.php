@@ -3,7 +3,7 @@
 /*
  * Teaching, on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11): the list of the classes a
  * person teaches, a class's roster at one meeting, the photo of a person on it, each mark of the roster
- * with its Undo, and Submit attendance. Each mark comes back to the roster at the meeting it was made at.
+ * with its Undo, the form that names the certifications a person earned, and Submit attendance. Each mark comes back to the roster at the meeting it was made at.
  * Schedule a class is its form and the press that sends it, which lands on the new class's roster.
  * Every route passes the sign-in door. App\Providers\PortalTeachingServiceProvider adds the list to the
  * member's menu and the card to their home.
@@ -19,6 +19,7 @@ use App\Http\Controllers\Portal\Teaching\MarkCompleted;
 use App\Http\Controllers\Portal\Teaching\MarkNoShow;
 use App\Http\Controllers\Portal\Teaching\RemoveCheckIn;
 use App\Http\Controllers\Portal\Teaching\ScheduleClass;
+use App\Http\Controllers\Portal\Teaching\ShowMarkCompleted;
 use App\Http\Controllers\Portal\Teaching\ShowRosterPhoto;
 use App\Http\Controllers\Portal\Teaching\ShowScheduleClass;
 use App\Http\Controllers\Portal\Teaching\ShowTeaching;
@@ -46,6 +47,7 @@ Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal
     Route::delete($person.'/checkIns/{eventCheckInId}', RemoveCheckIn::class)->where($checkIn)->name('.checkIns.remove');
     Route::put($person.'/noShow', MarkNoShow::class)->where($registration)->name('.noShow');
     Route::delete($person.'/noShow', ClearNoShow::class)->where($registration)->name('.noShow.clear');
+    Route::get($person.'/completion', ShowMarkCompleted::class)->where($registration)->name('.completion.show');
     Route::put($person.'/completion', MarkCompleted::class)->where($registration)->name('.completion');
     Route::delete($person.'/completion', ClearCompleted::class)->where($registration)->name('.completion.clear');
     Route::post('/{eventId}/meetings/{meetingId}/attendanceSubmission', SubmitAttendance::class)->where($meeting)->name('.submit');

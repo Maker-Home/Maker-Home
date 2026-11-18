@@ -221,6 +221,25 @@ final class KitRosterTest extends TestCase
         $this->assertStringNotContainsString('<span class="mh-roster__mark">Late</span>', $html, 'The pressed toggle says it.');
     }
 
+    public function test_a_person_who_arrived_and_waits_on_the_waiver_says_so_in_amber_and_offers_undo_alone(): void
+    {
+        $html = (string) $this->blade('<x-roster.row name="Sample Person" :waiver-signed="false" :arrived="true" check-in="/roster/checkIn" completion="/b" no-show-action="/roster/noShow" check-in-change="/roster/change" />');
+
+        $this->assertSeeInOrderIn($html, [
+            ' Waiver not signed</span>',
+            '<span class="mh-roster__mark mh-roster__mark--arrived"><svg aria-hidden="true" focusable="false"',
+            'icon-tabler-alert-triangle',
+            '</svg>', ' Arrived, waiver not signed</span>',
+            '<form method="post" action="/roster/checkIn" class="mh-roster__form" data-testid="rosterRowCheckIn">',
+            '<input type="hidden" name="_method" value="DELETE">',
+            'Undo<span class="visually-hidden"> check-in for Sample Person</span>',
+            'disabled>Mark completed',
+        ]);
+        foreach (['Not checked in', 'Check in<', '/roster/noShow', '/roster/change', 'Late', 'Left early'] as $absent) {
+            $this->assertStringNotContainsString($absent, $html);
+        }
+    }
+
     public function test_marks_that_can_no_longer_be_changed_say_no_show_late_and_left_early_in_words(): void
     {
         $marks = (string) $this->blade('<x-roster.row name="Sample Person" :checked-in-at="$arrived" :late="true" :left-early="true" :editable="false" check-in="/a" completion="/b" check-in-change="/c" />', ['arrived' => $this->app->make(ClockInterface::class)->now()]);
@@ -343,8 +362,9 @@ final class KitRosterTest extends TestCase
             'data-testid="sampleRowLateLeftEarly"', 'aria-pressed="true"', 'Late</button>', 'aria-pressed="true"', 'Left early</button>',
             'data-testid="sampleRowLockedMarks"', '<span class="mh-roster__mark">Late</span>', '<span class="mh-roster__mark">Left early</span>',
             'data-testid="sampleRowLockedNoShow"', ' No-show</span>',
+            'data-testid="sampleRowArrived"', 'Waiver not signed', 'mh-roster__mark--arrived', 'Arrived, waiver not signed', 'Undo<span class="visually-hidden"> check-in for A Fifteenth Person',
         ]);
-        $this->assertSame(26, substr_count($html, 'action="'.$send.'"'), 'Every form of the rows that can be changed sends to the kit\'s own address.');
+        $this->assertSame(28, substr_count($html, 'action="'.$send.'"'), 'Every form of the rows that can be changed sends to the kit\'s own address.');
     }
 
     public function test_a_sample_rows_form_keeps_nothing_and_comes_back_to_the_page(): void

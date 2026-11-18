@@ -11,8 +11,10 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /portal/teaching/{eventId}/meetings/{meetingId}/registrations/{eventRegistrationId}/completion`: Mark
- * completed, on a class's roster (docs/design.md POR-12, EVT-10): the person earns every certification the
- * class's course grants once attendance is submitted. Back to the roster at that meeting.
+ * completed, on a class's roster (docs/design.md POR-12, EVT-10, CERT-3): from the row's own button the
+ * person earns every certification the class's course grants once attendance is submitted, and from the
+ * form that names them ({@see ShowMarkCompleted}) the ones ticked, a refusal going back to that form. Back
+ * to the roster at that meeting.
  */
 final readonly class MarkCompleted
 {
@@ -35,7 +37,9 @@ final readonly class MarkCompleted
      */
     public function __invoke(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
     {
-        return $this->actions->complete($request, $eventRegistrationId, $this->card($eventId, $meetingId));
+        $form = $this->urls->route('portal.teaching.completion', ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId]);
+
+        return $this->actions->complete($request, $eventRegistrationId, $this->card($eventId, $meetingId), $form);
     }
 
     /**

@@ -2,7 +2,8 @@
     The roster's parts (App\Http\Controllers\Kit\ShowRosterParts), in the member's layout, with sample
     words: the scan panel (<x-scan-panel>) closed, open with a stand-in for the camera's view, and open
     under an answer in each of its three tones; then the roster (<x-roster>) with a row in each state,
-    with a photo, marked a no-show, late or left early, and with marks that can no longer be changed.
+    with a photo, marked a no-show, late or left early, with marks that can no longer be changed, and
+    arrived while the waiver is not signed.
     The panel's button opens nothing and nothing reads a code. Each row's forms send to $send, which
     keeps nothing and comes back here.
     $arrived is the sample moment of a check-in, $photo a sample photo's address and $photoSize its width
@@ -66,6 +67,7 @@
             <x-roster.row name="A Twelfth Person" :checked-in-at="$arrived" :late="true" :left-early="true" :check-in="$send" :completion="$send" :no-show-action="$send" :check-in-change="$send" testid="sampleRowLateLeftEarly" />
             <x-roster.row name="A Thirteenth Person" :checked-in-at="$arrived" :late="true" :left-early="true" :editable="false" :check-in="$send" :completion="$send" testid="sampleRowLockedMarks" />
             <x-roster.row name="A Fourteenth Person" :no-show="true" :editable="false" :check-in="$send" :completion="$send" testid="sampleRowLockedNoShow" />
+            <x-roster.row name="A Fifteenth Person" :waiver-signed="false" :arrived="true" :check-in="$send" :completion="$send" :no-show-action="$send" :check-in-change="$send" testid="sampleRowArrived" />
         </x-roster>
     </section>
 </x-layouts.portal>

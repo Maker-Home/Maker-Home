@@ -23,6 +23,9 @@ final readonly class RosterLine
      * @param  bool  $noShow  Whether they are marked a no-show at the meeting.
      * @param  bool  $completed  Whether they are marked completed.
      * @param  bool  $attended  Whether they are checked in at any meeting of the event.
+     * @param  bool  $arrived  Whether they arrived at the meeting and wait on the waiver the event asks: a
+     *                         check-in there with no moment of being checked in.
+     * @param  list<string>  $earned  The certifications they earned by completing it, by name; empty for none.
      */
     public function __construct(
         public string $registrationId,
@@ -37,5 +40,7 @@ final readonly class RosterLine
         public bool $noShow,
         public bool $completed,
         public bool $attended,
+        public bool $arrived,
+        public array $earned,
     ) {}
 }

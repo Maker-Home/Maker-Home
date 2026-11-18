@@ -7,7 +7,7 @@
     and then to the form in a modal, and on each registration not canceled "Cancel", an "are you sure" box
     with a reason. A refusal of the list or of a cancel is drawn in the server's words. $registrantKey is
     the cancel box's idempotency key. Under each registration's state, where the server answers them,
-    "Checked in", "Completed" and "No-show" (App\Support\Portal\AttendanceWords). Where the server says
+    "Checked in 6:02 PM", "Completed" and "No-show" (App\Support\Portal\AttendanceWords). Where the server says
     the admin may take the event's attendance, "Take attendance" leads to its roster ($attendance['take'],
     App\Http\Controllers\Admin\Events\EventAttendance); once it is submitted the card says so with the
     moment ($attendance['submittedAt']). Each row carries the registration's id as its anchor, which an
@@ -17,6 +17,7 @@
 @use('App\Http\Controllers\Admin\Events\EventRegistrants')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Portal\AttendanceWords')
+@inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @if ($registrants['shown'])
     @php
         $cancelRefused = $faults->refusalFor(CancelRegistrant::FORM);
@@ -50,7 +51,7 @@
                 @foreach ($registrants['list']->items as $registrant)
                     <tr id="registrant-{{ $registrant->id }}" data-testid="registrant">
                         <td><a href="{{ route('admin.people.show', ['personId' => $registrant->person->id]) }}">{{ $registrant->person->name }}</a></td>
-                        <td>{{ EventRegistrants::state($registrant->state) }}@foreach (AttendanceWords::ofRegistrant($registrant) as $attendanceWord)<span class="d-block text-secondary" data-testid="registrantAttendance">{{ $attendanceWord }}</span>@endforeach</td>
+                        <td>{{ EventRegistrants::state($registrant->state) }}@foreach (AttendanceWords::ofRegistrant($registrant, $organizationTime->zone()) as $attendanceWord)<span class="d-block text-secondary" data-testid="registrantAttendance">{{ $attendanceWord }}</span>@endforeach</td>
                         <td data-testid="registrantGuests">{{ $registrant->guestCount }}</td>
                         <td>{{ EventRegistrants::waiver($registrant->waiverCurrent) }}</td>
                         <td><x-moment :at="$registrant->createdAt" /></td>

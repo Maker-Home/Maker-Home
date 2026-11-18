@@ -41,7 +41,8 @@
                               :checked-in-at="$row['line']->checkedInAt" :completed="$row['line']->completed" :no-show="$row['line']->noShow"
                               :late="$row['line']->late" :left-early="$row['line']->leftEarly" :photo="$row['photo']" :editable="$editable"
                               :check-in="$row['checkIn']" :check-in-change="$row['checkInChange']" :no-show-action="$row['noShow']"
-                              :completion="$row['completion']" :key="$row['key']" />
+                              :completion="$row['completion']" :key="$row['key']" :arrived="$row['line']->arrived"
+                              :completion-form="$row['completionForm']" :earned="$row['earned']" />
             @endforeach
         </x-roster>
     @endif

@@ -3064,7 +3064,8 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     grid-template-columns: 3rem minmax(0, 1fr) auto;
 }
 
-.mh-roster__mark--absent {
+.mh-roster__mark--absent,
+.mh-roster__mark--arrived {
     color: var(--tblr-warning);
     font-weight: 600;
 }

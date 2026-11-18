@@ -260,6 +260,70 @@ final class TeachingTest extends PortalTestCase
         $this->assertSame(str_repeat('a', 32), $this->api->callsTo('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns')[0]['headers']['Idempotency-Key'] ?? null);
     }
 
+    public function test_a_class_granting_two_certifications_asks_which_were_earned_sends_the_ones_ticked_and_names_them_after(): void
+    {
+        $this->signInTeaching();
+        $meeting = A::id(self::CLASS_WORD.'m0');
+        $granted = [['id' => A::id('router'), 'name' => 'Router table'], ['id' => A::id('saw'), 'name' => 'Table saw']];
+        $event = self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), 1, true, ['grantedCertifications' => $granted]);
+        $amy = self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']);
+        $cat = self::registrant('cat', 'Cat Completed', ['attendance' => 'attended', 'completedAt' => A::MOMENT, 'earnedCertifications' => [$granted[1]]]);
+        $this->scriptRoster($event, [$amy, $cat], [self::checkIn('amy', 'Amy Arrived', $meeting), self::checkIn('cat', 'Cat Completed', $meeting)]);
+
+        $roster = $this->get(self::card())->assertOk();
+
+        $roster->assertSee('<a class="btn btn-outline-primary w-100" href="'.self::person('amy').'/completion" data-mh-modal>Mark completed', false);
+        $roster->assertDontSee('<form method="post" action="'.self::person('amy').'/completion"', false);
+        $roster->assertSeeTextInOrder(['Cat Completed', 'Completed', 'Table saw', 'Undo']);
+
+        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $event);
+        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/registrations', 200, A::list([$amy, $cat]));
+        $form = $this->get(self::person('amy').'/completion')->assertOk();
+
+        $form->assertSee('data-mh-modal-body', false)->assertSeeTextInOrder(['Mark completed', 'Amy Arrived', 'Router table', 'Table saw', 'Cancel', 'Mark completed']);
+        $form->assertSee('action="'.self::person('amy').'/completion"', false)->assertSee('<input type="hidden" name="_method" value="PUT">', false);
+        $this->assertSame(2, substr_count((string) $form->getContent(), 'type="checkbox" name="certificationIds[]"'));
+        $this->assertSame(2, substr_count((string) $form->getContent(), ' checked>'));
+
+        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $amy);
+        $this->from(self::person('amy').'/completion')->put(self::person('amy').'/completion', ['certificationIds' => ['', A::id('saw')]])->assertRedirect(self::card());
+
+        $this->assertSame(['certificationIds' => [A::id('saw')]], $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion')[0]['body']);
+    }
+
+    public function test_a_class_granting_one_certification_keeps_the_rows_own_mark_completed(): void
+    {
+        $this->signInTeaching();
+        $meeting = A::id(self::CLASS_WORD.'m0');
+        $granted = [['id' => A::id('router'), 'name' => 'Router table']];
+        $event = self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), 1, true, ['grantedCertifications' => $granted]);
+        $this->scriptRoster($event, [
+            self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']),
+            self::registrant('cat', 'Cat Completed', ['attendance' => 'attended', 'completedAt' => A::MOMENT, 'earnedCertifications' => $granted]),
+        ], [self::checkIn('amy', 'Amy Arrived', $meeting), self::checkIn('cat', 'Cat Completed', $meeting)]);
+
+        $roster = $this->get(self::card())->assertOk();
+
+        $roster->assertSee('<form method="post" action="'.self::person('amy').'/completion"', false);
+        $roster->assertDontSee('href="'.self::person('amy').'/completion"', false);
+        $roster->assertDontSee('data-testid="rosterRowEarned"', false);
+    }
+
+    public function test_a_person_who_arrived_and_waits_on_the_waiver_is_shown_so_with_undo_for_the_check_in(): void
+    {
+        $this->signInTeaching();
+        $meeting = A::id(self::CLASS_WORD.'m0');
+        $this->scriptRoster($this->tonight(), [self::registrant('zed', 'Zed Waiting', ['waiverCurrent' => false])], [
+            self::checkIn('zed', 'Zed Waiting', $meeting, ['checkedInAt' => null, 'waiverCurrent' => false]),
+        ]);
+
+        $page = $this->get(self::card())->assertOk();
+
+        $page->assertSeeTextInOrder(['Zed Waiting', 'Waiver not signed', 'Arrived, waiver not signed', 'Undo', 'Mark completed']);
+        $page->assertSee('action="'.self::person('zed').'/checkIns/'.A::id('zedC').'"', false);
+        $page->assertDontSeeText('Not checked in')->assertDontSee('data-testid="rosterRowToggles"', false);
+    }
+
     public function test_a_class_of_several_meetings_chooses_todays_and_offers_each_by_date(): void
     {
         $this->signInTeaching();
