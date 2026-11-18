@@ -13,13 +13,15 @@ use App\Support\Refusal;
  * The offers to teach's references to people, for a merge (docs/design.md MEM-14): an offer names its
  * instructor and who ended it, and each moves to the person kept. Where both records hold an open offer for
  * one course, or for one class, the later of the two is first ended as withdrawn, so the person kept holds one.
+ * While the migration that adds the offers is pending, there is none to move.
  */
 final readonly class TeachingOfferReferenceHolder implements PersonReferenceHolder
 {
     /**
      * @param  TeachingOffers  $offers  Ends the later of two offers.
+     * @param  TeachingOfferTables  $tables  Whether the offers are kept yet.
      */
-    public function __construct(private TeachingOffers $offers) {}
+    public function __construct(private TeachingOffers $offers, private TeachingOfferTables $tables) {}
 
     /**
      * A merge is never refused for an offer to teach.
@@ -40,6 +42,9 @@ final readonly class TeachingOfferReferenceHolder implements PersonReferenceHold
     #[\Override]
     public function moveReferences(PersonMerge $merge): void
     {
+        if (! $this->tables->areThere()) {
+            return;
+        }
         $this->offers->beforeMerge($merge->from, $merge->to);
         foreach (TeachingOffer::PERSON_COLUMNS as $column) {
             foreach (TeachingOffer::query()->where($column, $merge->from->id)->orderBy('id')->get() as $offer) {

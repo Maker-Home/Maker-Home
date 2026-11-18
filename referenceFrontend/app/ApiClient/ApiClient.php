@@ -11555,7 +11555,7 @@ final readonly class ApiClient
     /**
      * Accept an offer to teach.
      *
-     * `POST /api/v1/teachingOffers/{teachingOfferId}/acceptance`, permission events.event.manage.
+     * `POST /api/v1/teachingOffers/{teachingOfferId}/acceptance`, permission events.teachingOffer.decide.
      *
      * @param  string  $teachingOfferId  The teaching offer's id.
      * @param  AcceptTeachingOfferRequest  $body  What the operation takes.

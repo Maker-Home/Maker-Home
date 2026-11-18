@@ -31,6 +31,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * once and a run by hand announce each once; the warning is claimed the same way. A run first removes the
  * claims of what needs no teacher any more, so a fact that ends and begins again is announced again.
  * Whether a teacher is needed is never read from the claims: {@see TeacherNeeds} works it out each time.
+ * While the migration that adds the claims is pending, a run announces nothing.
  */
 final readonly class TeacherNeededAnnouncements
 {
@@ -45,6 +46,7 @@ final readonly class TeacherNeededAnnouncements
      * @param  Dispatcher  $jobs  Pushes each warning.
      * @param  SettingsReader  $settings  How many days before its start a class is warned of.
      * @param  EventDays  $days  The moment now.
+     * @param  TeachingOfferTables  $tables  Whether the claims are kept yet, made with the offers.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -54,16 +56,20 @@ final readonly class TeacherNeededAnnouncements
         private Dispatcher $jobs,
         private SettingsReader $settings,
         private EventDays $days,
+        private TeachingOfferTables $tables,
     ) {}
 
     /**
      * Release what needs no teacher now, announce what began to need one, and warn of each class close
      * to its start that still has none.
      *
-     * @return int How many were announced or warned of in this run.
+     * @return int How many were announced or warned of in this run; none while the migration is pending.
      */
     public function announce(): int
     {
+        if (! $this->tables->areThere()) {
+            return 0;
+        }
         $courseKeys = array_map(static fn (array $needing): int => $needing['course']->id, $this->needs->courses());
         $this->release($courseKeys);
         $announced = 0;

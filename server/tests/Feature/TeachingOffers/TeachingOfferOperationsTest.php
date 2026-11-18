@@ -9,14 +9,21 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
+use App\Enums\TeachingOffers\TeachingOfferEnd;
 use App\Models\Courses\Course;
+use App\Models\People\Person;
 use App\Models\TeachingOffers\TeachingOffer;
 use App\Services\Courses\CourseInstructors;
+use App\Services\Events\ClassScheduling;
 use App\Services\Events\EventInstructors;
+use App\Services\People\PersonMergeService;
 use App\Services\TeachingOffers\InstructorOfTeachingOffer;
+use App\Services\TeachingOffers\TeachingOffers;
 use App\Support\Api\Caller;
 use App\Support\Notifications\RecordNames;
 use App\Support\Refusal;
+use Carbon\CarbonImmutable;
+use Database\Fixtures\EventFixture;
 
 /**
  * The operations of offers to teach (docs/design.md EVT-18, P12, SEC-10, SEC-17): one of a course's
@@ -204,5 +211,86 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
         $this->offer($otherTeacher, ['courseId' => $other->public_id, 'starts' => $this->starts()], $asOther)->assertStatus(201);
         $this->assertSame(1, $this->demandOf($other, $asOther)['openOfferCount']);
         $this->assertArrayNotHasKey('demand', (array) $this->callOperation('GET', '/api/v1/courses/'.$other->public_id, headers: $as)->assertStatus(200)->json(), 'Another course\'s teacher reads no demand of it.');
+    }
+
+    public function test_each_start_is_one_moment_once_at_most_a_year_ahead_and_six_starts_are_refused(): void
+    {
+        $course = $this->neededCourse();
+        [$teacher, $as] = $this->teacherOf($course);
+        $start = CarbonImmutable::now()->addDays(14)->setTime(18, 0)->utc();
+        $sameMoment = [$start->format('Y-m-d\TH:i:s\Z'), $start->setTimezone('+02:00')->format('Y-m-d\TH:i:sP')];
+        $six = array_map(static fn (int $week): string => $start->addWeeks($week)->format('Y-m-d\TH:i:s\Z'), range(0, TeachingOffers::MOST_STARTS));
+
+        $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $sameMoment], $as)->assertStatus(400)->assertJsonPath('error.fields', ['starts.1' => 'You gave this date already.']);
+        $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => [$start->addDays(ClassScheduling::MOST_DAYS_AHEAD)->format('Y-m-d\TH:i:s\Z')]], $as)->assertStatus(400)->assertJsonPath('error.fields', ['starts.0' => 'You can offer a date at most a year ahead.']);
+        $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $six], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+
+        $this->assertSame(0, $this->stored(TeachingOffer::class)->where('person_id', $teacher->id)->count());
+        $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => array_slice($six, 0, TeachingOffers::MOST_STARTS)], $as)->assertStatus(201)->assertJsonCount(TeachingOffers::MOST_STARTS, 'starts');
+    }
+
+    public function test_a_draft_or_a_private_class_is_answered_to_every_caller_as_one_that_is_not_there(): void
+    {
+        $course = $this->demandCourse();
+        [$teacher, $as] = $this->teacherOf($course);
+        [$stranger, $asStranger] = $this->signedIn();
+        $start = CarbonImmutable::now()->addDays(3)->startOfMinute()->toDateTimeImmutable();
+        $draft = $this->events->event('Class', [$this->category], EventFixture::area($this->ground->area('Area '.$this->unknownId()->value)), $start, ['courseId' => $course->public_id], minutes: 60, publish: false);
+        $private = $this->events->event('Class', [$this->category], EventFixture::area($this->ground->area('Area '.$this->unknownId()->value)), $start, ['courseId' => $course->public_id, 'private' => true], minutes: 60, publish: false);
+        $nothing = $this->offer($stranger, ['eventId' => $this->unknownId()->value], $asStranger)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->json('error');
+
+        foreach ([$draft, $private] as $class) {
+            $this->assertSame($nothing, $this->offer($stranger, ['eventId' => $class->public_id], $asStranger)->json('error'));
+            $this->assertSame($nothing, $this->offer($teacher, ['eventId' => $class->public_id], $as)->json('error'));
+        }
+        $this->assertSame(0, $this->stored(TeachingOffer::class)->whereIn('person_id', [$teacher->id, $stranger->id])->count());
+    }
+
+    public function test_withdrawing_or_declining_an_offer_that_ended_answers_it_as_it_stands_and_announces_nothing(): void
+    {
+        $course = $this->demandCourse();
+        [$teacher, $as] = $this->teacherOf($course);
+        $class = $this->classIn($course, 48);
+        $id = (string) $this->offer($teacher, ['eventId' => $class->public_id], $as)->assertStatus(201)->json('id');
+        [, $asAdmin] = $this->eventsAdmin();
+        $this->accept($id, [], $asAdmin)->assertStatus(200);
+
+        $this->callOperation('DELETE', '/api/v1/teachingOffers/'.$id, headers: $as)->assertStatus(200)->assertJsonPath('status', 'accepted');
+        $this->callOperation('DELETE', '/api/v1/teachingOffers/'.$id.'?reason='.rawurlencode('Not this term.'), headers: $asAdmin)->assertStatus(200)->assertJsonPath('status', 'accepted');
+
+        $this->assertSame([], $this->hooksWith(HookName::TeachingOfferWithdrawn, 'teachingOfferId', $id));
+        $this->assertSame([], $this->hooksWith(HookName::TeachingOfferDeclined, 'teachingOfferId', $id));
+        $this->assertSame([$teacher->id], array_map(static fn (Person $person): int => $person->id, $this->app->make(EventInstructors::class)->of([$class])[$class->id]));
+    }
+
+    public function test_a_person_taken_off_the_course_s_list_cannot_offer_and_an_admin_cannot_offer_for_another(): void
+    {
+        $course = $this->neededCourse();
+        [$teacher, $as] = $this->teacherOf($course);
+        [, $asAdmin] = $this->eventsAdmin();
+        [, $asGlobal] = $this->signedIn(Permission::cases());
+
+        $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $asAdmin)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $asGlobal)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->revokeInstructor($course->id, $teacher->id);
+        $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $as)->assertStatus(422)->assertJsonPath('error.code', 'notCourseInstructor');
+
+        $this->assertSame(0, $this->stored(TeachingOffer::class)->where('person_id', $teacher->id)->count());
+    }
+
+    public function test_a_merge_of_two_people_who_each_hold_an_open_offer_for_one_course_leaves_one_open(): void
+    {
+        $course = $this->neededCourse();
+        [$kept, $asKept] = $this->teacherOf($course);
+        [$merged, $asMerged] = $this->teacherOf($course);
+        $first = (string) $this->offer($kept, ['courseId' => $course->public_id, 'starts' => $this->starts()], $asKept)->assertStatus(201)->json('id');
+        $later = (string) $this->offer($merged, ['courseId' => $course->public_id, 'starts' => $this->starts()], $asMerged)->assertStatus(201)->json('id');
+
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMergeService::class)->merge($kept, $merged, $kept));
+
+        $this->assertNull($this->offerRecord($first)->ended_as);
+        $this->assertSame(TeachingOfferEnd::Withdrawn, $this->offerRecord($later)->ended_as, 'The later of the two ends as withdrawn.');
+        $this->assertSame([$kept->id], array_values(array_unique(array_map(intval(...), $this->stored(TeachingOffer::class)->whereIn('public_id', [$first, $later])->pluck('person_id')->all()))));
+        $this->assertSame(1, $this->demandOf($course)['openOfferCount']);
     }
 }

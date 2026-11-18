@@ -13,7 +13,7 @@ final readonly class OfferToTeachRequest
      * The fields, as the contract names them.
      *
      * @param  string|Omitted  $courseId  The course offered for, while it needs a teacher. Sent with starts and no eventId.
-     * @param  list<\DateTimeImmutable>|Omitted  $starts  The starts the instructor can teach the course, one to five, each later than now, each once. Sent with courseId alone.
+     * @param  list<\DateTimeImmutable>|Omitted  $starts  The starts the instructor can teach the course, one to five, each later than now and at most a year ahead, each moment once. Sent with courseId alone.
      * @param  string|Omitted  $eventId  The class offered for, while it is coming with no instructor. Sent with no courseId and no starts.
      * @param  string|Omitted  $note  A note for the admins who run events.
      */

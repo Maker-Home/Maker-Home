@@ -19,7 +19,7 @@ use Illuminate\Validation\Validator;
  * instructor can teach, or a class by its id, never both, with a note.
  */
 #[Describes('The course offered for, while it needs a teacher. Sent with starts and no eventId.', field: 'courseId', checkedBeyondRules: true)]
-#[Describes('The starts the instructor can teach the course, one to five, each later than now, each once. Sent with courseId alone.', field: 'starts', checkedBeyondRules: true)]
+#[Describes('The starts the instructor can teach the course, one to five, each later than now and at most a year ahead, each moment once. Sent with courseId alone.', field: 'starts', checkedBeyondRules: true)]
 #[Describes('The class offered for, while it is coming with no instructor. Sent with no courseId and no starts.', field: 'eventId', checkedBeyondRules: true)]
 #[Describes('A note for the admins who run events.', field: 'note')]
 #[Example(['courseId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'starts' => ['2030-05-04T18:00:00Z', '2030-05-11T18:00:00Z'], 'note' => 'Evenings suit me best.'])]
@@ -36,7 +36,8 @@ final class OfferToTeachRequest extends ApiRequest
         return [
             'courseId' => ['sometimes', 'string', CourseFields::ID_PATTERN],
             'starts' => ['sometimes', 'list', 'min:1', 'max:'.TeachingOffers::MOST_STARTS],
-            'starts.*' => ['string', EventFields::MOMENT_FORMATS, 'distinct'],
+            // Each once is asked of the moments, not of their text, where the offer is made.
+            'starts.*' => ['string', EventFields::MOMENT_FORMATS],
             'eventId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             'note' => ['sometimes', 'string', 'min:1', 'max:'.EventFields::NOTE_MAX],
         ];

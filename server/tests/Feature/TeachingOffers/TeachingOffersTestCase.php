@@ -11,10 +11,12 @@ use App\Http\Requests\TeachingOffers\AcceptTeachingOfferRequest;
 use App\Http\Requests\TeachingOffers\ListTeachingOffersRequest;
 use App\Http\Requests\TeachingOffers\OfferToTeachRequest;
 use App\Http\Requests\TeachingOffers\WithdrawTeachingOfferRequest;
+use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\TeachingOffers\TeachingOffer;
+use App\Services\Certifications\CertificationHoldings;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
@@ -109,13 +111,13 @@ abstract class TeachingOffersTestCase extends ClassDemandTestCase
     }
 
     /**
-     * An admin who runs events, reads and declines every offer, and the header that names them.
+     * An admin who runs events, reads, accepts and declines every offer, and the header that names them.
      *
      * @return array{0: Person, 1: array<string, string>}
      */
     protected function eventsAdmin(): array
     {
-        return $this->signedIn([Permission::EventsTeachingOfferView, Permission::EventsTeachingOfferManage, Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MembersPersonView, Permission::EventsCourseView, Permission::EventsDemandView]);
+        return $this->signedIn([Permission::EventsTeachingOfferView, Permission::EventsTeachingOfferManage, Permission::EventsTeachingOfferDecide, Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MembersPersonView, Permission::EventsCourseView, Permission::EventsDemandView]);
     }
 
     /**
@@ -184,5 +186,19 @@ abstract class TeachingOffersTestCase extends ClassDemandTestCase
         $this->assertInstanceOf(Event::class, $event);
 
         return $event;
+    }
+
+    /**
+     * End a person's holding of a course's certification for its teachers, which takes them off its list.
+     *
+     * @param  int  $courseKey  The course's row key.
+     * @param  int  $personKey  The person's row key.
+     */
+    protected function revokeInstructor(int $courseKey, int $personKey): void
+    {
+        $certification = $this->stored(Course::class)->whereKey($courseKey)->value('instructor_certification_id');
+        $holding = $this->stored(CertificationHolding::class)->where('certification_id', $certification)->where('person_id', $personKey)->whereNull('revoked_at')->sole();
+        $this->assertInstanceOf(CertificationHolding::class, $holding);
+        $this->app->make(CertificationHoldings::class)->revoke($holding, null, 'Unsafe at the machine.');
     }
 }

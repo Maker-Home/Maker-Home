@@ -7,13 +7,12 @@ namespace Tests\Feature\TeachingOffers;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventState;
-use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\Certifications\CertificationHoldings;
 use App\Services\Events\EventInstructors;
 use App\Services\TeachingOffers\InstructorOfTeachingOffer;
+use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 
 /**
@@ -113,17 +112,42 @@ final class TeachingOfferAcceptanceTest extends TeachingOffersTestCase
         $this->assertNull($this->offerRecord($id)->ended_as);
     }
 
-    /**
-     * End a person's holding of a course's certification for its teachers, which takes them off its list.
-     *
-     * @param  int  $courseKey  The course's row key.
-     * @param  int  $personKey  The person's row key.
-     */
-    private function revokeInstructor(int $courseKey, int $personKey): void
+    public function test_deciding_is_for_a_person_so_a_key_that_holds_everything_else_accepts_and_declines_nothing(): void
     {
-        $certification = $this->stored(Course::class)->whereKey($courseKey)->value('instructor_certification_id');
-        $holding = $this->stored(CertificationHolding::class)->where('certification_id', $certification)->where('person_id', $personKey)->whereNull('revoked_at')->sole();
-        $this->assertInstanceOf(CertificationHolding::class, $holding);
-        $this->app->make(CertificationHoldings::class)->revoke($holding, null, 'Unsafe at the machine.');
+        $course = $this->neededCourse();
+        [$teacher, $as] = $this->teacherOf($course);
+        $id = (string) $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $as)->assertStatus(201)->json('id');
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, Permission::EventsEventManage, Permission::EventsTeachingOfferManage, Permission::EventsTeachingOfferView, Permission::MembersPersonView]);
+        $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
+            'name' => 'Key '.$this->unknownId()->value,
+            'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
+            'permissions' => [Permission::EventsEventManage->value, Permission::EventsTeachingOfferManage->value, Permission::EventsTeachingOfferView->value, Permission::MembersPersonView->value],
+        ], $admin)->assertStatus(201);
+        $key = (string) $key->json('key');
+        $asKey = ['MH-Integration-Key' => $key];
+
+        $this->accept($id, ['startsAt' => $this->starts()[0]], $asKey)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('DELETE', '/api/v1/teachingOffers/'.$id.'?reason='.rawurlencode('Not this term.'), headers: $asKey)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+
+        $this->assertNull($this->offerRecord($id)->ended_as);
+        $this->assertSame([], $this->hooksWith(HookName::TeachingOfferAccepted, 'teachingOfferId', $id));
+        $this->assertSame([], $this->hooksWith(HookName::TeachingOfferDeclined, 'teachingOfferId', $id));
+        $this->assertTrue(Permission::EventsTeachingOfferDecide->personOnly(), 'No key may hold it.');
+    }
+
+    public function test_an_admin_with_the_events_role_s_edit_level_neither_declines_nor_accepts_and_a_decided_offer_names_who_decided(): void
+    {
+        $course = $this->neededCourse();
+        [$teacher, $as] = $this->teacherOf($course);
+        $id = (string) $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $as)->assertStatus(201)->json('id');
+        [, $asEditor] = $this->signedIn([Permission::EventsTeachingOfferManage, Permission::EventsTeachingOfferView, Permission::MembersPersonView]);
+        [$admin, $asAdmin] = $this->eventsAdmin();
+
+        $this->callOperation('DELETE', '/api/v1/teachingOffers/'.$id.'?reason='.rawurlencode('Not this term.'), headers: $asEditor)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->accept($id, ['startsAt' => $this->starts()[0]], $asEditor)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertNull($this->offerRecord($id)->ended_as);
+
+        $this->accept($id, ['startsAt' => $this->starts()[0]], $asAdmin)->assertStatus(200)->assertJsonPath('status', 'accepted');
+        $this->assertSame($admin->id, $this->offerRecord($id)->ended_by_person_id, 'A decided offer names who decided it.');
     }
 }

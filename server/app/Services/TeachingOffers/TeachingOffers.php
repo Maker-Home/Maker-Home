@@ -17,6 +17,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\TeachingOffers\TeachingOffer;
 use App\Services\Courses\Courses;
+use App\Services\Events\ClassScheduling;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
@@ -40,7 +41,8 @@ use Psr\Log\LoggerInterface;
  * can teach, or a class of it that is coming with no instructor ({@see TeacherNeeds}). One open offer is
  * held for an instructor and a course, and one for an instructor and a class, under the instructor's lock
  * and by the database. An admin who manages events accepts it: for a class, the instructor is added to the
- * class's instructors through {@see EventInstructors::set()}, with every bound it has; for a course, a
+ * class's instructors through {@see EventInstructors::add()}, under the class's lock and with every bound
+ * it has; for a course, a
  * draft class of the course is made at the start chosen through {@see EventBook::create()}, as an admin's
  * making of a class is, a double booking of its area refused as for anyone until it is allowed, and the
  * instructor is named on it. A refusal part way undoes the whole acceptance. An admin declines it with a
@@ -91,8 +93,10 @@ final readonly class TeachingOffers
      * @param  Person  $person  Who offers, for themselves.
      * @param  TeachingOfferInput  $input  What they offer.
      * @return TeachingOffer|Refusal A refusal: `unknownReference` naming `courseId` for a course not found
-     *                               or retired, or `eventId` for a class not found or of no course;
-     *                               `malformed` naming `starts.N` for a start that is not later than now;
+     *                               or retired, or `eventId` for a class not found, of no course, a draft
+     *                               or private, before anything else is asked; `malformed` naming
+     *                               `starts.N` for a start that is not later than now, more than a year
+     *                               ahead, or the same moment as one before it;
      *                               `notCourseInstructor` for a person not on the course's list of
      *                               instructors; `teacherNotNeeded` for a course or a class that needs no
      *                               teacher now; `alreadyOffered` where the person has an open offer for it.
@@ -104,7 +108,9 @@ final readonly class TeachingOffers
         $event = null;
         if ($input->eventId !== null) {
             $event = Event::query()->where('public_id', $input->eventId)->first();
-            $course = $event?->course_id === null ? null : Course::query()->whereKey($event->course_id)->first();
+            // A draft or a private class is one the caller may not read, so it is answered as one not there (SEC-10).
+            $readable = $event !== null && $event->published_at !== null && ! $event->private;
+            $course = ! $readable || $event->course_id === null ? null : Course::query()->whereKey($event->course_id)->first();
             if ($event === null || $course === null) {
                 return new Refusal(RefusalCode::UnknownReference, 'That class is not on the calendar. Choose another.', 'No class of a course has that id.', ['eventId' => 'No such class.']);
             }
@@ -114,11 +120,9 @@ final readonly class TeachingOffers
                 return new Refusal(RefusalCode::UnknownReference, 'That course is not offered. Choose another.', 'No course offered now has that id.', ['courseId' => 'No such course is offered.']);
             }
         }
-        $now = $this->days->now();
-        foreach ($input->starts as $index => $start) {
-            if ($start <= $now) {
-                return StandardRefusals::malformed(["starts.{$index}" => 'The start time must be in the future.'], 'A start offered is not later than now.');
-            }
+        $refused = self::startsRefused($input->starts, $this->days->now());
+        if ($refused instanceof Refusal) {
+            return $refused;
         }
         if ($this->courseInstructors->instructorsAmong($course->id, [$person->id]) === []) {
             return self::notInstructor($course);
@@ -167,7 +171,7 @@ final readonly class TeachingOffers
      * the start chosen with them on it, all in one transaction.
      *
      * @param  TeachingOffer  $offer  The offer.
-     * @param  ?Person  $by  Who accepts it; null for a key that names no person.
+     * @param  Person  $by  Who accepts it: always a person, never a key.
      * @param  TeachingOfferAcceptance  $acceptance  For an offer for a course, the class to make.
      * @param  ?\Closure(): bool  $readsEveryEvent  For a double booking, whether the caller may read every event; null to name every event.
      * @return TeachingOffer|Refusal A refusal: `offerEnded` for an offer ended already; `malformed` naming
@@ -175,13 +179,13 @@ final readonly class TeachingOffers
      *                               an offer for a class; what {@see EventBook::create()} refuses of the class
      *                               (`unknownReference` naming `areaId`, `malformed` naming `endsAt` for a
      *                               meeting with no end and no length to take it from, `areaClash`); or what
-     *                               {@see EventInstructors::set()} refuses (`notCourseInstructor` for an
+     *                               {@see EventInstructors::add()} refuses (`notCourseInstructor` for an
      *                               instructor taken off the course's list since, `eventCanceled`, or
      *                               `malformed` naming `personIds` past the most instructors of a class).
      *
      * @throws \LogicException Never: an offer for a course is accepted only with a start.
      */
-    public function accept(TeachingOffer $offer, ?Person $by, TeachingOfferAcceptance $acceptance, ?\Closure $readsEveryEvent = null): TeachingOffer|Refusal
+    public function accept(TeachingOffer $offer, Person $by, TeachingOfferAcceptance $acceptance, ?\Closure $readsEveryEvent = null): TeachingOffer|Refusal
     {
         if ($offer->forCourse() && $acceptance->startsAt === null) {
             return StandardRefusals::malformed(['startsAt' => 'Choose when the class starts.'], 'An offer for a course is accepted with the start of the class made of it.');
@@ -207,7 +211,7 @@ final readonly class TeachingOffers
                     $named = $this->instructors->set($event, [$instructor]);
                 } else {
                     $event = Event::query()->whereKey((int) $locked->event_id)->firstOrFail();
-                    $named = $this->instructors->set($event, [...($this->instructors->of([$event])[$event->id] ?? []), $instructor]);
+                    $named = $this->instructors->add($event, $instructor);
                 }
                 if ($named instanceof Refusal) {
                     throw new TeachingOfferRefused($named);
@@ -234,7 +238,8 @@ final readonly class TeachingOffers
      * the instructor is told. One ended already is answered as it stands.
      *
      * @param  TeachingOffer  $offer  The offer.
-     * @param  ?Person  $by  Who ends it; null for a key that names no person, which is an admin's.
+     * @param  ?Person  $by  Who ends it; null for a key that names no person, which the operation refuses
+     *                       before it is asked to decline.
      * @param  ?string  $reason  An admin's reason; null from its instructor.
      * @return TeachingOffer|Refusal A refusal with code `malformed` naming `reason` for an admin who gives
      *                               none, or an instructor who gives one for their own offer.
@@ -331,6 +336,35 @@ final readonly class TeachingOffers
         }
 
         return new Refusal($refusal->code, $refusal->message, $refusal->devMessage, $fields, $refusal->permission, $refusal->audience, $refusal->certifications, $refusal->checkIn);
+    }
+
+    /**
+     * The refusal of the first start offered that is not later than now, is more than
+     * {@see ClassScheduling::MOST_DAYS_AHEAD} days ahead, as an instructor's own scheduling is bounded
+     * (EVT-11), or is the same moment as one before it, compared as moments; null where none is.
+     *
+     * @param  list<\DateTimeImmutable>  $starts  The starts, in the order sent.
+     * @param  \DateTimeImmutable  $now  The moment now.
+     */
+    private static function startsRefused(array $starts, \DateTimeImmutable $now): ?Refusal
+    {
+        $latest = $now->modify('+'.ClassScheduling::MOST_DAYS_AHEAD.' days');
+        $seen = [];
+        foreach ($starts as $index => $start) {
+            if ($start <= $now) {
+                return StandardRefusals::malformed(["starts.{$index}" => 'The start time must be in the future.'], 'A start offered is not later than now.');
+            }
+            if ($start > $latest) {
+                return StandardRefusals::malformed(["starts.{$index}" => 'You can offer a date at most a year ahead.'], 'A start offered is more than '.ClassScheduling::MOST_DAYS_AHEAD.' days ahead.');
+            }
+            $moment = $start->format('U.u');
+            if (in_array($moment, $seen, true)) {
+                return StandardRefusals::malformed(["starts.{$index}" => 'You gave this date already.'], 'A start offered is the same moment as one before it.');
+            }
+            $seen[] = $moment;
+        }
+
+        return null;
     }
 
     /**

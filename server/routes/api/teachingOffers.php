@@ -51,9 +51,10 @@ Route::get('/teachingOffers', [ListTeachingOffers::class, '__invoke'])->middlewa
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// An offer of a person the caller may not reach is answered not found, as an id that names nothing.
+// An offer of a person the caller may not reach is answered not found, as an id that names nothing. It is
+// decided by a person, who also holds what making the class or naming its instructor itself asks.
 Route::post('/teachingOffers/{teachingOfferId}/acceptance', [AcceptTeachingOffer::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsEventManage),
+    CheckPermission::namingPerson(Permission::EventsTeachingOfferDecide),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -61,6 +62,8 @@ Route::post('/teachingOffers/{teachingOfferId}/acceptance', [AcceptTeachingOffer
     // A repeat answers the offer as the first call accepted it, and makes no second class.
     KeepIdempotency::class,
 ]);
+// Its instructor withdraws it with what they hold over their own; declining another's is decided by a
+// person, and asks events.teachingOffer.decide beside it.
 Route::delete('/teachingOffers/{teachingOfferId}', [WithdrawTeachingOffer::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::EventsTeachingOfferManage),
     RateLimit::using(RateLimitClass::SignedInMember),

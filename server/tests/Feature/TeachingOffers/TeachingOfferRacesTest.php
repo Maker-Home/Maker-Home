@@ -10,9 +10,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\TeachingOffers\ConcurrentAcceptance;
 
 /**
- * An offer to teach accepted twice at once (docs/design.md EVT-18): each in a process of its own, released
- * together from a gate. One acceptance makes the class and the other is refused as ended, so one class is
- * made.
+ * Offers to teach accepted at once (docs/design.md EVT-18, EVT-11): each in a process of its own, released
+ * together from a gate. One offer accepted twice makes one class, the other refused as ended. Two offers
+ * for one class accepted at once both put their instructor on it, and an acceptance at the moment an admin
+ * names who teaches the class takes off nobody the admin named.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -25,17 +26,71 @@ final class TeachingOfferRacesTest extends TeachingOffersTestCase
         [$teacher, $as] = $this->teacherOf($course);
         $starts = $this->starts();
         $id = (string) $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $starts], $as)->assertStatus(201)->json('id');
+        [$admin] = $this->eventsAdmin();
         $before = $this->stored(Event::class)->where('course_id', $course->id)->count();
         $gate = 'test.gate:teachingOffer-'.bin2hex(random_bytes(4));
 
         $answers = $this->runTogether($gate, [
-            ConcurrentAcceptance::command($id, $starts[0], $gate),
-            ConcurrentAcceptance::command($id, $starts[0], $gate),
+            ConcurrentAcceptance::command($id, $starts[0], $admin->public_id, $gate),
+            ConcurrentAcceptance::command($id, $starts[0], $admin->public_id, $gate),
         ]);
 
         sort($answers);
         $this->assertSame(['accepted', 'offerEnded'], $answers);
         $this->assertSame($before + 1, $this->stored(Event::class)->where('course_id', $course->id)->count());
+    }
+
+    public function test_two_offers_for_one_class_accepted_at_once_both_teach_it(): void
+    {
+        $course = $this->demandCourse();
+        [$first, $asFirst] = $this->teacherOf($course);
+        [$second, $asSecond] = $this->teacherOf($course);
+        $class = $this->classIn($course, 48);
+        $ids = [];
+        foreach ([[$first, $asFirst], [$second, $asSecond]] as [$teacher, $as]) {
+            $ids[] = (string) $this->offer($teacher, ['eventId' => $class->public_id], $as)->assertStatus(201)->json('id');
+        }
+        [$admin] = $this->eventsAdmin();
+        $gate = 'test.gate:teachingOffer-'.bin2hex(random_bytes(4));
+
+        $answers = $this->runTogether($gate, array_map(static fn (string $id): string => ConcurrentAcceptance::command($id, '', $admin->public_id, $gate), $ids));
+
+        $this->assertSame(['accepted', 'accepted'], $answers);
+        $this->assertSame([$first->id, $second->id], $this->teachers($class));
+    }
+
+    public function test_an_acceptance_at_the_moment_an_admin_names_who_teaches_the_class_takes_off_nobody_the_admin_named(): void
+    {
+        $course = $this->demandCourse();
+        [$offering, $as] = $this->teacherOf($course);
+        [$named] = $this->teacherOf($course);
+        $class = $this->classIn($course, 48);
+        $id = (string) $this->offer($offering, ['eventId' => $class->public_id], $as)->assertStatus(201)->json('id');
+        [$admin] = $this->eventsAdmin();
+        $gate = 'test.gate:teachingOffer-'.bin2hex(random_bytes(4));
+
+        $answers = $this->runTogether($gate, [
+            ConcurrentAcceptance::command($id, '', $admin->public_id, $gate),
+            ConcurrentAcceptance::naming($class->public_id, [$named->public_id], $gate),
+        ]);
+
+        $this->assertSame(['accepted', 'named'], $answers);
+        // The admin names the class whole: one named after the acceptance leaves the offer's instructor off.
+        $this->assertContains($named->id, $this->teachers($class), 'The acceptance took off nobody the admin named.');
+    }
+
+    /**
+     * The row keys of who teaches a class now, in order.
+     *
+     * @param  Event  $class  The class.
+     * @return list<int>
+     */
+    private function teachers(Event $class): array
+    {
+        $keys = array_values(array_map(intval(...), DB::table('event_instructors')->where('event_id', $class->id)->pluck('person_id')->all()));
+        sort($keys);
+
+        return $keys;
     }
 
     /**

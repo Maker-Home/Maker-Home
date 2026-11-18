@@ -21,7 +21,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * Who teaches each event (docs/design.md EVT-11, POR-12, CERT-11): the one writer and reader of
- * {@see EventInstructor} rows. An admin who manages events sets them whole, eight at most. A class's
+ * {@see EventInstructor} rows. An admin who manages events sets them whole, eight at most, and an accepted
+ * offer to teach adds one person ({@see self::add()}), each read under the event's lock. A class's
  * instructors come from its course's list: a person named newly who is not on it is refused, and one named
  * already stays without being asked again, so a person taken off the course's list stays on the classes
  * they teach. An event with no course takes any person on record. Whether a person teaches now, and so
@@ -95,6 +96,43 @@ final readonly class EventInstructors implements Teaching
                     (new EventInstructor(['event_id' => $locked->id, 'person_id' => $key]))->save();
                 }
             }
+
+            return true;
+        });
+    }
+
+    /**
+     * Add one person to who teaches an event, beside those who teach it already, read under the event's
+     * lock, so an addition and a setting made at the same moment each keep what the other wrote. Every
+     * bound of {@see self::set()} holds: a person already on it is answered as added and nothing is
+     * written, one named newly on a class must be on its course's list, eight at most, and a canceled event
+     * is refused. Nobody is taken off, so no waiting request is withdrawn.
+     *
+     * @param  Event  $event  The event.
+     * @param  Person  $person  Who is added.
+     * @return true|Refusal A refusal with code `malformed` naming `personIds` where eight teach it already,
+     *                      `eventCanceled` for a canceled event, or `notCourseInstructor` naming
+     *                      `personIds.0` for a person not on the class's course's list of instructors.
+     */
+    public function add(Event $event, Person $person): true|Refusal
+    {
+        return $this->database->transaction(function () use ($event, $person): true|Refusal {
+            $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
+            if ($locked->canceled_at !== null) {
+                return EventBook::canceled();
+            }
+            $had = array_values(array_map(intval(...), EventInstructor::query()->where('event_id', $locked->id)->pluck('person_id')->all()));
+            if (in_array($person->id, $had, true)) {
+                return true;
+            }
+            if (count($had) >= self::MOST) {
+                return StandardRefusals::malformed(['personIds' => 'An event has at most '.self::MOST.' instructors.'], 'More than '.self::MOST.' people would teach it.');
+            }
+            $refused = $this->notOnCourseList($locked, [$person], $had);
+            if ($refused instanceof Refusal) {
+                return $refused;
+            }
+            (new EventInstructor(['event_id' => $locked->id, 'person_id' => $person->id]))->save();
 
             return true;
         });

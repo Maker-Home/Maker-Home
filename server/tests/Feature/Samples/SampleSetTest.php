@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Samples;
 
 use App\Contracts\ActorContext;
+use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\EventGround\TimedClasses;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\PersonAges;
@@ -302,6 +303,17 @@ final class SampleSetTest extends ApiTestCase
         // names more than two, whatever other tests of the run name on classes of their own.
         $ofTheSet = DB::table('event_instructors')->whereIn('person_id', $teachers)->select('event_id');
         $this->assertLessThanOrEqual(2, (int) DB::table('event_instructors')->whereIn('event_id', $ofTheSet)->selectRaw('count(*) as taught')->groupBy('event_id')->orderByDesc('taught')->value('taught'));
+    }
+
+    public function test_the_sample_member_who_signs_in_holds_one_open_offer_to_teach_a_course_she_is_an_instructor_of(): void
+    {
+        $ada = $this->person('Ada');
+
+        $offers = DB::table('teaching_offers')->where('person_id', $ada->id)->whereNull('ended_at')->get()->all();
+
+        $this->assertCount(1, $offers);
+        $this->assertNull($offers[0]->event_id, 'It is an offer for a course.');
+        $this->assertSame([$ada->id], $this->app->make(CourseInstructorList::class)->instructorsAmong((int) $offers[0]->course_id, [$ada->id]));
     }
 
     public function test_a_past_class_has_its_attendance_taken_one_late_one_a_no_show_and_completions_submitted(): void

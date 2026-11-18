@@ -15,13 +15,17 @@ use App\Services\Events\EventInstructors;
 use App\Services\TeachingOffers\InstructorsOfTeacherNeeded;
 use App\Services\TeachingOffers\TeacherNeededAnnouncements;
 use App\Services\TeachingOffers\TeacherNeededWarning;
+use App\Services\TeachingOffers\TeachingOfferReferenceHolder;
+use App\Services\TeachingOffers\TeachingOffers;
 use App\Services\TeachingOffers\TeachingOfferTables;
 use App\Support\Notifications\NotificationTarget;
+use App\Support\People\PersonMerge;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\TeachingOffers\TeachingOfferSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * A course or a class that needs a teacher (docs/design.md EVT-18, W-51, QUE-2, QUE-3): the job announces
@@ -30,7 +34,8 @@ use Illuminate\Support\Facades\DB;
  * by that hook, with the demand as a number and nobody's name. Inside the warning days before a class with
  * no instructor, the events role is told once. The events role's queue holds such a course or class while
  * it needs a teacher. The admin's list of events filters on it, in the statements the list already costs.
- * A course is read while the offers' migration is pending.
+ * A class's claim is let go once it has an instructor, so it is announced again when it loses them. While
+ * the offers' migration is pending, a course is read, the job announces nothing and a merge moves nothing.
  */
 final class TeacherNeededTest extends TeachingOffersTestCase
 {
@@ -159,6 +164,49 @@ final class TeacherNeededTest extends TeachingOffersTestCase
         } finally {
             DB::rollBack();
             $this->app->forgetInstance(TeachingOfferTables::class);
+        }
+    }
+
+    public function test_a_class_s_claim_is_let_go_once_it_has_an_instructor_and_it_is_announced_again_when_it_loses_them(): void
+    {
+        $course = $this->demandCourse();
+        [$teacher] = $this->teacherOf($course);
+        $class = $this->classIn($course, 24 * 10);
+        $this->announce();
+        $this->assertSame(1, $this->hookCount(HookName::EventTeacherNeeded, 'eventId', $class->public_id));
+
+        $this->app->make(EventInstructors::class)->set($class, [$teacher]);
+        $this->announce();
+        $this->assertSame(0, DB::table('teacher_needed_announcements')->where('event_id', $class->id)->count(), 'Its claim is let go.');
+
+        $this->app->make(EventInstructors::class)->set($class, []);
+        $this->announce();
+        $this->assertSame(2, $this->hookCount(HookName::EventTeacherNeeded, 'eventId', $class->public_id), 'Announced again once it needs one anew.');
+    }
+
+    public function test_while_the_migration_of_the_offers_is_pending_the_job_announces_nothing_and_a_merge_moves_nothing(): void
+    {
+        $this->neededCourse();
+        $this->classIn($this->demandCourse(), 48);
+        [$kept] = $this->signedIn();
+        [$merged] = $this->signedIn();
+
+        DB::beginTransaction();
+        try {
+            $this->app->make(MigrationWindow::class)->during(static function (): void {
+                DB::statement('DROP TABLE teacher_needed_announcements, teaching_offers');
+            });
+            $tables = new TeachingOfferTables(DB::connection());
+            $this->app->instance(TeachingOfferTables::class, $tables);
+            $this->app->forgetInstance(TeacherNeededAnnouncements::class);
+
+            $this->assertSame(0, $this->app->make(TeacherNeededAnnouncements::class)->announce());
+            (new TeachingOfferReferenceHolder($this->app->make(TeachingOffers::class), $tables))->moveReferences(new PersonMerge($merged, $kept, null));
+            $this->assertFalse(Schema::hasTable('teaching_offers'), 'Nothing asked of a table that is not there.');
+        } finally {
+            DB::rollBack();
+            $this->app->forgetInstance(TeachingOfferTables::class);
+            $this->app->forgetInstance(TeacherNeededAnnouncements::class);
         }
     }
 
