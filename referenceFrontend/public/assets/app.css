@@ -1267,6 +1267,8 @@ body:has(.mh-menu:target) .mh-menu-button--close {
 /* ---------- A question with a few answers, as plain choices ---------- */
 
 .mh-choices {
+    /* A legend above it floats (the kit's reset), and a hidden field may stand between the two: stand under it. */
+    clear: both;
     min-width: 0;
     margin: 0;
     padding: 0;
