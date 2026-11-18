@@ -1195,7 +1195,7 @@ Hardware is what the hackerspace attaches to a tool or places in the building: a
 
   The code an attendee shows is their ticket to the class. A member shows their badge. A nonmember shows the pass from their confirmation, on their phone or printed on paper (EVT-33). What the teacher card answers to each scan is POR-12.
 - **EVT-10 Completion.** After a class the instructor marks each attendee as completed or not. Completion grants the course's certification, and where a course gives more than one, the instructor marks who earned which (CERT-3). It adds the person to the course's Slack channel where it has one (SLK-12).
-- **EVT-11 Instructors.** Every class records who teaches it: one instructor or several. A class's page names them and shows the photo each one gave (MEM-13), so a person signing up sees who teaches it. Each must hold the certification its course asks of a teacher (CERT-11). Being an instructor of a class gives a person a little more over that one class than anyone else has:
+- **EVT-11 Instructors.** Every class records who teaches it: one instructor or several. A class's page names them and shows the photo each one gave (MEM-13) to everyone who can see the class, signed in or not, so a person signing up sees who teaches it. Each must hold the certification its course asks of a teacher (CERT-11). Being an instructor of a class gives a person a little more over that one class than anyone else has:
 
   | An instructor of a class may | And may not |
   |---|---|
