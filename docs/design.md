@@ -1383,7 +1383,7 @@ The hackerspace keeps pages and documents in Wild Apricot that only members shou
   | Payments | A caller who may list payments | Its reference, and the payment company's own id for it, and nothing else (ADM-14) | Payer, amount, day, how it was paid | Anything of a person, an admin's note, a card's last digits, a token | Refunded whole: greyed and last |
   | Pages | An admin who may see every page: every page. Anyone else signed in: the pages of their audience | Title, and the text of the version shown | Title | Files | Retired: admins only, greyed and last |
   | Plans, Roles | A caller who may view plans or roles, each for its own group | Name | Name | | Retired: greyed and last |
-  | Keys, Clients | A caller who may view keys or clients, each for its own group | Name | Name, and whether it works | A key, its fingerprint, a secret | Revoked or ended: greyed and last |
+  | Clients | A caller who may view clients | Name | Name, and whether it works | A secret | Ended: greyed and last |
   | Plugins | A caller who may view plugins | Name, and what it does | Name, state | A setting's value | Off: greyed and last |
   | Go to | Everyone | The entries of the menu that the person is offered | The entry, under its part of the menu | | It needs no engine: the frontend matches its own menu, so "plans" offers the Plans page |
 
