@@ -195,6 +195,9 @@ enum PermissionKey: string
     case EventsClassRequestRequest = 'events.classRequest.request';
     case EventsClassRequestView = 'events.classRequest.view';
     case EventsClassRequestManage = 'events.classRequest.manage';
+    case EventsTeachingOfferOffer = 'events.teachingOffer.offer';
+    case EventsTeachingOfferView = 'events.teachingOffer.view';
+    case EventsTeachingOfferManage = 'events.teachingOffer.manage';
     case EventsChangeRequestMake = 'events.changeRequest.make';
     case EventsChangeRequestView = 'events.changeRequest.view';
     case EventsChangeRequestDecide = 'events.changeRequest.decide';

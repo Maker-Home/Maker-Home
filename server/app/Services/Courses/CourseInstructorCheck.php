@@ -60,6 +60,28 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
     }
 
     /**
+     * Everyone on a course's list.
+     *
+     * @param  int  $courseKey  The course's row key.
+     * @return list<int>
+     */
+    #[\Override]
+    public function instructorsOf(int $courseKey): array
+    {
+        $today = $this->holdings->today();
+        [$current, $currentBindings] = $this->standings->condition(CertificationState::Current, $today);
+        [$due, $dueBindings] = $this->standings->condition(CertificationState::DueForRenewal, $today);
+
+        return array_values(array_unique(array_map(intval(...), $this->database->table('courses')
+            ->join('certification_holdings', 'certification_holdings.certification_id', '=', 'courses.instructor_certification_id')
+            ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
+            ->where('courses.id', $courseKey)
+            ->whereRaw("({$current} OR {$due})", [...$currentBindings, ...$dueBindings])
+            ->orderBy('certification_holdings.id')
+            ->pluck('certification_holdings.person_id')->all())));
+    }
+
+    /**
      * The courses a person may schedule a class of.
      *
      * @param  int  $personKey  The person's row key.

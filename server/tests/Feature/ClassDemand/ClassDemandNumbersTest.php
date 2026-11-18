@@ -149,6 +149,8 @@ final class ClassDemandNumbersTest extends ClassDemandTestCase
             $courses[] = $this->demandCourse();
         }
         $demand = $this->app->make(ClassDemand::class);
+        // Whether the offers to teach are kept yet is asked once, before the first read.
+        $demand->of($courses);
         $before = $this->statementsOf(static fn (): array => $demand->of($courses));
 
         $keeper = $this->keeperOf();

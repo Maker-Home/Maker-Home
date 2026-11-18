@@ -76,6 +76,12 @@ final class Hooks
         'classRequest.created' => 'events',
         'classRequest.scheduled' => 'events',
         'classRequest.closed' => 'events',
+        'course.teacherNeeded' => 'events',
+        'event.teacherNeeded' => 'events',
+        'teachingOffer.created' => 'events',
+        'teachingOffer.accepted' => 'events',
+        'teachingOffer.declined' => 'events',
+        'teachingOffer.withdrawn' => 'events',
         // The closures part.
         'closure.declared' => 'events',
         'closure.lifted' => 'events',

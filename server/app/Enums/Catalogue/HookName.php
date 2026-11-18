@@ -255,6 +255,42 @@ enum HookName: string
      */
     case ClassRequestClosed = 'classRequest.closed';
 
+    // The teaching offers part.
+
+    /**
+     * A course began to need a teacher: as many people want it as the threshold says, and no class of it is
+     * coming. Announced once while that lasts. It carries the course's id (EVT-18).
+     */
+    case CourseTeacherNeeded = 'course.teacherNeeded';
+
+    /**
+     * A class of a course that is coming began to need a teacher: it has no instructor. Announced once
+     * while that lasts. It carries the class's and the course's ids (EVT-18).
+     */
+    case EventTeacherNeeded = 'event.teacherNeeded';
+
+    /**
+     * One of a course's instructors offered to teach the course or a class of it. It carries the offer's,
+     * the instructor's, the course's and, for a class, the class's ids (EVT-18).
+     */
+    case TeachingOfferCreated = 'teachingOffer.created';
+
+    /**
+     * An admin accepted an offer to teach: the instructor was put on the class, or a draft class of the
+     * course was made with them on it. It carries the offer's, the instructor's, the course's and the
+     * class's ids (EVT-18).
+     */
+    case TeachingOfferAccepted = 'teachingOffer.accepted';
+
+    /**
+     * An admin declined an offer to teach, and the instructor was told why. It carries the offer's, the
+     * instructor's and the course's ids (EVT-18).
+     */
+    case TeachingOfferDeclined = 'teachingOffer.declined';
+
+    /** An instructor withdrew their offer to teach. It carries the offer's, the instructor's and the course's ids (EVT-18). */
+    case TeachingOfferWithdrawn = 'teachingOffer.withdrawn';
+
     // The closures part.
 
     /**
@@ -386,6 +422,13 @@ enum HookName: string
             self::ClassRequestCreated,
             self::ClassRequestScheduled,
             self::ClassRequestClosed => HookArea::Events,
+            // The teaching offers part.
+            self::CourseTeacherNeeded,
+            self::EventTeacherNeeded,
+            self::TeachingOfferCreated,
+            self::TeachingOfferAccepted,
+            self::TeachingOfferDeclined,
+            self::TeachingOfferWithdrawn => HookArea::Events,
             // The closures part.
             self::ClosureDeclared,
             self::ClosureLifted => HookArea::Events,

@@ -78,6 +78,11 @@ enum QueueKey: string
     /** A course that needs a teacher, or that is not meeting demand (EVT-20, REP-10). */
     case ClassDemand = 'classDemand';
 
+    // The teaching offers part.
+
+    /** A course that needs a teacher, or a class that is coming with no instructor (EVT-18). */
+    case NeedsTeacher = 'needsTeacher';
+
     /**
      * The visibility classes of a person's fields that an item of the queue tells of the person it is
      * about (SEC-10, R106): a caller who may not see all of them for that person is not given the item.
@@ -110,6 +115,8 @@ enum QueueKey: string
             self::InstructorRequests => [VisibilityClass::Name],
             // The class demand part.
             self::ClassDemand => [],
+            // The teaching offers part.
+            self::NeedsTeacher => [],
         };
     }
 
@@ -143,6 +150,8 @@ enum QueueKey: string
             self::InstructorRequests => 'Events',
             // The class demand part.
             self::ClassDemand => 'Events',
+            // The teaching offers part.
+            self::NeedsTeacher => 'Events',
         };
     }
 }

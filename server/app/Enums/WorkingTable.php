@@ -118,6 +118,9 @@ enum WorkingTable: string
     // The registrations part.
     case AttendanceDueAnnouncements = 'attendance_due_announcements';
 
+    // The teaching offers part.
+    case TeacherNeededAnnouncements = 'teacher_needed_announcements';
+
     /**
      * Why the table holds working state and not a record: one line, for the review.
      */
@@ -200,6 +203,7 @@ enum WorkingTable: string
             self::CertificationAnnouncements => 'Which moment of which period of a certification was announced to its holder, so each is announced once (CERT-8).',
             // The registrations part.
             self::AttendanceDueAnnouncements => 'Which events were announced as having their attendance due, so each is announced once (EVT-24).',
+            self::TeacherNeededAnnouncements => 'Which courses and classes were announced as needing a teacher, so each is announced once while it lasts (EVT-18).',
         };
     }
 

@@ -1,0 +1,367 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\TeachingOffers;
+
+use App\Contracts\EventGround\CourseInstructorList;
+use App\Contracts\HookAnnouncer;
+use App\Contracts\NamedLock;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Events\EventPlaceType;
+use App\Enums\TeachingOffers\TeachingOfferEnd;
+use App\Enums\TeachingOffers\TeachingOfferStatus;
+use App\Models\Courses\Course;
+use App\Models\Events\Event;
+use App\Models\People\Person;
+use App\Models\TeachingOffers\TeachingOffer;
+use App\Services\Courses\Courses;
+use App\Services\Events\EventBook;
+use App\Services\Events\EventDays;
+use App\Services\Events\EventInstructors;
+use App\Support\Api\StandardRefusals;
+use App\Support\Events\EventInput;
+use App\Support\Events\EventPlaceInput;
+use App\Support\Events\MeetingInput;
+use App\Support\Refusal;
+use App\Support\TeachingOffers\TeachingOfferAcceptance;
+use App\Support\TeachingOffers\TeachingOfferInput;
+use App\Support\TeachingOffers\TeachingOfferRefused;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Offers to teach (docs/design.md EVT-18, W-51): the one place an offer is made, accepted and ended.
+ *
+ * One of a course's instructors offers to teach the course, while it needs a teacher, with the starts they
+ * can teach, or a class of it that is coming with no instructor ({@see TeacherNeeds}). One open offer is
+ * held for an instructor and a course, and one for an instructor and a class, under the instructor's lock
+ * and by the database. An admin who manages events accepts it: for a class, the instructor is added to the
+ * class's instructors through {@see EventInstructors::set()}, with every bound it has; for a course, a
+ * draft class of the course is made at the start chosen through {@see EventBook::create()}, as an admin's
+ * making of a class is, a double booking of its area refused as for anyone until it is allowed, and the
+ * instructor is named on it. A refusal part way undoes the whole acceptance. An admin declines it with a
+ * reason; its instructor withdraws it. Each is announced, and the instructor is told of an acceptance and
+ * of a refusal by those hooks. Nothing here names a person who asked for the course.
+ */
+final readonly class TeachingOffers
+{
+    /** The most starts one offer for a course holds. */
+    public const int MOST_STARTS = 5;
+
+    /** The lock of one instructor's offers, before the person's row key. */
+    private const string PERSON_LOCK = 'teachingOffers.person.';
+
+    /** How long to wait for that lock, in seconds. */
+    private const float LOCK_WAIT_SECONDS = 10.0;
+
+    /**
+     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  TeachingOfferReader  $reader  The offers there already.
+     * @param  TeacherNeeds  $needs  Whether the course or the class needs a teacher.
+     * @param  Courses  $courses  Finds a course by its id.
+     * @param  CourseInstructorList  $courseInstructors  Whether the person is on the course's list of instructors.
+     * @param  EventBook  $events  Makes the class of an offer for a course.
+     * @param  EventInstructors  $instructors  Names the instructor on the class.
+     * @param  HookAnnouncer  $hooks  Announces each offer made, accepted, declined and withdrawn.
+     * @param  EventDays  $days  The time now.
+     * @param  NamedLock  $locks  The lock of one instructor's offers.
+     * @param  LoggerInterface  $log  The log.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private TeachingOfferReader $reader,
+        private TeacherNeeds $needs,
+        private Courses $courses,
+        private CourseInstructorList $courseInstructors,
+        private EventBook $events,
+        private EventInstructors $instructors,
+        private HookAnnouncer $hooks,
+        private EventDays $days,
+        private NamedLock $locks,
+        private LoggerInterface $log,
+    ) {}
+
+    /**
+     * Offer to teach a course or a class of it, under the instructor's lock.
+     *
+     * @param  Person  $person  Who offers, for themselves.
+     * @param  TeachingOfferInput  $input  What they offer.
+     * @return TeachingOffer|Refusal A refusal: `unknownReference` naming `courseId` for a course not found
+     *                               or retired, or `eventId` for a class not found or of no course;
+     *                               `malformed` naming `starts.N` for a start that is not later than now;
+     *                               `notCourseInstructor` for a person not on the course's list of
+     *                               instructors; `teacherNotNeeded` for a course or a class that needs no
+     *                               teacher now; `alreadyOffered` where the person has an open offer for it.
+     *
+     * @throws \RuntimeException When another act on the person's offers did not finish in time.
+     */
+    public function offer(Person $person, TeachingOfferInput $input): TeachingOffer|Refusal
+    {
+        $event = null;
+        if ($input->eventId !== null) {
+            $event = Event::query()->where('public_id', $input->eventId)->first();
+            $course = $event?->course_id === null ? null : Course::query()->whereKey($event->course_id)->first();
+            if ($event === null || $course === null) {
+                return new Refusal(RefusalCode::UnknownReference, 'That class is not on the calendar. Choose another.', 'No class of a course has that id.', ['eventId' => 'No such class.']);
+            }
+        } else {
+            $course = $this->courses->record((string) $input->courseId);
+            if ($course === null || $course->retired_at !== null) {
+                return new Refusal(RefusalCode::UnknownReference, 'That course is not offered. Choose another.', 'No course offered now has that id.', ['courseId' => 'No such course is offered.']);
+            }
+        }
+        $now = $this->days->now();
+        foreach ($input->starts as $index => $start) {
+            if ($start <= $now) {
+                return StandardRefusals::malformed(["starts.{$index}" => 'The start time must be in the future.'], 'A start offered is not later than now.');
+            }
+        }
+        if ($this->courseInstructors->instructorsAmong($course->id, [$person->id]) === []) {
+            return self::notInstructor($course);
+        }
+        $needed = $event === null ? $this->needs->courseNeedsOne($course) : $this->needs->classNeedsOne($event);
+        if (! $needed) {
+            return $event === null
+                ? new Refusal(RefusalCode::TeacherNotNeeded, "You can't offer to teach {$course->name} now. You can once enough people ask for it and no class of it is scheduled.", 'The course does not need a teacher now.', ['courseId' => 'Needs no teacher now.'])
+                : new Refusal(RefusalCode::TeacherNotNeeded, "You can't offer to teach this class. It has an instructor, or it has started.", 'The class is not a coming class with no instructor.', ['eventId' => 'Needs no teacher now.']);
+        }
+        try {
+            return $this->database->transaction(function () use ($person, $input, $course, $event): TeachingOffer|Refusal {
+                $this->lockPerson($person->id);
+                if ($this->reader->openFor($person->id, $course->id, $event?->id) !== null) {
+                    return self::alreadyOffered($event !== null);
+                }
+                $offer = new TeachingOffer([
+                    'person_id' => $person->id,
+                    'course_id' => $course->id,
+                    'event_id' => $event?->id,
+                    'starts' => implode(',', array_map(static fn (\DateTimeImmutable $start): string => CarbonImmutable::instance($start)->utc()->format('Y-m-d\TH:i:s\Z'), $input->starts)),
+                    'note' => $input->note,
+                    'ended_at' => null,
+                    'ended_as' => null,
+                    'ended_by_person_id' => null,
+                    'end_reason' => null,
+                ]);
+                $offer->save();
+                $this->hooks->announce(HookName::TeachingOfferCreated, [
+                    'teachingOfferId' => $offer->public_id,
+                    'personId' => $person->public_id,
+                    'courseId' => $course->public_id,
+                    'eventId' => $event?->public_id,
+                ]);
+                $this->log->info('An instructor offered to teach', ['teachingOfferId' => $offer->public_id, 'courseId' => $course->public_id]);
+
+                return $offer;
+            });
+        } catch (UniqueConstraintViolationException) {
+            return self::alreadyOffered($event !== null);
+        }
+    }
+
+    /**
+     * Accept an open offer: the instructor is put on its class, or a draft class of its course is made at
+     * the start chosen with them on it, all in one transaction.
+     *
+     * @param  TeachingOffer  $offer  The offer.
+     * @param  ?Person  $by  Who accepts it; null for a key that names no person.
+     * @param  TeachingOfferAcceptance  $acceptance  For an offer for a course, the class to make.
+     * @param  ?\Closure(): bool  $readsEveryEvent  For a double booking, whether the caller may read every event; null to name every event.
+     * @return TeachingOffer|Refusal A refusal: `offerEnded` for an offer ended already; `malformed` naming
+     *                               `startsAt` where an offer for a course is sent none, or a field sent for
+     *                               an offer for a class; what {@see EventBook::create()} refuses of the class
+     *                               (`unknownReference` naming `areaId`, `malformed` naming `endsAt` for a
+     *                               meeting with no end and no length to take it from, `areaClash`); or what
+     *                               {@see EventInstructors::set()} refuses (`notCourseInstructor` for an
+     *                               instructor taken off the course's list since, `eventCanceled`, or
+     *                               `malformed` naming `personIds` past the most instructors of a class).
+     *
+     * @throws \LogicException Never: an offer for a course is accepted only with a start.
+     */
+    public function accept(TeachingOffer $offer, ?Person $by, TeachingOfferAcceptance $acceptance, ?\Closure $readsEveryEvent = null): TeachingOffer|Refusal
+    {
+        if ($offer->forCourse() && $acceptance->startsAt === null) {
+            return StandardRefusals::malformed(['startsAt' => 'Choose when the class starts.'], 'An offer for a course is accepted with the start of the class made of it.');
+        }
+        if (! $offer->forCourse() && $acceptance->sent !== []) {
+            return StandardRefusals::malformed([$acceptance->sent[0] => 'An offer for a class is accepted as it is.'], 'An offer for a class takes no start, end or area.');
+        }
+        try {
+            return $this->database->transaction(function () use ($offer, $by, $acceptance, $readsEveryEvent): TeachingOffer|Refusal {
+                $locked = TeachingOffer::query()->whereKey($offer->id)->lockForUpdate()->firstOrFail();
+                if ($locked->ended_as !== null) {
+                    return self::ended($locked);
+                }
+                $instructor = Person::query()->whereKey($locked->person_id)->firstOrFail();
+                $course = Course::query()->whereKey($locked->course_id)->firstOrFail();
+                if ($locked->forCourse()) {
+                    $place = $acceptance->areaId === null ? null : new EventPlaceInput(EventPlaceType::Area, areaId: $acceptance->areaId);
+                    $made = $this->events->create(new EventInput(['courseId'], courseId: $course->public_id), null, $place, [new MeetingInput(null, $acceptance->startsAt ?? throw new \LogicException('An offer for a course is accepted with a start.'), $acceptance->endsAt)], $acceptance->allowDoubleBooking, $readsEveryEvent);
+                    if ($made instanceof Refusal) {
+                        throw new TeachingOfferRefused(self::asSent($made));
+                    }
+                    $event = $made;
+                    $named = $this->instructors->set($event, [$instructor]);
+                } else {
+                    $event = Event::query()->whereKey((int) $locked->event_id)->firstOrFail();
+                    $named = $this->instructors->set($event, [...($this->instructors->of([$event])[$event->id] ?? []), $instructor]);
+                }
+                if ($named instanceof Refusal) {
+                    throw new TeachingOfferRefused($named);
+                }
+                $this->end($locked, TeachingOfferEnd::Accepted, $by, null);
+                $locked->event_id = $event->id;
+                $locked->save();
+                $this->hooks->announce(HookName::TeachingOfferAccepted, [
+                    'teachingOfferId' => $locked->public_id,
+                    'personId' => $instructor->public_id,
+                    'courseId' => $course->public_id,
+                    'eventId' => $event->public_id,
+                ]);
+
+                return $locked;
+            });
+        } catch (TeachingOfferRefused $refused) {
+            return $refused->refusal;
+        }
+    }
+
+    /**
+     * Withdraw an offer: by its instructor it ends as withdrawn, and by an admin as declined, with a reason
+     * the instructor is told. One ended already is answered as it stands.
+     *
+     * @param  TeachingOffer  $offer  The offer.
+     * @param  ?Person  $by  Who ends it; null for a key that names no person, which is an admin's.
+     * @param  ?string  $reason  An admin's reason; null from its instructor.
+     * @return TeachingOffer|Refusal A refusal with code `malformed` naming `reason` for an admin who gives
+     *                               none, or an instructor who gives one for their own offer.
+     */
+    public function withdraw(TeachingOffer $offer, ?Person $by, ?string $reason): TeachingOffer|Refusal
+    {
+        $own = $by !== null && $by->id === $offer->person_id;
+        if ($own && $reason !== null) {
+            return StandardRefusals::malformed(['reason' => 'A reason is given only when an admin declines another person\'s offer.'], 'An instructor withdraws their own offer with no reason.');
+        }
+        if (! $own && $reason === null) {
+            return StandardRefusals::malformed(['reason' => 'Say why the offer is declined. The instructor is told.'], 'An admin declines another person\'s offer with a reason.');
+        }
+
+        return $this->database->transaction(function () use ($offer, $by, $reason, $own): TeachingOffer {
+            $locked = TeachingOffer::query()->whereKey($offer->id)->lockForUpdate()->firstOrFail();
+            if ($locked->ended_as !== null) {
+                return $locked;
+            }
+            $this->end($locked, $own ? TeachingOfferEnd::Withdrawn : TeachingOfferEnd::Declined, $by, $own ? null : $reason);
+            $this->hooks->announce($own ? HookName::TeachingOfferWithdrawn : HookName::TeachingOfferDeclined, [
+                'teachingOfferId' => $locked->public_id,
+                'personId' => (string) Person::query()->whereKey($locked->person_id)->value('public_id'),
+                'courseId' => (string) Course::query()->whereKey($locked->course_id)->value('public_id'),
+            ]);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * End as withdrawn the later of two open offers for one course, or for one class, that a merge would
+     * leave on one person, so the person kept holds one (MEM-14): inside the merge's transaction, before the
+     * people move.
+     *
+     * @param  Person  $from  The person merged away.
+     * @param  Person  $to  The person kept.
+     */
+    public function beforeMerge(Person $from, Person $to): void
+    {
+        $kept = TeachingOffer::query()->where('person_id', $to->id)->whereNull('ended_at')->get()->all();
+        foreach (TeachingOffer::query()->where('person_id', $from->id)->whereNull('ended_at')->orderBy('id')->get()->all() as $offer) {
+            foreach ($kept as $other) {
+                if ($other->course_id === $offer->course_id && $other->event_id === $offer->event_id) {
+                    $this->end($other->id > $offer->id ? $other : $offer, TeachingOfferEnd::Withdrawn, null, null);
+                }
+            }
+        }
+    }
+
+    /**
+     * End an offer once, with how, by whom and why.
+     *
+     * @param  TeachingOffer  $offer  The offer, locked.
+     * @param  TeachingOfferEnd  $as  How it ends.
+     * @param  ?Person  $by  Who ended it; null for a key or the system.
+     * @param  ?string  $reason  An admin's reason; null for none.
+     */
+    private function end(TeachingOffer $offer, TeachingOfferEnd $as, ?Person $by, ?string $reason): void
+    {
+        $offer->ended_at = CarbonImmutable::instance($this->days->now());
+        $offer->ended_as = $as;
+        $offer->ended_by_person_id = $by?->id;
+        $offer->end_reason = $reason;
+        $offer->save();
+        $this->log->info('An offer to teach ended', ['teachingOfferId' => $offer->public_id, 'as' => $as->value]);
+    }
+
+    /**
+     * Take the lock of one person's offers for the rest of the transaction.
+     *
+     * @param  int  $personKey  The person's row key.
+     *
+     * @throws \RuntimeException When another act did not let go in time.
+     */
+    private function lockPerson(int $personKey): void
+    {
+        if (! $this->locks->takeForTransaction(self::PERSON_LOCK.$personKey, self::LOCK_WAIT_SECONDS, $this->database)) {
+            throw new \RuntimeException('Another act on the person\'s offers to teach did not finish in time.');
+        }
+    }
+
+    /**
+     * A refusal of the making of the class, with each field named as this call names it.
+     *
+     * @param  Refusal  $refusal  The refusal.
+     */
+    private static function asSent(Refusal $refusal): Refusal
+    {
+        $names = ['place.areaId' => 'areaId', 'meetings' => 'startsAt', 'meetings.0.startsAt' => 'startsAt', 'meetings.0.endsAt' => 'endsAt'];
+        $fields = [];
+        foreach ($refusal->fields as $field => $words) {
+            $fields[$names[$field] ?? $field] = $words;
+        }
+
+        return new Refusal($refusal->code, $refusal->message, $refusal->devMessage, $fields, $refusal->permission, $refusal->audience, $refusal->certifications, $refusal->checkIn);
+    }
+
+    /**
+     * The refusal of a person who is not on the course's list of instructors.
+     *
+     * @param  Course  $course  The course.
+     */
+    private static function notInstructor(Course $course): Refusal
+    {
+        return new Refusal(RefusalCode::NotCourseInstructor, "You can't offer to teach {$course->name}. Only its instructors can.", 'The person is not on the list of instructors of the course.');
+    }
+
+    /**
+     * The refusal of a second open offer.
+     *
+     * @param  bool  $forClass  Whether it is for a class, and not the course itself.
+     */
+    private static function alreadyOffered(bool $forClass): Refusal
+    {
+        return new Refusal(RefusalCode::AlreadyOffered, 'You have offered to teach this already. An admin will answer your offer.', 'The person has an open offer for it.', [$forClass ? 'eventId' : 'courseId' => 'Offered already.']);
+    }
+
+    /**
+     * The refusal of accepting an offer that ended.
+     *
+     * @param  TeachingOffer  $offer  The offer.
+     */
+    private static function ended(TeachingOffer $offer): Refusal
+    {
+        $status = TeachingOfferStatus::of($offer->ended_as)->value;
+
+        return new Refusal(RefusalCode::OfferEnded, "You can't accept this offer. It was {$status} already.", 'The offer ended already.');
+    }
+}

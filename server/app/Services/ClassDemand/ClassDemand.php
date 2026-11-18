@@ -14,6 +14,7 @@ use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\CertificationStandings;
 use App\Services\ClassRequests\ClassRequestReader;
 use App\Services\Events\EventDays;
+use App\Services\TeachingOffers\TeachingOfferTables;
 use App\Support\ClassDemand\ClassDemandSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
@@ -35,6 +36,9 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * the start of its first meeting had not ended by then. It is not meeting demand where as many of them
  * as the other setting says began so.
  *
+ * Its open offers to teach are the offers for the course itself, and not for a class of it, that are not
+ * accepted, declined or withdrawn (EVT-18).
+ *
  * A page of courses is read in one statement, whatever the requests, the classes and the holders.
  */
 final readonly class ClassDemand
@@ -49,6 +53,7 @@ final readonly class ClassDemand
      * @param  EventDays  $days  The time now.
      * @param  SettingsReader  $settings  The threshold and how many classes are looked at.
      * @param  ConnectionInterface  $database  Reads the numbers.
+     * @param  TeachingOfferTables  $offers  Whether the offers to teach are kept yet.
      */
     public function __construct(
         private ClassRequestReader $classes,
@@ -57,6 +62,7 @@ final readonly class ClassDemand
         private EventDays $days,
         private SettingsReader $settings,
         private ConnectionInterface $database,
+        private TeachingOfferTables $offers,
     ) {}
 
     /**
@@ -131,8 +137,7 @@ final readonly class ClassDemand
             $taught = self::moment($row->last_taught_at === null ? null : (string) $row->last_taught_at);
             $since = [];
             if ((bool) $row->needs_teacher) {
-                $known = array_values(array_filter([$taught, self::moment($row->oldest_request_at === null ? null : (string) $row->oldest_request_at)]));
-                $since[] = $known === [] ? $made : max($known);
+                $since[] = self::teacherNeededSince($row, $course);
             }
             if ((bool) $row->not_meeting_demand && $taught !== null) {
                 $since[] = $taught;
@@ -141,6 +146,50 @@ final readonly class ClassDemand
         }
 
         return $wanting;
+    }
+
+    /**
+     * The courses not retired that need a teacher (EVT-18), by name, with since when, as near as the
+     * records say: the later of when its last class began and its oldest open request, or when it was made
+     * where it has neither.
+     *
+     * @param  ?string  $publicId  Only the course of this id; null for every one.
+     * @return list<array{course: Course, since: \DateTimeImmutable}>
+     */
+    public function needingTeacher(?string $publicId = null): array
+    {
+        $rows = $this->demand(null)->whereRaw('demand.needs_teacher')->whereNull('demand.retired_at')
+            ->when($publicId !== null, static fn (QueryBuilder $one): QueryBuilder => $one->where('demand.public_id', $publicId))
+            ->orderBy('demand.name')->orderBy('demand.id')->get()->all();
+        if ($rows === []) {
+            return [];
+        }
+        $courses = Course::query()->whereKey(array_map(static fn (\stdClass $row): int => (int) $row->id, $rows))->get()->keyBy('id');
+        $needing = [];
+        foreach ($rows as $row) {
+            $course = $courses->get((int) $row->id);
+            if ($course instanceof Course) {
+                $needing[] = ['course' => $course, 'since' => self::teacherNeededSince($row, $course)];
+            }
+        }
+
+        return $needing;
+    }
+
+    /**
+     * Since when a course that needs a teacher has needed one, as near as the records say.
+     *
+     * @param  \stdClass  $row  The course's row of `demand`.
+     * @param  Course  $course  The course.
+     */
+    private static function teacherNeededSince(\stdClass $row, Course $course): \DateTimeImmutable
+    {
+        $known = array_values(array_filter([
+            self::moment($row->last_taught_at === null ? null : (string) $row->last_taught_at),
+            self::moment($row->oldest_request_at === null ? null : (string) $row->oldest_request_at),
+        ]));
+
+        return $known === [] ? $course->created_at->toDateTimeImmutable() : max($known);
     }
 
     /**
@@ -182,6 +231,12 @@ final readonly class ClassDemand
             ->selectSub($times, 'times_of_day')
             ->selectSub($waitlist, 'waitlist_count')
             ->addSelect('recent.recent_class_count', 'recent.recent_classes_waiting', 'recent.last_taught_at')
+            ->when(
+                $this->offers->areThere(),
+                fn (QueryBuilder $counted): QueryBuilder => $counted->selectSub($this->database->table('teaching_offers')->selectRaw('count(*)')
+                    ->whereColumn('teaching_offers.course_id', 'courses.id')->whereNull('teaching_offers.event_id')->whereNull('teaching_offers.ended_at'), 'open_offer_count'),
+                static fn (QueryBuilder $none): QueryBuilder => $none->selectRaw('0 AS open_offer_count'),
+            )
             ->leftJoinLateral($this->recent(), 'recent')
             ->when($keys !== null, static fn (QueryBuilder $some): QueryBuilder => $some->whereIn('courses.id', $keys ?? []));
     }
@@ -294,6 +349,7 @@ final readonly class ClassDemand
             (int) $row->recent_class_count,
             (int) $row->recent_classes_waiting,
             self::moment($row->last_taught_at === null ? null : (string) $row->last_taught_at),
+            (int) $row->open_offer_count,
             (bool) $row->needs_teacher,
             (bool) $row->not_meeting_demand,
         );

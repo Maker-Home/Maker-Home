@@ -10298,12 +10298,13 @@ final readonly class ApiClient
      * @param  string|null  $categoryId  Only events that name this category.
      * @param  string|null  $courseId  Only classes of this course.
      * @param  string|null  $areaId  Only events held in this area.
+     * @param  bool|null  $needsTeacher  `true` for only the classes that need a teacher: coming, of a course, and with no instructor; `false` for only the events that do not. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listManagedEvents(?EventState $state = null, ?EventAudience $audience = null, ?string $from = null, ?string $until = null, ?string $categoryId = null, ?string $courseId = null, ?string $areaId = null, ?string $cursor = null, ?int $limit = null): ManagedEventList|Refusal
+    public function listManagedEvents(?EventState $state = null, ?EventAudience $audience = null, ?string $from = null, ?string $until = null, ?string $categoryId = null, ?string $courseId = null, ?string $areaId = null, ?bool $needsTeacher = null, ?string $cursor = null, ?int $limit = null): ManagedEventList|Refusal
     {
         $query = [];
         if ($state !== null) {
@@ -10326,6 +10327,9 @@ final readonly class ApiClient
         }
         if ($areaId !== null) {
             $query['areaId'] = $areaId;
+        }
+        if ($needsTeacher !== null) {
+            $query['needsTeacher'] = $needsTeacher ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -10373,10 +10377,11 @@ final readonly class ApiClient
      * @param  string|null  $categoryId  Only events that name this category.
      * @param  string|null  $courseId  Only classes of this course.
      * @param  string|null  $areaId  Only events held in this area.
+     * @param  bool|null  $needsTeacher  `true` for only the classes that need a teacher: coming, of a course, and with no instructor; `false` for only the events that do not. Left out for both.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readManagedEventNeighbors(string $eventId, ?EventState $state = null, ?EventAudience $audience = null, ?string $from = null, ?string $until = null, ?string $categoryId = null, ?string $courseId = null, ?string $areaId = null): ListNeighbors|Refusal
+    public function readManagedEventNeighbors(string $eventId, ?EventState $state = null, ?EventAudience $audience = null, ?string $from = null, ?string $until = null, ?string $categoryId = null, ?string $courseId = null, ?string $areaId = null, ?bool $needsTeacher = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($state !== null) {
@@ -10399,6 +10404,9 @@ final readonly class ApiClient
         }
         if ($areaId !== null) {
             $query['areaId'] = $areaId;
+        }
+        if ($needsTeacher !== null) {
+            $query['needsTeacher'] = $needsTeacher ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', strtr('/api/v1/managedEvents/{eventId}/neighbors', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
         if (! $response->successful()) {
@@ -11414,6 +11422,159 @@ final readonly class ApiClient
         }
 
         return ClassRequest::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List a person's offers to teach, newest first.
+     *
+     * `GET /api/v1/people/{personId}/teachingOffers`, permission events.teachingOffer.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $courseId  Only the offers for this course or a class of it, by its id.
+     * @param  string|null  $eventId  Only the offers naming this class, by its id: those for it, and the one whose acceptance made it.
+     * @param  TeachingOfferStatus|null  $status  Only the offers of this status.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonTeachingOffers(string $personId, ?string $courseId = null, ?string $eventId = null, ?TeachingOfferStatus $status = null, ?string $cursor = null, ?int $limit = null): TeachingOfferList|Refusal
+    {
+        $query = [];
+        if ($courseId !== null) {
+            $query['courseId'] = $courseId;
+        }
+        if ($eventId !== null) {
+            $query['eventId'] = $eventId;
+        }
+        if ($status !== null) {
+            $query['status'] = $status->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/teachingOffers', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return TeachingOfferList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Offer to teach.
+     *
+     * `POST /api/v1/people/{personId}/teachingOffers`, permission events.teachingOffer.offer.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  OfferToTeachRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function offerToTeach(string $personId, OfferToTeachRequest $body, ?string $idempotencyKey = null): TeachingOffer|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/teachingOffers', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return TeachingOffer::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List every offer to teach, newest first.
+     *
+     * `GET /api/v1/teachingOffers`, permission events.teachingOffer.view.
+     *
+     * @param  string|null  $courseId  Only the offers for this course or a class of it, by its id.
+     * @param  string|null  $eventId  Only the offers naming this class, by its id: those for it, and the one whose acceptance made it.
+     * @param  TeachingOfferStatus|null  $status  Only the offers of this status.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listTeachingOffers(?string $courseId = null, ?string $eventId = null, ?TeachingOfferStatus $status = null, ?string $cursor = null, ?int $limit = null): TeachingOfferList|Refusal
+    {
+        $query = [];
+        if ($courseId !== null) {
+            $query['courseId'] = $courseId;
+        }
+        if ($eventId !== null) {
+            $query['eventId'] = $eventId;
+        }
+        if ($status !== null) {
+            $query['status'] = $status->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/teachingOffers', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return TeachingOfferList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Withdraw an offer to teach.
+     *
+     * `DELETE /api/v1/teachingOffers/{teachingOfferId}`, permission events.teachingOffer.manage.
+     *
+     * @param  string  $teachingOfferId  The teaching offer's id.
+     * @param  string|null  $reason  Why an admin declines another person's offer, which the instructor is told. Needed from an admin, and refused from the instructor who offered.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function withdrawTeachingOffer(string $teachingOfferId, ?string $reason = null): TeachingOffer|Refusal
+    {
+        $query = [];
+        if ($reason !== null) {
+            $query['reason'] = $reason;
+        }
+        $response = $this->transport->send('DELETE', strtr('/api/v1/teachingOffers/{teachingOfferId}', ['{teachingOfferId}' => rawurlencode((string) $teachingOfferId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return TeachingOffer::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Accept an offer to teach.
+     *
+     * `POST /api/v1/teachingOffers/{teachingOfferId}/acceptance`, permission events.event.manage.
+     *
+     * @param  string  $teachingOfferId  The teaching offer's id.
+     * @param  AcceptTeachingOfferRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function acceptTeachingOffer(string $teachingOfferId, AcceptTeachingOfferRequest $body, ?string $idempotencyKey = null): TeachingOffer|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/teachingOffers/{teachingOfferId}/acceptance', ['{teachingOfferId}' => rawurlencode((string) $teachingOfferId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return TeachingOffer::fromArray(Decode::asObject($response->object()));
     }
 
     /**

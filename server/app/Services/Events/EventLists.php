@@ -14,6 +14,7 @@ use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
 use App\Enums\Events\EventType;
 use App\Models\Events\Event;
+use App\Services\TeachingOffers\TeacherNeeds;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
 use App\Support\Api\Page as ListPage;
@@ -53,6 +54,7 @@ final readonly class EventLists
      * @param  CourseBook  $courses  A course asked for by its id.
      * @param  AreaBook  $areas  An area asked for by its id.
      * @param  PersonRecords  $people  A person who teaches, asked for by their id.
+     * @param  TeacherNeeds  $needs  The classes that need a teacher.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -63,6 +65,7 @@ final readonly class EventLists
         private CourseBook $courses,
         private AreaBook $areas,
         private PersonRecords $people,
+        private TeacherNeeds $needs,
     ) {}
 
     /**
@@ -253,6 +256,9 @@ final readonly class EventLists
                 return null;
             }
             $inner->where('events.place_type', EventPlaceType::Area->value)->where('events.area_id', $area->key);
+        }
+        if ($filter->needsTeacher !== null) {
+            $this->needs->narrowEvents($inner, $filter->needsTeacher);
         }
 
         return $inner;

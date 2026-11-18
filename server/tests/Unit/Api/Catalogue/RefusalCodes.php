@@ -207,6 +207,10 @@ final class RefusalCodes
         // The class requests part.
         'classScheduled' => 409,
         'alreadyRequested' => 409,
+        // The teaching offers part.
+        'teacherNotNeeded' => 409,
+        'alreadyOffered' => 409,
+        'offerEnded' => 409,
 
         // The class change requests part.
         'changeRequestPending' => 409,

@@ -18,6 +18,7 @@ use App\Support\Contract\Describes;
 #[Describes('Only events that name this category.', field: 'categoryId')]
 #[Describes('Only classes of this course.', field: 'courseId')]
 #[Describes('Only events held in this area.', field: 'areaId')]
+#[Describes('`true` for only the classes that need a teacher: coming, of a course, and with no instructor; `false` for only the events that do not. Left out for both.', field: 'needsTeacher')]
 final class ReadManagedEventNeighborsRequest extends ApiRequest
 {
     use ManagedEventListFields;

@@ -1377,6 +1377,30 @@ enum Permission: string
      */
     case EventsClassRequestManage = 'events.classRequest.manage';
 
+    // The teaching offers part.
+
+    /**
+     * Offer to teach a course that needs a teacher, or a class of it with no instructor: one's own alone,
+     * and only by one of the course's instructors.
+     *
+     * @see docs/design.md EVT-18
+     */
+    case EventsTeachingOfferOffer = 'events.teachingOffer.offer';
+
+    /**
+     * Read offers to teach: one's own, or every one for a role that sees events.
+     *
+     * @see docs/design.md EVT-18
+     */
+    case EventsTeachingOfferView = 'events.teachingOffer.view';
+
+    /**
+     * Withdraw offers to teach: one's own, or decline any with a reason for a role that runs events.
+     *
+     * @see docs/design.md EVT-18
+     */
+    case EventsTeachingOfferManage = 'events.teachingOffer.manage';
+
     // The class change requests part.
 
     /**
@@ -1805,6 +1829,10 @@ enum Permission: string
             self::EventsClassRequestRequest,
             self::EventsClassRequestView,
             self::EventsClassRequestManage => Area::Events,
+            // The teaching offers part.
+            self::EventsTeachingOfferOffer,
+            self::EventsTeachingOfferView,
+            self::EventsTeachingOfferManage => Area::Events,
             // The class change requests part.
             self::EventsChangeRequestMake,
             self::EventsChangeRequestView,
@@ -2070,6 +2098,9 @@ enum Permission: string
             self::EventsClassRequestRequest => Level::None,
             self::EventsClassRequestView => Level::View,
             self::EventsClassRequestManage => Level::Edit,
+            self::EventsTeachingOfferOffer => Level::None,
+            self::EventsTeachingOfferView => Level::View,
+            self::EventsTeachingOfferManage => Level::Edit,
             // The class change requests part: an instructor asks through the relationship alone; a role
             // that runs events reads every request and decides it.
             self::EventsChangeRequestMake => Level::None,
@@ -2225,6 +2256,9 @@ enum Permission: string
             self::EventsClassRequestRequest,
             self::EventsClassRequestView,
             self::EventsClassRequestManage => [Relationship::Own],
+            self::EventsTeachingOfferOffer,
+            self::EventsTeachingOfferView,
+            self::EventsTeachingOfferManage => [Relationship::Own],
             // The class change requests part: an instructor asks of their own class, and reads its requests.
             self::EventsChangeRequestMake,
             self::EventsChangeRequestView => [Relationship::Instructor],
@@ -2357,6 +2391,8 @@ enum Permission: string
             self::EventsWaitlistView => true,
             // The class requests part: a request names its person.
             self::EventsClassRequestView => true,
+            // The teaching offers part: an offer names its instructor.
+            self::EventsTeachingOfferView => true,
             // The class change requests part: a request names who asked and who decided.
             self::EventsChangeRequestView,
             self::EventsChangeRequestDecide => true,
@@ -2705,6 +2741,11 @@ enum Permission: string
             self::EventsClassRequestRequest,
             self::EventsClassRequestView,
             self::EventsClassRequestManage => false,
+            // The teaching offers part: an offer is an instructor's own, so no key makes one; a key may read
+            // and decline them.
+            self::EventsTeachingOfferOffer => true,
+            self::EventsTeachingOfferView,
+            self::EventsTeachingOfferManage => false,
             // The class change requests part: asking is an instructor's own, so no key asks, and a decision
             // names the person who made it, so no key decides; a key may read them.
             self::EventsChangeRequestMake,

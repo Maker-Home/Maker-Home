@@ -6,6 +6,7 @@ namespace App\Http\Requests\Events;
 
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventState;
+use App\Support\Contract\QueryBoolean;
 use App\Support\Events\ManagedFilter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -31,6 +32,7 @@ trait ManagedEventListFields
             'categoryId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             'courseId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             'areaId' => ['sometimes', 'string', EventFields::ID_PATTERN],
+            'needsTeacher' => ['sometimes', new QueryBoolean],
         ];
     }
 
@@ -60,6 +62,7 @@ trait ManagedEventListFields
         $text = fn (string $field): ?string => is_string($this->validated($field)) ? (string) $this->validated($field) : null;
         $state = $text('state');
         $audience = $text('audience');
+        $needsTeacher = $this->validated('needsTeacher');
 
         return new ManagedFilter(
             state: $state === null ? null : EventState::from($state),
@@ -69,6 +72,11 @@ trait ManagedEventListFields
             categoryId: $text('categoryId'),
             courseId: $text('courseId'),
             areaId: $text('areaId'),
+            needsTeacher: match (true) {
+                $needsTeacher === true || $needsTeacher === 'true' => true,
+                $needsTeacher === false || $needsTeacher === 'false' => false,
+                default => null,
+            },
         );
     }
 }

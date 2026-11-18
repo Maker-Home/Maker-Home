@@ -281,6 +281,7 @@ TEXT;
         'calendarFeeds' => 'The events as calendar files that any calendar program subscribes to: the public feed, and a person\'s private feed of what they are registered for, at a secret address the person makes (EVT-14, API-23).',
         'registrations' => 'Registering for an event and canceling, a person\'s own registrations, who is registered for an event, and taking a class\'s attendance (EVT-3, EVT-7, AGE-6, EVT-9, EVT-10).',
         'classRequests' => 'Asking for a course to be scheduled or suggesting a class, a person\'s own requests and every one, and withdrawing or closing one (EVT-17).',
+        'teachingOffers' => 'Offering to teach a course or a class that needs a teacher, a person\'s own offers and every one, and accepting, declining or withdrawing one (EVT-18).',
         'eventChangeRequests' => 'An instructor asking for a class they teach to be moved or canceled, the requests of a class and every one, withdrawing one\'s own, and an admin approving or declining one (EVT-11).',
         'closures' => 'Declaring the organization closed for a period, as for a storm, with the events of it canceled or their instructors asked, lifting a closure, and reading them (EVT-27).',
         'timeEntries' => 'When each instructor of a class paid by the hours taught really started and stopped each meeting: Start class, the stop that submitting attendance records, an admin\'s correction with a reason, and a class\'s list of them (INS-1, INS-2, POR-12).',

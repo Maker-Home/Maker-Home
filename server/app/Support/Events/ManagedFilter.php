@@ -20,6 +20,7 @@ final readonly class ManagedFilter
      * @param  ?string  $categoryId  Only events that name this category.
      * @param  ?string  $courseId  Only classes of this course.
      * @param  ?string  $areaId  Only events in this area.
+     * @param  ?bool  $needsTeacher  Only the classes that need a teacher, or only the events that do not; null for both (EVT-18).
      */
     public function __construct(
         public ?EventState $state = null,
@@ -29,5 +30,6 @@ final readonly class ManagedFilter
         public ?string $categoryId = null,
         public ?string $courseId = null,
         public ?string $areaId = null,
+        public ?bool $needsTeacher = null,
     ) {}
 }
