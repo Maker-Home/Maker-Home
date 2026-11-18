@@ -398,7 +398,7 @@ Built: 18 of 33.
 | A website or an app receives a person's sign-in by OAuth 2, the standard protocol for it, from an established library and not home-made | Launch | Asked | API-14, API-15 | ✓ |
 | The API safe on the internet: it protects itself, with limits on size and cost | Launch | Asked | APP-1 to APP-3, SEC-47, SEC-48 | ✓ |
 | A personal token a member makes for their own scripts: it reads their own records and the public calendar, acts for them, and can be revoked at any time. Making one asks the member to prove again who they are | Launch | Asked | APP-6, API-18 | ✓ |
-| A member names each personal token and chooses what it may do, from nothing but the public calendar up to everything a personal token may do, so a simple script holds only what it needs and a leaked token gives away no more | Launch | Asked | API-18, API-24, APP-6 | |
+| A member names each personal token and chooses what it may do, from nothing but the public calendar up to everything they may do themselves, the powers of their roles included, so a simple script holds only what it needs and a leaked token gives away no more | Launch | Asked | API-18, API-24, APP-6 | |
 | The admin's page of apps and keys also lists every personal token: whose it is, its name, what it may do, when it was made, when it ends and when it last called, with Revoke | Launch | Asked | API-18, API-22 | |
 | Members' apps for other people: consent, scopes, registering an app, a sandbox, limits for each app | Later | Asked | APP-4, APP-5, APP-7 to APP-10 | |
 | Limits by source and by target | Launch | Asked | SEC-7 | ✓ |
