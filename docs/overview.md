@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 148 of 305. Partly built: 89. Not started: 68.
+In the whole section, built: 148 of 306. Partly built: 89. Not started: 69.
 
 ### Members and plans
 Built: 15 of 30.
@@ -205,7 +205,7 @@ Built: 10 of 32.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 11 of 24.
+Built: 11 of 25.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -222,6 +222,7 @@ Built: 11 of 24.
 | Members-only events; free-to-members classes. A visitor sees a members-only event on the calendar by its title, day and time, marked as for members, and nothing more | Launch | WA | EVT-2, EVT-5, EVT-12 | ✓ |
 | Seat holds, and waitlists that offer a freed seat by themselves | Launch | WA | EVT-6 | Part: seat holds, and the waitlist on the server; no screen for the waitlist |
 | A waitlist offer must be confirmed in time, or it passes to the next person | Launch | Asked | EVT-31 | Part: the server; no page takes an offered seat |
+| First come, first served on a waiting list: a place that frees goes to whoever of those waiting takes it first | Launch | Asked | EVT-6, SVC-10 | |
 | Cancellation deadline and refund policy per event. A person cancels their own registration until the event starts, and an admin at any time | Launch | WA | EVT-7 | Part: a cancel is refused when its refund is refused, where the money should then be kept as credit awaiting a decision (PAY-24) |
 | A canceled event cancels and refunds every registration in full. A moved event tells everyone registered and keeps their seats, and whoever cannot make the new time cancels for a full refund until it starts | Launch | Asked | EVT-8, EVT-7 | Part: a canceled event cancels and refunds every registration, a moved one tells everyone, and the full refund on request after a move is built; a canceled event refunds only what a charge here took, and a refusal of the refund leaves the registration live |
 | Requirements checked at registration, with the way forward | Launch | Asked | EVT-12 | Part: members only, age and the waiver; not certifications or an unpaid fee |
