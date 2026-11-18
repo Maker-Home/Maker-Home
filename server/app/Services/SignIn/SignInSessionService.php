@@ -62,9 +62,6 @@ final readonly class SignInSessionService implements SignInSessions
     /** How a moment is written to a working table: with its microseconds and its offset. */
     public const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
-    /** How many sessions signing everyone out ends in one transaction. */
-    private const int END_EVERYONE_CHUNK = 500;
-
     /**
      * @param  ConnectionInterface  $database  The transaction every change runs in.
      * @param  ClockInterface  $clock  The time now.
@@ -461,49 +458,45 @@ final readonly class SignInSessionService implements SignInSessions
     }
 
     /**
-     * End every session of everyone, and revoke every token, renewal value and code.
+     * Revoke every token, renewal value and one-time code there is, in one statement each, in one
+     * transaction: the first step of signing everyone out, since it cuts off every caller of the API at once.
      *
-     * The tokens, renewal values and codes are revoked first, in one statement each, so nothing issued
-     * before the command works from then on. The sessions are then ended a chunk at a time, each chunk in
-     * a transaction of its own and each session in a savepoint of its own: every one not ended, run out
-     * or not, since a run-out session is live again once its idle limit or greatest age is raised. A
-     * session made while the command runs is ended with the rest. One the database refuses is counted as
-     * refused and the rest go on, so a second run ends what is left.
+     * @return int How many were revoked.
      */
     #[\Override]
-    public function endEveryone(): BulkEndResult
+    public function revokeEveryToken(): int
     {
-        $this->database->transaction(function (): void {
-            $this->working->write(WorkingTable::OauthAccessTokens, static fn (QueryBuilder $tokens): int => $tokens->where('revoked', false)->update(['revoked' => true]));
-            $this->working->write(WorkingTable::OauthRefreshTokens, static fn (QueryBuilder $renewals): int => $renewals->where('revoked', false)->update(['revoked' => true]));
-            $this->working->write(WorkingTable::OauthAuthCodes, static fn (QueryBuilder $codes): int => $codes->where('revoked', false)->update(['revoked' => true]));
-        });
-        $result = new BulkEndResult;
-        $after = 0;
-        do {
-            $keys = SignInSession::query()->whereNull('ended_at')->where('id', '>', $after)->orderBy('id')
-                ->limit(self::END_EVERYONE_CHUNK)->pluck('id')->all();
-            if ($keys !== []) {
-                $result = $result->plus($this->database->transaction(function () use ($keys): BulkEndResult {
-                    $publicIds = [];
-                    $chunk = $this->bulkEnd->each(
-                        SignInSession::query()->whereKey($keys)->whereNull('ended_at')->orderBy('id')->lockForUpdate()->get(),
-                        function (SignInSession $session) use (&$publicIds): void {
-                            $this->endOne($session, SignInSessionEnd::EveryoneSignedOut);
-                            $publicIds[] = $session->public_id;
-                        },
-                    );
-                    if ($publicIds !== []) {
-                        $this->revokeTokensOf($publicIds);
-                    }
-
-                    return $chunk;
-                }));
-                $after = (int) end($keys);
+        return $this->database->transaction(function (): int {
+            $revoked = 0;
+            foreach ([WorkingTable::OauthAccessTokens, WorkingTable::OauthRefreshTokens, WorkingTable::OauthAuthCodes] as $table) {
+                $revoked += $this->working->write($table, static fn (QueryBuilder $rows): int => $rows->where('revoked', false)->update(['revoked' => true]));
             }
-        } while (count($keys) === self::END_EVERYONE_CHUNK);
 
-        return $result;
+            return $revoked;
+        });
+    }
+
+    /**
+     * One pass over every session of everyone not ended, run out or not, since a run-out session is live
+     * again once its idle limit or greatest age is raised: each is ended, and with each chunk every token,
+     * renewal value and code issued under its sessions is revoked. One the database refuses is counted as
+     * refused and the rest go on ({@see BulkEnd}).
+     *
+     * @param  list<array{table: string, id: int}>  $skip  The rows refused earlier in the run, not tried again.
+     */
+    #[\Override]
+    public function endEveryone(array $skip = []): BulkEndResult
+    {
+        return $this->bulkEnd->pass(
+            static fn (): Builder => SignInSession::query()->whereNull('ended_at'),
+            function (SignInSession $session): void {
+                $this->endOne($session, SignInSessionEnd::EveryoneSignedOut);
+            },
+            $skip,
+            function (array $ended): void {
+                $this->revokeTokensOf(array_map(static fn (SignInSession $session): string => $session->public_id, $ended));
+            },
+        );
     }
 
     /**

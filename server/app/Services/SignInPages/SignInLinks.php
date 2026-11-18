@@ -64,9 +64,6 @@ final readonly class SignInLinks
     /** How long after a press a second press from the same browser is answered as the first, in seconds. */
     public const int SECOND_PRESS_SECONDS = 10;
 
-    /** How many links are used up in one transaction when everyone's are. */
-    private const int USE_UP_CHUNK = 500;
-
     /**
      * @param  ConnectionInterface  $database  The transaction each change runs in.
      * @param  ClockInterface  $clock  The time now.
@@ -331,23 +328,15 @@ final readonly class SignInLinks
     }
 
     /**
-     * Use up every unused link of everyone, a chunk at a time, each chunk in a transaction of its own and
-     * each link in a savepoint of its own: what signing everyone out does to links (R94). A link the
-     * database refuses is counted as refused and the rest go on, so a second run uses up what is left.
+     * One pass over every unused link of everyone, run out or not, since a link the clock says has run out
+     * works again once the clock is set back: what signing everyone out does to links (R94). A link the
+     * database refuses is counted as refused and the rest go on ({@see BulkEnd}).
+     *
+     * @param  list<array{table: string, id: int}>  $skip  The rows refused earlier in the run, not tried again.
      */
-    public function useUpEveryones(): BulkEndResult
+    public function useUpEveryones(array $skip = []): BulkEndResult
     {
-        $result = new BulkEndResult;
-        $after = 0;
-        do {
-            $keys = SignInLink::query()->whereNull('used_at')->where('id', '>', $after)->orderBy('id')->limit(self::USE_UP_CHUNK)->pluck('id')->all();
-            if ($keys !== []) {
-                $result = $result->plus($this->database->transaction(fn (): BulkEndResult => $this->bulkEnd->each($this->toUseUp(SignInLink::query()->whereKey($keys)), $this->useUpOne(...))));
-                $after = (int) end($keys);
-            }
-        } while (count($keys) === self::USE_UP_CHUNK);
-
-        return $result;
+        return $this->bulkEnd->pass(static fn (): Builder => SignInLink::query()->whereNull('used_at'), $this->useUpOne(...), $skip);
     }
 
     /**

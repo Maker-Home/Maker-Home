@@ -151,12 +151,21 @@ interface SignInSessions
     public function endEverySessionOf(Person $person, SignInSessionEnd $reason, ?\DateTimeInterface $madeBy = null): int;
 
     /**
-     * End every session of everyone and every personal token, and revoke every token, renewal value and
-     * code (SEC-29, D177): what the command that signs everyone out does. It is not one transaction: the
-     * revocation commits first, then every session not ended, run out or not, is ended a chunk at a time.
-     * A session the database refuses does not stop the rest, and is named in the result.
+     * Revoke every token, renewal value and one-time code there is (SEC-29, D177): the first step of the
+     * command that signs everyone out.
      *
+     * @return int How many were revoked.
+     */
+    public function revokeEveryToken(): int;
+
+    /**
+     * One pass of the command that signs everyone out over every session not ended, run out or not,
+     * personal tokens included (SEC-29, D177): each is ended a chunk at a time, with the tokens, renewal
+     * values and codes issued under it. A session the database refuses does not stop the rest, and is
+     * named in the result.
+     *
+     * @param  list<array{table: string, id: int}>  $skip  The rows refused earlier in the run, not tried again.
      * @return BulkEndResult How many sessions ended, and each one refused.
      */
-    public function endEveryone(): BulkEndResult;
+    public function endEveryone(array $skip = []): BulkEndResult;
 }

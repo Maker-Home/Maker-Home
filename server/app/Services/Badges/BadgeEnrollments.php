@@ -57,9 +57,6 @@ final readonly class BadgeEnrollments
     /** How a moment is written into the working table. */
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
-    /** How many enrollments signing everyone out revokes in one transaction. */
-    private const int REVOKE_CHUNK = 500;
-
     /**
      * @param  ConnectionInterface  $database  The transaction of each change.
      * @param  NamedLock  $locks  The person's and the key's locks while enrolling.
@@ -205,28 +202,15 @@ final readonly class BadgeEnrollments
     }
 
     /**
-     * Revoke every enrollment of everyone not revoked yet, each as {@see revoke()} does, a chunk at a
-     * time, each chunk in a transaction of its own and each enrollment in a savepoint of its own: what
-     * signing everyone out does as well (R30, SEC-29). One enrolled while it runs is revoked with the rest.
-     * One the database refuses is counted as refused and the rest go on, so a second run revokes what is
-     * left. The caller has its actor set.
+     * One pass over every enrollment of everyone not revoked yet, revoking each as {@see revoke()} does:
+     * what signing everyone out does as well (R30, SEC-29). One the database refuses is counted as refused
+     * and the rest go on ({@see BulkEnd}). The caller has its actor set.
+     *
+     * @param  list<array{table: string, id: int}>  $skip  The rows refused earlier in the run, not tried again.
      */
-    public function revokeEveryone(): BulkEndResult
+    public function revokeEveryone(array $skip = []): BulkEndResult
     {
-        $result = new BulkEndResult;
-        $after = 0;
-        do {
-            $keys = BadgeEnrollment::query()->whereNull('revoked_at')->where('id', '>', $after)->orderBy('id')->limit(self::REVOKE_CHUNK)->pluck('id')->all();
-            if ($keys !== []) {
-                $result = $result->plus($this->database->transaction(fn (): BulkEndResult => $this->bulkEnd->each(
-                    BadgeEnrollment::query()->whereKey($keys)->whereNull('revoked_at')->orderBy('id')->lockForUpdate()->get(),
-                    $this->markRevoked(...),
-                )));
-                $after = (int) end($keys);
-            }
-        } while (count($keys) === self::REVOKE_CHUNK);
-
-        return $result;
+        return $this->bulkEnd->pass(static fn (): Builder => BadgeEnrollment::query()->whereNull('revoked_at'), $this->markRevoked(...), $skip);
     }
 
     /**

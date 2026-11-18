@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignInPages;
 
+use App\Contracts\NamedLock;
 use App\Contracts\OperatorFacts;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\SignIn\SignInFactor;
@@ -11,26 +12,38 @@ use App\Enums\SignInPages\LinkType;
 use App\Models\Badges\BadgeEnrollment;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
+use App\Services\Audit\AuditChainWriter;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\SignIn\SignInSessionService;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\Database\BulkEnd;
+use App\Support\Database\PostgresNamedLock;
+use App\Support\PublicIdGenerator;
+use App\Support\SignInPages\IssuedLink;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\CallerFixture;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\DeadlockException;
+use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Badges\PhoneKey;
 use Tests\Support\FixedOperatorFacts;
 use Tests\Support\MemoryLogger;
 
 /**
- * Signing everyone out always finishes (docs/design.md SEC-29): a link, a session, a personal token or a
- * phone made while the server's clock was ahead of where it is now is ended at its own moment, never
- * before it; and a row the database refuses stops nothing else, is named by its table and row key in the
- * command's last lines and in the log, and makes the command exit with a failure, after which a second
- * run ends what is left.
+ * Signing everyone out always finishes (docs/design.md SEC-29). A link, a session, a personal token or a
+ * phone made while the server's clock was ahead of where it is now is ended at its own moment, and works
+ * no more; a link the clock says has run out is used up too, since it works again once the clock is set
+ * back. Whatever one row or one chunk throws stops nothing else: the row is named by its table and row
+ * key in the command's last lines and in the log, the command exits with a failure, and a second run
+ * ends what is left. The passes are repeated until one ends nothing new, so what is made while the
+ * command runs is ended too.
  */
 final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
 {
+    /** The log the command and its services write to, once {@see memoryLog()} set it. */
+    private MemoryLogger $log;
+
     #[\Override]
     protected function setUp(): void
     {
@@ -38,33 +51,47 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
         $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
     }
 
-    public function test_a_link_made_ahead_of_the_clock_is_used_up_at_its_own_moment(): void
+    public function test_a_link_made_ahead_of_the_clock_is_used_up_at_its_own_moment_and_opens_nothing(): void
     {
         $person = $this->people->withSignIn();
-        $link = $this->ahead(fn (): SignInLink => $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn)->link);
+        $issued = $this->ahead(fn (): IssuedLink => $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn));
 
         [$exitCode, $output] = $this->signEveryoneOut();
 
         $this->assertSame(0, $exitCode, $output);
-        $stored = (new SignInLink)->newQuery()->whereKey($link->id)->firstOrFail();
+        $stored = (new SignInLink)->newQuery()->whereKey($issued->link->id)->firstOrFail();
         $this->assertNotNull($stored->used_at);
         $this->assertSame($stored->created_at->format('Y-m-d H:i:s.u'), $stored->used_at->format('Y-m-d H:i:s.u'), 'Used up at its own moment, not before it.');
+        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', self::linkPath($issued->address))));
     }
 
-    public function test_a_session_and_a_personal_token_made_ahead_of_the_clock_are_ended_at_their_own_moment(): void
+    public function test_a_link_the_clock_says_has_run_out_is_used_up_and_opens_nothing_once_the_clock_is_set_back(): void
     {
-        [$browser, $personal] = $this->ahead(fn (): array => [
-            $this->app->make(SignInSessions::class)->start($this->people->withSignIn(), SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS),
-            $this->callers->withPersonalToken()['session'],
-        ]);
+        $issued = $this->app->make(SignInLinks::class)->issue($this->people->withSignIn(), LinkType::SignIn);
+        $now = CarbonImmutable::now('UTC');
+        $this->travelTo($now->addHours(2));
+
+        [$exitCode, $output] = $this->signEveryoneOut();
+        $this->travelTo($now);
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertNotNull((new SignInLink)->newQuery()->whereKey($issued->link->id)->value('used_at'));
+        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', self::linkPath($issued->address))));
+    }
+
+    public function test_a_session_and_a_personal_token_made_ahead_of_the_clock_are_ended_at_their_own_moment_and_refused(): void
+    {
+        [$browser, $personal] = $this->ahead(fn (): array => [$this->callers->signedIn(), $this->callers->withPersonalToken()]);
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $browser['headers'])->assertStatus(200);
 
         [$exitCode, $output] = $this->signEveryoneOut();
 
         $this->assertSame(0, $exitCode, $output);
-        foreach ([$browser, $personal] as $session) {
-            $stored = (new SignInSession)->newQuery()->whereKey($session->id)->firstOrFail();
+        foreach ([$browser, $personal] as $made) {
+            $stored = (new SignInSession)->newQuery()->whereKey($made['session']->id)->firstOrFail();
             $this->assertNotNull($stored->ended_at);
             $this->assertSame($stored->created_at->format('Y-m-d H:i:s.u'), $stored->ended_at->format('Y-m-d H:i:s.u'), 'Ended at its own moment, not before it.');
+            $this->callOperation('GET', '/api/v1/tokens/current', headers: $made['headers'])->assertStatus(401);
         }
     }
 
@@ -80,25 +107,25 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
         $this->assertSame($stored->created_at->format('Y-m-d H:i:s.u'), $stored->revoked_at->format('Y-m-d H:i:s.u'), 'Revoked at its own moment, which the database allows.');
     }
 
-    public function test_a_row_the_database_refuses_stops_nothing_else_is_named_and_a_second_run_ends_it(): void
+    public function test_rows_the_database_refuses_stop_nothing_else_are_named_and_a_second_run_ends_them(): void
     {
-        $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
-        foreach ([BulkEnd::class, SignInSessions::class, SignInSessionService::class, SignInLinks::class, BadgeEnrollments::class] as $made) {
-            $this->app->forgetInstance($made);
-        }
-        $refusedSession = $this->app->make(SignInSessions::class)->start($this->people->withSignIn(), SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
-        $laterSession = $this->app->make(SignInSessions::class)->start($this->people->withSignIn(), SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+        $this->memoryLog();
+        $refusedLink = $this->app->make(SignInLinks::class)->issue($this->people->withSignIn(), LinkType::SignIn)->link;
+        $laterLink = $this->app->make(SignInLinks::class)->issue($this->people->withSignIn(), LinkType::SignIn)->link;
+        $refusedSession = $this->startBrowserSession();
+        $laterSession = $this->startBrowserSession();
         $refusedPhone = $this->enroll();
         $laterPhone = $this->enroll();
-        $link = $this->app->make(SignInLinks::class)->issue($this->people->withSignIn(), LinkType::SignIn);
-        // Each refused row is changed as it is saved into one its table's own rules refuse: a session with
-        // both a person and an address, a phone revoked before it was enrolled.
-        $refusing = new class
-        {
-            public bool $on = true;
-        };
+        // Each refused row is changed as it is saved into one its table's own rules refuse: a link for a
+        // person who is not on file, a session with both a person and an address, a phone revoked before
+        // it was enrolled.
+        $refusing = $this->switchOn();
         $events = $this->app->make('events');
+        $events->listen('eloquent.saving: '.SignInLink::class, static function (SignInLink $link) use ($refusing, $refusedLink): void {
+            if ($refusing->on && $link->id === $refusedLink->id) {
+                $link->person_id = 0;
+            }
+        });
         $events->listen('eloquent.saving: '.SignInSession::class, static function (SignInSession $session) use ($refusing, $refusedSession): void {
             if ($refusing->on && $session->id === $refusedSession->id) {
                 $session->address = 'refused@example.org';
@@ -113,27 +140,202 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
         [$exitCode, $output] = $this->signEveryoneOut();
 
         $this->assertSame(1, $exitCode, $output);
-        $this->assertStringContainsString('Not everyone is signed out: 2 rows could not be ended. Run the command again', $output);
+        $this->assertStringContainsString('Not everyone is signed out: 3 rows could not be ended and 0 parts did not finish. Run the command again', $output);
+        $this->assertStringContainsString("sign_in_links {$refusedLink->id}", $output);
         $this->assertStringContainsString("sign_in_sessions {$refusedSession->id}", $output);
         $this->assertStringEndsWith("badge_enrollments {$refusedPhone->id}", trim($output), 'The rows are named in its last lines.');
+        $this->assertNull((new SignInLink)->newQuery()->whereKey($refusedLink->id)->value('used_at'));
         $this->assertNull((new SignInSession)->newQuery()->whereKey($refusedSession->id)->value('ended_at'));
         $this->assertNull((new SignInSession)->newQuery()->whereKey($refusedSession->id)->value('address'), 'The refused change is rolled back alone.');
         $this->assertNull((new BadgeEnrollment)->newQuery()->whereKey($refusedPhone->id)->value('revoked_at'));
+        $this->assertNotNull((new SignInLink)->newQuery()->whereKey($laterLink->id)->value('used_at'), 'A link after the refused one is used up.');
         $this->assertNotNull((new SignInSession)->newQuery()->whereKey($laterSession->id)->value('ended_at'), 'A session after the refused one is ended.');
         $this->assertNotNull((new BadgeEnrollment)->newQuery()->whereKey($laterPhone->id)->value('revoked_at'), 'A phone after the refused one is revoked.');
-        $this->assertNotNull((new SignInLink)->newQuery()->whereKey($link->link->id)->value('used_at'));
-        $logged = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['message'] === 'A row could not be ended'));
-        $this->assertSame([['sign_in_sessions', $refusedSession->id], ['badge_enrollments', $refusedPhone->id]], array_map(static fn (array $entry): array => [$entry['context']['table'], $entry['context']['id']], $logged));
-        $this->assertSame('error', $logged[0]['level']);
-        $this->assertStringNotContainsString('refused@example.org', (string) json_encode($log->entries()), 'The log holds no value of the refused row.');
+        $logged = $this->loggedRows('A row could not be ended');
+        $this->assertSame([['sign_in_links', $refusedLink->id], ['sign_in_sessions', $refusedSession->id], ['badge_enrollments', $refusedPhone->id]], $logged, 'Each is logged once: a refused row is not tried again in the same run.');
+        $this->assertStringNotContainsString('refused@example.org', (string) json_encode($this->log->entries()), 'The log holds no value of the refused row.');
 
         $refusing->on = false;
         [$again, $againOutput] = $this->signEveryoneOut();
 
         $this->assertSame(0, $again, $againOutput);
         $this->assertStringContainsString('Everyone is signed out:', $againOutput);
+        $this->assertNotNull((new SignInLink)->newQuery()->whereKey($refusedLink->id)->value('used_at'));
         $this->assertNotNull((new SignInSession)->newQuery()->whereKey($refusedSession->id)->value('ended_at'));
         $this->assertNotNull((new BadgeEnrollment)->newQuery()->whereKey($refusedPhone->id)->value('revoked_at'));
+    }
+
+    public function test_a_deadlock_inside_a_rows_savepoint_stops_nothing_else(): void
+    {
+        $deadlocked = $this->startBrowserSession();
+        $later = $this->startBrowserSession();
+        $phone = $this->enroll();
+        $refusing = $this->switchOn();
+        $this->app->make('events')->listen('eloquent.saving: '.SignInSession::class, static function (SignInSession $session) use ($refusing, $deadlocked): void {
+            if ($refusing->on && $session->id === $deadlocked->id) {
+                throw new DeadlockException('deadlock detected', 40001);
+            }
+        });
+
+        [$exitCode, $output] = $this->signEveryoneOut();
+
+        $this->assertSame(1, $exitCode, $output);
+        $this->assertStringEndsWith("sign_in_sessions {$deadlocked->id}", trim($output));
+        $this->assertNull((new SignInSession)->newQuery()->whereKey($deadlocked->id)->value('ended_at'));
+        $this->assertNotNull((new SignInSession)->newQuery()->whereKey($later->id)->value('ended_at'));
+        $this->assertNotNull((new BadgeEnrollment)->newQuery()->whereKey($phone->id)->value('revoked_at'), 'The phones are revoked after it.');
+
+        $refusing->on = false;
+        [$again, $againOutput] = $this->signEveryoneOut();
+
+        $this->assertSame(0, $again, $againOutput);
+        $this->assertNotNull((new SignInSession)->newQuery()->whereKey($deadlocked->id)->value('ended_at'));
+    }
+
+    public function test_with_the_audit_chains_lock_held_elsewhere_it_revokes_every_token_names_what_it_could_not_end_and_a_second_run_finishes(): void
+    {
+        $this->memoryLog();
+        $link = $this->app->make(SignInLinks::class)->issue($this->people->withSignIn(), LinkType::SignIn)->link;
+        $signedIn = $this->callers->signedIn();
+        $phone = $this->enroll();
+        // Another process holds the chain's lock, and every commit that writes a trail entry waits for it
+        // a moment only, in place of the whole wait.
+        $real = $this->app->make(PostgresNamedLock::class);
+        $this->app->instance(NamedLock::class, new readonly class($real) implements NamedLock
+        {
+            /**
+             * @param  NamedLock  $real  The real lock.
+             */
+            public function __construct(private NamedLock $real) {}
+
+            /**
+             * The real lock, with a wait of a moment.
+             *
+             * @param  string  $name  The lock's name.
+             * @param  float  $waitSeconds  How long to wait.
+             * @param  ?ConnectionInterface  $connection  The connection whose transaction holds it.
+             */
+            #[\Override]
+            public function takeForTransaction(string $name, float $waitSeconds, ?ConnectionInterface $connection = null): bool
+            {
+                return $this->real->takeForTransaction($name, min($waitSeconds, 0.2), $connection);
+            }
+
+            /**
+             * The real lock's answer.
+             *
+             * @param  string  $name  The lock's name.
+             * @param  float  $waitSeconds  How long to wait.
+             */
+            #[\Override]
+            public function takeForSession(string $name, float $waitSeconds): bool
+            {
+                return $this->real->takeForSession($name, $waitSeconds);
+            }
+
+            /**
+             * The real lock's answer.
+             *
+             * @param  string  $name  The lock's name.
+             */
+            #[\Override]
+            public function releaseSession(string $name): bool
+            {
+                return $this->real->releaseSession($name);
+            }
+
+            /**
+             * The real lock's answer.
+             *
+             * @param  string  $name  The lock's name.
+             */
+            #[\Override]
+            public function isHeld(string $name): bool
+            {
+                return $this->real->isHeld($name);
+            }
+        });
+        $this->app->forgetInstance(AuditChainWriter::class);
+        $for = $this->people->person()->public_id;
+        $other = $this->otherConnection();
+        $other->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([AuditChainWriter::CHAIN_LOCK]);
+
+        try {
+            [$exitCode, $output] = $this->signEveryoneOut($for);
+        } finally {
+            $other->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([AuditChainWriter::CHAIN_LOCK]);
+        }
+
+        $this->assertSame(1, $exitCode, $output);
+        $this->assertStringContainsString("sign_in_links {$link->id}", $output);
+        $this->assertStringContainsString("sign_in_sessions {$signedIn['session']->id}", $output);
+        $this->assertStringContainsString("badge_enrollments {$phone->id}", $output);
+        $this->assertSame(0, DB::table('oauth_access_tokens')->where('revoked', false)->count(), 'Every token is revoked first, whatever comes after.');
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(401);
+        $this->assertContains('sign_in_links', $this->loggedChunks(), 'A chunk whose commit failed is logged by its table.');
+
+        [$again, $againOutput] = $this->signEveryoneOut();
+
+        $this->assertSame(0, $again, $againOutput);
+        $this->assertNotNull((new SignInLink)->newQuery()->whereKey($link->id)->value('used_at'));
+        $this->assertNotNull((new SignInSession)->newQuery()->whereKey($signedIn['session']->id)->value('ended_at'));
+        $this->assertNotNull((new BadgeEnrollment)->newQuery()->whereKey($phone->id)->value('revoked_at'));
+    }
+
+    public function test_a_personal_token_made_while_the_first_session_is_ended_is_ended_by_a_later_pass(): void
+    {
+        $this->startBrowserSession();
+        $made = null;
+        $this->app->make('events')->listen('eloquent.saved: '.SignInSession::class, function (SignInSession $session) use (&$made): void {
+            if ($made === null && $session->ended_at !== null) {
+                $made = $this->callers->withPersonalToken();
+            }
+        });
+
+        [$exitCode, $output] = $this->signEveryoneOut();
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertIsArray($made);
+        $this->assertNotNull((new SignInSession)->newQuery()->whereKey($made['session']->id)->value('ended_at'));
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $made['headers'])->assertStatus(401);
+    }
+
+    public function test_a_phone_committed_behind_the_cursor_is_revoked_by_a_later_pass(): void
+    {
+        // Another process enrolls a phone and has not committed when a phone with a later id is revoked.
+        $other = $this->otherConnection();
+        $other->beginTransaction();
+        $insert = $other->prepare('INSERT INTO badge_enrollments (public_id, person_id, name, public_key, created_at, updated_at) VALUES (?, ?, ?, ?, now(), now()) RETURNING id');
+        $insert->execute([$this->app->make(PublicIdGenerator::class)->next()->value, $this->people->withSignIn()->id, 'Sample phone', PhoneKey::make()->publicKey()]);
+        $behind = (int) $insert->fetchColumn();
+        $later = $this->enroll();
+        $this->assertGreaterThan($behind, $later->id);
+        $this->app->make('events')->listen('eloquent.saved: '.BadgeEnrollment::class, static function (BadgeEnrollment $phone) use ($other, $later): void {
+            if ($phone->id === $later->id && $other->inTransaction()) {
+                $other->commit();
+            }
+        });
+
+        [$exitCode, $output] = $this->signEveryoneOut();
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertNotNull((new BadgeEnrollment)->newQuery()->whereKey($later->id)->value('revoked_at'));
+        $this->assertNotNull((new BadgeEnrollment)->newQuery()->whereKey($behind)->value('revoked_at'), 'The phone committed behind the cursor is revoked by the next pass.');
+    }
+
+    public function test_the_passes_stop_at_the_first_that_ends_nothing_new(): void
+    {
+        $this->signEveryoneOut();
+        $this->memoryLog();
+        $this->startBrowserSession();
+
+        [$exitCode, $output] = $this->signEveryoneOut();
+        [$nothing, $nothingOutput] = $this->signEveryoneOut();
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertSame(0, $nothing, $nothingOutput);
+        $runs = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['message'] === 'Signing everyone out ran'));
+        $this->assertSame([2, 1], array_map(static fn (array $entry): mixed => $entry['context']['passes'], $runs), 'A pass that ends something is followed by one that finds nothing; with nothing to end, one pass.');
     }
 
     /**
@@ -155,6 +357,73 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
     }
 
     /**
+     * Send the log of the command and its services to memory, where the test reads it.
+     */
+    private function memoryLog(): void
+    {
+        $this->log = new MemoryLogger;
+        $this->app->instance(LoggerInterface::class, $this->log);
+        foreach ([BulkEnd::class, SignInSessions::class, SignInSessionService::class, SignInLinks::class, BadgeEnrollments::class] as $made) {
+            $this->app->forgetInstance($made);
+        }
+    }
+
+    /**
+     * The table and id of each row logged with a message, in order.
+     *
+     * @param  string  $message  The message.
+     * @return list<array{0: mixed, 1: mixed}>
+     */
+    private function loggedRows(string $message): array
+    {
+        $rows = [];
+        foreach ($this->log->entries() as $entry) {
+            if ($entry['message'] === $message) {
+                $this->assertSame('error', $entry['level']);
+                $rows[] = [$entry['context']['table'] ?? null, $entry['context']['id'] ?? null];
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The table of each chunk logged as not ended.
+     *
+     * @return list<mixed>
+     */
+    private function loggedChunks(): array
+    {
+        $chunks = [];
+        foreach ($this->log->entries() as $entry) {
+            if ($entry['message'] === 'A chunk of rows could not be ended') {
+                $chunks[] = $entry['context']['table'] ?? null;
+            }
+        }
+
+        return $chunks;
+    }
+
+    /**
+     * A switch a listener reads, on until the test turns it off.
+     */
+    private function switchOn(): \stdClass
+    {
+        $switch = new \stdClass;
+        $switch->on = true;
+
+        return $switch;
+    }
+
+    /**
+     * Start a browser's sign-in session for a new person.
+     */
+    private function startBrowserSession(): SignInSession
+    {
+        return $this->app->make(SignInSessions::class)->start($this->people->withSignIn(), SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+    }
+
+    /**
      * Enroll a phone for a new person.
      */
     private function enroll(): BadgeEnrollment
@@ -166,12 +435,26 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
     }
 
     /**
+     * A second connection to the run's database, as another process would have.
+     */
+    private function otherConnection(): \PDO
+    {
+        return new \PDO(
+            'pgsql:host='.getenv('MH_DB_HOSTNAME').';port='.getenv('MH_DB_PORT').';dbname='.DB::connection()->getDatabaseName(),
+            (string) getenv('MH_DB_USERNAME'),
+            (string) getenv('MH_DB_PASSWORD'),
+            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION],
+        );
+    }
+
+    /**
      * Run the command for a person on file.
      *
+     * @param  ?string  $for  The id of the person it is run for; null for a new person.
      * @return array{0: int, 1: string} The exit code and what it printed.
      */
-    private function signEveryoneOut(): array
+    private function signEveryoneOut(?string $for = null): array
     {
-        return $this->runCommand('mh:admin:sign-everyone-out', ['--for' => $this->people->person()->public_id]);
+        return $this->runCommand('mh:admin:sign-everyone-out', ['--for' => $for ?? $this->people->person()->public_id]);
     }
 }

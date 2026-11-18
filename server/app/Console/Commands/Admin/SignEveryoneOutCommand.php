@@ -10,24 +10,35 @@ use App\Contracts\SignIn\SignInSessions;
 use App\Services\Audit\CommandLineActors;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\SignInPages\SignInLinks;
+use App\Support\Database\BulkEnd;
+use App\Support\Database\BulkEndResult;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Psr\Log\LoggerInterface;
 
 /**
  * Signs everyone out (docs/design.md SEC-29, D160, D177, API-18): the one-step response after a breach,
  * run on the server, and reachable from nowhere else. It ends every sign-in session and every personal
  * token, and with them every token, renewal value and code issued under them, and uses up every link
  * of the sign-in pages not yet used (R94), and revokes every phone enrolled for a badge, as ending every
- * sign-in session of a person does (ACC-28, R30). The links are used up first and the sessions ended second,
- * so a link pressed while the command runs finds itself used and starts no session that outlives it; a
- * link asked for afterwards works. It ends no integration key: keys are revoked one by one.
+ * sign-in session of a person does (ACC-28, R30). It ends no integration key: keys are revoked one by one.
  *
- * It always finishes. A row is ended at its own moment where the clock was set back past it, and a row the
- * database still refuses stops nothing else: the command names each by its table and row key, and exits
- * with a failure. Running it again ends what is left.
+ * The order puts what cuts off the most first. Every token, renewal value and code is revoked first, in
+ * one statement each, so every caller of the API is cut off at once. The links are used up second and the
+ * sessions ended third, so a link pressed while the sessions are ended finds itself used and starts no
+ * session that outlives the run. The phones are revoked last. A link asked for afterwards works.
+ *
+ * It always finishes. A row is ended at its own moment where the clock was set back past it. The four
+ * parts run as passes, and the passes are repeated until one ends nothing and refuses nothing new, so
+ * anything made while an earlier pass ran (a session started by a request already under way, a personal
+ * token, a link, a phone) is ended by a later one. Whatever one row or one chunk throws stops nothing
+ * else, a part that throws stops neither of the others, and a row refused once is not tried again in the
+ * same run, so the passes come to an end. The command names each row not ended by its table and row key,
+ * and each part that stopped by its table, and then exits with a failure. Running it again ends what is
+ * left.
  *
  * The writes name the person they are made for with `--for`, as every write from the command line does,
  * and the trail records each as the command line's, for that person. On a terminal it asks first.
@@ -39,6 +50,21 @@ use Illuminate\Console\Command;
 #[Description('Sign everyone out and end every personal access token. Run on the server after a breach')]
 final class SignEveryoneOutCommand extends Command
 {
+    /** The part that revokes every token, renewal value and code. */
+    private const string TOKENS = 'tokens';
+
+    /** The table a stopped token part is named by. */
+    private const string TOKENS_TABLE = 'oauth_access_tokens';
+
+    /** The part that uses up the links, named by its table. */
+    private const string LINKS = 'sign_in_links';
+
+    /** The part that ends the sessions, named by its table. */
+    private const string SESSIONS = 'sign_in_sessions';
+
+    /** The part that revokes the phones, named by its table. */
+    private const string PHONES = 'badge_enrollments';
+
     /**
      * End every session.
      *
@@ -48,8 +74,9 @@ final class SignEveryoneOutCommand extends Command
      * @param  CommandLineActors  $commandLine  Makes that actor.
      * @param  SignInLinks  $links  Uses up every unused link.
      * @param  BadgeEnrollments  $enrollments  Revokes every phone.
+     * @param  LoggerInterface  $log  Says how the run went, and what stopped.
      */
-    public function handle(SignInSessions $sessions, PersonRecords $people, ActorContext $actors, CommandLineActors $commandLine, SignInLinks $links, BadgeEnrollments $enrollments): int
+    public function handle(SignInSessions $sessions, PersonRecords $people, ActorContext $actors, CommandLineActors $commandLine, SignInLinks $links, BadgeEnrollments $enrollments, LoggerInterface $log): int
     {
         $forOption = $this->option('for');
         $for = is_string($forOption) && $forOption !== '' ? PublicId::fromText($forOption) : null;
@@ -68,19 +95,71 @@ final class SignEveryoneOutCommand extends Command
 
             return self::FAILURE;
         }
-        [$usedUp, $ended, $revoked] = $actors->actingAs($commandLine->forPerson($for), static fn (): array => [$links->useUpEveryones(), $sessions->endEveryone(), $enrollments->revokeEveryone()]);
-        $refused = [...$usedUp->refused, ...$ended->refused, ...$revoked->refused];
-        if ($refused === []) {
-            $this->info("Everyone is signed out: {$ended->ended} sign-in sessions and personal tokens ended, {$usedUp->ended} unused links stopped working, and {$revoked->ended} phones' badges revoked. No integration key was changed.");
+        $done = ['tokens' => 0, self::LINKS => 0, self::SESSIONS => 0, self::PHONES => 0, 'refused' => [], 'stopped' => [], 'passes' => 0];
+        try {
+            $actors->actingAs($commandLine->forPerson($for), function () use (&$done, $sessions, $links, $enrollments, $log): void {
+                $this->signOutEveryone($done, $sessions, $links, $enrollments, $log);
+            });
+        } catch (\Throwable $failure) {
+            $done['stopped'] = array_values(array_unique([...$done['stopped'], self::TOKENS_TABLE, self::LINKS, self::SESSIONS, self::PHONES]));
+            $log->error('Signing everyone out stopped', ['failure' => BulkEnd::described($failure)]);
+        }
+        $log->info('Signing everyone out ran', ['passes' => $done['passes'], 'refused' => count($done['refused']), 'stopped' => $done['stopped']]);
+        $counts = "{$done[self::SESSIONS]} sign-in sessions and personal tokens ended, {$done[self::LINKS]} unused links stopped working, and {$done[self::PHONES]} phones' badges revoked. No integration key was changed.";
+        if ($done['refused'] === [] && $done['stopped'] === []) {
+            $this->info("Everyone is signed out: {$counts}");
 
             return self::SUCCESS;
         }
-        $this->line("{$ended->ended} sign-in sessions and personal tokens ended, {$usedUp->ended} unused links stopped working, and {$revoked->ended} phones' badges revoked. No integration key was changed.");
-        $this->error('Not everyone is signed out: '.count($refused).' rows could not be ended. Run the command again to end what is left. The rows:');
-        foreach ($refused as $row) {
+        $this->line($counts);
+        $this->error('Not everyone is signed out: '.count($done['refused']).' rows could not be ended and '.count($done['stopped']).' parts did not finish. Run the command again to end what is left. Not ended:');
+        foreach ($done['stopped'] as $table) {
+            $this->error("{$table} (not finished)");
+        }
+        foreach ($done['refused'] as $row) {
             $this->error("{$row['table']} {$row['id']}");
         }
 
         return self::FAILURE;
+    }
+
+    /**
+     * The passes: each of the four parts in a try of its own, repeated until a pass ends nothing and
+     * refuses nothing new. A row refused is kept in the list and skipped by every later pass, and a part
+     * that throws counts as nothing new, so a row or a part that fails every time cannot keep it going.
+     *
+     * @param  array{tokens: int, sign_in_links: int, sign_in_sessions: int, badge_enrollments: int, refused: list<array{table: string, id: int}>, stopped: list<string>, passes: int}  $done  What was done, added to as it goes.
+     * @param  SignInSessions  $sessions  Revokes the tokens and ends the sessions.
+     * @param  SignInLinks  $links  Uses up the links.
+     * @param  BadgeEnrollments  $enrollments  Revokes the phones.
+     * @param  LoggerInterface  $log  Where a part that stopped is logged.
+     */
+    private function signOutEveryone(array &$done, SignInSessions $sessions, SignInLinks $links, BadgeEnrollments $enrollments, LoggerInterface $log): void
+    {
+        do {
+            $done['passes']++;
+            $new = 0;
+            foreach ([self::TOKENS, self::LINKS, self::SESSIONS, self::PHONES] as $part) {
+                try {
+                    $result = match ($part) {
+                        self::TOKENS => new BulkEndResult($sessions->revokeEveryToken()),
+                        self::LINKS => $links->useUpEveryones($done['refused']),
+                        self::SESSIONS => $sessions->endEveryone($done['refused']),
+                        self::PHONES => $enrollments->revokeEveryone($done['refused']),
+                    };
+                } catch (\Throwable $failure) {
+                    $table = $part === self::TOKENS ? self::TOKENS_TABLE : $part;
+                    if (! in_array($table, $done['stopped'], true)) {
+                        $done['stopped'][] = $table;
+                    }
+                    $log->error('A part of signing everyone out stopped', ['table' => $table, 'failure' => BulkEnd::described($failure)]);
+
+                    continue;
+                }
+                $done[$part] += $result->ended;
+                $done['refused'] = [...$done['refused'], ...$result->refused];
+                $new += $result->ended + count($result->refused);
+            }
+        } while ($new > 0);
     }
 }
