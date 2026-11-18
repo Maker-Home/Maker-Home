@@ -556,7 +556,7 @@ final readonly class EventPurchases
         $currency = $rules->memberPrice->currency ?? $this->ledger->currency();
         foreach ($people as $attendee => $person) {
             $for = $person === null ? EventPriceFor::Nonmember : $this->checks->priceFor($person);
-            $price = RegistrationChecks::seatPrice($rules, $for);
+            $price = RegistrationChecks::seatCharge($rules, $for)->seat;
             $priceFor[$attendee] = $for;
             $prices[$attendee] = $price ?? new Money(0, $currency);
         }
@@ -596,10 +596,12 @@ final readonly class EventPurchases
     private function items(Event $event, EventPurchaseDetails $details): array
     {
         $title = $this->title($event);
-        $fee = $this->events->rulesOf($event)->materialsFee;
+        $rules = $this->events->rulesOf($event);
         $items = [];
         $seen = [];
         foreach ($details->lineAttendees as $attendee) {
+            // The fee is billed by the rule a code's read answers, so what it shows is what is billed.
+            $fee = RegistrationChecks::seatCharge($rules, $details->priceFor[$attendee])->materialsFee;
             if (! isset($seen[$attendee])) {
                 $seen[$attendee] = true;
                 $items[] = new DueItem(InvoiceLineType::ClassSeat, $event->public_id, "Seat at {$title}", $details->prices[$attendee]);

@@ -180,6 +180,20 @@ final class WalkInTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/quotes'), 'No quote: the amount is the code\'s read\'s own.');
     }
 
+    public function test_the_amount_is_the_codes_price_alone_where_the_event_has_a_materials_fee(): void
+    {
+        $this->signInAsMember();
+        $this->keepCode();
+        $this->savedMethod();
+        $this->scriptMembersEvent(['prices' => ['member' => C::money(2500), 'nonmember' => null, 'materialsFee' => C::money(700)]]);
+        $this->scriptCode('open', ['price' => C::money(3200), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
+
+        $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
+
+        $this->assertStringContainsString('Register and pay $32.00', $side, 'The price is the seat and the fee together, as the server bills them.');
+        $this->assertStringContainsString('name="walkInAmount" value="3200 USD"', $side);
+    }
+
     public function test_the_saved_card_is_charged_from_a_page_that_drew_the_amount_the_codes_read_still_gives(): void
     {
         $this->signInAsMember();

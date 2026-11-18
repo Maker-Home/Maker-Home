@@ -97,10 +97,10 @@ final readonly class WalkInCodes
     }
 
     /**
-     * What registering with a code costs the person, from the code's own read: its seat, as `price` says
-     * (left out for a seat that costs them nothing), and the materials fee of the event it gives. Nothing to
-     * pay is an amount of 0 in no currency, which the page shows as "Free". Null where the read gives no
-     * event, or the two amounts are in different currencies, so no amount can be shown from it.
+     * What registering with a code costs the person, from the code's own read: its `price`, the seat and the
+     * materials fee together as the server bills them, left out where they cost nothing. Nothing to pay is
+     * an amount of 0 in no currency, which the page shows as "Free". Null where the read gives no event, so
+     * no amount can be shown from it.
      *
      * @param  EventWalkInCode  $code  The code, as its read answered it with its secret.
      */
@@ -109,16 +109,8 @@ final readonly class WalkInCodes
         if ($code->event === null) {
             return null;
         }
-        $seat = $code->price;
-        $fee = $code->event->prices?->materialsFee;
-        if ($fee === null || $fee->amount <= 0) {
-            return $seat ?? new Money(0, '');
-        }
-        if ($seat === null) {
-            return $fee;
-        }
 
-        return $seat->currency === $fee->currency ? new Money($seat->amount + $fee->amount, $seat->currency) : null;
+        return $code->price ?? new Money(0, '');
     }
 
     /**

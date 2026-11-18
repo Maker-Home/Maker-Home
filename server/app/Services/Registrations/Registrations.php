@@ -495,7 +495,7 @@ final readonly class Registrations
         $rules = $this->events->rulesOf($event);
         foreach ($people as $place => $person) {
             $for = $this->checks->priceFor($person);
-            $price = $ask->withoutCharge ? null : RegistrationChecks::seatPrice($rules, $for);
+            $price = $ask->withoutCharge ? null : RegistrationChecks::seatCharge($rules, $for)->seat;
             $currency = $price === null ? ($rules->memberPrice->currency ?? $this->ledgerReader->currency()) : $price->currency;
             $registration = new Registration([
                 'event_id' => $event->id,
@@ -573,10 +573,12 @@ final readonly class Registrations
     {
         $items = [];
         $title = $this->title($event);
-        $fee = $this->events->rulesOf($event)->materialsFee;
+        $rules = $this->events->rulesOf($event);
         foreach ($registrations as [$registration]) {
             $items[] = new DueItem(InvoiceLineType::ClassSeat, $registration->public_id, "Seat at {$title}", $registration->price());
-            if ($fee !== null && $fee->amount > 0) {
+            // The fee is billed by the rule a code's read answers, so what it shows is what is billed.
+            $fee = RegistrationChecks::seatCharge($rules, $registration->price_for)->materialsFee;
+            if ($fee !== null) {
                 $items[] = new DueItem(InvoiceLineType::MaterialsFee, $registration->public_id, "Materials for {$title}", $fee);
             }
         }

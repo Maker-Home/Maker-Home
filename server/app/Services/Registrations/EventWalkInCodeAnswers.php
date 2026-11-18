@@ -82,7 +82,7 @@ final readonly class EventWalkInCodeAnswers
         $theirs = $standing->status === EventWalkInCodeStatus::Open || ($reader !== null && $standing->isOwnedBy($reader->id));
         $shown = $theirs && $event->published_at !== null && ! $event->private;
         $answer = $shown ? $this->events->calendar([$event], $this->audiences->viewerOf($caller), $reader, byId: true, asking: $caller, audienceLifted: true)[0] : null;
-        $price = $shown ? RegistrationChecks::seatPrice($this->book->rulesOf($event), $reader === null ? EventPriceFor::Nonmember : $this->checks->priceFor($reader)) : null;
+        $price = $shown ? RegistrationChecks::seatCharge($this->book->rulesOf($event), $reader === null ? EventPriceFor::Nonmember : $this->checks->priceFor($reader))->total() : null;
 
         return new EventWalkInCodeAnswer(
             $code->publicId(),
@@ -92,7 +92,7 @@ final readonly class EventWalkInCodeAnswers
             $standing->status,
             yours: $reader === null ? null : $this->yours($code, $reader),
             event: $answer,
-            price: $price === null || $price->amount <= 0 ? null : MoneyAnswer::of($price),
+            price: $price === null ? null : MoneyAnswer::of($price),
         );
     }
 

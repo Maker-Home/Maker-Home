@@ -29,10 +29,10 @@ use App\Support\Events\EventRuleSet;
 use App\Support\Events\EventsForMembers;
 use App\Support\Events\GuestRule;
 use App\Support\Events\SeatsTaken;
-use App\Support\Memberships\Money;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
+use App\Support\Registrations\SeatCharge;
 use App\Support\Registrations\TypedAttendee;
 
 /**
@@ -364,16 +364,21 @@ final readonly class RegistrationChecks
     }
 
     /**
-     * The price of one seat, the one rule of both ways of registering (EVT-3): the member's price for a
-     * person priced as a member, and otherwise the nonmember's, or the member's where the event has none.
-     * Null where the event has neither.
+     * What one seat is billed, the one rule of both ways of registering (EVT-3, EVT-5): the member's price
+     * for a person priced as a member, and otherwise the nonmember's, or the member's where the event has
+     * none; and the event's materials fee beside it where it is more than nothing.
      *
      * @param  EventRuleSet  $rules  The event's rules as they stand.
      * @param  EventPriceFor  $for  Which price the person pays.
      */
-    public static function seatPrice(EventRuleSet $rules, EventPriceFor $for): ?Money
+    public static function seatCharge(EventRuleSet $rules, EventPriceFor $for): SeatCharge
     {
-        return $for === EventPriceFor::Member ? $rules->memberPrice : ($rules->nonmemberPrice ?? $rules->memberPrice);
+        $fee = $rules->materialsFee;
+
+        return new SeatCharge(
+            $for === EventPriceFor::Member ? $rules->memberPrice : ($rules->nonmemberPrice ?? $rules->memberPrice),
+            $fee !== null && $fee->amount > 0 ? $fee : null,
+        );
     }
 
     /**

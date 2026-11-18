@@ -68,7 +68,7 @@ use Psr\Clock\ClockInterface;
  * - **An event walk-in** (EVT-40): for a person an instructor lets in with a code, whether they may
  *   register, what is missing and the waiver still to sign are the code's read's `yours`, which counts
  *   what the code lifts; nothing of the waiting list is drawn, and they register alone. The amount on the
- *   button is the code's read's own, the seat's `price` and the event's materials fee
+ *   button is the code's read's own `price`, the seat and the materials fee together
  *   ({@see WalkInCodes::amount()}), with no quote, and the form carries it back, so the press charges the
  *   saved card only an amount this page showed ({@see RegisterForEvent}). Where the read gives no amount,
  *   the side says it cannot tell now.
