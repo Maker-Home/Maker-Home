@@ -75,7 +75,7 @@
                                         <x-slot:fields>
                                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $registrantKey }}">
                                         </x-slot:fields>
-                                        <p>Their seat is released, and what they paid is refunded as the event's terms allow now.</p>
+                                        <p>Their seat is released, and what they paid is refunded as this registration's terms allow now.</p>
                                         <label class="form-label" for="cancelRegistrantReason{{ $registrant->id }}">Reason (optional)</label>
                                         <textarea class="form-control" id="cancelRegistrantReason{{ $registrant->id }}" name="reason" rows="2" maxlength="500"></textarea>
                                     </x-confirm-action>
