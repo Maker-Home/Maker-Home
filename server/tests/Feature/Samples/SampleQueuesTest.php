@@ -39,7 +39,7 @@ use Tests\ApiTestCase;
  * The work the small sample set leaves in the queues an admin opens (docs/design.md QUE-1 to QUE-4),
  * each item made as the part makes it when the real event comes: a locker given two months ago and never paid for again in Expired services
  * and, held by a lapsed member, in Leaving, a bounced address in Unreachable, a payment kept awaiting a
- * decision in Payments with no member, two keys that never called in Gone quiet, and two runs of wrong
+ * decision in Payments with no member, the sample instructor's offer in Offers to teach, two keys that never called in Gone quiet, and two runs of wrong
  * passwords in Security events. A second load on the same day leaves every queue as it was, and a person
  * the set did not make, with their membership, their invoice and their own queue items, is left as they
  * are by a load beside them. A load over an older load whose rooms are not there makes them and goes on.
@@ -75,6 +75,7 @@ final class SampleQueuesTest extends ApiTestCase
         $this->assertTrue($about(QueueKey::Unreachable, $this->firstName(104)), 'The address with no number beside it bounced for good.');
         $this->assertTrue($about(QueueKey::PaymentsWithNoMember, 'Dev'), 'A payment of the member is kept awaiting a decision.');
         $this->assertTrue($about(QueueKey::InstructorRequests, SampleRoster::people()[2]->firstName), 'The sample member who teaches the class after next asks for it to be moved a week on.');
+        $this->assertTrue($about(QueueKey::TeachingOffers, SampleRoster::people()[0]->firstName), 'The sample member who signs in offers to teach a course that needs a teacher.');
         $keys = DB::table('integration_keys')->whereIn('name', SampleSetWords::QUIET_KEYS)->whereNull('revoked_at')->pluck('public_id')->all();
         $quiet = array_filter($this->items(QueueKey::GoneQuiet), static fn (QueueFact $fact): bool => in_array($fact->recordId->value, $keys, true));
         $this->assertCount(2, $quiet, 'Both keys expected to call every day have not called for ten days.');

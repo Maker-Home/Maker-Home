@@ -528,6 +528,7 @@ final class QueuesTest extends AdminTestCase
             'pluginId' => null,
             'staleBackup' => null,
             'held' => null,
+            'teachingOffer' => null,
             ...$fields,
         ];
     }

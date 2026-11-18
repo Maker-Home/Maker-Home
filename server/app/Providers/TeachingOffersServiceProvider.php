@@ -15,6 +15,7 @@ use App\Services\TeachingOffers\TeachingOfferNotices;
 use App\Services\TeachingOffers\TeachingOfferPathResolver;
 use App\Services\TeachingOffers\TeachingOfferReader;
 use App\Services\TeachingOffers\TeachingOfferReferenceHolder;
+use App\Services\TeachingOffers\TeachingOffersQueue;
 use App\Services\TeachingOffers\TeachingOfferTables;
 use App\Support\Api\PathRecords;
 use App\Support\Notifications\NotificationCatalogue;
@@ -37,7 +38,8 @@ use Illuminate\Support\ServiceProvider;
  * It keeps one answer of whether the offers' table is there yet, resolves the path parameter
  * `teachingOfferId`, registers its holder of references to people for a merge, names an offer in a notice
  * to a role by its course, declares the setting of the warning days with its check, the events role's
- * queue of what needs a teacher, the six notices, and the hourly job that announces what needs a teacher.
+ * queues of what needs a teacher and of offers to teach, the six notices, and the hourly job that
+ * announces what needs a teacher.
  */
 final class TeachingOffersServiceProvider extends ServiceProvider
 {
@@ -51,7 +53,7 @@ final class TeachingOffersServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the part's path parameter, holder, names, setting, queue, notices and job.
+     * Declare the part's path parameter, holder, names, setting, queues, notices and job.
      */
     public function boot(): void
     {
@@ -64,6 +66,7 @@ final class TeachingOffersServiceProvider extends ServiceProvider
         }
         $this->app->make(SettingChecks::class)->add(TeachingOfferSettings::WARNING_DAYS, SettingChecks::atLeast(1));
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::NeedsTeacher, 'Needs a teacher', [QueueKey::NeedsTeacher->startingRole()], fn (): QueueReader => $this->app->make(NeedsTeacherQueue::class)));
+        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::TeachingOffers, 'Offers to teach', [QueueKey::TeachingOffers->startingRole()], fn (): QueueReader => $this->app->make(TeachingOffersQueue::class)));
         $catalogue = $this->app->make(NotificationCatalogue::class);
         foreach ([...TeachingOfferNotices::entries(), TeacherNeededWarning::entry()] as $entry) {
             $catalogue->declare($entry);

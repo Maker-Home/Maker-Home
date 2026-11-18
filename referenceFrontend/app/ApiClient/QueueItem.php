@@ -26,6 +26,7 @@ final readonly class QueueItem
      * @param  string|null  $pluginId  The plugin a plugin's fault was at; null for any other item, and when the caller may not see plugins.
      * @param  bool|null  $staleBackup  For a line of the log, whether it is the backup watch's report that the backup is stale, which Backups shows; null for any other item, and when the caller may not see backups.
      * @param  list<QueueItemHeld>|null  $held  For an item of the Leaving queue, how many things of each type the person still holds; null for any other item.
+     * @param  QueueItemTeachingOffer|null  $teachingOffer  For an item of the queue of offers to teach, what the offer is for; null for any other item.
      */
     public function __construct(
         public string $id,
@@ -40,6 +41,7 @@ final readonly class QueueItem
         public ?string $pluginId,
         public ?bool $staleBackup,
         public ?array $held,
+        public ?QueueItemTeachingOffer $teachingOffer,
     ) {}
 
     /**
@@ -64,6 +66,7 @@ final readonly class QueueItem
             pluginId: (Decode::field($data, 'pluginId')) === null ? null : Decode::asString(Decode::field($data, 'pluginId')),
             staleBackup: (Decode::field($data, 'staleBackup')) === null ? null : Decode::asBool(Decode::field($data, 'staleBackup')),
             held: (Decode::field($data, 'held')) === null ? null : array_map(static fn (mixed $item): QueueItemHeld => QueueItemHeld::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'held'))),
+            teachingOffer: (Decode::field($data, 'teachingOffer')) === null ? null : QueueItemTeachingOffer::fromArray(Decode::asObject(Decode::field($data, 'teachingOffer'))),
         );
     }
 
@@ -87,6 +90,7 @@ final readonly class QueueItem
         $fields['pluginId'] = $this->pluginId;
         $fields['staleBackup'] = $this->staleBackup;
         $fields['held'] = $this->held === null ? null : array_map(static fn (QueueItemHeld $item): array => $item->toArray(), $this->held);
+        $fields['teachingOffer'] = $this->teachingOffer === null ? null : $this->teachingOffer->toArray();
 
         return $fields;
     }

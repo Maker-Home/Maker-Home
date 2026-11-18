@@ -83,6 +83,9 @@ enum QueueKey: string
     /** A course that needs a teacher, or a class that is coming with no instructor (EVT-18). */
     case NeedsTeacher = 'needsTeacher';
 
+    /** An instructor's offer to teach, until an admin accepts or declines it or its instructor withdraws it (EVT-18). */
+    case TeachingOffers = 'teachingOffers';
+
     // The instructor pay part.
 
     /** A line of what an instructor earned for a class, waiting for the treasurer's approval (INS-5). */
@@ -122,6 +125,7 @@ enum QueueKey: string
             self::ClassDemand => [],
             // The teaching offers part.
             self::NeedsTeacher => [],
+            self::TeachingOffers => [VisibilityClass::Name],
             // The instructor pay part.
             self::InstructorPay => [VisibilityClass::Name, VisibilityClass::Money],
         };
@@ -159,6 +163,7 @@ enum QueueKey: string
             self::ClassDemand => 'Events',
             // The teaching offers part.
             self::NeedsTeacher => 'Events',
+            self::TeachingOffers => 'Events',
             // The instructor pay part.
             self::InstructorPay => 'Treasurer',
         };
