@@ -85,6 +85,7 @@ final readonly class OrganizationSamples implements SampleChapter
             SystemSettings::ORGANIZATION_CURRENCY => SampleSetWords::ORGANIZATION['currency'],
             ...SampleSetWords::PUBLIC_LINES,
             SystemSettings::ORGANIZATION_POSTAL_ADDRESS => SampleSetWords::POSTAL_ADDRESS,
+            SystemSettings::ORGANIZATION_REASONS_TO_JOIN => SampleSetWords::REASONS_TO_JOIN,
             RegistrationSettings::WAIVER_AGREEMENT => self::WAIVER,
         ];
         $set = 0;

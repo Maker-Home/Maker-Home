@@ -23,7 +23,7 @@ use Tests\Support\CalendarAnswers as C;
  * for a person signed in one side with the price the server says they pay; one line in place of the sides
  * for an event nobody registers for and for one whose sign-up is elsewhere; the facts, what it asks, a
  * move and a canceling; an event for members answered in its short form, with its title, when it is, the
- * server's sentence and, for a visitor, the two sides, the plans joined online with the way to joining
+ * server's sentence and, for a visitor, the two sides, the reasons to join where they are written, the plans joined online with the way to joining
  * and the sign-in, and for a person signed in outside its audience the plans alone, and nothing else of it; a
  * draft, a private event and an unknown id as the not-found page. Each stands by itself with script off.
  * The nonmember's side in each of its states is NonmemberRegisterTest.
@@ -315,10 +315,26 @@ final class EventPageTest extends PortalTestCase
             'data-testid="eventRegisterMember"', 'I am a member', 'Email address', 'Password', 'Sign in', 'Send me a sign-in link', 'Forgot your password?',
         ]);
         $this->assertStringContainsString('name="returnTo" value="'.$this->path().'"', $panel, 'The sign-in comes back to this event.');
-        foreach (['Location', 'Seats', NonmemberSide::TITLE, 'Sample approved plan', 'Sample desk plan'] as $absent) {
+        foreach (['Location', 'Seats', NonmemberSide::TITLE, 'Sample approved plan', 'Sample desk plan', 'eventJoinReasons'] as $absent) {
             $this->assertStringNotContainsString($absent, $panel);
         }
         $this->assertNothingToRegisterWith($panel);
+    }
+
+    public function test_an_event_for_members_leads_its_side_for_joining_with_the_reasons_to_join_each_line_kept_and_no_markup_read(): void
+    {
+        $this->api->answer('GET', '/api/v1/organization', 200, [...A::organization(), 'reasonsToJoin' => "Tools for <b>members</b>.\nClasses & people who build things."]);
+        $this->scriptMembersEvent();
+        $this->scriptPlans();
+
+        $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
+
+        $this->assertSeeInOrder($panel, [
+            JoinSide::TITLE, JoinSide::LINE,
+            'data-testid="eventJoinReasons"', 'Tools for &lt;b&gt;members&lt;/b&gt;.<br>', 'Classes &amp; people who build things.',
+            'Sample monthly plan', JoinSide::BUTTON, 'I am a member',
+        ]);
+        $this->assertStringNotContainsString('<b>members</b>', $panel);
     }
 
     public function test_an_event_for_members_whose_plans_cannot_be_read_still_leads_to_the_join_page(): void

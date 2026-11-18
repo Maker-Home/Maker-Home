@@ -48,8 +48,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * A draft, a private event and an id that names nothing are the not-found page, alike. An event for
  * members, which the server answers a caller outside its audience in its short form, draws its title, when
  * it is and the server's one sentence that says who it is for, and nothing else of the event
- * ({@see EventPanel::forMembers()}); then, for a visitor, two sides (POR-18, D299): the plans joined
- * online, as listPlans gives them, with the way to the join page ({@see JoinSide}), and the member's
+ * ({@see EventPanel::forMembers()}); then, for a visitor, two sides (POR-18, D299): the organization's
+ * reasons to join as readOrganization gives them, where it has written them, the plans joined online, as
+ * listPlans gives them, with the way to the join page ({@see JoinSide}), and the member's
  * sign-in, which comes back to this page; for a person signed in, the plans alone. Any other refusal is
  * drawn in the server's words.
  *
@@ -152,7 +153,7 @@ final readonly class ShowEvent
                 'event' => $answer,
                 'panel' => EventPanel::forMembers($answer, $this->organization->zone()),
                 'forWhom' => $answer->forWhom ?? EventPanel::MEMBERS_ONLY,
-                'join' => JoinSide::of($this->api->listPlans()),
+                'join' => JoinSide::of($this->api->listPlans(), $signedIn ? null : $this->organization->organization()?->reasonsToJoin),
                 'refusal' => $faults->refusal,
             ])->render());
         }

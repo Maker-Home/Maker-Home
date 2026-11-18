@@ -90,6 +90,36 @@ final class SettingsScreensTest extends SystemScreenTestCase
             ->assertSeeTextInOrder(['Count expiring certifications as class demand', 'Turn this on when more certifications expire.', 'New value']);
     }
 
+    public function test_the_reasons_to_join_read_in_their_own_words_with_their_line_in_a_field_of_several_lines(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/settings', 200, ['items' => [
+            self::setting('organizationPostalAddress', ''),
+            self::setting('organizationReasonsToJoin', ''),
+        ], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/settings/organizationReasonsToJoin', 200, self::setting('organizationReasonsToJoin', "Tools for members.\nClasses <b>every</b> week."));
+
+        $this->get('/admin/settings')->assertOk()
+            ->assertSeeTextInOrder(['Organization postal address', 'Reasons to join', 'Shown to a person who is not signed in and opens something for members.']);
+        $page = $this->get('/admin/settings/organizationReasonsToJoin')->assertOk()
+            ->assertSeeTextInOrder(['Reasons to join', 'Shown to a person who is not signed in and opens something for members.', 'New value']);
+        $page->assertSee("name=\"value\" rows=\"6\" autocomplete=\"off\" aria-describedby=\"valueHelp\" >Tools for members.\nClasses &lt;b&gt;every&lt;/b&gt; week.</textarea>", false)
+            ->assertDontSee('<b>every</b>', false);
+    }
+
+    public function test_the_reasons_to_join_are_saved_with_each_line_ended_by_a_line_feed(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingManage);
+        $this->answer('PUT', '/api/v1/settings/organizationReasonsToJoin', 200, self::setting('organizationReasonsToJoin', "Tools for members.\nClasses every week."));
+
+        $this->post('/admin/settings/organizationReasonsToJoin', ['type' => 'text', 'value' => "Tools for members.\r\nClasses every week."])
+            ->assertRedirect('/admin/settings/organizationReasonsToJoin');
+
+        $this->assertSame(['value' => "Tools for members.\nClasses every week."], self::bodyOf($this->sent('PUT', '/api/v1/settings/organizationReasonsToJoin')[0]));
+        $this->assertSame('The setting organizationReasonsToJoin is saved.', session('admin.done'));
+    }
+
     public function test_the_next_page_passes_the_apis_cursor_and_offers_the_first_page(): void
     {
         $this->signInHolding(PermissionKey::SystemSettingView);

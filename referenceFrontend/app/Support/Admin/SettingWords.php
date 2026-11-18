@@ -9,17 +9,25 @@ namespace App\Support\Admin;
  * gives a setting no name of its own, so its name is read from its key: `backupKeepCount` reads "Backup
  * keep count", and `plugins.mail.key` "Plugins mail key". A key whose words would not say what the
  * setting does is named here instead, and a setting that needs a word of when to change it has its line.
+ * A text setting of several lines is named here too, and its page draws it a field of several lines.
  */
 final class SettingWords
 {
     /** @var array<string, string> The settings named in words of their own, by key. */
     private const array NAMES = [
         'classDemandCountsExpiring' => 'Count expiring certifications as class demand',
+        'organizationReasonsToJoin' => 'Reasons to join',
     ];
 
     /** @var array<string, string> The line under a setting's name, by key. */
     private const array HINTS = [
         'classDemandCountsExpiring' => 'Turn this on when more certifications expire.',
+        'organizationReasonsToJoin' => 'Shown to a person who is not signed in and opens something for members.',
+    ];
+
+    /** @var list<string> The text settings of several lines, by key. */
+    private const array SEVERAL_LINES = [
+        'organizationReasonsToJoin',
     ];
 
     /**
@@ -40,5 +48,15 @@ final class SettingWords
     public static function hint(string $key): ?string
     {
         return self::HINTS[$key] ?? null;
+    }
+
+    /**
+     * Whether a text setting holds several lines, and its page draws it a field of several lines.
+     *
+     * @param  string  $key  The setting's key.
+     */
+    public static function severalLines(string $key): bool
+    {
+        return in_array($key, self::SEVERAL_LINES, true);
     }
 }

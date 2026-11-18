@@ -6,13 +6,14 @@ namespace App\Support\System;
 
 use App\Enums\SettingType;
 use App\Enums\System\LogLevel;
+use App\Support\Notifications\TextSettings;
 use App\Support\PublicId;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of the system part (docs/design.md OPS-9, LOG-4, LOG-5, LOG-6, SLK-8, SEC-31): what the
- * organization calls itself and how it counts time and money, the headline of its public home and the line
- * under it, where a security problem is reported, the
+ * The settings of the system part (docs/design.md OPS-9, LOG-4, LOG-5, LOG-6, SLK-8, SEC-31, POR-18): what
+ * the organization calls itself and how it counts time and money, the headline of its public home and the
+ * line under it, its reasons to join, where a security problem is reported, the
  * stored log's level and how long it is kept, the address of the frontend people open from a message, and
  * where an error's alert is posted and how often one fault is.
  *
@@ -123,6 +124,16 @@ final class SystemSettings
      */
     public const string ORGANIZATION_POSTAL_ADDRESS = 'organizationPostalAddress';
 
+    /**
+     * The organization's reasons to join, in its own words (POR-18): plain text of a few lines, each ended
+     * by a line feed, which a person who is not signed in reads beside the sign-in when they open something
+     * for members; empty while none is set, and that side then shows the way to joining alone.
+     */
+    public const string ORGANIZATION_REASONS_TO_JOIN = 'organizationReasonsToJoin';
+
+    /** The longest reasons to join: as long as the longest words of a text setting ({@see TextSettings::MOST_CHARACTERS}). */
+    public const int REASONS_TO_JOIN_MAX_LENGTH = 1000;
+
     /** The longest postal address. */
     public const int POSTAL_ADDRESS_MAX_LENGTH = 500;
 
@@ -155,6 +166,7 @@ final class SystemSettings
             new SettingDeclaration(self::ORGANIZATION_HEADLINE, SettingType::Text, ''),
             new SettingDeclaration(self::ORGANIZATION_INTRODUCTION, SettingType::Text, ''),
             new SettingDeclaration(self::ORGANIZATION_POSTAL_ADDRESS, SettingType::Text, ''),
+            new SettingDeclaration(self::ORGANIZATION_REASONS_TO_JOIN, SettingType::Text, ''),
             new SettingDeclaration(self::SECURITY_CONTACT, SettingType::Text, self::DEFAULT_SECURITY_CONTACT),
             new SettingDeclaration(self::STORED_LOG_LEVEL, SettingType::Text, self::DEFAULT_STORED_LOG_LEVEL),
             new SettingDeclaration(self::STORED_LOG_KEEP_DAYS, SettingType::Integer, self::DEFAULT_STORED_LOG_KEEP_DAYS),
@@ -187,6 +199,8 @@ final class SystemSettings
                 ? null : 'The line under the headline is one line of at most '.self::INTRODUCTION_MAX_LENGTH.' characters, or empty.',
             self::ORGANIZATION_POSTAL_ADDRESS => static fn (string|int|bool|array $address): ?string => self::isPostalAddress($address)
                 ? null : 'A postal address is up to '.self::POSTAL_ADDRESS_MOST_LINES.' lines of at most '.self::POSTAL_ADDRESS_MAX_LENGTH.' characters in all, or empty.',
+            self::ORGANIZATION_REASONS_TO_JOIN => static fn (string|int|bool|array $reasons): ?string => self::isPlainLines($reasons, self::REASONS_TO_JOIN_MAX_LENGTH)
+                ? null : 'The reasons to join are plain text of at most '.self::REASONS_TO_JOIN_MAX_LENGTH.' characters, or empty.',
             self::SECURITY_CONTACT => static fn (string|int|bool|array $contact): ?string => is_string($contact) && mb_strlen($contact) <= self::CONTACT_MAX_LENGTH && ($contact === '' || self::contactAddress($contact) !== null)
                 ? null : 'A security contact is an email address or an https address, or nothing; at most '.self::CONTACT_MAX_LENGTH.' characters.',
             self::STORED_LOG_LEVEL => static fn (string|int|bool|array $level): ?string => is_string($level) && LogLevel::tryFrom($level) !== null
@@ -227,6 +241,19 @@ final class SystemSettings
     private static function isOneLine(string|int|bool|array $value, int $most): bool
     {
         return is_string($value) && mb_strlen($value) <= $most && preg_match('/[\r\n\v\f\x{85}\x{2028}\x{2029}]/u', $value) === 0;
+    }
+
+    /**
+     * Whether a value is plain text of any number of lines, each ended by a line feed alone, with no other
+     * control character, and no longer than it may be; or empty. Text that is not UTF-8 is not plain text.
+     *
+     * @param  string|int|bool|array<array-key, mixed>  $value  The value.
+     * @param  int  $most  The most characters it may hold.
+     */
+    private static function isPlainLines(string|int|bool|array $value, int $most): bool
+    {
+        return is_string($value) && mb_check_encoding($value, 'UTF-8') && mb_strlen($value) <= $most
+            && preg_match('/[\x00-\x09\x0B-\x1F\x7F\x{85}\x{2028}\x{2029}]/u', $value) === 0;
     }
 
     /**

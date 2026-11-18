@@ -2,7 +2,8 @@
     One system setting (App\Http\Controllers\Admin\Settings\ShowSetting). The page leads with its name in
     words and the line under it where it has one, at a reading width, with History and Reset to default as its actions, then the form that changes it: the value now
     and the default beside the field, the field shaped by the setting's declared type (a whole number with
-    its unit, On or Off as two plain choices, a list or a set of named values as JSON), and for text, saving
+    its unit, On or Off as two plain choices, a list or a set of named values as JSON, text of several lines
+    where App\Support\Admin\SettingWords says the setting holds several), and for text, saving
     it as a hidden value behind an "are you sure". A set of named values can also be changed one entry at a
     time. Under it, closed until opened, Details: when it last changed, and the key, under Technical
     details. A hidden value's field left empty keeps the value, and clearing hidden text is its own tick. A
@@ -85,6 +86,10 @@
                             <label class="form-label required" for="value">The whole value</label>
                             <textarea @class(['form-control', 'font-monospace', 'is-invalid' => $valueFault]) id="value" name="value" rows="8" spellcheck="false" autocomplete="{{ $setting->secret ? 'new-password' : 'off' }}" aria-describedby="valueHelp{{ $valueFault ? ' valueError' : '' }}">{{ $setting->secret ? '' : old('value', $current) }}</textarea>
                             <div class="form-hint" id="valueHelp">Write the whole value in JSON, such as {"name": "value"} or ["one", "two"]. It replaces the current value.</div>
+                        @elseif ($type === SettingType::Text && \App\Support\Admin\SettingWords::severalLines($settingKey))
+                            <label class="form-label required" for="value">New value</label>
+                            <textarea @class(['form-control', 'is-invalid' => $valueFault]) id="value" name="value" rows="6" autocomplete="{{ $setting->secret ? 'new-password' : 'off' }}" aria-describedby="valueHelp{{ $valueFault ? ' valueError' : '' }}" @if ($valueFault) aria-invalid="true" @endif>{{ $setting->secret ? '' : old('value', $current) }}</textarea>
+                            <div class="form-hint" id="valueHelp">Plain text. Each line you write is shown as its own line.</div>
                         @else
                             <label class="form-label required" for="value">New value</label>
                             <input @class(['form-control', 'is-invalid' => $valueFault])

@@ -36,7 +36,7 @@ final class PublicHomeTest extends TestCase
 
     public function test_a_visitor_sees_the_organizations_name_the_empty_calendar_and_the_way_in_and_the_page_may_be_kept_a_minute(): void
     {
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
 
         $response = $this->get('/');
 
@@ -67,7 +67,7 @@ final class PublicHomeTest extends TestCase
 
     public function test_the_home_drawn_for_a_browser_that_keeps_a_joining_or_a_forms_old_input_is_not_stored(): void
     {
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
 
         $kept = $this->withSession([PurchaseSessions::SESSION => ['p1' => (new KeptPurchase('p1', 'aSecretNoBrowserHolds', false, 'visitor@example.org'))->toArray()]])->get('/');
         $typed = $this->withSession([PurchaseSessions::SESSION => [], '_old_input' => ['name' => 'Sample Child'], '_flash' => ['old' => ['_old_input'], 'new' => []]])->get('/');
@@ -78,7 +78,7 @@ final class PublicHomeTest extends TestCase
 
     public function test_the_menu_offers_the_home_joining_and_donating_along_the_top_and_opens_on_a_phone_without_script(): void
     {
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
 
         $html = (string) $this->get('/')->assertOk()->getContent();
 
@@ -102,7 +102,7 @@ final class PublicHomeTest extends TestCase
 
     public function test_a_calendar_filtered_to_nothing_offers_everything_again(): void
     {
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
 
         $response = $this->get('/?show=classes');
         $this->assertSame('class', $this->api->callsTo('GET', '/api/v1/events')[0]['query']['type'], 'The chip is passed to the server.');

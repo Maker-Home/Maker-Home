@@ -88,6 +88,18 @@ final class SystemSettingsTest extends TestCase
         }
     }
 
+    public function test_the_reasons_to_join_are_plain_lines_of_their_length_or_empty(): void
+    {
+        $check = SystemSettings::checks()[SystemSettings::ORGANIZATION_REASONS_TO_JOIN];
+
+        $this->assertNull($check(''));
+        $this->assertNull($check("Tools for members.\n\nClasses every week."));
+        $this->assertNull($check(str_repeat('é', SystemSettings::REASONS_TO_JOIN_MAX_LENGTH)), 'Its length is counted in characters.');
+        foreach ([str_repeat('a', SystemSettings::REASONS_TO_JOIN_MAX_LENGTH + 1), "two\r\nlines", "a\u{0}b", "\xff\xfe", 7] as $refused) {
+            $this->assertNotNull($check($refused), json_encode($refused) ?: 'not UTF-8');
+        }
+    }
+
     public function test_the_alert_repeat_window_is_held_between_a_minute_and_a_day(): void
     {
         $check = SystemSettings::checks()[SystemSettings::ALERT_REPEAT_SECONDS];

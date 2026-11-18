@@ -27,7 +27,7 @@ use Tests\TestCase;
 final class DevBarTest extends TestCase
 {
     /** The organization the public home reads. */
-    private const array ORGANIZATION = ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone'];
+    private const array ORGANIZATION = ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone'];
 
     /** The scripted API. */
     private ScriptedApi $api;

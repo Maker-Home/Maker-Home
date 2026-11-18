@@ -116,7 +116,8 @@ final readonly class SetSetting implements ProvenAction
     }
 
     /**
-     * The value to send for what was typed into the field of a setting of a type.
+     * The value to send for what was typed into the field of a setting of a type. Text is sent with each
+     * line ended by a line feed alone, as a field of several lines may send it ended by a return as well.
      *
      * @param  SettingType  $type  The type the setting is declared with.
      * @param  string  $text  What was typed.
@@ -145,6 +146,7 @@ final readonly class SetSetting implements ProvenAction
         return match (true) {
             $type === SettingType::Integer && FormInput::wholeNumberOf($text) !== null => (int) $text,
             $type === SettingType::Boolean && in_array($text, ['true', 'false'], true) => $text === 'true',
+            $type === SettingType::Text => str_replace("\r\n", "\n", $text),
             default => $text,
         };
     }

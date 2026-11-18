@@ -19,7 +19,7 @@ use Tests\Support\StaticSettings;
 /**
  * The operation readOrganization (docs/design.md OPS-9, SEC-31, SEC-62): public, and all of it settings,
  * whose defaults name nobody; the security contact as its file's Contact line gives it; the headline of
- * the public home and the line under it, empty while unset; which of the name, time zone and currency
+ * the public home and the line under it, empty while unset; the reasons to join, null while unset; which of the name, time zone and currency
  * nobody has set; the same answer to every caller.
  */
 final class ReadOrganizationTest extends SystemTestCase
@@ -38,6 +38,7 @@ final class ReadOrganizationTest extends SystemTestCase
             SystemSettings::SECURITY_CONTACT => 'security@example.org',
             SystemSettings::ORGANIZATION_HEADLINE => 'A sample headline',
             SystemSettings::ORGANIZATION_INTRODUCTION => 'A sample line under it.',
+            SystemSettings::ORGANIZATION_REASONS_TO_JOIN => "Tools for members.\nClasses every week.",
             PeopleSettings::AGE_BANDS => [0, 13, 21],
         ]));
 
@@ -49,7 +50,7 @@ final class ReadOrganizationTest extends SystemTestCase
         unset($answer['notSet']);
         $this->assertSame([
             'name' => 'A Sample Workshop', 'timeZone' => 'America/Chicago', 'currency' => 'CAD', 'securityContact' => 'mailto:security@example.org',
-            'headline' => 'A sample headline', 'introduction' => 'A sample line under it.', 'ageBands' => [0, 13, 21], 'waitlistMode' => 'everyone',
+            'headline' => 'A sample headline', 'introduction' => 'A sample line under it.', 'reasonsToJoin' => "Tools for members.\nClasses every week.", 'ageBands' => [0, 13, 21], 'waitlistMode' => 'everyone',
         ], $answer);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }
@@ -60,6 +61,13 @@ final class ReadOrganizationTest extends SystemTestCase
 
         $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)
             ->assertJsonPath('headline', '')->assertJsonPath('introduction', '');
+    }
+
+    public function test_with_no_reasons_to_join_set_they_read_null(): void
+    {
+        $this->app->instance(SettingsReader::class, new StaticSettings($this->defaults()));
+
+        $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->assertJsonPath('reasonsToJoin', null);
     }
 
     public function test_a_person_signed_in_is_answered_the_same_as_a_visitor(): void
@@ -134,6 +142,7 @@ final class ReadOrganizationTest extends SystemTestCase
         $this->assertSame('XXX', $declarations->find(SystemSettings::ORGANIZATION_CURRENCY)?->default);
         $this->assertSame('', $declarations->find(SystemSettings::ORGANIZATION_HEADLINE)?->default);
         $this->assertSame('', $declarations->find(SystemSettings::ORGANIZATION_INTRODUCTION)?->default);
+        $this->assertSame('', $declarations->find(SystemSettings::ORGANIZATION_REASONS_TO_JOIN)?->default);
     }
 
     /**

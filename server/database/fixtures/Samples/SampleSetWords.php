@@ -34,6 +34,9 @@ final class SampleSetWords
         'organizationIntroduction' => 'Open Make Night is every Tuesday evening, and anyone can come.',
     ];
 
+    /** The reasons to join, three lines that a person who is not signed in reads beside the sign-in. */
+    public const string REASONS_TO_JOIN = "Members use the wood shop, the laser cutters and the 3D printers whenever the doors are open.\nClasses every week teach a tool, and members pay the member price.\nYou build things next to people who like building things.";
+
     /** The sample site, the one area at the top, which every other sample area is inside. */
     public const string SITE = '4931 W Nassau';
 
