@@ -82,4 +82,9 @@ enum QueueRecordType: string
 
     /** A course, read at `/courses/{id}`, that needs a teacher or is not meeting demand (EVT-20, REP-10). */
     case Course = 'course';
+
+    // The instructor pay part.
+
+    /** A line of what an instructor earned for a class, read in `/instructorEarnings` (INS-5). */
+    case InstructorEarning = 'instructorEarning';
 }

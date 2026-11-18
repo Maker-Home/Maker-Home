@@ -14,7 +14,9 @@ use Illuminate\Database\ConnectionInterface;
  * read as before, with no arrangement set and equal shares, so a server whose code is newer than its
  * database still answers them. The two tables of what a class keeps when its attendance is submitted are
  * asked about apart, as a later migration makes them: until it has run, a submission keeps nothing and a
- * class submitted is read as one submitted before it.
+ * class submitted is read as one submitted before it. The two tables of what each instructor earned are
+ * asked about apart too, as a third migration makes them: until it has run, attendance is submitted and
+ * nothing is worked out, and nothing is worked out again.
  */
 final class PayArrangementTables
 {
@@ -23,6 +25,9 @@ final class PayArrangementTables
 
     /** Whether the tables of what a class keeps at its submission were found. */
     private bool $keptFound = false;
+
+    /** Whether the tables of what each instructor earned were found. */
+    private bool $earningsFound = false;
 
     /**
      * @param  ConnectionInterface  $database  The database asked.
@@ -62,5 +67,23 @@ final class PayArrangementTables
         }
 
         return $this->keptFound;
+    }
+
+    /**
+     * Whether the tables of what each instructor earned, and of the approvals, are there, asked until they
+     * are found. The two are made by one migration, so the last of them made answers for both.
+     *
+     * @throws \LogicException When the connection is not one of Laravel's.
+     */
+    public function earningsAreThere(): bool
+    {
+        if (! $this->earningsFound) {
+            if (! $this->database instanceof Connection) {
+                throw new \LogicException('The tables are asked about through one of Laravel\'s connections.');
+            }
+            $this->earningsFound = $this->database->getSchemaBuilder()->hasTable('instructor_earning_approvals');
+        }
+
+        return $this->earningsFound;
     }
 }

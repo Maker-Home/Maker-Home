@@ -4,8 +4,10 @@
  * The operations of the instructor pay tag (docs/design.md INS-3): how the instructors of a course's
  * classes, and of one class, are paid, and each instructor's share of a class. Setting one is a permission
  * apart from the levels, which the events role and the treasurer start with; a key holds none of it. The
- * arrangements are read on a course and on a class, by a caller who sees money or may set them. Loaded under /api/v1 in
- * the api group.
+ * arrangements are read on a course and on a class, by a caller who sees money or may set them. What each
+ * instructor earned for a class is worked out when its attendance is submitted (INS-4): a role that sees
+ * money lists every line and a person their own, and the treasurer approves a line or changes it by an
+ * amount with a reason (INS-5). Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -15,13 +17,19 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\InstructorPay\ApproveInstructorEarning;
 use App\Http\Controllers\Api\InstructorPay\ClearEventPayArrangement;
+use App\Http\Controllers\Api\InstructorPay\CorrectInstructorEarning;
+use App\Http\Controllers\Api\InstructorPay\ListInstructorEarnings;
+use App\Http\Controllers\Api\InstructorPay\ListPersonInstructorEarnings;
 use App\Http\Controllers\Api\InstructorPay\SetCoursePayArrangement;
 use App\Http\Controllers\Api\InstructorPay\SetEventPayArrangement;
+use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
@@ -47,4 +55,34 @@ Route::delete('/events/{eventId}/payArrangement', [ClearEventPayArrangement::cla
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted),
+]);
+// Every line, for a role that sees money; a person reads their own through the list of their own.
+Route::get('/instructorEarnings', [ListInstructorEarnings::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyInstructorPayView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/people/{personId}/instructorEarnings', [ListPersonInstructorEarnings::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MoneyInstructorPayView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+]);
+// Approving and changing an amount are of the weight of adjusting an invoice or settling by hand, which
+// ask a standing reauthentication (SEC-59). A repeat of an approval changes nothing.
+Route::put('/instructorEarnings/{instructorEarningId}/approval', [ApproveInstructorEarning::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MoneyInstructorPayManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::post('/instructorEarnings/{instructorEarningId}/corrections', [CorrectInstructorEarning::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MoneyInstructorPayManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    // A repeat answers the correction the first call made, and makes no second one.
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
 ]);

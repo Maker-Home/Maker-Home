@@ -1,0 +1,202 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\InstructorPay;
+
+use App\Contracts\EventGround\ClassTimes;
+use App\Contracts\SettingsReader;
+use App\Enums\InstructorPay\FlatPayPer;
+use App\Enums\InstructorPay\PaidHours;
+use App\Enums\InstructorPay\PayArrangementType;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Models\Events\Event;
+use App\Models\Events\EventMeeting;
+use App\Models\InstructorPay\SubmittedPayArrangement;
+use App\Models\Ledger\InvoiceLine;
+use App\Models\People\Person;
+use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\Registration;
+use App\Services\Ledger\LedgerReader;
+use App\Support\InstructorPay\EarningFacts;
+use App\Support\InstructorPay\PayTerms;
+use App\Support\Memberships\Money;
+use App\Support\System\SystemSettings;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * What each instructor of a class earned, worked out from what the class kept when its attendance was
+ * submitted ({@see PayAtSubmission}) and from the facts as they stand now (docs/design.md INS-3, INS-4,
+ * P6): never from its course or its list of instructors as they stand later. Nothing is stored here, and
+ * nothing of the ledger, the registrations or the class times is changed.
+ *
+ * - None, or nothing set: nothing.
+ * - A flat amount: the amount for the class, or the amount times its meetings, divided by the percents kept.
+ * - By the hour: each instructor's own hours, divided by nothing: the meetings' scheduled lengths, or the
+ *   hours taught ({@see ClassTimes}); the amount for each hour times the seconds, over 3600, to the nearest
+ *   whole unit, a half up.
+ * - By the head: the amount times the people checked in at one meeting or more, each once for the class,
+ *   with the most guests recorded as present with them at any one meeting, divided by the percents kept.
+ * - A percent of the fees: that percent, in whole units down, of what the class's seats were paid less
+ *   what was given back, before tax, with the materials fees where the terms count them, divided by the
+ *   percents kept. A line's part before tax is what is kept of it, paid less given back, in the share its
+ *   price bears to its total with tax, in whole units down.
+ *
+ * Each division gives each instructor their percent of the whole in whole units down, and the units left
+ * over go one each to the instructors in the order of their row keys, as the percents' leftover points do,
+ * so the instructors' figures total exactly what the class earned as a whole.
+ */
+final readonly class EarningFigures
+{
+    /** The seconds of an hour. */
+    private const int HOUR = 3600;
+
+    /**
+     * @param  PayArrangementReader  $reader  What the class kept.
+     * @param  ClassTimes  $times  How long each instructor taught.
+     * @param  LedgerReader  $ledger  What each line of the class's fees was paid and given back.
+     * @param  SettingsReader  $settings  The organization's currency.
+     */
+    public function __construct(
+        private PayArrangementReader $reader,
+        private ClassTimes $times,
+        private LedgerReader $ledger,
+        private SettingsReader $settings,
+    ) {}
+
+    /**
+     * Each instructor's figure and what it was worked from; nothing for a class that kept none, none set
+     * or nothing at all.
+     *
+     * @param  Event  $event  The class, its attendance submitted.
+     * @return array<int, array{person: Person, amount: Money, facts: EarningFacts}> By the instructors' row keys, in the order kept.
+     */
+    public function of(Event $event): array
+    {
+        $kept = $this->reader->keptOf([$event])[$event->id] ?? null;
+        $terms = $kept instanceof SubmittedPayArrangement ? $kept->keptTerms() : null;
+        if ($terms === null || $terms->type === PayArrangementType::None) {
+            return [];
+        }
+        $shares = $this->reader->inForceOfEvents([$event])[$event->id][2];
+        if ($shares === []) {
+            return [];
+        }
+        $meetings = EventMeeting::query()->where('event_id', $event->id)->orderBy('id')->get()->all();
+        $scheduled = 0;
+        foreach ($meetings as $meeting) {
+            $scheduled += max(0, $meeting->ends_at->getTimestamp() - $meeting->starts_at->getTimestamp());
+        }
+        $taught = $this->times->secondsTaught($event, array_map(static fn (array $share): int => $share[0]->id, $shares));
+        $heads = $this->headCount($event);
+        $fees = $this->feesCollected($event, $terms);
+        $currency = $terms->amount->currency ?? $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
+        $percents = [];
+        foreach ($shares as [$person, $percent]) {
+            $percents[$person->id] = $percent;
+        }
+        $amounts = match ($terms->type) {
+            PayArrangementType::Flat => self::divided((int) $terms->amount?->amount * ($terms->per === FlatPayPer::Meeting ? count($meetings) : 1), $percents),
+            PayArrangementType::PerAttendee => self::divided((int) $terms->amount?->amount * $heads, $percents),
+            PayArrangementType::FeePercent => self::divided(intdiv($fees * (int) $terms->percent, 100), $percents),
+            default => self::hourly((int) $terms->amount?->amount, $terms->hours === PaidHours::Scheduled ? array_map(static fn (int $seconds): int => $scheduled, $taught) : $taught),
+        };
+        $figures = [];
+        foreach ($shares as [$person, $percent]) {
+            $figures[$person->id] = [
+                'person' => $person,
+                'amount' => new Money($amounts[$person->id] ?? 0, $currency),
+                'facts' => new EarningFacts($terms, count($meetings), $scheduled, $taught[$person->id] ?? 0, $heads, $fees, $percent),
+            ];
+        }
+
+        return $figures;
+    }
+
+    /**
+     * A whole divided by percents in whole units down, the units left over one each to the people of the
+     * lowest row keys who have a percent above nothing.
+     *
+     * @param  int  $whole  What the class earned as a whole, in minor units.
+     * @param  array<int, int>  $percents  Each percent by the person's row key.
+     * @return array<int, int> Each part by the person's row key.
+     */
+    public static function divided(int $whole, array $percents): array
+    {
+        $parts = [];
+        foreach ($percents as $key => $percent) {
+            $parts[$key] = intdiv($whole * $percent, 100);
+        }
+        $left = $whole - array_sum($parts);
+        $order = array_keys(array_filter($percents, static fn (int $percent): bool => $percent > 0));
+        sort($order);
+        for ($index = 0; $left > 0 && $order !== []; $index++, $left--) {
+            $parts[$order[$index % count($order)]]++;
+        }
+
+        return $parts;
+    }
+
+    /**
+     * Each instructor's pay for their own seconds, to the nearest whole unit, a half up.
+     *
+     * @param  int  $perHour  The amount for each hour, in minor units.
+     * @param  array<int, int>  $seconds  Each instructor's seconds by their row key.
+     * @return array<int, int> Each amount by the person's row key.
+     */
+    private static function hourly(int $perHour, array $seconds): array
+    {
+        return array_map(static fn (int $counted): int => intdiv($perHour * $counted + intdiv(self::HOUR, 2), self::HOUR), $seconds);
+    }
+
+    /**
+     * The people checked in at one meeting or more of the class, each once, with the most guests recorded
+     * as present with them at any one meeting.
+     *
+     * @param  Event  $event  The class.
+     */
+    private function headCount(Event $event): int
+    {
+        $rows = EventCheckIn::query()->whereNotNull('checked_in_at')
+            ->whereIn('event_registration_id', Registration::query()->where('event_id', $event->id)->select('id'))
+            ->groupBy('event_registration_id')->selectRaw('event_registration_id, max(guests_present) as guests')->toBase()->get()->all();
+        $heads = 0;
+        foreach ($rows as $row) {
+            /** @var object{event_registration_id: int, guests: int|string|null} $row */
+            $heads += 1 + (int) $row->guests;
+        }
+
+        return $heads;
+    }
+
+    /**
+     * What the class's seats were paid less what was given back, before tax, with the materials fees where
+     * the terms count them, in minor units: the lines billed for the class's registrations and for seats
+     * bought at the class.
+     *
+     * @param  Event  $event  The class.
+     * @param  PayTerms  $terms  The terms kept.
+     */
+    private function feesCollected(Event $event, PayTerms $terms): int
+    {
+        $types = [InvoiceLineType::ClassSeat->value];
+        if ($terms->type === PayArrangementType::FeePercent && $terms->materialsFeeCounts === true) {
+            $types[] = InvoiceLineType::MaterialsFee->value;
+        }
+        $keys = array_values(array_map(intval(...), InvoiceLine::query()->whereIn('type', $types)
+            ->where(static function (Builder $query) use ($event): void {
+                $query->where('for_record', $event->public_id)
+                    ->orWhereIn('for_record', Registration::query()->where('event_id', $event->id)->select('public_id'));
+            })->orderBy('id')->pluck('id')->all()));
+        $fees = 0;
+        foreach ($this->ledger->figures($keys) as $figures) {
+            $kept = max(0, $figures->paid - $figures->refunded);
+            $price = $figures->total - $figures->tax;
+            if ($kept > 0 && $figures->total > 0 && $price > 0) {
+                $fees += intdiv($kept * $price, $figures->total);
+            }
+        }
+
+        return $fees;
+    }
+}

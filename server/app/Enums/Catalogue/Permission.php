@@ -1506,11 +1506,21 @@ enum Permission: string
 
     /**
      * Read how the instructors of a course's classes, or of one class, are paid, with each instructor's
-     * share of a class: a role that sees money.
+     * share of a class, and what instructors earned: a role that sees money, everyone's; a person, their
+     * own earnings.
      *
-     * @see docs/design.md INS-3
+     * @see docs/design.md INS-3, INS-4
      */
     case MoneyInstructorPayView = 'money.instructorPay.view';
+
+    /**
+     * Approve what an instructor earned for a class, or change it by an amount with a reason: the manage
+     * level of money, with a recent reauthentication, and for a person only. The treasurer approves and
+     * changes their own as anyone's.
+     *
+     * @see docs/design.md INS-5
+     */
+    case MoneyInstructorPayManage = 'money.instructorPay.manage';
 
     // The search part.
 
@@ -1859,7 +1869,8 @@ enum Permission: string
             self::EventsWalkInCodeMake => Area::Events,
             // The instructor pay part.
             self::MoneyPayArrangementSet,
-            self::MoneyInstructorPayView => Area::Money,
+            self::MoneyInstructorPayView,
+            self::MoneyInstructorPayManage => Area::Money,
             // The search part.
             self::SystemSearchOwn,
             self::SystemSearchView,
@@ -2132,6 +2143,7 @@ enum Permission: string
             // role that sees money reads it.
             self::MoneyPayArrangementSet => null,
             self::MoneyInstructorPayView => Level::View,
+            self::MoneyInstructorPayManage => Level::Manage,
             // The search part.
             self::SystemSearchOwn => Level::None,
             self::SystemSearchView => Level::View,
@@ -2286,9 +2298,10 @@ enum Permission: string
             self::MoneyTimeEntryCorrect => [],
             // The event walk-ins part: an instructor lets a person into an event they teach.
             self::EventsWalkInCodeMake => [Relationship::Instructor],
-            // The instructor pay part: no relationship gives it yet; an instructor's own page is later.
+            // The instructor pay part: a person reads their own earnings; nothing else is anyone's own.
+            self::MoneyInstructorPayView => [Relationship::Own],
             self::MoneyPayArrangementSet,
-            self::MoneyInstructorPayView => [],
+            self::MoneyInstructorPayManage => [],
 
             // The certifications part: a person sees their own holdings, and an adult of a household those
             // of its people (D142). A definition is the organization's, and nobody's own.
@@ -2424,6 +2437,7 @@ enum Permission: string
             // The instructor pay part: the shares name each instructor and what part of the pay is theirs.
             self::MoneyInstructorPayView => true,
             self::MoneyPayArrangementSet => false,
+            self::MoneyInstructorPayManage => false,
 
             // The certifications part: a holding names its person; a definition names nobody.
             self::CertificationsHoldingView => true,
@@ -2781,6 +2795,8 @@ enum Permission: string
             // a key may read it.
             self::MoneyPayArrangementSet => true,
             self::MoneyInstructorPayView => false,
+            // Approving decides what a person is paid, which a key never does.
+            self::MoneyInstructorPayManage => true,
             // The search part: a search is one person's own, so no key searches; a key may read and order the copy.
             self::SystemSearchOwn => true,
             self::SystemSearchView,

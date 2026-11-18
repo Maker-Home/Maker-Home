@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\EventGround\ClassEnding;
+use App\Contracts\EventGround\ClassTimes;
 use App\Contracts\EventGround\MeetingRemoval;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Services\TimeEntries\TimeEntriesTable;
 use App\Services\TimeEntries\TimeEntryClassEnding;
 use App\Services\TimeEntries\TimeEntryMeetingRemoval;
 use App\Services\TimeEntries\TimeEntryReferenceHolder;
+use App\Services\TimeEntries\TimeEntrySeconds;
 use App\Support\EventGround\ClassEndings;
 use App\Support\People\PersonReferenceHolders;
 use Illuminate\Support\ServiceProvider;
@@ -27,13 +29,15 @@ use Illuminate\Support\ServiceProvider;
 final class TimeEntriesServiceProvider extends ServiceProvider
 {
     /**
-     * Fulfil the events part's contract for a meeting that is removed.
+     * Fulfil the events part's contracts for a meeting that is removed and for how long each instructor
+     * of a class taught it.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->singleton(MeetingRemoval::class, TimeEntryMeetingRemoval::class);
         $this->app->singleton(TimeEntriesTable::class);
+        $this->app->singleton(ClassTimes::class, TimeEntrySeconds::class);
     }
 
     /**

@@ -126,6 +126,40 @@ final readonly class AuditReader
     }
 
     /**
+     * What one field of some records of one type referred to when each was made: the history a part reads
+     * of a record that is gone by the time it hears of the change, such as the registration a check-in
+     * removed was of. A reference is matched as the entry keeps it, by the public id of the record referred
+     * to, and only in an ordinary field. One query answers for every record asked.
+     *
+     * @param  string  $recordType  The type of the records, as entries name it.
+     * @param  string  $field  The field that referred, as entries name it (`eventRegistrationId`).
+     * @param  list<string>  $publicIds  The records' public ids.
+     * @return array<string, string> The public id referred to, by the record's public id; a record whose
+     *                               making is not on the trail, or that referred to nothing, is not there.
+     */
+    public function referredWhenMade(string $recordType, string $field, array $publicIds): array
+    {
+        if ($publicIds === []) {
+            return [];
+        }
+        $rows = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)
+            ->crossJoin(new Expression('LATERAL jsonb_array_elements('.WriteGuard::AUDIT_ENTRIES.'.changes) AS change'))
+            ->where('record_type', $recordType)->where('action', AuditAction::Created->value)
+            ->whereIn('record_public_id', $publicIds)
+            ->whereRaw("change->>'field' = ?", [$field])
+            ->whereRaw("change->>'after' IS NOT NULL")
+            ->selectRaw("record_public_id, change->>'after' AS referred")
+            ->get();
+        $referred = [];
+        foreach ($rows as $row) {
+            /** @var object{record_public_id: string, referred: string} $row */
+            $referred[(string) $row->record_public_id] = (string) $row->referred;
+        }
+
+        return $referred;
+    }
+
+    /**
      * The records of one type that had one field changed in a span of time: the history a summary reads,
      * such as which integration keys were given a new secret on a day. A secret field is matched by its
      * name alone; its value is never read. One query answers, whatever the span holds.

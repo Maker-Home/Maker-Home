@@ -330,8 +330,11 @@ final class SampleSetTest extends ApiTestCase
 
     public function test_only_the_timed_class_has_its_instructors_times(): void
     {
+        // The set's own classes, those its instructors teach, whatever other tests of the run left.
+        $samplePeople = DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', 'like', '%.sample@example.org')->select('person_id');
+        $ofTheSet = DB::table('event_instructors')->whereIn('person_id', $samplePeople)->select('event_id');
         $entries = DB::table('event_time_entries')->join('event_meetings', 'event_meetings.id', '=', 'event_time_entries.meeting_id')
-            ->join('events', 'events.id', '=', 'event_meetings.event_id')
+            ->join('events', 'events.id', '=', 'event_meetings.event_id')->whereIn('events.id', $ofTheSet)
             ->get(['events.id as event_id', 'events.attendance_submitted_at', 'event_time_entries.person_id', 'event_time_entries.started_at', 'event_time_entries.stopped_at'])->all();
         $classes = array_values(array_unique(array_map(static fn (object $row): int => (int) $row->event_id, $entries)));
 
@@ -341,6 +344,17 @@ final class SampleSetTest extends ApiTestCase
         $this->assertNotNull($entries[0]->attendance_submitted_at, 'Its attendance is submitted.');
         $ada = $this->person('Ada')->id;
         $this->assertSame([], array_filter($entries, static fn (object $row): bool => (int) $row->person_id !== $ada || $row->started_at === null || $row->stopped_at === null), 'Its instructor has a start and a stop at each meeting.');
+    }
+
+    public function test_the_submitted_class_has_a_pay_line_for_its_instructor_and_one_line_is_approved(): void
+    {
+        $submitted = DB::table('events')->whereNotNull('attendance_submitted_at')
+            ->whereIn('id', DB::table('event_instructors')->where('person_id', $this->person('Ada')->id)->select('event_id'))->sole(['id']);
+        $pay = DB::table('instructor_earnings')->where('event_id', $submitted->id)->where('type', 'pay')->get(['person_id', 'terms_type'])->all();
+
+        $this->assertCount(1, $pay, 'Its instructor has one pay line, made as its attendance was submitted.');
+        $this->assertSame([$this->person('Ada')->id, 'hourly'], [(int) $pay[0]->person_id, $pay[0]->terms_type]);
+        $this->assertSame(1, DB::table('instructor_earning_approvals')->count(), 'One line is approved.');
     }
 
     public function test_every_course_pays_a_flat_fee_and_the_course_of_the_submitted_class_pays_by_the_hours_taught(): void

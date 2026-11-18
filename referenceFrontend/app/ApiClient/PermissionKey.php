@@ -210,6 +210,7 @@ enum PermissionKey: string
     case EventsWalkInCodeMake = 'events.walkInCode.make';
     case MoneyPayArrangementSet = 'money.payArrangement.set';
     case MoneyInstructorPayView = 'money.instructorPay.view';
+    case MoneyInstructorPayManage = 'money.instructorPay.manage';
     case SystemSearchOwn = 'system.search.own';
     case SystemSearchView = 'system.search.view';
     case SystemSearchManage = 'system.search.manage';

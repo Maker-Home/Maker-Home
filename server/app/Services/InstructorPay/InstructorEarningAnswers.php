@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\InstructorPay;
+
+use App\Enums\InstructorPay\InstructorEarningStatus;
+use App\Http\Resources\InstructorPay\EarningClass;
+use App\Http\Resources\InstructorPay\EarningFacts;
+use App\Http\Resources\InstructorPay\EarningInstructor;
+use App\Http\Resources\InstructorPay\InstructorEarning as Answer;
+use App\Http\Resources\Memberships\Money;
+use App\Models\Events\Event;
+use App\Models\InstructorPay\InstructorEarning;
+use App\Models\People\Person;
+use App\Services\Events\EventRules;
+
+/**
+ * The answer for each of some lines of what instructors earned (docs/design.md INS-4, INS-5): its
+ * instructor, its class by its title, the line it corrects and its status, read for a page in a fixed
+ * number of statements however many lines it holds.
+ */
+final readonly class InstructorEarningAnswers
+{
+    /**
+     * @param  InstructorEarningReader  $reader  The approvals and the lines corrected.
+     * @param  EventRules  $rules  What each class is called.
+     */
+    public function __construct(
+        private InstructorEarningReader $reader,
+        private EventRules $rules,
+    ) {}
+
+    /**
+     * The answer for one line.
+     *
+     * @param  InstructorEarning  $earning  The line.
+     */
+    public function one(InstructorEarning $earning): Answer
+    {
+        return $this->of([$earning])[0];
+    }
+
+    /**
+     * The answers for some lines, in the order given.
+     *
+     * @param  list<InstructorEarning>  $earnings  The lines.
+     * @return list<Answer>
+     */
+    public function of(array $earnings): array
+    {
+        if ($earnings === []) {
+            return [];
+        }
+        $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (InstructorEarning $line): int => $line->person_id, $earnings))))->get()->keyBy('id');
+        $events = array_values(Event::query()->whereKey(array_values(array_unique(array_map(static fn (InstructorEarning $line): int => $line->event_id, $earnings))))->get()->all());
+        $byKey = [];
+        foreach ($events as $event) {
+            $byKey[$event->id] = $event;
+        }
+        $titles = [];
+        foreach ($this->rules->of($events) as $key => $set) {
+            $titles[$key] = $set->title;
+        }
+        $approved = array_flip($this->reader->approvedOf(array_map(static fn (InstructorEarning $line): int => $line->id, $earnings)));
+        $correctedKeys = [];
+        foreach ($earnings as $line) {
+            if ($line->corrects_earning_id !== null) {
+                $correctedKeys[] = $line->corrects_earning_id;
+            }
+        }
+        $corrected = [];
+        foreach ($this->reader->correctedOf(array_values(array_unique($correctedKeys))) as $key => $line) {
+            $corrected[$key] = $line->publicId();
+        }
+
+        return array_map(static function (InstructorEarning $line) use ($people, $byKey, $titles, $approved, $corrected): Answer {
+            $person = $people->get($line->person_id);
+            if (! $person instanceof Person) {
+                throw new \LogicException('An instructor of a line of earnings is never removed.');
+            }
+            $facts = $line->facts();
+
+            return new Answer(
+                $line->publicId(),
+                EarningInstructor::of($person),
+                new EarningClass($byKey[$line->event_id]->publicId(), $titles[$line->event_id] ?? ''),
+                $line->type,
+                Money::of($line->money()),
+                $line->corrects_earning_id === null ? null : $corrected[$line->corrects_earning_id] ?? null,
+                $line->reason,
+                $facts === null ? null : EarningFacts::of($facts, $line->currency),
+                isset($approved[$line->id]) ? InstructorEarningStatus::Approved : InstructorEarningStatus::Waiting,
+            );
+        }, $earnings);
+    }
+}

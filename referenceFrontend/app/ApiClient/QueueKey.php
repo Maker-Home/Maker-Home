@@ -27,4 +27,5 @@ enum QueueKey: string
     case InstructorRequests = 'instructorRequests';
     case ClassDemand = 'classDemand';
     case NeedsTeacher = 'needsTeacher';
+    case InstructorPay = 'instructorPay';
 }

@@ -4,15 +4,28 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\ChangedRecordsListener;
 use App\Contracts\EventGround\ClassEnding;
 use App\Contracts\EventGround\TimedClasses;
+use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\Queues\QueueReader;
+use App\Enums\Catalogue\QueueKey;
+use App\Services\InstructorPay\EarningFactsListener;
+use App\Services\InstructorPay\EarningsAtSubmission;
+use App\Services\InstructorPay\InstructorEarningPathResolver;
+use App\Services\InstructorPay\InstructorEarningReferenceHolder;
+use App\Services\InstructorPay\InstructorPayQueue;
 use App\Services\InstructorPay\PayArrangementTables;
 use App\Services\InstructorPay\PayAtSubmission;
 use App\Services\InstructorPay\PayShareReferenceHolder;
 use App\Services\InstructorPay\PayTimedClasses;
+use App\Support\Api\PathRecords;
+use App\Support\Audit\ChangedRecordsListeners;
 use App\Support\EventGround\ClassEndings;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\Queues\QueueDeclaration;
+use App\Support\Queues\QueueDeclarations;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -20,8 +33,10 @@ use Illuminate\Support\ServiceProvider;
  * class, and each instructor's share of a class. A course and a class answer the arrangement in force,
  * and the events part asks it whether a class is timed.
  *
- * It registers its holder of references to people for a merge, and keeps what is in force for a class as
- * the registrations part submits its attendance. Its paths name a course and a class, which the events
+ * It registers its holders of references to people for a merge, keeps what is in force for a class as
+ * the registrations part submits its attendance and works out what each instructor earned then, works it
+ * out again when a fact it is worked from changes, resolves `instructorEarningId` and declares the
+ * treasurer's queue of instructor pay. Its paths name a course and a class, which the events
  * part resolves.
  */
 final class InstructorPayServiceProvider extends ServiceProvider
@@ -38,11 +53,18 @@ final class InstructorPayServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register the part's holder of references to people, and what it keeps as a class ends.
+     * Register the part's holders of references to people, what it keeps and works out as a class ends (the
+     * arrangement kept first, the class times' stops next, the earnings last), its path parameter, its
+     * listener to changed records and the treasurer's queue.
      */
     public function boot(): void
     {
         $this->app->make(ClassEndings::class)->register(fn (): ClassEnding => $this->app->make(PayAtSubmission::class));
+        $this->app->make(ClassEndings::class)->registerLast(fn (): ClassEnding => $this->app->make(EarningsAtSubmission::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PayShareReferenceHolder::class));
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(InstructorEarningReferenceHolder::class));
+        $this->app->make(PathRecords::class)->register('instructorEarningId', fn (): PathRecordResolver => $this->app->make(InstructorEarningPathResolver::class));
+        $this->app->make(ChangedRecordsListeners::class)->add(fn (): ChangedRecordsListener => $this->app->make(EarningFactsListener::class));
+        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::InstructorPay, 'Instructor pay', [QueueKey::InstructorPay->startingRole()], fn (): QueueReader => $this->app->make(InstructorPayQueue::class)));
     }
 }
