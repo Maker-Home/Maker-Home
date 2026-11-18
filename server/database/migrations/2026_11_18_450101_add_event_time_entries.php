@@ -3,11 +3,11 @@
 /*
  * When each instructor really started and stopped each meeting of a class (docs/design.md INS-1, INS-2,
  * POR-12): `event_time_entries`, a record, one row for a meeting and a person, made at the first press of
- * Start class or End class or at the first correction, and never before. A time that is null is not
- * recorded, and the scheduled time of the meeting then stands. A correction keeps its reason, when it was
- * made and who made it, all three or none. A stop is after its start where both are recorded. Who taught a
- * meeting and its scheduled times are not stored here: they are the class's instructors and the meeting's
- * own times. No column has a default and no foreign key acts (R51).
+ * Start class, at the submitting of attendance or at the first correction, and never before. A time that
+ * is null is not recorded, and the scheduled time of the meeting then stands. A correction keeps its
+ * reason, when it was made and who made it, all three or none. A stop is after its start where both are
+ * recorded. Who taught a meeting and its scheduled times are not stored here: they are the class's
+ * instructors and the meeting's own times. No column has a default and no foreign key acts (R51).
  */
 
 declare(strict_types=1);
