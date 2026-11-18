@@ -229,7 +229,7 @@ Built: 10 of 25.
 | Series and repeating events, and an event started from an earlier one, which is how every event is made today | Launch | WA | EVT-15 | ✓ |
 | Drop-in events with no registration, and events the hackerspace lists and does not run, where a person signs up elsewhere | Launch | WA | EVT-28 | ✓ |
 | Categories, online events, and events held in an area of the hackerspace: the same record that its doors and tools belong to, so a place is entered once | Launch | WA | EVT-29, EVT-25 | ✓ |
-| Two events in one area at the same time are warned of as a double booking, and the person scheduling may go on; an area booked for a private use | Launch | Asked | EVT-25, EVT-26 | Part: a clash is refused, not yet warned of with a way to go on |
+| Two events in one area at the same time are warned of as a double booking, and the person scheduling may go on; an area booked for a private use | Launch | Asked | EVT-25, EVT-26 | Part: the warning and going on are built, on the server and the admin's forms; an area booked for a private use is not built |
 | Posted to Meetup, a Slack channel, Google Calendar and social media: by program where the place allows it, as prepared text for an admin where it does not. The Meetup listing is posted by hand | Launch | Asked | EVT-13, EVT-38 | |
 | Calendar feeds anyone can subscribe to | Launch | Asked | EVT-14 | Part: the public feed and a person's own feed on the server, and a person gets their own feed's address from My registrations; no page links the public feed |
 | Calendar embedded in the hackerspace's website | Launch | WA | EVT-16 | Part: the public operations; no embed |
