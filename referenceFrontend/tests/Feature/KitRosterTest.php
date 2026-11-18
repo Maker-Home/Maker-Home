@@ -458,7 +458,7 @@ final class KitRosterTest extends TestCase
         $paying = (string) $this->blade('<x-code-panel :state="\App\Enums\CodePanelState::Paying" new-code-form="a" close-form="b" let-in-form="pageLetIn" />');
 
         $this->assertStringContainsString('<div class="mh-code__actions">', $paying);
-        $this->assertStringContainsString('<button type="submit" form="pageLetIn" class="btn btn-outline-primary" data-testid="codePanelLetIn">Let someone else in</button>', $paying);
+        $this->assertStringContainsString('<button type="submit" form="pageLetIn" class="btn btn-outline-primary" data-testid="codePanelLetIn">Add another walk-in</button>', $paying);
         $this->assertSame(1, substr_count($paying, '<button '));
         foreach (['Used', 'Ended'] as $case) {
             $html = (string) $this->blade('<x-code-panel :state="\App\Enums\CodePanelState::'.$case.'" new-code-form="a" close-form="b" let-in-form="c" />');

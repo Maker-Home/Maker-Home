@@ -9,13 +9,17 @@
     panel names where the browser has no reader of its own.
 
     $scan is the panel: `action`, where the form sends a code, and `answer` and `tone`, the answer to the
-    last scan where there was one.
+    last scan where there was one, and `offer`, where there is one, the id of the form that Add a walk-in
+    sends, drawn under an answer that the person is not registered (docs/design.md EVT-40).
 --}}
 @use('App\Enums\ScanTone')
 @use('App\Services\Events\RosterActions')
 <div id="scanPanel" class="mb-3" data-mh-scan data-mh-scan-decoder="/assets/vendor/jsqr/jsQR.js?v={{ (int) filemtime(public_path('assets/vendor/jsqr/jsQR.js')) }}" hidden>
     <x-scan-panel id="scan" testid="scanPanel" :answer="$scan['answer']" :tone="$scan['tone']">
         <video playsinline muted data-mh-scan-video></video>
+        @if (($scan['offer'] ?? null) !== null)
+            <x-slot:offer><button type="submit" form="{{ $scan['offer'] }}" class="btn mh-btn--soft" data-testid="scanWalkIn">Add a walk-in</button></x-slot:offer>
+        @endif
     </x-scan-panel>
     <form method="post" action="{{ $scan['action'] }}" id="scanForm" hidden>
         @csrf

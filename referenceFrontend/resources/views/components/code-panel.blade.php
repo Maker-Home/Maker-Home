@@ -7,7 +7,7 @@
     ground with a quiet zone round it, so a phone reads it in a dark theme too; beside it, or under it in
     a narrow panel, the four lines of what to do, as a list, the last saying how long the code lasts
     (`minutes`, 10 unless the page says otherwise); then "New code" and "Close".
-    Paying: "A person is paying." and "Let someone else in".
+    Paying: "A person is paying." and "Add another walk-in".
     Used: "{name} is on the roster. Check them in.", the name being `name`.
     Ended: "The code ran out. Nobody used it."
 
@@ -52,7 +52,7 @@
             ['words' => 'Close', 'form' => $closeForm, 'classes' => 'btn btn-outline-secondary', 'testid' => $testid.'Close'],
         ],
         \App\Enums\CodePanelState::Paying => [
-            ['words' => 'Let someone else in', 'form' => $letInForm, 'classes' => 'btn btn-outline-primary', 'testid' => $testid.'LetIn'],
+            ['words' => 'Add another walk-in', 'form' => $letInForm, 'classes' => 'btn btn-outline-primary', 'testid' => $testid.'LetIn'],
         ],
         default => [],
     };

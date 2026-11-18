@@ -1,0 +1,273 @@
+// The event walk-in on the teaching card (docs/design.md EVT-40, POR-12). The page works without this
+// file: the card makes the code and says what to do, and in place of the code it asks for scripts.
+//
+// It draws the open code as a QR code: the panel holds the address the code opens, and this draws it as
+// one SVG path, black on a white square, with the committed encoder, which it loads once, from the
+// frontend's own address the panel names (the one script this file loads).
+//
+// While a code is open or a person pays, it reads the card again each POLL_MS and takes in place, each by
+// its id, the code panel, the line that counts who is paying, the hidden forms, the class's facts, the
+// count of Submit attendance and the roster; while a control of the roster holds the focus, or a dialog
+// or a box of it is open, the roster is left as it is. The scan panel and its camera are not touched.
+// A page that is not this card (a sign-in, the dialog that confirms it is you) is not taken. It stops when
+// no code is open and nobody pays, and while the page is hidden; it reads again when the page is shown.
+//
+// Nothing is built from text: nodes are adopted from the parsed page and a script in it never runs.
+// Nothing is kept: the address is in no browser store, no page address and no console line, and this
+// file talks to no address but the frontend's own.
+'use strict';
+
+(() => {
+    const panel = document.getElementById('walkInPanel');
+    if (!(panel instanceof HTMLElement) || typeof fetch !== 'function' || typeof DOMParser !== 'function' || typeof AbortController !== 'function') {
+        return;
+    }
+
+    /** The milliseconds between two reads of the card. */
+    const POLL_MS = 5000;
+
+    /** The milliseconds a read waits for its answer. */
+    const WAIT_MS = 10000;
+
+    /** The empty modules drawn round the code. */
+    const MARGIN = 2;
+
+    const SVG = 'http://www.w3.org/2000/svg';
+
+    /** The ids of the parts taken from the card read again, the panel and the roster aside. */
+    const PARTS = ['walkInPaying', 'walkInForms', 'cardFacts', 'submitCounts'];
+
+    /** The id of the roster. */
+    const ROSTER = 'cardRoster';
+
+    /** The timer of the next read; null for none. */
+    let timer = null;
+
+    /** Whether a read is on its way. */
+    let busy = false;
+
+    /** The address of the code drawn now; null while none is. */
+    let drawnText = null;
+
+    /** The encoder being loaded or loaded; null until it is first asked for. */
+    let encoder = null;
+
+    /**
+     * Whether an address is the frontend's own.
+     *
+     * @param {string} address The address.
+     * @returns {boolean}
+     */
+    const ownAddress = (address) => {
+        try {
+            return new URL(address, window.location.href).origin === window.location.origin;
+        } catch {
+            return false;
+        }
+    };
+
+    /**
+     * The encoder's function, loading its file the first time.
+     *
+     * @returns {Promise<Function|null>} Null where it cannot be loaded.
+     */
+    const loadEncoder = () => {
+        if (encoder === null) {
+            encoder = new Promise((resolve) => {
+                if (typeof window.qrcode === 'function') {
+                    resolve(window.qrcode);
+                    return;
+                }
+                const address = panel.getAttribute('data-mh-walk-in-encoder') || '';
+                if (address === '' || !ownAddress(address)) {
+                    resolve(null);
+                    return;
+                }
+                const script = document.createElement('script');
+                script.src = address;
+                script.addEventListener('load', () => resolve(typeof window.qrcode === 'function' ? window.qrcode : null));
+                script.addEventListener('error', () => resolve(null));
+                document.head.append(script);
+            }).then((found) => {
+                if (found === null) {
+                    encoder = null;
+                }
+                return found;
+            });
+        }
+        return encoder;
+    };
+
+    /**
+     * The SVG path of a code's dark modules, a run of a row at a time.
+     *
+     * @param {number} count The modules on a side.
+     * @param {function(number, number): boolean} isDark Whether a module is dark.
+     * @returns {string}
+     */
+    const pathOf = (count, isDark) => {
+        const parts = [];
+        for (let row = 0; row < count; row += 1) {
+            let column = 0;
+            while (column < count) {
+                if (!isDark(row, column)) {
+                    column += 1;
+                    continue;
+                }
+                const start = column;
+                while (column < count && isDark(row, column)) {
+                    column += 1;
+                }
+                const run = column - start;
+                parts.push('M' + (start + MARGIN) + ' ' + (row + MARGIN) + 'h' + run + 'v1h-' + run + 'z');
+            }
+        }
+        return parts.join('');
+    };
+
+    /** Draw the open code, where the panel holds one, in its place. */
+    const draw = async () => {
+        const holder = panel.querySelector('[data-mh-walk-in-code]');
+        if (!(holder instanceof HTMLElement) || !(holder.parentElement instanceof HTMLElement)) {
+            return;
+        }
+        const text = holder.getAttribute('data-mh-walk-in-code') || '';
+        const qrcode = await loadEncoder();
+        if (qrcode === null || text === '' || !holder.isConnected) {
+            return;
+        }
+        const code = qrcode(0, 'M');
+        code.addData(text, 'Byte');
+        code.make();
+        const count = code.getModuleCount();
+        const side = String(count + 2 * MARGIN);
+        const svg = document.createElementNS(SVG, 'svg');
+        svg.setAttribute('viewBox', '0 0 ' + side + ' ' + side);
+        svg.setAttribute('shape-rendering', 'crispEdges');
+        svg.setAttribute('focusable', 'false');
+        svg.setAttribute('aria-hidden', 'true');
+        const ground = document.createElementNS(SVG, 'rect');
+        ground.setAttribute('width', side);
+        ground.setAttribute('height', side);
+        ground.setAttribute('fill', '#fff');
+        const path = document.createElementNS(SVG, 'path');
+        path.setAttribute('d', pathOf(count, (row, column) => code.isDark(row, column)));
+        path.setAttribute('fill', '#000');
+        svg.append(ground, path);
+        holder.parentElement.replaceChildren(svg);
+        drawnText = text;
+    };
+
+    /**
+     * Whether a code is open or a person pays, as the panel last said.
+     *
+     * @returns {boolean}
+     */
+    const live = () => panel.getAttribute('data-mh-walk-in-live') === 'true';
+
+    /**
+     * Whether a person is in the middle of something on the roster: a control of it holds the focus, or
+     * a box of it or a dialog is open.
+     *
+     * @returns {boolean}
+     */
+    const rosterBusy = () => {
+        const roster = document.getElementById(ROSTER);
+        const focused = document.activeElement;
+        return roster !== null && ((focused instanceof Element && focused !== document.body && roster.contains(focused))
+            || roster.querySelector('details[open]') !== null || document.querySelector('dialog[open]') !== null);
+    };
+
+    /**
+     * Move the nodes of an element of the page into the element of the same id here.
+     *
+     * @param {Document} page The page.
+     * @param {string} id The id.
+     */
+    const swap = (page, id) => {
+        const here = document.getElementById(id);
+        const there = page.getElementById(id);
+        if (here !== null && there !== null) {
+            here.replaceChildren(...Array.from(there.childNodes).map((node) => document.adoptNode(node)));
+        }
+    };
+
+    /**
+     * Whether a page is this card as it stands: it holds the panel, shows no refusal at the top and no
+     * dialog that confirms it is you.
+     *
+     * @param {Document} page The page.
+     * @returns {boolean}
+     */
+    const isThisCard = (page) => page.getElementById('walkInPanel') !== null
+        && page.querySelector('dialog[data-mh-confirm]') === null && page.getElementById('markRefused') === null;
+
+    /**
+     * Take the card's parts from the page, in place. The panel is taken only where it changed, so an
+     * open code is not drawn again each read.
+     *
+     * @param {Document} page The page, which is this card.
+     */
+    const take = (page) => {
+        const theirs = page.getElementById('walkInPanel');
+        panel.setAttribute('data-mh-walk-in-live', theirs.getAttribute('data-mh-walk-in-live') || 'false');
+        const fresh = theirs.querySelector('[data-mh-walk-in-code]');
+        const same = fresh !== null && drawnText !== null && panel.querySelector('[data-mh-walk-in-code]') === null
+            && fresh.getAttribute('data-mh-walk-in-code') === drawnText;
+        if (!same) {
+            drawnText = null;
+            swap(page, 'walkInPanel');
+            draw();
+        }
+        PARTS.forEach((id) => swap(page, id));
+        if (!rosterBusy()) {
+            swap(page, ROSTER);
+        }
+    };
+
+    /** Read the card again and take what changed, then plan the next read. */
+    const read = async () => {
+        timer = null;
+        if (busy || document.hidden || !live()) {
+            return;
+        }
+        busy = true;
+        const ending = new AbortController();
+        const waiting = window.setTimeout(() => ending.abort(), WAIT_MS);
+        try {
+            const answer = await fetch(window.location.href, { method: 'GET', headers: { Accept: 'text/html' }, credentials: 'same-origin', signal: ending.signal });
+            if (answer.ok && (answer.headers.get('Content-Type') || '').includes('text/html')) {
+                const page = new DOMParser().parseFromString(await answer.text(), 'text/html');
+                if (isThisCard(page)) {
+                    take(page);
+                }
+            }
+        } catch {
+            // No answer: the next read tries again.
+        } finally {
+            window.clearTimeout(waiting);
+            busy = false;
+        }
+        plan();
+    };
+
+    /** Plan the next read, while a code is open or a person pays and the page is shown. */
+    const plan = () => {
+        if (timer === null && live() && !document.hidden) {
+            timer = window.setTimeout(read, POLL_MS);
+        }
+    };
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            if (timer !== null) {
+                window.clearTimeout(timer);
+                timer = null;
+            }
+            return;
+        }
+        plan();
+    });
+    draw();
+    plan();
+})();

@@ -1,0 +1,487 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Portal;
+
+use App\Services\Portal\TeachingWalkIns;
+use App\Services\SignIn\SessionSignInStore;
+use App\Support\SignIn\TokenGrant;
+use Carbon\CarbonImmutable;
+use Illuminate\Session\EncryptedStore;
+use Illuminate\Support\Arr;
+use Illuminate\Testing\TestResponse;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CalendarAnswers as C;
+use Tests\Support\MemoryLogger;
+
+/**
+ * Add a walk-in on the teaching card (docs/design.md EVT-40, POR-12, SEC-18, SEC-19), with the client
+ * faked: the button drawn beside Scan a code where the person may make a code and not where they may not;
+ * the offer under a scan answered that the person is not registered; making a code and its call; the
+ * kit's code panel in each of its four states; the line above the roster with one and two people paying;
+ * the script and the encoder's address on the card and on no other page; the page with script off; a
+ * refusal at the top. And the code's secret: in no address, link, visible field, header or log line after
+ * each state, drawn only as what the script draws the QR code from, kept in the session only while its
+ * code is open, and gone after Close, a new code and a sign-out.
+ */
+final class TeachingWalkInTest extends PortalTestCase
+{
+    /** The class the tests open. */
+    private const string CLASS_WORD = 'woodClass';
+
+    /** The secret the server gives with a code made. */
+    private const string SECRET = 'Wk7Rt2Lp9Qz4Xv6Nb1Hc8Jd3Fs5Gm0Ya2Ue7Ko4Wi9';
+
+    /** The secret of a second code. */
+    private const string OTHER_SECRET = 'Zt3Mq8Lw1Pe6Rn4Vx9Kc2Hb7Jd5Fs0Ga3Yu8Oi1Ew6';
+
+    /** Now: noon of today, where the organization is. */
+    private CarbonImmutable $now;
+
+    /** The frontend's log. */
+    private MemoryLogger $log;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
+        $this->travelTo($this->now);
+        $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
+        $this->log = new MemoryLogger;
+        $this->app->instance(LoggerInterface::class, $this->log);
+    }
+
+    public function test_add_a_walk_in_is_drawn_beside_scan_a_code_where_the_person_teaches_the_class_with_the_script_and_the_encoder(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass();
+        $this->scriptCodes([]);
+
+        $html = (string) $this->get(self::card())->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/walkInCodes" id="walkInNewCode">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*</form>#', $html);
+        $this->assertStringContainsString('<button type="submit" form="walkInNewCode" class="btn mh-btn--soft" data-testid="addWalkIn">Add a walk-in</button>', $html);
+        $this->assertLessThan(strpos($html, 'data-testid="addWalkIn"'), strpos($html, 'id="scanPanel"'), 'Beside Scan a code, after it.');
+        $this->assertLessThan(strpos($html, 'id="cardRoster"'), strpos($html, 'data-testid="addWalkIn"'));
+        $this->assertMatchesRegularExpression('#<script src="/assets/portal/walkIn\.js\?v=\d+" defer></script>#', $html);
+        $this->assertMatchesRegularExpression('#data-mh-walk-in-encoder="/assets/vendor/qrcode-generator/qrcode\.js\?v=\d+"#', $html);
+        $this->assertStringNotContainsString('data-testid="codePanel"', $html, 'No code is open.');
+        $this->assertStringNotContainsString('data-testid="walkInPaying"', $html);
+    }
+
+    public function test_add_a_walk_in_is_not_drawn_for_a_person_who_does_not_teach_it_nor_once_attendance_is_submitted(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass(['instructors' => [['id' => A::id('otherTeacher'), 'name' => 'Other Teacher', 'hasPhoto' => false]]]);
+        $this->scriptCodes([]);
+
+        $html = (string) $this->get(self::card())->assertOk()->getContent();
+        $this->assertStringContainsString('id="scanPanel"', $html, 'They take attendance.');
+        $this->assertStringNotContainsString('Add a walk-in', $html);
+        $this->assertStringNotContainsString('id="walkInNewCode"', $html);
+
+        $this->scriptClass(['attendanceSubmittedAt' => $this->now->format(C::MOMENT)]);
+        $html = (string) $this->get(self::card())->assertOk()->getContent();
+        $this->assertStringNotContainsString('Add a walk-in', $html);
+        $this->assertStringNotContainsString('walkIn.js', $html);
+        $this->assertStringNotContainsString('qrcode.js', $html);
+    }
+
+    public function test_a_scan_answered_not_registered_offers_add_a_walk_in_under_the_answer_and_no_other_answer_does(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass();
+        $this->scriptCodes([]);
+        $checkIns = '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns';
+        $this->api->answer('POST', $checkIns, 422, ['error' => A::refusal('notRegistered', 'This person is not registered for this class.')['error'] + ['seatFree' => false]]);
+        $this->api->answer('POST', $checkIns, 422, ['error' => A::refusal('credentialNotAccepted', 'This code is not known.')['error'] + ['reason' => 'credentialUnknown']]);
+
+        $this->post(self::card().'/scan', ['credential' => 'MHP1.aCodeRead'])->assertRedirect(self::card());
+        $html = (string) $this->get(self::card())->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#data-testid="scanPanelAnswer">.*?This person is not registered for this class\.<span class="d-block mt-2"><button type="submit" form="walkInNewCode" class="btn mh-btn--soft" data-testid="scanWalkIn">Add a walk-in</button></span></p>#s', $html);
+
+        $this->post(self::card().'/scan', ['credential' => 'MHP1.aCodeRead'])->assertRedirect(self::card());
+        $html = (string) $this->get(self::card())->assertOk()->getContent();
+        $this->assertStringContainsString('This code is not known.', $html);
+        $this->assertStringNotContainsString('data-testid="scanWalkIn"', $html);
+    }
+
+    public function test_add_a_walk_in_makes_a_code_with_the_forms_key_and_the_card_draws_it_open_with_its_lines_and_buttons(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass();
+        $key = str_repeat('c', 32);
+        $this->api->answer('POST', $this->codesPath(), 201, $this->code('first', 'open', ['secret' => self::SECRET]));
+
+        $this->post(self::card().'/walkInCodes', ['idempotencyKey' => $key])->assertStatus(303)->assertRedirect(self::card());
+
+        $call = $this->api->callsTo('POST', $this->codesPath())[0];
+        $this->assertSame($key, $call['headers']['Idempotency-Key'] ?? null);
+        $this->scriptCodes([$this->code('first', 'open')]);
+        $html = (string) $this->get(self::card())->assertOk()->getContent();
+        $this->assertStringContainsString('<span data-mh-walk-in-code="'.e($this->address('first', self::SECRET)).'"></span>', $html);
+        $this->assertStringContainsString('<noscript>Turn on scripts to show the code.</noscript>', $html);
+        $this->assertStringContainsString('<li>They scan this code with their phone.</li>', $html);
+        $this->assertStringContainsString('<li>One seat. The code lasts 10 minutes.</li>', $html);
+        $this->assertStringContainsString('<button type="submit" form="walkInNewCode" class="btn btn-outline-primary" data-testid="codePanelNewCode">New code</button>', $html);
+        $this->assertStringContainsString('<button type="submit" form="walkInClose" class="btn btn-outline-secondary" data-testid="codePanelClose">Close</button>', $html);
+        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/walkInCode" id="walkInClose">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="_method" value="DELETE">#', $html);
+        $this->assertStringContainsString('data-mh-walk-in-live="true"', $html);
+        $this->assertLessThan(strpos($html, 'data-testid="codePanel"'), strpos($html, 'id="scanPanel"'), 'Under the scan panel.');
+        $this->assertLessThan(strpos($html, 'id="cardRoster"'), strpos($html, 'data-testid="codePanel"'));
+    }
+
+    public function test_the_address_drawn_opens_the_persons_landing_with_the_code_and_its_secret(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass();
+        $this->makeCode('first', self::SECRET);
+        $this->scriptCodes([$this->code('first', 'open')]);
+
+        $html = (string) $this->get(self::card())->assertOk()->getContent();
+        $this->assertSame(1, preg_match('#data-mh-walk-in-code="([^"]+)"#', $html, $found));
+        $address = html_entity_decode($found[1] ?? '');
+        $parts = parse_url($address);
+        $this->assertSame('/walkIn', $parts['path'] ?? null);
+        parse_str($parts['query'] ?? '', $query);
+        $this->assertSame(['code' => A::id('first'), 'secret' => self::SECRET], $query);
+    }
+
+    public function test_a_person_paying_takes_the_code_away_and_offers_add_another_walk_in_with_the_line_above_the_roster(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass();
+        $this->makeCode('first', self::SECRET);
+        $this->scriptCodes([$this->code('first', 'paying')]);
+
+        $html = (string) $this->get(self::card())->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#data-testid="codePanelStatus"><svg.*?</svg>\s*<span class="mh-code__word visually-hidden">Paying:</span>\s*A person is paying\.</p>#s', $html);
+        $this->assertStringContainsString('<button type="submit" form="walkInNewCode" class="btn btn-outline-primary" data-testid="codePanelLetIn">Add another walk-in</button>', $html);
+        $this->assertStringNotContainsString('data-mh-walk-in-code=', $html);
+        $this->assertMatchesRegularExpression('#<p class="alert alert-warning mb-3" role="status" data-testid="walkInPaying"><svg.*?</svg>\s*A person is paying\.</p>#s', $html);
+        $this->assertLessThan(strpos($html, 'id="cardRoster"'), strpos($html, 'data-testid="walkInPaying"'));
+        $this->assertStringContainsString('data-mh-walk-in-live="true"', $html);
+    }
+
+    public function test_a_code_used_says_who_is_on_the_roster_once(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass();
+        $this->makeCode('first', self::SECRET);
+        $this->scriptCodes([$this->code('first', 'used', ['registration' => ['id' => A::id('walkReg'), 'person' => ['id' => A::id('walkPerson'), 'name' => 'Wanda Walker']]])]);
+
+        $html = (string) $this->get(self::card())->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<span class="mh-code__word visually-hidden">Used:</span>\s*Wanda Walker is on the roster\. Check them in\.</p>#', $html);
+        $this->assertStringContainsString('data-mh-walk-in-live="false"', $html);
+        $this->assertStringNotContainsString('data-testid="codePanel"', (string) $this->get(self::card())->assertOk()->getContent(), 'Said once.');
+    }
+
+    public function test_a_code_that_ran_out_says_so(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass();
+        $this->makeCode('first', self::SECRET);
+        $this->scriptCodes([$this->code('first', 'ended')]);
+
+        $html = (string) $this->get(self::card())->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<span class="mh-code__word visually-hidden">Ended:</span>\s*The code ran out\. Nobody used it\.</p>#', $html);
+        $this->assertStringNotContainsString('data-mh-walk-in-code=', $html);
+        $this->assertStringContainsString('data-mh-walk-in-live="false"', $html);
+    }
+
+    public function test_the_line_above_the_roster_counts_everyone_paying(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass();
+        $other = ['createdBy' => ['id' => A::id('otherTeacher'), 'name' => 'Other Teacher']];
+        $this->scriptCodes([$this->code('second', 'paying', $other), $this->code('first', 'paying', $other), $this->code('old', 'used', $other)]);
+
+        $html = (string) $this->get(self::card())->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#data-testid="walkInPaying"><svg.*?</svg>\s*2 people are paying\.</p>#s', $html);
+        $this->assertStringNotContainsString('data-testid="codePanel"', $html, 'None of them is this person\'s.');
+        $this->assertStringContainsString('data-mh-walk-in-live="true"', $html);
+    }
+
+    public function test_no_other_page_carries_the_script_or_the_encoders_address(): void
+    {
+        $this->signInTeaching();
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([$this->classAnswer()]));
+
+        foreach (['/portal', '/portal/teaching'] as $address) {
+            $html = (string) $this->get($address)->assertOk()->getContent();
+            $this->assertStringContainsString('<script src="/assets/', $html, $address.' draws its scripts.');
+            $this->assertStringNotContainsString('walkIn.js', $html, $address);
+            $this->assertStringNotContainsString('qrcode.js', $html, $address);
+        }
+    }
+
+    public function test_a_refused_code_is_shown_at_the_top_in_the_servers_words(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass();
+        $this->scriptCodes([]);
+        $this->api->answer('POST', $this->codesPath(), 409, A::refusal('attendanceSubmitted', 'You can\'t add a walk-in once attendance is submitted.'));
+
+        $this->post(self::card().'/walkInCodes', ['idempotencyKey' => str_repeat('d', 32)])->assertRedirect(self::card());
+
+        $page = $this->get(self::card())->assertOk();
+        $page->assertSee('data-testid="markRefused"', false)->assertSeeText('You can\'t add a walk-in once attendance is submitted.');
+        $this->assertNull(session(TeachingWalkIns::SESSION));
+    }
+
+    public function test_the_secret_is_in_no_address_link_field_header_or_log_line_in_each_state_and_kept_only_while_its_code_is_open(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass();
+        $made = $this->makeCode('first', self::SECRET);
+        $this->assertKeptNowhere(self::SECRET, $made);
+        $this->assertSame(self::SECRET, session(TeachingWalkIns::SESSION)[A::id(self::CLASS_WORD)]['secret'] ?? null, 'Kept while open.');
+
+        $this->scriptCodes([$this->code('first', 'open')]);
+        $this->assertDrawnOnlyForTheCode(self::SECRET, $this->get(self::card())->assertOk());
+        $this->assertDrawnOnlyForTheCode(self::SECRET, $this->get(self::card())->assertOk(), 'After a reload, still drawn.');
+
+        foreach (['paying', 'open', 'used'] as $state) {
+            $this->scriptCodes([$this->code('first', $state)]);
+            $page = $this->get(self::card())->assertOk();
+            $this->assertKeptNowhere(self::SECRET, $page);
+            $this->assertStringNotContainsString(self::SECRET, serialize(session(TeachingWalkIns::SESSION)), 'Forgotten once not open: '.$state);
+        }
+
+        $this->makeCode('second', self::OTHER_SECRET);
+        $this->scriptCodes([$this->code('second', 'ended'), $this->code('first', 'used')]);
+        $this->assertKeptNowhere(self::OTHER_SECRET, $this->get(self::card())->assertOk());
+        $this->assertNull(session(TeachingWalkIns::SESSION));
+
+        $this->makeCode('third', self::SECRET);
+        $this->scriptCodes([$this->code('third', 'open')]);
+        $this->api->answer('POST', $this->codesPath(), 503, A::refusal('unavailable', 'The member system is not answering. Try again in a minute.'));
+        $this->post(self::card().'/walkInCodes', ['idempotencyKey' => str_repeat('e', 32)])->assertRedirect(self::card());
+        $this->assertDrawnOnlyForTheCode(self::SECRET, $this->get(self::card())->assertOk(), 'A refused new code leaves the open one.');
+        $this->assertNotSame([], $this->log->entries(), 'The refusal was logged, so the log is searched.');
+    }
+
+    public function test_close_and_a_new_code_forget_the_secret(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass();
+        $this->makeCode('first', self::SECRET);
+        $newCode = $this->makeCode('second', self::OTHER_SECRET);
+        $this->assertKeptNowhere(self::SECRET, $newCode);
+        $this->scriptCodes([$this->code('second', 'open'), $this->code('first', 'open')]);
+        $this->assertDrawnOnlyForTheCode(self::OTHER_SECRET, $this->get(self::card())->assertOk());
+        $this->assertKeptNowhere(self::SECRET, $this->get(self::card())->assertOk());
+
+        $closed = $this->delete(self::card().'/walkInCode')->assertStatus(303)->assertRedirect(self::card());
+
+        $this->assertKeptNowhere(self::OTHER_SECRET, $closed, $this->get(self::card())->assertOk());
+        $this->assertNull(session(TeachingWalkIns::SESSION));
+    }
+
+    public function test_a_sign_out_forgets_the_secret(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass();
+        $this->makeCode('first', self::SECRET);
+        $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->sessionId, 204);
+        $this->api->answer('POST', '/api/v1/frontendSignIns/signOuts', 204);
+
+        $out = $this->post('/signOut')->assertRedirect();
+
+        $this->assertKeptNowhere(self::SECRET, $out);
+        $this->assertNull(session(TeachingWalkIns::SESSION));
+    }
+
+    /**
+     * Sign a person in who teaches, with their second factor live.
+     */
+    private function signInTeaching(): void
+    {
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
+        $this->api->answer('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
+        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
+    }
+
+    /**
+     * The class, this evening, as readEvent answers it to the person who teaches it.
+     *
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private function classAnswer(array $fields = []): array
+    {
+        return C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), [
+            'priceFor' => 'member',
+            'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false],
+            'instructors' => [['id' => $this->personId, 'name' => 'Sample Member', 'hasPhoto' => false]],
+            ...$fields,
+        ]);
+    }
+
+    /**
+     * Script the class and its roster, one person registered.
+     *
+     * @param  array<string, mixed>  $fields  The class's fields in place of the defaults.
+     */
+    private function scriptClass(array $fields = []): void
+    {
+        $id = A::id(self::CLASS_WORD);
+        $this->api->fallback('GET', '/api/v1/events/'.$id, 200, $this->classAnswer($fields));
+        $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
+            'id' => A::id('amy'), 'person' => ['id' => A::id('amyP'), 'name' => 'Amy Arrived'], 'state' => 'confirmed', 'waiverCurrent' => true, 'guestCount' => 0,
+            'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], 'identityCheck' => null,
+        ]]));
+        $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));
+    }
+
+    /**
+     * Script the event's codes, newest first, for every read from now on.
+     *
+     * @param  list<array<string, mixed>>  $codes  The codes.
+     */
+    private function scriptCodes(array $codes): void
+    {
+        $this->api->fallback('GET', $this->codesPath(), 200, A::list($codes));
+    }
+
+    /**
+     * Press Add a walk-in, answered with a code made with this secret.
+     *
+     * @param  string  $word  The code's id word.
+     * @param  string  $secret  Its secret.
+     * @return TestResponse<Response>
+     */
+    private function makeCode(string $word, string $secret): TestResponse
+    {
+        $this->api->fallback('POST', $this->codesPath(), 201, $this->code($word, 'open', ['secret' => $secret]));
+
+        return $this->post(self::card().'/walkInCodes', ['idempotencyKey' => bin2hex(random_bytes(16))])->assertStatus(303)->assertRedirect(self::card());
+    }
+
+    /**
+     * A code of the class as the server answers it, made by the signed-in person.
+     *
+     * @param  string  $word  The code's id word.
+     * @param  string  $status  Where it stands.
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private function code(string $word, string $status, array $fields = []): array
+    {
+        return [
+            'id' => A::id($word), 'eventId' => A::id(self::CLASS_WORD), 'createdAt' => $this->now->format(C::MOMENT),
+            'expiresAt' => $this->now->addMinutes(10)->format(C::MOMENT), 'status' => $status,
+            'createdBy' => ['id' => $this->personId, 'name' => 'Sample Member'], ...$fields,
+        ];
+    }
+
+    /**
+     * The address a code opens on the person's phone.
+     *
+     * @param  string  $word  The code's id word.
+     * @param  string  $secret  Its secret.
+     */
+    private function address(string $word, string $secret): string
+    {
+        return 'http://localhost/walkIn?code='.A::id($word).'&secret='.$secret;
+    }
+
+    /**
+     * The API's path for the class's codes.
+     */
+    private function codesPath(): string
+    {
+        return '/api/v1/events/'.A::id(self::CLASS_WORD).'/walkInCodes';
+    }
+
+    /**
+     * The roster at the class's meeting.
+     */
+    private static function card(): string
+    {
+        return 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/meetings/'.A::id(self::CLASS_WORD.'m0');
+    }
+
+    /**
+     * The secret is on the page once, as the address the script draws the code from, and the page with
+     * that one attribute taken out holds it nowhere: in no link, field, text or header.
+     *
+     * @param  string  $secret  The secret.
+     * @param  TestResponse<Response>  $page  The card.
+     * @param  string  $message  What the check is of.
+     */
+    private function assertDrawnOnlyForTheCode(string $secret, TestResponse $page, string $message = ''): void
+    {
+        $html = (string) $page->getContent();
+        $this->assertSame(1, substr_count($html, $secret), $message);
+        $this->assertSame(1, preg_match('#<span data-mh-walk-in-code="[^"]*secret='.preg_quote($secret, '#').'"></span>#', $html), $message);
+        $without = (string) preg_replace('#<span data-mh-walk-in-code="[^"]*"></span>#', '', $html);
+        $page->setContent($without);
+        $this->assertKeptNowhere($secret, $page);
+    }
+
+    /**
+     * The secret is in no page drawn or its headers (so in no address, link, visible field or Location),
+     * no entry of the log, and not in the fields flashed back for a form.
+     *
+     * @param  string  $secret  The secret.
+     * @param  TestResponse<Response>  ...$pages  The pages drawn.
+     */
+    private function assertKeptNowhere(string $secret, TestResponse ...$pages): void
+    {
+        foreach ($pages as $page) {
+            $this->assertStringNotContainsString($secret, (string) $page->getContent());
+            $this->assertStringNotContainsString($secret, (string) $page->headers);
+        }
+        $this->assertStringNotContainsString($secret, $this->logged());
+        $this->assertStringNotContainsString($secret, serialize($this->app['session.store']->getOldInput()));
+        $this->assertStringNotContainsString($secret, serialize(Arr::except($this->app['session.store']->all(), [TeachingWalkIns::SESSION])), 'Under no other session key.');
+        $this->assertStringNotContainsString($secret, $this->storedEntryOutsideTheCodes());
+    }
+
+    /**
+     * Every entry of the log as text.
+     */
+    private function logged(): string
+    {
+        $text = '';
+        foreach ($this->log->entries() as $entry) {
+            $text .= $entry['message']."\n";
+            foreach ($entry['context'] as $field => $value) {
+                $text .= $field.': '.($value instanceof \Throwable ? (string) $value : print_r($value, true))."\n";
+            }
+        }
+
+        return $text;
+    }
+
+    /**
+     * The session's entry as it was written to its store, decrypted, with the codes' own key taken out:
+     * the store is encrypted, and a secret is in no other part of it.
+     */
+    private function storedEntryOutsideTheCodes(): string
+    {
+        $session = $this->app->make('session.store');
+        $this->assertInstanceOf(EncryptedStore::class, $session);
+        $stored = $session->getHandler()->read($session->getId());
+        if ($stored === false || $stored === '') {
+            return '';
+        }
+        $entry = $session->getEncrypter()->decrypt($stored);
+        $this->assertIsString($entry);
+        $data = unserialize($entry, ['allowed_classes' => false]);
+        if (is_array($data)) {
+            Arr::forget($data, TeachingWalkIns::SESSION);
+
+            return serialize($data);
+        }
+
+        return $entry;
+    }
+}

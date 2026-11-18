@@ -40,6 +40,7 @@ final class TeachingTimeTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/walkInCodes', 200, A::list([]));
     }
 
     /**

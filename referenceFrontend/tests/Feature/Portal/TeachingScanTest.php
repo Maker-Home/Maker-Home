@@ -48,6 +48,7 @@ final class TeachingScanTest extends PortalTestCase
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
         $this->travelTo($this->now);
         $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/walkInCodes', 200, A::list([]));
         $this->log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $this->log);
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
@@ -118,7 +119,7 @@ final class TeachingScanTest extends PortalTestCase
             [201, self::checkInAnswer(['checkedInAt' => null, 'waiverCurrent' => false]), 'warning', 'Warning', 'Amy Arrived has arrived. Waiver not signed.'],
             [409, ['error' => A::refusal('alreadyCheckedIn', 'This person is checked in already.')['error'] + ['checkIn' => $already]], 'warning', 'Warning', 'Amy Arrived was already checked in at 11:42 AM.'],
             [409, A::refusal('alreadyCheckedIn', 'This person is checked in already.'), 'warning', 'Warning', 'This person is checked in already.'],
-            [422, ['error' => A::refusal('notRegistered', 'This person is not registered for this class. A seat is free.')['error'] + ['seatFree' => true]], 'refused', 'Not accepted', 'This person is not registered for this class. A seat is free.'],
+            [422, ['error' => A::refusal('notRegistered', 'This person is not registered for this class. A seat is free.')['error'] + ['seatFree' => true]], 'refused', 'Not accepted', 'This person is not registered for this class. A seat is free.', true],
             [422, ['error' => A::refusal('credentialNotAccepted', 'This code is not known.')['error'] + ['reason' => 'credentialUnknown']], 'refused', 'Not accepted', 'This code is not known.'],
             [429, A::refusal('overLimit', 'Too many codes were not found. Wait a while.'), 'refused', 'Not accepted', 'Too many codes were not found. Wait a while.'],
             [500, A::refusal('unexpected', 'The member system failed. Try again in a minute.'), 'warning', 'Warning', 'This may have gone through. Check the roster.'],
@@ -126,11 +127,14 @@ final class TeachingScanTest extends PortalTestCase
         foreach ($answers as [$status, $answer]) {
             $this->api->answer('POST', $this->checkIns(), $status, $answer);
         }
-        foreach ($answers as [, , $tone, $word, $words]) {
+        $offer = '<span class="d-block mt-2"><button type="submit" form="walkInNewCode" class="btn mh-btn--soft" data-testid="scanWalkIn">Add a walk-in</button></span>';
+        foreach ($answers as $answer) {
+            [, , $tone, $word, $words] = $answer;
+            $offered = $answer[5] ?? false;
             $this->post(self::card().'/scan', ['credential' => self::CODE])->assertRedirect(self::card());
 
             $page = $this->get(self::card())->assertOk();
-            $this->assertMatchesRegularExpression('#<p class="mh-scan__answer mh-scan__answer--'.$tone.'" role="status" data-testid="scanPanelAnswer"><svg.*?</svg>\s*<span class="mh-scan__word visually-hidden">'.$word.':</span>\s*'.preg_quote(e($words), '#').'</p>#s', (string) $page->getContent(), $words);
+            $this->assertMatchesRegularExpression('#<p class="mh-scan__answer mh-scan__answer--'.$tone.'" role="status" data-testid="scanPanelAnswer"><svg.*?</svg>\s*<span class="mh-scan__word visually-hidden">'.$word.':</span>\s*'.preg_quote(e($words), '#').($offered === true ? preg_quote($offer, '#') : '').'</p>#s', (string) $page->getContent(), $words);
             $page->assertDontSee('data-testid="markRefused"', false);
         }
         $this->get(self::card())->assertOk()->assertSee('<p class="mh-scan__answer" role="status" data-testid="scanPanelAnswer"></p>', false);

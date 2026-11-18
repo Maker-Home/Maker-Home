@@ -185,15 +185,18 @@ final readonly class RosterActions
             return $this->outcome->refused($request, $answer, 'checkInRegistration', self::SCANNED, $backTo);
         }
         [$words, $tone] = $answer instanceof EventCheckIn ? self::accepted($answer) : $this->refused($answer);
-        $this->feedback->keep(self::SCANNED, ['answer' => $words, 'tone' => $tone->value]);
+        $notRegistered = $answer instanceof Refusal && $answer->error->code === RefusalCode::NotRegistered->value;
+        $this->feedback->keep(self::SCANNED, ['answer' => $words, 'tone' => $tone->value, 'notRegistered' => $notRegistered ? '1' : null]);
 
         return new RedirectResponse($backTo, 303);
     }
 
     /**
-     * The scan panel's answer kept for this page: its line and its tone.
+     * The scan panel's answer kept for this page: its line, its tone, and whether the person scanned is
+     * not registered, which the teaching card answers with the offer to add them as an event walk-in
+     * (EVT-40).
      *
-     * @return ?array{answer: string, tone: ScanTone} Null where no scan was answered.
+     * @return ?array{answer: string, tone: ScanTone, notRegistered: bool} Null where no scan was answered.
      */
     public function scanned(): ?array
     {
@@ -204,7 +207,7 @@ final readonly class RosterActions
             return null;
         }
 
-        return ['answer' => $answer, 'tone' => $tone];
+        return ['answer' => $answer, 'tone' => $tone, 'notRegistered' => ($kept['notRegistered'] ?? null) === '1'];
     }
 
     /**

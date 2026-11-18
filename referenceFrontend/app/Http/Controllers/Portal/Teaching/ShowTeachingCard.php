@@ -17,6 +17,7 @@ use App\Services\Events\RosterReader;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\TeachingClasses;
 use App\Services\Portal\TeachingTime;
+use App\Services\Portal\TeachingWalkIns;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Events\ChangeRequestWords;
@@ -60,6 +61,13 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * sent by the page's one scan form ({@see ScanCode}), and the panel shows the answer kept for this page
  * ({@see RosterActions::scanned()}).
  *
+ * Beside Scan a code, where the person may make an event walk-in code for the class, Add a walk-in, which
+ * is offered again under a scan answered that the person is not registered; under the scan panel, the
+ * kit's code panel of the newest code the person made here, and above the roster the line that says how
+ * many people are paying, each while attendance is not submitted ({@see TeachingWalkIns}, EVT-40). That
+ * costs the card one call, and public/assets/portal/walkIn.js draws the code and reads the card again
+ * while a code is open or a person pays.
+ *
  * While the person's second factor is not live the server refuses the roster, and the refusal leads
  * them to give it again, or to set one up, and back here. A class the person may no longer take
  * attendance for shows its marks in words, with no button. The page does not read itself again: the
@@ -69,6 +77,9 @@ final readonly class ShowTeachingCard
 {
     /** The page's title where the class cannot be read. */
     public const string TITLE = 'Teaching';
+
+    /** The id of the form Add a walk-in sends. */
+    public const string WALK_IN_FORM = 'walkInNewCode';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -83,6 +94,7 @@ final readonly class ShowTeachingCard
      * @param  ChangeRequestReader  $changeRequests  The request of the class that waits.
      * @param  RosterActions  $actions  The answer to the last scan.
      * @param  TeachingTime  $time  The person's own time at the meeting.
+     * @param  TeachingWalkIns  $walkIns  The event walk-in.
      */
     public function __construct(
         private ApiClient $api,
@@ -97,6 +109,7 @@ final readonly class ShowTeachingCard
         private ChangeRequestReader $changeRequests,
         private RosterActions $actions,
         private TeachingTime $time,
+        private TeachingWalkIns $walkIns,
     ) {}
 
     /**
@@ -122,6 +135,7 @@ final readonly class ShowTeachingCard
         $lines = $meeting === null ? [] : $this->roster->lines($eventId, $meeting->id);
         $editable = $event->yours?->mayTakeAttendance === true;
         $time = $meeting === null ? ['timed' => false, 'line' => null] : $this->time->of($event, $meeting);
+        $walkIn = $editable && is_array($lines) && $meeting !== null && $event->attendanceSubmittedAt === null ? $this->walkIns->of($request, $event, $meeting->id) : null;
 
         return new Response($this->views->make('portal.teaching.card', [
             'event' => $event,
@@ -132,7 +146,8 @@ final readonly class ShowTeachingCard
             'editable' => $editable && is_array($lines),
             'camera' => $editable && is_array($lines) && $event->asksIdentityCheck === true,
             'submit' => $editable && is_array($lines) && $meeting !== null ? $this->submit($request, $event, $meeting, $lines, $time['timed']) : null,
-            'scan' => $editable && is_array($lines) && $meeting !== null ? $this->scan($event, $meeting) : null,
+            'scan' => $editable && is_array($lines) && $meeting !== null ? $this->scan($event, $meeting, $walkIn['make'] ?? null) : null,
+            'walkIn' => $walkIn,
             'time' => $time['line'],
             'faults' => FormFaults::fromSession($this->session),
             'back' => $this->urls->route('portal.teaching'),
@@ -252,13 +267,16 @@ final readonly class ShowTeachingCard
     }
 
     /**
-     * The scan panel: where its form sends a code, and the answer to the last scan, where there was one.
+     * The scan panel: where its form sends a code, the answer to the last scan, where there was one, and
+     * under an answer that the person is not registered, the form Add a walk-in sends, where the person
+     * may make a code.
      *
      * @param  CalendarEvent  $event  The class.
      * @param  CalendarMeeting  $meeting  The meeting chosen.
-     * @return array{action: string, answer: ?string, tone: ?ScanTone}
+     * @param  ?array{action: string, key: string}  $make  Add a walk-in; null where the person may make no code.
+     * @return array{action: string, answer: ?string, tone: ?ScanTone, offer: ?string}
      */
-    private function scan(CalendarEvent $event, CalendarMeeting $meeting): array
+    private function scan(CalendarEvent $event, CalendarMeeting $meeting, ?array $make): array
     {
         $scanned = $this->actions->scanned();
 
@@ -266,6 +284,7 @@ final readonly class ShowTeachingCard
             'action' => $this->urls->route('portal.teaching.scan', ['eventId' => $event->id, 'meetingId' => $meeting->id]),
             'answer' => $scanned['answer'] ?? null,
             'tone' => $scanned['tone'] ?? null,
+            'offer' => $make !== null && ($scanned['notRegistered'] ?? false) ? self::WALK_IN_FORM : null,
         ];
     }
 

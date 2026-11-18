@@ -3,8 +3,8 @@
 /*
  * Teaching, on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11): the list of the classes a
  * person teaches, a class's roster at one meeting, the photo of a person on it, each mark of the roster
- * with its Undo, the form that names the certifications a person earned, Check ID and Photo, each a form of its own, a code scanned, Start class and End
- * class, and Submit attendance. Each mark and each press comes back to the roster at the meeting it was made at.
+ * with its Undo, the form that names the certifications a person earned, Check ID and Photo, each a form of its own, a code scanned, Add a walk-in and
+ * Close of its code (EVT-40), Start class, and Submit attendance. Each mark and each press comes back to the roster at the meeting it was made at.
  * Schedule a class is its form and the press that sends it, which lands on the new class's roster.
  * Ask to move and Ask to cancel are each a form, which one press sends, and Withdraw takes back a request
  * still waiting; each lands on the class's roster.
@@ -14,10 +14,12 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Portal\Teaching\AddWalkIn;
 use App\Http\Controllers\Portal\Teaching\ChangeCheckIn;
 use App\Http\Controllers\Portal\Teaching\CheckIn;
 use App\Http\Controllers\Portal\Teaching\ClearCompleted;
 use App\Http\Controllers\Portal\Teaching\ClearNoShow;
+use App\Http\Controllers\Portal\Teaching\CloseWalkInCode;
 use App\Http\Controllers\Portal\Teaching\IdentityCheckMarks;
 use App\Http\Controllers\Portal\Teaching\MarkCompleted;
 use App\Http\Controllers\Portal\Teaching\MarkNoShow;
@@ -66,6 +68,8 @@ Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal
     Route::get($person.'/orientationPhoto', [ShowIdentityCheck::class, 'photo'])->where($registration)->name('.orientationPhoto.show');
     Route::put($person.'/orientationPhoto', [IdentityCheckMarks::class, 'photo'])->where($registration)->name('.orientationPhoto');
     Route::post('/{eventId}/meetings/{meetingId}/scan', ScanCode::class)->where($meeting)->name('.scan');
+    Route::post('/{eventId}/meetings/{meetingId}/walkInCodes', AddWalkIn::class)->where($meeting)->name('.walkInCodes');
+    Route::delete('/{eventId}/meetings/{meetingId}/walkInCode', CloseWalkInCode::class)->where($meeting)->name('.walkInCode.close');
     Route::put('/{eventId}/meetings/{meetingId}/start', StartClass::class)->where($meeting)->name('.start');
     Route::post('/{eventId}/meetings/{meetingId}/attendanceSubmission', SubmitAttendance::class)->where($meeting)->name('.submit');
     Route::get('/{eventId}/changeRequests/move', ShowAskToMove::class)->where($event)->name('.changeRequests.move');

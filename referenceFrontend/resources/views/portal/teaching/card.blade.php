@@ -25,10 +25,23 @@
     Move and Cancel class where the change would be made at once, drawn even while a request waits, and
     otherwise Ask to move and Ask to cancel, drawn only while none waits.
 
+    The event walk-in ($walkIn, EVT-40), while attendance is not submitted: beside Scan a code, where the
+    person may make a code, Add a walk-in, and again under a scan answered that the person is not
+    registered; each sends the hidden form #walkInNewCode, as the code panel's New code and Add another
+    walk-in do, and its Close sends #walkInClose. Under the scan panel, the kit's code panel
+    (<x-code-panel>) of the newest code the person made, open with the address the code opens held for
+    public/assets/portal/walkIn.js to draw as a QR code, or "Turn on scripts to show the code." with
+    script off; paying; used; or ended. Above the roster, while people are paying, the line that counts
+    them. While a code is open or a person pays, the script reads the card again and takes the panel,
+    that line, the forms, the roster, the facts and the count of Submit attendance in place, by their ids.
+
     Where the rows lead to Check ID or Photo ($camera), the page loads public/assets/camera.js, which takes
     the orientation photo with the device's camera when that form opens in the modal here.
 --}}
+@use('App\Http\Controllers\Portal\Teaching\ShowTeachingCard')
+@use('App\Services\Portal\TeachingWalkIns')
 @use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\Portal\PortalShell')
 <x-layouts.portal :title="$event->title">
     <x-slot:scripts>
         @if ($camera)
@@ -36,6 +49,9 @@
         @endif
         @if ($scan !== null)
             <script src="/assets/portal/scan.js?v={{ (int) filemtime(public_path('assets/portal/scan.js')) }}" defer></script>
+        @endif
+        @if ($walkIn !== null)
+            <script src="/assets/portal/walkIn.js?v={{ (int) filemtime(public_path('assets/portal/walkIn.js')) }}" defer></script>
         @endif
     </x-slot:scripts>
     <x-page-header :title="$event->title" :back="$back" back-label="Teaching" />
@@ -87,8 +103,52 @@
         </div>
     @endif
 
+    @if ($walkIn !== null)
+        <div id="walkInForms" hidden>
+            @if ($walkIn['make'] !== null)
+                <form method="post" action="{{ $walkIn['make']['action'] }}" id="{{ ShowTeachingCard::WALK_IN_FORM }}">
+                    @csrf
+                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $walkIn['make']['key'] }}">
+                </form>
+            @endif
+            <form method="post" action="{{ $walkIn['close'] }}" id="walkInClose">
+                @csrf
+                @method('DELETE')
+            </form>
+        </div>
+    @endif
+
     @if ($scan !== null)
-        @include('portal.teaching.scanPanel', ['scan' => $scan])
+        <div class="row g-2">
+            <div class="col">
+                @include('portal.teaching.scanPanel', ['scan' => $scan])
+            </div>
+            @if (($walkIn['make'] ?? null) !== null)
+                <div class="col-auto mb-3">
+                    <button type="submit" form="{{ ShowTeachingCard::WALK_IN_FORM }}" class="btn mh-btn--soft" data-testid="addWalkIn">Add a walk-in</button>
+                </div>
+            @endif
+        </div>
+    @endif
+
+    @if ($walkIn !== null)
+        <div id="walkInPanel" data-mh-walk-in data-mh-walk-in-live="{{ $walkIn['live'] ? 'true' : 'false' }}"
+             data-mh-walk-in-encoder="/{{ PortalShell::ENCODER }}?v={{ (int) filemtime(public_path(PortalShell::ENCODER)) }}">
+            @if ($walkIn['panel'] !== null)
+                <x-code-panel class="mb-3" :state="$walkIn['panel']['state']" :name="$walkIn['panel']['name']" :new-code-form="ShowTeachingCard::WALK_IN_FORM"
+                              close-form="walkInClose" :let-in-form="ShowTeachingCard::WALK_IN_FORM">
+                    @if ($walkIn['panel']['address'] !== null)
+                        <span data-mh-walk-in-code="{{ $walkIn['panel']['address'] }}"></span>
+                        <noscript>Turn on scripts to show the code.</noscript>
+                    @endif
+                </x-code-panel>
+            @endif
+        </div>
+        <div id="walkInPaying">
+            @if (TeachingWalkIns::payingLine($walkIn['paying']) !== null)
+                <p class="alert alert-warning mb-3" role="status" data-testid="walkInPaying"><x-icon name="hourglass" /> {{ TeachingWalkIns::payingLine($walkIn['paying']) }}</p>
+            @endif
+        </div>
     @endif
 
     <div id="cardRoster">
