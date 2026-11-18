@@ -149,7 +149,7 @@ Built: 3 of 13.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Certifications that tools and areas require. One certification can be attached to many tools and areas, and a certification can stand for a whole shop. A person certified on anything inside a shop may come into that shop, with no list kept for the door. The building alone marks one certification as required, the orientation, so that nothing else lets in a person who has not done it | Launch | Asked | CERT-1, CERT-2 | Part: the server: certifications are defined, held and attached to tools and areas, the building's required one among them, and the access decision asks them; no screen sets what a tool or an area requires |
+| Certifications that tools and areas require. One certification can be attached to many tools and areas, and a certification can stand for a whole shop. A person certified on anything inside a shop may come into that shop, with no list kept for the door. The building alone marks one certification as required, the orientation, so that nothing else lets in a person who has not done it | Launch | Asked | CERT-1, CERT-2 | Part: built with the admin's screens (the list, a certification's page with its holders, granting and revoking, and what a tool or an area requires); the screens cannot yet list which tools and areas require a certification |
 | Granted by completing a class | Launch | Asked | CERT-3 | |
 | Granted by hand after a one-to-one check | Launch | Hand | CERT-4 | ✓ |
 | Order: this class before that one | Launch | Asked | CERT-5 | |
