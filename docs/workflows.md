@@ -888,7 +888,7 @@ The other way in, the instructor opening the room and the tools, is W-92.
 2. A check-in tablet is hardware that the hackerspace keeps for this (W-32). An instructor of the class points an idle tablet at their own class, from the class's page or the teacher card. From then until the class's window ends the tablet serves that one class, and it holds no person's sign-in. So it can be left at the door.
 3. At the tablet an attendee scans their badge or confirmation code, or types their name. The tablet finds a name only as it is typed. It never shows the roster, and shows nothing else about a person.
 4. A person who is not current in the waiver is asked to sign on the tablet or their own phone, and is then checked in. A waiver signed on the tablet names the tablet and the instructor who pointed it, and is accepted like one signed anywhere else.
-5. A person not on the roster is added by the instructor, at any time and whether or not a seat is free, and pays on their own phone (EVT-11, R677). When the teacher card scans the badge of a member who is not registered, it says so and offers this. Not built.
+5. A person not on the roster is let in by the instructor, at any time and whether or not a seat is free. They pay on their own phone, and are on the roster and can be checked in once the seat is paid: nobody is checked in unpaid, and nothing is owed afterwards (EVT-11, R677). When the teacher card scans the badge of a member who is not registered, it says so and offers this. Not built.
 6. The tablet goes back to idle when the class's window ends, or sooner when the instructor releases it.
 
 An instructor who opens the roster page on a tablet of their own is signed in as themselves. That is the roster page of step 1, and the tablet is not hardware.
