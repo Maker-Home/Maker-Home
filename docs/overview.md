@@ -661,7 +661,7 @@ Not designed and not promised. Each is here so it is not forgotten, and so the d
 | Outside groups renting the classroom, with invoicing | Private events hold the area at launch (EVT-26). |
 | Label printing for totes and pallets | Units and holders are known from launch. |
 | A printed or on-screen "today at the hackerspace" board | From the calendar and tool states. |
-| Plugins that add operations of their own, and plugins for a frontend that add screens | Today a plugin connects one outside system through one of the core's interfaces, and adds no operation or menu entry of its own (`design.md` INT-6). |
+| Plugins on both sides: a plugin of the server that adds operations of its own, and a plugin of a frontend that adds pages and menu entries | Written up in `design.md` section 22.9, with what the architecture keeps open for it. Today a plugin connects one outside system through one of the core's interfaces, and adds no operation or menu entry of its own (INT-6). |
 
 ## Appendix D. Why it is built this way
 
