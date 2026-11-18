@@ -8,6 +8,7 @@ use App\Contracts\People\PersonMerger;
 use App\Contracts\People\Suspensions;
 use App\Enums\ActorType;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ExportPath;
 use App\Enums\Reports\ReportPeriodType;
 use App\Enums\Reports\ReportScheduleFrequency;
@@ -24,11 +25,13 @@ use App\Models\Reports\ReportSchedule;
 use App\Services\Files\StoredFiles;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\RoleGrantService;
+use App\Services\Reports\ReportDefinitions;
 use App\Services\Reports\ReportExports;
 use App\Services\Reports\ReportSchedules;
 use App\Services\Reports\ScheduleDays;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
+use App\Support\Reports\ReportSort;
 use App\Support\Reports\ReportsSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
@@ -37,6 +40,8 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
+use Tests\Support\Reports\SampleReport;
+use Tests\Support\Reports\SortedSampleReport;
 
 /**
  * The reports part's scheduled jobs (docs/design.md REP-5, REP-7, REP-8, SLK-9, SLK-10, AUD-4), each run
@@ -223,6 +228,32 @@ final class ReportScheduleSendsTest extends ReportsTestCase
 
         $this->assertSame('-createdAt', $this->stored(ReportSchedule::class)->where('public_id', $made->json('id'))->value('sort'), 'The schedule keeps the order confirmed when it was made.');
         $this->assertSame(['-createdAt'], DB::table('report_runs')->where('schedule_public_id', $made->json('id'))->pluck('sort')->all(), 'Its send is run in that order.');
+    }
+
+    #[Group('slow')]
+    public function test_a_schedule_outlives_its_maker_once_they_lose_the_permission_its_filter_or_its_order_asks(): void
+    {
+        $plugin = $this->realNotifier();
+        $sorted = new SortedSampleReport(new SampleReport('sorted'.substr($this->ids->next()->value, 0, 12), ReportPeriodType::Day, false, Permission::MembersPersonList, static fn (ReportQuery $query): array => []), [new ReportSort('age', VisibilityClass::Age)]);
+        $this->app->make(ReportDefinitions::class)->add(static fn (): SortedSampleReport => $sorted);
+        [$maker, $headers] = $this->signedIn([Permission::ReportsScheduleManage, Permission::ReportsReportRun, Permission::MembersPersonList]);
+        $this->give($maker, [Permission::MoneyPaymentMethodView, Permission::MembersPersonViewAge]);
+        $schedule = function (string $reportKey, array $view) use ($plugin, $headers): string {
+            $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => $reportKey, 'name' => 'View '.$this->ids->next()->value, ...$view], [...$headers, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
+
+            return (string) $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => $reportKey, 'savedViewId' => $viewId, 'frequency' => 'daily', 'place' => ['pluginId' => $plugin->id->value, 'place' => 'placeholderChannel']], [...$headers, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
+        };
+        $byFilter = $schedule('peopleList', ['parameters' => ['savedMethod' => 'none']]);
+        $byOrder = $schedule($sorted->key(), ['sort' => 'age']);
+        $plain = $schedule('peopleList', ['parameters' => ['standing' => 'good']]);
+        [, $manager] = $this->signedIn([Permission::ReportsScheduleManage]);
+        $outlived = fn (): array => array_column((array) $this->callOperation('GET', '/api/v1/reportSchedules?limit=100', null, $manager)->assertStatus(200)->json('items'), 'outlivedMaker', 'id');
+        $this->assertSame([false, false, false], [$outlived()[$byFilter], $outlived()[$byOrder], $outlived()[$plain]]);
+
+        $extra = $this->stored(RoleGrant::class)->where('person_id', $maker->id)->orderByDesc('id')->firstOrFail();
+        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->end($extra, null)));
+
+        $this->assertSame([true, true, false], [$outlived()[$byFilter], $outlived()[$byOrder], $outlived()[$plain]], 'A schedule whose filter or order its maker may no longer use sends nothing.');
     }
 
     #[Group('slow')]

@@ -43,7 +43,8 @@ final class ReportsScreensTest extends AdminScreenTestCase
             'name' => 'People',
             'description' => 'Everyone on record, with their standing.',
             'numbers' => [['name' => 'Standing', 'definition' => 'Worked out from the payments on record at the end of the day.']],
-            'parameters' => [['name' => 'standing', 'description' => 'Only the people who stood so.', 'choices' => ['goodStanding', 'lapsed'], 'required' => false, 'filters' => 'account']],
+            'parameters' => [['name' => 'standing', 'description' => 'Only the people who stood so.', 'choices' => ['goodStanding', 'lapsed'], 'required' => false, 'filters' => 'account', 'shownWith' => ['members.membership.view']]],
+            'sorts' => [],
             'columns' => [
                 ['key' => 'name', 'title' => 'Name', 'type' => 'text', 'visibility' => 'name', 'totaled' => false],
                 ['key' => 'standing', 'title' => 'Standing', 'type' => 'text', 'visibility' => 'account', 'totaled' => false],
@@ -71,6 +72,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
             'description' => 'What was received in each month, by type.',
             'numbers' => [],
             'parameters' => [],
+            'sorts' => [],
             'columns' => [
                 ['key' => 'account', 'title' => 'Account', 'type' => 'text', 'visibility' => null, 'totaled' => false],
                 ['key' => 'payments', 'title' => 'Payments', 'type' => 'integer', 'visibility' => null, 'totaled' => true],
@@ -114,6 +116,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
             'comparePrevious' => true,
             'groupBy' => null,
             'parameters' => new \stdClass,
+            'sort' => null,
             'createdAt' => A::MOMENT,
             'finishedAt' => A::MOMENT,
             'result' => [
@@ -148,6 +151,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
             'comparePrevious' => false,
             'groupBy' => null,
             'parameters' => ['standing' => 'lapsed'],
+            'sort' => null,
             'createdAt' => A::MOMENT,
             'finishedAt' => A::MOMENT,
             'result' => [
@@ -182,7 +186,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
      */
     private static function schedule(string $word, array $fields = []): array
     {
-        return [...['id' => A::id($word), 'reportKey' => 'incomeByType', 'savedViewId' => null, 'frequency' => 'monthly', 'roleId' => A::id('treasurer'), 'place' => null, 'madeBy' => null, 'createdAt' => A::MOMENT, 'outlivedMaker' => false], ...$fields];
+        return [...['id' => A::id($word), 'reportKey' => 'incomeByType', 'savedViewId' => null, 'sort' => null, 'frequency' => 'monthly', 'roleId' => A::id('treasurer'), 'place' => null, 'madeBy' => null, 'createdAt' => A::MOMENT, 'outlivedMaker' => false], ...$fields];
     }
 
     /**

@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Tests\Support\Permissions\FixedKeyPermissions;
 use Tests\Support\Permissions\GivenToRoles;
+use Tests\Support\Permissions\SharedOwnRecord;
 use Tests\Support\Permissions\SwitchedRolePowers;
 
 /**
@@ -374,6 +375,22 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertTrue($this->answers->forRecord($caller, Permission::SystemQueueWork, new GivenToRoles([$role->id])));
         $this->assertNotTrue($this->answers->forRecord($caller, Permission::SystemQueueWork, new GivenToRoles([$this->role()->id])));
         $this->assertNotTrue($this->answers->forRecord($this->callerOf($person, TokenScope::PersonalToken), Permission::SystemQueueWork, new GivenToRoles([$role->id])));
+    }
+
+    public function test_a_shared_record_is_refused_as_missing_a_permission_only_to_one_who_holds_what_it_is_shared_with_for_every_record(): void
+    {
+        $maker = $this->person();
+        $record = new SharedOwnRecord($maker->id, Permission::SystemRoleView);
+        $byOwn = $this->person();
+        $this->give($byOwn, $this->role());
+        $everyone = $this->person();
+        $this->give($everyone, $this->role(['system' => 'view']));
+
+        $this->assertTrue($this->answers->forOperation($this->callerOf($byOwn), Permission::SystemRoleView), 'Their own role is reached through own.');
+        $this->assertRefused('notFound', $this->answers->forRecord($this->callerOf($byOwn), Permission::ReportsSavedViewOwn, $record), 'Holding it through a relationship alone tells nothing of a record shared with its holders.');
+        $this->assertRefused('permissionMissing', $this->answers->forRecord($this->callerOf($everyone), Permission::ReportsSavedViewOwn, $record));
+        $this->assertTrue($this->answers->forRecord($this->callerOf($maker), Permission::ReportsSavedViewOwn, $record));
+        $this->assertRefused('notFound', $this->answers->forRecord($this->callerOf($everyone), Permission::ReportsSavedViewOwn, new SharedOwnRecord($maker->id, null)));
     }
 
     public function test_a_change_of_role_takes_effect_on_the_next_request(): void

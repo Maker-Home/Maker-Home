@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports\Lists;
 
 use App\Contracts\People\PersonRecords;
-use App\Contracts\Reports\ReportDefinition;
+use App\Contracts\Reports\ListReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
@@ -13,6 +13,7 @@ use App\Enums\Reports\ReportPeriodType;
 use App\Http\Requests\Ledger\ListPaymentsRequest;
 use App\Models\Ledger\Payment;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Ledger\PayerSight;
 use App\Support\Api\PageRequest;
 use App\Support\Ledger\LedgerReferences;
 use App\Support\Memberships\Money;
@@ -33,7 +34,7 @@ use App\Support\Reports\ReportRowValues;
  * before today holds the payments recorded by that day's end; what their refunds gave back is as the
  * ledger's reader answers it now.
  */
-final readonly class PaymentListReport implements ReportDefinition
+final readonly class PaymentListReport implements ListReport
 {
     /**
      * @param  LedgerReader  $reader  The ledger.
@@ -96,7 +97,7 @@ final readonly class PaymentListReport implements ReportDefinition
     #[\Override]
     public function parameters(): array
     {
-        return [new ReportParameter('personId', 'Only the payments this person made, by their id.', filters: VisibilityClass::Money)];
+        return [new ReportParameter('personId', 'Only the payments this person made, by their id.', filters: VisibilityClass::Money, asks: VisibilityClass::Name->seenWith())];
     }
 
     /**
@@ -152,6 +153,17 @@ final readonly class PaymentListReport implements ReportDefinition
     public function holdsPersonalData(): bool
     {
         return true;
+    }
+
+    /**
+     * What its list's operation asks for everyone: the money and the name of every payer.
+     *
+     * @return list<VisibilityClass>
+     */
+    #[\Override]
+    public function listClasses(): array
+    {
+        return PayerSight::NEEDED;
     }
 
     /**

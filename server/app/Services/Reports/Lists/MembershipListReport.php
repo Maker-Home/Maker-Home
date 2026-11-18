@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports\Lists;
 
 use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Reports\ListReport;
 use App\Contracts\Reports\SortedReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -41,7 +42,7 @@ use App\Support\Reports\ReportSort;
  * Every field of a membership is of the class `account`, so a filter or an order on one is refused to a
  * caller who does not see that class for everyone, as the list refuses it (SEC-10).
  */
-final readonly class MembershipListReport implements SortedReport
+final readonly class MembershipListReport implements ListReport, SortedReport
 {
     /**
      * @param  MembershipStandings  $standings  Where a membership stood at a moment.
@@ -173,6 +174,17 @@ final readonly class MembershipListReport implements SortedReport
     public function holdsPersonalData(): bool
     {
         return true;
+    }
+
+    /**
+     * What its list's operation asks for everyone: the fields of every membership.
+     *
+     * @return list<VisibilityClass>
+     */
+    #[\Override]
+    public function listClasses(): array
+    {
+        return [VisibilityClass::Account];
     }
 
     /**

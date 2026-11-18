@@ -10,8 +10,8 @@ use App\Models\People\Person;
 
 /**
  * The people's report takes every filter and order of the list of people (docs/design.md REP-3, ADM-1,
- * API-5), through the whole API layer: for each filter it keeps exactly the people the list keeps, and
- * in an order it gives them as the list does.
+ * API-5), through the whole API layer: for each filter it keeps exactly the people the list keeps, words
+ * found in the email address among them, and in an order it gives them as the list does.
  */
 final class PeopleListReportFiltersTest extends ReportsTestCase
 {
@@ -45,6 +45,17 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
             $this->assertEqualsCanonicalizing($listed, $reported, "The report kept to {$filter} as the list is.");
         }
         $this->assertEqualsCanonicalizing([$member->public_id, $signsIn->public_id], array_values(array_intersect($this->reported($as, ['suspended' => 'false']), $made)));
+    }
+
+    public function test_words_are_found_in_the_email_address_as_the_list_finds_them_so_a_list_searched_by_email_exports_the_same(): void
+    {
+        $person = $this->people->person();
+        $local = (string) strstr($this->emailOf($person), '@', true);
+        [, $as] = $this->signedIn(self::SEES_EVERY_FILTER);
+
+        $listed = $this->listed($as, ['search' => $local]);
+        $this->assertSame([$person->public_id], $listed, 'The list finds the person by their email address.');
+        $this->assertSame($listed, $this->reported($as, ['search' => $local]), 'The report keeps to the search as the list does.');
     }
 
     public function test_a_run_in_an_order_of_the_list_gives_its_rows_in_it_and_any_other_order_is_refused(): void

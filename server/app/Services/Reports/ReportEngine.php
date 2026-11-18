@@ -7,6 +7,7 @@ namespace App\Services\Reports;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Contracts\RateLimits\RefusedPermissions;
+use App\Contracts\Reports\ListReport;
 use App\Contracts\Reports\ReportDefinition;
 use App\Contracts\Reports\SortedReport;
 use App\Contracts\SettingsReader;
@@ -172,37 +173,61 @@ final readonly class ReportEngine
      */
     public function permissionsAsked(ReportDefinition $definition, array $parameters, string $to, ?string $sort = null): array
     {
-        $classes = [];
-        $asked = [];
+        $needed = [];
         foreach ($definition->parameters() as $parameter) {
-            if (! isset($parameters[$parameter->name])) {
-                continue;
-            }
-            if ($parameter->filters !== null) {
-                $classes[$parameter->filters->value] = $parameter->filters;
-            }
-            if ($parameter->asks !== null) {
-                $asked[$parameter->asks->value] = $parameter->asks;
+            if (isset($parameters[$parameter->name])) {
+                $needed = [...$needed, ...$parameter->permissions()];
             }
         }
-        $order = self::sortOf($definition, $sort)?->orders;
+        $order = self::sortOf($definition, $sort);
         if ($order !== null) {
-            $classes[$order->value] = $order;
+            $needed = [...$needed, ...$order->permissions()];
         }
         $pastDay = $definition->pastDayClass();
         if ($pastDay !== null && $to < $this->days->today()) {
-            $classes[$pastDay->value] = $pastDay;
-        }
-        $needed = [];
-        foreach ($classes as $class) {
-            $permission = $class->seenWith();
-            $needed[$permission->value] = $permission;
-        }
-        foreach ($asked as $permission) {
-            $needed[$permission->value] = $permission;
+            $needed[] = $pastDay->seenWith();
         }
 
-        return array_values($needed);
+        return self::distinct($needed);
+    }
+
+    /**
+     * Whether a caller could open the list a report stands for, as its list's operation asks: as running
+     * the report does ({@see mayRun()}), and, for a report of a list that asks more, seeing each class
+     * {@see ListReport::listClasses()} names for everyone. The views others share of a report are given
+     * only to such a caller.
+     *
+     * @param  Caller  $caller  Who.
+     * @param  ReportDefinition  $definition  The report.
+     */
+    public function mayOpenList(Caller $caller, ReportDefinition $definition): bool
+    {
+        if ($this->mayRun($caller, $definition) !== true) {
+            return false;
+        }
+        foreach ($definition instanceof ListReport ? $definition->listClasses() : [] as $class) {
+            if ($this->permissions->holdsForEveryRecord($caller, $class->seenWith()) !== true) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Some permissions with none named twice, in the order first named.
+     *
+     * @param  list<Permission>  $permissions  The permissions.
+     * @return list<Permission>
+     */
+    private static function distinct(array $permissions): array
+    {
+        $distinct = [];
+        foreach ($permissions as $permission) {
+            $distinct[$permission->value] = $permission;
+        }
+
+        return array_values($distinct);
     }
 
     /**

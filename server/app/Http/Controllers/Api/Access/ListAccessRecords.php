@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\Access;
 
 use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\Access\ListAccessRecordsRequest;
@@ -15,8 +16,10 @@ use App\Services\Access\AccessRecordFilters;
 use App\Services\Access\AccessRecords;
 use App\Services\Areas\Areas;
 use App\Services\Hardware\HardwareService;
+use App\Services\RateLimits\AfterTransactions;
 use App\Services\Tools\Tools;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
@@ -25,8 +28,12 @@ use App\Support\Refusal;
  * and the person, tool, area and hardware it names. It never holds what was scanned. An admin reads it to
  * answer why someone was refused, and an area's steward to see what happened at their own area: a caller
  * whose holding is limited to an area is given the entries of that area, of every area inside it and of
- * the tools there, and no other. A filter that names a record the caller may not see, or none, keeps no
- * entry. Each reading is recorded as a sensitive read on each person it names, and on the person a filter
+ * the tools there, and no other. A filter that names a person whose name the caller may not see, or
+ * nobody, keeps no entry. A filter on a tool, an area or a piece of hardware is taken only from a caller
+ * who may see the record it names, as the list of people refuses a filter on a field the caller may not
+ * see, since an entry gives that record only to such a caller: from anyone else, for a record that is
+ * there or one that is not, it is refused, naming the permission that shows it, and counted as a
+ * security event. Each reading is recorded as a sensitive read on each person it names, and on the person a filter
  * looks up, whatever the page holds, but for the caller themselves. The admin's access record
  * page reads it when it opens, and again with each filter.
  */
@@ -39,6 +46,8 @@ final readonly class ListAccessRecords
      * @param  Tools  $tools  A tool a filter names.
      * @param  Areas  $areas  An area a filter names.
      * @param  HardwareService  $hardware  A piece of hardware a filter names.
+     * @param  RefusedPermissions  $refusals  Counts a refused filter as a security event.
+     * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
      */
     public function __construct(
         private AccessRecords $records,
@@ -47,13 +56,19 @@ final readonly class ListAccessRecords
         private Tools $tools,
         private Areas $areas,
         private HardwareService $hardware,
+        private RefusedPermissions $refusals,
+        private AfterTransactions $after,
     ) {}
 
     /**
      * One page of the access record.
      *
      * @param  ListAccessRecordsRequest  $request  The filters and the page.
-     * @return AccessRecordList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return AccessRecordList|Refusal A refusal with code `permissionMissing` for a filter on a tool, an
+     *                                  area or a piece of hardware the caller may not see, naming the
+     *                                  permission that shows it, `secondFactorNeeded` where only their
+     *                                  roles would let them and those powers are not live, or
+     *                                  `malformed` for a cursor this list did not give.
      */
     public function __invoke(ListAccessRecordsRequest $request): AccessRecordList|Refusal
     {
@@ -62,6 +77,15 @@ final readonly class ListAccessRecords
         $tool = $request->toolId() === null ? null : $this->tools->record($request->toolId());
         $area = $request->areaId() === null ? null : $this->areas->record($request->areaId());
         $piece = $request->hardwareId() === null ? null : $this->hardware->find($request->hardwareId());
+        $unseen = match (true) {
+            $request->toolId() !== null && ! $this->records->reachesArea($caller, Permission::AccessToolView, $tool?->area_id) => Permission::AccessToolView,
+            $request->areaId() !== null && ! $this->records->reachesArea($caller, Permission::AccessAreaView, $area?->id) => Permission::AccessAreaView,
+            $request->hardwareId() !== null && ! $this->records->reachesArea($caller, Permission::AccessHardwareView, $piece?->tool_id !== null ? $piece->tool?->area_id : $piece?->area_id) => Permission::AccessHardwareView,
+            default => null,
+        };
+        if ($unseen !== null) {
+            return $this->refused($caller, $unseen);
+        }
         if (($request->personId() !== null && ! $this->namesShown($person, $caller))
             || ($request->toolId() !== null && $tool === null)
             || ($request->areaId() !== null && $area === null)
@@ -84,6 +108,24 @@ final readonly class ListAccessRecords
         }
 
         return new AccessRecordList($this->records->answers($page->items, $caller, $person), $page->nextCursor);
+    }
+
+    /**
+     * The refusal of a filter on a record the caller may not see: the permission function's answer for
+     * the permission that shows it, asked for every record, counted as a security event once the
+     * operation's transaction has ended.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission that shows the record.
+     */
+    private function refused(Caller $caller, Permission $permission): Refusal
+    {
+        $this->after->run(function () use ($caller): void {
+            $this->refusals->refusedPermission($caller->logName());
+        });
+        $everyone = $this->permissions->holdsForEveryRecord($caller, $permission);
+
+        return $everyone instanceof Refusal ? $everyone : StandardRefusals::permissionMissing($permission);
     }
 
     /**

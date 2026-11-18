@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports\Lists;
 
 use App\Contracts\People\PersonRecords;
-use App\Contracts\Reports\ReportDefinition;
+use App\Contracts\Reports\ListReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Ledger\LedgerInvoiceState;
@@ -15,6 +15,7 @@ use App\Enums\Reports\ReportPeriodType;
 use App\Http\Requests\Ledger\ListInvoicesRequest;
 use App\Models\Ledger\Invoice;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Ledger\PayerSight;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\PageRequest;
 use App\Support\Ledger\InvoiceFilter;
@@ -37,7 +38,7 @@ use App\Support\Reports\ReportRowValues;
  * before today holds the invoices raised by that day's end; where each stands, and what it comes to and
  * owes, are as the ledger's reader answers them now.
  */
-final readonly class InvoiceListReport implements ReportDefinition
+final readonly class InvoiceListReport implements ListReport
 {
     /**
      * @param  LedgerReader  $reader  The ledger.
@@ -106,7 +107,7 @@ final readonly class InvoiceListReport implements ReportDefinition
     public function parameters(): array
     {
         return [
-            new ReportParameter('personId', 'Only the invoices this person pays now, by their id.', filters: VisibilityClass::Money),
+            new ReportParameter('personId', 'Only the invoices this person pays now, by their id.', filters: VisibilityClass::Money, asks: VisibilityClass::Name->seenWith()),
             new ReportParameter('type', 'Only the invoices of this type.', array_map(static fn (LedgerInvoiceType $type): string => $type->value, LedgerInvoiceType::cases()), filters: VisibilityClass::Money),
             new ReportParameter('state', 'Only the invoices with this status now.', array_map(static fn (LedgerInvoiceState $state): string => $state->value, LedgerInvoiceState::cases()), filters: VisibilityClass::Money),
             new ReportParameter('raisedFrom', 'Only the invoices raised at or after this moment, written as ISO 8601 with its offset.', filters: VisibilityClass::Money),
@@ -170,6 +171,17 @@ final readonly class InvoiceListReport implements ReportDefinition
     public function holdsPersonalData(): bool
     {
         return true;
+    }
+
+    /**
+     * What its list's operation asks for everyone: the money and the name of every payer.
+     *
+     * @return list<VisibilityClass>
+     */
+    #[\Override]
+    public function listClasses(): array
+    {
+        return PayerSight::NEEDED;
     }
 
     /**

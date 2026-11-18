@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace App\Http\Resources\Reports;
 
 use App\Contracts\Reports\ReportDefinition;
+use App\Contracts\Reports\SortedReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportPeriodType;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportParameter;
+use App\Support\Reports\ReportSort;
 
 /**
  * A report of the catalogue (docs/design.md REP-1, REP-4): what it shows, the written definition of each
- * thing it counts, its parameters and columns, what it is run for, and what running it needs.
+ * thing it counts, its parameters and columns, the orders a list's report is run in, what it is run
+ * for, and what running it needs, each parameter and order with the permissions it asks.
  */
 final readonly class Report
 {
@@ -24,6 +27,8 @@ final readonly class Report
      * @param  string  $description  What it shows.
      * @param  list<ReportNumberDefinition>  $numbers  The definition of every thing it counts or shows.
      * @param  list<ReportParameterDefinition>  $parameters  Its own parameters.
+     * @param  list<ReportSortDefinition>  $sorts  The orders it may be run in, as `sort` takes them;
+     *                                             empty for a report that takes no order.
      * @param  list<ReportColumnDefinition>  $columns  Its columns, in order.
      * @param  ReportPeriodType  $period  Whether it is run for a day or over a period.
      * @param  bool  $comparesPeriods  Whether a run may set the period before beside its own.
@@ -44,6 +49,7 @@ final readonly class Report
         public string $description,
         public array $numbers,
         public array $parameters,
+        public array $sorts,
         public array $columns,
         public ReportPeriodType $period,
         public bool $comparesPeriods,
@@ -66,7 +72,8 @@ final readonly class Report
             $definition->name(),
             $definition->description(),
             array_map(static fn (ReportNumber $number): ReportNumberDefinition => new ReportNumberDefinition($number->name, $number->definition), $definition->numbers()),
-            array_map(static fn (ReportParameter $parameter): ReportParameterDefinition => new ReportParameterDefinition($parameter->name, $parameter->description, $parameter->choices, $parameter->required, $parameter->filters), $definition->parameters()),
+            array_map(static fn (ReportParameter $parameter): ReportParameterDefinition => new ReportParameterDefinition($parameter->name, $parameter->description, $parameter->choices, $parameter->required, $parameter->filters, $parameter->permissions()), $definition->parameters()),
+            $definition instanceof SortedReport ? array_map(static fn (ReportSort $sort): ReportSortDefinition => new ReportSortDefinition($sort->value, $sort->permissions()), $definition->sorts()) : [],
             self::columns($definition->columns()),
             $definition->period(),
             $definition->comparesPeriods(),

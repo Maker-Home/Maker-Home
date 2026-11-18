@@ -28,6 +28,7 @@ final readonly class ReportRun
      * @param  bool  $comparePrevious  Whether the period before is set beside it.
      * @param  ?string  $groupBy  The column its rows are grouped by; null for none.
      * @param  array<string, string>  $parameters  The report's own parameters it was run with.
+     * @param  ?string  $sort  The order of a list's report it was run in; null for the list's own.
      * @param  \DateTimeInterface  $createdAt  When it was asked for.
      * @param  ?\DateTimeInterface  $finishedAt  When it was done or failed; null while waiting.
      * @param  ?ReportResult  $result  Its result, once done; null otherwise.
@@ -41,6 +42,7 @@ final readonly class ReportRun
         public bool $comparePrevious,
         public ?string $groupBy,
         public array $parameters,
+        public ?string $sort,
         public \DateTimeInterface $createdAt,
         public ?\DateTimeInterface $finishedAt,
         public ?ReportResult $result,
@@ -54,7 +56,7 @@ final readonly class ReportRun
      */
     public static function of(KeptReportRun $run, ?ReportResult $result): self
     {
-        return new self($run->publicId, $run->reportKey, $run->state, $run->from, $run->to, $run->comparePrevious, $run->groupBy, $run->parameters, $run->createdAt, $run->finishedAt, $result);
+        return new self($run->publicId, $run->reportKey, $run->state, $run->from, $run->to, $run->comparePrevious, $run->groupBy, $run->parameters, $run->sort, $run->createdAt, $run->finishedAt, $result);
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Reports;
 
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 
 /**
@@ -23,4 +24,15 @@ final readonly class ReportSort
         public string $value,
         public ?VisibilityClass $orders = null,
     ) {}
+
+    /**
+     * The permissions a run in it asks for everyone: the one that shows the class of the field it orders
+     * by. Empty for an order on nothing of a person.
+     *
+     * @return list<Permission>
+     */
+    public function permissions(): array
+    {
+        return $this->orders === null ? [] : [$this->orders->seenWith()];
+    }
 }

@@ -4,18 +4,20 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Access;
 
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 use App\Support\Contract\QueryBoolean;
+use App\Support\Contract\ShownWith;
 
 /**
  * The input of listing an event's access record (docs/design.md EVT-37): only the checks that allowed, or
  * only those that refused, if wanted, and the page.
  */
-#[Describes('Only the checks that allowed, or only those that refused.', field: 'allowed')]
-#[Filter('allowed')]
+#[Describes('Only the checks that allowed, or only those that refused. It asks the permission to view people for everyone, since a check of a person whose name the caller may not see is left out.', field: 'allowed')]
+#[Filter('allowed', shownWith: new ShownWith(Permission::MembersPersonView))]
 final class ListEventAccessRecordsRequest extends ApiRequest
 {
     use PagedRequest;

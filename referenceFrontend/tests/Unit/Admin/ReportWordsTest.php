@@ -37,7 +37,7 @@ final class ReportWordsTest extends TestCase
      */
     private static function report(string $key, string $permission, ReportPeriodType $period = ReportPeriodType::Day): Report
     {
-        return new Report($key, $key, '', [], [], [], $period, false, $permission, false, false, VisibilityClass::Name, null);
+        return new Report($key, $key, '', [], [], [], [], $period, false, $permission, false, false, VisibilityClass::Name, null);
     }
 
     /**
@@ -48,7 +48,7 @@ final class ReportWordsTest extends TestCase
      */
     private static function reportRun(string $from, string $to): ReportRun
     {
-        return new ReportRun('run', 'report', 'done', $from, $to, true, 'standing', ['standing' => 'lapsed'], new \DateTimeImmutable, null, null);
+        return new ReportRun('run', 'report', 'done', $from, $to, true, 'standing', ['standing' => 'lapsed'], null, new \DateTimeImmutable, null, null);
     }
 
     public function test_a_cell_is_written_as_its_columns_type_writes_it(): void

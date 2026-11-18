@@ -17,6 +17,7 @@ final readonly class ReportSchedule
      * @param  string  $id  Its id.
      * @param  string  $reportKey  The report it sends.
      * @param  string|null  $savedViewId  The saved view whose parameters and group it was made with, copied then, so a later change or removal of the view changes nothing it sends; null for the report with no parameters.
+     * @param  string|null  $sort  The order of its report's list it sends, copied from the view; null for the list's own.
      * @param  ReportScheduleFrequency|string  $frequency  How often.
      * @param  string|null  $roleId  The role whose holders it goes to; null for a place.
      * @param  SharedPlace|null  $place  The shared place it is posted to; null for a role.
@@ -28,6 +29,7 @@ final readonly class ReportSchedule
         public string $id,
         public string $reportKey,
         public ?string $savedViewId,
+        public ?string $sort,
         public ReportScheduleFrequency|string $frequency,
         public ?string $roleId,
         public ?SharedPlace $place,
@@ -49,6 +51,7 @@ final readonly class ReportSchedule
             id: Decode::asString(Decode::field($data, 'id')),
             reportKey: Decode::asString(Decode::field($data, 'reportKey')),
             savedViewId: (Decode::field($data, 'savedViewId')) === null ? null : Decode::asString(Decode::field($data, 'savedViewId')),
+            sort: (Decode::field($data, 'sort')) === null ? null : Decode::asString(Decode::field($data, 'sort')),
             frequency: Decode::caseOrValue(ReportScheduleFrequency::class, Decode::asString(Decode::field($data, 'frequency'))),
             roleId: (Decode::field($data, 'roleId')) === null ? null : Decode::asString(Decode::field($data, 'roleId')),
             place: (Decode::field($data, 'place')) === null ? null : SharedPlace::fromArray(Decode::asObject(Decode::field($data, 'place'))),
@@ -69,6 +72,7 @@ final readonly class ReportSchedule
         $fields['id'] = $this->id;
         $fields['reportKey'] = $this->reportKey;
         $fields['savedViewId'] = $this->savedViewId;
+        $fields['sort'] = $this->sort;
         $fields['frequency'] = ($this->frequency instanceof ReportScheduleFrequency ? $this->frequency->value : $this->frequency);
         $fields['roleId'] = $this->roleId;
         $fields['place'] = $this->place === null ? null : $this->place->toArray();

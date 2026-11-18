@@ -20,9 +20,12 @@ use App\Support\Api\Caller;
  * change it, as the permission function answers: only its maker may. A view holds filters and an order
  * on people's fields, so a caller is given each parameter and the order only where they may filter or
  * sort the list so themselves, holding for everyone what the report asks of a run given it
- * ({@see ReportEngine::permissionsAsked()}); any other is left out of what they are given, and running
- * the view with it is refused as the list refuses it. A view of a report no longer offered is given with
- * none of its parameters and no order.
+ * ({@see ReportEngine::permissionsAsked()}). A view of another person's that holds one the caller may
+ * not use is not given to them at all ({@see usable()}), as the list's bar leaves out a view that asks
+ * what the caller does not hold, so it never opens as a wider list than its name says; its maker is
+ * given their own without it, and running it with it is refused as the list refuses it. A parameter or
+ * an order the report no longer declares is given to nobody, and a view of a report no longer offered is
+ * given with none of its parameters and no order.
  */
 final readonly class SavedViewAnswers
 {
@@ -53,6 +56,24 @@ final readonly class SavedViewAnswers
     }
 
     /**
+     * Of some views, those a caller may be given, in their order: each of their own, and one of another
+     * person's only where the caller may use every parameter and the order it holds that its report
+     * still declares.
+     *
+     * @param  list<SavedViewRecord>  $views  The views, each the caller's own or one shared with them.
+     * @param  Caller  $caller  Who is given them.
+     * @return list<SavedViewRecord>
+     */
+    public function usable(array $views, Caller $caller): array
+    {
+        $holds = $this->holds($caller);
+        $today = $this->days->today();
+
+        return array_values(array_filter($views, fn (SavedViewRecord $view): bool => $this->permissions->forRecord($caller, Permission::ReportsSavedViewOwn, $view) === true
+            || $this->given($view, $holds, $today)['whole']));
+    }
+
+    /**
      * The answers for some views, in their order.
      *
      * @param  list<SavedViewRecord>  $views  The views.
@@ -66,38 +87,81 @@ final readonly class SavedViewAnswers
             $makers[$person->id] = $person;
         }
         $shown = $this->names->for($caller);
-        $held = [];
-        $holds = function (Permission $permission) use ($caller, &$held): bool {
-            return $held[$permission->value] ??= $this->permissions->holdsForEveryRecord($caller, $permission) === true;
-        };
+        $holds = $this->holds($caller);
         $today = $this->days->today();
         $answers = [];
         foreach ($views as $view) {
-            $definition = $this->definitions->find($view->report_key);
-            $parameters = [];
-            $sort = null;
-            if ($definition !== null) {
-                foreach ($view->parameters as $name => $value) {
-                    $one = [(string) $name => (string) $value];
-                    if (self::allHeld($this->engine->permissionsAsked($definition, $one, $today), $holds)) {
-                        $parameters = [...$parameters, ...$one];
-                    }
-                }
-                if ($view->sort !== null && self::allHeld($this->engine->permissionsAsked($definition, [], $today, $view->sort), $holds)) {
-                    $sort = $view->sort;
-                }
-            }
+            $given = $this->given($view, $holds, $today);
             $maker = $makers[$view->person_id] ?? null;
             $answers[] = SavedView::of(
                 $view,
-                $parameters,
-                $sort,
+                $given['parameters'],
+                $given['sort'],
                 $maker !== null && $shown($maker) ? PersonSummary::of($maker) : null,
                 $this->permissions->forRecord($caller, Permission::ReportsSavedViewOwn, $view) === true,
             );
         }
 
         return $answers;
+    }
+
+    /**
+     * What of a view a caller may be given: the parameters and the order its report declares that they
+     * may use, and whether that is all of what it holds that the report declares.
+     *
+     * @param  SavedViewRecord  $view  The view.
+     * @param  \Closure(Permission): bool  $holds  Whether the caller holds a permission for everyone.
+     * @param  string  $today  Today, `Y-m-d`.
+     * @return array{parameters: array<string, string>, sort: ?string, whole: bool}
+     */
+    private function given(SavedViewRecord $view, \Closure $holds, string $today): array
+    {
+        $definition = $this->definitions->find($view->report_key);
+        if ($definition === null) {
+            return ['parameters' => [], 'sort' => null, 'whole' => false];
+        }
+        $declared = [];
+        foreach ($definition->parameters() as $parameter) {
+            $declared[$parameter->name] = true;
+        }
+        $parameters = [];
+        $whole = true;
+        foreach ($view->parameters as $name => $value) {
+            $one = [(string) $name => (string) $value];
+            if (! isset($declared[(string) $name])) {
+                continue;
+            }
+            if (self::allHeld($this->engine->permissionsAsked($definition, $one, $today), $holds)) {
+                $parameters = [...$parameters, ...$one];
+            } else {
+                $whole = false;
+            }
+        }
+        $sort = null;
+        if ($view->sort !== null && ReportEngine::sortOf($definition, $view->sort) !== null) {
+            if (self::allHeld($this->engine->permissionsAsked($definition, [], $today, $view->sort), $holds)) {
+                $sort = $view->sort;
+            } else {
+                $whole = false;
+            }
+        }
+
+        return ['parameters' => $parameters, 'sort' => $sort, 'whole' => $whole];
+    }
+
+    /**
+     * Whether a caller holds a permission for everyone, each asked once.
+     *
+     * @param  Caller  $caller  The caller.
+     * @return \Closure(Permission): bool
+     */
+    private function holds(Caller $caller): \Closure
+    {
+        $held = [];
+
+        return function (Permission $permission) use ($caller, &$held): bool {
+            return $held[$permission->value] ??= $this->permissions->holdsForEveryRecord($caller, $permission) === true;
+        };
     }
 
     /**

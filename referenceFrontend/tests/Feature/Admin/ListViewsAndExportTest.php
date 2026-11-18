@@ -50,7 +50,8 @@ final class ListViewsAndExportTest extends AdminScreenTestCase
             'name' => 'Invoices',
             'description' => 'Every invoice, with what is owed.',
             'numbers' => [],
-            'parameters' => [['name' => 'state', 'description' => 'Only the invoices with this status now.', 'choices' => ['open', 'partPaid'], 'required' => false, 'filters' => 'money']],
+            'parameters' => [['name' => 'state', 'description' => 'Only the invoices with this status now.', 'choices' => ['open', 'partPaid'], 'required' => false, 'filters' => 'money', 'shownWith' => ['money.account.view']]],
+            'sorts' => [],
             'columns' => [['key' => 'invoice', 'title' => 'Invoice', 'type' => 'text', 'visibility' => 'money', 'totaled' => false]],
             'period' => 'day',
             'comparesPeriods' => false,
@@ -82,6 +83,7 @@ final class ListViewsAndExportTest extends AdminScreenTestCase
             'comparePrevious' => false,
             'groupBy' => null,
             'parameters' => ['state' => 'open'],
+            'sort' => null,
             'createdAt' => A::MOMENT,
             'finishedAt' => A::MOMENT,
             'result' => [

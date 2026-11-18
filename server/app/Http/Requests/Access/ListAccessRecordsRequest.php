@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Access;
 
 use App\Enums\Access\AccessReason;
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Ledger\LedgerFields;
 use App\Http\Requests\PagedRequest;
@@ -12,6 +13,7 @@ use App\Http\Requests\Places\PlaceFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 use App\Support\Contract\QueryBoolean;
+use App\Support\Contract\ShownWith;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
 
@@ -22,17 +24,17 @@ use Illuminate\Validation\Rule;
  * page.
  */
 #[Describes('Only the checks of this person, by their id.', field: 'personId')]
-#[Describes('Only the checks made at this tool, by its id.', field: 'toolId')]
-#[Describes('Only the checks made at this area, at an area inside it, or at a tool of either, by its id.', field: 'areaId')]
-#[Describes('Only the checks this piece of hardware asked for, by its id.', field: 'hardwareId')]
+#[Describes('Only the checks made at this tool, by its id. It asks the permission to view that tool.', field: 'toolId')]
+#[Describes('Only the checks made at this area, at an area inside it, or at a tool of either, by its id. It asks the permission to view that area.', field: 'areaId')]
+#[Describes('Only the checks this piece of hardware asked for, by its id. It asks the permission to view that hardware.', field: 'hardwareId')]
 #[Describes('Only the checks that allowed, or only those that refused.', field: 'allowed')]
 #[Describes('Only the checks refused for this reason.', field: 'reason')]
 #[Describes('Only the checks answered at or after this moment.', field: 'checkedAtFrom')]
 #[Describes('Only the checks answered before this moment.', field: 'checkedAtBefore')]
 #[Filter('personId', reads: 'person')]
-#[Filter('toolId', reads: 'tool')]
-#[Filter('areaId', reads: 'area')]
-#[Filter('hardwareId', reads: 'hardware')]
+#[Filter('toolId', shownWith: new ShownWith(Permission::AccessToolView))]
+#[Filter('areaId', shownWith: new ShownWith(Permission::AccessAreaView))]
+#[Filter('hardwareId', shownWith: new ShownWith(Permission::AccessHardwareView))]
 #[Filter('allowed')]
 #[Filter('reason')]
 #[Filter('checkedAtFrom', reads: 'checkedAt')]

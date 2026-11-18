@@ -8783,9 +8783,9 @@ final readonly class ApiClient
      * `GET /api/v1/accessRecords`, permission access.record.view.
      *
      * @param  string|null  $personId  Only the checks of this person, by their id.
-     * @param  string|null  $toolId  Only the checks made at this tool, by its id.
-     * @param  string|null  $areaId  Only the checks made at this area, at an area inside it, or at a tool of either, by its id.
-     * @param  string|null  $hardwareId  Only the checks this piece of hardware asked for, by its id.
+     * @param  string|null  $toolId  Only the checks made at this tool, by its id. It asks the permission to view that tool.
+     * @param  string|null  $areaId  Only the checks made at this area, at an area inside it, or at a tool of either, by its id. It asks the permission to view that area.
+     * @param  string|null  $hardwareId  Only the checks this piece of hardware asked for, by its id. It asks the permission to view that hardware.
      * @param  bool|null  $allowed  Only the checks that allowed, or only those that refused.
      * @param  ListAccessRecordsReason|null  $reason  Only the checks refused for this reason.
      * @param  \DateTimeImmutable|null  $checkedAtFrom  Only the checks answered at or after this moment.
@@ -8842,7 +8842,7 @@ final readonly class ApiClient
      * `GET /api/v1/events/{eventId}/accessRecords`, permission events.registration.viewAll.
      *
      * @param  string  $eventId  The event's id.
-     * @param  bool|null  $allowed  Only the checks that allowed, or only those that refused.
+     * @param  bool|null  $allowed  Only the checks that allowed, or only those that refused. It asks the permission to view people for everyone, since a check of a person whose name the caller may not see is left out.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *

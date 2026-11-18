@@ -20,12 +20,12 @@ use App\Support\Refusal;
  * List the saved views a caller is given (docs/design.md REP-3, ADM-1, SEC-10), of every report or of
  * one, the oldest first: a list's page and a report's page draw the views of their own report by its
  * key. A caller is given their own views, and, unless they ask for their own alone, the views other
- * people share of each report whose list they may open, as running the report asks
- * ({@see ReportEngine::mayRun()}), each asked of the permission function under that list's permission; a
- * view its maker does not share is given to nobody else. Each names
- * its maker whole or not at all, and says whether the caller may change it, as the permission function
- * answers: only its maker may. A parameter or the order on a field the caller may not see for everyone
- * is left out of what they are given ({@see SavedViewAnswers}).
+ * people share of each report whose list they could open, by every permission that list's operation asks
+ * ({@see ReportEngine::mayOpenList()}), each asked of the permission function under that list's
+ * permission; a view its maker does not share is given to nobody else, and one that holds a filter or an
+ * order the caller may not use is not given to them ({@see SavedViewAnswers::usable()}). Each names its
+ * maker whole or not at all, and says whether the caller may change it, as the permission function
+ * answers: only its maker may.
  */
 final readonly class ListSavedViews
 {
@@ -33,8 +33,8 @@ final readonly class ListSavedViews
      * @param  SavedViews  $views  The saved views.
      * @param  PermissionAnswer  $permissions  Asked about each view.
      * @param  ReportDefinitions  $definitions  The reports whose shared views may be given.
-     * @param  ReportEngine  $engine  Whether the caller may open a report's list.
-     * @param  SavedViewAnswers  $answers  Each view as the caller is given it.
+     * @param  ReportEngine  $engine  Whether the caller could open a report's list.
+     * @param  SavedViewAnswers  $answers  Which views the caller may be given, and each as they are given it.
      */
     public function __construct(
         private SavedViews $views,
@@ -60,7 +60,7 @@ final readonly class ListSavedViews
         $sharedOf = [];
         if (! $request->mine()) {
             foreach ($this->definitions->all() as $key => $definition) {
-                if ($this->engine->mayRun($caller, $definition) === true) {
+                if ($this->engine->mayOpenList($caller, $definition)) {
                     $sharedOf[] = $key;
                 }
             }
@@ -73,6 +73,6 @@ final readonly class ListSavedViews
         $items = array_values(array_filter($page->items, fn (SavedViewRecord $view): bool => $this->permissions->forRecord($caller, Permission::ReportsSavedViewOwn, $view) === true
             || ($view->sharedWith() !== null && $this->permissions->forRecord($caller, $view->sharedWith(), $view) === true)));
 
-        return new SavedViewList($this->answers->of($items, $caller), $page->nextCursor);
+        return new SavedViewList($this->answers->of($this->answers->usable($items, $caller), $caller), $page->nextCursor);
     }
 }

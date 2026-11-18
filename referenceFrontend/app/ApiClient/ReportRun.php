@@ -22,6 +22,7 @@ final readonly class ReportRun
      * @param  bool  $comparePrevious  Whether the period before is set beside it.
      * @param  string|null  $groupBy  The column its rows are grouped by; null for none.
      * @param  array<string, string>  $parameters  The report's own parameters it was run with.
+     * @param  string|null  $sort  The order of a list's report it was run in; null for the list's own.
      * @param  \DateTimeImmutable  $createdAt  When it was asked for.
      * @param  \DateTimeImmutable|null  $finishedAt  When it was done or failed; null while waiting.
      * @param  ReportResult|null  $result  Its result, once done; null otherwise.
@@ -35,6 +36,7 @@ final readonly class ReportRun
         public bool $comparePrevious,
         public ?string $groupBy,
         public array $parameters,
+        public ?string $sort,
         public \DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $finishedAt,
         public ?ReportResult $result,
@@ -58,6 +60,7 @@ final readonly class ReportRun
             comparePrevious: Decode::asBool(Decode::field($data, 'comparePrevious')),
             groupBy: (Decode::field($data, 'groupBy')) === null ? null : Decode::asString(Decode::field($data, 'groupBy')),
             parameters: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asObject(Decode::field($data, 'parameters'))),
+            sort: (Decode::field($data, 'sort')) === null ? null : Decode::asString(Decode::field($data, 'sort')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             finishedAt: (Decode::field($data, 'finishedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'finishedAt')),
             result: (Decode::field($data, 'result')) === null ? null : ReportResult::fromArray(Decode::asObject(Decode::field($data, 'result'))),
@@ -80,6 +83,7 @@ final readonly class ReportRun
         $fields['comparePrevious'] = $this->comparePrevious;
         $fields['groupBy'] = $this->groupBy;
         $fields['parameters'] = $this->parameters;
+        $fields['sort'] = $this->sort;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['finishedAt'] = $this->finishedAt === null ? null : Decode::moment($this->finishedAt);
         $fields['result'] = $this->result === null ? null : $this->result->toArray();

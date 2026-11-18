@@ -15,7 +15,8 @@ use App\Enums\Catalogue\VisibilityClass;
  * keeps, so it says the visibility class of that field, and a run given it is refused to a caller who
  * does not see that class for everyone (SEC-10, API-5, REP-7), as a list refuses such a filter. One
  * that filters on what no visibility class shows, as a saved payment method, names the permission it asks
- * for everyone instead, as its list does.
+ * for everyone instead, as its list does, and one that reads more than its class, as words found in an
+ * email address or a person named by their id, names the permission that shows the rest beside it.
  */
 final readonly class ReportParameter
 {
@@ -27,7 +28,7 @@ final readonly class ReportParameter
      * @param  ?VisibilityClass  $filters  The class of the person's field it keeps the rows to; null for a
      *                                     parameter that filters on nothing of a person.
      * @param  ?Permission  $asks  The permission it asks for everyone, where it filters on what no
-     *                             visibility class shows; null for none.
+     *                             visibility class shows or on more than its class; null for none.
      *
      * @throws \InvalidArgumentException For a name that is not lowerCamelCase.
      */
@@ -42,5 +43,23 @@ final readonly class ReportParameter
         if (preg_match('/^[a-z][A-Za-z0-9]{0,39}$/', $name) !== 1) {
             throw new \InvalidArgumentException("A report parameter's name is lowerCamelCase: {$name}.");
         }
+    }
+
+    /**
+     * The permissions a run given it asks for everyone, each of them needed: the one that shows the
+     * class it filters on, then the one it asks itself. Empty for one that filters on nothing of a person.
+     *
+     * @return list<Permission>
+     */
+    public function permissions(): array
+    {
+        $permissions = [];
+        foreach ([$this->filters?->seenWith(), $this->asks] as $permission) {
+            if ($permission !== null) {
+                $permissions[$permission->value] = $permission;
+            }
+        }
+
+        return array_values($permissions);
     }
 }

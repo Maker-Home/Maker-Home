@@ -90,8 +90,9 @@ use Psr\Clock\ClockInterface;
  *   ({@see TellsOfPerson}), such as a queue's item about them, is reached only by a caller who may see
  *   all it tells on that person, and is otherwise not found (R106). A record its maker shares
  *   ({@see SharedRecord}), such as a saved view, is reached as one person's record all the same; a caller
- *   who does not reach it but holds the permission it is shared with is refused the permission missing,
- *   since it is no secret to them, and anyone else is answered not found. A token whose scope reaches nobody else (a personal
+ *   who does not reach it but holds the permission it is shared with for every record, as a list of
+ *   such records asks it, is refused the permission missing, since it is no secret to them, and anyone
+ *   else is answered not found. A token whose scope reaches nobody else (a personal
  *   token, API-18) reaches through `own` alone: a household only as the own account of its payer or
  *   of one of its adults, and no other person's record through it.
  * - A holding that carries a limit (PRM-5) gives each permission of its role that may be limited to the
@@ -301,7 +302,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
             return $this->audienceExcludes($audience);
         }
         $sharedWith = $record instanceof SharedRecord ? $record->sharedWith() : null;
-        if ($sharedWith !== null && $this->forOperation($caller, $sharedWith) === true) {
+        if ($sharedWith !== null && $this->holdsForEveryRecord($caller, $sharedWith) === true) {
             return self::sharedNotChanged($permission);
         }
 

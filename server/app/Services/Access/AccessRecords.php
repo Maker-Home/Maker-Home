@@ -91,6 +91,19 @@ final readonly class AccessRecords
     }
 
     /**
+     * Whether a caller reaches a record of an area with a permission that may be limited to areas: for
+     * every record, or within an area their limits name.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     * @param  ?int  $areaKey  The record's area, by row key; null for none, which only a reach of every record takes in.
+     */
+    public function reachesArea(Caller $caller, Permission $permission, ?int $areaKey): bool
+    {
+        return self::reaches($this->reach($caller, $permission), $areaKey);
+    }
+
+    /**
      * One page of the entries, newest first.
      *
      * @param  PageRequest  $page  The page asked for.

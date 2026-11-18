@@ -114,7 +114,11 @@ final class ListReportsTest extends ReportsTestCase
         $this->callOperation('POST', '/api/v1/reports/auditTrail/runs', [], $reportsAlone)->assertStatus(403)->assertJsonPath('error.permission', 'system.audit.view');
 
         $this->callOperation('GET', '/api/v1/invoices', null, $noNames)->assertStatus(403);
-        $response = $this->runReport('invoiceList', ['personId' => $payer->public_id], $noNames);
+        foreach (['invoiceList', 'paymentList'] as $key) {
+            $this->callOperation('POST', '/api/v1/reports/'.$key.'/runs', ['parameters' => ['personId' => $payer->public_id]], $noNames)
+                ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.view');
+        }
+        $response = $this->runReport('invoiceList', [], $noNames);
         $this->assertSame([], $this->rows($response), 'A row of a payer whose name the caller may not see is left out.');
         $this->assertStringNotContainsString($payer->name, (string) $response->getContent());
     }

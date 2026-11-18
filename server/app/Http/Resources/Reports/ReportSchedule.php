@@ -25,6 +25,8 @@ final readonly class ReportSchedule
      * @param  ?PublicId  $savedViewId  The saved view whose parameters and group it was made with, copied
      *                                  then, so a later change or removal of the view changes nothing it
      *                                  sends; null for the report with no parameters.
+     * @param  ?string  $sort  The order of its report's list it sends, copied from the view; null for the
+     *                         list's own.
      * @param  ReportScheduleFrequency  $frequency  How often.
      * @param  ?PublicId  $roleId  The role whose holders it goes to; null for a place.
      * @param  ?SharedPlace  $place  The shared place it is posted to; null for a role.
@@ -40,6 +42,7 @@ final readonly class ReportSchedule
         public PublicId $id,
         public string $reportKey,
         public ?PublicId $savedViewId,
+        public ?string $sort,
         public ReportScheduleFrequency $frequency,
         public ?PublicId $roleId,
         public ?SharedPlace $place,
@@ -70,6 +73,7 @@ final readonly class ReportSchedule
             $schedule->publicId(),
             $schedule->report_key,
             $viewId instanceof PublicId ? $viewId : null,
+            $schedule->sort,
             $schedule->frequency,
             $names['role']?->publicId(),
             $place,
