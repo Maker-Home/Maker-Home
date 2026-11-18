@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 164 of 317. Partly built: 93. Not started: 60.
+In the whole section, built: 165 of 317. Partly built: 92. Not started: 60.
 
 ### Members and plans
 Built: 15 of 29.
@@ -236,7 +236,7 @@ Built: 12 of 25.
 | Closure: cancel, tell and refund in one action | Launch | Hand | EVT-27 | ✓ |
 
 ### Check-in, completion and no-shows
-Built: 6 of 17.
+Built: 7 of 17.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -253,7 +253,7 @@ Built: 6 of 17.
 | Appeals | Launch | Hand | EVT-22 | |
 | No-show fees credited to the instructor | Launch | Hand | EVT-23 | |
 | Start and stop times recorded for each instructor of a class | Launch | Asked | INS-2 | ✓ |
-| A pay arrangement on each class: none, a set amount, by the hour, by the head, or a share of the fees | Launch | Asked | INS-3 | Part: built on the server and on the admin's course and class pages; a class does not yet keep what it was submitted with |
+| A pay arrangement on each class: none, a set amount, by the hour, by the head, or a share of the fees | Launch | Asked | INS-3 | ✓ |
 | Earnings worked out when attendance is handed in, each showing the facts behind it | Launch | Asked | INS-4 | |
 | The treasurer approves, records payments, and reports what is owed, what was paid and each year's totals | Launch | Asked | INS-5, INS-6, INS-8 | |
 | Instructors see what they taught, earned and were paid | Launch | Asked | INS-7 | |
