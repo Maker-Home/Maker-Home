@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Kit\SendScanSample;
 use App\Services\Admin\Reauthentications;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
@@ -181,6 +182,16 @@ final class TeachingScanTest extends PortalTestCase
         }
         $this->assertCount(count($outcomes), $this->api->callsTo('POST', $this->checkIns()), 'Each outcome was answered.');
         $this->assertNotSame([], $this->log->entries(), 'The refusals were logged, so the log is searched.');
+    }
+
+    public function test_the_kits_live_panel_answers_a_sample_code_too_early_with_check_in_and_its_confirmation_by_asking_again(): void
+    {
+        $this->post('/components/roster/scan', ['credential' => SendScanSample::EARLY.'Sample'], ['Accept' => 'text/html'])->assertRedirect('http://localhost/components/roster');
+        $html = (string) $this->get('/components/roster')->assertOk()->getContent();
+        $this->assertStringContainsString(e(SendScanSample::EARLY_ANSWER).'<span class="d-block mt-2"><button type="submit" form="scanEarly" class="btn btn-primary" data-testid="scanEarly">Check in</button></span></p>', $html);
+
+        $this->post('/components/roster/scan', ['allowEarly' => '1'])->assertRedirect('http://localhost/components/roster');
+        $this->get('/components/roster')->assertOk()->assertSeeText('Scan the code again to check them in.');
     }
 
     public function test_the_kits_live_panel_answers_any_code_as_the_card_answers_a_code_accepted(): void

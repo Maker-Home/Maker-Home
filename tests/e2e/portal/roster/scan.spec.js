@@ -4,7 +4,8 @@
 // page in place of the camera's. The suite's browser has no reader of its own, so the page loads the
 // decoder. Scan a code opens the panel, the code read is sent and its answer drawn, the same code held in
 // view is sent once while the next code shown is sent too, the view stays open for the next person, and
-// closing the panel stops the camera.
+// closing the panel stops the camera. A code too early is answered in the line with Check in, whose
+// press confirms with no code and asks for the code again.
 
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
@@ -101,4 +102,33 @@ test('the live panel reads a code with the decoder, sends it once while it is he
     await expect(button).toHaveAttribute('aria-expanded', 'false');
     await expect(view).toBeHidden();
     expect(await page.evaluate(() => window.standIn.stream.getTracks().every((track) => track.readyState === 'ended')), 'the camera is stopped').toBe(true);
+});
+
+test('a code too early is answered in the panel\'s line with Check in, which confirms with no code and asks for the code again', async ({ page }) => {
+    const sent = [];
+    page.on('request', (request) => {
+        if (request.method() === 'POST' && new URL(request.url()).pathname === SCAN_ADDRESS) {
+            const fields = new URLSearchParams(request.postData() || '');
+            sent.push({ credential: fields.get('credential'), allowEarly: fields.get('allowEarly') });
+        }
+    });
+    await page.addInitScript(standInCamera);
+    await openPage(page, '/components/roster');
+    await page.addScriptTag({ url: '/assets/vendor/qrcode-generator/qrcode.js' });
+
+    const live = page.getByTestId('liveScan');
+    await page.evaluate(() => {
+        window.standIn.text = 'MHP1.earlySampleCodeTooEarly';
+    });
+    await live.getByRole('button', { name: 'Scan a code' }).click();
+
+    const answer = live.getByTestId('scanPanelAnswer');
+    await expect(answer, 'the line the script takes in place says the server\'s words').toContainText('This class starts Friday, December 4 at 6:00 pm. Check in anyway?');
+    const checkIn = answer.getByRole('button', { name: 'Check in' });
+    await expect(checkIn).toBeVisible();
+    expect(sent).toEqual([{ credential: 'MHP1.earlySampleCodeTooEarly', allowEarly: null }]);
+
+    await checkIn.click();
+    await expect(page.getByTestId('liveScan').getByTestId('scanPanelAnswer')).toContainText('Scan the code again to check them in.');
+    expect(sent[1], 'the confirmation sends no code').toEqual({ credential: null, allowEarly: '1' });
 });

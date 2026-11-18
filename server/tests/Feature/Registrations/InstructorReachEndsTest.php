@@ -25,6 +25,7 @@ use App\Services\Registrations\CheckIns;
 use App\Support\Certifications\CertificationChange;
 use App\Support\Events\EventsSettings;
 use App\Support\InstructorPay\PayTerms;
+use App\Support\Registrations\RegistrationSettings;
 use App\Support\Settings\SettingChecks;
 use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
@@ -38,7 +39,8 @@ use Symfony\Component\HttpFoundation\Response;
  * the attendance; from then on each is answered as for an instructor once attendance is submitted and the
  * class is over, as not found, and Start class with it. An admin who manages events still takes and
  * submits it. Attendance submitted in time behaves as before. The class's answer tells its instructor when
- * it closed, and the setting has a floor of one day.
+ * it closed, and the setting has a floor of one day and stays above the days after which attendance is
+ * due.
  */
 final class InstructorReachEndsTest extends AttendanceTestCase
 {
@@ -118,12 +120,15 @@ final class InstructorReachEndsTest extends AttendanceTestCase
         $this->assertArrayNotHasKey('teachingClosedAt', (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json());
     }
 
-    public function test_the_days_are_the_settings_with_a_floor_of_one(): void
+    public function test_the_days_are_the_settings_with_a_floor_of_one_and_above_the_days_attendance_is_due(): void
     {
         $checks = $this->app->make(SettingChecks::class);
-        $this->assertNotNull($checks->problem(EventsSettings::INSTRUCTOR_DAYS_AFTER_END, 0));
-        $this->assertNull($checks->problem(EventsSettings::INSTRUCTOR_DAYS_AFTER_END, 1));
+        $this->assertSame('This setting is a whole number of at least 1.', $checks->problem(EventsSettings::INSTRUCTOR_DAYS_AFTER_END, 0));
         $this->assertNotNull($checks->problem(EventsSettings::EARLY_CHECK_IN_MINUTES, 0));
+        $this->assertNull($checks->problem(EventsSettings::INSTRUCTOR_DAYS_AFTER_END, 3));
+        $this->assertSame('The days after a class that its instructors can take attendance are more than the days after which attendance is due, eventAttendanceDueDays, which is 2.', $checks->problem(EventsSettings::INSTRUCTOR_DAYS_AFTER_END, 2), 'Else the one notice that attendance is due tells no instructor.');
+        $this->assertSame('The days after which attendance is due are fewer than the days after a class that its instructors can take attendance, eventInstructorDaysAfterEnd, which is 3.', $checks->problem(RegistrationSettings::ATTENDANCE_DUE_DAYS, 3));
+        $this->assertNull($checks->problem(RegistrationSettings::ATTENDANCE_DUE_DAYS, 2));
 
         $this->settings->set(EventsSettings::INSTRUCTOR_DAYS_AFTER_END, 1);
         [$event, $teacher] = $this->taughtClass(1);

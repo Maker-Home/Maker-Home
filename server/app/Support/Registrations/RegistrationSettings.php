@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Registrations;
 
 use App\Enums\SettingType;
+use App\Support\Events\EventsSettings;
 use App\Support\SettingDeclaration;
 
 /**
@@ -14,7 +15,7 @@ use App\Support\SettingDeclaration;
  * its purchase is paid, how many free seats at one event one caller's address is given in a day, and, for
  * buyers not signed in, how many seats one address holds at one event at a time and how many of its holds
  * there may lapse in a day with no checkout begun. How many days after an event's last meeting ends its
- * attendance is due (EVT-24). How long an event walk-in code is good for (EVT-40).
+ * attendance is due (EVT-24), fewer than the days its instructors reach it (EVT-11). How long an event walk-in code is good for (EVT-40).
  */
 final readonly class RegistrationSettings
 {
@@ -89,5 +90,22 @@ final readonly class RegistrationSettings
             new SettingDeclaration(self::ATTENDANCE_DUE_DAYS, SettingType::Integer, self::DEFAULT_ATTENDANCE_DUE_DAYS),
             new SettingDeclaration(self::WALK_IN_CODE_SECONDS, SettingType::Integer, self::DEFAULT_WALK_IN_CODE_SECONDS),
         ];
+    }
+
+    /**
+     * What is wrong with a value of the days after which attendance is due, or null: a whole number of
+     * at least 1, below the days after which instructors reach a class no more as stored now, for the
+     * reason {@see EventsSettings::instructorDaysProblem()} gives.
+     *
+     * @param  string|int|bool|array<array-key, mixed>  $value  The value.
+     * @param  \Closure(): int  $instructorDays  The days after which instructors reach a class no more, as stored now, read when the value is checked.
+     */
+    public static function attendanceDueDaysProblem(string|int|bool|array $value, \Closure $instructorDays): ?string
+    {
+        if (! is_int($value) || $value < 1) {
+            return 'This setting is a whole number of at least 1.';
+        }
+
+        return $value < $instructorDays() ? null : 'The days after which attendance is due are fewer than the days after a class that its instructors can take attendance, '.EventsSettings::INSTRUCTOR_DAYS_AFTER_END.', which is '.$instructorDays().'.';
     }
 }

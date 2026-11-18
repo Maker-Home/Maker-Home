@@ -15,6 +15,7 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\LeavingSource;
 use App\Contracts\Queues\QueueReader;
+use App\Contracts\SettingsReader;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Ledger\InvoiceLineType;
@@ -70,6 +71,7 @@ use App\Support\Api\PathRecords;
 use App\Support\EventGround\ClassEndings;
 use App\Support\EventGround\EventTermsSettings;
 use App\Support\EventGround\WaitlistSettings;
+use App\Support\Events\EventsSettings;
 use App\Support\Events\SeatsTaken;
 use App\Support\Hooks\HookListeners;
 use App\Support\Ledger\DueItem;
@@ -194,7 +196,9 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $checks->add(RegistrationSettings::WAITLIST_TOGETHER_SECONDS, SettingChecks::atLeast(1));
         $checks->add(RegistrationSettings::WAITLIST_REMINDER_SECONDS, SettingChecks::atLeast(1));
         $checks->add(RegistrationSettings::WAITLIST_ENTRIES_PER_ADDRESS, SettingChecks::atLeast(1));
-        $checks->add(RegistrationSettings::ATTENDANCE_DUE_DAYS, SettingChecks::atLeast(1));
+        // Checked against the days instructors reach a class as stored, under one lock both writers take first.
+        $checks->add(RegistrationSettings::ATTENDANCE_DUE_DAYS, fn (string|int|bool|array $value): ?string => RegistrationSettings::attendanceDueDaysProblem($value, fn (): int => $this->app->make(SettingsReader::class)->storedInteger(EventsSettings::INSTRUCTOR_DAYS_AFTER_END)));
+        $checks->lockFirst(RegistrationSettings::ATTENDANCE_DUE_DAYS, EventsSettings::ATTENDANCE_DAYS_LOCK);
         $checks->add(RegistrationSettings::WALK_IN_CODE_SECONDS, SettingChecks::atLeast(60));
         $checks->add(WaitlistSettings::MODE, WaitlistSettings::modeProblem(...));
         $checks->add(WaitlistSettings::WINDOW_MINUTES, SettingChecks::atLeast(0));

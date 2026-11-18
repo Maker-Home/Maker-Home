@@ -43,8 +43,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * their photo, their guests, "Waiver not signed", and Check in, No-show, Late, Left early and Mark
  * completed, each with its Undo: every one a form that posts to a route of this page and comes back to
  * the roster at the same meeting ({@see RosterActions}). A refusal of one is shown at the top, in the
- * server's words, with the roster as it stands; a check-in, a scan or Start class answered as too early
- * opens the kit's confirm box with the server's words and one button that sends it again confirmed
+ * server's words, with the roster as it stands; a check-in or Start class answered as too early opens the
+ * kit's confirm box with the server's words and one button that sends it again confirmed
  * ({@see EarlyCheckIns}). Under the roster, Submit attendance, behind a box that
  * counts what is about to be submitted. Under that, Ask to move and Ask to cancel, each opening its form
  * ({@see ShowAskToMove}, {@see ShowAskToCancel}, EVT-11); where the event answers that a change by this
@@ -177,8 +177,8 @@ final readonly class ShowTeachingCard
     }
 
     /**
-     * The confirm box of a press answered as too early: a check-in of a row sent again with a new key, a
-     * scan, which confirms the class alone, or Start class; null for none.
+     * The confirm box of a press answered as too early: a check-in of a row sent again with a new key, or
+     * Start class; null for none. A scan too early is answered in the scan panel's own line.
      *
      * @param  Request  $request  The request, for a check-in's key.
      * @param  FormFaults  $faults  What the last form left.
@@ -195,7 +195,6 @@ final readonly class ShowTeachingCard
                 'action' => $this->urls->route('portal.teaching.checkIn', [...$at, 'eventRegistrationId' => substr($form, strlen(RosterActions::form('checkIn', '')))]),
                 'method' => 'post', 'confirm' => 'Check in', 'key' => $this->keys->forForm($request, $form),
             ],
-            $form === RosterActions::SCANNED => ['action' => $this->urls->route('portal.teaching.scan', $at), 'method' => 'post', 'confirm' => 'Check in', 'key' => null],
             $form === TeachingTime::START_FORM => ['action' => $this->urls->route('portal.teaching.start', $at), 'method' => 'put', 'confirm' => 'Start class', 'key' => null],
             default => null,
         });
@@ -316,12 +315,13 @@ final readonly class ShowTeachingCard
     /**
      * The scan panel: where its form sends a code, the answer to the last scan, where there was one, and
      * under an answer that the person is not registered, the form Add a walk-in sends, where the person
-     * may make a code.
+     * may make a code; under an answer that the scan came too early, `early`, whether Check in is drawn,
+     * which sends the panel's form that confirms the meeting early (EVT-9).
      *
      * @param  CalendarEvent  $event  The class.
      * @param  CalendarMeeting  $meeting  The meeting chosen.
      * @param  ?array{action: string, key: string}  $make  Add a walk-in; null where the person may make no code.
-     * @return array{action: string, answer: ?string, tone: ?ScanTone, offer: ?string}
+     * @return array{action: string, answer: ?string, tone: ?ScanTone, offer: ?string, early: bool}
      */
     private function scan(CalendarEvent $event, CalendarMeeting $meeting, ?array $make): array
     {
@@ -332,6 +332,7 @@ final readonly class ShowTeachingCard
             'answer' => $scanned['answer'] ?? null,
             'tone' => $scanned['tone'] ?? null,
             'offer' => $make !== null && ($scanned['notRegistered'] ?? false) ? self::WALK_IN_FORM : null,
+            'early' => $scanned['tooEarly'] ?? false,
         ];
     }
 

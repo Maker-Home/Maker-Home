@@ -9,6 +9,7 @@ use App\Contracts\Events\Teaching;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Search\SearchSource;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\SearchGroup;
 use App\Jobs\Events\RecordWhatClassesRanAt;
 use App\Services\EventGround\EventAreas;
@@ -22,6 +23,7 @@ use App\Support\Events\EventsSettings;
 use App\Support\Events\SeatsTaken;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\Registrations\RegistrationSettings;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\Search\SearchSources;
 use App\Support\SettingDeclarations;
@@ -67,7 +69,9 @@ final class EventsServiceProvider extends ServiceProvider
         $checks = $this->app->make(SettingChecks::class);
         $checks->add(EventsSettings::FEW_SEATS, SettingChecks::atLeast(1));
         $checks->add(EventsSettings::EARLY_CHECK_IN_MINUTES, SettingChecks::atLeast(1));
-        $checks->add(EventsSettings::INSTRUCTOR_DAYS_AFTER_END, SettingChecks::atLeast(1));
+        // Checked against the days attendance is due as stored, under one lock both writers take first.
+        $checks->add(EventsSettings::INSTRUCTOR_DAYS_AFTER_END, fn (string|int|bool|array $value): ?string => EventsSettings::instructorDaysProblem($value, fn (): int => $this->app->make(SettingsReader::class)->storedInteger(RegistrationSettings::ATTENDANCE_DUE_DAYS)));
+        $checks->lockFirst(EventsSettings::INSTRUCTOR_DAYS_AFTER_END, EventsSettings::ATTENDANCE_DAYS_LOCK);
 
         $this->app->make(PathRecords::class)->register('eventId', fn (): PathRecordResolver => $this->app->make(EventPathResolver::class));
         $this->app->make(SearchSources::class)->add(SearchGroup::Events, fn (): SearchSource => $this->app->make(EventsSearchSource::class));

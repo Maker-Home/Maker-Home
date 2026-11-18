@@ -18,7 +18,7 @@ use Illuminate\Contracts\View\View;
  * marks that can no longer be changed, arrived while the waiver is not signed, with the ID check needed
  * and done, and checked in with guests, none here, some and all. Under the samples, a
  * live scan panel: the teaching card's own, with its script, whose form sends to an address of the kit
- * that answers as the card does to a code accepted (SendScanSample). So the parts can be seen at a phone's width and a desktop's, and
+ * that answers as the card does to a code accepted, or to one too early (SendScanSample). So the parts can be seen at a phone's width and a desktop's, and
  * held by the browser tests to the accessibility check, 360 pixels and the policy, before a page is
  * built on them. The panel's button opens nothing, and each row's forms send to this page's
  * own address, which keeps nothing and comes back here (SendRosterSample). It is served where the
@@ -58,7 +58,7 @@ final readonly class ShowRosterParts
             'photo' => self::PHOTO,
             'photoSize' => self::PHOTO_SIZE,
             'components' => $this->urls->route('kit.components', ['face' => 'portal'], false),
-            'scan' => ['action' => $this->urls->route('kit.roster.scan', [], false), 'answer' => $scanned['answer'] ?? null, 'tone' => $scanned['tone'] ?? null],
+            'scan' => ['action' => $this->urls->route('kit.roster.scan', [], false), 'answer' => $scanned['answer'] ?? null, 'tone' => $scanned['tone'] ?? null, 'early' => $scanned['tooEarly'] ?? false],
         ]);
     }
 }

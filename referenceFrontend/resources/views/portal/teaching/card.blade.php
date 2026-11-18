@@ -5,8 +5,8 @@
     whose forms post to this page's routes, and under it Submit attendance behind a box that counts what
     is about to be submitted ($submit). A refusal of a mark is drawn at the top, in the server's words; a
     refusal of the roster ($rosterRefused) is drawn in its place, and where it asks the second factor again
-    it leads to it. A check-in, a scan or Start class answered as too early ($early) draws in its place the
-    kit's confirm box with the server's words and one button (admin.events.earlyCheckIn). Where the person may no longer take attendance ($editable false) each row draws its
+    it leads to it. A check-in or Start class answered as too early ($early) draws in its place the kit's
+    confirm box with the server's words and one button (admin.events.earlyCheckIn). Where the person may no longer take attendance ($editable false) each row draws its
     marks in words and no button.
 
     Above the scan panel, where the class's time entries give one for the person at the meeting ($time),
@@ -17,8 +17,8 @@
     end class ($submit['label']), with no End class beside it.
 
     Above the roster, where the person may take attendance and the roster was read ($scan), the scan
-    panel (portal.teaching.scanPanel) with the answer to the last scan, and the script that reads a code
-    with the camera and sends it, public/assets/portal/scan.js. From the page a scan comes back to, the
+    panel (portal.teaching.scanPanel) with the answer to the last scan, Check in under a scan too early,
+    and the script that reads a code with the camera and sends it, public/assets/portal/scan.js. From the page a scan comes back to, the
     script takes the panel's answer line, the class's facts (#cardFacts), the roster (#cardRoster) and
     the count of Submit attendance (#submitCounts), each by its id.
 

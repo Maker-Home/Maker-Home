@@ -44,9 +44,10 @@ use Illuminate\Http\UploadedFile;
  *
  * A check-in too early (EVT-9) is answered `tooEarly`, kept under the form's name, and the page draws the
  * confirm box that sends it again with `allowEarly` ({@see EarlyCheckIns}). Once a check-in so sent is
- * taken, the class is remembered as confirmed, and every check-in and scan of it after is sent with
- * `allowEarly`. A scan is never sent again, since its code is kept nowhere: its box only confirms the
- * class, and the panel asks for the code to be scanned again.
+ * taken, the meeting is remembered as confirmed by that person, and every check-in and scan at it after
+ * is sent with `allowEarly`. A scan is never sent again, since its code is kept nowhere: it is answered
+ * in the scan panel's line, whose Check in confirms the meeting alone, and the panel asks for the code
+ * again.
  *
  * The ID check step (CERT-15, MEM-18): Check ID records the check and then, where a photo was given,
  * keeps it as the person's orientation photo, and Photo keeps one alone. The photo's bytes go to the API
@@ -88,7 +89,10 @@ final readonly class RosterActions
     /** The name the scan's form is refused under, and its answer kept for the next page. */
     public const string SCANNED = 'scan';
 
-    /** What the panel says once a class is confirmed early from a scan's box. */
+    /** The id of the scan panel's form that confirms a meeting early, which Check in under a scan too early sends. */
+    public const string EARLY_FORM = 'scanEarly';
+
+    /** What the panel says once a meeting is confirmed early from a scan's answer. */
     public const string SCAN_AGAIN = 'Scan the code again to check them in.';
 
     /** What the panel says where the server may have taken a scan and gave no answer. */
@@ -197,10 +201,10 @@ final readonly class RosterActions
      */
     public function checkIn(Request $request, string $eventId, string $meetingId, string $registrationId, string $backTo): RedirectResponse
     {
-        $early = $this->early->allowed($request, $eventId);
+        $early = $this->early->allowed($request, $meetingId);
         $answer = $this->api->checkInRegistration($eventId, new CheckInRegistrationRequest(meetingId: $meetingId, eventRegistrationId: $registrationId, allowEarly: $early ? true : Omitted::Field), FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($early && $answer instanceof EventCheckIn) {
-            $this->early->remember($eventId);
+            $this->early->remember($meetingId);
         }
 
         return $this->after($request, $answer, 'checkInRegistration', self::form('checkIn', $registrationId), $backTo);
@@ -214,10 +218,10 @@ final readonly class RosterActions
      * else in the server's words), or where the server may have taken it and gave no answer; refused, in
      * the server's words, for any other refusal. A refusal that asks for the second factor, a
      * reauthentication or a new sign-in goes back as every mark's does ({@see FormOutcome}), and the code,
-     * never kept, is not sent again. A scan too early goes back the same way, kept under
-     * {@see self::SCANNED}, so the page draws its confirm box; the box sends no code, and confirms the
-     * class early, with the panel asking for the code again. A scan of a class confirmed early is sent
-     * with `allowEarly`.
+     * never kept, is not sent again. A scan too early is answered in the panel's line too, as a warning
+     * in the server's words, which the card follows with a button, Check in, that sends the scan form's
+     * confirmation with no code ({@see self::EARLY_FORM}): that confirms the meeting early, and the panel
+     * asks for the code again. A scan at a meeting confirmed early is sent with `allowEarly`.
      *
      * @param  Request  $request  The form, with the code scanned.
      * @param  string  $eventId  The event.
@@ -228,28 +232,29 @@ final readonly class RosterActions
     {
         $credential = FormInput::text($request, self::CREDENTIAL);
         if ($credential === '' && EarlyCheckIns::confirming($request)) {
-            $this->early->remember($eventId);
+            $this->early->remember($meetingId);
             $this->feedback->keep(self::SCANNED, ['answer' => self::SCAN_AGAIN, 'tone' => ScanTone::Warning->value, 'notRegistered' => null]);
 
             return new RedirectResponse($backTo, 303);
         }
-        $answer = $this->api->checkInRegistration($eventId, new CheckInRegistrationRequest(meetingId: $meetingId, credential: $credential, allowEarly: $this->early->confirmed($eventId) ? true : Omitted::Field), bin2hex($this->random->bytes(self::KEY_BYTES)));
-        if ($answer instanceof Refusal && in_array(RefusalCode::tryFrom($answer->error->code), [...self::LEADING, RefusalCode::TooEarly], true)) {
+        $answer = $this->api->checkInRegistration($eventId, new CheckInRegistrationRequest(meetingId: $meetingId, credential: $credential, allowEarly: $this->early->confirmed($meetingId) ? true : Omitted::Field), bin2hex($this->random->bytes(self::KEY_BYTES)));
+        if ($answer instanceof Refusal && in_array(RefusalCode::tryFrom($answer->error->code), self::LEADING, true)) {
             return $this->outcome->refused($request, $answer, 'checkInRegistration', self::SCANNED, $backTo);
         }
         [$words, $tone] = $answer instanceof EventCheckIn ? self::accepted($answer) : $this->refused($answer);
         $notRegistered = $answer instanceof Refusal && $answer->error->code === RefusalCode::NotRegistered->value;
-        $this->feedback->keep(self::SCANNED, ['answer' => $words, 'tone' => $tone->value, 'notRegistered' => $notRegistered ? '1' : null]);
+        $tooEarly = $answer instanceof Refusal && $answer->error->code === RefusalCode::TooEarly->value;
+        $this->feedback->keep(self::SCANNED, ['answer' => $words, 'tone' => $tone->value, 'notRegistered' => $notRegistered ? '1' : null, 'tooEarly' => $tooEarly ? '1' : null]);
 
         return new RedirectResponse($backTo, 303);
     }
 
     /**
-     * The scan panel's answer kept for this page: its line, its tone, and whether the person scanned is
-     * not registered, which the teaching card answers with the offer to add them as an event walk-in
-     * (EVT-40).
+     * The scan panel's answer kept for this page: its line, its tone, whether the person scanned is not
+     * registered, which the teaching card answers with the offer to add them as an event walk-in
+     * (EVT-40), and whether the scan came too early, which it answers with Check in (EVT-9).
      *
-     * @return ?array{answer: string, tone: ScanTone, notRegistered: bool} Null where no scan was answered.
+     * @return ?array{answer: string, tone: ScanTone, notRegistered: bool, tooEarly: bool} Null where no scan was answered.
      */
     public function scanned(): ?array
     {
@@ -260,7 +265,7 @@ final readonly class RosterActions
             return null;
         }
 
-        return ['answer' => $answer, 'tone' => $tone, 'notRegistered' => ($kept['notRegistered'] ?? null) === '1'];
+        return ['answer' => $answer, 'tone' => $tone, 'notRegistered' => ($kept['notRegistered'] ?? null) === '1', 'tooEarly' => ($kept['tooEarly'] ?? null) === '1'];
     }
 
     /**
@@ -509,6 +514,9 @@ final readonly class RosterActions
         $code = $shown->knownCode();
         if (in_array($code, self::UNSURE, true)) {
             return [self::MAY_HAVE_GONE_THROUGH, ScanTone::Warning];
+        }
+        if ($code === RefusalCode::TooEarly) {
+            return [$shown->message, ScanTone::Warning];
         }
         if ($code === RefusalCode::AlreadyCheckedIn) {
             $at = $refusal->error->checkIn?->checkedInAt;

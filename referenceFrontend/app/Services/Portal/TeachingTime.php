@@ -101,10 +101,10 @@ final readonly class TeachingTime
     public function start(Request $request, string $eventId, string $meetingId): RedirectResponse
     {
         $token = $this->person->token();
-        $early = $this->early->allowed($request, $eventId);
+        $early = $this->early->allowed($request, $meetingId);
         $answer = $token instanceof CurrentToken ? $this->api->startClass($meetingId, $token->personId, new StartClassRequest($early ? true : Omitted::Field)) : ($token ?? PortalRefusals::unreadable());
         if ($early && $answer instanceof TimeEntry) {
-            $this->early->remember($eventId);
+            $this->early->remember($meetingId);
         }
 
         return $this->after($request, $answer, 'startClass', self::START_FORM, $eventId, $meetingId);

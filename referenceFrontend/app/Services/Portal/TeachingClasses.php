@@ -33,7 +33,8 @@ use Psr\Clock\ClockInterface;
  *   factor is not live the server lets them take none, and says nothing of a submission, so then a class
  *   over is kept unless the server says it was submitted: its roster then leads them to give the factor.
  *   A class whose instructors' reach has ended, its attendance never submitted, is kept too, as the
- *   server says by `teachingClosedAt`: its line says so, and that an admin submits it (EVT-11).
+ *   server says by `teachingClosedAt`: its line says so, and that an admin submits it (EVT-11), but
+ *   where the person may still take its attendance by a role, whose roster it leads to as any admin's.
  * - **The card on the home** reads only what is to come: one call, made only for a person who teaches.
  */
 final readonly class TeachingClasses
@@ -228,14 +229,15 @@ final readonly class TeachingClasses
 
     /**
      * "This class closed 3 days after it ended. Ask an admin to submit its attendance.", where the server
-     * says the class closed to its instructors; null where it does not.
+     * says the class closed to its instructors and the person may not take its attendance; null where
+     * it does not, or where they still may, by a role, as any admin does.
      *
      * @param  CalendarEvent  $event  The class.
      */
     private static function closedWords(CalendarEvent $event): ?string
     {
         $last = MeetingChoice::last($event->meetings);
-        if ($event->teachingClosedAt === null || $last === null) {
+        if ($event->teachingClosedAt === null || $last === null || $event->yours?->mayTakeAttendance === true) {
             return null;
         }
         $days = max(1, (int) round(($event->teachingClosedAt->getTimestamp() - $last->endsAt->getTimestamp()) / 86400));
