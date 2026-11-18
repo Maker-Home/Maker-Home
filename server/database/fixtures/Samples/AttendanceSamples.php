@@ -7,6 +7,7 @@ namespace Database\Fixtures\Samples;
 use App\Enums\EventGround\RegistrationState;
 use App\Enums\Events\EventType;
 use App\Models\Events\Event;
+use App\Models\Events\EventInstructor;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Services\Courses\CourseInstructors;
@@ -30,8 +31,9 @@ use App\Support\Refusal;
  * confirmed checked in at its first meeting, the first of them late, but the last, who is marked a
  * no-show; each person checked in is marked completed, and its attendance is submitted by the sample
  * admin, which grants what its course grants. The last class that ended is left with nothing taken, as
- * the instructors chapter leaves it. Once any class has its attendance submitted nothing more is taken, so
- * a second load, or a load weeks on, adds nothing.
+ * the instructors chapter leaves it. Only the set's own classes are taken. Once a class the teacher
+ * teaches has its attendance submitted nothing more is taken, so a second load, or a load weeks on, adds
+ * nothing; a class of anyone else's with its attendance submitted stops nothing.
  */
 final readonly class AttendanceSamples implements SampleChapter
 {
@@ -121,8 +123,14 @@ final readonly class AttendanceSamples implements SampleChapter
         $from = $context->dayOf($context->now->modify('-'.self::DAYS_BACK.' days'));
         $until = $context->dayOf($context->now->modify('+1 day'));
         $found = AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar(new CalendarFilter($from, $until, type: EventType::ClassOfCourse), true, $page));
-        $ended = array_values(array_filter($found, fn (Event $event): bool => $event->canceled_at === null && $this->book->isOver($this->book->meetingsOf([$event])[$event->id] ?? [])));
-        if ((new Event)->newQuery()->whereNotNull('attendance_submitted_at')->exists()) {
+        // Only the set's own classes are taken, and only one the teacher teaches counts as taken already:
+        // another class on record, of a test or of an admin, is left as it is and stops nothing.
+        $titles = array_column(SampleSetWords::EVENTS, 'title');
+        $ended = array_values(array_filter($found, fn (Event $event): bool => $event->canceled_at === null
+            && in_array($this->book->rulesOf($event)->title, $titles, true)
+            && $this->book->isOver($this->book->meetingsOf([$event])[$event->id] ?? [])));
+        $teaches = (new EventInstructor)->newQuery()->where('person_id', $teacher->id)->select('event_id');
+        if ((new Event)->newQuery()->whereNotNull('attendance_submitted_at')->whereIn('id', $teaches)->exists()) {
             return 0;
         }
         $class = null;

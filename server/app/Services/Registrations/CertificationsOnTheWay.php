@@ -1,0 +1,431 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Registrations;
+
+use App\Models\Certifications\Certification;
+use App\Models\Events\Event;
+use App\Models\Events\EventMeeting;
+use App\Models\People\Person;
+use App\Models\Registrations\EarnedCertification;
+use App\Models\Registrations\Registration;
+use App\Services\Certifications\CertificationHoldings;
+use App\Services\Courses\CourseCertifications;
+use App\Services\Events\EventDays;
+use App\Support\Registrations\ClassSeat;
+use App\Support\Registrations\RestingOn;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * A certification on its way (docs/design.md CERT-5, EVT-7, EVT-12): a certification a class's course
+ * requires counts as held by a person who does not hold it where the person holds a confirmed
+ * registration in an earlier class that can still give it to them, a class of the course that grants
+ * it, not canceled, whose last meeting ends before the later class's first starts, and whose attendance
+ * is not submitted, or is submitted with the person marked as having earned it. A place on a waitlist is
+ * no registration, and a child is judged by their own. What a registration rests on, and what rests on
+ * it, is worked out when asked from the records and never stored (P6).
+ *
+ * A later registration rests on an earlier one where a certification it needs, not held, is given by the
+ * earlier one and by no other seat of its person. What rests on a registration goes down a chain: a seat
+ * that rests on it, and whatever rests on that in turn.
+ */
+final readonly class CertificationsOnTheWay
+{
+    /**
+     * @param  CourseCertifications  $certifications  What a course requires, and what a person lacks of it.
+     * @param  CertificationHoldings  $holdings  Which a person holds that count.
+     * @param  EventDays  $days  The moment now.
+     */
+    public function __construct(
+        private CourseCertifications $certifications,
+        private CertificationHoldings $holdings,
+        private EventDays $days,
+    ) {}
+
+    /**
+     * What a class's course requires that a person neither holds nor has on its way, by name: asked
+     * where a seat is given. The earlier registrations that give what is on its way are taken for share
+     * where asked, so a cancel of one waits for the seat that rests on it, and then sees it.
+     *
+     * @param  Event  $event  The later class.
+     * @param  Person  $person  The person, judged by their own registrations alone.
+     * @param  bool  $lock  Whether to take the earlier registrations that give it for share.
+     * @return list<Certification>
+     */
+    public function missingFor(Event $event, Person $person, bool $lock = false): array
+    {
+        if ($event->course_id === null) {
+            return [];
+        }
+        $missing = $this->certifications->missingFor($event->course_id, $person);
+        if ($missing === []) {
+            return [];
+        }
+        $courseKeys = array_values(array_filter(array_map(static fn (Certification $certification): ?int => $certification->course_id, $missing)));
+        if ($courseKeys === []) {
+            return $missing;
+        }
+        $query = $this->registrationsOf($person->id)->whereNotNull('confirmed_at')->whereNull('canceled_at')
+            ->whereIn('event_id', Event::query()->select('id')->whereIn('course_id', $courseKeys)->whereNull('canceled_at'));
+        if ($lock) {
+            $query->sharedLock();
+        }
+        $seats = $this->seatsOf(array_values($query->get()->all()));
+        $later = $this->wanted($event);
+
+        return array_values(array_filter($missing, fn (Certification $certification): bool => $this->giversOf($certification, $later, $seats) === []));
+    }
+
+    /**
+     * Whether a registration is taken now with a certification its course requires on its way, not held:
+     * asked once, as it is confirmed.
+     *
+     * @param  Registration  $registration  The registration.
+     */
+    public function takenOnItsWay(Registration $registration): bool
+    {
+        $standing = $this->standingOf($registration->person_id);
+        $later = $standing['seats'][$registration->id] ?? null;
+        if ($later === null) {
+            return false;
+        }
+        foreach ($this->missingOf($later, $standing) as $certification) {
+            if ($this->giversOf($certification, $later, $standing['seats']) !== []) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * What each of some registrations rests on: for each certification it needs, not held, that is on
+     * its way, the earlier registration that gives it, the one whose class ends first. Empty for one
+     * canceled, and for one that rests on nothing.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @return array<int, list<RestingOn>> By the registration's row key.
+     */
+    public function restsOn(array $registrations): array
+    {
+        $rests = [];
+        foreach ($this->standingsOf($registrations) as $personKey => $standing) {
+            foreach ($registrations as $registration) {
+                if ($registration->person_id !== $personKey) {
+                    continue;
+                }
+                $later = $standing['seats'][$registration->id] ?? null;
+                $rests[$registration->id] = [];
+                if ($later === null || ! $later->live()) {
+                    continue;
+                }
+                foreach ($this->missingOf($later, $standing) as $certification) {
+                    $givers = $this->giversOf($certification, $later, $standing['seats']);
+                    if ($givers !== []) {
+                        $rests[$registration->id][] = new RestingOn($certification, $givers[0]);
+                    }
+                }
+            }
+        }
+
+        return $rests;
+    }
+
+    /**
+     * What rests on each of some registrations, down the chain: the later registrations of the same
+     * person, not canceled, that would no longer have what they need were it canceled, each class's
+     * first meeting first. Empty for one canceled, and for one nothing rests on.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @return array<int, list<ClassSeat>> By the registration's row key.
+     */
+    public function heldUp(array $registrations): array
+    {
+        $held = [];
+        foreach ($this->standingsOf($registrations) as $personKey => $standing) {
+            foreach ($registrations as $registration) {
+                if ($registration->person_id === $personKey) {
+                    $held[$registration->id] = $this->chainOf($registration->id, $standing);
+                }
+            }
+        }
+
+        return $held;
+    }
+
+    /**
+     * The later registrations that rested on a class's registrations and need, now that its attendance
+     * is submitted, a certification its person was not marked as having earned there, which they neither
+     * hold nor have on its way otherwise: each with the earlier registration it rested on.
+     *
+     * @param  Event  $event  The class whose attendance was submitted.
+     * @return list<array{0: Registration, 1: Registration}> The later registration, then the earlier one.
+     */
+    public function notEarnedAt(Event $event): array
+    {
+        if ($event->course_id === null) {
+            return [];
+        }
+        $earlier = array_values(Registration::query()->where('event_id', $event->id)->whereNotNull('confirmed_at')->whereNull('canceled_at')->orderBy('id')->get()->all());
+        $found = [];
+        foreach ($this->standingsOf($earlier) as $personKey => $standing) {
+            foreach ($earlier as $registration) {
+                if ($registration->person_id !== $personKey) {
+                    continue;
+                }
+                foreach ($standing['seats'] as $later) {
+                    if ($later->live() && $this->missedAt($registration, $later, $standing) !== []) {
+                        $found[] = [$later->registration, $registration];
+                    }
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * The certifications a later registration needs that an earlier one would have given but for its
+     * attendance submitted without its person marked as having earned them, and that its person neither
+     * holds nor has on its way otherwise; empty where none, or where either is canceled.
+     *
+     * @param  Registration  $later  The later registration.
+     * @param  Registration  $earlier  The earlier registration.
+     * @return list<Certification>
+     */
+    public function missedBy(Registration $later, Registration $earlier): array
+    {
+        if ($later->person_id !== $earlier->person_id) {
+            return [];
+        }
+        $standing = $this->standingOf($later->person_id);
+        $seat = $standing['seats'][$later->id] ?? null;
+
+        return $seat === null || ! $seat->live() ? [] : $this->missedAt($earlier, $seat, $standing);
+    }
+
+    /**
+     * Of some confirmed registrations taken with a certification on its way, those whose person neither
+     * holds nor has on its way a certification their class's course requires, or no longer has it on its
+     * way because the class's first meeting has started: each with since when, the first of the moment
+     * what gave it stopped giving it and the class's first meeting starting.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @return array<int, \DateTimeImmutable> By the registration's row key; one that is no item is left out.
+     */
+    public function notEarned(array $registrations): array
+    {
+        $now = $this->days->now();
+        $items = [];
+        foreach ($this->standingsOf($registrations) as $personKey => $standing) {
+            foreach ($registrations as $registration) {
+                $seat = $registration->person_id === $personKey ? ($standing['seats'][$registration->id] ?? null) : null;
+                if ($seat === null || ! $seat->live() || $registration->confirmed_at === null) {
+                    continue;
+                }
+                $started = $seat->firstStart !== null && $seat->firstStart <= $now;
+                $since = null;
+                foreach ($this->missingOf($seat, $standing) as $certification) {
+                    $given = $this->giversOf($certification, $seat, $standing['seats']) !== [];
+                    if ($given && ! $started) {
+                        continue;
+                    }
+                    $moments = array_values(array_filter(array_map(static fn (ClassSeat $earlier): ?\DateTimeImmutable => $earlier->lostAt($certification, $seat->event, $seat->firstStart), $standing['seats'])));
+                    $candidates = array_values(array_filter([$started ? $seat->firstStart : null, $given || $moments === [] ? null : max($moments)]));
+                    $at = $candidates === [] ? $registration->confirmed_at->toDateTimeImmutable() : min($candidates);
+                    $since = $since === null || $at < $since ? $at : $since;
+                }
+                if ($since !== null) {
+                    $items[$registration->id] = $since;
+                }
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * The certifications a later seat needs that an earlier registration missed, and that nothing else
+     * gives.
+     *
+     * @param  Registration  $earlier  The earlier registration.
+     * @param  ClassSeat  $later  The later seat.
+     * @param  array{seats: array<int, ClassSeat>, required: array<int, list<Certification>>, held: list<int>}  $standing  The person's.
+     * @return list<Certification>
+     */
+    private function missedAt(Registration $earlier, ClassSeat $later, array $standing): array
+    {
+        $seat = $standing['seats'][$earlier->id] ?? null;
+        if ($seat === null) {
+            return [];
+        }
+
+        return array_values(array_filter($this->missingOf($later, $standing), fn (Certification $certification): bool => $seat->missed($certification, $later->event, $later->firstStart) && $this->giversOf($certification, $later, $standing['seats']) === []));
+    }
+
+    /**
+     * The chain of registrations that rest on one, each class's first meeting first.
+     *
+     * @param  int  $registrationKey  The registration's row key.
+     * @param  array{seats: array<int, ClassSeat>, required: array<int, list<Certification>>, held: list<int>}  $standing  Its person's.
+     * @return list<ClassSeat>
+     */
+    private function chainOf(int $registrationKey, array $standing): array
+    {
+        $first = $standing['seats'][$registrationKey] ?? null;
+        if ($first === null || ! $first->live()) {
+            return [];
+        }
+        $gone = [$registrationKey => true];
+        do {
+            $added = false;
+            foreach ($standing['seats'] as $key => $later) {
+                if (isset($gone[$key]) || ! $later->live()) {
+                    continue;
+                }
+                foreach ($this->missingOf($later, $standing) as $certification) {
+                    $givers = $this->giversOf($certification, $later, $standing['seats']);
+                    $left = array_filter($givers, static fn (ClassSeat $giver): bool => ! isset($gone[$giver->registration->id]));
+                    if ($givers !== [] && $left === []) {
+                        $gone[$key] = true;
+                        $added = true;
+
+                        break;
+                    }
+                }
+            }
+        } while ($added);
+        unset($gone[$registrationKey]);
+        $chain = array_map(static fn (int $key): ClassSeat => $standing['seats'][$key], array_keys($gone));
+        usort($chain, static fn (ClassSeat $one, ClassSeat $other): int => [$one->firstStart, $one->registration->id] <=> [$other->firstStart, $other->registration->id]);
+
+        return $chain;
+    }
+
+    /**
+     * What a seat's class's course requires that its person does not hold.
+     *
+     * @param  ClassSeat  $seat  The seat.
+     * @param  array{seats: array<int, ClassSeat>, required: array<int, list<Certification>>, held: list<int>}  $standing  Its person's.
+     * @return list<Certification>
+     */
+    private function missingOf(ClassSeat $seat, array $standing): array
+    {
+        $required = $seat->event->course_id === null ? [] : ($standing['required'][$seat->event->course_id] ?? []);
+
+        return array_values(array_filter($required, static fn (Certification $certification): bool => ! in_array($certification->id, $standing['held'], true)));
+    }
+
+    /**
+     * The seats that give a certification before a later seat's class starts, the one whose class ends
+     * first first.
+     *
+     * @param  Certification  $certification  The certification.
+     * @param  ClassSeat  $later  The later seat.
+     * @param  array<int, ClassSeat>  $seats  The person's seats.
+     * @return list<ClassSeat>
+     */
+    private function giversOf(Certification $certification, ClassSeat $later, array $seats): array
+    {
+        $givers = array_values(array_filter($seats, static fn (ClassSeat $seat): bool => $seat->gives($certification, $later->event, $later->firstStart)));
+        usort($givers, static fn (ClassSeat $one, ClassSeat $other): int => [$one->lastEnd, $one->registration->id] <=> [$other->lastEnd, $other->registration->id]);
+
+        return $givers;
+    }
+
+    /**
+     * The seat a person asks for in a class, not yet made.
+     *
+     * @param  Event  $event  The class.
+     */
+    private function wanted(Event $event): ClassSeat
+    {
+        $first = EventMeeting::query()->where('event_id', $event->id)->min('starts_at');
+
+        return new ClassSeat(new Registration, $event, is_string($first) ? new \DateTimeImmutable($first) : null, null, []);
+    }
+
+    /**
+     * The standing of each person of some registrations.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @return array<int, array{seats: array<int, ClassSeat>, required: array<int, list<Certification>>, held: list<int>}> By the person's row key.
+     */
+    private function standingsOf(array $registrations): array
+    {
+        $standings = [];
+        foreach (array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))) as $personKey) {
+            $standings[$personKey] = $this->standingOf($personKey);
+        }
+
+        return $standings;
+    }
+
+    /**
+     * A person's seats, canceled ones among them, what their classes' courses require, and which of that
+     * they hold, in a fixed number of statements.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @return array{seats: array<int, ClassSeat>, required: array<int, list<Certification>>, held: list<int>}
+     */
+    private function standingOf(int $personKey): array
+    {
+        $seats = $this->seatsOf(array_values($this->registrationsOf($personKey)->get()->all()));
+        $courseKeys = array_values(array_unique(array_filter(array_map(static fn (ClassSeat $seat): ?int => $seat->event->course_id, $seats))));
+        $required = $courseKeys === [] ? [] : $this->certifications->requiredOf($courseKeys);
+        $keys = array_values(array_unique(array_map(static fn (Certification $certification): int => $certification->id, array_merge([], ...array_values($required)))));
+        $person = $keys === [] ? null : Person::query()->whereKey($personKey)->first();
+
+        return ['seats' => $seats, 'required' => $required, 'held' => $person === null ? [] : $this->holdings->countingOf($person, $keys)];
+    }
+
+    /**
+     * A person's registrations in classes, oldest first.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @return Builder<Registration>
+     */
+    private function registrationsOf(int $personKey): Builder
+    {
+        return Registration::query()->where('person_id', $personKey)
+            ->whereIn('event_id', Event::query()->select('id')->whereNotNull('course_id'))
+            ->orderBy('id');
+    }
+
+    /**
+     * The seats of some registrations, with their events, their meetings and what was earned there.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @return array<int, ClassSeat> By the registration's row key.
+     */
+    private function seatsOf(array $registrations): array
+    {
+        if ($registrations === []) {
+            return [];
+        }
+        $eventKeys = array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations)));
+        $events = Event::query()->whereKey($eventKeys)->get()->keyBy('id')->all();
+        $first = [];
+        $last = [];
+        foreach (EventMeeting::query()->whereIn('event_id', $eventKeys)->get(['event_id', 'starts_at', 'ends_at'])->all() as $meeting) {
+            $start = $meeting->starts_at->toDateTimeImmutable();
+            $end = $meeting->ends_at->toDateTimeImmutable();
+            $first[$meeting->event_id] = isset($first[$meeting->event_id]) && $first[$meeting->event_id] < $start ? $first[$meeting->event_id] : $start;
+            $last[$meeting->event_id] = isset($last[$meeting->event_id]) && $last[$meeting->event_id] > $end ? $last[$meeting->event_id] : $end;
+        }
+        $earned = [];
+        foreach (EarnedCertification::query()->whereIn('event_registration_id', array_map(static fn (Registration $registration): int => $registration->id, $registrations))->get(['event_registration_id', 'certification_id'])->all() as $row) {
+            $earned[$row->event_registration_id][] = $row->certification_id;
+        }
+        $seats = [];
+        foreach ($registrations as $registration) {
+            $event = $events[$registration->event_id] ?? null;
+            if ($event instanceof Event) {
+                $seats[$registration->id] = new ClassSeat($registration, $event, $first[$event->id] ?? null, $last[$event->id] ?? null, $earned[$registration->id] ?? []);
+            }
+        }
+
+        return $seats;
+    }
+}

@@ -20,6 +20,7 @@ final readonly class RefusalError
      * @param  RefusalErrorAudience|null  $audience  For the code audienceExcludes alone: the set of people the record is for (CNT-2), so a screen can say whom it is for.
      * @param  list<RefusalErrorCertifications>|null  $certifications  For the code certificationRequired alone: the certifications the person does not hold that the class requires, by name (CERT-5), so a screen can name them.
      * @param  RefusalErrorCheckIn|null  $checkIn  For the code alreadyCheckedIn alone: the check-in as it stands, as checking in answers it (EVT-9), so a screen can say when the person was checked in.
+     * @param  list<RefusalErrorHeldUp>|null  $heldUp  For the code registrationsRestOnThis alone: the later registrations of the person that rest on the one being canceled, and would be canceled with it (CERT-5, EVT-7), as the read of a registration names them, so a screen can say which before the person confirms.
      */
     public function __construct(
         public string $code,
@@ -30,6 +31,7 @@ final readonly class RefusalError
         public ?RefusalErrorAudience $audience,
         public ?array $certifications,
         public ?RefusalErrorCheckIn $checkIn,
+        public ?array $heldUp,
     ) {}
 
     /**
@@ -50,6 +52,7 @@ final readonly class RefusalError
             audience: ($data['audience'] ?? null) === null ? null : RefusalErrorAudience::fromArray(Decode::asObject($data['audience'] ?? null)),
             certifications: ($data['certifications'] ?? null) === null ? null : array_map(static fn (mixed $item): RefusalErrorCertifications => RefusalErrorCertifications::fromArray(Decode::asObject($item)), Decode::asList($data['certifications'] ?? null)),
             checkIn: ($data['checkIn'] ?? null) === null ? null : RefusalErrorCheckIn::fromArray(Decode::asObject($data['checkIn'] ?? null)),
+            heldUp: ($data['heldUp'] ?? null) === null ? null : array_map(static fn (mixed $item): RefusalErrorHeldUp => RefusalErrorHeldUp::fromArray(Decode::asObject($item)), Decode::asList($data['heldUp'] ?? null)),
         );
     }
 
@@ -69,6 +72,7 @@ final readonly class RefusalError
         $fields['audience'] = $this->audience === null ? null : $this->audience->toArray();
         $fields['certifications'] = $this->certifications === null ? null : array_map(static fn (RefusalErrorCertifications $item): array => $item->toArray(), $this->certifications);
         $fields['checkIn'] = $this->checkIn === null ? null : $this->checkIn->toArray();
+        $fields['heldUp'] = $this->heldUp === null ? null : array_map(static fn (RefusalErrorHeldUp $item): array => $item->toArray(), $this->heldUp);
 
         return $fields;
     }

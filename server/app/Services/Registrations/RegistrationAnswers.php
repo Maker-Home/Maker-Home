@@ -57,6 +57,8 @@ final readonly class RegistrationAnswers
      * @param  Completions  $completions  What each earned.
      * @param  ClassCertifications  $certifications  The names of what was earned.
      * @param  CheckIns  $checkIns  Whether each person is current in the waiver.
+     * @param  CertificationsOnTheWay  $onItsWay  What each registration rests on, and what rests on it.
+     * @param  OnItsWayAnswers  $onItsWayAnswers  Those as the API gives them.
      */
     public function __construct(
         private RegistrationChecks $checks,
@@ -71,6 +73,8 @@ final readonly class RegistrationAnswers
         private Completions $completions,
         private ClassCertifications $certifications,
         private CheckIns $checkIns,
+        private CertificationsOnTheWay $onItsWay,
+        private OnItsWayAnswers $onItsWayAnswers,
     ) {}
 
     /**
@@ -100,8 +104,11 @@ final readonly class RegistrationAnswers
         $invoices = $invoiceKeys === [] ? [] : Invoice::query()->whereKey($invoiceKeys)->pluck('public_id', 'id')->all();
         $passes = $this->passes->issuedAtOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
         $attended = $this->attendance->of($registrations);
+        $restsOn = $this->onItsWay->restsOn($registrations);
+        $heldUp = $this->onItsWay->heldUp($registrations);
+        $answers = $this->onItsWayAnswers;
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $restsOn, $heldUp, $answers): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -134,6 +141,8 @@ final readonly class RegistrationAnswers
                 $attended[$registration->id]->checkedInAt,
                 $attended[$registration->id]->attendance,
                 $attended[$registration->id]->submitted ? $registration->completed_at : null,
+                $answers->restsOn($restsOn[$registration->id] ?? []),
+                $answers->heldUp($heldUp[$registration->id] ?? []),
                 $person->publicId(),
             );
         }, $registrations);

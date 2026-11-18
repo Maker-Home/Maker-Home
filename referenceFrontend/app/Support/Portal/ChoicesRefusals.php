@@ -40,6 +40,6 @@ final class ChoicesRefusals
      */
     private static function made(RefusalCode $code, string $message, string $developerMessage): Refusal
     {
-        return new Refusal(new RefusalError($code->value, $message, $developerMessage, [], null, null, null, null));
+        return new Refusal(new RefusalError($code->value, $message, $developerMessage, [], null, null, null, null, null));
     }
 }

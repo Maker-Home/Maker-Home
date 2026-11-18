@@ -13,9 +13,11 @@ final readonly class CancelEventRegistrationRequest
      * The fields, as the contract names them.
      *
      * @param  string|Omitted  $reason  Why it is canceled, in plain words. Left out for a person canceling their own, which is kept as canceled by them.
+     * @param  bool|Omitted  $cancelLater  Whether a person canceling their own also cancels the later registrations of theirs that rest on it, which need the certification its class gives. Without it, such a cancel is refused and names them. An admin's cancel cancels the one registration whatever it says.
      */
     public function __construct(
         public string|Omitted $reason = Omitted::Field,
+        public bool|Omitted $cancelLater = Omitted::Field,
     ) {}
 
     /**
@@ -29,6 +31,7 @@ final readonly class CancelEventRegistrationRequest
     {
         return new self(
             reason: array_key_exists('reason', $data) ? (Decode::asString($data['reason'])) : Omitted::Field,
+            cancelLater: array_key_exists('cancelLater', $data) ? (Decode::asBool($data['cancelLater'])) : Omitted::Field,
         );
     }
 
@@ -42,6 +45,9 @@ final readonly class CancelEventRegistrationRequest
         $fields = [];
         if ($this->reason !== Omitted::Field) {
             $fields['reason'] = $this->reason;
+        }
+        if ($this->cancelLater !== Omitted::Field) {
+            $fields['cancelLater'] = $this->cancelLater;
         }
 
         return $fields;

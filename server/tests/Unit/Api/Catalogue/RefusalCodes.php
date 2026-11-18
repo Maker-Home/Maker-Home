@@ -157,6 +157,7 @@ final class RefusalCodes
         'registrationClosed' => 409,
         'alreadyRegistered' => 409,
         'paymentUnderWay' => 409,
+        'registrationsRestOnThis' => 409,
         'registrationNotValid' => 422,
         'alreadyCheckedIn' => 409,
         'attendanceSubmitted' => 409,

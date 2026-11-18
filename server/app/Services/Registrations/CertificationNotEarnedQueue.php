@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Registrations;
+
+use App\Contracts\Queues\QueueReader;
+use App\Enums\Queues\QueueRecordType;
+use App\Models\Events\Event;
+use App\Models\People\Person;
+use App\Models\Registrations\Registration;
+use App\Support\PublicId;
+use App\Support\Queues\QueueFact;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * The items of the queue of certifications not earned (docs/design.md QUE-2, QUE-3, CERT-5): each
+ * confirmed registration, in a class not canceled, that was taken with a certification its course
+ * requires on its way, whose person now neither holds that certification nor has it on its way, or no
+ * longer counts it on its way because the class's first meeting has started. It is about the person
+ * registered, since the first of the moment what gave the certification stopped giving it and the
+ * class's first meeting starting. It leaves when the certification is granted or the registration is
+ * canceled. A registration an admin made past the requirement was taken with nothing on its way and is
+ * never an item. Nothing is canceled, and nothing given back, by the queue: an admin cancels the
+ * registration as an admin's cancel does, or lets it stand.
+ *
+ * Whether it was taken with a certification on its way is the one fact stored, on the registration as it
+ * is confirmed, since the records cannot tell it afterwards from an admin's registration past the
+ * requirement; the rest is worked out each time (P6).
+ */
+final readonly class CertificationNotEarnedQueue implements QueueReader
+{
+    /**
+     * @param  CertificationsOnTheWay  $onItsWay  Whether each still has what its course requires on its way.
+     */
+    public function __construct(private CertificationsOnTheWay $onItsWay) {}
+
+    /**
+     * Every registration whose certification on its way was not earned in time.
+     *
+     * @return list<QueueFact>
+     */
+    #[\Override]
+    public function items(): array
+    {
+        return $this->factsOf(array_values($this->taken()->get()->all()));
+    }
+
+    /**
+     * How many registrations are items.
+     */
+    #[\Override]
+    public function count(): int
+    {
+        return count($this->items());
+    }
+
+    /**
+     * One registration, while it is an item.
+     *
+     * @param  PublicId  $recordId  The registration's id.
+     */
+    #[\Override]
+    public function find(PublicId $recordId): ?QueueFact
+    {
+        return $this->factsOf(array_values($this->taken()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
+    }
+
+    /**
+     * The confirmed registrations, not canceled, in classes not canceled, taken with a certification on
+     * its way, oldest first.
+     *
+     * @return Builder<Registration>
+     */
+    private function taken(): Builder
+    {
+        return Registration::query()
+            ->where('certification_on_its_way', true)
+            ->whereNotNull('confirmed_at')
+            ->whereNull('canceled_at')
+            ->whereIn('event_id', Event::query()->select('id')->whereNotNull('course_id')->whereNull('canceled_at'))
+            ->orderBy('id');
+    }
+
+    /**
+     * The items of those of some registrations whose certification was not earned in time.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @return list<QueueFact>
+     */
+    private function factsOf(array $registrations): array
+    {
+        $since = $this->onItsWay->notEarned($registrations);
+        $kept = array_values(array_filter($registrations, static fn (Registration $registration): bool => isset($since[$registration->id])));
+        $people = $kept === [] ? [] : Person::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $kept))))->get()->keyBy('id')->all();
+        $items = [];
+        foreach ($kept as $registration) {
+            $person = $people[$registration->person_id] ?? null;
+            if ($person instanceof Person) {
+                $items[] = new QueueFact(QueueRecordType::Registration, $registration->publicId(), $person, $since[$registration->id]);
+            }
+        }
+
+        return $items;
+    }
+}

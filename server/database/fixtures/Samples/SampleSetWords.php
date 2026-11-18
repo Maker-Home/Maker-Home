@@ -360,8 +360,9 @@ final class SampleSetWords
 
     /**
      * How many each coming event is filled to, by its row: a number, `full`, or seats left as `left:N`.
-     * Ada is registered for the next of the first and the last of it in the coming weeks; Ben for the next
-     * of the second; a young person with their guardian for an event whose age line asks it.
+     * Ada is registered for the next of the first and the last of it in the coming weeks, and for the first
+     * class of {@see self::RESTS_ON_WOODSHOP} after that next one ends, on the strength of her seat in it;
+     * Ben for the next of the second; a young person with their guardian for an event whose age line asks it.
      */
     public const array COMING_REGISTRATIONS = [
         'woodshopSafety' => 'left:3',
@@ -377,6 +378,9 @@ final class SampleSetWords
         'teachToSew' => 3,
         'solderGhost' => 2,
     ];
+
+    /** The row of the coming class whose course requires what the woodshop class grants, which Ada registers for on the strength of her seat there. */
+    public const string RESTS_ON_WOODSHOP = 'jointerPlanerBandsaw';
 
     /** The label of each sample person's printed code. */
     public const string CODE_LABEL = 'Member tag';

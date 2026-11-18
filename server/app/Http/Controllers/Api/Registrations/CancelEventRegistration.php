@@ -27,6 +27,11 @@ use App\Support\Refusal;
  * already is answered the same way, and nothing more is given back. A registration whose payment is still
  * going through is canceled once the payment company answers. The link that manages one registration, from
  * its confirmation, cancels that one registration as its registrant would.
+ *
+ * A person's own cancel of a registration that later registrations of theirs rest on, since they need the
+ * certification its class gives (CERT-5), is refused with those registrations named, and nothing is
+ * canceled, until it is sent again with `cancelLater`: then they are all canceled together, each given
+ * back by its own event's terms. An admin's cancel cancels the one registration alone.
  */
 final readonly class CancelEventRegistration
 {
@@ -49,8 +54,10 @@ final readonly class CancelEventRegistration
      * @param  CancelRegistrationRequest  $request  Why.
      * @param  Registration  $eventRegistrationId  The registration the path names.
      * @return RegistrationCancellation|Refusal A refusal: `registrationClosed` for a person's own once the
-     *                                          event has started; `paymentUnderWay` while its payment is
-     *                                          going through; what the refunds part refuses.
+     *                                          event has started; `registrationsRestOnThis` for a person's
+     *                                          own that later registrations rest on, without `cancelLater`;
+     *                                          `paymentUnderWay` while its payment, or that of one canceled
+     *                                          with it, is going through; what the refunds part refuses.
      */
     public function __invoke(CancelRegistrationRequest $request, Registration $eventRegistrationId): RegistrationCancellation|Refusal
     {
@@ -61,7 +68,7 @@ final readonly class CancelEventRegistration
         }
         $asAdmin = $this->reach->reachedThrough($caller, Permission::EventsRegistrationCancel, $eventRegistrationId) === [];
         $reason = $request->reason() ?? ($asAdmin ? 'Canceled by an admin.' : 'Canceled at the request of the person registered.');
-        $canceled = $this->registrations->cancel($eventRegistrationId, $by, $asAdmin, $reason);
+        $canceled = $this->registrations->cancel($eventRegistrationId, $by, $asAdmin, $reason, $request->cancelLater());
 
         return $canceled instanceof Refusal ? $canceled : $this->answers->canceled($canceled, in_array(TokenScope::ManageRegistrationLink, $caller->scopes, true));
     }

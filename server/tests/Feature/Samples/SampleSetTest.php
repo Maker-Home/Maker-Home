@@ -19,10 +19,12 @@ use App\Enums\People\ContactPointType;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventLists;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Services\Registrations\CertificationsOnTheWay;
 use App\Services\Settings\SettingsStore;
 use App\Services\Settings\StoredSettings;
 use App\Services\ShadowBilling\ShadowComparison;
@@ -345,6 +347,17 @@ final class SampleSetTest extends ApiTestCase
             DB::rollBack();
             $this->app->make(StoredSettings::class)->refresh();
         }
+    }
+
+    public function test_the_sample_member_holds_a_seat_in_a_later_class_that_rests_on_her_woodshop_seat(): void
+    {
+        $ada = $this->person('Ada');
+        $resting = DB::table('event_registrations')->where('person_id', $ada->id)->whereNull('canceled_at')->where('certification_on_its_way', true)->get();
+
+        $this->assertCount(1, $resting, 'One later registration taken with the certification on its way.');
+        $key = (int) ($resting->first()->id ?? 0);
+        $rows = $this->app->make(CertificationsOnTheWay::class)->restsOn(array_values((new Registration)->newQuery()->whereKey($key)->get()->all()));
+        $this->assertCount(1, $rows[$key] ?? [], 'It rests on her woodshop seat.');
     }
 
     public function test_the_next_woodshop_class_has_three_seats_left_and_the_next_laser_class_is_full_as_a_visitor_reads_them(): void

@@ -138,7 +138,7 @@ final readonly class SaveCertification
             $figures[$field] = (int) $typed;
         }
         if ($faults !== []) {
-            return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what you entered is not right.', 'The frontend could not send a figure that is not a whole number of days.', $faults, null, null, null, null));
+            return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what you entered is not right.', 'The frontend could not send a figure that is not a whole number of days.', $faults, null, null, null, null, null));
         }
 
         return $figures;

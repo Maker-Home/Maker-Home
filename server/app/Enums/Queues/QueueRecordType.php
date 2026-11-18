@@ -64,4 +64,9 @@ enum QueueRecordType: string
 
     /** A payment kept as credit awaiting a decision, read at `/payments/{id}` (PAY-41). */
     case Payment = 'payment';
+
+    // The registrations part.
+
+    /** A registration for an event, read at `/eventRegistrations/{id}` (CERT-5). */
+    case Registration = 'registration';
 }

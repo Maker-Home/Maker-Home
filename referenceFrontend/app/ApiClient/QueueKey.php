@@ -22,4 +22,5 @@ enum QueueKey: string
     case ExpiredItems = 'expiredItems';
     case Disputes = 'disputes';
     case PaymentsWithNoMember = 'paymentsWithNoMember';
+    case CertificationNotEarned = 'certificationNotEarned';
 }

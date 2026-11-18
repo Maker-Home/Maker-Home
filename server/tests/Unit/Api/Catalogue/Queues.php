@@ -26,5 +26,6 @@ final class Queues
         'expiredItems' => ['startingRole' => 'Membership', 'tells' => ['name', 'account']],
         'disputes' => ['startingRole' => 'Treasurer', 'tells' => ['name', 'money']],
         'paymentsWithNoMember' => ['startingRole' => 'Treasurer', 'tells' => ['name', 'money']],
+        'certificationNotEarned' => ['startingRole' => 'Events', 'tells' => ['name']],
     ];
 }

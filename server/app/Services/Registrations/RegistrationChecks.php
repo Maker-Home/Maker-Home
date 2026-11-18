@@ -39,8 +39,8 @@ use App\Support\Registrations\TypedAttendee;
  * people register for the event here and registration is open; the audience, for an event for members;
  * the age line of each person's band on the day of the first meeting, a person who comes with a guardian
  * coming with one registered in the same call; the certifications a class's course requires before
- * registering, each person judged by their own holdings (CERT-5), which an admin's registration is not
- * asked; that the waiver an event asks is set up; that nobody is registered twice; and the seats. An
+ * registering, each person judged by their own holdings and registrations, a certification on its way
+ * counting as held (CERT-5), which an admin's registration is not asked; that the waiver an event asks is set up; that nobody is registered twice; and the seats. An
  * unpaid fee is not checked yet.
  *
  * Whether a person has signed the waiver holds no registration back (EVT-12, AGR-5): a person who has not
@@ -69,6 +69,7 @@ final readonly class RegistrationChecks
      * @param  MembershipDays  $days  The moment now.
      * @param  WaitlistReader  $waitlist  The seats a place on the waitlist with an offer may take.
      * @param  CourseCertifications  $certifications  What a class's course requires, and what a person lacks of it.
+     * @param  CertificationsOnTheWay  $onItsWay  What a person lacks of it that is not on its way either.
      */
     public function __construct(
         private EventBook $events,
@@ -84,6 +85,7 @@ final readonly class RegistrationChecks
         private MembershipDays $days,
         private WaitlistReader $waitlist,
         private CourseCertifications $certifications,
+        private CertificationsOnTheWay $onItsWay,
     ) {}
 
     /**
@@ -193,8 +195,9 @@ final readonly class RegistrationChecks
 
     /**
      * Whether each of some people holds what a class's course requires before registering, current or due
-     * for renewal (CERT-5, CERT-6), each judged by their own holdings alone: asked among the checks of
-     * registering, and again of a purchase of seats before it is paid or completed.
+     * for renewal (CERT-5, CERT-6), or has it on its way by a seat in an earlier class that grants it, each
+     * judged by their own holdings and registrations alone: asked among the checks of registering, under
+     * the event's lock, and again of a purchase of seats before it is paid or completed.
      *
      * @param  Event  $event  The event; a general event requires nothing.
      * @param  array<int, ?Person>  $people  Who would hold a seat, by their place; null for one typed, who holds none.
@@ -209,7 +212,7 @@ final readonly class RegistrationChecks
         foreach ($people as $place => $person) {
             $missing = $person === null
                 ? ($this->certifications->requiredOf([$event->course_id])[$event->course_id] ?? [])
-                : $this->certifications->missingFor($event->course_id, $person);
+                : $this->onItsWay->missingFor($event, $person, true);
             if ($missing !== []) {
                 return self::certificationRequired($missing, $person === null || $person->id === $registrar?->id ? null : $person->name, self::field($place, self::lacks($missing)));
             }
@@ -263,7 +266,7 @@ final readonly class RegistrationChecks
         if ($event->course_id !== null) {
             $missing = $person === null
                 ? ($this->certifications->requiredOf([$event->course_id])[$event->course_id] ?? [])
-                : $this->certifications->missingFor($event->course_id, $person);
+                : $this->onItsWay->missingFor($event, $person);
             if ($missing !== []) {
                 return self::certificationRequired($missing, null, []);
             }

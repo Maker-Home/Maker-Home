@@ -60,6 +60,11 @@ enum QueueKey: string
      */
     case PaymentsWithNoMember = 'paymentsWithNoMember';
 
+    // The registrations part.
+
+    /** A registration taken with a certification on its way whose person did not earn it in time (CERT-5). */
+    case CertificationNotEarned = 'certificationNotEarned';
+
     /**
      * The visibility classes of a person's fields that an item of the queue tells of the person it is
      * about (SEC-10, R106): a caller who may not see all of them for that person is not given the item.
@@ -85,6 +90,8 @@ enum QueueKey: string
             self::Disputes => [VisibilityClass::Name, VisibilityClass::Money],
             // The legacy subscriptions part.
             self::PaymentsWithNoMember => [VisibilityClass::Name, VisibilityClass::Money],
+            // The registrations part.
+            self::CertificationNotEarned => [VisibilityClass::Name],
         };
     }
 
@@ -111,6 +118,8 @@ enum QueueKey: string
             self::Disputes => 'Treasurer',
             // The legacy subscriptions part.
             self::PaymentsWithNoMember => 'Treasurer',
+            // The registrations part.
+            self::CertificationNotEarned => 'Events',
         };
     }
 }

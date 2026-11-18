@@ -12,6 +12,7 @@ use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Models\Events\Event;
+use App\Models\Events\EventMeeting;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
@@ -228,6 +229,7 @@ final readonly class RegistrationSamples implements SampleChapter
         $ada = $this->named($context, 'Ada');
         $ben = $this->named($context, 'Ben');
         $made = 0;
+        $firstComing = [];
         foreach ($this->found->byTitle($context->categories) as $title => $list) {
             $row = self::rowOf($title);
             if ($row === null || ! isset(SampleSetWords::COMING_REGISTRATIONS[$row])) {
@@ -247,9 +249,49 @@ final readonly class RegistrationSamples implements SampleChapter
             if ($row === 'woodshopSafety' && $ada !== null && count($coming) > 1) {
                 $made += count($this->fill($context, $coming[count($coming) - 1]['event'], 1, [[$ada, []]], true));
             }
+            if ($row === 'woodshopSafety' || $row === SampleSetWords::RESTS_ON_WOODSHOP) {
+                $firstComing[$row] = array_map(static fn (array $found): Event => $found['event'], $coming);
+            }
+        }
+        if ($ada !== null && isset($firstComing['woodshopSafety'], $firstComing[SampleSetWords::RESTS_ON_WOODSHOP])) {
+            $made += $this->restingOn($context, $ada, $firstComing['woodshopSafety'][0], $firstComing[SampleSetWords::RESTS_ON_WOODSHOP]);
         }
 
         return $made;
+    }
+
+    /**
+     * Register a person for the first of some later classes that starts after an earlier class ends, as
+     * themselves, on the strength of their seat in the earlier one, whose course grants what the later
+     * course requires (CERT-5). One registered for one of them already is left as they are.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  Person  $person  The person, who holds a seat in the earlier class.
+     * @param  Event  $earlier  The earlier class.
+     * @param  list<Event>  $later  The later classes, the soonest first.
+     * @return int How many registrations were made.
+     */
+    private function restingOn(SampleContext $context, Person $person, Event $earlier, array $later): int
+    {
+        $meetings = $this->events->meetingsOf([$earlier, ...$later]);
+        $earlierMeetings = $meetings[$earlier->id] ?? [];
+        $ends = $earlierMeetings === [] ? null : max(array_map(static fn (EventMeeting $meeting): \DateTimeImmutable => $meeting->ends_at->toDateTimeImmutable(), $earlierMeetings));
+        if ($ends === null) {
+            return 0;
+        }
+        foreach ($later as $event) {
+            if (in_array($person->id, array_map(static fn (Registration $registration): int => $registration->person_id, $this->registrations->liveOf($event)), true)) {
+                return 0;
+            }
+        }
+        foreach ($later as $event) {
+            $first = ($meetings[$event->id] ?? [])[0] ?? null;
+            if ($first !== null && $first->starts_at->toDateTimeImmutable() > $ends) {
+                return count($this->fill($context, $event, count($this->registrations->liveOf($event)) + 1, [[$person, []]], true));
+            }
+        }
+
+        return 0;
     }
 
     /**

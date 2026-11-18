@@ -11,6 +11,7 @@ use App\Enums\Events\EventPlaceType;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
+use App\Models\Certifications\Certification;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
@@ -28,7 +29,9 @@ use App\Support\System\SystemSettings;
  * The notices of registrations for events (docs/design.md MSG-2, EVT-3, EVT-29): a registration
  * confirmed, which says when and where, and for an online event carries its link, which nobody but the
  * people registered and the admins is given; and a registration canceled because its payment did not go
- * through. Each goes to the person registered, or to the guardian who registered them. Each is sent by a
+ * through; and a registration that rested on an earlier class whose attendance was submitted without its
+ * person's completion, which says that it needs the certification by the time its class starts (CERT-5).
+ * Each goes to the person registered, or to the guardian who registered them. Each is sent by a
  * job the part pushes in the transaction that caused it, so a change rolled back tells nobody, and checks
  * when it is sent that its reason still holds. Neither may be switched off, as each is about the person's
  * own registration (NTF-3). The notifier sends nothing twice for one cause.
@@ -53,6 +56,13 @@ final readonly class RegistrationNotices
     /** A registration canceled because the organization canceled its event. */
     public const string CANCELED = 'events.registrationCanceled';
 
+    /**
+     * A registration that rested on an earlier class whose attendance was submitted without its person's
+     * completion, so it needs the certification by the time its class starts (CERT-5). Its cause is the
+     * earlier registration's public id.
+     */
+    public const string NOT_EARNED = 'events.certificationNotEarned';
+
     /** The parameter of the sentence that carries the link to the button that proves the address. */
     public const string CONFIRM = 'confirm';
 
@@ -60,10 +70,10 @@ final readonly class RegistrationNotices
     public const string CONFIRM_WORDS = 'To show this address is yours, open this link and press the button there:';
 
     /** Every key, in the catalogue's order. */
-    private const array KEYS = [self::REGISTERED, self::NOT_PAID, self::CHANGED, self::CANCELED];
+    private const array KEYS = [self::REGISTERED, self::NOT_PAID, self::CHANGED, self::CANCELED, self::NOT_EARNED];
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['pass' => ClassPassSentences::SAMPLE, 'confirm' => self::CONFIRM_WORDS.' https://members.example.org'.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample', 'name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.'];
+    private const array SAMPLES = ['pass' => ClassPassSentences::SAMPLE, 'confirm' => self::CONFIRM_WORDS.' https://members.example.org'.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample', 'name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.', 'earlier' => 'Wood shop safety', 'earlierDay' => 'Saturday 27 April', 'certification' => 'Wood shop safety'];
 
     /**
      * @param  Notifier  $notifier  Sends them.
@@ -75,6 +85,7 @@ final readonly class RegistrationNotices
      * @param  Registrations  $registrations  The refund a cancel ordered.
      * @param  ClassPassSentences  $passes  The class pass a confirmation of a seat priced as a nonmember's carries.
      * @param  RegistrationLinks  $links  The link to the button a confirmation of an admin's registration carries.
+     * @param  CertificationsOnTheWay  $onItsWay  The certifications a registration still needs that an earlier class did not give.
      */
     public function __construct(
         private Notifier $notifier,
@@ -86,10 +97,11 @@ final readonly class RegistrationNotices
         private Registrations $registrations,
         private ClassPassSentences $passes,
         private RegistrationLinks $links,
+        private CertificationsOnTheWay $onItsWay,
     ) {}
 
     /**
-     * The four, as the catalogue of notifications holds them.
+     * The five, as the catalogue of notifications holds them.
      *
      * @return list<NotificationEntry>
      */
@@ -104,19 +116,21 @@ final readonly class RegistrationNotices
                 'Hello {name}. {event} with {organization}, which {person} is registered for, has moved. The reason given: {reason}. It now starts {when}, at {where}. If that no longer suits, the registration can be canceled for a full refund until it starts.'),
             self::entry(self::CANCELED, '{event} was canceled',
                 'Hello {name}. {event} with {organization} was canceled. The reason given: {reason}. The registration of {person} is canceled. {refund}'),
+            self::entry(self::NOT_EARNED, '{event} needs {certification}',
+                'Hello {name}. The attendance of {earlier} with {organization}, on {earlierDay}, was submitted, and {person} did not complete it. The registration of {person} for {event}, which starts {when}, needs {certification} by the time it starts.'),
         ];
     }
 
     /**
      * Send one notice about a registration, where its reason still holds.
      *
-     * @param  string  $key  One of the four keys.
+     * @param  string  $key  One of the five keys.
      * @param  string  $registrationId  The registration's public id.
      * @param  ?string  $cause  What caused it, where one registration can be told of it more than once; null otherwise.
      * @return bool Whether it was handed to the notifier: false for a registration gone, and one that no
      *              longer stands as the notice says.
      *
-     * @throws \LogicException For a key that is not one of the four.
+     * @throws \LogicException For a key that is not one of the five.
      */
     public function send(string $key, string $registrationId, ?string $cause = null): bool
     {
@@ -124,9 +138,12 @@ final readonly class RegistrationNotices
             throw new \LogicException("The registrations send no notice {$key}.");
         }
         $registration = $this->reader->find($registrationId);
+        $earlier = $key === self::NOT_EARNED && $cause !== null ? $this->reader->find($cause) : null;
+        $missed = $registration !== null && $earlier !== null ? $this->onItsWay->missedBy($registration, $earlier) : [];
         $holds = $registration !== null && match ($key) {
             self::REGISTERED => $registration->canceled_at === null && $registration->confirmed_at !== null,
             self::CHANGED => $registration->canceled_at === null,
+            self::NOT_EARNED => $missed !== [],
             default => $registration->canceled_at !== null,
         };
         if ($registration === null || ! $holds) {
@@ -151,6 +168,13 @@ final readonly class RegistrationNotices
         if ($key === self::CANCELED) {
             $parameters['refund'] = $this->refundWords($registration);
         }
+        if ($earlier !== null && $missed !== []) {
+            $earlierEvent = Event::query()->whereKey($earlier->event_id)->firstOrFail();
+            $earlierFirst = ($this->events->meetingsOf([$earlierEvent])[$earlierEvent->id] ?? [])[0] ?? null;
+            $parameters['earlier'] = $this->events->rulesOf($earlierEvent)->title;
+            $parameters['earlierDay'] = $earlierFirst === null ? 'a day still to be set' : $this->days->local($earlierFirst->starts_at)->format('l j F');
+            $parameters['certification'] = self::listed(array_map(static fn (Certification $certification): string => $certification->name, $missed));
+        }
         $secrets = $key === self::REGISTERED ? [ClassPassSentences::PARAMETER => $this->passes->issued([$registration]), self::CONFIRM => $this->confirmWords($registration)] : [];
         $this->notifier->send($key, new NotificationTarget(Recipient::person($to), $parameters, $secrets), $key.'.'.$registration->public_id.($cause === null ? '' : '.'.$cause));
 
@@ -174,6 +198,18 @@ final readonly class RegistrationNotices
             'when' => $first === null ? 'at a time still to be set' : $this->days->local($first->starts_at)->format('l j F \a\t g:i a'),
             'where' => $this->where($event),
         ];
+    }
+
+    /**
+     * Names as a sentence lists them: one, two joined by "and", or more with commas.
+     *
+     * @param  non-empty-list<string>  $names  The names.
+     */
+    private static function listed(array $names): string
+    {
+        $last = array_pop($names);
+
+        return $names === [] ? $last : implode(', ', $names).' and '.$last;
     }
 
     /**

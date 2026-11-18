@@ -97,6 +97,8 @@ final readonly class Registrations
      * @param  WaitlistReader  $waitlist  The offer a registrar holds.
      * @param  Waitlists  $waitlists  Ends the place whose offered seat registering takes.
      * @param  WaitlistOpenings  $openings  Whether a seat open is for the people waiting alone.
+     * @param  CertificationsOnTheWay  $onItsWay  What rests on a registration, and whether one is taken with a certification on its way.
+     * @param  OnItsWayAnswers  $onItsWayAnswers  What rests on a registration, as a refusal carries it.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -117,6 +119,8 @@ final readonly class Registrations
         private WaitlistReader $waitlist,
         private Waitlists $waitlists,
         private WaitlistOpenings $openings,
+        private CertificationsOnTheWay $onItsWay,
+        private OnItsWayAnswers $onItsWayAnswers,
     ) {}
 
     /**
@@ -293,19 +297,30 @@ final readonly class Registrations
      * admin at any time, with the same share given back. One canceled already is answered as it is, and
      * orders nothing more.
      *
+     * A person's own cancel of a registration that later registrations of theirs rest on (CERT-5) is
+     * refused, and nothing is canceled, until they say to cancel those too: then it and every one that
+     * rests on it, down the chain, are canceled in the one transaction, each given back by its own event's
+     * terms as a person's cancel of each would be, and anything one of them refuses undoes them all. An
+     * admin's cancel cancels the one registration alone.
+     *
      * @param  Registration  $registration  The registration.
      * @param  Person  $by  Who cancels it.
      * @param  bool  $asAdmin  Whether they cancel it as an admin, and not as its person or their guardian.
      * @param  string  $reason  Why, in plain words.
+     * @param  bool  $cancelLater  Whether a person's own cancel also cancels the later registrations that rest on it.
      * @return RegistrationCanceled|Refusal A refusal: `registrationClosed` for a person's own cancel once the
-     *                                      event has started; `paymentUnderWay` while a charge for it is not
-     *                                      yet settled; what the refunds part refuses. Nothing is written
-     *                                      where it refuses.
+     *                                      event has started; `registrationsRestOnThis`, carrying them, for
+     *                                      a person's own cancel of one that later registrations rest on,
+     *                                      without `cancelLater`; `paymentUnderWay` while a charge for it, or
+     *                                      for one canceled with it, is not yet settled; what the refunds
+     *                                      part refuses. Nothing is written where it refuses.
      */
-    public function cancel(Registration $registration, Person $by, bool $asAdmin, string $reason): RegistrationCanceled|Refusal
+    public function cancel(Registration $registration, Person $by, bool $asAdmin, string $reason, bool $cancelLater = false): RegistrationCanceled|Refusal
     {
         try {
-            return $this->database->transaction(fn (): RegistrationCanceled => $this->canceling($registration, $by, $asAdmin, $reason));
+            return $this->database->transaction(fn (): RegistrationCanceled => $asAdmin
+                ? $this->canceling($registration, $by, true, $reason)
+                : $this->cancelingWithLater($registration, $by, $reason, $cancelLater));
         } catch (RegistrationRefused $refused) {
             return $refused->refusal;
         }
@@ -504,6 +519,7 @@ final readonly class Registrations
     private function confirm(Registration $registration): void
     {
         $registration->confirmed_at = CarbonImmutable::instance($this->days->now());
+        $registration->certification_on_its_way = $this->onItsWay->takenOnItsWay($registration);
         $registration->save();
         $this->hooks->announce(HookName::RegistrationConfirmed, $this->about($registration));
         if ($registration->purchase_id === null) {
@@ -551,6 +567,38 @@ final readonly class Registrations
         $this->voidOwed($stored, 'The registration was canceled.', $asAdmin ? $by : null);
 
         return new RegistrationCanceled($stored, $refund);
+    }
+
+    /**
+     * A person's own cancel, inside its transaction, with the later registrations that rest on it: its
+     * row is taken for update first, so a registration being made on the strength of it is waited for and
+     * then seen.
+     *
+     * @param  Registration  $registration  The registration.
+     * @param  Person  $by  Who cancels it: its person or their guardian.
+     * @param  string  $reason  Why.
+     * @param  bool  $cancelLater  Whether to cancel the later registrations that rest on it too.
+     *
+     * @throws RegistrationRefused Where anything refuses, so nothing of the cancel is written.
+     */
+    private function cancelingWithLater(Registration $registration, Person $by, string $reason, bool $cancelLater): RegistrationCanceled
+    {
+        $stored = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
+        $later = $stored->canceled_at === null ? ($this->onItsWay->heldUp([$stored])[$stored->id] ?? []) : [];
+        if ($later !== [] && ! $cancelLater) {
+            throw new RegistrationRefused(new Refusal(
+                RefusalCode::RegistrationsRestOnThis,
+                'A later registration needs the certification this class gives, so it would be canceled with this one. Confirm to cancel them together.',
+                'Later registrations of the person rest on this one (heldUp names them); send cancelLater as true to cancel them with it.',
+                heldUp: $this->onItsWayAnswers->heldUpFields($later),
+            ));
+        }
+        $canceled = $this->canceling($stored, $by, false, $reason);
+        foreach ($later as $seat) {
+            $this->canceling($seat->registration, $by, false, 'Canceled with the earlier class it needed.');
+        }
+
+        return $canceled;
     }
 
     /**

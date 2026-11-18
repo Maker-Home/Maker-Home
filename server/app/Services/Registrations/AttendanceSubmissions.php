@@ -6,6 +6,7 @@ namespace App\Services\Registrations;
 
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventGround\RegistrationState;
+use App\Jobs\Registrations\SendRegistrationNotice;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
@@ -14,13 +15,15 @@ use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
 
 /**
  * Submitting a class's attendance (docs/design.md EVT-10, CERT-3, POR-12): one act, from the start of its
  * last meeting, that stores its moment on the event and, in the same transaction, gives effect to each
- * completion marked on a registration confirmed ({@see Completions::takeEffect()}). A repeat changes
- * nothing. The event's row is taken for update, so two at once submit once.
+ * completion marked on a registration confirmed ({@see Completions::takeEffect()}). Each later
+ * registration that rested on the class and needs a certification its person was not marked as having
+ * earned there is told so, by a job pushed in the same transaction (CERT-5). A repeat changes nothing. The event's row is taken for update, so two at once submit once.
  */
 final readonly class AttendanceSubmissions
 {
@@ -28,11 +31,15 @@ final readonly class AttendanceSubmissions
      * @param  ConnectionInterface  $database  The transaction it runs in.
      * @param  EventDays  $days  The moment now.
      * @param  Completions  $completions  Gives effect to each completion.
+     * @param  CertificationsOnTheWay  $onItsWay  The later registrations that rested on the class and need what was not earned there.
+     * @param  Dispatcher  $jobs  Pushes the notice to each of them.
      */
     public function __construct(
         private ConnectionInterface $database,
         private EventDays $days,
         private Completions $completions,
+        private CertificationsOnTheWay $onItsWay,
+        private Dispatcher $jobs,
     ) {}
 
     /**
@@ -65,6 +72,9 @@ final readonly class AttendanceSubmissions
                 if ($registration->state() === RegistrationState::Confirmed) {
                     $this->completions->takeEffect($registration, $locked, $earned[$registration->id] ?? [], $by, true);
                 }
+            }
+            foreach ($this->onItsWay->notEarnedAt($locked) as [$later, $earlier]) {
+                $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::NOT_EARNED, $later->public_id, $earlier->public_id));
             }
 
             return $locked;

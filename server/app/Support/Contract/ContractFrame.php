@@ -585,6 +585,21 @@ TEXT;
                                 'leftEarly' => ['type' => 'boolean', 'description' => 'Whether they left before the meeting ended.'],
                             ],
                         ],
+                        'heldUp' => [
+                            'type' => 'array',
+                            'description' => 'For the code registrationsRestOnThis alone: the later registrations of the person that rest on the one being canceled, and would be canceled with it (CERT-5, EVT-7), as the read of a registration names them, so a screen can say which before the person confirms.',
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['id', 'eventId', 'eventTitle', 'startsOn'],
+                                'properties' => [
+                                    'id' => ['type' => 'string', 'description' => 'The later registration\'s id.'],
+                                    'eventId' => ['type' => 'string', 'description' => 'Its event.'],
+                                    'eventTitle' => ['type' => 'string', 'description' => 'Its event\'s title.'],
+                                    'startsOn' => ['type' => 'string', 'format' => 'date', 'description' => 'The day its event\'s first meeting starts, where the organization is.'],
+                                ],
+                            ],
+                        ],
                     ],
                 ],
             ],

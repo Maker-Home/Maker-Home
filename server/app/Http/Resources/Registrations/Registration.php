@@ -18,7 +18,7 @@ use App\Support\PublicId;
 /**
  * A registration for an event, as the API gives it (docs/design.md EVT-3, EVT-7, POR-8): the event, the
  * person and who registered them, where it stands, whether it may be canceled now and until when, the price the seat was given and whether as a member's
- * or a nonmember's, the invoice it is on, its moments, and whether the person attended and completed it. It is its person's record, given only to a
+ * or a nonmember's, the invoice it is on, its moments, whether the person attended and completed it, and what it rests on and what rests on it (CERT-5). It is its person's record, given only to a
  * caller who may see that person's name (SEC-10); the price and the invoice only to one who may see their
  * money, and who registered them only to one who may see that person.
  */
@@ -48,6 +48,8 @@ final readonly class Registration implements PersonRecordAnswer
      * @param  ?\DateTimeInterface  $checkedInAt  When they were last checked in at a meeting; null for never.
      * @param  ?Attendance  $attendance  Attended once checked in at any meeting; a no-show once attendance is submitted, where checked in at none and not canceled before the cancellation deadline; null otherwise.
      * @param  ?\DateTimeInterface  $completedAt  When they were marked completed, once the class's attendance is submitted; null before that, and for one not marked.
+     * @param  list<RegistrationRestsOn>  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration that gives it (CERT-5); empty where it rests on nothing.
+     * @param  list<HeldUpRegistration>  $heldUp  The later registrations of the same person that rest on it, and that a person's cancel of it cancels too, down the chain (CERT-5, EVT-7); empty where none does.
      * @param  PublicId  $personId  Who is registered, whose record it is, whether named or not.
      */
     public function __construct(
@@ -73,6 +75,8 @@ final readonly class Registration implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $checkedInAt,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?Attendance $attendance,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $completedAt,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public array $restsOn,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public array $heldUp,
         private PublicId $personId,
     ) {}
 

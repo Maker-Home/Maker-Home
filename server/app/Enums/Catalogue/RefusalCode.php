@@ -571,6 +571,13 @@ enum RefusalCode: string
     case PaymentUnderWay = 'paymentUnderWay';
 
     /**
+     * Later registrations of the person need the certification this class gives, so canceling it cancels
+     * them too. The refusal names them; the cancel sent again with `cancelLater` cancels them all
+     * together (CERT-5, EVT-7).
+     */
+    case RegistrationsRestOnThis = 'registrationsRestOnThis';
+
+    /**
      * The registration is not one to check in, or to mark, at that meeting: it is of another event, it is
      * not confirmed (waiting, held unpaid or canceled), the meeting is of another event, or the meeting's
      * day has not come. The words say which (EVT-9).
@@ -915,6 +922,7 @@ enum RefusalCode: string
             self::RegistrationClosed,
             self::AlreadyRegistered,
             self::PaymentUnderWay,
+            self::RegistrationsRestOnThis,
             self::AlreadyCheckedIn,
             self::AttendanceSubmitted => RefusalType::Conflict,
             self::RegistrationNotValid,

@@ -34,8 +34,9 @@ final readonly class Refusal
      * @param  ?PeopleSetChoice  $audience  The set of people the record is for, for the code `audienceExcludes` alone.
      * @param  list<array{id: string, name: string}>  $certifications  The certifications the person does not hold, each by its id and name, for the code `certificationRequired` alone.
      * @param  array<string, mixed>  $checkIn  The check-in as its answer writes it, for the code `alreadyCheckedIn` alone; empty for none.
+     * @param  list<array{id: string, eventId: string, eventTitle: string, startsOn: string}>  $heldUp  The later registrations that rest on the one asked of, for the code `registrationsRestOnThis` alone.
      *
-     * @throws \InvalidArgumentException When a permission, a set, a certification or a check-in is named on a refusal of any other code.
+     * @throws \InvalidArgumentException When a permission, a set, a certification, a check-in or a later registration is named on a refusal of any other code.
      */
     public function __construct(
         public RefusalCode $code,
@@ -46,6 +47,7 @@ final readonly class Refusal
         public ?PeopleSetChoice $audience = null,
         public array $certifications = [],
         public array $checkIn = [],
+        public array $heldUp = [],
     ) {
         if ($permission !== null && $code !== RefusalCode::PermissionMissing) {
             throw new \InvalidArgumentException('Only a refusal for a missing permission names a permission.');
@@ -58,6 +60,9 @@ final readonly class Refusal
         }
         if ($checkIn !== [] && $code !== RefusalCode::AlreadyCheckedIn) {
             throw new \InvalidArgumentException('Only a refusal that a person is checked in already carries a check-in.');
+        }
+        if ($heldUp !== [] && $code !== RefusalCode::RegistrationsRestOnThis) {
+            throw new \InvalidArgumentException('Only a refusal that later registrations rest on one names them.');
         }
     }
 
