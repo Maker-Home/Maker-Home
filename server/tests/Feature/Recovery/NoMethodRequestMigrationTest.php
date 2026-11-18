@@ -68,6 +68,7 @@ final class NoMethodRequestMigrationTest extends RecoveryTestCase
             $this->assertSame(1, DB::table('notification_step_sends')->where('public_id', $old['otherStep'])->count(), 'A step of another sequence stays.');
             $this->assertSame(0, DB::table('idempotency_keys')->where('key', $old['answerKey'])->count(), 'The kept answer goes.');
             $this->assertSame(0, DB::table('jobs')->where('id', $old['job'])->count(), 'The waiting reminder goes.');
+            $this->assertSame(1, DB::table('jobs')->where('id', $old['otherJob'])->count(), 'A waiting job of another class stays.');
             $this->assertSame(1, DB::table('messages')->where('public_id', $old['message'])->count(), 'The message sent stands.');
             $this->assertSame($method->id, $this->app->make(PaymentMethods::class)->savedFor($person)?->id, 'The method saved through the link is still the person\'s saved method.');
         } finally {
@@ -106,7 +107,7 @@ final class NoMethodRequestMigrationTest extends RecoveryTestCase
      * Build the table of requests and write a request with what it left, and some rows that are not its.
      *
      * @param  int  $personKey  The person asked.
-     * @return array{request: string, link: string, exchange: string, session: string, token: string, waitingStep: string, otherStep: string, take: string, note: string, wording: string, setting: string, answerKey: string, job: int, message: string}
+     * @return array{otherJob: int, request: string, link: string, exchange: string, session: string, token: string, waitingStep: string, otherStep: string, take: string, note: string, wording: string, setting: string, answerKey: string, job: int, message: string}
      */
     private function oldRows(int $personKey): array
     {
@@ -150,9 +151,11 @@ final class NoMethodRequestMigrationTest extends RecoveryTestCase
         $answerKey = $id();
         DB::table('idempotency_keys')->insert(['caller' => 'session:'.$session, 'operation_id' => 'startMethodRequests', 'key' => $answerKey, 'request_fingerprint' => str_repeat('a', 64), 'status' => 202, 'content_type' => 'application/json', 'body' => '{}', 'created_at' => $now]);
         $job = (int) DB::table('jobs')->insertGetId(['queue' => 'default', 'payload' => json_encode(['displayName' => 'App\\Jobs\\Recovery\\SendMethodRequestReminder', 'data' => []], JSON_THROW_ON_ERROR), 'attempts' => 0, 'reserved_at' => null, 'available_at' => $now->getTimestamp(), 'created_at' => $now->getTimestamp()]);
+        // Another waiting job, whose payload holds an escaped NUL as a serialized job's does: it is neither read as JSON nor taken.
+        $otherJob = (int) DB::table('jobs')->insertGetId(['queue' => 'default', 'payload' => '{"displayName":"App\\\\Jobs\\\\Other","data":{"command":"O:5:\\"Other\\":1:{s:8:\\"\\u0000*\\u0000note\\";N;}"}}', 'attempts' => 0, 'reserved_at' => null, 'available_at' => $now->getTimestamp(), 'created_at' => $now->getTimestamp()]);
         $message = $id();
         DB::table('messages')->insert(['public_id' => $message, 'person_id' => $personKey, 'notification_key' => 'recovery.methodRequested', 'channel' => 'email', 'address' => 'asked@example.org', 'state' => 'sent', 'state_changed_at' => $now, 'sent_at' => $now, 'parameters' => '{}', 'dedupe_key' => $id(), 'created_at' => $now, 'updated_at' => $now, 'test' => false]);
 
-        return ['request' => $request, 'link' => $link, 'exchange' => $exchange, 'session' => $session, 'token' => $token, 'waitingStep' => $waitingStep, 'otherStep' => $otherStep, 'take' => $take, 'note' => $note, 'wording' => $wording, 'setting' => $setting, 'answerKey' => $answerKey, 'job' => $job, 'message' => $message];
+        return ['otherJob' => $otherJob, 'request' => $request, 'link' => $link, 'exchange' => $exchange, 'session' => $session, 'token' => $token, 'waitingStep' => $waitingStep, 'otherStep' => $otherStep, 'take' => $take, 'note' => $note, 'wording' => $wording, 'setting' => $setting, 'answerKey' => $answerKey, 'job' => $job, 'message' => $message];
     }
 }

@@ -137,7 +137,13 @@ return new class extends Migration
         $store->write(WorkingTable::OauthAccessTokens, static fn (Builder $tokens): int => $tokens->whereIn('user_id', $tokenOwners)->where('revoked', false)->update(['revoked' => true]));
         $store->write(WorkingTable::NotificationStepSends, static fn (Builder $steps): int => $steps->where('sequence_key', self::SEQUENCE)->whereNull('sent_at')->delete());
         $store->write(WorkingTable::IdempotencyKeys, static fn (Builder $answers): int => $answers->whereIn('operation_id', self::OPERATIONS)->delete());
-        $store->write(WorkingTable::Jobs, static fn (Builder $jobs): int => $jobs->whereRaw("(payload::jsonb)->>'displayName' IN (?, ?)", self::JOBS)->delete());
+        // A payload's text is searched and never read as JSON: it may hold an escaped NUL, which PostgreSQL's
+        // JSON types refuse.
+        $store->write(WorkingTable::Jobs, static fn (Builder $jobs): int => $jobs->where(static function (Builder $named): void {
+            foreach (self::JOBS as $job) {
+                $named->orWhereRaw('position(? IN payload) > 0', ['"displayName":'.json_encode($job, JSON_THROW_ON_ERROR)]);
+            }
+        })->delete());
 
         Schema::drop(self::TABLE);
     }
