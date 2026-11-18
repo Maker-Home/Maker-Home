@@ -256,14 +256,14 @@ Route::put('/eventRegistrations/{eventRegistrationId}/completion', [SetRegistrat
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::NotCheckedIn),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::OwnRegistration, RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::NotCheckedIn),
 ]);
 Route::delete('/eventRegistrations/{eventRegistrationId}/completion', [ClearRegistrationCompletion::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsAttendanceTake),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::AttendanceSubmitted),
+    DeclareRefusals::using(RefusalCode::OwnRegistration, RefusalCode::AttendanceSubmitted),
 ]);
 // A repeat is answered as it stands and changes nothing.
 Route::post('/events/{eventId}/attendanceSubmission', [SubmitEventAttendance::class, '__invoke'])->middleware([

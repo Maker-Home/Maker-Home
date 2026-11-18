@@ -18,8 +18,9 @@ use App\Support\Registrations\RegistrationFilter;
  * List who is registered for an event, the roster (docs/design.md ADM-1, EVT-9, EVT-10, EVT-12): each
  * person's name, where their registration stands and whether they are current in the waiver the event
  * asks, whether they attended, their no-show marks and their mark of completion, the first registered
- * first, canceled ones included. An admin is given the people they may see (R129); an instructor of the
- * class every person, and only what taking attendance needs.
+ * first, canceled ones included. An instructor of the class is given every person, and only what taking
+ * attendance needs; anyone else the people whose names they may see, the others left out before the page
+ * is cut (R129, {@see RosterReach::shown()}).
  */
 final readonly class ListEventRegistrations
 {
@@ -43,13 +44,12 @@ final readonly class ListEventRegistrations
      */
     public function __invoke(PagedListRequest $request, Event $eventId): RegistrantList|Refusal
     {
-        $page = $this->reader->page(new RegistrationFilter(eventKey: $eventId->id), $request->page());
+        $caller = Caller::of($request);
+        $page = $this->reader->page(new RegistrationFilter(eventKey: $eventId->id), $request->page(), fn (array $registrations): array => $this->reach->shown($caller, $eventId, $registrations));
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        $caller = Caller::of($request);
-
-        return new RegistrantList($this->answers->registrants($eventId, $this->reach->given($caller, $page->items), $this->reach->whole($caller)), $page->nextCursor);
+        return new RegistrantList($this->answers->registrants($eventId, $page->items, $this->reach->whole($caller)), $page->nextCursor);
     }
 }

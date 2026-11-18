@@ -7,22 +7,27 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Events\EventRegistration;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
+use App\Models\Events\EventMeeting;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Registrations\Registration;
 use App\Services\Courses\CourseInstructors;
+use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
 use App\Services\People\PersonOrientationPhotos;
 use App\Services\People\PersonPhotos;
 use App\Services\Permissions\RoleGrantService;
+use App\Services\Registrations\AttendanceSubmissions;
 use App\Support\Files\FileRefused;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
+use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,8 +42,10 @@ use Tests\Support\Files\LocalStorageInTest;
  * personal token, and gives them nothing else of the event: not its purchases, its waiting list or its
  * access records, which the events role reads. An instructor of another class of the same course, one taken off the class, another
  * member, an adult of the person's household and a guardian are answered as for an id that names nobody,
- * and a visitor is refused. A class's page says of each instructor whether they gave a photo, and gives
- * it, never their orientation photo, to every caller who may read the class whole.
+ * and a visitor is refused, and so is an instructor once their right over the class has ended. A caller
+ * who does not teach the class is given only a person whose name they may see, and each read of an
+ * orientation photo is recorded. A class's page says of each person named on it whether they gave a
+ * photo, and gives it, never their orientation photo, to every caller who may read the class whole.
  */
 final class RosterPhotoTest extends RegistrationsTestCase
 {
@@ -206,6 +213,77 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->instructorPhoto($event, $notTeaching, [])->assertStatus(404);
         $this->instructorPhoto($forMembers, $givingTeacher, [])->assertStatus(404);
         $this->assertSame($given, $this->instructorPhoto($forMembers, $givingTeacher, $asMember)->assertStatus(200)->streamedContent(), 'A member reads a class for members whole.');
+    }
+
+    public function test_a_caller_who_does_not_teach_the_class_is_given_only_a_person_whose_name_they_may_see_and_each_read_of_an_orientation_photo_is_recorded(): void
+    {
+        [$event] = $this->twoClasses();
+        [$admin] = $this->signedIn([Permission::EventsRegistrationManage]);
+        [$oriented, $giving] = [$this->people->person(), $this->people->person()];
+        $this->orientationPhoto($oriented);
+        $this->givenPhoto($giving);
+        $ofOriented = $this->registrations->byAdmin($event, $oriented, $admin);
+        $ofGiving = $this->registrations->byAdmin($event, $giving, $admin);
+        [, $blind] = $this->signedIn([Permission::EventsRegistrationViewAll]);
+        [, $sees] = $this->signedIn([Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
+        $teacher = $this->people->withSignIn();
+        $this->teach($event, [$teacher]);
+        $reads = fn (Person $person): int => DB::table('audit_entries')->where('type', 'sensitiveRead')->where('record_public_id', $person->public_id)->where('operation_id', 'readEventRegistrationPhoto')->count();
+
+        $unknown = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/photo', headers: $blind)->assertStatus(404);
+        $this->assertSame($unknown->getContent(), $this->photoOf($ofOriented, $blind)->assertStatus(404)->getContent(), 'A person whose name the caller may not see is answered as an id that names nobody.');
+        $this->assertSame(0, $reads($oriented));
+        $this->photoOf($ofOriented, $sees)->assertStatus(200);
+        $this->assertSame(1, $reads($oriented), 'An admin\'s read of an orientation photo is recorded.');
+        $this->photoOf($ofOriented, $this->live($teacher))->assertStatus(200);
+        $this->assertSame(2, $reads($oriented), 'An instructor\'s read of it is recorded too.');
+        $this->photoOf($ofGiving, $sees)->assertStatus(200);
+        $this->assertSame(0, $reads($giving), 'The photo a person gave is no orientation photo.');
+    }
+
+    public function test_the_roster_photo_is_not_given_once_the_instructors_right_over_the_class_has_ended(): void
+    {
+        [$event] = $this->twoClasses();
+        [$admin] = $this->signedIn([Permission::EventsRegistrationManage]);
+        $teacher = $this->people->withSignIn();
+        $this->teach($event, [$teacher]);
+        $person = $this->people->person();
+        $this->orientationPhoto($person);
+        $registration = $this->registrations->byAdmin($event, $person, $admin);
+        $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
+        $this->travelTo($meeting->ends_at->addMinute());
+        $this->photoOf($registration, $this->live($teacher))->assertStatus(200);
+
+        $this->assertInstanceOf(Event::class, DB::transaction(fn (): Event|Refusal => $this->app->make(AttendanceSubmissions::class)->submit($event, $teacher)));
+
+        $this->photoOf($registration, $this->live($teacher))->assertStatus(404);
+    }
+
+    public function test_a_class_page_gives_the_photo_of_each_person_named_on_it_and_of_nobody_else(): void
+    {
+        [$submitted, $canceled] = $this->twoClasses();
+        $named = $this->people->person();
+        $given = $this->givenPhoto($named);
+        $meetup = $this->events->event('A meetup', [$this->category], EventFixture::area($this->ground->area()), $this->at(4), ['registration' => EventRegistration::None]);
+        $draft = $this->events->event('A draft', [$this->category], EventFixture::area($this->ground->area()), $this->at(5), publish: false);
+        $private = $this->events->event('A private one', [$this->category], EventFixture::area($this->ground->area()), $this->at(6), ['private' => true], publish: false);
+        foreach ([$meetup, $draft, $private] as $event) {
+            $this->assertTrue($this->app->make(EventInstructors::class)->set($event, [$named]));
+        }
+        $this->teach($submitted, [$named]);
+        $this->teach($canceled, [$named]);
+        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceled, 'The room flooded.'));
+        $this->travelTo($this->stored(EventMeeting::class)->where('event_id', $submitted->id)->sole()->ends_at->addMinute());
+        $this->assertInstanceOf(Event::class, DB::transaction(fn (): Event|Refusal => $this->app->make(AttendanceSubmissions::class)->submit($submitted, $named)));
+
+        foreach (['an event nobody registers for here' => $meetup, 'a canceled class' => $canceled, 'a class over and submitted' => $submitted] as $which => $event) {
+            $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('instructors.0.hasPhoto', true);
+            $this->assertSame($given, $this->instructorPhoto($event, $named, [])->assertStatus(200)->streamedContent(), "The page of {$which} and its photo agree.");
+        }
+        $this->instructorPhoto($draft, $named, [])->assertStatus(404);
+        $this->instructorPhoto($private, $named, [])->assertStatus(404);
+        $this->assertTrue($this->app->make(EventInstructors::class)->set($meetup, []));
+        $this->instructorPhoto($meetup, $named, [])->assertStatus(404);
     }
 
     /**

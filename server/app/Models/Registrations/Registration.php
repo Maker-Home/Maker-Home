@@ -65,11 +65,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?bool $certification_on_its_way Whether, when it was confirmed, a certification its class's
  *                                           course requires was not held and was on its way by a seat in
  *                                           an earlier class (CERT-5); null until it is confirmed.
+ * @property ?CarbonImmutable $completion_took_effect_at When its completion first took effect, so it is
+ *                                                       announced once; null for one that never did.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('event_registrations')]
-#[Fillable(['event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way'])]
+#[Fillable(['event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at'])]
 final class Registration extends Model implements AuditedRecord, InstructedRecord, RecordOfPerson
 {
     use Audited;
@@ -89,7 +91,7 @@ final class Registration extends Model implements AuditedRecord, InstructedRecor
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -197,6 +199,7 @@ final class Registration extends Model implements AuditedRecord, InstructedRecor
             'guest_count' => 'integer',
             'completed_at' => 'immutable_datetime',
             'certification_on_its_way' => 'boolean',
+            'completion_took_effect_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

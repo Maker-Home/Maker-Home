@@ -20,9 +20,11 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A person's orientation photo through the operations (docs/design.md MEM-13, MEM-18, SEC-10, SEC-17):
- * kept by an admin who holds the permission apart, as the photo a person gives is kept, one at a time;
- * never kept or removed by the person, never kept by a key or with a personal token, and removed by no
- * operation at all; read back by the person and by an admin who looks people up, and answered not found,
+ * kept by an admin who holds the permission apart, with a live second factor, of a person whose name they
+ * may see, as the photo a person gives is kept, one at a time; never kept by anyone of their own record,
+ * whatever they hold, never removed by the person, never kept by a key or with a personal token, and
+ * removed by no operation at all; read back by the person, by an admin who looks people up and by a key
+ * that may, each key's pull an export, and answered not found,
  * as an id that names nobody, to another member, a household's payer and its other adult and a guardian,
  * and refused to a visitor; and carried by a merge as the photo a person gives is. That an instructor is
  * not given it by the person is the roster's test.
@@ -63,6 +65,47 @@ final class OrientationPhotoTest extends DirectoryTestCase
         $this->callOperation('DELETE', $this->personPath($person, 'photo'), headers: $as)->assertStatus(204);
 
         $this->assertSame($theirs, $this->callOperation('GET', $this->personPath($person, 'orientationPhoto'), headers: $as)->assertStatus(200)->streamedContent());
+    }
+
+    public function test_nobody_sets_their_own_whatever_they_hold(): void
+    {
+        [$admin, $as] = $this->signedIn([Permission::MembersOrientationPhotoSet, Permission::MembersPersonView]);
+
+        $this->callOperationWithBody('PUT', $this->personPath($admin, 'orientationPhoto'), self::png(2, 2), 'image/png', $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
+
+        $this->assertSame(0, $this->stored(PersonOrientationPhoto::class)->where('person_id', $admin->id)->count());
+    }
+
+    public function test_keeping_one_asks_a_live_second_factor_and_a_person_whose_name_the_caller_may_see(): void
+    {
+        $person = $this->people->person();
+        $admin = $this->people->withSignIn();
+        $this->give($admin, [Permission::MembersOrientationPhotoSet, Permission::MembersPersonView]);
+        [, $nameless] = $this->signedIn([Permission::MembersOrientationPhotoSet]);
+        $path = $this->personPath($person, 'orientationPhoto');
+
+        $this->callOperationWithBody('PUT', $path, self::png(2, 2), 'image/png', $this->callers->signedIn($admin, secondFactor: false)['headers'])->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
+        $unknown = $this->callOperationWithBody('PUT', '/api/v1/people/'.$this->unknownId()->value.'/orientationPhoto', self::png(2, 2), 'image/png', $nameless)->assertStatus(404);
+        $this->assertSame($unknown->getContent(), $this->callOperationWithBody('PUT', $path, self::png(2, 2), 'image/png', $nameless)->assertStatus(404)->getContent());
+
+        $this->assertSame(0, $this->stored(PersonOrientationPhoto::class)->where('person_id', $person->id)->count());
+    }
+
+    public function test_a_key_alone_that_can_look_a_person_up_reads_it_and_leaves_one_export_and_a_personal_token_reads_nobody_elses(): void
+    {
+        $person = $this->people->person();
+        $picture = $this->orientationPhoto($person);
+        $maker = $this->people->person();
+        $this->give($maker, [Permission::SystemIntegrationKeyManage, Permission::MembersPersonView]);
+        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Photo key '.$this->unknownId()->value, [Permission::MembersPersonView], null, null, $maker->publicId()));
+        $exports = fn (): int => DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->where('record_type', 'integrationKey')->where('record_public_id', $made->key->public_id)->count();
+        $before = $exports();
+        [, $personal] = $this->signedIn([Permission::MembersPersonView], TokenScope::PersonalToken);
+
+        $this->assertSame($picture, $this->callOperation('GET', $this->personPath($person, 'orientationPhoto'), headers: ['MH-Integration-Key' => $made->text->text()])->assertStatus(200)->streamedContent());
+
+        $this->assertSame($before + 1, $exports(), 'A key\'s pull of one is one export.');
+        $this->assertNotSame(200, $this->callOperation('GET', $this->personPath($person, 'orientationPhoto'), headers: $personal)->status(), 'A personal token carries no role.');
     }
 
     public function test_no_key_and_no_personal_token_keeps_one(): void

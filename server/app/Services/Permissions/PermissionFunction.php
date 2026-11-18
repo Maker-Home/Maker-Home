@@ -601,28 +601,52 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     #[\Override]
     public function offered(Caller $caller, Permission $permission, array $records): array
     {
+        return $this->offeredEach($caller, [$permission], $records)[$permission->value];
+    }
+
+    /**
+     * The records of a list the caller holds each of some permissions for, as {@see offered()} answers
+     * each, with who teaches the records asked at most once for them all.
+     *
+     * @template TRecord of InstructedRecord
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  list<Permission>  $permissions  The permissions.
+     * @param  list<TRecord>  $records  The records, each an event.
+     * @return array<string, list<TRecord>> By each permission's value.
+     *
+     * @throws \LogicException When a record is not an event.
+     */
+    #[\Override]
+    public function offeredEach(Caller $caller, array $permissions, array $records): array
+    {
         foreach ($records as $record) {
             if (! $record instanceof Event) {
                 throw new \LogicException('Whether an action is offered is answered for events alone, never for a '.$record::class.'.');
             }
         }
-        if ($records === []) {
-            return [];
-        }
-        if ($this->holdsUnstamped($caller, $permission) === true) {
-            return $records;
-        }
-        if (! in_array(Relationship::Instructor, $permission->relationships(), true) || ! self::cameWithToken($caller) || $caller->personId === null
-            || ! self::carriesRoles($caller) || self::withinScope($caller, [Relationship::Instructor]) === [] || ! $this->powers->areLive($caller)) {
-            return [];
-        }
-        $person = $this->people->find($caller->personId->value);
-        if ($person === null) {
-            return [];
-        }
-        $taught = $this->teaching->taughtOf($person->id, array_map(static fn (InstructedRecord $record): int => $record->instructedEventKey(), $records));
+        $taught = null;
+        $answers = [];
+        foreach ($permissions as $permission) {
+            if ($records === [] || $this->holdsUnstamped($caller, $permission) === true) {
+                $answers[$permission->value] = $records;
 
-        return array_values(array_filter($records, static fn (InstructedRecord $record): bool => in_array($record->instructedEventKey(), $taught, true)));
+                continue;
+            }
+            if (! in_array(Relationship::Instructor, $permission->relationships(), true) || ! self::cameWithToken($caller) || $caller->personId === null
+                || ! self::carriesRoles($caller) || self::withinScope($caller, [Relationship::Instructor]) === [] || ! $this->powers->areLive($caller)) {
+                $answers[$permission->value] = [];
+
+                continue;
+            }
+            if ($taught === null) {
+                $person = $this->people->find($caller->personId->value);
+                $taught = $person === null ? [] : $this->teaching->taughtOf($person->id, array_map(static fn (InstructedRecord $record): int => $record->instructedEventKey(), $records));
+            }
+            $answers[$permission->value] = array_values(array_filter($records, static fn (InstructedRecord $record): bool => in_array($record->instructedEventKey(), $taught, true)));
+        }
+
+        return $answers;
     }
 
     /**

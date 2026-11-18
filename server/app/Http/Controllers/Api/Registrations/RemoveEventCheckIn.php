@@ -13,13 +13,14 @@ use Illuminate\Http\Request;
 
 /**
  * Remove a check-in, which a second tap on a name does (docs/design.md EVT-9): the person is no longer
- * checked in at that meeting. Once attendance is submitted only an admin who manages events removes one.
+ * checked in at that meeting, and where it was their last check-in their mark of completion is cleared. Once
+ * attendance is submitted only an admin who manages events removes one.
  */
 final readonly class RemoveEventCheckIn
 {
     /**
      * @param  CheckIns  $checkIns  Removes it.
-     * @param  RosterReach  $reach  Whether the caller manages events.
+     * @param  RosterReach  $reach  Whether the caller is given the person, and manages events.
      */
     public function __construct(
         private CheckIns $checkIns,
@@ -31,11 +32,16 @@ final readonly class RemoveEventCheckIn
      *
      * @param  Request  $request  The request, which names the caller.
      * @param  EventCheckIn  $eventCheckInId  The check-in the path names.
-     * @return Refusal|null Nothing, or a refusal: `attendanceSubmitted`.
+     * @return Refusal|null Nothing, or a refusal: `notFound` for a person the caller is not given;
+     *                      `attendanceSubmitted`.
      */
     public function __invoke(Request $request, EventCheckIn $eventCheckInId): ?Refusal
     {
         $event = $this->checkIns->eventOf($eventCheckInId);
+        $withheld = $this->reach->withheld($request, $event, $this->checkIns->registrationOf($eventCheckInId));
+        if ($withheld !== null) {
+            return $withheld;
+        }
         $removed = $this->checkIns->remove($eventCheckInId, $this->reach->manages(Caller::of($request), $event));
 
         return $removed instanceof Refusal ? $removed : null;

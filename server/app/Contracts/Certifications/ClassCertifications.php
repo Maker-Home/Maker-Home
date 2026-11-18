@@ -43,15 +43,17 @@ interface ClassCertifications
 
     /**
      * Grant a certification to a person who completed a class, inside the caller's transaction: a first
-     * grant, a renewal of one due for renewal or expired, or a grant after a lapse, recorded with the class
-     * as its source and as granted by completing a class.
+     * grant, a renewal of one due for renewal or expired where the certification is renewed by retaking its
+     * course (CERT-7), or a grant after a lapse, recorded with the class as its source and as granted by
+     * completing a class.
      *
      * @param  Person  $person  Who completed it.
      * @param  int  $certificationKey  The certification's row key.
      * @param  int  $eventKey  The class's row key.
      * @param  Person  $by  Who submitted the attendance, or marked the completion after.
      * @return true|Refusal A refusal: `certificationHeld` for a person who holds it, current, before its
-     *                      renewal opens; `notFound` for a certification deleted.
+     *                      renewal opens; `renewalMethodNotAllowed` for a renewal of one not renewed
+     *                      by its course; `notFound` for a certification deleted.
      */
     public function grantForClass(Person $person, int $certificationKey, int $eventKey, Person $by): true|Refusal;
 

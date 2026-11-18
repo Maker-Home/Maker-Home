@@ -7,8 +7,6 @@ namespace App\Http\Controllers\Api\Registrations;
 use App\Http\Requests\Registrations\ListEventCheckInsRequest;
 use App\Http\Resources\Registrations\EventCheckInList;
 use App\Models\Events\Event;
-use App\Models\Registrations\EventCheckIn;
-use App\Models\Registrations\Registration;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\RosterReach;
@@ -20,7 +18,8 @@ use App\Support\Refusal;
  * roster's page: at every meeting, or at one asked for, each with who, how many guests they bring, when
  * they arrived and were checked in, their waiver and whether they came late or left early. A caller who
  * reads the roster as an instructor of the class is given every person by name and nothing more of them;
- * an admin is given those whose names they may see (R129). A meeting of another event lists nothing.
+ * anyone else those whose names they may see, the others left out before the page is cut (R129,
+ * {@see RosterReach::shown()}). A meeting of another event lists nothing.
  */
 final readonly class ListEventCheckIns
 {
@@ -49,13 +48,12 @@ final readonly class ListEventCheckIns
         if ($meetingId !== null && $meeting === null) {
             return new EventCheckInList([], null);
         }
-        $page = $this->checkIns->page($eventId, $meeting, $request->page());
+        $caller = Caller::of($request);
+        $page = $this->checkIns->page($eventId, $meeting, $request->page(), fn (array $registrations): array => $this->reach->shown($caller, $eventId, $registrations));
         if ($page instanceof Refusal) {
             return $page;
         }
-        $given = array_map(static fn (Registration $registration): int => $registration->id, $this->reach->given(Caller::of($request), $this->checkIns->registrationsOf($page->items)));
-        $shown = array_values(array_filter($page->items, static fn (EventCheckIn $checkIn): bool => in_array($checkIn->event_registration_id, $given, true)));
 
-        return new EventCheckInList($this->answers->checkIns($eventId, $shown), $page->nextCursor);
+        return new EventCheckInList($this->answers->checkIns($eventId, $page->items), $page->nextCursor);
     }
 }

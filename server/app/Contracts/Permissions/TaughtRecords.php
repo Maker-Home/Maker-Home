@@ -31,4 +31,19 @@ interface TaughtRecords
      * @throws \LogicException When a record is not an event.
      */
     public function offered(Caller $caller, Permission $permission, array $records): array;
+
+    /**
+     * The records the caller holds each of some permissions for, as {@see offered()} answers each, with
+     * who teaches the records found at most once for them all.
+     *
+     * @template TRecord of InstructedRecord
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  list<Permission>  $permissions  The permissions.
+     * @param  list<TRecord>  $records  The records, each an event.
+     * @return array<string, list<TRecord>> By each permission's value, every one given among them.
+     *
+     * @throws \LogicException When a record is not an event.
+     */
+    public function offeredEach(Caller $caller, array $permissions, array $records): array;
 }

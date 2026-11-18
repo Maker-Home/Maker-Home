@@ -158,6 +158,8 @@ enum RefusalCode: string
     case AttendanceSubmitted = 'attendanceSubmitted';
     case NotCheckedIn = 'notCheckedIn';
     case LastMeetingNotStarted = 'lastMeetingNotStarted';
+    case OwnRegistration = 'ownRegistration';
+    case MeetingHasAttendance = 'meetingHasAttendance';
     case ClassScheduled = 'classScheduled';
     case AlreadyRequested = 'alreadyRequested';
     case SettingsNeeded = 'settingsNeeded';

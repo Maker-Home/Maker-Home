@@ -142,13 +142,15 @@ final readonly class RegistrationReader
     }
 
     /**
-     * One page of registrations, the oldest first.
+     * One page of registrations, the oldest first. Where only some may be shown, the others are left out
+     * before the page is cut, so neither a count nor an empty page tells of them.
      *
      * @param  RegistrationFilter  $filter  Which.
      * @param  PageRequest  $page  The page asked for.
+     * @param  ?\Closure(list<Registration>): list<Registration>  $shown  Of every registration the filter holds, those the page may show; null for all.
      * @return Page<Registration>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(RegistrationFilter $filter, PageRequest $page): Page|Refusal
+    public function page(RegistrationFilter $filter, PageRequest $page, ?\Closure $shown = null): Page|Refusal
     {
         $query = Registration::query()->orderBy('id');
         if ($filter->personKey !== null) {
@@ -156,6 +158,10 @@ final readonly class RegistrationReader
         }
         if ($filter->eventKey !== null) {
             $query->where('event_id', $filter->eventKey);
+        }
+        if ($shown !== null) {
+            $kept = array_map(static fn (Registration $registration): int => $registration->id, $shown(array_values((clone $query)->get()->all())));
+            $query->whereKey($kept);
         }
 
         /** @var Builder<Model> $paged The pager takes any model's query. */

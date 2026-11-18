@@ -56,7 +56,6 @@ final readonly class RegistrationAnswers
      * @param  AttendanceReader  $attendance  Whether each attended, and its no-show marks.
      * @param  Completions  $completions  What each earned.
      * @param  ClassCertifications  $certifications  The names of what was earned.
-     * @param  CheckIns  $checkIns  Whether each person is current in the waiver.
      * @param  CertificationsOnTheWay  $onItsWay  What each registration rests on, and what rests on it.
      * @param  OnItsWayAnswers  $onItsWayAnswers  Those as the API gives them.
      */
@@ -72,7 +71,6 @@ final readonly class RegistrationAnswers
         private AttendanceReader $attendance,
         private Completions $completions,
         private ClassCertifications $certifications,
-        private CheckIns $checkIns,
         private CertificationsOnTheWay $onItsWay,
         private OnItsWayAnswers $onItsWayAnswers,
     ) {}
@@ -242,14 +240,18 @@ final readonly class RegistrationAnswers
         $registrations = Registration::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_registration_id, $checkIns))))->get()->keyBy('id')->all();
         $people = $this->people(array_values($registrations));
         $meetings = EventMeeting::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_meeting_id, $checkIns))))->get()->keyBy('id')->all();
-        $current = [];
+        $registered = [];
+        foreach ($registrations as $registration) {
+            $registered[$registration->person_id] = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
+        }
+        // The waiver is asked once for the page, as the roster asks it: null for an event that asks none,
+        // false for everyone where the one it asks is not set up.
+        $version = $this->checks->waiverVersion($event);
+        $notCurrent = $version instanceof AgreementVersion ? array_map(static fn (Person $person): int => $person->id, $this->checks->notCurrent($version, array_values($registered))) : [];
 
-        return array_map(function (EventCheckIn $checkIn) use ($event, $registrations, $people, $meetings, &$current): CheckInAnswer {
+        return array_map(static function (EventCheckIn $checkIn) use ($registrations, $registered, $meetings, $version, $notCurrent): CheckInAnswer {
             $registration = $registrations[$checkIn->event_registration_id] ?? throw new \LogicException('A check-in names a registration on file.');
-            $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
-            if (! array_key_exists($person->id, $current)) {
-                $current[$person->id] = $this->checkIns->waiverCurrent($event, $person);
-            }
+            $person = $registered[$registration->person_id];
 
             return new CheckInAnswer(
                 $checkIn->publicId(),
@@ -259,7 +261,7 @@ final readonly class RegistrationAnswers
                 $registration->guest_count,
                 $checkIn->arrived_at,
                 $checkIn->checked_in_at,
-                $current[$person->id],
+                $version === null ? null : ($version instanceof AgreementVersion && ! in_array($person->id, $notCurrent, true)),
                 $checkIn->late,
                 $checkIn->left_early,
             );

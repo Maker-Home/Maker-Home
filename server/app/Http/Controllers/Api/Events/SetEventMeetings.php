@@ -43,7 +43,8 @@ final readonly class SetEventMeetings
      * @return ManagedEvent|Refusal A refusal: `eventCanceled`; `eventEnded` for an event that is over;
      *                              `malformed` naming `reason` for a published event moved with none;
      *                              `unknownReference` for an area or a meeting not on record;
-     *                              `areaClash`.
+     *                              `meetingHasAttendance` naming a meeting left out that holds
+     *                              attendance; `areaClash`.
      */
     public function __invoke(SetEventMeetingsRequest $request, Event $eventId): ManagedEvent|Refusal
     {

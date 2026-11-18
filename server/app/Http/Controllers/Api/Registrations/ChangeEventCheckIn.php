@@ -23,7 +23,7 @@ final readonly class ChangeEventCheckIn
     /**
      * @param  CheckIns  $checkIns  Changes it.
      * @param  RegistrationAnswers  $answers  The answer.
-     * @param  RosterReach  $reach  Whether the caller manages events.
+     * @param  RosterReach  $reach  Whether the caller is given the person, and manages events.
      */
     public function __construct(
         private CheckIns $checkIns,
@@ -36,11 +36,16 @@ final readonly class ChangeEventCheckIn
      *
      * @param  ChangeEventCheckInRequest  $request  The marks to change.
      * @param  EventCheckIn  $eventCheckInId  The check-in the path names.
-     * @return CheckInAnswer|Refusal A refusal: `attendanceSubmitted`.
+     * @return CheckInAnswer|Refusal A refusal: `notFound` for a person the caller is not given;
+     *                               `attendanceSubmitted`.
      */
     public function __invoke(ChangeEventCheckInRequest $request, EventCheckIn $eventCheckInId): CheckInAnswer|Refusal
     {
         $event = $this->checkIns->eventOf($eventCheckInId);
+        $withheld = $this->reach->withheld($request, $event, $this->checkIns->registrationOf($eventCheckInId));
+        if ($withheld !== null) {
+            return $withheld;
+        }
         $changed = $this->checkIns->change($eventCheckInId, $request->late(), $request->leftEarly(), $this->reach->manages(Caller::of($request), $event));
 
         return $changed instanceof Refusal ? $changed : $this->answers->checkIns($event, [$changed])[0];

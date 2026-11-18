@@ -325,7 +325,7 @@ final readonly class RegistrationChecks
     }
 
     /**
-     * Who is not current in the waiver an event asks, of some people.
+     * Who is not current in the waiver an event asks, of some people, asked once for them all.
      *
      * @param  AgreementVersion  $version  The waiver's current version.
      * @param  list<Person>  $people  The people.
@@ -333,10 +333,9 @@ final readonly class RegistrationChecks
      */
     public function notCurrent(AgreementVersion $version, array $people): array
     {
-        $agreement = $this->agreementBook->agreementOf($version);
-        $now = $this->days->now();
+        $current = $this->agreements->currentOfEach($people, $this->agreementBook->agreementOf($version), $this->days->now());
 
-        return array_values(array_filter($people, fn (Person $person): bool => ! $this->agreements->isCurrent($person, $agreement, $now)));
+        return array_values(array_filter($people, static fn (Person $person): bool => ! ($current[$person->id] ?? false)));
     }
 
     /**

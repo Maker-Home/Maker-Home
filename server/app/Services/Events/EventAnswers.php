@@ -64,7 +64,8 @@ use Illuminate\Database\ConnectionInterface;
  * in one place from the records and what the areas, categories and courses parts answer. The calendar's
  * answer names no person but those who teach each event, and never carries an online link; the admins'
  * adds it to it. A caller who may read an event's roster is also told how many are registered, when its
- * attendance was submitted, and at each meeting how many are checked in and marked no-shows.
+ * attendance was submitted, and at each meeting how many are checked in and marked no-shows; the counts
+ * are read only for those events. The caller who has just submitted an event's attendance is told when.
  */
 final readonly class EventAnswers
 {
@@ -119,9 +120,10 @@ final readonly class EventAnswers
      * @param  ?Person  $caller  The person signed in, who is told what each event is to them; null for none.
      * @param  bool  $byId  Whether the event was read by its id, so a short answer also says who it is for.
      * @param  ?Caller  $asking  The call, which says whether the person may take each event's attendance; null to answer that they may not.
+     * @param  bool  $submitted  Whether the caller has just submitted the events' attendance, and so is told when, even where their right over the class ended with it.
      * @return list<CalendarEvent> In the order given.
      */
-    public function calendar(array $events, CalendarViewer $viewer, ?Person $caller = null, bool $byId = false, ?Caller $asking = null): array
+    public function calendar(array $events, CalendarViewer $viewer, ?Person $caller = null, bool $byId = false, ?Caller $asking = null, bool $submitted = false): array
     {
         $outside = $viewer->excluded;
         $audiences = [];
@@ -130,7 +132,7 @@ final readonly class EventAnswers
         }
         $shown = $outside === null ? $events : array_values(array_filter($events, static fn (Event $event): bool => $audiences[$event->id] !== EventAudience::Members));
         $whole = [];
-        foreach ($this->whole($shown, $viewer, $caller, asking: $asking) as $index => $answer) {
+        foreach ($this->whole($shown, $viewer, $caller, asking: $asking, submitted: $submitted ? array_map(static fn (Event $event): int => $event->id, $shown) : []) as $index => $answer) {
             $whole[$shown[$index]->id] = $answer;
         }
         if ($outside === null) {
@@ -159,9 +161,10 @@ final readonly class EventAnswers
      * @param  ?Person  $caller  The person signed in, who is told what each event is to them; null for none.
      * @param  ?array<int, EventRuleSet>  $rules  What each is, as read already; null to read it here.
      * @param  ?Caller  $asking  The call, which says whether the person may take each event's attendance; null to answer that they may not.
+     * @param  list<int>  $submitted  The row keys of the events whose attendance the caller has just submitted, who is told when whatever their right now.
      * @return list<CalendarEvent> In the order given.
      */
-    private function whole(array $events, CalendarViewer $viewer, ?Person $caller, ?array $rules = null, ?Caller $asking = null): array
+    private function whole(array $events, CalendarViewer $viewer, ?Person $caller, ?array $rules = null, ?Caller $asking = null, array $submitted = []): array
     {
         if ($events === []) {
             return [];
@@ -177,13 +180,12 @@ final readonly class EventAnswers
         $reserved = $this->registrations->reservedForWaitlistUntil($events);
         $taught = $this->instructors->of($events);
         $withPhoto = $this->photos->givenHolders(array_values(array_unique(array_map(static fn (Person $person): int => $person->id, array_merge([], ...array_values($taught))))));
-        $takers = $caller === null || $asking === null ? [] : $this->attendanceTakers($asking, $events);
-        $readers = $asking === null ? [] : $this->rosterReaders($asking, $events);
-        // Counted for the whole page whoever asks, and kept only for the events whose roster the caller may
-        // read, so a page costs the same however many of its classes the caller teaches.
-        $counts = array_intersect_key($asking === null ? [] : $this->counts->countsOf($events), array_flip($readers));
+        [$takers, $readers] = $asking === null ? [[], []] : $this->rosterRights($asking, $events, $caller !== null);
+        // Counted only for the events whose roster the caller may read, and not at all where there is none.
+        $readable = array_values(array_filter($events, static fn (Event $event): bool => in_array($event->id, $readers, true)));
+        $counts = $readable === [] ? [] : $this->counts->countsOf($readable);
 
-        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $counts): CalendarEvent {
+        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $counts, $submitted): CalendarEvent {
             $own = $meetings[$event->id] ?? [];
             $set = $rules[$event->id];
             $course = $event->course_id === null ? null : ($courses[$event->course_id] ?? null);
@@ -233,7 +235,7 @@ final readonly class EventAnswers
                 waitlistMode: $this->modes->of($event),
                 instructors: array_map(static fn (Person $person): CalendarInstructor => CalendarInstructor::of($person, isset($withPhoto[$person->id])), $taught[$event->id] ?? []),
                 registeredCount: isset($counts[$event->id]) ? $counts[$event->id]->registered : null,
-                attendanceSubmittedAt: isset($counts[$event->id]) ? $event->attendance_submitted_at : null,
+                attendanceSubmittedAt: isset($counts[$event->id]) || in_array($event->id, $submitted, true) ? $event->attendance_submitted_at : null,
             );
         }, $events);
     }
@@ -360,32 +362,24 @@ final readonly class EventAnswers
     }
 
     /**
-     * The events whose attendance the caller may take, as the permission function answers it: every one
-     * for a caller who holds the permission for every event, and otherwise those they teach that the
-     * relationship `instructor` reaches now. Asking shows a button and stamps no role as used, and who
-     * teaches is found once for all the events.
+     * The events whose attendance the caller may take, and those whose roster they may read, as the
+     * permission function answers each: every one for a caller who holds the permission for every event,
+     * and otherwise those they teach that the relationship `instructor` reaches now. Asking shows a button
+     * and stamps no role as used, and who teaches is found once for all the events and both permissions.
      *
      * @param  Caller  $asking  The call.
      * @param  list<Event>  $events  The events.
-     * @return list<int> Their row keys.
+     * @param  bool  $takers  Whether to ask who may take attendance, which only a person signed in is told.
+     * @return array{0: list<int>, 1: list<int>} The row keys of those whose attendance they may take, then
+     *                                           of those whose roster they may read.
      */
-    private function attendanceTakers(Caller $asking, array $events): array
+    private function rosterRights(Caller $asking, array $events, bool $takers): array
     {
-        return array_map(static fn (Event $event): int => $event->id, $this->permissions->offered($asking, Permission::EventsAttendanceTake, $events));
-    }
+        $permissions = $takers ? [Permission::EventsAttendanceTake, Permission::EventsRosterView] : [Permission::EventsRosterView];
+        $offered = $this->permissions->offeredEach($asking, $permissions, $events);
+        $keys = static fn (array $offered): array => array_values(array_map(static fn (Event $event): int => $event->id, $offered));
 
-    /**
-     * The events whose roster the caller may read, as {@see TaughtRecords} answers it for the list at
-     * once: every one for a caller who holds the permission for every event, and otherwise those they
-     * teach that the relationship `instructor` reaches now.
-     *
-     * @param  Caller  $asking  The call.
-     * @param  list<Event>  $events  The events.
-     * @return list<int> Their row keys.
-     */
-    private function rosterReaders(Caller $asking, array $events): array
-    {
-        return array_map(static fn (Event $event): int => $event->id, $this->permissions->offered($asking, Permission::EventsRosterView, $events));
+        return [$takers ? $keys($offered[Permission::EventsAttendanceTake->value]) : [], $keys($offered[Permission::EventsRosterView->value])];
     }
 
     /**

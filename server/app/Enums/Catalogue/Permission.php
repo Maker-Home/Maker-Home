@@ -2465,13 +2465,14 @@ enum Permission: string
             self::EventsRegistrationCancel,
             self::EventsRegistrationReissuePass,
             self::EventsRegistrationViewAll,
-            self::EventsRosterView,
             self::EventsRegistrationManage,
             self::EventsRegistrationConfirmAddress,
             self::EventsWaitlistView,
             self::EventsWaitlistLeave,
             self::EventsWaitlistAccept => false,
-            // Taking attendance reads the people on a class's roster, which a key alone never does.
+            // Reading a class's roster and taking its attendance read the people on it by name and photo,
+            // which a key alone never does.
+            self::EventsRosterView,
             self::EventsAttendanceTake => true,
             // The calendar feeds part: the address is a credential of the person's own, so no key makes one.
             self::EventsCalendarFeedManage => true,

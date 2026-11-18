@@ -42,6 +42,14 @@ interface PersonPhotoFiles
     public function rosterHolders(array $personKeys): array;
 
     /**
+     * Which of some people have an orientation photo.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return array<int, true> By the row keys of those who have.
+     */
+    public function orientationHolders(array $personKeys): array;
+
+    /**
      * The photo a roster shows of a person, as an attachment that must not be stored: their orientation
      * photo, or where there is none the one they gave.
      *

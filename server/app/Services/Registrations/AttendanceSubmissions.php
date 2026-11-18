@@ -17,13 +17,16 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * Submitting a class's attendance (docs/design.md EVT-10, CERT-3, POR-12): one act, from the start of its
  * last meeting, that stores its moment on the event and, in the same transaction, gives effect to each
- * completion marked on a registration confirmed ({@see Completions::takeEffect()}). Each later
- * registration that rested on the class and needs a certification its person was not marked as having
- * earned there is told so, by a job pushed in the same transaction (CERT-5). A repeat changes nothing. The event's row is taken for update, so two at once submit once.
+ * completion marked on a registration confirmed and checked in at a meeting ({@see Completions::takeEffect()}).
+ * Each later registration that rested on the class and needs a certification its person was not marked as
+ * having earned there is told so, by a job pushed in the same transaction (CERT-5). A repeat changes
+ * nothing. The event's row is taken for update, so two at once submit once, and a mark, which takes it
+ * for share, waits for the submission or the submission for it.
  */
 final readonly class AttendanceSubmissions
 {
@@ -66,11 +69,15 @@ final readonly class AttendanceSubmissions
             }
             $locked->attendance_submitted_at = CarbonImmutable::instance($now);
             $locked->save();
-            $completed = Registration::query()->where('event_id', $locked->id)->whereNotNull('completed_at')->orderBy('id')->get()->values()->all();
+            // Only a registration checked in at a meeting completes, whatever its mark says.
+            $completed = Registration::query()->where('event_id', $locked->id)->whereNotNull('completed_at')
+                ->whereExists(static function (QueryBuilder $checkIns): void {
+                    $checkIns->from('event_check_ins')->whereColumn('event_check_ins.event_registration_id', 'event_registrations.id')->whereNotNull('event_check_ins.checked_in_at');
+                })->orderBy('id')->get()->values()->all();
             $earned = $this->completions->earnedOf(array_values(array_map(static fn (Registration $registration): int => $registration->id, $completed)));
             foreach ($completed as $registration) {
                 if ($registration->state() === RegistrationState::Confirmed) {
-                    $this->completions->takeEffect($registration, $locked, $earned[$registration->id] ?? [], $by, true);
+                    $this->completions->takeEffect($registration, $locked, $earned[$registration->id] ?? [], $by);
                 }
             }
             foreach ($this->onItsWay->notEarnedAt($locked) as [$later, $earlier]) {

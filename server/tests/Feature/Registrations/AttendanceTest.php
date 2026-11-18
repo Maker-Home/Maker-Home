@@ -9,9 +9,13 @@ use App\Enums\Catalogue\Permission;
 use App\Listeners\Registrations\CheckInOnceWaiverSigned;
 use App\Models\Agreements\Agreement;
 use App\Models\Events\Event;
+use App\Models\Events\EventMeeting;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\EventNoShow;
+use App\Models\Registrations\Registration;
 use App\Services\Agreements\AgreementBook;
+use App\Services\Events\EventBook;
+use App\Services\Events\EventDays;
 use App\Support\Agreements\NewAgreement;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Hooks\HookListeners;
@@ -25,7 +29,8 @@ use Tests\Support\Audit\AuditedModelCensus;
  * Taking a class's attendance, one test for each behavior (docs/design.md EVT-9, EVT-10, AGR-6, POR-12): a
  * check-in and its answer and hook, late and left early, a no-show marked and cleared and a check-in that
  * clears it, the refusals that guard a state, the waiver that holds a check-in until the person signs,
- * the roster's row and counts, the person's own read, and submitting with its repeat.
+ * the roster's row and counts, the person's own read, submitting with its repeat, a meeting that holds
+ * attendance kept, a canceled class refused, and what the check-ins cost.
  */
 final class AttendanceTest extends AttendanceTestCase
 {
@@ -72,11 +77,11 @@ final class AttendanceTest extends AttendanceTestCase
         [$otherMeeting] = $this->meetings($other);
         $canceled = $this->registered($event);
         $this->registrations->canceled($canceled, $this->people->person());
-        [, $early] = $this->signedIn([Permission::EventsAttendanceTake]);
+        [, $early] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView]);
 
         $this->checkIn($event, $registration, $meeting, $early)->assertStatus(422)->assertJsonPath('error.code', 'registrationNotValid');
         $this->travelTo($meeting->starts_at);
-        [, $as] = $this->signedIn([Permission::EventsAttendanceTake]);
+        [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView]);
         $this->checkIn($other, $registration, $otherMeeting, $as)->assertStatus(422)->assertJsonPath('error.message', 'That registration is for another event.');
         $this->checkIn($event, $registration, $otherMeeting, $as)->assertStatus(422)->assertJsonPath('error.message', 'That meeting is not one of this class.');
         $this->checkIn($event, $canceled, $meeting, $as)->assertStatus(422)->assertJsonPath('error.message', 'That registration was canceled.');
@@ -90,7 +95,7 @@ final class AttendanceTest extends AttendanceTestCase
         $late = $this->registered($event);
         [$meeting] = $this->meetings($event);
         $this->travelTo($meeting->starts_at);
-        [, $as] = $this->signedIn([Permission::EventsAttendanceTake]);
+        [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView]);
         $path = fn (string $registrationId): string => '/api/v1/eventRegistrations/'.$registrationId.'/noShows/'.$meeting->public_id;
 
         $this->callOperation('PUT', $path($absent->public_id), headers: $as)->assertStatus(200)->assertJsonPath('noShowMeetingIds', [$meeting->public_id])->assertJsonPath('attendance', null);
@@ -114,7 +119,7 @@ final class AttendanceTest extends AttendanceTestCase
         $this->newWaiver();
         [$meeting] = $this->meetings($event);
         $this->travelTo($meeting->starts_at);
-        [, $as] = $this->signedIn([Permission::EventsAttendanceTake]);
+        [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView]);
 
         $arrived = $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201)->assertJsonPath('checkedInAt', null)->assertJsonPath('waiverCurrent', false);
         $this->assertSame(0, $this->hooksOf('registration.checkedIn', $registration->public_id));
@@ -168,11 +173,97 @@ final class AttendanceTest extends AttendanceTestCase
         $registration = $this->registered($event);
         [$first] = $this->meetings($event);
         $this->travelTo($first->starts_at);
-        [, $as] = $this->signedIn([Permission::EventsAttendanceTake]);
+        [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView]);
 
         $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', [], $as)->assertStatus(422)->assertJsonPath('error.code', 'notCheckedIn');
         $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'lastMeetingNotStarted');
         $this->assertNull($this->fresh($event)->attendance_submitted_at);
+    }
+
+    public function test_a_meeting_that_holds_attendance_is_not_removed_and_the_refusal_names_it(): void
+    {
+        $event = $this->aClass(days: 3, meetings: 2);
+        $came = $this->registered($event);
+        $absent = $this->registered($event);
+        [$first, $second] = $this->meetings($event);
+        $this->travelTo($first->starts_at);
+        [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::EventsEventManage, Permission::MembersPersonView], person: $this->member(null));
+        $this->checkIn($event, $came, $first, $as)->assertStatus(201);
+        $read = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200);
+        $only = fn (array $meetings): array => ['meetings' => $meetings, 'place' => ['type' => 'area', 'areaId' => $read->json('place.area.id')], 'reason' => 'One meeting is dropped.'];
+        $meeting = static fn (EventMeeting $meeting): array => ['id' => $meeting->public_id, 'startsAt' => $meeting->starts_at->utc()->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $meeting->ends_at->utc()->format('Y-m-d\TH:i:s\Z')];
+
+        $refused = $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/meetings', $only([$meeting($second)]), $as)->assertStatus(409)->assertJsonPath('error.code', 'meetingHasAttendance');
+
+        $this->assertStringContainsString($this->app->make(EventDays::class)->local($first->starts_at)->format('l, F j'), (string) $refused->json('error.message'), 'The refusal names the meeting by its day.');
+        $this->assertCount(2, $this->meetings($event));
+        $this->callOperation('DELETE', '/api/v1/eventCheckIns/'.$this->stored(EventCheckIn::class)->where('event_registration_id', $came->id)->sole()->public_id, headers: $as)->assertStatus(204);
+        $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$absent->public_id.'/noShows/'.$first->public_id, headers: $as)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/meetings', $only([$meeting($second)]), $as)->assertStatus(409)->assertJsonPath('error.code', 'meetingHasAttendance');
+        $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/meetings', $only([$meeting($first)]), $as)->assertStatus(200);
+        $this->assertCount(1, $this->meetings($event), 'A meeting with no attendance is removed.');
+    }
+
+    public function test_the_check_ins_cost_as_many_statements_however_many_people_they_list(): void
+    {
+        $costs = [];
+        foreach ([3, 9] as $count) {
+            $event = $this->aClass();
+            $teacher = $this->people->withSignIn();
+            $this->teach($event, [$teacher]);
+            $registrations = array_map(fn (int $index): Registration => $this->registered($event), range(1, $count));
+            [$meeting] = $this->meetings($event);
+            $this->travelTo($meeting->starts_at);
+            [, $admin] = $this->signedIn([Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::MembersPersonView], person: $this->member(null));
+            foreach ($registrations as $registration) {
+                $this->checkIn($event, $registration, $meeting, $admin)->assertStatus(201);
+            }
+            [, $asTeacher] = $this->signedIn(person: $teacher);
+            foreach (['an instructor' => $asTeacher, 'an admin' => $admin] as $who => $as) {
+                $costs[$who][] = $this->statementsOf('/api/v1/events/'.$event->public_id.'/checkIns', $as, $count);
+            }
+            $this->travelBack();
+        }
+
+        foreach ($costs as $who => [$three, $nine]) {
+            $this->assertSame($three, $nine, "Three and nine people cost {$who} the same.");
+        }
+    }
+
+    public function test_a_canceled_class_takes_no_check_in_and_no_submission(): void
+    {
+        $event = $this->aClass();
+        $registration = $this->registered($event);
+        [$meeting] = $this->meetings($event);
+        $canceled = $this->app->make(EventBook::class)->cancel($event, 'The room flooded.');
+        $this->assertInstanceOf(Event::class, $canceled);
+        $this->travelTo($meeting->starts_at);
+        [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView]);
+
+        $this->checkIn($event, $registration, $meeting, $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
+        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
+    }
+
+    /**
+     * How many statements one read of a list makes, after the same read once before.
+     *
+     * @param  string  $path  The list's path.
+     * @param  array<string, string>  $headers  The caller's.
+     * @param  int  $items  How many items it must give.
+     */
+    private function statementsOf(string $path, array $headers, int $items): int
+    {
+        $this->callOperation('GET', $path, headers: $headers)->assertStatus(200)->assertJsonCount($items, 'items');
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $this->callOperation('GET', $path, headers: $headers)->assertStatus(200)->assertJsonCount($items, 'items');
+
+            return count(DB::getQueryLog());
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
     }
 
     /**

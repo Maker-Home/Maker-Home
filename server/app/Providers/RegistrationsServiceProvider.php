@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\Access\AccessRegistrations;
 use App\Contracts\Access\CredentialResolver;
+use App\Contracts\EventGround\MeetingAttendance;
 use App\Contracts\EventGround\RegistrationFacts;
 use App\Contracts\EventGround\RosterCounts;
 use App\Contracts\Ledger\PaidLineHandler;
@@ -38,6 +39,7 @@ use App\Services\Registrations\EventPurchaseNotices;
 use App\Services\Registrations\EventPurchases;
 use App\Services\Registrations\EventPurchaseType;
 use App\Services\Registrations\LeavingRegistrations;
+use App\Services\Registrations\MeetingAttendanceReader;
 use App\Services\Registrations\RegistrationAccessReader;
 use App\Services\Registrations\RegistrationChecks;
 use App\Services\Registrations\RegistrationFactsReader;
@@ -97,7 +99,8 @@ use Illuminate\Support\ServiceProvider;
  * settings of an event's terms, the setting that names the waiver, and its four notices. It listens to
  * `event.canceled`, to cancel every registration of the event with a full refund, and to `event.changed`,
  * to tell each registration of a move, and to `agreement.signed`, to check in a person who arrived waiting on
- * the waiver. It answers the events part how a class's roster stands in numbers ({@see RosterCounts}).
+ * the waiver. It answers the events part how a class's roster stands in numbers ({@see RosterCounts}), and
+ * which meetings hold attendance ({@see MeetingAttendance}).
  */
 final class RegistrationsServiceProvider extends ServiceProvider
 {
@@ -110,6 +113,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->singleton(RegistrationFacts::class, RegistrationFactsReader::class);
         $this->app->singleton(AccessRegistrations::class, RegistrationAccessReader::class);
         $this->app->singleton(RosterCounts::class, AttendanceReader::class);
+        $this->app->singleton(MeetingAttendance::class, MeetingAttendanceReader::class);
     }
 
     /**

@@ -19,9 +19,10 @@ use App\Support\Refusal;
 /**
  * Mark a person completed (docs/design.md EVT-10, CERT-3), a tap on the roster by an instructor of the
  * class or an admin who takes attendance: a registration confirmed and checked in at a meeting, with the
- * certifications its course grants that the person earned, all of them where none is named. It takes
- * effect when attendance is submitted; one an admin who manages events sets after that takes effect at
- * once, and grants what was earned. The answer is the person's row of the roster.
+ * certifications its course grants that the person earned, all of them where none is named. Nobody marks
+ * their own but an admin who manages events. It takes effect when attendance is submitted; one an admin
+ * who manages events sets after that takes effect at once, and grants everything earned that the person
+ * does not hold. The answer is the person's row of the roster.
  */
 final readonly class SetRegistrationCompletion
 {
@@ -45,8 +46,9 @@ final readonly class SetRegistrationCompletion
      *
      * @param  SetRegistrationCompletionRequest  $request  What was earned.
      * @param  Registration  $eventRegistrationId  The registration the path names.
-     * @return Registrant|Refusal A refusal: `attendanceSubmitted`; `registrationNotValid`; `notCheckedIn`;
-     *                            `unknownReference` naming the certification.
+     * @return Registrant|Refusal A refusal: `notFound` for a person the caller is not given;
+     *                            `ownRegistration`; `attendanceSubmitted`; `registrationNotValid`;
+     *                            `notCheckedIn`; `unknownReference` naming the certification.
      */
     public function __invoke(SetRegistrationCompletionRequest $request, Registration $eventRegistrationId): Registrant|Refusal
     {
@@ -56,6 +58,10 @@ final readonly class SetRegistrationCompletion
             return StandardRefusals::noCredential();
         }
         $event = $this->checkIns->eventOfRegistration($eventRegistrationId);
+        $withheld = $this->reach->withheld($request, $event, $eventRegistrationId);
+        if ($withheld !== null) {
+            return $withheld;
+        }
         $marked = $this->completions->set($eventRegistrationId, $request->certificationIds(), $by, $this->reach->manages($caller, $event));
 
         return $marked instanceof Refusal ? $marked : $this->answers->registrants($event, [$marked], $this->reach->whole($caller))[0];

@@ -105,6 +105,40 @@ final readonly class AgreementSignatures implements Agreements
     }
 
     /**
+     * Whether each of some people is current in an agreement at a moment: their signatures of it read in
+     * one statement for them all, and judged for each as {@see isCurrent()} judges them.
+     *
+     * @param  list<Person>  $people  The people.
+     * @param  Agreement  $agreement  The agreement.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<int, bool>
+     */
+    #[\Override]
+    public function currentOfEach(array $people, Agreement $agreement, \DateTimeImmutable $at): array
+    {
+        if ($people === []) {
+            return [];
+        }
+        $versionKeys = AgreementVersion::query()->where('agreement_id', $agreement->id)->pluck('id')->all();
+        $byPerson = [];
+        if ($versionKeys !== []) {
+            $found = AgreementSignature::query()->whereIn('person_id', array_map(static fn (Person $person): int => $person->id, $people))->whereIn('agreement_version_id', $versionKeys)
+                ->where('signed_at', '<=', $at->format(self::MOMENT_FORMAT))->withExists('void')->orderBy('signed_at')->orderBy('id')->get()->all();
+            foreach ($found as $signature) {
+                if ($signature->getAttribute('void_exists') !== true) {
+                    $byPerson[$signature->person_id][] = $signature;
+                }
+            }
+        }
+        $current = [];
+        foreach ($people as $person) {
+            $current[$person->id] = $this->judged($person, [$agreement], ['byAgreement' => [$agreement->id => $byPerson[$person->id] ?? []], 'numbers' => [], 'voided' => []], $at)[$agreement->id];
+        }
+
+        return $current;
+    }
+
+    /**
      * Record a signature, inside the caller's transaction: now, or at the moment it was signed where it
      * carries one, held to the version current at that moment. One signed on paper is held to no version:
      * an admin records it against the version on the paper, whichever that is (AGR-7).

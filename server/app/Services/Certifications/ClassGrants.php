@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Certifications;
 
 use App\Contracts\Certifications\ClassCertifications;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\CertificationState;
 use App\Enums\Certifications\GrantMethod;
 use App\Models\Certifications\Certification;
@@ -70,13 +71,16 @@ final readonly class ClassGrants implements ClassCertifications
     }
 
     /**
-     * Grant a certification for a class completed.
+     * Grant a certification for a class completed. For a person who holds it, due for renewal or expired,
+     * the grant is a renewal by retaking its course, made only where the certification says it is renewed
+     * so (CERT-7); a person whose holding lapsed earns it again.
      *
      * @param  Person  $person  Who completed it.
      * @param  int  $certificationKey  The certification's row key.
      * @param  int  $eventKey  The class's row key.
      * @param  Person  $by  Who grants it.
-     * @return true|Refusal A refusal: `certificationHeld`; `notFound` for one deleted.
+     * @return true|Refusal A refusal: `certificationHeld`; `renewalMethodNotAllowed` for a renewal of one
+     *                      not renewed by its course; `notFound` for one deleted.
      */
     #[\Override]
     public function grantForClass(Person $person, int $certificationKey, int $eventKey, Person $by): true|Refusal
@@ -84,6 +88,9 @@ final readonly class ClassGrants implements ClassCertifications
         $certification = Certification::query()->whereKey($certificationKey)->lockForUpdate()->first();
         if ($certification === null || $certification->retired_at !== null) {
             return StandardRefusals::notFound();
+        }
+        if (! $certification->renews_by_course && in_array($this->stateOf($person, $certification), [CertificationState::DueForRenewal, CertificationState::Expired], true)) {
+            return new Refusal(RefusalCode::RenewalMethodNotAllowed, 'This certification is not renewed by taking its course again.', 'The certification is not renewed by its course, and the person holds it to renew.');
         }
         $granted = $this->holdings->grant($person, $certification, GrantMethod::ClassCompleted, $by, null, $eventKey);
 
@@ -105,17 +112,26 @@ final readonly class ClassGrants implements ClassCertifications
         if ($certification === null || $certification->retired_at !== null || ! $certification->renews_by_refresher_course) {
             return false;
         }
-        $holding = CertificationHolding::query()->where('person_id', $person->id)->where('certification_id', $certification->id)->whereNull('revoked_at')->first();
-        $last = $holding === null ? null : CertificationGrant::query()->where('certification_holding_id', $holding->id)->orderByDesc('id')->first();
-        if ($holding === null || $last === null) {
-            return false;
-        }
-        $state = $this->holdings->standingOf($holding, $certification, $last, $this->holdings->today())->state;
-        if (! in_array($state, [CertificationState::DueForRenewal, CertificationState::Expired], true)) {
+        if (! in_array($this->stateOf($person, $certification), [CertificationState::DueForRenewal, CertificationState::Expired], true)) {
             return false;
         }
 
         return ! $this->holdings->grant($person, $certification, GrantMethod::ClassCompleted, $by, null, $eventKey) instanceof Refusal;
+    }
+
+    /**
+     * How a person's holding of a certification stands today; null where they hold none, revoked or with
+     * no grant on record.
+     *
+     * @param  Person  $person  The person.
+     * @param  Certification  $certification  The certification.
+     */
+    private function stateOf(Person $person, Certification $certification): ?CertificationState
+    {
+        $holding = CertificationHolding::query()->where('person_id', $person->id)->where('certification_id', $certification->id)->whereNull('revoked_at')->first();
+        $last = $holding === null ? null : CertificationGrant::query()->where('certification_holding_id', $holding->id)->orderByDesc('id')->first();
+
+        return $holding === null || $last === null ? null : $this->holdings->standingOf($holding, $certification, $last, $this->holdings->today())->state;
     }
 
     /**

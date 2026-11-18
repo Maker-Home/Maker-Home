@@ -49,6 +49,17 @@ interface Agreements
     public function isCurrent(Person $person, Agreement $agreement, \DateTimeImmutable $at): bool;
 
     /**
+     * Whether each of some people is current in an agreement at a moment, as {@see isCurrent()} answers
+     * it for one, in a fixed number of statements however many they are.
+     *
+     * @param  list<Person>  $people  The people.
+     * @param  Agreement  $agreement  The agreement.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<int, bool> By the people's row keys.
+     */
+    public function currentOfEach(array $people, Agreement $agreement, \DateTimeImmutable $at): array;
+
+    /**
      * Record a signature, now, inside the caller's transaction, and announce `agreement.signed` once it
      * commits. The person and the guardian are held against a merge until the transaction ends, so a
      * signature is never left on a record that was merged away (MEM-14).

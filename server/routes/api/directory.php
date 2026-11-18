@@ -102,14 +102,14 @@ Route::get('/people/{personId}/photo', [ReadPersonPhoto::class, '__invoke'])->mi
     DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
 
-// Taken at orientation by an admin who met the person, never by a key or a personal token; nothing
-// removes it. Its answer is the person's record, given only to a caller who may see their name.
+// Taken at orientation by an admin who met the person, never by a key or a personal token, and never by
+// the person themselves; nothing removes it. Its answer is the person's record, given only to a caller who may see their name.
 Route::put('/people/{personId}/orientationPhoto', [SetPersonOrientationPhoto::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersOrientationPhotoSet),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::OwnRecord, RefusalCode::FileRefused, RefusalCode::Unavailable),
 ]);
 // The person's own, or an admin's who sees their record; anyone else is answered not found (R129).
 Route::get('/people/{personId}/orientationPhoto', [ReadPersonOrientationPhoto::class, '__invoke'])->middleware([

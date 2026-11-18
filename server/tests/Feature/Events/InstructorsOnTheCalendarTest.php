@@ -15,8 +15,8 @@ use Illuminate\Support\Facades\DB;
  * Instructors on the calendar, through the API (docs/design.md EVT-2, EVT-11, PRM-8, SEC-2): listing what one
  * person teaches leaves out an event for members to a caller outside its audience; an instructor whose
  * second factor is not live is told on each class that they may not take its attendance; reading the
- * calendar stamps no role as used; a page costs as many statements whether its caller teaches none, one
- * or all of its classes; and taking an instructor off a class is in the audit trail.
+ * calendar stamps no role as used; a page costs as many statements whether its caller teaches one or all
+ * of its classes, reads no roster's counts for a caller given none and asks who teaches once; and taking an instructor off a class is in the audit trail.
  */
 final class InstructorsOnTheCalendarTest extends EventsTestCase
 {
@@ -58,7 +58,7 @@ final class InstructorsOnTheCalendarTest extends EventsTestCase
         $this->assertSame($before, DB::table('role_grant_uses')->count(), 'Showing whether attendance may be taken is no use of the role.');
     }
 
-    public function test_a_page_costs_as_many_statements_however_many_of_its_classes_the_caller_teaches(): void
+    public function test_a_page_costs_as_many_statements_however_many_of_its_classes_the_caller_teaches_and_no_roster_is_counted_for_one_who_teaches_none(): void
     {
         $category = $this->ground->category();
         $classes = array_map(fn (int $day): Event => $this->aClass($category, $day), range(1, 10));
@@ -73,7 +73,10 @@ final class InstructorsOnTheCalendarTest extends EventsTestCase
 
         $costs = array_map(fn (Person $person): int => $this->statementsOf($query, $this->callers->signedIn($person)['headers']), [$none, $one, $all]);
 
-        $this->assertSame([$costs[0], $costs[0], $costs[0]], $costs, 'None, one and all ten taught cost the same.');
+        $this->assertSame($costs[1], $costs[2], 'One and all ten taught cost the same.');
+        $this->assertSame(0, $this->statementsOn($query, $this->callers->signedIn($none)['headers'], 'event_no_shows'), 'No roster is counted for a caller given no count.');
+        $this->assertSame(1, $this->statementsOn($query, $this->callers->signedIn($one)['headers'], 'event_no_shows'), 'The counts of the one class taught are read once.');
+        $this->assertSame(1, $this->statementsOn($query, $this->callers->signedIn($none)['headers'], '"event_instructors"."person_id" ='), 'Who teaches is asked once for both rights.');
     }
 
     public function test_taking_an_instructor_off_a_class_is_in_the_audit_trail(): void
@@ -91,6 +94,28 @@ final class InstructorsOnTheCalendarTest extends EventsTestCase
         $this->callOperation('PUT', $path, ['personIds' => [$second->public_id]], $as)->assertStatus(200);
 
         $this->assertSame(1, $deleted());
+    }
+
+    /**
+     * How many statements one read of the calendar makes that name a text, after the same read once before.
+     *
+     * @param  string  $query  The calendar's query.
+     * @param  array<string, string>  $headers  The header that names the caller.
+     * @param  string  $text  What the statements counted name.
+     */
+    private function statementsOn(string $query, array $headers, string $text): int
+    {
+        $this->callOperation('GET', '/api/v1/events?'.$query, headers: $headers)->assertStatus(200);
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $this->callOperation('GET', '/api/v1/events?'.$query, headers: $headers)->assertStatus(200);
+
+            return count(array_filter(DB::getQueryLog(), static fn (array $entry): bool => str_contains((string) $entry['query'], $text)));
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
     }
 
     /**

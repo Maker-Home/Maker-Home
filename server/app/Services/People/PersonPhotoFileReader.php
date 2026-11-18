@@ -64,6 +64,18 @@ final readonly class PersonPhotoFileReader implements PersonPhotoFiles
     }
 
     /**
+     * Which of some people have an orientation photo.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return array<int, true>
+     */
+    #[\Override]
+    public function orientationHolders(array $personKeys): array
+    {
+        return ($this->orientation)()->holders($personKeys);
+    }
+
+    /**
      * The orientation photo, or the one the person gave.
      *
      * @param  int  $personKey  The person's row key.

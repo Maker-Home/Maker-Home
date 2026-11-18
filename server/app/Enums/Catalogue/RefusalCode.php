@@ -602,6 +602,12 @@ enum RefusalCode: string
     /** The class's last meeting has not started, so its attendance is not submitted yet (EVT-10). */
     case LastMeetingNotStarted = 'lastMeetingNotStarted';
 
+    /** The registration is the caller's own, and only an admin who manages events marks a person's own completion (EVT-10). */
+    case OwnRegistration = 'ownRegistration';
+
+    /** A meeting the change would remove has people checked in or marked no-shows at it, so it stays; the refusal names it (EVT-9). */
+    case MeetingHasAttendance = 'meetingHasAttendance';
+
     // The class requests part.
 
     /** A class of the course is coming, so the person registers for it or joins its waitlist instead of asking (EVT-17). */
@@ -924,10 +930,12 @@ enum RefusalCode: string
             self::PaymentUnderWay,
             self::RegistrationsRestOnThis,
             self::AlreadyCheckedIn,
-            self::AttendanceSubmitted => RefusalType::Conflict,
+            self::AttendanceSubmitted,
+            self::MeetingHasAttendance => RefusalType::Conflict,
             self::RegistrationNotValid,
             self::NotCheckedIn,
             self::LastMeetingNotStarted,
+            self::OwnRegistration,
             self::RegistrationNotHere,
             self::PassNotIssued,
             self::AgeLineExcludes => RefusalType::Rule,

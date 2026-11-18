@@ -32,7 +32,7 @@ final readonly class CheckInRegistration
      * @param  RegistrationReader  $registrations  Finds the registration.
      * @param  CheckIns  $checkIns  Checks it in.
      * @param  RegistrationAnswers  $answers  The answer.
-     * @param  RosterReach  $reach  Whether the caller manages events.
+     * @param  RosterReach  $reach  Whether the caller is given the person, and manages events.
      * @param  AnswerWriter  $writer  Writes the check-in a refusal carries.
      */
     public function __construct(
@@ -59,11 +59,15 @@ final readonly class CheckInRegistration
         if ($registration === null) {
             return EventBook::unknown('eventRegistrationId', 'It names no registration on record.');
         }
+        $caller = Caller::of($request);
+        // A person the caller is not given is answered as a registration not on record (R129).
+        if ($this->reach->shown($caller, $eventId, [$registration]) === []) {
+            return EventBook::unknown('eventRegistrationId', 'It names no registration on record.');
+        }
         $meeting = $this->checkIns->meeting($request->meetingId());
         if ($meeting === null) {
             return EventBook::unknown('meetingId', 'It names no meeting on record.');
         }
-        $caller = Caller::of($request);
         $checkIn = $this->checkIns->checkIn($eventId, $registration, $meeting, $request->late(), $this->reach->manages($caller, $eventId));
         if ($checkIn instanceof EventCheckIn) {
             return $this->answers->checkIns($eventId, [$checkIn])[0];

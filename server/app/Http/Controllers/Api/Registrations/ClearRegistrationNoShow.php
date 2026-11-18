@@ -45,6 +45,10 @@ final readonly class ClearRegistrationNoShow
     {
         $caller = Caller::of($request);
         $event = $this->checkIns->eventOfRegistration($eventRegistrationId);
+        $withheld = $this->reach->withheld($request, $event, $eventRegistrationId);
+        if ($withheld !== null) {
+            return $withheld;
+        }
         $done = $this->checkIns->clearNoShow($eventRegistrationId, $meetingId, $this->reach->manages($caller, $event));
         if ($done instanceof Refusal) {
             return $done;

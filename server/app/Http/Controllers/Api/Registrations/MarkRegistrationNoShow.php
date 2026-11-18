@@ -51,6 +51,10 @@ final readonly class MarkRegistrationNoShow
     {
         $caller = Caller::of($request);
         $event = $this->checkIns->eventOfRegistration($eventRegistrationId);
+        $withheld = $this->reach->withheld($request, $event, $eventRegistrationId);
+        if ($withheld !== null) {
+            return $withheld;
+        }
         $done = $this->checkIns->markNoShow($eventRegistrationId, $meetingId, $this->reach->manages($caller, $event));
         if ($done instanceof Refusal) {
             $found = $done->code === RefusalCode::AlreadyCheckedIn ? $this->checkIns->at($eventRegistrationId, $meetingId) : null;

@@ -8,6 +8,7 @@ use App\Contracts\EventGround\AreaBook;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\EventGround\EventCategoryBook;
+use App\Contracts\EventGround\MeetingAttendance;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
@@ -107,6 +108,7 @@ final readonly class EventBook
      * @param  CourseCertifications  $certifications  Whether a class's course requires a certification, which takes away its guests.
      * @param  EventInstructors  $instructors  Who is named on an event given another course.
      * @param  CourseInstructorList  $courseInstructors  Who is on that course's list of instructors.
+     * @param  MeetingAttendance  $attendance  Which meetings hold attendance, so none of them is removed.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -122,6 +124,7 @@ final readonly class EventBook
         private CourseCertifications $certifications,
         private EventInstructors $instructors,
         private CourseInstructorList $courseInstructors,
+        private MeetingAttendance $attendance,
     ) {}
 
     /**
@@ -277,7 +280,8 @@ final readonly class EventBook
     /**
      * Give an event its times and its place: the one writer of either. A meeting sent with the id of one the
      * event has moves that one, keeping its row; one sent with no id is new; one the event has that is not
-     * sent is removed. A published event moved keeps the moment and the reason.
+     * sent is removed, unless it holds attendance: a check-in or a no-show mark keeps it. A published event
+     * moved keeps the moment and the reason.
      *
      * @param  Event  $event  The event; it is given the stored values after the change.
      * @param  EventSchedule  $schedule  Its meetings, place and reason.
@@ -285,7 +289,8 @@ final readonly class EventBook
      * @return Event|Refusal A refusal: `eventCanceled`; `eventEnded` for an event that is over;
      *                       `malformed` naming `reason` for a published event moved with none, or a
      *                       meeting at fault; `unknownReference` naming the area or a meeting the event
-     *                       does not have; `areaClash`, unless a double booking is allowed.
+     *                       does not have; `meetingHasAttendance` naming a meeting not sent that holds
+     *                       attendance; `areaClash`, unless a double booking is allowed.
      */
     public function schedule(Event $event, EventSchedule $schedule, bool $allowDoubleBooking = false): Event|Refusal
     {
@@ -318,6 +323,19 @@ final readonly class EventBook
             $ids = array_values(array_filter(array_map(static fn (MeetingInput $meeting): ?string => $meeting->id, $schedule->meetings), static fn (?string $id): bool => $id !== null));
             if (count($ids) !== count(array_unique($ids))) {
                 return StandardRefusals::malformed(['meetings' => 'A meeting is sent once.']);
+            }
+            $dropped = array_values(array_filter($existing, static fn (EventMeeting $meeting): bool => ! in_array($meeting->public_id, $ids, true)));
+            $held = $this->attendance->holdingAttendance(array_map(static fn (EventMeeting $meeting): int => $meeting->id, $dropped));
+            if ($held !== []) {
+                $kept = array_values(array_filter($dropped, static fn (EventMeeting $meeting): bool => $meeting->id === $held[0]))[0];
+                $day = $this->days->local($kept->starts_at)->format('l, F j, g:i a');
+
+                return new Refusal(
+                    RefusalCode::MeetingHasAttendance,
+                    "The meeting of {$day} has people checked in or marked no-shows, so it is not removed. Send it again to keep it.",
+                    "Meeting {$kept->public_id} holds attendance and is not in the meetings sent.",
+                    ['meetings' => "The meeting of {$day} holds attendance and stays."],
+                );
             }
             $spans = $this->spansOf($schedule->meetings, $this->rules->one($locked)->lengthSeconds, $locked->course_id !== null);
             if ($spans instanceof Refusal) {

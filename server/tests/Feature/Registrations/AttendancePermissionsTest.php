@@ -9,6 +9,7 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Certifications\GrantMethod;
+use App\Enums\Certifications\RenewalMethod;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventRegistration;
 use App\Models\Certifications\CertificationGrant;
@@ -18,10 +19,16 @@ use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Services\Certifications\CertificationHoldings;
+use App\Services\Certifications\Certifications;
 use App\Services\Events\EventBook;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Registrations\CheckIns;
+use App\Support\Certifications\CertificationFacts;
+use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Refusal;
+use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -31,8 +38,11 @@ use Symfony\Component\HttpFoundation\Response;
  * operation answers an instructor of the class and refuses one of another class of the same course, a
  * caller with no live second factor and a personal token; after submission an instructor is refused and a
  * manager let through. The relationship `instructor` holds exactly where `teaching` counts the class. The
- * roster's row as an instructor reads it holds nothing more than taking attendance needs. A grant follows
- * a completion only once attendance is submitted, with the class as its source.
+ * roster's row as an instructor reads it holds nothing more than taking attendance needs, and a caller who
+ * does not teach the class is given only the people whose names they may see; no key reads a roster.
+ * Nobody but an events admin marks their own completion. A grant follows a completion only once
+ * attendance is submitted, with the class as its source, and only while a check-in stands; a manager's
+ * mark after it grants at once and is announced once. A class renews only what its course renews.
  */
 final class AttendancePermissionsTest extends AttendanceTestCase
 {
@@ -93,6 +103,142 @@ final class AttendancePermissionsTest extends AttendanceTestCase
             $this->answered($call($manager), $status, $name);
         }
         $this->assertSame($first->event_id, $event->id);
+    }
+
+    public function test_a_caller_who_does_not_teach_the_class_is_given_only_the_people_whose_names_they_may_see_and_one_who_teaches_it_every_one(): void
+    {
+        [$event, $teacher] = $this->taughtClass();
+        $this->travelTo($this->meetings($event)[0]->starts_at);
+        $operations = $this->operations($event);
+        [, $blind] = $this->signedIn([Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll], person: $this->member(null));
+        $checkIns = $this->stored(EventCheckIn::class)->count();
+        $unknown = $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/noShows/'.$this->meetings($event)[0]->public_id, headers: $blind)->assertStatus(404);
+
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $blind)->assertStatus(200)->assertJsonCount(0, 'items');
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/checkIns', headers: $blind)->assertStatus(200)->assertJsonCount(0, 'items');
+        foreach ($operations as $name => [$call]) {
+            if (str_starts_with($name, 'list')) {
+                continue;
+            }
+            $answer = $call($blind);
+            if ($name === 'checkInRegistration') {
+                $this->answered($answer, 422, $name)->assertJsonPath('error.fields', ['eventRegistrationId' => 'It names no registration on record.']);
+
+                continue;
+            }
+            $this->assertSame($unknown->getContent(), $this->answered($answer, 404, $name)->getContent(), "{$name} answers a person not given as an id that names nobody.");
+        }
+        $this->assertSame($checkIns, $this->stored(EventCheckIn::class)->count());
+        $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->whereNotNull('completed_at')->count(), 'Nothing is marked.');
+
+        [, $teacherWithRole] = $this->signedIn([Permission::EventsRegistrationViewAll], person: $teacher);
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $teacherWithRole)->assertStatus(200)->assertJsonCount(2, 'items');
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/checkIns', headers: $teacherWithRole)->assertStatus(200)->assertJsonCount(1, 'items');
+    }
+
+    public function test_no_key_reads_a_roster_its_check_ins_or_its_photos(): void
+    {
+        [$event] = $this->taughtClass();
+        $registration = $this->stored(Registration::class)->where('event_id', $event->id)->orderBy('id')->firstOrFail();
+        $maker = $this->people->person();
+        $this->give($maker, [Permission::SystemIntegrationKeyManage, Permission::EventsRosterView]);
+        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Roster key '.$this->unknownId()->value, [Permission::EventsRosterView], null, null, $maker->publicId()));
+        $key = ['MH-Integration-Key' => $made->text->text()];
+
+        $this->assertTrue(Permission::EventsRosterView->personOnly(), 'It is for a person only.');
+        foreach (['/api/v1/events/'.$event->public_id.'/registrations', '/api/v1/events/'.$event->public_id.'/checkIns', '/api/v1/eventRegistrations/'.$registration->public_id.'/photo'] as $path) {
+            $this->assertSame(403, $this->callOperation('GET', $path, headers: $key)->status(), $path);
+        }
+    }
+
+    public function test_nobody_but_an_events_admin_marks_their_own_completion(): void
+    {
+        $event = $this->aClass();
+        $certification = $this->certificationOf($this->courseOf($event));
+        $teacher = $this->member(null);
+        $this->teach($event, [$teacher]);
+        $own = $this->registered($event, $teacher);
+        $meeting = $this->meetings($event)[0];
+        $this->travelTo($meeting->starts_at);
+        [, $as] = $this->signedIn(person: $teacher);
+        $this->checkIn($event, $own, $meeting, $as)->assertStatus(201);
+        $path = '/api/v1/eventRegistrations/'.$own->public_id.'/completion';
+
+        $this->callOperation('PUT', $path, [], $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRegistration')->assertJsonPath('error.message', 'An events admin marks your own completion.');
+        $this->callOperation('DELETE', $path, headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRegistration');
+        $this->assertNull($this->stored(Registration::class)->whereKey($own->id)->sole()->completed_at);
+        [, $manager] = $this->signedIn([Permission::EventsEventManage, Permission::EventsAttendanceTake, Permission::MembersPersonView], person: $teacher);
+        $this->callOperation('PUT', $path, [], $manager)->assertStatus(200);
+        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $manager)->assertStatus(200);
+        $this->assertSame(1, $this->stored(CertificationHolding::class)->where('person_id', $teacher->id)->where('certification_id', $certification->id)->count(), 'Granted once an events admin marked it.');
+    }
+
+    public function test_a_managers_mark_after_submission_grants_everything_earned_at_once_announces_once_and_clearing_it_revokes_nothing(): void
+    {
+        $event = $this->aClass();
+        $first = $this->certificationOf($this->courseOf($event));
+        $second = $this->certificationOf($this->courseOf($event));
+        $registration = $this->registered($event);
+        $meeting = $this->meetings($event)[0];
+        $this->travelTo($meeting->starts_at);
+        [, $manager] = $this->signedIn([Permission::EventsEventManage, Permission::EventsAttendanceTake, Permission::MembersPersonView], person: $this->member(null));
+        $this->checkIn($event, $registration, $meeting, $manager)->assertStatus(201);
+        $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/completion';
+        $this->callOperation('PUT', $path, [], $manager)->assertStatus(200);
+        // As a mark that passed a submission left it: marked, earned, submitted, and nothing granted.
+        DB::transaction(function () use ($event): void {
+            $stored = $this->stored(Event::class)->whereKey($event->id)->sole();
+            $stored->attendance_submitted_at = CarbonImmutable::now();
+            $stored->save();
+        });
+        $held = fn (): array => $this->stored(CertificationHolding::class)->where('person_id', $registration->person_id)->orderBy('certification_id')->pluck('certification_id')->all();
+        $this->assertSame([], $held());
+
+        $this->callOperation('PUT', $path, ['certificationIds' => [$first->public_id, $second->public_id]], $manager)->assertStatus(200);
+
+        $this->assertSame([$first->id, $second->id], $held(), 'Everything earned and not held is granted at once, not only what the call added.');
+        $this->assertSame(1, $this->hooksOf('registration.completed', $registration->public_id));
+        $this->callOperation('DELETE', $path, headers: $manager)->assertStatus(200)->assertJsonPath('completedAt', null);
+        $this->assertSame([$first->id, $second->id], $held(), 'Clearing it revokes nothing.');
+        $this->callOperation('PUT', $path, [], $manager)->assertStatus(200);
+        $this->assertSame(1, $this->hooksOf('registration.completed', $registration->public_id), 'A completion is announced once.');
+    }
+
+    public function test_a_completion_needs_a_check_in_for_as_long_as_it_stands(): void
+    {
+        $event = $this->aClass();
+        $certification = $this->certificationOf($this->courseOf($event));
+        $undone = $this->registered($event);
+        $neverCame = $this->registered($event);
+        $meeting = $this->meetings($event)[0];
+        $this->travelTo($meeting->starts_at);
+        [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView], person: $this->member(null));
+        $made = $this->checkIn($event, $undone, $meeting, $as)->assertStatus(201);
+        $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$undone->public_id.'/completion', [], $as)->assertStatus(200);
+
+        $this->callOperation('DELETE', '/api/v1/eventCheckIns/'.$made->json('id'), headers: $as)->assertStatus(204);
+
+        $this->assertNull($this->stored(Registration::class)->whereKey($undone->id)->sole()->completed_at, 'Removing the last check-in clears the mark.');
+        DB::transaction(function () use ($neverCame): void {
+            $marked = $this->stored(Registration::class)->whereKey($neverCame->id)->sole();
+            $marked->completed_at = CarbonImmutable::now();
+            $marked->save();
+        });
+        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
+        $this->assertSame(0, $this->stored(CertificationHolding::class)->where('certification_id', $certification->id)->count(), 'Only a registration checked in at a meeting completes.');
+    }
+
+    public function test_an_instructor_who_submits_after_the_class_has_ended_is_told_when(): void
+    {
+        $event = $this->aClass();
+        $teacher = $this->member(null);
+        $this->teach($event, [$teacher]);
+        $this->registered($event);
+        $this->travelTo($this->meetings($event)[0]->ends_at->addMinute());
+        [, $as] = $this->signedIn(person: $teacher);
+
+        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200)->assertJsonPath('attendanceSubmittedAt', fn (mixed $at): bool => is_string($at));
+        $this->assertArrayNotHasKey('attendanceSubmittedAt', (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->json(), 'Their right ended with it.');
     }
 
     public function test_the_relationship_holds_exactly_where_teaching_counts_the_class(): void
@@ -216,7 +362,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $registration = $this->registered($event, $holder);
         $meeting = $this->meetings($event)[0];
         $this->travelTo($meeting->starts_at);
-        [, $as] = $this->signedIn([Permission::EventsAttendanceTake]);
+        [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView]);
         $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
         $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', [], $as)->assertStatus(200);
 
@@ -226,6 +372,30 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $grants = $this->stored(CertificationGrant::class)->where('certification_holding_id', $holding->id)->orderBy('id')->get();
         $this->assertCount(2, $grants, 'Due for renewal within its window, so the refresher renews it.');
         $this->assertSame($event->id, $grants->last()?->event_id);
+    }
+
+    public function test_a_class_renews_a_certification_its_course_grants_only_where_it_is_renewed_by_taking_the_course(): void
+    {
+        $event = $this->aClass(days: 3);
+        $course = $this->courseOf($event);
+        $notRenewed = $this->certificationOf($course, validityDays: 30);
+        $renewed = $this->app->make(Certifications::class)->create(new CertificationFacts('Sample certification '.bin2hex(random_bytes(3)), '', null, 30, 30, 30, [RenewalMethod::Course], $course, null, true));
+        $holder = $this->member(null);
+        foreach ([$notRenewed, $renewed] as $certification) {
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationHoldings::class)->grant($holder, $certification, GrantMethod::Hand, null, 'Checked by hand.'));
+        }
+        $registration = $this->registered($event, $holder);
+        $meeting = $this->meetings($event)[0];
+        $this->travelTo($meeting->starts_at);
+        [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView], person: $this->member(null));
+        $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
+        $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', [], $as)->assertStatus(200);
+
+        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
+
+        $grants = fn (int $certificationKey): int => $this->stored(CertificationGrant::class)->whereIn('certification_holding_id', $this->stored(CertificationHolding::class)->where('person_id', $holder->id)->where('certification_id', $certificationKey)->pluck('id'))->count();
+        $this->assertSame(1, $grants($notRenewed->id), 'Due for renewal, but not renewed by taking its course.');
+        $this->assertSame(2, $grants($renewed->id), 'Renewed by taking its course.');
     }
 
     /**

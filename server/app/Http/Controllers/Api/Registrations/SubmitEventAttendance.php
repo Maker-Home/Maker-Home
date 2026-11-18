@@ -22,7 +22,8 @@ use Illuminate\Http\Request;
  * announced, and each certification they earned is granted with the class as its source, and what the
  * class's course refreshes is renewed for those who hold it, due or expired. What a grant refuses for one
  * person stops nothing else. From then only an admin who manages events changes a mark. A repeat is
- * answered as it stands and changes nothing. The answer is the event, as its page reads it.
+ * answered as it stands and changes nothing. The answer is the event, as its page reads it, with when its
+ * attendance was submitted, even where the caller's right over the class ended with the submission.
  */
 final readonly class SubmitEventAttendance
 {
@@ -58,6 +59,6 @@ final readonly class SubmitEventAttendance
             return $submitted;
         }
 
-        return $this->answers->calendar([$submitted], $this->audiences->viewerOf($caller), $by, byId: true, asking: $caller)[0];
+        return $this->answers->calendar([$submitted], $this->audiences->viewerOf($caller), $by, byId: true, asking: $caller, submitted: true)[0];
     }
 }

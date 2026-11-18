@@ -59,7 +59,7 @@ Route::put('/events/{eventId}/meetings', [SetEventMeetings::class, '__invoke'])-
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::AreaClash, RefusalCode::EventCanceled, RefusalCode::EventEnded),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::AreaClash, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::MeetingHasAttendance),
 ]);
 Route::put('/events/{eventId}/access', [SetEventAccess::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),

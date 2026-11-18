@@ -162,6 +162,8 @@ final class RefusalCodes
         'alreadyCheckedIn' => 409,
         'attendanceSubmitted' => 409,
         'notCheckedIn' => 422,
+        'ownRegistration' => 422,
+        'meetingHasAttendance' => 409,
         'lastMeetingNotStarted' => 422,
         'registrationNotHere' => 422,
         'passNotIssued' => 422,
