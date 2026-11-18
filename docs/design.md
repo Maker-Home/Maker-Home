@@ -1291,7 +1291,7 @@ The treasurer pays instructors for some classes and not for others, depending on
   | By the head | The number of people who showed up |
   | A share of the fees | The class fees really collected, after refunds, with or without the materials fee |
 
-  No-show fees are added to whichever applies (EVT-23). Where a class has several instructors, the class says how the amount is shared.
+  No-show fees are added to whichever applies (EVT-23). Where a class has several instructors, the class states a percent for each, equal to start with, and the percents divide what belongs to the class as a whole: a set amount, pay by the head, a share of the fees, and a no-show fee. Pay by the hour is not divided: each instructor is paid for their own hours.
 - **INS-4 Earnings are worked out when attendance is handed in.** Each is a line for one instructor and one class, and it shows the facts it was worked from: the hours, the head count, the fees collected, the rate. Lines are only ever added (P7). A refund made afterwards, or a correction, is a new line that says what it corrects.
 - **INS-5 The treasurer reviews before anything is owed.** New earnings wait in the treasurer's queue. The treasurer approves them, or changes an amount with a reason.
 - **INS-6 Payment is recorded, not made.** The treasurer pays instructors outside the system, by check or transfer, and records the payment against the approved lines it covers: how it was paid and its reference. Those lines then show as paid. Paying through a payment company is a later option.
