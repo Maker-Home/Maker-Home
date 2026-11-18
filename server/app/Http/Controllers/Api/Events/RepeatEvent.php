@@ -16,9 +16,9 @@ use App\Support\Refusal;
 /**
  * Repeat an event as one act (docs/design.md EVT-15): every one to eight weeks, or each month on the same
  * numbered weekday or on the last such weekday, one to 52 times, on the organization's calendar at the same
- * time of day. Each repeat is an event of its own, in the state of the one repeated, naming the first
- * event of its run. Every repeat holds the area, and one clash makes none of them. The idempotency key is
- * required, so a repeat sent twice makes one set.
+ * time of day. Each repeat is an event of its own, in the state of the one repeated, naming the first event
+ * of its run. Every repeat holds the area, and one clash makes none of them unless the caller says to save
+ * the double booking anyway. The idempotency key is required, so a repeat sent twice makes one set.
  */
 final readonly class RepeatEvent
 {
@@ -45,7 +45,7 @@ final readonly class RepeatEvent
      */
     public function __invoke(RepeatEventRequest $request, Event $eventId): RepeatedEvents|Refusal
     {
-        $made = $this->repeats->repeat($eventId, $request->pattern(), $request->weeks(), $request->times());
+        $made = $this->repeats->repeat($eventId, $request->pattern(), $request->weeks(), $request->times(), $request->allowDoubleBooking());
 
         return $made instanceof Refusal ? $made : new RepeatedEvents($this->answers->managed($made, $this->audiences->viewerOf(Caller::of($request))));
     }

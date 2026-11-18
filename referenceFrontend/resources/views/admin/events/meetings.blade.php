@@ -6,13 +6,17 @@
     typed in the organization's zone, through App\Services\Admin\OrganizationTime, and each row carries the
     moment it was drawn with, so a time sent back as drawn keeps its moment where the clocks repeat an
     hour. $managed is the event as readManagedEvent answered it, $event its calendar part, $areas what the
-    API gave or a ShownRefusal. It is a form's own page (<x-modal-page>).
+    API gave or a ShownRefusal. It is a form's own page (<x-modal-page>). A double booking is shown as a
+    warning at the place, with Save anyway beside Save (admin.events.doubleBooking).
 --}}
 @use('App\ApiClient\EventState')
+@use('App\ApiClient\RefusalCode')
 @use('App\Http\Controllers\Admin\Events\SetEventMeetings')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
 @php
     $form = SetEventMeetings::FORM;
+    $refusal = $faults->refusalFor($form);
+    $doubleBooked = $refusal?->knownCode() === RefusalCode::AreaClash;
     $refused = $faults->form === $form;
     $isMove = $managed->state === EventState::Published;
     $title = $isMove ? 'Move the event' : 'Times and location';
@@ -43,7 +47,8 @@
     <x-modal-page :title="$title" id="eventMeetings" testid="eventMeetingsForm" :save="$isMove ? 'Move it' : 'Save the times and location'" method="put"
                   :back="route('admin.events.show', ['eventId' => $event->id])"
                   :action="route('admin.events.setMeetings', ['eventId' => $event->id])"
-                  :refusal="$faults->refusalFor($form)">
+                  :refusal="$doubleBooked ? null : $refusal">
+        <x-slot:actions>@include('admin.events.saveAnyway', ['refusal' => $refusal])</x-slot:actions>
         <x-slot:line>{{ $event->title }}.{{ $isMove ? ' The calendar shows that it moved, and why.' : '' }}</x-slot:line>
         <fieldset class="mb-3" data-testid="meetingRows">
             <legend class="form-label">Meetings</legend>
@@ -84,11 +89,12 @@
                     @endif
                 </div>
             @endfor
-            @if ($fault('meetings') !== null)
+            @if ($fault('meetings') !== null && ! $doubleBooked)
                 <div class="invalid-feedback d-block">{{ $fault('meetings') }}</div>
             @endif
         </fieldset>
         @include('admin.events.place', ['form' => $form, 'values' => $values, 'areas' => $areas, 'keptArea' => $place?->area, 'leftLabel' => null])
+        @include('admin.events.doubleBooking', ['refusal' => $refusal])
         @if ($isMove)
             @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'hint' => 'People read it on the calendar, beside the event.'])
         @endif

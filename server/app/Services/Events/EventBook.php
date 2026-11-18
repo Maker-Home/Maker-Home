@@ -70,9 +70,11 @@ use Illuminate\Database\ConnectionInterface;
  * decides who may enter.
  *
  * Every meeting of every event that is not canceled holds its area, a draft's and a private event's too
- * (R396). A save that would overlap another event's meeting in that same area is refused with `areaClash`,
- * naming the other event and its time, and saves nothing: the check is {@see Spans}, made under a lock on
- * the area's row, so of two saves at once one waits for the other and then sees it. Two events clash only
+ * (R396). Two events in one area at the same time are a double booking, warned of and never refused: a
+ * save that would overlap another event's meeting in that same area is answered `areaClash`, naming the
+ * other event and its time, and saves nothing, unless the caller says to save it anyway, when it is saved
+ * as it is and the double booking stands. The check is {@see Spans}, made under a lock on the area's row,
+ * so of two saves at once one waits for the other and then sees it. Two events clash only
  * where they name the same area: one in a shop does not hold the building it is in, nor one in the
  * building a shop inside it. Two meetings that only touch do not clash. An event online or elsewhere holds
  * no area.
@@ -121,6 +123,7 @@ final readonly class EventBook
      * @param  ?string  $fromEventId  The public id of a previous event it starts from; null for none.
      * @param  ?EventPlaceInput  $place  Where it is; null to take the previous event's, or none.
      * @param  list<MeetingInput>  $meetings  Its meetings; none for none yet.
+     * @param  bool  $allowDoubleBooking  Whether a meeting at a time its area is held is saved all the same.
      * @return Event|Refusal A refusal: `unknownReference` naming the field for a previous event, a
      *                       category, a course or an area that is not on record or is retired;
      *                       `currencyRefused` naming the price in another currency than the
@@ -128,9 +131,9 @@ final readonly class EventBook
      *                       `setOnTheCourse` naming each fact of its course sent for a class; `malformed`
      *                       naming the field for a general event with no title or no category, a meeting
      *                       with no end and nothing to take it from, or meetings that overlap; `areaClash`
-     *                       for a meeting at a time its area is held.
+     *                       for a meeting at a time its area is held, unless a double booking is allowed.
      */
-    public function create(EventInput $input, ?string $fromEventId, ?EventPlaceInput $place, array $meetings): Event|Refusal
+    public function create(EventInput $input, ?string $fromEventId, ?EventPlaceInput $place, array $meetings, bool $allowDoubleBooking = false): Event|Refusal
     {
         $from = null;
         if ($fromEventId !== null) {
@@ -171,9 +174,9 @@ final readonly class EventBook
             return $spans;
         }
 
-        return $this->database->transaction(function () use ($facts, $resolvedPlace, $spans, $access): Event|Refusal {
+        return $this->database->transaction(function () use ($facts, $resolvedPlace, $spans, $access, $allowDoubleBooking): Event|Refusal {
             $clash = $resolvedPlace?->areaKey !== null ? $this->areaClash($resolvedPlace->areaKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), null, 'meetings') : null;
-            if ($clash !== null) {
+            if ($clash !== null && ! $allowDoubleBooking) {
                 return $clash;
             }
 
@@ -228,14 +231,15 @@ final readonly class EventBook
      *
      * @param  Event  $event  The event; it is given the stored values after the change.
      * @param  EventSchedule  $schedule  Its meetings, place and reason.
+     * @param  bool  $allowDoubleBooking  Whether a meeting at a time its area is held is saved all the same.
      * @return Event|Refusal A refusal: `eventCanceled`; `eventEnded` for an event that is over;
      *                       `malformed` naming `reason` for a published event moved with none, or a
      *                       meeting at fault; `unknownReference` naming the area or a meeting the event
-     *                       does not have; `areaClash`.
+     *                       does not have; `areaClash`, unless a double booking is allowed.
      */
-    public function schedule(Event $event, EventSchedule $schedule): Event|Refusal
+    public function schedule(Event $event, EventSchedule $schedule, bool $allowDoubleBooking = false): Event|Refusal
     {
-        return $this->database->transaction(function () use ($event, $schedule): Event|Refusal {
+        return $this->database->transaction(function () use ($event, $schedule, $allowDoubleBooking): Event|Refusal {
             $locked = self::lock($event);
             if ($locked->canceled_at !== null) {
                 return self::canceled();
@@ -271,7 +275,7 @@ final readonly class EventBook
             }
             if ($place->areaKey !== null) {
                 $clash = $this->areaClash($place->areaKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), $locked->id, 'meetings');
-                if ($clash !== null) {
+                if ($clash !== null && ! $allowDoubleBooking) {
                     return $clash;
                 }
             }

@@ -15,11 +15,13 @@ final readonly class SetEventMeetingsRequest
      * @param  list<SetEventMeetingsRequestMeetings>  $meetings  Every meeting the event has from now, none overlapping another. One sent with the id of a meeting it has moves that one; one with none is new; one it has that is not sent is removed.
      * @param  SetEventMeetingsRequestPlace  $place  Where it is: an area by its id, online with its link, or elsewhere in words, with that one fact.
      * @param  string|Omitted  $reason  Why it moved, as people will read it on the calendar. A published event gives one.
+     * @param  bool|Omitted  $allowDoubleBooking  True to save it although a meeting is at a time another event holds the area: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.
      */
     public function __construct(
         public array $meetings,
         public SetEventMeetingsRequestPlace $place,
         public string|Omitted $reason = Omitted::Field,
+        public bool|Omitted $allowDoubleBooking = Omitted::Field,
     ) {}
 
     /**
@@ -35,6 +37,7 @@ final readonly class SetEventMeetingsRequest
             meetings: array_map(static fn (mixed $item): SetEventMeetingsRequestMeetings => SetEventMeetingsRequestMeetings::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'meetings'))),
             place: SetEventMeetingsRequestPlace::fromArray(Decode::asObject(Decode::field($data, 'place'))),
             reason: array_key_exists('reason', $data) ? (Decode::asString($data['reason'])) : Omitted::Field,
+            allowDoubleBooking: array_key_exists('allowDoubleBooking', $data) ? (Decode::asBool($data['allowDoubleBooking'])) : Omitted::Field,
         );
     }
 
@@ -50,6 +53,9 @@ final readonly class SetEventMeetingsRequest
         $fields['place'] = $this->place->toArray();
         if ($this->reason !== Omitted::Field) {
             $fields['reason'] = $this->reason;
+        }
+        if ($this->allowDoubleBooking !== Omitted::Field) {
+            $fields['allowDoubleBooking'] = $this->allowDoubleBooking;
         }
 
         return $fields;

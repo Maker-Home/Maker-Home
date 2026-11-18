@@ -56,7 +56,8 @@ use Illuminate\Validation\Validator;
 #[Describes('The area, not retired, for an area.', field: 'place.areaId')]
 #[Describes('The link, for an online event, given to admins alone.', field: 'place.onlineLink')]
 #[Describes('Where it is, one line, for a place elsewhere.', field: 'place.words')]
-#[Describes('Its meetings, none overlapping another; each holds its area, and one at a time the area is held is refused with areaClash.', field: 'meetings', checkedBeyondRules: true)]
+#[Describes('Its meetings, none overlapping another; each holds its area, and one at a time the area is held is refused with areaClash, unless allowDoubleBooking is true.', field: 'meetings', checkedBeyondRules: true)]
+#[Describes(EventFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]
 #[Describes('The meeting\'s start.', field: 'meetings.*.startsAt')]
 #[Describes('Its end, after its start. Left out, it is the start and the event\'s length, a class\'s its course\'s; with no length it is refused with malformed.', field: 'meetings.*.endsAt')]
 #[Example(['title' => 'Open evening', 'categoryIds' => ['Kq7mZx2NvR9tLb4WpY8sHd'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'seats' => 6, 'prices' => ['member' => ['amount' => 0, 'currency' => 'USD']], 'place' => ['type' => 'area', 'areaId' => 'Ar4tLb9WpY8sHdKq7mZx2N']])]
@@ -76,6 +77,7 @@ final class CreateEventRequest extends ApiRequest
             'fromEventId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             ...EventFields::placeRules(false),
             ...EventFields::meetingRules(false),
+            ...EventFields::doubleBookingRules(),
         ];
     }
 
@@ -123,5 +125,13 @@ final class CreateEventRequest extends ApiRequest
     public function meetings(): array
     {
         return EventFields::meetings($this);
+    }
+
+    /**
+     * Whether a double booking is saved.
+     */
+    public function allowDoubleBooking(): bool
+    {
+        return EventFields::allowDoubleBooking($this);
     }
 }

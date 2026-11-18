@@ -51,6 +51,9 @@ final class EventFields
     /** The most meetings of one event. */
     public const int MOST_MEETINGS = 60;
 
+    /** What the field that saves a double booking says. */
+    public const string DOUBLE_BOOKING_WORDS = 'True to save it although a meeting is at a time another event holds the area: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.';
+
     /** The most seats of one event. */
     private const int MOST_SEATS = 10000;
 
@@ -134,6 +137,26 @@ final class EventFields
         }
 
         return $rules;
+    }
+
+    /**
+     * The rule of the field that saves a double booking (EVT-25).
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function doubleBookingRules(): array
+    {
+        return ['allowDoubleBooking' => ['sometimes', 'boolean:strict']];
+    }
+
+    /**
+     * Whether the caller said to save a double booking: false where the field was left out.
+     *
+     * @param  ApiRequest  $request  The request, validated.
+     */
+    public static function allowDoubleBooking(ApiRequest $request): bool
+    {
+        return $request->validated('allowDoubleBooking', false) === true;
     }
 
     /**

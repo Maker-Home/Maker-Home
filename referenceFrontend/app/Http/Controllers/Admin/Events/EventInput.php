@@ -70,6 +70,9 @@ final readonly class EventInput
     /** What {@see TYPE} holds for a class. */
     public const string CLASS_TYPE = 'class';
 
+    /** The field the button Save anyway sends, to save a double booking (EVT-25). */
+    public const string DOUBLE_BOOKING = 'allowDoubleBooking';
+
     /** The empty rows the times form adds for new meetings. */
     public const int NEW_ROWS = 3;
 
@@ -140,6 +143,7 @@ final readonly class EventInput
             fromEventId: $this->text('fromEventId') === '' ? Omitted::Field : $this->text('fromEventId'),
             place: $place ?? Omitted::Field,
             meetings: $meetings === [] ? Omitted::Field : $meetings,
+            allowDoubleBooking: $this->doubleBooking(),
         );
     }
 
@@ -259,6 +263,7 @@ final readonly class EventInput
             $meetings,
             new SetEventMeetingsRequestPlace($type, ...$this->placeFacts($type)),
             $reason === '' ? Omitted::Field : $reason,
+            $this->doubleBooking(),
         );
     }
 
@@ -287,7 +292,7 @@ final readonly class EventInput
             return self::malformed($faults);
         }
 
-        return new RepeatEventRequest($pattern, $times, $weeks ?? Omitted::Field);
+        return new RepeatEventRequest($pattern, $times, $weeks ?? Omitted::Field, $this->doubleBooking());
     }
 
     /**
@@ -561,6 +566,15 @@ final readonly class EventInput
         $values = $this->request->input($field);
 
         return is_array($values) ? array_values(array_filter($values, is_string(...))) : [];
+    }
+
+    /**
+     * Whether Save anyway was pressed, to save a double booking: left out where it was not, so a save
+     * that clashes is answered as a double booking.
+     */
+    private function doubleBooking(): true|Omitted
+    {
+        return $this->text(self::DOUBLE_BOOKING) === '1' ? true : Omitted::Field;
     }
 
     /**

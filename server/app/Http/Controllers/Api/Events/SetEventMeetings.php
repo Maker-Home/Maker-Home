@@ -17,9 +17,10 @@ use App\Support\Refusal;
  * Give an event its meetings and its place (docs/design.md EVT-8, EVT-15, EVT-25, EVT-29): one to sixty
  * meetings, an area, online or elsewhere, and a reason, which a published event gives. It is the one writer
  * of an event's times and place. A meeting sent with its id keeps its row. Every meeting holds its area,
- * and one at a time another event holds the area is refused, naming that event; an event moved within its
- * own old time is not in its own way. A published event moved keeps the moment and the reason, which the
- * calendar shows, and announces `event.changed`.
+ * and one at a time another event holds the area is answered as a double booking, naming that event, and
+ * saved only where the caller says to save it anyway; an event moved within its own old time is not in its
+ * own way. A published event moved keeps the moment and the reason, which the calendar shows, and announces
+ * `event.changed`.
  */
 final readonly class SetEventMeetings
 {
@@ -46,7 +47,7 @@ final readonly class SetEventMeetings
      */
     public function __invoke(SetEventMeetingsRequest $request, Event $eventId): ManagedEvent|Refusal
     {
-        $event = $this->book->schedule($eventId, $request->schedule());
+        $event = $this->book->schedule($eventId, $request->schedule(), $request->allowDoubleBooking());
 
         return $event instanceof Refusal ? $event : $this->answers->managed([$event], $this->audiences->viewerOf(Caller::of($request)))[0];
     }

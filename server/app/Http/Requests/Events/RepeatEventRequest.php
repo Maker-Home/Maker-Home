@@ -19,6 +19,7 @@ use Illuminate\Validation\Validator;
 #[Describes('How it repeats, on the organization\'s calendar, at the same time of day. A fifth weekday repeats only as the last.', field: 'pattern')]
 #[Describes('The weeks between two repeats, sent exactly for the pattern everyWeeks.', field: 'weeks', checkedBeyondRules: true)]
 #[Describes('How many repeats to make, each an event of its own.', field: 'times')]
+#[Describes(EventFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]
 #[Example(['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 52])]
 final class RepeatEventRequest extends ApiRequest
 {
@@ -34,6 +35,7 @@ final class RepeatEventRequest extends ApiRequest
             'pattern' => ['required', Rule::enum(EventRepeatPattern::class)],
             'weeks' => ['sometimes', 'integer:strict', 'min:1', 'max:'.EventRepeats::MOST_WEEKS],
             'times' => ['required', 'integer:strict', 'min:1', 'max:'.EventRepeats::MOST_TIMES],
+            ...EventFields::doubleBookingRules(),
         ];
     }
 
@@ -76,5 +78,13 @@ final class RepeatEventRequest extends ApiRequest
     public function times(): int
     {
         return (int) $this->validated('times');
+    }
+
+    /**
+     * Whether a double booking is saved.
+     */
+    public function allowDoubleBooking(): bool
+    {
+        return EventFields::allowDoubleBooking($this);
     }
 }

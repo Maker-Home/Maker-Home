@@ -365,7 +365,8 @@ final class EventFormsTest extends EventsScreenTestCase
         $response = $this->put('/admin/events/'.self::EVENT.'/meetings', ['meetings' => [['startsAt' => self::typed(self::at('+5 days'))]], 'place' => ['type' => 'area', 'areaId' => self::AREA]]);
 
         $page->assertSee('Times and location')->assertDontSee('>Reason</label>', false);
-        $this->assertBackWithRefusal($response, 'http://localhost/admin/events/'.self::EVENT.'/meetings', $words, 'eventMeetings-meetings-0-startsAt');
+        $response->assertRedirect('http://localhost/admin/events/'.self::EVENT.'/meetings');
+        $this->get('/admin/events/'.self::EVENT.'/meetings')->assertSee('data-testid="doubleBooking"', false)->assertSee($words);
     }
 
     public function test_the_times_form_refuses_a_skipped_time_and_a_place_not_chosen_before_sending(): void

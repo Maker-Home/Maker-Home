@@ -33,7 +33,7 @@
     @if ($faults->fieldFor($form, 'place.type') !== null)
         <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'place.type') }}</div>
     @endif
-    <div class="form-hint">An event in an area books it for every meeting, so no other event can have it then. Online and somewhere else book no area.</div>
+    <div class="form-hint">An event in an area books it for every meeting. Online and somewhere else book no area.</div>
 </div>
 <div class="mb-3" data-mh-shown-when="place[type]:{{ EventPlaceType::Area->value }}">
     <label class="form-label" for="{{ $form }}-place-areaId">Area</label>

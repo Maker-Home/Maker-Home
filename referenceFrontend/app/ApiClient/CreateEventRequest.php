@@ -30,7 +30,8 @@ final readonly class CreateEventRequest
      * @param  WaitlistMode|null|Omitted  $waitlistMode  How its waiting list gives out a seat that frees: everyone, where each person waiting is told and whoever signs up first has it, or inTurn, where it is offered to the next in line. Null follows the organization's default. Left out, the event follows the organization's default.
      * @param  string|Omitted  $fromEventId  A previous event to start from: its course, place, terms, how a person comes and whether it is private fill what is left out, and for a general event its title, text, categories, who can come, the waiver, prices, length and seats. Its meetings and its note are not taken.
      * @param  CreateEventRequestPlace|Omitted  $place  Where it is: an area by its id, online with its link, or elsewhere in words, with that one fact. Left out, it is the previous event's, or none yet.
-     * @param  list<CreateEventRequestMeetings>|Omitted  $meetings  Its meetings, none overlapping another; each holds its area, and one at a time the area is held is refused with areaClash.
+     * @param  list<CreateEventRequestMeetings>|Omitted  $meetings  Its meetings, none overlapping another; each holds its area, and one at a time the area is held is refused with areaClash, unless allowDoubleBooking is true.
+     * @param  bool|Omitted  $allowDoubleBooking  True to save it although a meeting is at a time another event holds the area: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.
      */
     public function __construct(
         public string|Omitted $title = Omitted::Field,
@@ -52,6 +53,7 @@ final readonly class CreateEventRequest
         public string|Omitted $fromEventId = Omitted::Field,
         public CreateEventRequestPlace|Omitted $place = Omitted::Field,
         public array|Omitted $meetings = Omitted::Field,
+        public bool|Omitted $allowDoubleBooking = Omitted::Field,
     ) {}
 
     /**
@@ -83,6 +85,7 @@ final readonly class CreateEventRequest
             fromEventId: array_key_exists('fromEventId', $data) ? (Decode::asString($data['fromEventId'])) : Omitted::Field,
             place: array_key_exists('place', $data) ? (CreateEventRequestPlace::fromArray(Decode::asObject($data['place']))) : Omitted::Field,
             meetings: array_key_exists('meetings', $data) ? (array_map(static fn (mixed $item): CreateEventRequestMeetings => CreateEventRequestMeetings::fromArray(Decode::asObject($item)), Decode::asList($data['meetings']))) : Omitted::Field,
+            allowDoubleBooking: array_key_exists('allowDoubleBooking', $data) ? (Decode::asBool($data['allowDoubleBooking'])) : Omitted::Field,
         );
     }
 
@@ -150,6 +153,9 @@ final readonly class CreateEventRequest
         }
         if ($this->meetings !== Omitted::Field) {
             $fields['meetings'] = array_map(static fn (CreateEventRequestMeetings $item): array => $item->toArray(), $this->meetings);
+        }
+        if ($this->allowDoubleBooking !== Omitted::Field) {
+            $fields['allowDoubleBooking'] = $this->allowDoubleBooking;
         }
 
         return $fields;

@@ -11,16 +11,20 @@
     course of the class started from or scheduled, as readCourse answered it, whose facts, prices and seats
     are drawn read only and not asked, or a ShownRefusal, or null. $areas, $categories and $courses are what the API gave,
     or a ShownRefusal each; $idempotencyKey is the key the form sends, so a second press makes no second
-    event.
+    event. A double booking is shown as a warning at the place and the times, with Save anyway beside
+    Save (admin.events.doubleBooking).
 --}}
 @use('App\ApiClient\EventPlaceType')
 @use('App\ApiClient\EventRegistration')
+@use('App\ApiClient\RefusalCode')
 @use('App\Http\Controllers\Admin\Events\CreateEvent')
 @use('App\Http\Controllers\Admin\Events\EventInput')
 @use('App\Support\Admin\IdempotencyKeys')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
 @php
     $form = CreateEvent::FORM;
+    $refusal = $faults->refusalFor($form);
+    $doubleBooked = $refusal?->knownCode() === RefusalCode::AreaClash;
     $title = $from !== null ? 'Duplicate the event' : ($hold ? 'Book an area' : 'New event');
     $values = $from !== null ? [] : [
         'courseId' => $course ?? EventInput::NO_COURSE,
@@ -39,12 +43,13 @@
     <x-modal-page :title="$title" id="newEvent" testid="eventForm" :save="$hold ? 'Book the area' : 'Create the event'"
                   :back="$from !== null ? route('admin.events.show', ['eventId' => $from->event->id]) : route('admin.events.index')"
                   :action="route('admin.events.create')"
-                  :refusal="$faults->refusalFor($form)">
+                  :refusal="$doubleBooked ? null : $refusal">
+        <x-slot:actions>@include('admin.events.saveAnyway', ['refusal' => $refusal])</x-slot:actions>
         <x-slot:line>
             @if ($from !== null)
                 Starting from {{ $from->event->title }}: what you leave empty is taken from it, all but its meetings.
             @elseif ($hold)
-                A private use of an area. It books the area, so no other event can have it then, and only admins see it.
+                A private use of an area. It books the area, and only admins see it.
             @else
                 It is created as a draft, which nobody else sees until it is published.
             @endif
@@ -68,6 +73,7 @@
             'classCourse' => $classCourse, 'ownPrices' => $classCourse === null,
         ])
         @include('admin.events.place', ['form' => $form, 'values' => $values, 'areas' => $areas, 'keptArea' => null, 'leftLabel' => $from !== null ? 'As in the event it starts from' : 'Not yet'])
+        @include('admin.events.doubleBooking', ['refusal' => $refusal])
         <fieldset class="mb-3" data-testid="dateAndTime">
             <legend class="form-label">Date and time</legend>
             <p class="form-hint mt-0">More dates, and repeats, are added from the event's page once it is created.</p>

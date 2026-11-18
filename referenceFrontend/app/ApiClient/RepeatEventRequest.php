@@ -15,11 +15,13 @@ final readonly class RepeatEventRequest
      * @param  EventRepeatPattern  $pattern  How it repeats, on the organization's calendar, at the same time of day. A fifth weekday repeats only as the last.
      * @param  int  $times  How many repeats to make, each an event of its own.
      * @param  int|Omitted  $weeks  The weeks between two repeats, sent exactly for the pattern everyWeeks.
+     * @param  bool|Omitted  $allowDoubleBooking  True to save it although a meeting is at a time another event holds the area: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.
      */
     public function __construct(
         public EventRepeatPattern $pattern,
         public int $times,
         public int|Omitted $weeks = Omitted::Field,
+        public bool|Omitted $allowDoubleBooking = Omitted::Field,
     ) {}
 
     /**
@@ -35,6 +37,7 @@ final readonly class RepeatEventRequest
             pattern: Decode::case(EventRepeatPattern::class, Decode::asString(Decode::field($data, 'pattern'))),
             times: Decode::asInt(Decode::field($data, 'times')),
             weeks: array_key_exists('weeks', $data) ? (Decode::asInt($data['weeks'])) : Omitted::Field,
+            allowDoubleBooking: array_key_exists('allowDoubleBooking', $data) ? (Decode::asBool($data['allowDoubleBooking'])) : Omitted::Field,
         );
     }
 
@@ -50,6 +53,9 @@ final readonly class RepeatEventRequest
         $fields['times'] = $this->times;
         if ($this->weeks !== Omitted::Field) {
             $fields['weeks'] = $this->weeks;
+        }
+        if ($this->allowDoubleBooking !== Omitted::Field) {
+            $fields['allowDoubleBooking'] = $this->allowDoubleBooking;
         }
 
         return $fields;

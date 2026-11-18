@@ -26,7 +26,7 @@ use Illuminate\Database\ConnectionInterface;
  * Three patterns: every one to eight weeks; each month on the same numbered weekday as the first meeting,
  * such as the second Saturday, which a fifth weekday cannot be; and each month on the last such weekday.
  * Every repeat's meetings hold the event's area, and one clash, with another event or among the repeats,
- * makes none of them.
+ * makes none of them, unless the caller says to save the double booking anyway.
  */
 final readonly class EventRepeats
 {
@@ -60,13 +60,14 @@ final readonly class EventRepeats
      * @param  EventRepeatPattern  $pattern  How.
      * @param  int  $weeks  The weeks between repeats, for every so many weeks; from 1 to 8.
      * @param  int  $times  How many repeats, from 1 to 52.
+     * @param  bool  $allowDoubleBooking  Whether repeats at a time the area is held are made all the same.
      * @return list<Event>|Refusal The events made, in order; a refusal: `eventCanceled`; `eventIncomplete`
      *                             naming `meetings` for an event with no meeting to repeat;
      *                             `unknownReference` for an area, a category or a course retired since;
      *                             `malformed` naming `pattern` for a fifth weekday repeated as the same
-     *                             one; `areaClash` naming `pattern`.
+     *                             one; `areaClash` naming `pattern`, unless a double booking is allowed.
      */
-    public function repeat(Event $event, EventRepeatPattern $pattern, int $weeks, int $times): array|Refusal
+    public function repeat(Event $event, EventRepeatPattern $pattern, int $weeks, int $times, bool $allowDoubleBooking = false): array|Refusal
     {
         if ($event->canceled_at !== null) {
             return EventBook::canceled();
@@ -102,10 +103,10 @@ final readonly class EventRepeats
         $published = $event->state() === EventState::Published;
         $access = $this->book->accessOf([$event])[$event->id];
 
-        return $this->database->transaction(function () use ($repeats, $closings, $place, $facts, $firstOfRun, $published, $access): array|Refusal {
+        return $this->database->transaction(function () use ($repeats, $closings, $place, $facts, $firstOfRun, $published, $access, $allowDoubleBooking): array|Refusal {
             if ($place?->areaKey !== null) {
                 $clash = $this->book->areaClash($place->areaKey, array_merge(...$repeats), null, 'pattern');
-                if ($clash !== null) {
+                if ($clash !== null && ! $allowDoubleBooking) {
                     return $clash;
                 }
             }

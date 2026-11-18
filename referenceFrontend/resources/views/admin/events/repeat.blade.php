@@ -3,14 +3,20 @@
     repeats as three plain choices, the weeks apart for the first, and how many events to make. Pressing
     on goes to a step that says how many events will be made before anything is made
     (admin.events.repeatReview). $managed is the event as readManagedEvent answered it, $event its
-    calendar part. It is a form's own page (<x-modal-page>).
+    calendar part. It is a form's own page (<x-modal-page>). Where the repeats were answered as a double
+    booking, it shows the warning, and Save anyway beside Continue makes them as they are, with
+    $idempotencyKey, so a second press makes one set.
 --}}
 @use('App\ApiClient\EventRepeatPattern')
+@use('App\ApiClient\RefusalCode')
 @use('App\Http\Controllers\Admin\Events\RepeatEvent')
 @use('App\Support\Admin\Events\EventWords')
+@use('App\Support\Admin\IdempotencyKeys')
 @php
     $form = RepeatEvent::FORM;
     $refused = $faults->form === $form;
+    $refusal = $faults->refusalFor($form);
+    $doubleBooked = $refusal?->knownCode() === RefusalCode::AreaClash;
     $pattern = $refused && is_string(old('pattern')) ? old('pattern') : EventRepeatPattern::EveryWeeks->value;
     $patterns = [];
     foreach (EventRepeatPattern::cases() as $case) {
@@ -24,11 +30,16 @@
     <x-modal-page title="Repeat the event" id="repeatEvent" testid="repeatForm" save="Continue"
                   :back="route('admin.events.show', ['eventId' => $event->id])"
                   :action="route('admin.events.reviewRepeat', ['eventId' => $event->id])"
-                  :refusal="$faults->refusalFor($form)">
+                  :refusal="$doubleBooked ? null : $refusal">
+        <x-slot:actions>@include('admin.events.saveAnyway', ['refusal' => $refusal, 'formAction' => route('admin.events.makeRepeats', ['eventId' => $event->id])])</x-slot:actions>
         <x-slot:line>{{ $event->title }}. Each repeat is an event of its own, at the same time of day, with the same facts and location. The next step says how many it creates before anything is created.</x-slot:line>
+        @include('admin.events.doubleBooking', ['refusal' => $refusal])
+        @if ($doubleBooked)
+            <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+        @endif
         <div class="mb-3">
             <x-choices name="pattern" id="{{ $form }}-pattern" label="How it repeats" :value="$pattern" :choices="$patterns" />
-            @if ($faults->fieldFor($form, 'pattern') !== null)
+            @if ($faults->fieldFor($form, 'pattern') !== null && ! $doubleBooked)
                 <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'pattern') }}</div>
             @endif
             <div class="form-hint">On the same weekday, the second Saturday stays the second Saturday. On the last such weekday, the last Friday stays the last Friday. A fifth weekday of a month repeats only as the last.</div>

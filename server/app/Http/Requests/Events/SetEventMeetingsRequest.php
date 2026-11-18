@@ -23,6 +23,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The area, not retired or the one the event is held in already, for an area.', field: 'place.areaId')]
 #[Describes('The link, for an online event, given to admins alone.', field: 'place.onlineLink')]
 #[Describes('Where it is, one line, for a place elsewhere.', field: 'place.words')]
+#[Describes(EventFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]
 #[Describes('Why it moved, as people will read it on the calendar. A published event gives one.', field: 'reason')]
 final class SetEventMeetingsRequest extends ApiRequest
 {
@@ -38,6 +39,7 @@ final class SetEventMeetingsRequest extends ApiRequest
             ...EventFields::meetingRules(true),
             ...EventFields::placeRules(true),
             'reason' => ['sometimes', 'string', 'min:1', 'max:'.EventFields::REASON_MAX],
+            ...EventFields::doubleBookingRules(),
         ];
     }
 
@@ -65,5 +67,13 @@ final class SetEventMeetingsRequest extends ApiRequest
         $reason = $this->validated('reason');
 
         return new EventSchedule(EventFields::meetings($this), $place, is_string($reason) ? $reason : null);
+    }
+
+    /**
+     * Whether a double booking is saved.
+     */
+    public function allowDoubleBooking(): bool
+    {
+        return EventFields::allowDoubleBooking($this);
     }
 }

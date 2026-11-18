@@ -6,8 +6,9 @@
     It writes one element marked data-mh-modal-body, the part the script takes: the title, the place for a
     refusal, the form with its method, its address and the forgery token, the fields (the slot), one Save,
     whose words say what it does (`save`, "Assign it"), and Cancel, a link back to `back`. A line under
-    the title (`line`, a slot) says what the form is for where the title alone does not. Opened by itself
-    it holds a reading width.
+    the title (`line`, a slot) says what the form is for where the title alone does not. A second button
+    beside Save (`actions`, a slot) is drawn where the form gives one. Opened by itself it holds a reading
+    width.
 
     `refusal` is the API's refusal of this form (App\Support\Api\ShownRefusal), drawn in the server's own
     words where the script moves the focus to; `method` is the form's method, POST by default, with any
@@ -19,7 +20,7 @@
     whose answer shows a secret once (data-mh-shown-once): the script leaves it to the browser, so that
     answer is always a whole page of its own and never drawn in the modal.
 --}}
-@props(['title', 'back', 'action', 'save', 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'level' => 1, 'files' => false, 'shownOnce' => false])
+@props(['title', 'back', 'action', 'save', 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'actions' => null, 'level' => 1, 'files' => false, 'shownOnce' => false])
 @php
     $verb = strtoupper($method);
 @endphp
@@ -45,6 +46,9 @@
         </div>
         <footer class="mh-modal__actions">
             <a class="btn btn-link" href="{{ $back }}" data-mh-modal-close>Cancel</a>
+            @if ($actions !== null && trim((string) $actions) !== '')
+                {{ $actions }}
+            @endif
             <button type="submit" class="btn btn-primary">{{ $save }}</button>
         </footer>
     </form>
