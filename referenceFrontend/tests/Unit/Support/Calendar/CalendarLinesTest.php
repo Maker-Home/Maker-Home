@@ -157,7 +157,7 @@ final class CalendarLinesTest extends TestCase
             'course' => null,
             'registration' => 'elsewhere',
             'place' => ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'At a hall across town'],
-            'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false],
+            'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'prices' => ['member' => null, 'nonmember' => null, 'materialsFee' => null],
         ]));
 
@@ -179,10 +179,10 @@ final class CalendarLinesTest extends TestCase
 
     public function test_the_server_standing_chooses_the_dot_and_the_words_and_the_number_left_is_the_servers(): void
     {
-        $few = self::line(C::event('few', 'A class', self::at(1), ['seats' => ['limit' => 8, 'left' => 3, 'standing' => 'few', 'waitlistOpen' => false]]));
-        $one = self::line(C::event('one', 'A class', self::at(1), ['seats' => ['limit' => 8, 'left' => 1, 'standing' => 'few', 'waitlistOpen' => false]]));
-        $full = self::line(C::event('full', 'A class', self::at(1), ['seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => false]]));
-        $noLimit = self::line(C::event('noLimit', 'A class', self::at(1), ['seats' => ['limit' => null, 'left' => null, 'standing' => 'noLimit', 'waitlistOpen' => false]]));
+        $few = self::line(C::event('few', 'A class', self::at(1), ['seats' => ['limit' => 8, 'left' => 3, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]));
+        $one = self::line(C::event('one', 'A class', self::at(1), ['seats' => ['limit' => 8, 'left' => 1, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]));
+        $full = self::line(C::event('full', 'A class', self::at(1), ['seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]));
+        $noLimit = self::line(C::event('noLimit', 'A class', self::at(1), ['seats' => ['limit' => null, 'left' => null, 'standing' => 'noLimit', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]));
 
         $this->assertSame(['3 seats left', CalendarSeats::Few], [$few->seatsWords, $few->seats]);
         $this->assertSame('1 seat left', $one->seatsWords);

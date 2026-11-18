@@ -18,12 +18,14 @@ final readonly class CalendarSeats
      * @param  int|null  $left  The seats left; null where there is no limit.
      * @param  EventSeatsStanding|string  $standing  How they stand.
      * @param  bool  $waitlistOpen  Whether a person may join its waitlist: it has a limit, takes registrations, and has no seat for a caller not on the list.
+     * @param  \DateTimeImmutable|null  $reservedForWaitlistUntil  Until when the seats left are for the people on its waiting list alone, where everyone waiting is told of a seat that opens; null where anyone may take them.
      */
     public function __construct(
         public ?int $limit,
         public ?int $left,
         public EventSeatsStanding|string $standing,
         public bool $waitlistOpen,
+        public ?\DateTimeImmutable $reservedForWaitlistUntil,
     ) {}
 
     /**
@@ -40,6 +42,7 @@ final readonly class CalendarSeats
             left: (Decode::field($data, 'left')) === null ? null : Decode::asInt(Decode::field($data, 'left')),
             standing: Decode::caseOrValue(EventSeatsStanding::class, Decode::asString(Decode::field($data, 'standing'))),
             waitlistOpen: Decode::asBool(Decode::field($data, 'waitlistOpen')),
+            reservedForWaitlistUntil: (Decode::field($data, 'reservedForWaitlistUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'reservedForWaitlistUntil')),
         );
     }
 
@@ -55,6 +58,7 @@ final readonly class CalendarSeats
         $fields['left'] = $this->left;
         $fields['standing'] = ($this->standing instanceof EventSeatsStanding ? $this->standing->value : $this->standing);
         $fields['waitlistOpen'] = $this->waitlistOpen;
+        $fields['reservedForWaitlistUntil'] = $this->reservedForWaitlistUntil === null ? null : Decode::moment($this->reservedForWaitlistUntil);
 
         return $fields;
     }

@@ -29,7 +29,7 @@ final class DonateTest extends CheckoutTestCase
     {
         parent::setUp();
         $this->purchaseId = A::id('donationPurchase');
-        $this->api->fallback('GET', '/api/v1/organization', 200, ['name' => 'Sample Organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'ageBands' => [0, 16, 18], 'notSet' => []]);
+        $this->api->fallback('GET', '/api/v1/organization', 200, ['name' => 'Sample Organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
     }
 
     /**

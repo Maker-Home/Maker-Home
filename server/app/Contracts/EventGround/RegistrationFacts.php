@@ -33,4 +33,13 @@ interface RegistrationFacts
      * @return list<int> The events' row keys, each once.
      */
     public function heldEventKeys(Person $person): array;
+
+    /**
+     * Until when the seats open at each event are for the people on its waiting list alone, where its
+     * waiting list tells everyone (EVT-31).
+     *
+     * @param  list<Event>  $events  The events.
+     * @return array<int, \DateTimeImmutable> By the events' row keys; an event whose seats are open to anyone, or that has none open, is left out.
+     */
+    public function reservedForWaitlistUntil(array $events): array;
 }

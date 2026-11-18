@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Support\Calendar;
 
 use App\ApiClient\Organization;
+use App\ApiClient\WaitlistMode;
 use App\Support\Calendar\CalendarHeadline;
 use PHPUnit\Framework\TestCase;
 
@@ -18,7 +19,7 @@ final class CalendarHeadlineTest extends TestCase
      */
     private static function organization(string $headline, string $introduction): Organization
     {
-        return new Organization('Sample organization', 'UTC', 'USD', null, $headline, $introduction, [], [0, 16, 18]);
+        return new Organization('Sample organization', 'UTC', 'USD', null, $headline, $introduction, [], [0, 16, 18], WaitlistMode::Everyone);
     }
 
     public function test_the_organizations_own_words_are_the_headline_and_the_line(): void

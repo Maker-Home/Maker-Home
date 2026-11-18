@@ -25,6 +25,7 @@ final readonly class ManagedEvent
      * @param  string|null  $firstOfRunId  The first event of its run, for a repeat; null for any other.
      * @param  string|null  $runEndsOn  For an event of a run, the day its last event that is not canceled starts, `Y-m-d` where the organization is; null for an event of no run.
      * @param  EventAccess  $access  What its registrations let their holders into, as an admin set it.
+     * @param  bool  $waitlistModeOwn  Whether it states how its waiting list works itself; false where it follows the organization's default.
      */
     public function __construct(
         public CalendarEvent $event,
@@ -38,6 +39,7 @@ final readonly class ManagedEvent
         public ?string $firstOfRunId,
         public ?string $runEndsOn,
         public EventAccess $access,
+        public bool $waitlistModeOwn,
     ) {}
 
     /**
@@ -61,6 +63,7 @@ final readonly class ManagedEvent
             firstOfRunId: (Decode::field($data, 'firstOfRunId')) === null ? null : Decode::asString(Decode::field($data, 'firstOfRunId')),
             runEndsOn: (Decode::field($data, 'runEndsOn')) === null ? null : Decode::asString(Decode::field($data, 'runEndsOn')),
             access: EventAccess::fromArray(Decode::asObject(Decode::field($data, 'access'))),
+            waitlistModeOwn: Decode::asBool(Decode::field($data, 'waitlistModeOwn')),
         );
     }
 
@@ -83,6 +86,7 @@ final readonly class ManagedEvent
         $fields['firstOfRunId'] = $this->firstOfRunId;
         $fields['runEndsOn'] = $this->runEndsOn;
         $fields['access'] = $this->access->toArray();
+        $fields['waitlistModeOwn'] = $this->waitlistModeOwn;
 
         return $fields;
     }

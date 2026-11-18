@@ -133,7 +133,7 @@ final class NothingSecretKeptTest extends TestCase
             'course' => null, 'categories' => [['id' => A::id('category'), 'name' => 'Sample category']], 'audience' => 'everyone',
             'place' => ['type' => 'area', 'area' => ['id' => A::id('area'), 'name' => 'Area one'], 'address' => null, 'words' => null],
             'meetings' => [['id' => A::id('meeting'), 'startsAt' => $starts->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $starts->addHours(3)->format('Y-m-d\TH:i:s\Z'), 'day' => $starts->format('Y-m-d')]],
-            'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false],
+            'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'prices' => ['member' => ['amount' => 0, 'currency' => 'USD'], 'nonmember' => ['amount' => 4000, 'currency' => 'USD'], 'materialsFee' => null],
             'priceFor' => 'nonmember', 'asks' => [], 'ageLines' => [], 'whole' => true, 'waiverAsked' => false, 'over' => false, 'move' => null, 'cancellation' => null,
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null], 'yours' => null,

@@ -71,4 +71,16 @@ final class FakeRegistrationFacts implements RegistrationFacts
 
         return $keys;
     }
+
+    /**
+     * No event's seats are for its waiting list alone.
+     *
+     * @param  list<Event>  $events  The events.
+     * @return array<int, \DateTimeImmutable> None.
+     */
+    #[\Override]
+    public function reservedForWaitlistUntil(array $events): array
+    {
+        return [];
+    }
 }

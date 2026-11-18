@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Enums\Events\WaitlistMode;
 use App\Jobs\Registrations\SendWaitlistNotice;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Models\Registrations\Registration;
 use App\Services\Registrations\Waitlists;
+use App\Support\EventGround\WaitlistSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,10 +20,19 @@ use Tests\Support\MailingLists\QueuedJobWithId;
 
 /**
  * What the tests of events' waitlists share (docs/design.md EVT-31): a full class, joining its list as a
- * visitor or a member, the job's run, and the notices it pushed, sent as a worker would.
+ * visitor or a member, the job's run, and the notices it pushed, sent as a worker would. The organization's
+ * default way is set to the offer in turn, which most of the tests are about; a test of everyone told sets
+ * it back, or names the way on its event.
  */
 abstract class WaitlistTestCase extends EventPurchasesTestCase
 {
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->settings->set(WaitlistSettings::MODE, WaitlistMode::InTurn->value);
+    }
+
     /**
      * A class for everyone whose seats are all taken by members registered.
      *

@@ -96,6 +96,7 @@ final readonly class Registrations
      * @param  LoggerInterface  $log  The log.
      * @param  WaitlistReader  $waitlist  The offer a registrar holds.
      * @param  Waitlists  $waitlists  Ends the place whose offered seat registering takes.
+     * @param  WaitlistOpenings  $openings  Whether a seat open is for the people waiting alone.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -115,6 +116,7 @@ final readonly class Registrations
         private LoggerInterface $log,
         private WaitlistReader $waitlist,
         private Waitlists $waitlists,
+        private WaitlistOpenings $openings,
     ) {}
 
     /**
@@ -384,7 +386,10 @@ final readonly class Registrations
             throw new RegistrationRefused(StandardRefusals::malformed(['guestCount' => 'One registration seats at most '.GuestRule::MOST_SEATS_A_CALL.', people and guests together.'], 'The people and the guests of one call are more than one call seats.'));
         }
         $offer = $this->waitlist->liveOfferOf($event, $ask->registrar);
-        $refusal = $this->purchases->letGoSeatsOf($event, $people) ?? $this->checks->firstRefusal($event, $people, $ask->registrar, $ask->guestCount, $ask->adminReason === null);
+        $standing = $offer ?? $this->waitlist->standingOf($event, $ask->registrar);
+        $refusal = $this->purchases->letGoSeatsOf($event, $people)
+            ?? $this->checks->firstRefusal($event, $people, $ask->registrar, $ask->guestCount, $ask->adminReason === null)
+            ?? $this->openings->refusal($event, $standing !== null);
         if ($refusal !== null) {
             throw new RegistrationRefused($refusal);
         }
@@ -415,6 +420,7 @@ final readonly class Registrations
             $registrations[] = [$registration, $person];
         }
         $made = array_map(static fn (array $pair): Registration => $pair[0], $registrations);
+        $this->waitlists->taken($event, $offer === null ? $standing : null, $ask->registrar, null);
         if ($ask->withoutCharge) {
             array_map($this->confirm(...), $made);
 

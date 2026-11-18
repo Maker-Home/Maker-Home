@@ -14,6 +14,7 @@ use App\ApiClient\EventRegistration;
 use App\ApiClient\EventSeatsStanding;
 use App\ApiClient\EventType;
 use App\ApiClient\Money;
+use App\ApiClient\WaitlistMode;
 use App\Enums\CalendarTone;
 use App\Support\Admin\MoneyAmount;
 
@@ -59,6 +60,12 @@ final readonly class EventPanel
     /** How a time of day is written on the page. */
     private const string TIME = 'g:i a';
 
+    /** What a person waiting reads where everyone on the waiting list is told of a seat that opens. */
+    public const string WAITLIST_EVERYONE = 'When a seat opens, everyone waiting is told and the first to sign up has it.';
+
+    /** What a person waiting reads where a seat that opens is offered in turn. */
+    public const string WAITLIST_IN_TURN = 'When a seat opens, it is offered to the next in line.';
+
     /** The most categories drawn as plain marks after the first mark. */
     private const int MORE_MARKS = 2;
 
@@ -84,6 +91,8 @@ final readonly class EventPanel
      * @param  ?string  $yourPrice  The price the server says the caller pays, in words; null where none is stated.
      * @param  bool  $yourPriceIsMembers  Whether that price is the member's.
      * @param  bool  $yourFree  Whether that price is nothing.
+     * @param  ?string  $waitlist  To a person on its waiting list, how a seat that opens is given out; to anyone
+     *                             else, until when a seat open is for the waiting list alone; null for neither.
      */
     public function __construct(
         public string $mark,
@@ -102,6 +111,7 @@ final readonly class EventPanel
         public ?string $yourPrice,
         public bool $yourPriceIsMembers,
         public bool $yourFree,
+        public ?string $waitlist = null,
     ) {}
 
     /**
@@ -144,7 +154,31 @@ final readonly class EventPanel
             yourPrice: self::price($yours),
             yourPriceIsMembers: $event->priceFor === EventPriceFor::Member,
             yourFree: $yours?->amount === 0,
+            waitlist: $open ? self::waitlist($event, $zone) : null,
         );
+    }
+
+    /**
+     * What the event's waiting list is to the caller (docs/design.md EVT-31): to a person waiting, how a
+     * seat that opens is given out; to anyone else, where a seat open is for the waiting list alone for a
+     * while, until when.
+     *
+     * @param  CalendarEvent  $event  The answer.
+     * @param  \DateTimeZone  $zone  The organization's time zone, in which the time is shown.
+     */
+    private static function waitlist(CalendarEvent $event, \DateTimeZone $zone): ?string
+    {
+        if ($event->yours?->waitlistEntry !== null) {
+            return $event->waitlistMode === WaitlistMode::InTurn ? self::WAITLIST_IN_TURN : self::WAITLIST_EVERYONE;
+        }
+        $until = $event->seats?->reservedForWaitlistUntil;
+        if ($until === null) {
+            return null;
+        }
+        $local = $until->setTimezone($zone);
+        $today = (new \DateTimeImmutable('now', $zone))->format('Y-m-d') === $local->format('Y-m-d');
+
+        return 'A seat is open for the waiting list until '.$local->format($today ? self::TIME : 'l j F \a\t '.self::TIME).'.';
     }
 
     /**

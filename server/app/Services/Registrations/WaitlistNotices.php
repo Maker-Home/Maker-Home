@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\Notifications\Notifier;
+use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
@@ -15,13 +16,16 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
+use App\Support\System\SystemSettings;
 
 /**
- * The four notices of a place on an event's waitlist (docs/design.md EVT-31, MSG-2): joining, from an
- * address alone; a seat offered; the reminder of an offer about to run out; and an offer that passed. None
- * can be turned off, and none carries anything a person typed. The link in each is a secret parameter,
- * made in the worker that sends it. The offer and its reminder go only while the offer they are about is
- * still live; the notifier sends nothing twice for one cause.
+ * The five notices of a place on an event's waitlist (docs/design.md EVT-31, MSG-2): joining, from an
+ * address alone; a seat offered; the reminder of an offer about to run out; an offer that passed; and, where
+ * everyone waiting is told, a seat that opened, which goes to whoever signs up first. None can be turned
+ * off, and none carries anything a person typed. The link of the first four is a secret parameter, made in
+ * the worker that sends it; the seat that opened links to the event's own page. The offer and its reminder
+ * go only while the offer they are about is still live, and the seat that opened only while the place is
+ * still told of that opening; the notifier sends nothing twice for one cause.
  */
 final readonly class WaitlistNotices
 {
@@ -37,8 +41,14 @@ final readonly class WaitlistNotices
     /** An offer that passed. */
     public const string PASSED = 'events.waitlistPassed';
 
-    /** The four keys. */
-    private const array KEYS = [self::JOINED, self::OFFERED, self::REMINDER, self::PASSED];
+    /** A seat that opened, told to everyone waiting. */
+    public const string OPENED = 'events.waitlistOpened';
+
+    /** The five keys. */
+    private const array KEYS = [self::JOINED, self::OFFERED, self::REMINDER, self::PASSED, self::OPENED];
+
+    /** The path of the frontend's page of an event, before its id. */
+    private const string EVENT_PAGE_PATH = '/events/';
 
     /** The made-up values a preview and a test send are filled with. */
     private const array SAMPLES = [
@@ -47,6 +57,7 @@ final readonly class WaitlistNotices
         'until' => 'Friday 3 May at 6:00 pm',
         'terms' => 'It is held for you until Friday 3 May at 6:00 pm.',
         'link' => 'https://members.example.org/waitlist/open?secret=sample',
+        'eventLink' => 'https://members.example.org/events/sample',
     ];
 
     /**
@@ -55,6 +66,7 @@ final readonly class WaitlistNotices
      * @param  WaitlistLinks  $links  Makes the link.
      * @param  RegistrationNotices  $registrationNotices  The event's facts, as every notice of a registration says them.
      * @param  EventDays  $days  The organization's time of a moment.
+     * @param  SettingsReader  $settings  The frontend's address, for the link to an event's page.
      */
     public function __construct(
         private Notifier $notifier,
@@ -62,10 +74,11 @@ final readonly class WaitlistNotices
         private WaitlistLinks $links,
         private RegistrationNotices $registrationNotices,
         private EventDays $days,
+        private SettingsReader $settings,
     ) {}
 
     /**
-     * The four, as the catalogue of notifications holds them.
+     * The five, as the catalogue of notifications holds them.
      *
      * @return list<NotificationEntry>
      */
@@ -76,19 +89,21 @@ final readonly class WaitlistNotices
             self::entry(self::OFFERED, [Channel::Email, Channel::ChatDirectMessage], 'A seat has opened at {event}', 'A seat has opened at {event}, {when}. {terms} Take it or pass it on: {link}'),
             self::entry(self::REMINDER, [Channel::Email, Channel::ChatDirectMessage, Channel::Text], 'Your seat at {event} is held until {until}', 'Your seat at {event} is held until {until}. Take it: {link}'),
             self::entry(self::PASSED, [Channel::Email, Channel::ChatDirectMessage], 'The seat at {event} is no longer held for you', 'The seat at {event} is no longer held for you. You keep your place.'),
+            self::entry(self::OPENED, [Channel::Email, Channel::ChatDirectMessage], 'A seat has opened at {event}', 'A seat has opened at {event}, {when}. It goes to whoever signs up first: {eventLink}'),
         ];
     }
 
     /**
      * Send one notice about a place, where it still stands as the notice says.
      *
-     * @param  string  $key  One of the four keys.
+     * @param  string  $key  One of the five keys.
      * @param  string  $entryId  The place's public id.
-     * @param  ?string  $cause  The moment the offer it is about runs out; null for the joining.
+     * @param  ?string  $cause  The moment the offer it is about runs out, or the moment the place was told of
+     *                          the seat that opened; null for the joining.
      * @return bool Whether it was handed to the notifier: false for a place gone or ended, an offer no longer
-     *              live, or no frontend's address for its link.
+     *              live, an opening the place is no longer told of, or no frontend's address for its link.
      *
-     * @throws \LogicException For a key that is not one of the four.
+     * @throws \LogicException For a key that is not one of the five.
      */
     public function send(string $key, string $entryId, ?string $cause = null): bool
     {
@@ -103,12 +118,21 @@ final readonly class WaitlistNotices
         if (in_array($key, [self::OFFERED, self::REMINDER], true) && ! $live) {
             return false;
         }
+        if ($key === self::OPENED && $entry->opening_told_at?->format('U.u') !== $cause) {
+            return false;
+        }
         $event = Event::query()->whereKey($entry->event_id)->firstOrFail();
         $facts = $this->registrationNotices->eventFacts($event);
         $until = $entry->offer_expires_at === null ? '' : $this->days->local($entry->offer_expires_at)->format('l j F \a\t g:i a');
         $parameters = ['event' => $facts['event'], 'when' => $facts['when'], 'until' => $until, 'terms' => $entry->offer_shared ? 'It goes to the first person on the waitlist who takes it.' : "It is held for you until {$until}."];
         $secrets = [];
-        if ($key !== self::PASSED) {
+        if ($key === self::OPENED) {
+            $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+            if ($frontend === '') {
+                return false;
+            }
+            $parameters = ['event' => $facts['event'], 'when' => $facts['when'], 'eventLink' => $frontend.self::EVENT_PAGE_PATH.$event->public_id];
+        } elseif ($key !== self::PASSED) {
             $link = $this->links->link($entry);
             if ($link === null) {
                 return false;

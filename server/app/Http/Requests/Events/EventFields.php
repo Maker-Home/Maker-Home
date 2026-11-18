@@ -6,6 +6,7 @@ namespace App\Http\Requests\Events;
 
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
+use App\Enums\Events\WaitlistMode;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Courses\WhoCanComeFields;
 use App\Services\Events\EventBook;
@@ -86,6 +87,7 @@ final class EventFields
             'refundPercentAfter' => ['sometimes', 'integer:strict', 'min:0', 'max:100'],
             'registrationClosesAt' => ['sometimes', 'nullable', 'string', self::MOMENT_FORMATS],
             'guestLimit' => ['sometimes', 'integer:strict', 'min:0', 'max:'.GuestRule::MOST],
+            'waitlistMode' => ['sometimes', 'nullable', Rule::enum(WaitlistMode::class)],
         ];
         foreach (['member', 'nonmember', 'materialsFee'] as $price) {
             $rules["prices.{$price}"] = ['sometimes', 'nullable', 'array', 'min:1'];
@@ -225,6 +227,7 @@ final class EventFields
             private: is_bool($body['private'] ?? null) ? $body['private'] : null,
             note: is_string($note) ? PageText::body($note) : null,
             guestLimit: is_int($body['guestLimit'] ?? null) ? $body['guestLimit'] : null,
+            waitlistMode: is_string($body['waitlistMode'] ?? null) ? WaitlistMode::from($body['waitlistMode']) : null,
         );
     }
 

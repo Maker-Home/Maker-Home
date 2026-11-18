@@ -52,7 +52,7 @@ final class CalendarAnswers
             'place' => ['type' => 'area', 'area' => ['id' => A::id('area'), 'name' => 'Area one'], 'address' => null, 'words' => null],
             'meetings' => $times,
             'registration' => 'here',
-            'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false],
+            'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'prices' => ['member' => self::money(2000), 'nonmember' => self::money(3500), 'materialsFee' => null],
             'priceFor' => 'nonmember',
             'asks' => [],
@@ -114,7 +114,7 @@ final class CalendarAnswers
             'type' => 'generalEvent',
             'course' => null,
             'registration' => 'none',
-            'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false],
+            'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'prices' => ['member' => self::money(0), 'nonmember' => self::money(0), 'materialsFee' => null],
             ...$fields,
         ]);

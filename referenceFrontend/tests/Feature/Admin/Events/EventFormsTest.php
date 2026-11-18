@@ -275,6 +275,34 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->assertSame([['guestLimit' => 4]], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));
     }
 
+    public function test_when_a_seat_frees_is_offered_with_the_organizations_default_chosen_sent_only_where_changed_and_said_on_the_page(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->scriptChoices();
+        $this->api->answer('POST', '/api/v1/events', 201, self::managed());
+        $general = self::managed([], ['type' => 'generalEvent', 'course' => null, 'title' => 'Open evening', 'waitlistMode' => 'inTurn']);
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, $general);
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $general);
+        $created = ['idempotencyKey' => self::KEY, 'title' => 'Open evening', 'courseId' => 'none', 'categoryIds' => [self::CATEGORY], 'whoCanCome' => ['audience' => 'everyone'],
+            'private' => '0', 'registration' => 'here', 'waiverAsked' => '1', 'place' => ['type' => ''], 'meetings' => [['startsAt' => self::typed(self::at('+3 days')), 'endsAt' => '']]];
+        $drawn = ['title' => 'Open evening', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none',
+            'private' => '0', 'registration' => 'here', 'seats' => '6', 'guestLimit' => '0', 'waitlistMode' => 'inTurn', 'prices' => ['member' => '20.00', 'nonmember' => '35.00', 'materialsFee' => ''], 'waiverAsked' => '1', 'note' => ''];
+
+        $new = (string) $this->get('/admin/events/new')->getContent();
+        $this->post('/admin/events', [...$created, 'waitlistMode' => 'everyone', 'drawn' => ['waitlistMode' => 'everyone']]);
+        $this->post('/admin/events', [...$created, 'waitlistMode' => 'inTurn', 'drawn' => ['waitlistMode' => 'everyone']]);
+        $this->patch('/admin/events/'.self::EVENT, [...$drawn, 'categoryIds' => [self::CATEGORY], 'waitlistMode' => 'everyone', 'drawn' => $drawn]);
+        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
+
+        $this->assertStringContainsString('When a seat frees', $new);
+        $this->assertStringContainsString('name="waitlistMode" value="everyone" checked', $new);
+        $this->assertStringContainsString('Message everyone on the waiting list', $new);
+        $this->assertStringContainsString('Offer it to the next in line', $new);
+        $this->assertSame([false, 'inTurn'], array_map(static fn (array $call): string|false => $call['body']['waitlistMode'] ?? false, $this->api->callsTo('POST', '/api/v1/events')), 'The default is sent only where another way is chosen.');
+        $this->assertSame([['waitlistMode' => 'everyone']], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));
+        $page->assertSeeInOrder(['When a seat frees', 'data-testid="waitlistMode"', 'Offer it to the next in line'], false);
+    }
+
     public function test_a_published_event_is_not_offered_private_keeps_its_course_and_a_refusal_comes_back_to_the_form(): void
     {
         $this->holding(PermissionKey::EventsEventManage);

@@ -40,6 +40,7 @@ final readonly class CalendarEvent
      * @param  string|null  $note  A word for this one event, as plain text; left out for none, and of the short answer.
      * @param  int|null  $guestLimit  How many guests one registration may bring now, 0 to 8: the number set, or 0 while the event takes none; left out of the short answer.
      * @param  list<CertificationSummary>|null  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class: its course's, by name; empty for a general event, and left out of the short answer.
+     * @param  WaitlistMode|string|null  $waitlistMode  How its waiting list gives out a seat that frees, the way in force: its own, or the organization's default; left out of the short answer.
      */
     public function __construct(
         public string $id,
@@ -68,6 +69,7 @@ final readonly class CalendarEvent
         public ?string $note,
         public ?int $guestLimit,
         public ?array $requiredCertifications,
+        public WaitlistMode|string|null $waitlistMode,
     ) {}
 
     /**
@@ -106,6 +108,7 @@ final readonly class CalendarEvent
             note: ($data['note'] ?? null) === null ? null : Decode::asString($data['note'] ?? null),
             guestLimit: ($data['guestLimit'] ?? null) === null ? null : Decode::asInt($data['guestLimit'] ?? null),
             requiredCertifications: ($data['requiredCertifications'] ?? null) === null ? null : array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList($data['requiredCertifications'] ?? null)),
+            waitlistMode: ($data['waitlistMode'] ?? null) === null ? null : Decode::caseOrValue(WaitlistMode::class, Decode::asString($data['waitlistMode'] ?? null)),
         );
     }
 
@@ -143,6 +146,7 @@ final readonly class CalendarEvent
         $fields['note'] = $this->note;
         $fields['guestLimit'] = $this->guestLimit;
         $fields['requiredCertifications'] = $this->requiredCertifications === null ? null : array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->requiredCertifications);
+        $fields['waitlistMode'] = $this->waitlistMode === null ? null : ($this->waitlistMode instanceof WaitlistMode ? $this->waitlistMode->value : $this->waitlistMode);
 
         return $fields;
     }

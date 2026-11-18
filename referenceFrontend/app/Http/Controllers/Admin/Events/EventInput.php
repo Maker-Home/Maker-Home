@@ -28,6 +28,7 @@ use App\ApiClient\RepeatEventRequest;
 use App\ApiClient\SetEventMeetingsRequest;
 use App\ApiClient\SetEventMeetingsRequestMeetings;
 use App\ApiClient\SetEventMeetingsRequestPlace;
+use App\ApiClient\WaitlistMode;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\Events\WhoCanComeForm;
 use App\Support\Admin\MoneyAmount;
@@ -104,6 +105,7 @@ final readonly class EventInput
         }
         $seats = $general && $this->fits($registration) ? $this->whole('seats', $faults) : null;
         $guests = $this->fits($registration) ? $this->whole('guestLimit', $faults) : null;
+        $waitlistMode = $this->fits($registration) ? $this->choice('waitlistMode', WaitlistMode::class, $faults) : null;
         $meetings = $this->firstMeeting($faults);
         if ($meetings instanceof Refusal) {
             return $meetings;
@@ -131,6 +133,7 @@ final readonly class EventInput
             registration: $registration ?? Omitted::Field,
             seats: $seats ?? Omitted::Field,
             guestLimit: $guests ?? Omitted::Field,
+            waitlistMode: $waitlistMode instanceof WaitlistMode && $this->changed('waitlistMode') ? $waitlistMode : Omitted::Field,
             prices: $prices ?? Omitted::Field,
             waiverAsked: $waiver ?? Omitted::Field,
             whoCanCome: $whoCanCome ?? Omitted::Field,
@@ -159,6 +162,7 @@ final readonly class EventInput
         $ownPrices = $fits && $general && $this->text(self::TYPE) !== self::CLASS_TYPE;
         $seats = $ownPrices ? $this->whole('seats', $faults) : null;
         $guests = $fits ? $this->whole('guestLimit', $faults) : null;
+        $waitlistMode = $fits ? $this->choice('waitlistMode', WaitlistMode::class, $faults) : null;
         $prices = $ownPrices ? $this->changePrices($audience, $faults) : Omitted::Field;
         if ($prices instanceof Refusal) {
             return $prices;
@@ -179,6 +183,7 @@ final readonly class EventInput
             registration: $registration !== null && $this->changed('registration') ? $registration : Omitted::Field,
             seats: $ownPrices && $this->changed('seats') ? $seats : Omitted::Field,
             guestLimit: $guests !== null && $this->changed('guestLimit') ? $guests : Omitted::Field,
+            waitlistMode: $waitlistMode instanceof WaitlistMode && $this->changed('waitlistMode') ? $waitlistMode : Omitted::Field,
             prices: $prices,
             waiverAsked: $waiver !== null && $this->changed('waiverAsked') ? $waiver : Omitted::Field,
             whoCanCome: $whoCanCome !== null && WhoCanComeForm::changed($this->request, $whoCanCome) ? $whoCanCome : Omitted::Field,

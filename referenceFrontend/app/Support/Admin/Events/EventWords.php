@@ -14,6 +14,7 @@ use App\ApiClient\EventRepeatPattern;
 use App\ApiClient\EventSeatsStanding;
 use App\ApiClient\EventState;
 use App\ApiClient\EventType;
+use App\ApiClient\WaitlistMode;
 use App\ApiClient\WhoCanComeLine;
 use App\Support\Admin\Words;
 
@@ -55,6 +56,24 @@ final class EventWords
             EventState::Canceled => 'bg-danger-lt',
             default => 'bg-secondary-lt',
         };
+    }
+
+    /** The ways an event's waiting list gives out a seat that frees, by the value sent, as the event form offers them. */
+    public const array WAITLIST_MODES = [
+        'everyone' => 'Message everyone on the waiting list',
+        'inTurn' => 'Offer it to the next in line',
+    ];
+
+    /**
+     * The way an event's waiting list gives out a seat that frees, as the event form's choices say it.
+     *
+     * @param  WaitlistMode|string|null  $mode  The way the API answered; null where it answered none.
+     */
+    public static function waitlistMode(WaitlistMode|string|null $mode): string
+    {
+        $value = $mode instanceof WaitlistMode ? $mode->value : (string) $mode;
+
+        return self::WAITLIST_MODES[$value] ?? Words::of($value);
     }
 
     /** What an admin's page says of who a private event is for. */

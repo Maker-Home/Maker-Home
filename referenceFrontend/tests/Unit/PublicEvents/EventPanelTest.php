@@ -43,7 +43,7 @@ final class EventPanelTest extends TestCase
 
     public function test_an_event_nobody_registers_for_is_a_drop_in_says_no_sign_up_and_just_come(): void
     {
-        $panel = self::panel(['registration' => 'none', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false], 'categories' => self::categories('One', 'Two', 'Three')]);
+        $panel = self::panel(['registration' => 'none', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], 'categories' => self::categories('One', 'Two', 'Three')]);
 
         $this->assertSame(['Drop-in', CalendarTone::Open, ['One', 'Two']], [$panel->mark, $panel->tone, $panel->marks]);
         $this->assertSame(['label' => 'Seats', 'value' => 'No sign-up needed', 'attention' => false], $panel->facts[2]);
@@ -53,7 +53,7 @@ final class EventPanelTest extends TestCase
 
     public function test_an_event_whose_sign_up_is_elsewhere_says_so_and_has_no_seats_fact(): void
     {
-        $panel = self::panel(['registration' => 'elsewhere', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false], 'place' => ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'The front hall']]);
+        $panel = self::panel(['registration' => 'elsewhere', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], 'place' => ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'The front hall']]);
 
         $this->assertFalse($panel->sides);
         $this->assertSame(EventPanel::ELSEWHERE, $panel->line);
@@ -85,9 +85,9 @@ final class EventPanelTest extends TestCase
     public function test_seats_are_the_servers_left_and_limit_amber_when_few_full_when_full_and_absent_with_no_limit(): void
     {
         $this->assertSame(['label' => 'Seats', 'value' => '8 of 8 left', 'attention' => false], self::panel()->facts[2]);
-        $this->assertSame(['label' => 'Seats', 'value' => '2 of 8 left', 'attention' => true], self::panel(['seats' => ['limit' => 8, 'left' => 2, 'standing' => 'few', 'waitlistOpen' => false]])->facts[2]);
-        $this->assertSame(['label' => 'Seats', 'value' => 'Full', 'attention' => true], self::panel(['seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => false]])->facts[2]);
-        $this->assertSame(['When', 'Location'], array_column(self::panel(['seats' => ['limit' => null, 'left' => null, 'standing' => 'noLimit', 'waitlistOpen' => false]])->facts, 'label'));
+        $this->assertSame(['label' => 'Seats', 'value' => '2 of 8 left', 'attention' => true], self::panel(['seats' => ['limit' => 8, 'left' => 2, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]])->facts[2]);
+        $this->assertSame(['label' => 'Seats', 'value' => 'Full', 'attention' => true], self::panel(['seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]])->facts[2]);
+        $this->assertSame(['When', 'Location'], array_column(self::panel(['seats' => ['limit' => null, 'left' => null, 'standing' => 'noLimit', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]])->facts, 'label'));
     }
 
     public function test_a_materials_fee_is_a_fact_only_where_one_is_stated_and_is_not_nothing(): void
@@ -157,6 +157,24 @@ final class EventPanelTest extends TestCase
         return EventPanel::of(self::event($fields), new \DateTimeZone('UTC'));
     }
 
+    public function test_a_person_waiting_reads_how_a_seat_that_opens_is_given_out_and_anyone_else_until_when_it_is_for_the_waiting_list(): void
+    {
+        $zone = new \DateTimeZone('UTC');
+        $entry = ['id' => str_repeat('w', 22), 'eventId' => str_repeat('e', 22), 'eventTitle' => 'Sample class', 'quantity' => 1, 'state' => 'waiting',
+            'person' => null, 'position' => 1, 'offerExpiresAt' => null, 'offerShared' => null, 'createdAt' => null, 'endedAt' => null];
+        $yours = ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'mayCancel' => false, 'paymentUnderWay' => false, 'waitlistEntry' => $entry];
+        $until = (new \DateTimeImmutable('now', $zone))->setTime(23, 59);
+
+        $everyone = EventPanel::of(self::event(['yours' => $yours, 'waitlistMode' => 'everyone']), $zone);
+        $inTurn = EventPanel::of(self::event(['yours' => $yours, 'waitlistMode' => 'inTurn']), $zone);
+        $reserved = EventPanel::of(self::event(['seats' => ['limit' => 8, 'left' => 1, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => $until->format('Y-m-d\TH:i:s\Z')]]), $zone);
+
+        $this->assertSame('When a seat opens, everyone waiting is told and the first to sign up has it.', $everyone->waitlist);
+        $this->assertSame('When a seat opens, it is offered to the next in line.', $inTurn->waitlist);
+        $this->assertSame('A seat is open for the waiting list until 11:59 pm.', $reserved->waitlist);
+        $this->assertNull(EventPanel::of(self::event(), $zone)->waitlist);
+    }
+
     /**
      * readEvent's answer: a class of one meeting in an area, for everyone, that people register for here.
      *
@@ -169,7 +187,7 @@ final class EventPanelTest extends TestCase
             'course' => null, 'categories' => self::categories('One'), 'audience' => 'everyone',
             'place' => ['type' => 'area', 'area' => ['id' => str_repeat('r', 22), 'name' => 'Area one'], 'address' => null, 'words' => null],
             'meetings' => [self::meeting('2030-01-02T18:00:00Z')],
-            'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false],
+            'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'prices' => self::prices(0, 4000, null), 'priceFor' => 'nonmember', 'asks' => [], 'ageLines' => [],
             'whole' => true, 'waiverAsked' => false, 'over' => false, 'move' => null, 'cancellation' => null,
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null], 'yours' => null,

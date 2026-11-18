@@ -97,6 +97,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
             'publishedAt' => null,
             'firstOfRunId' => null,
             'runEndsOn' => null,
+            'waitlistModeOwn' => false,
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true],
             ...$managed,
         ];
@@ -124,7 +125,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
             'place' => ['type' => 'area', 'area' => ['id' => self::AREA, 'name' => 'Area one'], 'address' => null, 'words' => null],
             'meetings' => [['id' => self::MEETING, 'startsAt' => $starts, 'endsAt' => $ends, 'day' => substr($starts, 0, 10)]],
             'registration' => 'here',
-            'seats' => ['limit' => 6, 'left' => 6, 'standing' => 'many', 'waitlistOpen' => false],
+            'seats' => ['limit' => 6, 'left' => 6, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'prices' => ['member' => ['amount' => 2000, 'currency' => 'USD'], 'nonmember' => ['amount' => 3500, 'currency' => 'USD'], 'materialsFee' => null],
             'priceFor' => 'nonmember',
             'asks' => [['type' => 'waiver', 'words' => 'You sign the liability waiver.']],

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
+use App\Enums\Events\WaitlistMode;
 use App\Enums\Registrations\WaitlistEntryEnd;
 use App\Enums\Registrations\WaitlistEntryState;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
+use App\Services\EventGround\WaitlistModes;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -31,10 +33,12 @@ final readonly class WaitlistReader
     /**
      * @param  MembershipDays  $days  The time now.
      * @param  CursorPager  $pager  Pages a list.
+     * @param  WaitlistModes  $modes  The way each event's waiting list works.
      */
     public function __construct(
         private MembershipDays $days,
         private CursorPager $pager,
+        private WaitlistModes $modes,
     ) {}
 
     /**
@@ -130,8 +134,10 @@ final readonly class WaitlistReader
     }
 
     /**
-     * The seats the places waiting or offered ask of some events, as {@see SeatsTaken}
-     * asks: the quantity of each place not ended.
+     * The seats the places waiting or offered ask of some events, as {@see SeatsTaken} asks: the quantity
+     * of each place not ended, where the event's waiting list offers in turn; where everyone is told,
+     * nothing is held for a place waiting, so only the live offers not shared that were made before its
+     * way changed are counted.
      *
      * @param  list<int>  $eventKeys  The events' row keys.
      * @return array<int, int> By row key; an event with none is left out.
@@ -141,8 +147,20 @@ final readonly class WaitlistReader
         if ($eventKeys === []) {
             return [];
         }
+        $everyone = [];
+        foreach (Event::query()->whereKey($eventKeys)->get() as $event) {
+            if ($this->modes->of($event) === WaitlistMode::Everyone) {
+                $everyone[] = $event->id;
+            }
+        }
+        $now = $this->days->now()->format(self::MOMENT_FORMAT);
 
         return array_map(static fn (mixed $sum): int => (int) $sum, EventWaitlistEntry::query()->whereIn('event_id', $eventKeys)->whereNull('ended_at')
+            ->when($everyone !== [], static fn (Builder $places): Builder => $places->where(static function (Builder $held) use ($everyone, $now): void {
+                $held->whereNotIn('event_id', $everyone)->orWhere(static function (Builder $offered) use ($now): void {
+                    $offered->where('offer_shared', false)->where('offer_expires_at', '>', $now);
+                });
+            }))
             ->selectRaw('event_id, sum(quantity) as asked')->groupBy('event_id')->pluck('asked', 'event_id')->all());
     }
 
@@ -168,6 +186,22 @@ final readonly class WaitlistReader
     public function standingOf(Event $event, Person $person): ?EventWaitlistEntry
     {
         return EventWaitlistEntry::query()->where('event_id', $event->id)->where('person_id', $person->id)->whereNull('ended_at')->first();
+    }
+
+    /**
+     * The place not ended an address alone holds at an event, made without signing in; null for none, and
+     * for no address.
+     *
+     * @param  Event  $event  The event.
+     * @param  ?string  $email  The address as typed; null for none.
+     */
+    public function standingOfAddress(Event $event, ?string $email): ?EventWaitlistEntry
+    {
+        if ($email === null || trim($email) === '') {
+            return null;
+        }
+
+        return EventWaitlistEntry::query()->where('event_id', $event->id)->whereNull('person_id')->where('address', mb_strtolower(trim($email)))->whereNull('ended_at')->first();
     }
 
     /**

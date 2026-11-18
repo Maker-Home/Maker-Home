@@ -77,6 +77,7 @@ final readonly class EventPurchases
      * @param  LoggerInterface  $log  The log.
      * @param  WaitlistReader  $waitlist  The offer a buyer holds.
      * @param  Waitlists  $waitlists  Ends the place whose offered seat a purchase takes.
+     * @param  WaitlistOpenings  $openings  Whether a seat open is for the people waiting alone.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -91,6 +92,7 @@ final readonly class EventPurchases
         private LoggerInterface $log,
         private WaitlistReader $waitlist,
         private Waitlists $waitlists,
+        private WaitlistOpenings $openings,
     ) {}
 
     /**
@@ -152,6 +154,8 @@ final readonly class EventPurchases
             // A seat offered to everyone waiting that another place took first.
             $refusal = new Refusal(RefusalCode::OfferRanOut, 'This seat is no longer held for you. You keep your place on the waitlist.', 'A shared offer whose seat another place took.');
         }
+        $standing = $offer ?? ($ask->buyer !== null ? $this->waitlist->standingOf($event, $ask->buyer) : $this->waitlist->standingOfAddress($event, $ask->email));
+        $refusal ??= $this->openings->refusal($event, $standing !== null);
         if ($refusal !== null) {
             return $undo($refusal);
         }
@@ -193,6 +197,7 @@ final readonly class EventPurchases
         if ($offer !== null) {
             $this->waitlists->accepted($offer, $ask->buyer, $opened->view->purchase->id);
         }
+        $this->waitlists->taken($event, $offer === null ? $standing : null, $ask->buyer, $opened->view->purchase->id);
         $this->log->info('Seats at an event held by a purchase', ['purchaseId' => $opened->view->purchase->public_id, 'eventId' => $event->public_id, 'seats' => $ask->seats()]);
 
         return $opened;

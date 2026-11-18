@@ -22,6 +22,7 @@ final readonly class Organization
      * @param  string  $introduction  The line under the headline, in the organization's own words: one line of at most 240 characters. Empty while none is set, when a frontend shows a sentence of its own in its place.
      * @param  list<OrganizationDetail|string>  $notSet  The details nobody has set. Each holds its starting value. Empty when all are set, and in the order of the details.
      * @param  list<int>  $ageBands  The age groups, each by the age it starts at, youngest first, starting at 0 (AGE-2): a group runs to the year before the next one starts, and the last has no end. A form that asks for an age group offers these.
+     * @param  WaitlistMode|string  $waitlistMode  How an event's waiting list gives out a seat that frees where the event states none (EVT-31). A form that makes an event offers it chosen.
      */
     public function __construct(
         public string $name,
@@ -32,6 +33,7 @@ final readonly class Organization
         public string $introduction,
         public array $notSet,
         public array $ageBands,
+        public WaitlistMode|string $waitlistMode,
     ) {}
 
     /**
@@ -52,6 +54,7 @@ final readonly class Organization
             introduction: Decode::asString(Decode::field($data, 'introduction')),
             notSet: array_map(static fn (mixed $item): OrganizationDetail|string => Decode::caseOrValue(OrganizationDetail::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'notSet'))),
             ageBands: array_map(static fn (mixed $item): int => Decode::asInt($item), Decode::asList(Decode::field($data, 'ageBands'))),
+            waitlistMode: Decode::caseOrValue(WaitlistMode::class, Decode::asString(Decode::field($data, 'waitlistMode'))),
         );
     }
 
@@ -71,6 +74,7 @@ final readonly class Organization
         $fields['introduction'] = $this->introduction;
         $fields['notSet'] = array_map(static fn (OrganizationDetail|string $item): string => ($item instanceof OrganizationDetail ? $item->value : $item), $this->notSet);
         $fields['ageBands'] = $this->ageBands;
+        $fields['waitlistMode'] = ($this->waitlistMode instanceof WaitlistMode ? $this->waitlistMode->value : $this->waitlistMode);
 
         return $fields;
     }

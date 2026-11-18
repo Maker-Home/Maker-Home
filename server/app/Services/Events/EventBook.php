@@ -616,6 +616,7 @@ final readonly class EventBook
             $event->refund_percent_after,
             $event->registration_closes_at?->toDateTimeImmutable(),
             $event->guest_limit,
+            $event->waitlist_mode,
         );
     }
 
@@ -719,7 +720,8 @@ final readonly class EventBook
 
     /**
      * The facts a new event started from a previous one takes (R412): everything of the previous event's
-     * own but its note, which is for that one event. A class's rules, prices, materials fee, length and
+     * own but its note, which is for that one event, and how its waiting list works, which a new event takes
+     * from the organization's default unless it is sent (EVT-31). A class's rules, prices, materials fee, length and
      * seats are its course's, so they are not among them.
      *
      * @param  Event  $from  The previous event.
@@ -740,7 +742,7 @@ final readonly class EventBook
      */
     private static function fromCourse(EventFacts $base, CourseFacts $course): EventFacts
     {
-        return new EventFacts(null, null, [], $course->key, null, null, $base->private, $base->note, $base->registration, null, null, null, null, null, $base->cancelHoursBefore, $base->refundPercentAfter, $base->registrationClosesAt, $base->guestLimit);
+        return new EventFacts(null, null, [], $course->key, null, null, $base->private, $base->note, $base->registration, null, null, null, null, null, $base->cancelHoursBefore, $base->refundPercentAfter, $base->registrationClosesAt, $base->guestLimit, $base->waitlistMode);
     }
 
     /**
@@ -858,6 +860,7 @@ final readonly class EventBook
             $input->has('refundPercentAfter') && $input->refundPercentAfter !== null ? $input->refundPercentAfter : $base->refundPercentAfter,
             $input->has('registrationClosesAt') ? $input->registrationClosesAt : $base->registrationClosesAt,
             $input->has('guestLimit') && $input->guestLimit !== null ? $input->guestLimit : $base->guestLimit,
+            $input->has('waitlistMode') ? $input->waitlistMode : $base->waitlistMode,
         ))->settled($currency, $audience);
         if ($settled->guestLimit > 0) {
             [$member, $nonmember, $materials] = $course === null
@@ -1007,6 +1010,7 @@ final readonly class EventBook
             'refund_percent_after' => $facts->refundPercentAfter,
             'registration_closes_at' => $facts->registrationClosesAt === null ? null : CarbonImmutable::instance($facts->registrationClosesAt),
             'guest_limit' => $facts->guestLimit,
+            'waitlist_mode' => $facts->waitlistMode,
         ] : [
             'title' => $facts->title,
             'description' => $facts->description,
@@ -1028,6 +1032,7 @@ final readonly class EventBook
             'refund_percent_after' => $facts->refundPercentAfter,
             'registration_closes_at' => $facts->registrationClosesAt === null ? null : CarbonImmutable::instance($facts->registrationClosesAt),
             'guest_limit' => $facts->guestLimit,
+            'waitlist_mode' => $facts->waitlistMode,
         ]);
     }
 
@@ -1170,6 +1175,7 @@ final readonly class EventBook
             'terms' => $before->cancelHoursBefore !== $after->cancelHoursBefore || $before->refundPercentAfter !== $after->refundPercentAfter,
             'registrationClosesAt' => $before->registrationClosesAt?->getTimestamp() !== $after->registrationClosesAt?->getTimestamp(),
             'guestLimit' => $before->guestLimit !== $after->guestLimit,
+            'waitlistMode' => $before->waitlistMode !== $after->waitlistMode,
         ];
 
         return array_keys(array_filter($changed));

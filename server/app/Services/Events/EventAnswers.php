@@ -41,6 +41,7 @@ use App\Services\Courses\CourseCertifications;
 use App\Services\EventGround\AgeLineCheck;
 use App\Services\EventGround\EventAccessPlaces;
 use App\Services\EventGround\EventTermsReader;
+use App\Services\EventGround\WaitlistModes;
 use App\Support\EventGround\AreaFacts;
 use App\Support\EventGround\EventAccess;
 use App\Support\EventGround\RegistrationFact;
@@ -72,6 +73,7 @@ final readonly class EventAnswers
      * @param  EventRules  $rules  What each event is and who can come, a class's from its course.
      * @param  EventAccessPlaces  $places  What each event's registrations open, each place by its summary.
      * @param  CourseCertifications  $certifications  What each class's course requires before registering.
+     * @param  WaitlistModes  $modes  The way each event's waiting list works.
      */
     public function __construct(
         private EventBook $book,
@@ -87,6 +89,7 @@ final readonly class EventAnswers
         private EventRules $rules,
         private EventAccessPlaces $places,
         private CourseCertifications $certifications,
+        private WaitlistModes $modes,
     ) {}
 
     /**
@@ -152,8 +155,9 @@ final readonly class EventAnswers
         $categories = $this->categories->byKeys(array_values(array_unique(array_merge([], ...array_values(array_map(static fn (EventRuleSet $set): array => $set->categoryKeys, $rules))))));
         $yours = $caller === null ? [] : $this->registrations->forPerson($caller, $events);
         $required = $this->certifications->requiredOf(array_values(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null)));
+        $reserved = $this->registrations->reservedForWaitlistUntil($events);
 
-        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required): CalendarEvent {
+        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved): CalendarEvent {
             $own = $meetings[$event->id] ?? [];
             $set = $rules[$event->id];
             $course = $event->course_id === null ? null : ($courses[$event->course_id] ?? null);
@@ -183,7 +187,7 @@ final readonly class EventAnswers
                     EventPlaceType::Elsewhere => new CalendarPlace(EventPlaceType::Elsewhere, null, null, $event->place_words),
                 },
                 registration: $event->registration,
-                seats: $seats[$event->id]->withWaitlist($this->takesRegistrations($event, $own)),
+                seats: $seats[$event->id]->withWaitlist($this->takesRegistrations($event, $own), $reserved[$event->id] ?? null),
                 prices: new CalendarPrices(
                     $set->memberPrice === null ? null : Money::of($set->memberPrice),
                     $set->nonmemberPrice === null ? null : Money::of($set->nonmemberPrice),
@@ -200,6 +204,7 @@ final readonly class EventAnswers
                 note: $event->note,
                 guestLimit: GuestRule::limitOf($event, $set, $event->course_id !== null && isset($required[$event->course_id])),
                 requiredCertifications: array_map(CertificationSummary::of(...), $event->course_id === null ? [] : ($required[$event->course_id] ?? [])),
+                waitlistMode: $this->modes->of($event),
             );
         }, $events);
     }
@@ -236,6 +241,7 @@ final readonly class EventAnswers
             $event->first_of_run_event_id === null ? null : ($firsts[$event->first_of_run_event_id] ?? null),
             $runEnds[$event->first_of_run_event_id ?? $event->id] ?? null,
             $access,
+            $event->waitlist_mode !== null,
         ), $events, $calendar, $access);
     }
 

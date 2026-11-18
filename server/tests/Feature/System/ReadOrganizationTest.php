@@ -49,7 +49,7 @@ final class ReadOrganizationTest extends SystemTestCase
         unset($answer['notSet']);
         $this->assertSame([
             'name' => 'A Sample Workshop', 'timeZone' => 'America/Chicago', 'currency' => 'CAD', 'securityContact' => 'mailto:security@example.org',
-            'headline' => 'A sample headline', 'introduction' => 'A sample line under it.', 'ageBands' => [0, 13, 21],
+            'headline' => 'A sample headline', 'introduction' => 'A sample line under it.', 'ageBands' => [0, 13, 21], 'waitlistMode' => 'everyone',
         ], $answer);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }

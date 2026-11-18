@@ -33,6 +33,7 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
      * @param  MembershipDays  $days  Now.
      * @param  EventPurchases  $purchases  Where a purchase of seats they bought is being paid.
      * @param  WaitlistAnswers  $waitlist  Their places on waitlists.
+     * @param  WaitlistOpenings  $openings  Whether a seat open is for the people waiting alone.
      */
     public function __construct(
         private RegistrationReader $registrations,
@@ -42,6 +43,7 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
         private MembershipDays $days,
         private EventPurchases $purchases,
         private WaitlistAnswers $waitlist,
+        private WaitlistOpenings $openings,
     ) {}
 
     /**
@@ -75,7 +77,7 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
                 continue;
             }
             $underWay = in_array($event->id, $paying, true);
-            $refusal = $underWay ? EventPurchases::paymentUnderWay() : $this->checks->firstRefusal($event, [$person], $person);
+            $refusal = $underWay ? EventPurchases::paymentUnderWay() : ($this->checks->firstRefusal($event, [$person], $person) ?? $this->openings->refusal($event, isset($entries[$event->id])));
             $facts[$event->id] = new RegistrationFact(null, null, $refusal === null, $refusal, $toSign['key'] ?? null, $toSign['versionNumber'] ?? null, false, $underWay, $entries[$event->id] ?? null);
         }
 
@@ -92,5 +94,26 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
     public function heldEventKeys(Person $person): array
     {
         return $this->registrations->liveEventKeysOf($person->id);
+    }
+
+    /**
+     * Until when the seats open at each event are for the people on its waiting list alone.
+     *
+     * @param  list<Event>  $events  The events.
+     * @return array<int, \DateTimeImmutable> By the events' row keys; an event whose seats are open to anyone, or that has none open, is left out.
+     */
+    #[\Override]
+    public function reservedForWaitlistUntil(array $events): array
+    {
+        $until = [];
+        $waited = array_map(intval(...), EventWaitlistEntry::query()->whereIn('event_id', array_map(static fn (Event $event): int => $event->id, $events))->whereNull('ended_at')->distinct()->pluck('event_id')->all());
+        foreach (array_filter($events, static fn (Event $event): bool => in_array($event->id, $waited, true)) as $event) {
+            $moment = $this->openings->reservedUntil($event);
+            if ($moment !== null) {
+                $until[$event->id] = $moment;
+            }
+        }
+
+        return $until;
     }
 }

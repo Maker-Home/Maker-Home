@@ -7,6 +7,7 @@ namespace App\Support\Events;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventRegistration;
+use App\Enums\Events\WaitlistMode;
 use App\Support\Memberships\Money;
 
 /**
@@ -18,7 +19,7 @@ use App\Support\Memberships\Money;
 final readonly class EventInput
 {
     /** The facts that can be sent, by the API's names. */
-    public const array FIELDS = ['title', 'description', 'categoryIds', 'courseId', 'whoCanCome', 'private', 'note', 'registration', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee', 'waiverAsked', 'cancelHoursBefore', 'refundPercentAfter', 'registrationClosesAt', 'guestLimit'];
+    public const array FIELDS = ['title', 'description', 'categoryIds', 'courseId', 'whoCanCome', 'private', 'note', 'registration', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee', 'waiverAsked', 'cancelHoursBefore', 'refundPercentAfter', 'registrationClosesAt', 'guestLimit', 'waitlistMode'];
 
     /** The facts of a general event's own, which a class reads from its course and is never sent. */
     public const array COURSE_FACTS = ['title', 'description', 'categoryIds', 'whoCanCome', 'waiverAsked', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee'];
@@ -40,6 +41,7 @@ final readonly class EventInput
      * @param  ?bool  $private  Whether it is a private use of an area.
      * @param  ?string  $note  A word for this one event; null, sent, for none.
      * @param  ?int  $guestLimit  How many guests one registration may bring, 0 to 8.
+     * @param  ?WaitlistMode  $waitlistMode  How its waiting list works; null, sent, for the organization's default.
      * @param  ?int  $cancelHoursBefore  The hours before its first meeting until which a cancel gives back everything.
      * @param  ?int  $refundPercentAfter  The share given back after that, in whole percent.
      * @param  ?\DateTimeImmutable  $registrationClosesAt  When registration closes; null, sent, for when the first meeting starts.
@@ -66,6 +68,7 @@ final readonly class EventInput
         public ?bool $private = null,
         public ?string $note = null,
         public ?int $guestLimit = null,
+        public ?WaitlistMode $waitlistMode = null,
     ) {
         if (array_diff($sent, self::FIELDS) !== []) {
             throw new \InvalidArgumentException('Only the facts of an event are sent.');

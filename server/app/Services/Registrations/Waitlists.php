@@ -7,12 +7,14 @@ namespace App\Services\Registrations;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
+use App\Enums\Events\WaitlistMode;
 use App\Enums\Registrations\WaitlistEntryEnd;
 use App\Jobs\Registrations\SendWaitlistNotice;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Services\EventGround\EventTermsReader;
+use App\Services\EventGround\WaitlistModes;
 use App\Services\Events\EventBook;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Purchases\Purchases;
@@ -28,11 +30,15 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Events' waitlists (docs/design.md EVT-31, EVT-6): the one place a place on one is made, offered a seat,
- * and ended. A place makes no person, no purchase and no invoice. While anyone waits, the seats the list
- * asks are counted as taken, so the event reads as full to everyone else; a seat that frees is offered to
- * the first place that fits, for that place alone, or, close to the close of registration, to every place
- * that fits together, and the first of them to take it has it. Taking it is the purchase's from then on.
- * Every act here runs under the event's lock, the order every path that takes a seat keeps.
+ * told of a seat that opened, and ended. A place makes no person, no purchase and no invoice. An event's
+ * waiting list works in one of two ways. Offered in turn: while anyone waits, the seats the list asks are
+ * counted as taken, so the event reads as full to everyone else; a seat that frees is offered to the first
+ * place that fits, for that place alone, or, close to the close of registration, to every place that fits
+ * together, and the first of them to take it has it. Taking it is the purchase's from then on. Everyone
+ * told: nothing is held for a place; a seat that frees is told once to each place waiting, and whoever
+ * signs up first by the ordinary registration or purchase has it, for a set time those waiting alone
+ * ({@see WaitlistOpenings}). Every act here runs under the event's lock, the order every path that takes a
+ * seat keeps.
  */
 final readonly class Waitlists
 {
@@ -49,6 +55,8 @@ final readonly class Waitlists
      * @param  SettingsReader  $settings  The lengths of an offer and the bound for one address.
      * @param  MembershipDays  $days  The time now.
      * @param  LoggerInterface  $log  The log.
+     * @param  WaitlistModes  $modes  The way each event's waiting list works.
+     * @param  WaitlistOpenings  $openings  The seats free at an event.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -63,6 +71,8 @@ final readonly class Waitlists
         private SettingsReader $settings,
         private MembershipDays $days,
         private LoggerInterface $log,
+        private WaitlistModes $modes,
+        private WaitlistOpenings $openings,
     ) {}
 
     /**
@@ -117,6 +127,7 @@ final readonly class Waitlists
                     'ended_as' => null,
                     'ended_by_person_id' => null,
                     'purchase_id' => null,
+                    'opening_told_at' => null,
                 ]);
                 $entry->save();
                 if ($address !== null) {
@@ -135,7 +146,8 @@ final readonly class Waitlists
 
     /**
      * Leave a waitlist, under the event's lock: the place ends as left. With a live offer this declines the
-     * seat, and it is offered on in the same transaction from the place after it. One ended is answered as
+     * seat, and it is offered on in the same transaction from the place after it, or, where everyone waiting
+     * is told, told to the places waiting. One ended is answered as
      * it stands.
      *
      * @param  EventWaitlistEntry  $entry  The place.
@@ -155,6 +167,7 @@ final readonly class Waitlists
             $this->end($locked, WaitlistEntryEnd::Left, $by);
             if ($declines) {
                 $this->offer($event, $locked);
+                $this->tell($event);
             }
 
             return $locked;
@@ -162,8 +175,9 @@ final readonly class Waitlists
     }
 
     /**
-     * End, as accepted, the place a person holds at an event with a live offer, where they took the seat
-     * by registering or by a purchase of their own: inside that act's transaction, under the event's lock.
+     * End, as accepted, the place a person holds at an event with a live offer, or, where everyone waiting is
+     * told, the place they hold waiting, where they took the seat by registering or by a purchase of their
+     * own: inside that act's transaction, under the event's lock.
      * Taking the seat ends the place whether or not the purchase is then paid (question 2 of the design,
      * as recommended): a purchase that runs out leaves the person off the list, and the seat goes on.
      *
@@ -206,7 +220,7 @@ final readonly class Waitlists
      * is offered its whole quantity until the earlier of the offer's length from now and the close of
      * registration. Inside the setting's seconds of that close, every place waiting that fits is given a
      * shared offer until the close, and the first of them to take it has it. Each offer announces its hook
-     * and pushes its notice.
+     * and pushes its notice. An event whose waiting list tells everyone is offered nothing.
      *
      * @param  Event  $event  The event, locked.
      * @param  ?EventWaitlistEntry  $after  The place the walk starts after; null for the top.
@@ -215,7 +229,7 @@ final readonly class Waitlists
     public function offer(Event $event, ?EventWaitlistEntry $after = null): int
     {
         $limit = $this->events->rulesOf($event)->seats;
-        if ($limit === null || $this->checks->openRefusal($event) !== null) {
+        if ($limit === null || $this->modes->of($event) === WaitlistMode::Everyone || $this->checks->openRefusal($event) !== null) {
             return 0;
         }
         $closesAt = $this->terms->termsOf($event, $this->events->meetingsOf([$event])[$event->id] ?? [])->closesAt;
@@ -275,7 +289,8 @@ final readonly class Waitlists
      * One run of the job for one event, in a transaction of its own under the event's lock: each offer whose
      * time has passed is cleared, counted as missed and told, and the seat is offered from the place after
      * it; each shared offer that no longer fits is cleared and told, and is not counted; the routine then
-     * runs from the top; and each live offer that is not shared, within the reminder's seconds of its end
+     * runs from the top, and, where everyone waiting is told, the places waiting are told of a seat open
+     * ({@see tell()}); and each live offer that is not shared, within the reminder's seconds of its end
      * and not yet reminded, is marked and sent its reminder. Nothing it does decides what is live or free.
      *
      * @param  Event  $event  The event.
@@ -306,6 +321,7 @@ final readonly class Waitlists
                 }
             }
             $this->offer($locked);
+            $this->tell($locked);
             $remindBy = $now->modify('+'.$this->settings->integer(RegistrationSettings::WAITLIST_REMINDER_SECONDS).' seconds');
             foreach (EventWaitlistEntry::query()->where('event_id', $locked->id)->whereNull('ended_at')->where('offer_shared', false)->whereNull('offer_reminded_at')->whereNotNull('offer_expires_at')->orderBy('id')->get() as $entry) {
                 if ($this->reader->offerLive($entry) && $entry->offer_expires_at !== null && $entry->offer_expires_at <= $remindBy) {
@@ -315,6 +331,79 @@ final readonly class Waitlists
                 }
             }
         });
+    }
+
+    /**
+     * Tell the places waiting at an event whose waiting list tells everyone of a seat open, under its lock
+     * (EVT-31): where a seat is free, each place waiting that holds no live offer and was not told of this
+     * opening is marked told now and pushed its notice, once; where none is free, or the list offers in
+     * turn, the marks are cleared, so the next opening is told again to everyone.
+     *
+     * @param  Event  $event  The event, locked.
+     * @return int How many places were told.
+     */
+    public function tell(Event $event): int
+    {
+        $free = $this->openings->free($event);
+        if ($free === null || $free <= 0 || $this->modes->of($event) !== WaitlistMode::Everyone || $this->checks->openRefusal($event) !== null) {
+            $this->clearTold($event);
+
+            return 0;
+        }
+        $now = CarbonImmutable::instance($this->days->now());
+        $told = 0;
+        foreach (EventWaitlistEntry::query()->where('event_id', $event->id)->whereNull('ended_at')->whereNull('opening_told_at')->orderBy('id')->lockForUpdate()->get() as $entry) {
+            if ($this->reader->offerLive($entry)) {
+                continue;
+            }
+            $entry->opening_told_at = $now;
+            $entry->save();
+            $this->jobs->dispatch(new SendWaitlistNotice(WaitlistNotices::OPENED, $entry->public_id, $now->format('U.u')));
+            $told++;
+        }
+        if ($told > 0) {
+            $this->log->info('The places on a waitlist were told of a seat open', ['eventId' => $event->public_id, 'told' => $told]);
+        }
+
+        return $told;
+    }
+
+    /**
+     * After seats were taken at an event by registering or a purchase, inside that act's transaction under
+     * the event's lock, where its waiting list tells everyone: the place the taker held waiting ends as
+     * accepted, and, where the event is full again, every place's mark of being told is cleared, so the next
+     * opening is told to everyone. The others keep their places.
+     *
+     * @param  Event  $event  The event, locked.
+     * @param  ?EventWaitlistEntry  $standing  The place the taker held waiting; null for none.
+     * @param  ?Person  $by  Who took the seats; null for a buyer typed.
+     * @param  ?int  $purchaseKey  The purchase opened for the seats; null for a registration made at once.
+     */
+    public function taken(Event $event, ?EventWaitlistEntry $standing, ?Person $by, ?int $purchaseKey): void
+    {
+        if ($this->modes->of($event) !== WaitlistMode::Everyone) {
+            return;
+        }
+        if ($standing !== null) {
+            $this->accepted($standing, $by, $purchaseKey);
+        }
+        $free = $this->openings->free($event);
+        if ($free !== null && $free <= 0) {
+            $this->clearTold($event);
+        }
+    }
+
+    /**
+     * Clear the marks of being told of a seat open, of every place not ended at an event.
+     *
+     * @param  Event  $event  The event, locked.
+     */
+    private function clearTold(Event $event): void
+    {
+        foreach (EventWaitlistEntry::query()->where('event_id', $event->id)->whereNull('ended_at')->whereNotNull('opening_told_at')->orderBy('id')->lockForUpdate()->get() as $entry) {
+            $entry->opening_told_at = null;
+            $entry->save();
+        }
     }
 
     /**

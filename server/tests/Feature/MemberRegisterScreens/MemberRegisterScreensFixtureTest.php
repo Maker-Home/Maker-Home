@@ -54,7 +54,7 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
         $this->assertTrue($priced['yours']['mayRegister'], 'Not having signed the waiver holds nobody back.');
         $this->assertSame(['agreementKey' => $made['waiver']->key, 'agreementVersionNumber' => 1], $priced['yours']['toSign'], 'The server names the waiver to sign, then or later.');
         $full = $read($made['fullClass']);
-        $this->assertSame(['limit' => 1, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => true], $full['seats']);
+        $this->assertSame(['limit' => 1, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null], $full['seats']);
         $this->assertSame('eventFull', $full['yours']['missing']['code']);
     }
 

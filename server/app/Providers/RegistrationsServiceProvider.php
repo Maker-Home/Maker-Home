@@ -49,6 +49,7 @@ use App\Services\Registrations\WaitlistReader;
 use App\Services\Registrations\WaitlistReferenceHolder;
 use App\Support\Api\PathRecords;
 use App\Support\EventGround\EventTermsSettings;
+use App\Support\EventGround\WaitlistSettings;
 use App\Support\Events\SeatsTaken;
 use App\Support\Hooks\HookListeners;
 use App\Support\Ledger\DueItem;
@@ -137,7 +138,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(RegistrationsReferenceHolder::class));
 
         $settings = $this->app->make(SettingDeclarations::class);
-        foreach ([...EventTermsSettings::declarations(), ...RegistrationSettings::declarations()] as $declaration) {
+        foreach ([...EventTermsSettings::declarations(), ...RegistrationSettings::declarations(), ...WaitlistSettings::declarations()] as $declaration) {
             $settings->declare($declaration);
         }
         $checks = $this->app->make(SettingChecks::class);
@@ -151,6 +152,8 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $checks->add(RegistrationSettings::WAITLIST_TOGETHER_SECONDS, SettingChecks::atLeast(1));
         $checks->add(RegistrationSettings::WAITLIST_REMINDER_SECONDS, SettingChecks::atLeast(1));
         $checks->add(RegistrationSettings::WAITLIST_ENTRIES_PER_ADDRESS, SettingChecks::atLeast(1));
+        $checks->add(WaitlistSettings::MODE, WaitlistSettings::modeProblem(...));
+        $checks->add(WaitlistSettings::WINDOW_MINUTES, SettingChecks::atLeast(0));
         $listeners = $this->app->make(HookListeners::class);
         $listeners->listen(CancelRegistrationsOfCanceledEvent::HOOK, CancelRegistrationsOfCanceledEvent::class);
         $listeners->listen(TellRegistrationsOfMovedEvent::HOOK, TellRegistrationsOfMovedEvent::class);

@@ -10,6 +10,7 @@
     (admin/events/holds.blade.php).
 --}}
 @use('App\ApiClient\EventPlaceType')
+@use('App\ApiClient\EventRegistration')
 @use('App\Http\Controllers\Admin\Events\ShowEvent')
 @use('App\Support\Admin\Events\EventWords')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -102,6 +103,10 @@
                     <dd data-testid="registration">{{ EventWords::registration($event->registration) }}</dd>
                     <dt>Seats</dt>
                     <dd data-testid="seats">{{ EventWords::seats($event) }}</dd>
+                    @if ($event->registration === EventRegistration::Here)
+                        <dt>When a seat frees</dt>
+                        <dd data-testid="waitlistMode">{{ EventWords::waitlistMode($event->waitlistMode) }}</dd>
+                    @endif
                     <dt>A member's price</dt>
                     <dd data-testid="memberPrice">{{ $money($event->prices->member) }}</dd>
                     <dt>A nonmember's price</dt>

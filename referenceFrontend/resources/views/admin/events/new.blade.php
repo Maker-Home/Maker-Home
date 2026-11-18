@@ -28,6 +28,7 @@
         'registration' => $hold ? EventRegistration::None->value : EventRegistration::Here->value,
         'waiverAsked' => '1',
         'place.type' => $hold ? EventPlaceType::Area->value : '',
+        'waitlistMode' => $organization->organization()?->waitlistMode->value ?? '',
     ];
     $fromLabel = $from !== null ? 'Left unchosen, it is as in the event it starts from.' : null;
 @endphp
@@ -54,6 +55,9 @@
         @endif
         @if ($hold)
             <input type="hidden" name="hold" value="1">
+        @endif
+        @if (($values['waitlistMode'] ?? '') !== '')
+            <input type="hidden" name="{{ EventInput::DRAWN }}[waitlistMode]" value="{{ $values['waitlistMode'] }}">
         @endif
         @include('admin.events.facts', [
             'form' => $form, 'values' => $values, 'courses' => $courses, 'categories' => $categories,

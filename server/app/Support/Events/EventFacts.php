@@ -6,6 +6,7 @@ namespace App\Support\Events;
 
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventRegistration;
+use App\Enums\Events\WaitlistMode;
 use App\Support\EventGround\WhoCanCome;
 use App\Support\Memberships\Money;
 
@@ -14,7 +15,8 @@ use App\Support\Memberships\Money;
  * R570): everything of it but its times, its place and its moments. A general event states its title, its
  * text, its categories, who can come, the waiver, its prices, its materials fee, its length and its seats;
  * a class states none of them, since they are its course's, and holds only what is its own: whether it is
- * private, a note, how a person comes, its terms, when registration closes and the guests. It is kept
+ * private, a note, how a person comes, its terms, when registration closes, the guests and how its
+ * waiting list works. It is kept
  * consistent with how a person comes and who it is for by {@see settled()}.
  */
 final readonly class EventFacts
@@ -38,6 +40,7 @@ final readonly class EventFacts
      * @param  ?int  $refundPercentAfter  The share given back after that, in whole percent; null for the settings'.
      * @param  ?\DateTimeImmutable  $registrationClosesAt  When registration closes; null for when the first meeting starts.
      * @param  int  $guestLimit  How many guests one registration may bring, as set, 0 to 8: taken only while the event qualifies.
+     * @param  ?WaitlistMode  $waitlistMode  How its waiting list works, as it states it; null for the organization's default.
      */
     public function __construct(
         public ?string $title,
@@ -58,6 +61,7 @@ final readonly class EventFacts
         public ?int $refundPercentAfter = null,
         public ?\DateTimeImmutable $registrationClosesAt = null,
         public int $guestLimit = 0,
+        public ?WaitlistMode $waitlistMode = null,
     ) {}
 
     /**
@@ -92,6 +96,7 @@ final readonly class EventFacts
             $this->refundPercentAfter,
             $this->registrationClosesAt,
             $this->guestLimit,
+            $this->waitlistMode,
         );
     }
 
@@ -133,6 +138,6 @@ final readonly class EventFacts
      */
     public function closingAt(?\DateTimeImmutable $closesAt): self
     {
-        return new self($this->title, $this->description, $this->categoryKeys, $this->courseKey, $this->whoCanCome, $this->waiverAsked, $this->private, $this->note, $this->registration, $this->seats, $this->memberPrice, $this->nonmemberPrice, $this->materialsFee, $this->lengthSeconds, $this->cancelHoursBefore, $this->refundPercentAfter, $closesAt, $this->guestLimit);
+        return new self($this->title, $this->description, $this->categoryKeys, $this->courseKey, $this->whoCanCome, $this->waiverAsked, $this->private, $this->note, $this->registration, $this->seats, $this->memberPrice, $this->nonmemberPrice, $this->materialsFee, $this->lengthSeconds, $this->cancelHoursBefore, $this->refundPercentAfter, $closesAt, $this->guestLimit, $this->waitlistMode);
     }
 }
