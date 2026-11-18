@@ -17,10 +17,12 @@ use App\Models\Pricing\DiscountRedemption;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Pricing\DiscountRedemptions;
 use App\Services\Pricing\PricingQuotes;
+use App\Services\Pricing\TaxTable;
 use App\Services\Purchases\Purchases;
 use App\Support\Memberships\Money;
 use App\Support\Purchases\StartedPurchase;
 use App\Support\RateLimits\RateLimitSettings;
+use App\Support\Refusal;
 use App\Support\Seams\RefusingDonationOffers;
 use Database\Fixtures\PricingFixture;
 use Database\Fixtures\PurchaseFixture;
@@ -45,6 +47,12 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
         $this->pricing = $this->app->make(PricingFixture::class);
         $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         $this->app->instance(DonationOffers::class, new FakeDonationOffers(self::CURRENCY));
+        // The totals here are untaxed, and the table of which class each type of line is in is shared by
+        // the run, so every type is put in no class, whatever an earlier test put it in.
+        $table = $this->app->make(TaxTable::class);
+        foreach (InvoiceLineType::cases() as $type) {
+            $this->assertNotInstanceOf(Refusal::class, $table->putTypeInClass($type, null, null));
+        }
     }
 
     public function test_a_code_set_prices_every_line_again_and_cleared_prices_them_without_it(): void

@@ -14,8 +14,10 @@ use App\Models\Ledger\Invoice;
 use App\Models\Payments\Charge;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Pricing\PricingQuotes;
+use App\Services\Pricing\TaxTable;
 use App\Support\Ledger\LineTax;
 use App\Support\Memberships\Money;
+use App\Support\Refusal;
 use Database\Fixtures\PricingFixture;
 use Database\Fixtures\RecurringItemFixture;
 
@@ -66,24 +68,28 @@ final class ItemSoldOnceTest extends RecurringItemsTestCase
         $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         $this->forgetHoldings();
         $this->holdings = $this->app->make(RecurringItemFixture::class);
-        $pricing = $this->app->make(PricingFixture::class);
-        $termClass = $pricing->taxClass(['Sales tax' => 70000], [InvoiceLineType::ItemTerm]);
-        $pricing->taxClass(['Fee tax' => 30000], [InvoiceLineType::Fee]);
-        $member = $this->member();
-        $item = $this->items->soldOnce(once: 2000);
-        $this->assertNull($item->tax_class_key);
+        // The table of which class each type of line is in is shared by the run, so the two types are put
+        // back where they were: a fee left taxed would tax every later test's fees.
+        $this->inTheirClassesAfter([InvoiceLineType::ItemTerm, InvoiceLineType::Fee], function (): void {
+            $pricing = $this->app->make(PricingFixture::class);
+            $termClass = $pricing->taxClass(['Sales tax' => 70000], [InvoiceLineType::ItemTerm]);
+            $pricing->taxClass(['Fee tax' => 30000], [InvoiceLineType::Fee]);
+            $member = $this->member();
+            $item = $this->items->soldOnce(once: 2000);
+            $this->assertNull($item->tax_class_key);
 
-        $taken = $this->holdings->taken($member, $this->items->term($item, ItemPriceTerm::Once));
-        $this->assertNull($taken->holding);
-        $this->assertInstanceOf(Charge::class, $taken->charge);
-        $this->work();
+            $taken = $this->holdings->taken($member, $this->items->term($item, ItemPriceTerm::Once));
+            $this->assertNull($taken->holding);
+            $this->assertInstanceOf(Charge::class, $taken->charge);
+            $this->work();
 
-        $invoice = $this->stored(Invoice::class)->where('payer_person_id', $member->id)->sole();
-        $this->assertInstanceOf(Invoice::class, $invoice);
-        $line = $this->linesOf($invoice)[0];
-        $this->assertSame([InvoiceLineType::Fee, $termClass->key], [$line->type, $line->tax_class_key], 'A line of type fee, in the class of an item\'s term.');
-        $this->assertSame(2140, $this->stored(Charge::class)->whereKey($taken->charge->id)->sole()->amount, 'Taxed at that class\'s rate, not the fee\'s.');
-        $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
+            $invoice = $this->stored(Invoice::class)->where('payer_person_id', $member->id)->sole();
+            $this->assertInstanceOf(Invoice::class, $invoice);
+            $line = $this->linesOf($invoice)[0];
+            $this->assertSame([InvoiceLineType::Fee, $termClass->key], [$line->type, $line->tax_class_key], 'A line of type fee, in the class of an item\'s term.');
+            $this->assertSame(2140, $this->stored(Charge::class)->whereKey($taken->charge->id)->sole()->amount, 'Taxed at that class\'s rate, not the fee\'s.');
+            $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
+        });
     }
 
     public function test_a_second_buy_later_is_an_invoice_of_its_own(): void
@@ -127,5 +133,25 @@ final class ItemSoldOnceTest extends RecurringItemsTestCase
         $anyone = $this->items->term($this->items->soldOnce(once: 700, takenBy: ItemTakenBy::Anyone), ItemPriceTerm::Once);
         $this->callOperation('POST', '/api/v1/people/'.$nonmember->public_id.'/itemTakePreviews', ['itemPriceId' => $anyone->public_id], $theirs)->assertStatus(200)
             ->assertJsonPath('total.amount', 700);
+    }
+
+    /**
+     * Do some work that puts types of line in classes, and put each type back in the class it was in.
+     *
+     * @param  list<InvoiceLineType>  $types  The types the work places.
+     * @param  \Closure(): void  $work  The work.
+     */
+    private function inTheirClassesAfter(array $types, \Closure $work): void
+    {
+        $table = $this->app->make(TaxTable::class);
+        $before = $table->typeClasses();
+        try {
+            $work();
+        } finally {
+            foreach ($types as $type) {
+                $class = $before[$type->value];
+                $this->assertNotInstanceOf(Refusal::class, $table->putTypeInClass($type, $class, $class?->taxed === true ? PricingFixture::ADVICE : null));
+            }
+        }
     }
 }
