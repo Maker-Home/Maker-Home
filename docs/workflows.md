@@ -812,7 +812,7 @@ Built, but for the instructor's own move or cancel of a class that nobody is sig
 ### W-127 An instructor lets a person in at the door
 **Who:** an instructor of the class, and a person who is not on its roster, member or not. **Starts when:** a person arrives whom the class would not take by itself: it is full, registration has closed, it has started, or they lack something it asks for. The instructor decides to let them in.
 1. On the teacher card the instructor presses Let someone in. A scan of the badge of a member who is not registered offers the same.
-2. The card shows a code. It is good for one seat and for ten minutes.
+2. The card shows a code, with a few short lines beside it that say what to do. It is good for one seat and for ten minutes.
 3. The person scans the code with their own phone. A member signs in. A person who is not a member gives their name and email address.
 4. They sign the waiver, where the class asks one and they are not current in it, and they pay: a member with their saved payment method or another, anyone else as a visitor pays. Where the class costs them nothing, there is nothing to pay.
 5. Their name comes onto the roster, and the card no longer says that a person is paying.
