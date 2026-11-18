@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 157 of 312. Partly built: 92. Not started: 63.
+In the whole section, built: 158 of 312. Partly built: 91. Not started: 63.
 
 ### Members and plans
 Built: 15 of 29.
@@ -271,7 +271,7 @@ Built: 1 of 7.
 | Propose a brand-new course to teach | Next | Hand | EVT-19 | |
 
 ### Member portal
-Built: 15 of 22.
+Built: 16 of 22.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -288,7 +288,7 @@ Built: 15 of 22.
 | Two photos of a person: one the hackerspace takes at orientation, which the person cannot delete and which admins and the person's instructors see, and one the person gives and may remove, which members see | Launch | Asked | MEM-13 | ✓ |
 | The roster shows each person's photo to the instructor, and a class's page shows its instructors' photos to a person signing up | Launch | Asked | POR-12, EVT-11 | ✓ |
 | An instructor schedules a class of a course they teach, from the member's side of the site | Launch | Asked | EVT-11, POR-12 | ✓ |
-| An instructor asks for a class they teach to be moved or canceled, and an events admin approves or declines the request | Launch | Asked | EVT-11, QUE-3 | Part: built on the server: asking, withdrawing, approving and declining, the queue and the notices; no page yet |
+| An instructor asks for a class they teach to be moved or canceled, and an events admin approves or declines the request | Launch | Asked | EVT-11, QUE-3 | ✓ |
 | A person who is not signed in and opens something that is for members sees the two sides of the registration panel: the reasons to join on the left, and the sign-in on the right | Launch | Asked | POR-18, question 99 | Part: an event for members shows the sign-in side alone; the reasons to join are not built, and nothing else for members shows the panel |
 | Members-only pages and files | Launch | WA | POR-15, CNT-1 to CNT-6 | Part: the pages for members and the admin's screens; no audience of certification holders, and no migration of the old pages (CNT-6) |
 | Accessible, to the WCAG 2.1 AA standard | Launch | Safe | POR-11 | Part: an automated check in the browser tests; no review by a person |

@@ -804,7 +804,7 @@ The check is built for who the event is for, for age and for the certifications 
 
 **Goes wrong:** the class is moved or canceled by an admin while a request waits (the request is withdrawn, and nothing is sent for it); the move would take away or change the time of a meeting that already has attendance (refused, and nothing is changed); two admins decide at once (one change is made, and the second is told the request is decided); the instructor's right over the class has ended (they can no longer ask).
 
-Built on the server. Its pages are not built yet.
+Built.
 
 **Needs:** EVT-11, EVT-8, EVT-25, EVT-9, QUE-2, QUE-3.
 
