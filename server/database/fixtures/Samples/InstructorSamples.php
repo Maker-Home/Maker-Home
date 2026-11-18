@@ -29,7 +29,8 @@ use App\Support\Refusal;
  * for and that has not started where one is, so a request of theirs to move it waits for an admin and has
  * a meeting to move ({@see EventChangeRequestSamples}); and the last class that ended in the
  * past days by the first again, so their menu offers Teaching with a class coming and one whose attendance
- * is still to be submitted. A class that names an instructor already is left as it is, and a person who
+ * is still to be submitted. A class that names an instructor already, besides the set's class instructor
+ * who teaches each as it is published ({@see EventSamples}), is left as it is, and a person who
  * teaches a class to come already is given none more, so a second load on the same day adds nothing. Each
  * person is first put on the list of instructors of the class's course, as a class's instructors come from
  * it (CERT-11). Each person named on a load who has not given a photo is given one where a
@@ -138,7 +139,7 @@ final readonly class InstructorSamples implements SampleChapter
         $rank = static fn (Event $event): int => ! in_array($event->id, $signedUp, true) ? 2 : ((($meetings[$event->id] ?? [])[0] ?? null)?->starts_at->toDateTimeImmutable() > $context->now ? 0 : 1);
         $later = [...array_filter($later, static fn (Event $event): bool => $rank($event) === 0), ...array_filter($later, static fn (Event $event): bool => $rank($event) === 1), ...array_filter($later, static fn (Event $event): bool => $rank($event) === 2)];
         foreach ([[$coming, [$teachers[0], $teachers[1]], $teachers[0]], [$later, [$teachers[2]], $teachers[2]], [array_reverse($ended), [$teachers[0]], $teachers[0]]] as [$classes, $people, $unlessTeaching]) {
-            $rows = $this->name($classes, $people, $unlessTeaching);
+            $rows = $this->name($classes, $people, $unlessTeaching, $context->people[EventSamples::CLASS_INSTRUCTOR] ?? null);
             $made += $rows;
             foreach ($rows > 0 ? $people : [] as $person) {
                 $named[$person->id] = $person;
@@ -159,15 +160,16 @@ final readonly class InstructorSamples implements SampleChapter
     }
 
     /**
-     * Name some people on the first of some classes that names nobody yet, unless a person given is named
-     * on one of them already.
+     * Name some people in place of who teaches the first of some classes that names nobody yet but the
+     * set's class instructor, unless a person given is named on one of them already.
      *
      * @param  list<Event>  $classes  The classes, the one to name first.
      * @param  list<Person>  $people  Who teaches it.
      * @param  Person  $unlessTeaching  A person who, teaching one of the classes already, is given none more.
+     * @param  ?Person  $classInstructor  The set's class instructor, who is taken off; null where the load has none.
      * @return int How many rows were made.
      */
-    private function name(array $classes, array $people, Person $unlessTeaching): int
+    private function name(array $classes, array $people, Person $unlessTeaching, ?Person $classInstructor): int
     {
         $taught = $this->instructors->of($classes);
         // Named on one already, read from who is named and not from whether they reach it now: a class
@@ -178,7 +180,7 @@ final readonly class InstructorSamples implements SampleChapter
             }
         }
         foreach ($classes as $class) {
-            if (($taught[$class->id] ?? []) !== []) {
+            if (array_filter($taught[$class->id] ?? [], static fn (Person $person): bool => $person->id !== $classInstructor?->id) !== []) {
                 continue;
             }
             $this->onCourseList($class, $people);

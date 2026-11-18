@@ -163,7 +163,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
         $this->assertInstanceOf(Course::class, $course);
         $class = $this->guestClass($course, 2);
         $this->assertInstanceOf(Event::class, $class);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->publish($class));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventFixture::class)->publish($class));
         $first = $this->member();
         $this->register($first, $class, $this->signedIn(person: $first)[1], ['guestCount' => 1])->assertStatus(201);
 
@@ -189,7 +189,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
         $this->assertInstanceOf(Course::class, $course);
         $class = $this->guestClass($course, 2);
         $this->assertInstanceOf(Event::class, $class);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->publish($class));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventFixture::class)->publish($class));
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
         $this->hold($member, $safety);

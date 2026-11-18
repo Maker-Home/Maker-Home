@@ -141,7 +141,8 @@ final class InstructorsOnTheCalendarTest extends EventsTestCase
     }
 
     /**
-     * A published class open to everyone, some days from now.
+     * A published class open to everyone, some days from now, that nobody teaches: its instructor is
+     * taken off once it is published.
      *
      * @param  ?EventCategoryFacts  $category  Its category; a new one when null.
      * @param  int  $days  How many days from now it starts.
@@ -150,7 +151,7 @@ final class InstructorsOnTheCalendarTest extends EventsTestCase
     {
         $course = $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(0));
 
-        return $this->events->event('A class', [$category ?? $this->ground->category()], self::elsewhere(), $this->at($days), ['courseId' => $course->id]);
+        return $this->events->withoutInstructors($this->events->event('A class', [$category ?? $this->ground->category()], self::elsewhere(), $this->at($days), ['courseId' => $course->id]));
     }
 
     /**

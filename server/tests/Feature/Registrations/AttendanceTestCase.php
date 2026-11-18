@@ -27,7 +27,8 @@ use Symfony\Component\HttpFoundation\Response;
 abstract class AttendanceTestCase extends RegistrationsTestCase
 {
     /**
-     * A free class for members, of a new course, starting some days from now.
+     * A free class for members, of a new course, starting some days from now, that nobody teaches: its
+     * instructor is taken off once it is published.
      *
      * @param  int  $days  How many days from now its first meeting starts.
      * @param  int  $meetings  How many meetings it has, a week apart.
@@ -37,7 +38,7 @@ abstract class AttendanceTestCase extends RegistrationsTestCase
     {
         $courseId ??= $this->ground->membersCourse($this->money(0), 10)->id;
 
-        return $this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $this->at($days), ['courseId' => $courseId, 'audience' => EventAudience::Members], meetings: $meetings);
+        return $this->events->withoutInstructors($this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $this->at($days), ['courseId' => $courseId, 'audience' => EventAudience::Members], meetings: $meetings));
     }
 
     /**

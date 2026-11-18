@@ -49,12 +49,8 @@ final readonly class ClassTaught
     public function by(Person $person): Event
     {
         $course = $this->ground->twoPriceCourse($this->events->money(1000), $this->events->money(2000), $this->events->money(0));
-        $event = $this->events->event('A class', [$this->ground->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'The parking lot'), $this->clock->now()->modify('+3 days'), ['courseId' => $course->id]);
-        if ($this->courseInstructors->add(null, (new Course)->newQuery()->whereKey($event->course_id)->firstOrFail(), $person) !== true || $this->instructors->set($event, [$person]) !== true) {
-            throw new \LogicException('The course\'s list or the events part refused who teaches the class.');
-        }
 
-        return $event;
+        return $this->events->event('A class', [$this->ground->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'The parking lot'), $this->clock->now()->modify('+3 days'), ['courseId' => $course->id], instructors: [$person]);
     }
 
     /**

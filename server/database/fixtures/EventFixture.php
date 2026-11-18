@@ -11,9 +11,14 @@ use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventRepeatPattern;
 use App\Models\Events\Event;
+use App\Models\People\Person;
+use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
+use App\Services\Events\EventInstructors;
 use App\Services\Events\EventRepeats;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
 use App\Support\Courses\CourseChange;
 use App\Support\EventGround\AreaFacts;
 use App\Support\EventGround\CourseFacts;
@@ -43,19 +48,27 @@ final readonly class EventFixture
      * @param  EventRepeats  $repeats  Their repeats.
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  Courses  $courses  A class's course, which is given the categories and the audience the class is made with.
+     * @param  CourseInstructors  $courseInstructors  Puts who teaches a class on its course's list of instructors first.
+     * @param  EventInstructors  $instructors  Names who teaches a class before it is published.
+     * @param  PersonFixture  $people  The person who teaches a class where the caller names nobody.
      */
     public function __construct(
         private EventBook $book,
         private EventRepeats $repeats,
         private SettingsReader $settings,
         private Courses $courses,
+        private CourseInstructors $courseInstructors,
+        private EventInstructors $instructors,
+        private PersonFixture $people,
     ) {}
 
     /**
      * An event made through the part, published unless told otherwise. A class is sent none of its
      * course's facts: the categories and the audience it is made with are given to its course, beside what
      * the course names already, as are the seats and the prices it is made with, and the title, the text
-     * and the waiver are the course's.
+     * and the waiver are the course's. A class published is taught first, as publishing asks (EVT-18): by
+     * the people given, or by a person made for it where none are, each put on its course's list of
+     * instructors. A draft and a general event are given nobody unless people are given.
      *
      * @param  string  $title  What it is called.
      * @param  list<EventCategoryFacts>  $categories  Its categories.
@@ -66,10 +79,11 @@ final readonly class EventFixture
      * @param  int  $minutes  How long each meeting lasts.
      * @param  int  $meetings  How many meetings, a week apart.
      * @param  bool  $publish  Whether it is published.
+     * @param  ?list<Person>  $instructors  Who teaches it; null or none for a person made for a class published, and nobody for any other.
      *
      * @throws \LogicException When the part refuses it.
      */
-    public function event(string $title, array $categories, ?EventPlaceInput $place, \DateTimeImmutable $start, array $facts = [], int $minutes = 120, int $meetings = 1, bool $publish = true): Event
+    public function event(string $title, array $categories, ?EventPlaceInput $place, \DateTimeImmutable $start, array $facts = [], int $minutes = 120, int $meetings = 1, bool $publish = true, ?array $instructors = null): Event
     {
         $courseId = is_string($facts['courseId'] ?? null) ? $facts['courseId'] : null;
         $audience = ($facts['audience'] ?? null) instanceof EventAudience ? $facts['audience'] : null;
@@ -102,8 +116,90 @@ final readonly class EventFixture
             $times[] = new MeetingInput(null, $begins, $begins->modify("+{$minutes} minutes"));
         }
         $event = self::made($this->book->create($input, null, $place, $times));
+        if ($instructors !== null && $instructors !== []) {
+            $this->teach($event, $instructors);
+        }
 
-        return $publish ? self::made($this->book->publish($event)) : $event;
+        return $publish ? self::made($this->publish($event)) : $event;
+    }
+
+    /**
+     * Publish an event as the events part publishes it, a class that nobody teaches being taught first, as
+     * publishing a class asks (EVT-18): by the first on its course's list of instructors, or where the list
+     * is empty by a person made for it and put on the list. A private event is published as it stands,
+     * and refused.
+     *
+     * @param  Event  $event  The event.
+     * @return Event|Refusal What the events part answers.
+     *
+     * @throws \LogicException When the courses part or the events part refuses who teaches it.
+     */
+    public function publish(Event $event): Event|Refusal
+    {
+        if ($event->course_id !== null && $event->private !== true && ($this->instructors->of([$event])[$event->id] ?? []) === []) {
+            $this->teach($event, [$this->firstInstructor($event) ?? $this->people->person()]);
+        }
+
+        return $this->book->publish($event);
+    }
+
+    /**
+     * The first person on the list of instructors of a class's course, by name; null where it is empty.
+     *
+     * @param  Event  $event  The class.
+     *
+     * @throws \LogicException When the class names a course not on record.
+     */
+    private function firstInstructor(Event $event): ?Person
+    {
+        $facts = $this->courses->byKeys([(int) $event->course_id])[(int) $event->course_id] ?? throw new \LogicException('The class names a course not on record.');
+        $course = $this->courses->record($facts->id) ?? throw new \LogicException('The class names a course not on record.');
+        $page = $this->courseInstructors->page($course, new PageRequest(null, 1), static fn (array $people): array => $people);
+
+        return $page instanceof Page ? ($page->items[0] ?? null) : null;
+    }
+
+    /**
+     * A published class whose instructors have all been taken off since, as a class whose instructor has
+     * dropped out (EVT-18): a class is published only with somebody teaching it, and taking them off after
+     * is allowed.
+     *
+     * @param  Event  $event  The class.
+     *
+     * @throws \LogicException When the events part refuses it.
+     */
+    public function withoutInstructors(Event $event): Event
+    {
+        $named = $this->instructors->set($event, []);
+        if ($named instanceof Refusal) {
+            throw new \LogicException("The sample instructors were refused: {$named->devMessage}");
+        }
+
+        return $event;
+    }
+
+    /**
+     * Name who teaches an event, each put on its course's list of instructors first where it is a class.
+     *
+     * @param  Event  $event  The event.
+     * @param  list<Person>  $people  Who teaches it.
+     *
+     * @throws \LogicException When the courses part or the events part refuses them.
+     */
+    private function teach(Event $event, array $people): void
+    {
+        $facts = $event->course_id === null ? null : ($this->courses->byKeys([$event->course_id])[$event->course_id] ?? throw new \LogicException('The class names a course not on record.'));
+        $course = $facts === null ? null : $this->courses->record($facts->id);
+        foreach ($people as $person) {
+            $listed = $course === null ? true : $this->courseInstructors->add(null, $course, $person);
+            if ($listed instanceof Refusal) {
+                throw new \LogicException("The sample instructor was refused: {$listed->devMessage}");
+            }
+        }
+        $named = $this->instructors->set($event, $people);
+        if ($named instanceof Refusal) {
+            throw new \LogicException("The sample instructors were refused: {$named->devMessage}");
+        }
     }
 
     /**

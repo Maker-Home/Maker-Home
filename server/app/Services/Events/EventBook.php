@@ -96,6 +96,12 @@ final readonly class EventBook
     /** The fewest and most categories an event names. */
     public const int MOST_CATEGORIES = 8;
 
+    /** The key of what publishing a class with nobody teaching it lacks, as the event's instructors are named (EVT-18). */
+    public const string INSTRUCTORS = 'instructors';
+
+    /** What publishing a class with nobody teaching it lacks, in the words a person reads (EVT-18). */
+    public const string NEEDS_INSTRUCTOR = 'It needs an instructor.';
+
     /**
      * @param  ConnectionInterface  $database  The transaction every change runs in.
      * @param  AreaBook  $areas  The areas events are held in, and the lock on one.
@@ -533,9 +539,10 @@ final readonly class EventBook
      * @param  Event  $event  The event; it is given the stored values after the change.
      * @return Event|Refusal A refusal: `eventCanceled`; `privateNotPublished` for a private event;
      *                       `eventEnded` for an event whose every meeting has ended; `eventIncomplete`
-     *                       naming each thing missing: a meeting, a place, and where a person registers
-     *                       here, a member's price and, unless it is for members, a nonmember's, read as
-     *                       {@see EventRules} reads them, a class's from its course.
+     *                       naming each thing missing: a meeting, a place, for a class an instructor
+     *                       (EVT-18), and where a person registers here, a member's price and, unless
+     *                       it is for members, a nonmember's, read as {@see EventRules} reads them, a
+     *                       class's from its course.
      */
     public function publish(Event $event): Event|Refusal
     {
@@ -559,6 +566,9 @@ final readonly class EventBook
                 }
                 if ($locked->place_type === null) {
                     $missing['place'] = 'It needs a place.';
+                }
+                if ($locked->course_id !== null && ($this->instructors->of([$locked])[$locked->id] ?? []) === []) {
+                    $missing[self::INSTRUCTORS] = self::NEEDS_INSTRUCTOR;
                 }
                 $rules = $this->rules->one($locked);
                 $onTheCourse = $locked->course_id === null ? '' : ' Set it on the course.';

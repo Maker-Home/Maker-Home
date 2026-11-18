@@ -36,7 +36,7 @@ use App\Support\Refusal;
  * where what the course grants requires one (CERT-15), and its attendance is submitted by the sample
  * admin, which grants what its course grants. The last class that ended is left with nothing taken, as
  * the instructors chapter leaves it. Only the set's own classes are taken, and one that names nobody
- * yet is passed over where its course is retired, since a retired course takes no new instructor. Once
+ * yet but the set's class instructor is passed over where its course is retired, since a retired course takes no new instructor. Once
  * a class the teacher teaches has its attendance submitted nothing more is taken, so a second load, or a load weeks on, adds
  * nothing; a class of anyone else's with its attendance submitted stops nothing.
  */
@@ -132,7 +132,7 @@ final readonly class AttendanceSamples implements SampleChapter
             return 0;
         }
         [$class, $confirmed, $meeting] = $chosen;
-        if (($this->instructors->of([$class])[$class->id] ?? []) === []) {
+        if ($this->namesNobodyYet($context, $class)) {
             $facts = $class->course_id === null ? null : ($this->courses->byKeys([$class->course_id])[$class->course_id] ?? null);
             $course = $facts === null ? null : $this->courses->record($facts->id);
             $listed = $course === null ? true : $this->courseInstructors->add(null, $course, $teacher);
@@ -168,14 +168,29 @@ final readonly class AttendanceSamples implements SampleChapter
     }
 
     /**
-     * Whether a class names no instructor and its course is retired: a retired course takes no new
-     * instructor, so the teacher cannot be put on it, and the class is passed over for an earlier one.
+     * Whether a class names no instructor but the set's class instructor, who teaches each class as it is
+     * published ({@see EventSamples}), so the teacher is named on it in their place.
      *
+     * @param  SampleContext  $context  The load.
      * @param  Event  $class  The class.
      */
-    private function takesNoTeacher(Event $class): bool
+    private function namesNobodyYet(SampleContext $context, Event $class): bool
     {
-        if ($class->course_id === null || ($this->instructors->of([$class])[$class->id] ?? []) !== []) {
+        $classInstructor = $context->people[EventSamples::CLASS_INSTRUCTOR] ?? null;
+
+        return array_filter($this->instructors->of([$class])[$class->id] ?? [], static fn (Person $person): bool => $person->id !== $classInstructor?->id) === [];
+    }
+
+    /**
+     * Whether a class names no instructor yet and its course is retired: a retired course takes no new
+     * instructor, so the teacher cannot be put on it, and the class is passed over for an earlier one.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  Event  $class  The class.
+     */
+    private function takesNoTeacher(SampleContext $context, Event $class): bool
+    {
+        if ($class->course_id === null || ! $this->namesNobodyYet($context, $class)) {
             return false;
         }
 
@@ -224,7 +239,7 @@ final readonly class AttendanceSamples implements SampleChapter
         $class = null;
         $confirmed = [];
         foreach (array_reverse(array_slice($ended, 0, -1)) as $candidate) {
-            if ($this->takesNoTeacher($candidate)) {
+            if ($this->takesNoTeacher($context, $candidate)) {
                 continue;
             }
             $confirmed = array_values(array_filter(

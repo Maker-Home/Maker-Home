@@ -79,7 +79,7 @@ final class GuestsTest extends EventPurchasesTestCase
         $this->assertNotNull($facts);
         $class = $this->app->make(EventBook::class)->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: 2), null, EventFixture::area($this->ground->area()), [$this->meeting()]);
         $this->assertInstanceOf(Event::class, $class);
-        $published = $this->app->make(EventBook::class)->publish($class);
+        $published = $this->app->make(EventFixture::class)->publish($class);
         $this->assertInstanceOf(Event::class, $published);
         $this->callOperation('GET', '/api/v1/events/'.$class->public_id)->assertJsonPath('guestLimit', 2);
         $member = $this->member();

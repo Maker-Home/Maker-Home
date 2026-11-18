@@ -191,7 +191,7 @@ final class CheckInGuestsTest extends AttendanceTestCase
             array_map(static fn (int $week): MeetingInput => new MeetingInput(null, $start->modify('+'.$week.' weeks'), $start->modify('+'.$week.' weeks +2 hours')), range(0, $meetings - 1)),
         );
         $this->assertInstanceOf(Event::class, $made);
-        $published = $book->publish($made);
+        $published = $this->app->make(EventFixture::class)->publish($made);
         $this->assertInstanceOf(Event::class, $published);
 
         return $published;

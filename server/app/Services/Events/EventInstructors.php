@@ -143,6 +143,46 @@ final readonly class EventInstructors implements Teaching
     }
 
     /**
+     * Who the repeats of an event are taught by (EVT-15): those who teach it, and of a class only those
+     * still on its course's list of instructors, since each repeat names them newly. Read in the open
+     * transaction, under the event's lock its caller holds.
+     *
+     * @param  Event  $event  The event repeated.
+     * @return list<int> The people's row keys, in the order they were named on it; empty for none.
+     */
+    public function carriedToRepeats(Event $event): array
+    {
+        $had = array_values(array_map(intval(...), EventInstructor::query()->where('event_id', $event->id)->orderBy('id')->pluck('person_id')->all()));
+        if ($event->course_id === null || $had === []) {
+            return $had;
+        }
+        $on = $this->courseInstructors->instructorsAmong($event->course_id, $had);
+
+        return array_values(array_filter($had, static fn (int $key): bool => in_array($key, $on, true)));
+    }
+
+    /**
+     * Name people on events just made, in the open transaction: for the repeats of an event, with those
+     * {@see self::carriedToRepeats()} gave. Each row is in the audit trail.
+     *
+     * @param  list<Event>  $events  The events made, none taught by anyone yet.
+     * @param  list<int>  $personKeys  The people's row keys, each once.
+     *
+     * @throws \LogicException When no transaction is open.
+     */
+    public function nameOnNew(array $events, array $personKeys): void
+    {
+        if ($this->database->transactionLevel() === 0) {
+            throw new \LogicException('People are named on new events inside a transaction.');
+        }
+        foreach ($events as $event) {
+            foreach ($personKeys as $key) {
+                (new EventInstructor(['event_id' => $event->id, 'person_id' => $key]))->save();
+            }
+        }
+    }
+
+    /**
      * The refusal of the people named newly on a class who are not on its course's list; null where there
      * are none, or where the event has no course.
      *

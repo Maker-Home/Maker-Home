@@ -6,6 +6,7 @@ namespace Tests\Feature\Events;
 
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\SignIn\SignInFactor;
+use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
@@ -61,6 +62,10 @@ final class EventsJoinedTest extends EventsTestCase
             'meetings' => [['startsAt' => self::iso($this->at(3))]],
         ], $this->making($as))->assertStatus(201);
         $eventId = (string) $made->json('event.id');
+        $this->callOperation('POST', "/api/v1/events/{$eventId}/publication", null, $as)->assertStatus(422)->assertJsonPath('error.fields', ['instructors' => 'It needs an instructor.']);
+        $teacher = $this->people->person();
+        $this->onCourseList($this->stored(Event::class)->where('public_id', $eventId)->firstOrFail(), [$teacher]);
+        $this->callOperation('PUT', "/api/v1/events/{$eventId}/instructors", ['personIds' => [$teacher->public_id]], $as)->assertStatus(200);
         $this->callOperation('POST', "/api/v1/events/{$eventId}/publication", null, $as)->assertStatus(200)->assertJsonPath('state', 'published');
 
         $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?'.$this->span($categoryId))->assertStatus(200)->json('items'), static fn (array $item): bool => $item['id'] === $eventId));

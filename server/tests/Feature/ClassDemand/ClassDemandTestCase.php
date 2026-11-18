@@ -64,7 +64,8 @@ abstract class ClassDemandTestCase extends WaitlistTestCase
     }
 
     /**
-     * A class of a course, published, starting some hours from now, in an area of its own.
+     * A class of a course, published, starting some hours from now, in an area of its own, that nobody
+     * teaches: its instructor is taken off once it is published.
      *
      * @param  Course  $course  The course.
      * @param  int  $hours  How many hours from now it starts.
@@ -73,7 +74,7 @@ abstract class ClassDemandTestCase extends WaitlistTestCase
     {
         $start = CarbonImmutable::now()->addHours($hours)->startOfMinute()->toDateTimeImmutable();
 
-        return $this->events->event('Class', [$this->category], EventFixture::area($this->ground->area('Area '.$this->unknownId()->value)), $start, ['courseId' => $course->public_id], minutes: 60);
+        return $this->events->withoutInstructors($this->events->event('Class', [$this->category], EventFixture::area($this->ground->area('Area '.$this->unknownId()->value)), $start, ['courseId' => $course->public_id], minutes: 60));
     }
 
     /**

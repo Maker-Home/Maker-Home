@@ -213,7 +213,7 @@ final class ClassFollowsCourseTest extends EventsTestCase
         [, $as] = $this->admin();
         $course = $this->courseOf(0, 0, null);
         $this->ground->changeCourse($course, 'No price yet.', null, 4);
-        $class = $this->events->event('A class', [$this->ground->category()], self::elsewhere(), $this->at(5), ['courseId' => $course->id], publish: false);
+        $class = $this->events->event('A class', [$this->ground->category()], self::elsewhere(), $this->at(5), ['courseId' => $course->id], publish: false, instructors: [$this->people->person()]);
 
         $this->callOperation('POST', '/api/v1/events/'.$class->public_id.'/publication', null, $as)->assertStatus(422)->assertJsonPath('error.code', 'eventIncomplete')
             ->assertJsonPath('error.fields', ['prices.member' => 'People register here, so it needs a member\'s price, zero where it is free. Set it on the course.']);

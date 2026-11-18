@@ -26,7 +26,9 @@ use Illuminate\Database\ConnectionInterface;
  * Three patterns: every one to eight weeks; each month on the same numbered weekday as the first meeting,
  * such as the second Saturday, which a fifth weekday cannot be; and each month on the last such weekday.
  * Every repeat's meetings hold the event's area, and one clash, with another event or among the repeats,
- * makes none of them, unless the caller says to save the double booking anyway.
+ * makes none of them, unless the caller says to save the double booking anyway. Each repeat is taught by
+ * those who teach the event, of a class those still on its course's list of instructors, so a published
+ * class repeats only while one of them is left: a class is never published with nobody teaching it (EVT-18).
  */
 final readonly class EventRepeats
 {
@@ -43,6 +45,7 @@ final readonly class EventRepeats
      * @param  AreaBook  $areas  Whether the area is retired.
      * @param  EventCategoryBook  $categories  Whether a category is retired.
      * @param  CourseBook  $courses  Whether the course is retired.
+     * @param  EventInstructors  $instructors  Who teaches the event, named on each repeat.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -51,6 +54,7 @@ final readonly class EventRepeats
         private AreaBook $areas,
         private EventCategoryBook $categories,
         private CourseBook $courses,
+        private EventInstructors $instructors,
     ) {}
 
     /**
@@ -62,7 +66,8 @@ final readonly class EventRepeats
      * @param  int  $times  How many repeats, from 1 to 52.
      * @param  bool  $allowDoubleBooking  Whether repeats at a time the area is held are made all the same.
      * @return list<Event>|Refusal The events made, in order; a refusal: `eventCanceled`; `eventIncomplete`
-     *                             naming `meetings` for an event with no meeting to repeat;
+     *                             naming `meetings` for an event with no meeting to repeat, or
+     *                             `instructors` for a published class whose repeats nobody would teach;
      *                             `unknownReference` for an area, a category or a course retired since;
      *                             `malformed` naming `pattern` for a fifth weekday repeated as the same
      *                             one; `areaClash` naming `pattern`, unless a double booking is allowed.
@@ -103,7 +108,13 @@ final readonly class EventRepeats
         $published = $event->state() === EventState::Published;
         $access = $this->book->accessOf([$event])[$event->id];
 
-        return $this->database->transaction(function () use ($repeats, $closings, $place, $facts, $firstOfRun, $published, $access, $allowDoubleBooking): array|Refusal {
+        return $this->database->transaction(function () use ($event, $repeats, $closings, $place, $facts, $firstOfRun, $published, $access, $allowDoubleBooking): array|Refusal {
+            // Read under the event's lock, so a change to who teaches it lands before or after the repeats.
+            $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
+            $teachers = $this->instructors->carriedToRepeats($locked);
+            if ($published && $locked->course_id !== null && $teachers === []) {
+                return new Refusal(RefusalCode::EventIncomplete, 'You can\'t repeat this class until it has an instructor.', 'The class is published and nobody would teach its repeats.', [EventBook::INSTRUCTORS => EventBook::NEEDS_INSTRUCTOR]);
+            }
             if ($place?->areaKey !== null) {
                 $clash = $this->book->areaClash($place->areaKey, array_merge(...$repeats), null, 'pattern');
                 if ($clash !== null && ! $allowDoubleBooking) {
@@ -116,6 +127,7 @@ final readonly class EventRepeats
                 // each repeat's registrations open what the event's open (R412).
                 $made[] = $this->book->make($facts->closingAt($closings[$index]), $place, $spans, $firstOfRun, $published, $access);
             }
+            $this->instructors->nameOnNew($made, $teachers);
 
             return $made;
         });

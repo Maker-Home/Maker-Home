@@ -12,7 +12,10 @@ use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventRepeatPattern;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
+use App\Services\Courses\CourseInstructors;
+use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
+use App\Services\Events\EventInstructors;
 use App\Services\Events\EventRepeats;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
@@ -30,7 +33,10 @@ use App\Support\System\SystemSettings;
  * On the first load each event is made and published two weeks before it starts, with the clock at that
  * moment, or at the real now for one that starts later than two weeks from it. A row that is one run is
  * made by repeating its first event once; after its first, an event of any other row is started from the
- * one before it. A draft is never published and a private booking never is. Single events are canceled or
+ * one before it. A draft is never published and a private booking never is. A class is taught by the
+ * set's class instructor as it is published, put on its course's list of instructors first, since a class
+ * is never published with nobody teaching it (EVT-18); a run's repeats are taught by them too. The
+ * instructors chapter names the set's teachers on some classes in their place ({@see InstructorSamples}). Single events are canceled or
  * moved, with their reasons, before they start; one work day is opened to everyone.
  *
  * A row with an event there already is not planned again. A later load adds, after the last event of each
@@ -47,17 +53,26 @@ final readonly class EventSamples implements SampleChapter
     /** The most repeats of a row a later load looks through for the events to come, however long since the last load. */
     private const int MOST_STEPS = 1000;
 
+    /** The roster number of the member who teaches each class as it is published. */
+    public const int CLASS_INSTRUCTOR = 50;
+
     /**
      * @param  EventBook  $book  The events.
      * @param  EventRepeats  $repeats  Their repeats.
      * @param  SampleEventsFound  $found  The set's events there already.
      * @param  SettingsReader  $settings  The organization's currency.
+     * @param  EventInstructors  $instructors  Who teaches a class as it is published.
+     * @param  CourseInstructors  $courseInstructors  Its course's list of instructors, which they are put on first.
+     * @param  Courses  $courses  The class's course.
      */
     public function __construct(
         private EventBook $book,
         private EventRepeats $repeats,
         private SampleEventsFound $found,
         private SettingsReader $settings,
+        private EventInstructors $instructors,
+        private CourseInstructors $courseInstructors,
+        private Courses $courses,
     ) {}
 
     /**
@@ -305,10 +320,36 @@ final readonly class EventSamples implements SampleChapter
             ? $this->book->create($this->input($context, $facts), null, $this->place($context, $facts), $times)
             : $this->book->create(new EventInput([]), $previous->public_id, null, $times), $title);
         if ($publish && ! $event->private) {
+            $this->taught($context, $event, $title);
             $event = self::made($this->book->publish($event), $title);
         }
 
         return $event;
+    }
+
+    /**
+     * Name the set's class instructor on a class about to be published, put on its course's list of
+     * instructors first. A general event is left as it is.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  Event  $event  The event.
+     * @param  string  $title  Its title, for the error.
+     *
+     * @throws \LogicException When the set has no such member, or the courses or events part refuses them.
+     */
+    private function taught(SampleContext $context, Event $event, string $title): void
+    {
+        if ($event->course_id === null) {
+            return;
+        }
+        $teacher = $context->people[self::CLASS_INSTRUCTOR] ?? throw new \LogicException('The sample set has no class instructor.');
+        $facts = $this->courses->byKeys([$event->course_id])[$event->course_id] ?? null;
+        $course = $facts === null ? null : $this->courses->record($facts->id);
+        $listed = $course === null ? null : $this->courseInstructors->add(null, $course, $teacher);
+        $named = $listed instanceof Refusal ? $listed : $this->instructors->set($event, [$teacher]);
+        if ($named instanceof Refusal) {
+            throw new \LogicException("The sample class {$title} refused its instructor: {$named->devMessage}");
+        }
     }
 
     /**

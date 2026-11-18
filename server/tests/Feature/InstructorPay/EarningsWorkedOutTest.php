@@ -451,7 +451,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $start = $this->at(3);
         $class = $book->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: $guestLimit), null, EventFixture::area($this->ground->area()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
         $this->assertInstanceOf(Event::class, $class);
-        $published = $book->publish($class);
+        $published = $this->app->make(EventFixture::class)->publish($class);
         $this->assertInstanceOf(Event::class, $published);
 
         return $class;
