@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Public\Events;
 
 use App\ApiClient\EventWalkInCode;
 use App\ApiClient\Money;
+use App\ApiClient\MoneyInput;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\WalkInCodeInput;
@@ -117,9 +118,11 @@ final readonly class WalkInCodes
 
     /**
      * What registering with a code costs the person, from the code's own read: its `price`, the seat and the
-     * materials fee together as the server bills them, left out where they cost nothing. Nothing to pay is
-     * an amount of 0 in no currency, which the page shows as "Free". Null where the read gives no event, so
-     * no amount can be shown from it.
+     * materials fee together as the server bills them, 0 where they cost nothing. Null where the read gives
+     * no event, and where it gives no price while the event's seat or its materials fee has one, as where
+     * the server could not price it now: no amount is then shown and nothing is called free, and the person
+     * pays at the checkout, which shows its own total. A read that gives no price for an event that states
+     * none is nothing to pay, an amount of 0 in no currency.
      *
      * @param  EventWalkInCode  $code  The code, as its read answered it with its secret.
      */
@@ -128,8 +131,24 @@ final readonly class WalkInCodes
         if ($code->event === null) {
             return null;
         }
+        if ($code->price !== null) {
+            return $code->price;
+        }
+        $prices = $code->event->prices;
+        $priced = array_filter([$prices?->member, $prices?->nonmember, $prices?->materialsFee], static fn (?Money $price): bool => $price !== null && $price->amount > 0);
 
-        return $code->price ?? new Money(0, '');
+        return $priced === [] ? new Money(0, '') : null;
+    }
+
+    /**
+     * The amount drawn as the server takes it back, `expectedTotal` of a registration with the code; null
+     * for an amount in no currency, which no read of the server gave and so is not sent.
+     *
+     * @param  Money  $amount  The amount drawn.
+     */
+    public static function expected(Money $amount): ?MoneyInput
+    {
+        return $amount->currency === '' ? null : new MoneyInput($amount->amount, $amount->currency);
     }
 
     /**

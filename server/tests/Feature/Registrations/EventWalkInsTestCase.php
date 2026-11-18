@@ -98,7 +98,9 @@ abstract class EventWalkInsTestCase extends WaitlistTestCase
     }
 
     /**
-     * Register a person with their saved method through the operation, with a code or without.
+     * Register a person with their saved method through the operation, with a code or without. With a
+     * code, the amount sent as shown is what the code's read gives the person now, unless the body names
+     * one.
      *
      * @param  Person  $person  Who registers themselves.
      * @param  Event  $event  The event.
@@ -108,7 +110,8 @@ abstract class EventWalkInsTestCase extends WaitlistTestCase
      */
     protected function registerWith(Person $person, Event $event, ?array $code, array $more = []): TestResponse
     {
-        $body = ['eventId' => $event->public_id, ...($code === null ? [] : ['walkInCode' => $code]), ...$more];
+        $shown = $code === null || array_key_exists('expectedTotal', $more) ? null : $this->callOperation('GET', '/api/v1/eventWalkInCodes/'.$code['id'].'?secret='.urlencode($code['secret']), headers: $this->signedIn(person: $person)[1])->json('price');
+        $body = ['eventId' => $event->public_id, ...($code === null ? [] : ['walkInCode' => $code]), ...($code === null || array_key_exists('expectedTotal', $more) ? [] : ['expectedTotal' => is_array($shown) ? $shown : ['amount' => 0, 'currency' => self::CURRENCY]]), ...$more];
 
         return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', $body, [...$this->signedIn(person: $person)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
     }

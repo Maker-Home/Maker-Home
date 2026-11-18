@@ -629,6 +629,13 @@ enum RefusalCode: string
      */
     case WalkInCodeRefused = 'walkInCodeRefused';
 
+    /**
+     * What registering with an event walk-in code would charge is not the amount the person was shown, as
+     * where the price changed after the code was read: nothing is charged, and the code stays open. Read the
+     * code again and show the new amount (EVT-40).
+     */
+    case PriceChanged = 'priceChanged';
+
     // The class requests part.
 
     /** A class of the course is coming, so the person registers for it or joins its waitlist instead of asking (EVT-17). */
@@ -989,6 +996,7 @@ enum RefusalCode: string
             self::RegistrationsRestOnThis,
             self::AlreadyCheckedIn,
             self::AttendanceSubmitted,
+            self::PriceChanged,
             self::MeetingHasAttendance => RefusalType::Conflict,
             self::RegistrationNotValid,
             self::NotRegistered,

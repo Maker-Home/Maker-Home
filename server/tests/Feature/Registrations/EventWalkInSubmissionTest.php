@@ -61,6 +61,28 @@ final class EventWalkInSubmissionTest extends EventWalkInsTestCase
         $this->travelBack();
     }
 
+    public function test_a_seat_never_confirmed_is_no_no_show_whether_its_charge_hangs_or_fails(): void
+    {
+        [$event, $teacher] = $this->startedClass();
+        $hanging = $this->member('pending');
+        $failing = $this->member('neverWorks');
+        $made = [];
+        foreach (['hangs' => $hanging, 'fails' => $failing] as $case => $member) {
+            $made[$case] = [$member, (string) $this->answered($this->registerWith($member, $event, $this->code($event, $teacher)), 201, "a member whose charge {$case}")->json('registrations.0.id')];
+        }
+
+        $this->answered($this->submit($event, $teacher), 200, 'two people are paying');
+        $this->travelTo(CarbonImmutable::now()->addMinute());
+        $this->work();
+
+        foreach ($made as $case => [$member, $registrationId]) {
+            $read = $this->answered($this->callOperation('GET', '/api/v1/eventRegistrations/'.$registrationId, headers: $this->signedIn(person: $member)[1]), 200, "the person's own read, the charge {$case}");
+            $this->assertSame($case === 'hangs' ? 'awaitingPayment' : 'canceled', $read->json('state'), $case);
+            $this->assertNull($read->json('attendance'), "Never confirmed, so on no roster: no no-show where the charge {$case}.");
+        }
+        $this->travelBack();
+    }
+
     /**
      * A class for everyone with a price, its instructor, its meeting and a registration made before it
      * started, and the clock moved to five minutes after the meeting started.
@@ -72,7 +94,10 @@ final class EventWalkInSubmissionTest extends EventWalkInsTestCase
         $event = $this->openClass(seats: 5);
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
-        $before = $this->registrations->registered($event, $this->member())->registrations[0];
+        $made = $this->answered($this->registerWith($this->member(), $event, null), 201, 'a member before the class');
+        $this->work();
+        $before = $this->stored(Registration::class)->where('public_id', (string) $made->json('registrations.0.id'))->sole();
+        $this->assertNotNull($before->confirmed_at);
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->firstOrFail();
         $this->assertInstanceOf(EventMeeting::class, $meeting);
         $this->travelTo(CarbonImmutable::instance($meeting->starts_at)->addMinutes(5));

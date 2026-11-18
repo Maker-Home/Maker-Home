@@ -60,7 +60,7 @@ final class EventWalkInCodeReadTest extends EventWalkInsTestCase
                 $this->assertSame(['amount' => $expected[$who], 'currency' => self::CURRENCY], $read->json('price'), "{$which}, {$who}");
             }
         }
-        $this->assertNull($this->readAs($this->code($this->openClass(nonmember: 0, member: 0)), [])->assertJsonPath('event.id', fn (string $id): bool => $id !== '')->json('price'), 'A free seat costs nothing.');
+        $this->assertSame(['amount' => 0, 'currency' => self::CURRENCY], $this->readAs($this->code($this->openClass(nonmember: 0, member: 0)), [])->assertJsonPath('event.id', fn (string $id): bool => $id !== '')->json('price'), 'A free seat costs nothing, said as 0.');
     }
 
     #[Group('slow')]
@@ -100,7 +100,7 @@ final class EventWalkInCodeReadTest extends EventWalkInsTestCase
                 $expected = $seat + $fee + self::taxOn($seat, in_array(InvoiceLineType::ClassSeat, $types, true)) + self::taxOn($fee, in_array(InvoiceLineType::MaterialsFee, $types, true));
                 $as = $person === null ? [] : $this->signedIn(person: $person)[1];
                 $price = $this->readAs($this->code($event), $as)->json('price');
-                $this->assertSame($expected === 0 ? null : ['amount' => $expected, 'currency' => self::CURRENCY], $price, "{$what}: the read");
+                $this->assertSame(['amount' => $expected, 'currency' => self::CURRENCY], $price, "{$what}: the read");
                 $opened = $this->answered($this->buyWith($event, $this->code($event), $person), 201, "{$what}: the purchase");
                 $this->assertSame($expected, $opened->json('purchase.price.total.amount'), "{$what}: the purchase totals what was read");
                 if ($person !== null) {

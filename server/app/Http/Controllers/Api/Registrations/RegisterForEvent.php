@@ -48,7 +48,11 @@ use App\Support\Registrations\RegistrationAsk;
  * registers themselves alone with it: it lifts registration that has closed, an event that has started, a
  * full event, a certification the course requires and an event for members, and nothing else. A code that
  * is wrong, of another event or no longer open is refused as one, and a wrong one is counted against the
- * caller's address as a refused credential. The registration is confirmed as any is, once paid.
+ * caller's address as a refused credential. The registration is confirmed as any is, once paid. A call
+ * with a code carries the amount the person was shown, `expectedTotal`, and a saved method is charged
+ * only that: where what the call would charge the person registered, the caller or a child, is not that
+ * amount to the minor unit, it is refused `priceChanged`, nothing is charged and the code stays open.
+ * Without a code the amount is not sent.
  */
 final readonly class RegisterForEvent
 {
@@ -82,7 +86,9 @@ final readonly class RegisterForEvent
      *                                   up, `alreadyRegistered` and `eventFull`, each in its own words;
      *                                   `walkInCodeRefused` for an event walk-in code that does not let
      *                                   the person in, and `malformed` for one sent with a child or a
-     *                                   guest; `overLimit` past the caller's refused credentials; what
+     *                                   guest, or without `expectedTotal`, or for `expectedTotal` sent
+     *                                   without a code; `priceChanged` where what would be charged is not
+     *                                   `expectedTotal`; `overLimit` past the caller's refused credentials; what
      *                                   the price quote, the ledger and the charger refuse, `noSavedMethod`
      *                                   among them.
      */
@@ -106,11 +112,17 @@ final readonly class RegisterForEvent
             $children[] = $child;
         }
         $sent = $request->walkInCode();
+        $expected = $request->expectedTotal();
+        if (($sent === null) !== ($expected === null)) {
+            return $sent === null
+                ? StandardRefusals::malformed([RegisterForEventRequest::EXPECTED_TOTAL => 'Sent only with an event walk-in code.'], 'expectedTotal is sent with walkInCode alone.')
+                : StandardRefusals::malformed([RegisterForEventRequest::EXPECTED_TOTAL => 'The amount you were shown is needed with an event walk-in code.'], 'A call with walkInCode carries expectedTotal, the amount the code\'s read gave.');
+        }
         $code = $sent === null ? null : $this->walkInCodes->sent($sent->id, $sent->secret, AddressFacts::of($request)->callerAddress());
         if ($code instanceof Refusal) {
             return $code;
         }
-        $made = $this->registrations->register(new RegistrationAsk($event, $personId, $children, $by, guestCount: $request->guestCount(), walkInCode: $code));
+        $made = $this->registrations->register(new RegistrationAsk($event, $personId, $children, $by, guestCount: $request->guestCount(), walkInCode: $code, expectedTotal: $expected));
 
         return $made instanceof Refusal ? $made : $this->answers->made($made);
     }

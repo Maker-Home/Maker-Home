@@ -23,6 +23,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Events\EventAnswers;
 use App\Services\Events\EventAudiences;
 use App\Services\Events\EventBook;
+use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\Caller;
 use App\Support\Ledger\PricedLine;
@@ -52,6 +53,7 @@ final readonly class EventWalkInCodeAnswers
      * @param  EventBook  $book  The event's prices as they stand.
      * @param  PriceQuotes  $quotes  The price quote both ways of registering are billed by.
      * @param  MembershipDays  $days  Today, the day a quote is asked for.
+     * @param  LedgerReader  $ledger  The currency the organization charges in, for a seat that costs nothing.
      */
     public function __construct(
         private EventWalkInCodes $codes,
@@ -63,6 +65,7 @@ final readonly class EventWalkInCodeAnswers
         private EventBook $book,
         private PriceQuotes $quotes,
         private MembershipDays $days,
+        private LedgerReader $ledger,
     ) {}
 
     /**
@@ -113,8 +116,9 @@ final readonly class EventWalkInCodeAnswers
     /**
      * What one seat with a code is charged to a reader, tax included: the price quote's total for the seat
      * and the materials fee, the lines both ways of registering bill ({@see SeatCharge::items()}), for the
-     * reader as the payer, or for nobody named where nobody is signed in. Null where it is nothing, and
-     * where the quote is refused, so no amount is shown that would not be charged.
+     * reader as the payer, or for nobody named where nobody is signed in. An amount of 0 where there is
+     * nothing to pay, and null where the quote is refused, so no amount is shown that would not be charged
+     * and a price that cannot be said is not taken for nothing.
      *
      * @param  Event  $event  The event.
      * @param  ?Person  $reader  The person signed in; null for none.
@@ -125,7 +129,7 @@ final readonly class EventWalkInCodeAnswers
         $charge = RegistrationChecks::seatCharge($rules, $reader === null ? EventPriceFor::Nonmember : $this->checks->priceFor($reader));
         $beforeTax = $charge->total();
         if ($beforeTax === null) {
-            return null;
+            return new MoneyAnswer(0, $rules->memberPrice->currency ?? $rules->nonmemberPrice->currency ?? $this->ledger->currency());
         }
         $currency = $beforeTax->currency;
         $lines = $this->quotes->quote(new PriceRequest($charge->items($event->public_id, mb_substr($rules->title, 0, self::TITLE_LENGTH), new Money(0, $currency)), $this->days->today(), $reader?->public_id));
@@ -134,7 +138,7 @@ final readonly class EventWalkInCodeAnswers
         }
         $total = array_sum(array_map(static fn (PricedLine $line): int => $line->total()->amount, $lines));
 
-        return $total <= 0 ? null : new MoneyAnswer($total, $currency);
+        return new MoneyAnswer(max(0, $total), $currency);
     }
 
     /**

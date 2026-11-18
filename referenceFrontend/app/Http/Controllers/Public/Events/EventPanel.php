@@ -160,24 +160,27 @@ final readonly class EventPanel
      * event for members: both sides are drawn wherever the event is not canceled and people register here,
      * or the server's short answer does not say how they register; that it is over is not said, and
      * nothing of its waiting list. Where the code's read gives the price of its seat, that price is the
-     * one drawn beside the person's side, the nonmember's and their own, "Free" for nothing.
+     * one drawn beside the person's side, the nonmember's and their own, "Free" for nothing. Where the
+     * price cannot be said, no amount is drawn on either and nothing is called free.
      *
      * @param  CalendarEvent  $event  The answer, whole or short.
      * @param  ?Money  $seat  What the code's read says its seat costs this person, 0 for nothing; null
      *                        where the read gives no event, so the prices drawn are the event's own.
+     * @param  bool  $unknown  Whether the read gives the event and no price that can be shown.
      */
-    public function forWalkIn(CalendarEvent $event, ?Money $seat = null): self
+    public function forWalkIn(CalendarEvent $event, ?Money $seat = null, bool $unknown = false): self
     {
         $sides = $event->cancellation === null && in_array($event->registration, [EventRegistration::Here, null], true);
+        $drawn = $seat === null ? null : self::price($seat);
 
         return new self(
             mark: $this->mark, tone: $this->tone, marks: $this->marks, text: $this->text, facts: $this->facts,
             meetingDays: $this->meetingDays, asks: $this->asks,
             notice: $event->cancellation === null && $event->over === true ? null : $this->notice,
             sides: $sides, line: $sides ? null : $this->line,
-            nonmemberPrice: $seat === null ? $this->nonmemberPrice : self::price($seat), memberPrice: $this->memberPrice, memberFree: $this->memberFree,
-            yourPrice: $seat === null ? $this->yourPrice : self::price($seat), yourPriceIsMembers: $this->yourPriceIsMembers,
-            yourFree: $seat === null ? $this->yourFree : $seat->amount === 0,
+            nonmemberPrice: $unknown ? null : ($seat === null ? $this->nonmemberPrice : $drawn), memberPrice: $this->memberPrice, memberFree: $this->memberFree,
+            yourPrice: $unknown ? null : ($seat === null ? $this->yourPrice : $drawn), yourPriceIsMembers: $this->yourPriceIsMembers,
+            yourFree: ! $unknown && ($seat === null ? $this->yourFree : $seat->amount === 0),
         );
     }
 

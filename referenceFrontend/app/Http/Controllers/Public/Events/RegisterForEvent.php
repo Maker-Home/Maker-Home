@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Public\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
+use App\ApiClient\MoneyInput;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
@@ -49,7 +50,9 @@ use Illuminate\Http\Request;
  * form names, so the checkout shows the amount before anything is charged. So does a press that carries
  * such an amount where no code is kept any more, since its page drew an amount no quote stands behind. A
  * press that goes through marks the code kept, which time then no longer drops ({@see WalkInCodes::pressed()}). The server's refusal of the
- * code forgets it, and the page is then drawn as it is for anybody.
+ * code forgets it, and the page is then drawn as it is for anybody. The call sends the amount the page
+ * drew as `expectedTotal`; where the server refuses it as `priceChanged`, the page is drawn again from a
+ * fresh read, with the server's words at the top of the side and the code kept.
  */
 final readonly class RegisterForEvent
 {
@@ -104,7 +107,8 @@ final readonly class RegisterForEvent
         }
         $walkIn = $this->walkIns->find($eventId);
         $amountSent = FormInput::text($request, MemberSide::AMOUNT_FIELD) !== '';
-        if (FormInput::text($request, 'method') === MemberSide::ANOTHER || ($walkIn !== null && ! $this->amountShown($request, $walkIn)) || ($walkIn === null && $amountSent)) {
+        $expected = $walkIn === null ? null : $this->amountShown($request, $walkIn);
+        if (FormInput::text($request, 'method') === MemberSide::ANOTHER || ($walkIn !== null && $expected === null) || ($walkIn === null && $amountSent)) {
             return $this->withAnotherCard($request, $eventId, $token->personId, $coming, $backTo);
         }
         if ($walkIn !== null) {
@@ -114,7 +118,7 @@ final readonly class RegisterForEvent
         $childIds = array_values(array_filter($coming, static fn (string $id): bool => $id !== $personId));
         $made = $this->api->registerForEvent(
             $personId,
-            new RegisterForEventRequest($eventId, $childIds === [] ? Omitted::Field : $childIds, $personId === $token->personId && $walkIn === null ? Guests::chosen($request) : Omitted::Field, $walkIn ?? Omitted::Field),
+            new RegisterForEventRequest($eventId, $childIds === [] ? Omitted::Field : $childIds, $personId === $token->personId && $walkIn === null ? Guests::chosen($request) : Omitted::Field, $walkIn ?? Omitted::Field, $expected ?? Omitted::Field),
             FormInput::text($request, IdempotencyKeys::FIELD),
         );
         if ($made instanceof Refusal) {
@@ -176,24 +180,25 @@ final readonly class RegisterForEvent
     }
 
     /**
-     * Whether the page the press was made on drew, from the event walk-in code's read, the amount the code's
-     * read gives now: the form carries back the amount its page drew ({@see MemberSide::AMOUNT_FIELD}), and
-     * the code is read again with its secret. False where the form carries none, the read fails or gives no
-     * amount, or the amount is not the one drawn.
+     * The amount the page the press was made on drew from the event walk-in code's read, where the code's
+     * read gives it now, as the call sends it back (`expectedTotal`), so the server charges the saved card
+     * that amount or refuses with `priceChanged`: the form carries back the amount its page drew
+     * ({@see MemberSide::AMOUNT_FIELD}), and the code is read again with its secret. Null where the form
+     * carries none, the read fails or gives no amount, or the amount is not the one drawn.
      *
      * @param  Request  $request  The form.
      * @param  WalkInCodeInput  $walkIn  The code kept for the event.
      */
-    private function amountShown(Request $request, WalkInCodeInput $walkIn): bool
+    private function amountShown(Request $request, WalkInCodeInput $walkIn): ?MoneyInput
     {
         $shown = FormInput::text($request, MemberSide::AMOUNT_FIELD);
         if ($shown === '') {
-            return false;
+            return null;
         }
         $code = $this->api->readEventWalkInCode($walkIn->id, $walkIn->secret);
         $amount = $code instanceof Refusal ? null : WalkInCodes::amount($code);
 
-        return $amount !== null && WalkInCodes::shownAs($amount) === $shown;
+        return $amount !== null && WalkInCodes::shownAs($amount) === $shown ? WalkInCodes::expected($amount) : null;
     }
 
     /**

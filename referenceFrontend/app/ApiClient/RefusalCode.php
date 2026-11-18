@@ -163,6 +163,7 @@ enum RefusalCode: string
     case NotRegistered = 'notRegistered';
     case CredentialNotAccepted = 'credentialNotAccepted';
     case WalkInCodeRefused = 'walkInCodeRefused';
+    case PriceChanged = 'priceChanged';
     case ClassScheduled = 'classScheduled';
     case AlreadyRequested = 'alreadyRequested';
     case TeacherNotNeeded = 'teacherNotNeeded';

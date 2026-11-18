@@ -65,13 +65,13 @@ final class EventWalkInKeptTest extends EventWalkInsTestCase
     {
         $closed = $this->eventWithAgeLines([['fromAge' => 0, 'line' => AgeLine::NotAtAll]], $this->at(5));
         ['guardian' => $parent, 'minor' => $teen] = $this->people->guardianAndMinor(15);
-        $excluded = $this->callOperation('POST', '/api/v1/people/'.$teen->public_id.'/eventRegistrations', ['eventId' => $closed->public_id, 'walkInCode' => $this->code($closed)], [...$this->signedIn(person: $parent)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        $excluded = $this->callOperation('POST', '/api/v1/people/'.$teen->public_id.'/eventRegistrations', ['eventId' => $closed->public_id, 'walkInCode' => $this->code($closed), 'expectedTotal' => ['amount' => 4000, 'currency' => self::CURRENCY]], [...$this->signedIn(person: $parent)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
         $this->assertSame('ageLineExcludes', $this->answered($excluded, 422, 'not open to the age')->json('error.code'));
         $this->assertSame('ageLineExcludes', $this->buyWith($closed, $this->code($closed), more: ['dateOfBirth' => now()->subYears(15)->format('Y-m-d')])->json('error.code'));
 
         $withGuardian = $this->eventWithAgeLines([['fromAge' => 0, 'line' => AgeLine::WithGuardian]], $this->at(5));
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
-        $alone = $this->callOperation('POST', '/api/v1/people/'.$child->public_id.'/eventRegistrations', ['eventId' => $withGuardian->public_id, 'walkInCode' => $this->code($withGuardian)], [...$this->signedIn(person: $guardian)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        $alone = $this->callOperation('POST', '/api/v1/people/'.$child->public_id.'/eventRegistrations', ['eventId' => $withGuardian->public_id, 'walkInCode' => $this->code($withGuardian), 'expectedTotal' => ['amount' => 4000, 'currency' => self::CURRENCY]], [...$this->signedIn(person: $guardian)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
         $this->assertSame('guardianNeeded', $alone->json('error.code'), 'A child comes with a guardian, who comes in the same call, which a code does not take.');
 
         $asksAge = $this->eventWithAgeLines([['fromAge' => 0, 'line' => AgeLine::WithGuardian]], $this->at(5));
@@ -98,7 +98,7 @@ final class EventWalkInKeptTest extends EventWalkInsTestCase
         $code = $this->code($event);
         $headers = [...$this->signedIn(person: $suspended)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value];
         $this->app->make(Suspensions::class)->suspend($suspended, 'For the test.', $this->people->withSignIn());
-        $refused = $this->callOperation('POST', '/api/v1/people/'.$suspended->public_id.'/eventRegistrations', ['eventId' => $event->public_id, 'walkInCode' => $code], $headers);
+        $refused = $this->callOperation('POST', '/api/v1/people/'.$suspended->public_id.'/eventRegistrations', ['eventId' => $event->public_id, 'walkInCode' => $code, 'expectedTotal' => ['amount' => 2500, 'currency' => self::CURRENCY]], $headers);
         $this->assertNotSame(201, $refused->getStatusCode(), 'A suspension is the permission function\'s, and a code does not lift it.');
         $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $suspended->id)->count());
         $this->assertSame('open', $this->statusOf($code));
@@ -181,7 +181,8 @@ final class EventWalkInKeptTest extends EventWalkInsTestCase
         $code = $this->code($event);
         $wrong = ['id' => $code['id'], 'secret' => 'NoSuchSecret0123456789'];
         $this->assertRefusedCode($this->buyWith($event, $wrong), 'the first wrong secret');
-        $this->assertRefusedCode($this->registerWith($this->member(), $event, $wrong), 'the second');
+        // The amount is sent as typed: a read with the wrong secret would be counted too.
+        $this->assertRefusedCode($this->registerWith($this->member(), $event, $wrong, ['expectedTotal' => ['amount' => 2500, 'currency' => self::CURRENCY]]), 'the second');
         $this->answered($this->buyWith($event, $wrong), 429, 'the third, past the number of refused credentials');
         $this->travelBack();
     }

@@ -16,12 +16,14 @@ final readonly class RegisterForEventRequest
      * @param  list<string>|Omitted  $childIds  Children the caller is guardian of, registered along with the person in the same call, each taking a seat on the same invoice. A child whose age comes with a guardian is registered this way, with the guardian. Left out for none.
      * @param  int|Omitted  $guestCount  How many guests the person brings, 0 to 8, where the event takes them: each takes a seat, and none is named. Left out for none.
      * @param  WalkInCodeInput|Omitted  $walkInCode  The event walk-in code the instructor's card showed, for a person let in at the door: its id and its secret. It seats the person alone, so no child and no guest come with it, and it lifts registration that has closed, an event that has started, a full event, a certification the course requires and an event for members. A code that is wrong, of another event, or no longer open is refused, one answer whatever the cause. Left out for none.
+     * @param  MoneyInput|Omitted  $expectedTotal  The amount the person was shown for the seat, tax included, as the code's read gave it: sent with an event walk-in code, and only with one, or the call is refused with malformed. Where what this call would charge the person registered is not this amount to the minor unit, the call is refused with priceChanged, nothing is charged and the code stays open. A seat that costs nothing is sent as an amount of 0.
      */
     public function __construct(
         public string $eventId,
         public array|Omitted $childIds = Omitted::Field,
         public int|Omitted $guestCount = Omitted::Field,
         public WalkInCodeInput|Omitted $walkInCode = Omitted::Field,
+        public MoneyInput|Omitted $expectedTotal = Omitted::Field,
     ) {}
 
     /**
@@ -38,6 +40,7 @@ final readonly class RegisterForEventRequest
             childIds: array_key_exists('childIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['childIds']))) : Omitted::Field,
             guestCount: array_key_exists('guestCount', $data) ? (Decode::asInt($data['guestCount'])) : Omitted::Field,
             walkInCode: array_key_exists('walkInCode', $data) ? (WalkInCodeInput::fromArray(Decode::asObject($data['walkInCode']))) : Omitted::Field,
+            expectedTotal: array_key_exists('expectedTotal', $data) ? (MoneyInput::fromArray(Decode::asObject($data['expectedTotal']))) : Omitted::Field,
         );
     }
 
@@ -58,6 +61,9 @@ final readonly class RegisterForEventRequest
         }
         if ($this->walkInCode !== Omitted::Field) {
             $fields['walkInCode'] = $this->walkInCode->toArray();
+        }
+        if ($this->expectedTotal !== Omitted::Field) {
+            $fields['expectedTotal'] = $this->expectedTotal->toArray();
         }
 
         return $fields;

@@ -93,11 +93,11 @@ final class WalkInSecretTest extends PortalTestCase
     public function test_a_member_who_registers_with_the_code_keeps_its_secret_nowhere_and_the_code_is_forgotten(): void
     {
         $this->signInAsMember();
-        $this->scriptCode('open', ['yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
+        $this->scriptCode('open', ['price' => ['amount' => 0, 'currency' => 'USD'], 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
         $landed = $this->land();
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, ['registrations' => [self::registration()], 'charge' => null]);
 
-        $pressed = $this->post('/events/'.$this->eventId.'/registrations', ['idempotencyKey' => str_repeat('d', 32), 'walkInAmount' => '0'])->assertStatus(303);
+        $pressed = $this->post('/events/'.$this->eventId.'/registrations', ['idempotencyKey' => str_repeat('d', 32), 'walkInAmount' => '0 USD'])->assertStatus(303);
         $this->registered();
         $this->scriptCode('used', ['yours' => ['mayRegister' => false, 'missing' => ['code' => 'alreadyRegistered', 'words' => 'You are registered already.'], 'toSign' => null]]);
         $page = $this->get('/events/'.$this->eventId)->assertOk()->assertSee(ShowEvent::ON_ROSTER);

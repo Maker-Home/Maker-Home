@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Public\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\EventWalkInCode;
 use App\ApiClient\EventWalkInCodeStatus;
-use App\ApiClient\Money;
 use App\ApiClient\Person;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
@@ -161,7 +160,7 @@ final readonly class ShowEvent
         $panel = EventPanel::of($answer, $this->organization->zone());
         $amount = $code === null ? null : WalkInCodes::amount($code);
         if ($code !== null) {
-            $panel = $panel->forWalkIn($answer, $code->event === null ? null : ($code->price ?? new Money(0, '')));
+            $panel = $panel->forWalkIn($answer, $amount, $code->event !== null && $amount === null);
         }
         $side = $signedIn && $panel->sides ? $this->sides->of($request, $answer, $panel, $faults, $code) : null;
         $nonmember = ! $signedIn && $panel->sides ? $this->nonmembers->of($request, $answer, $faults, $code !== null, $amount) : null;

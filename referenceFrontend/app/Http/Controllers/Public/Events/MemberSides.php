@@ -70,8 +70,9 @@ use Psr\Clock\ClockInterface;
  *   what the code lifts; nothing of the waiting list is drawn, and they register alone. The amount on the
  *   button is the code's read's own `price`, the seat and the materials fee together
  *   ({@see WalkInCodes::amount()}), with no quote, and the form carries it back, so the press charges the
- *   saved card only an amount this page showed ({@see RegisterForEvent}). Where the read gives no amount,
- *   the side says it cannot tell now.
+ *   saved card only an amount this page showed ({@see RegisterForEvent}). Where the read gives the event
+ *   and no amount that can be shown, no amount is drawn, the saved card is not offered, and the press goes
+ *   to the checkout, which shows its own total; where it gives no event, the side says it cannot tell now.
  *
  * Nothing is read that the side does not draw: a person registered is asked for no card, and an event
  * with nothing to pay for no quote.
@@ -189,6 +190,10 @@ final readonly class MemberSides
         if ($walkIn !== null) {
             if (! $walkIn->mayRegister) {
                 return self::side(MemberSide::MISSING, $key, $closing, $refusal, $done, $walkIn->missing->words ?? self::CANNOT);
+            }
+            if ($amount === null && $code->event !== null) {
+                // The price cannot be said: no amount and no saved card, so the press goes to the checkout, which shows its own total.
+                return self::side(MemberSide::REGISTER, $key, $closing, $refusal, $done, button: 'Register and pay', toSign: $toSign, paid: true);
             }
             if ($amount === null) {
                 return self::side(MemberSide::UNKNOWN, '', $closing, $refusal, $done);

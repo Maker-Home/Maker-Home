@@ -519,6 +519,7 @@ final readonly class Registrations
         $fee = $rules->materialsFee;
         if (($fee === null || $fee->amount <= 0) && array_sum(array_map(static fn (Registration $registration): int => $registration->price_amount, $made)) <= 0) {
             // Nothing to price: every seat is free and nothing is charged for materials.
+            $this->heldToShown($ask, 0, $made[0]->price_currency);
             array_map($this->confirm(...), $made);
 
             return new RegistrationsMade($made, null);
@@ -526,6 +527,7 @@ final readonly class Registrations
         $payer = $ask->adminReason === null ? $ask->registrar : $ask->person;
         $lines = $this->priced($event, $registrations, $payer);
         $total = array_sum(array_map(static fn (PricedLine $line): int => $line->total()->amount, $lines));
+        $this->heldToShown($ask, $total, $lines === [] ? $made[0]->price_currency : $lines[0]->total()->currency);
         if ($total <= 0) {
             array_map($this->confirm(...), $made);
 
@@ -549,6 +551,31 @@ final readonly class Registrations
         }
 
         return new RegistrationsMade($made, $charge);
+    }
+
+    /**
+     * Hold a call with an event walk-in code to the amount its person was shown (EVT-40): a saved method is
+     * charged only what a page showed. Where what the call would charge is not that amount to the minor
+     * unit, or not in its currency, the call is refused, so nothing is written or charged and the code stays
+     * open. Nothing is asked of a call without a code. A seat that costs nothing is held to an amount of 0,
+     * in whatever currency it is sent.
+     *
+     * @param  RegistrationAsk  $ask  The call.
+     * @param  int  $total  What the call would charge, tax included, in minor units.
+     * @param  string  $currency  Its currency.
+     *
+     * @throws RegistrationRefused Where the amount is not the one shown.
+     */
+    private function heldToShown(RegistrationAsk $ask, int $total, string $currency): void
+    {
+        $shown = $ask->expectedTotal;
+        if ($ask->walkInCode === null || $shown === null) {
+            return;
+        }
+        if ($shown->amount === $total && ($total === 0 || $shown->currency === $currency)) {
+            return;
+        }
+        throw new RegistrationRefused(new Refusal(RefusalCode::PriceChanged, 'The price has changed. Check the new amount and try again.', "What the call would charge, {$total} {$currency}, is not expectedTotal."));
     }
 
     /**
