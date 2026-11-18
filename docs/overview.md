@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 166 of 323. Partly built: 95. Not started: 62.
+In the whole section, built: 166 of 323. Partly built: 96. Not started: 61.
 
 ### Members and plans
 Built: 15 of 29.
@@ -350,7 +350,7 @@ Built: 13 of 20.
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | Lists with search, filters, saved views, export | Launch | WA | ADM-1 | Part: search and filters on every list; saved views and export on the lists of people, invoices, payments and the audit trail |
-| A list shows its most used filters from the start, not set, and has built-in views beside a person's own saved views. Stepping from one record to the next keeps the view and the filters | Launch | Asked | ADM-1, REP-3 | |
+| A list shows its most used filters from the start, not set, and has built-in views beside a person's own saved views. Stepping from one record to the next keeps the view and the filters | Launch | Asked | ADM-1, REP-3 | Part: on the list of people, the bar with the filters most used shown and not set, built-in views, and stepping that keeps the filters and the order; on the server a saved view holds its order and is shared with everyone who may open its list. Not yet: a person's own and shared views in the Views menu, and the other lists |
 | One search box across the system: it finds people, events, invoices, pages and the rest, with the results under a heading for each type. A name finds the person, and an invoice or a payment is found by an identifier alone | Launch | Asked | ADM-13, ADM-14 | ✓ |
 | A Search page for admins: whether search is working, how many records of each type there are and how many its copy holds, and a rebuild of the copy | Launch | Useful | ADM-15 | ✓ |
 | The person page: one head, and tabs for Overview, Billing, Access, Registrations, Messages and Activity. Every card is read-only and is changed by a form opened from its head | Launch | WA | ADM-2 | Part: the head with Overview, Billing and Messages tabs; each card reads, and is changed by its own form. Access, Registrations and Activity are not built |
