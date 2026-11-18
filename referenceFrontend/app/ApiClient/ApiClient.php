@@ -10655,7 +10655,7 @@ final readonly class ApiClient
     /**
      * Record at a class's roster that a person's ID was checked.
      *
-     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/identityCheck`, permission events.attendance.take.
+     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/identityCheck`, permission members.identityCheck.record.
      *
      * @param  string  $eventRegistrationId  The event registration's id.
      * @param  RecordRegistrationIdentityCheckRequest  $body  What the operation takes.
@@ -10718,9 +10718,9 @@ final readonly class ApiClient
     }
 
     /**
-     * Keep at a class's roster the orientation photo of a person registered, in place of the one they had.
+     * Keep at a class's roster the orientation photo of a person registered.
      *
-     * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/orientationPhoto`, permission events.attendance.take.
+     * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/orientationPhoto`, permission members.orientationPhoto.set.
      *
      * @param  string  $eventRegistrationId  The event registration's id.
      * @param  string  $file  The file's bytes, sent as they are.

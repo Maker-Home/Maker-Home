@@ -259,7 +259,7 @@ Route::delete('/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', [
     DeclareRefusals::using(RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid),
 ]);
 Route::put('/eventRegistrations/{eventRegistrationId}/completion', [SetRegistrationCompletion::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsAttendanceTake),
+    CheckPermission::namingPerson(Permission::EventsAttendanceTake),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -273,11 +273,12 @@ Route::delete('/eventRegistrations/{eventRegistrationId}/completion', [ClearRegi
     DeclareRefusals::using(RefusalCode::OwnRegistration, RefusalCode::AttendanceSubmitted),
 ]);
 // The ID check step of a class whose course grants a certification that requires an ID check (CERT-15):
-// for an instructor of the class through the relationship alone, never a key or a personal token, and an
-// admin who takes attendance, for a registration confirmed, and never for the caller's own. A repeat with
-// the same key answers the first check.
+// each asks the permission of its own, which an instructor of the class holds through the relationship
+// alone, never by a key or a personal token, and an admin through a role; taking attendance gives neither.
+// For a registration confirmed, and never for the caller's own. A person the roster does not give the caller
+// is answered not found before the body is read. A repeat with the same key answers the first check.
 Route::post('/eventRegistrations/{eventRegistrationId}/identityCheck', [RecordRegistrationIdentityCheck::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsAttendanceTake),
+    CheckPermission::namingPerson(Permission::MembersIdentityCheckRecord),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -285,12 +286,13 @@ Route::post('/eventRegistrations/{eventRegistrationId}/identityCheck', [RecordRe
     KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);
+// An instructor sets one only for a person who has none; replacing one is an admin's, through a role.
 Route::put('/eventRegistrations/{eventRegistrationId}/orientationPhoto', [SetRegistrationOrientationPhoto::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsAttendanceTake),
+    CheckPermission::namingPerson(Permission::MembersOrientationPhotoSet),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::OwnRecord, RefusalCode::FileRefused, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::OwnRecord, RefusalCode::OrientationPhotoExists, RefusalCode::FileRefused, RefusalCode::Unavailable),
     AnswerStatus::using(204),
 ]);
 // A repeat is answered as it stands and changes nothing.
@@ -299,7 +301,7 @@ Route::post('/events/{eventId}/attendanceSubmission', [SubmitEventAttendance::cl
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::LastMeetingNotStarted),
+    DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::LastMeetingNotStarted, RefusalCode::IdentityCheckNeeded),
     KeepIdempotency::class,
 ]);
 // An event walk-in code: an instructor of the event makes one, through the relationship alone while their

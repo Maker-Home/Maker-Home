@@ -30,7 +30,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * How many of a person's guests came (docs/design.md EVT-9, EVT-4, POR-12), one test for each behavior: a
  * check-in by a tap and one by a scan start with every guest; the one taking attendance lowers it to each
- * bound, past it, and raises it again, and a field left out leaves it; attendance submitted shuts it; a
+ * bound, past it, and raises it again, a value that is not a whole number is refused, and a field left out
+ * leaves it; attendance submitted shuts it; a
  * registration's number lowered after the check-in is answered as the lower; and the event's counts say
  * the guests apart, for a class with guests, one without, and a meeting where some guests did not come.
  * While the column's migration is pending, a check-in is written and answered with every guest present
@@ -65,6 +66,9 @@ final class CheckInGuestsTest extends AttendanceTestCase
         $this->callOperation('PATCH', $path, ['guestsPresent' => 0], $as)->assertStatus(200)->assertJsonPath('guestsPresent', 0);
         $this->callOperation('PATCH', $path, ['guestsPresent' => -1], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['guestsPresent']]]);
         $this->callOperation('PATCH', $path, ['guestsPresent' => 4], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['guestsPresent']]]);
+        foreach (['true', '"2"', '1.0'] as $wrong) {
+            $this->callOperationWithBody('PATCH', $path, '{"guestsPresent": '.$wrong.'}', 'application/json', $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['guestsPresent']]]);
+        }
         $this->callOperation('PATCH', $path, ['guestsPresent' => 3], $as)->assertStatus(200)->assertJsonPath('guestsPresent', 3);
         $this->callOperation('PATCH', $path, ['guestsPresent' => 1], $as)->assertStatus(200)->assertJsonPath('guestsPresent', 1);
         $this->callOperation('PATCH', $path, ['late' => true], $as)->assertStatus(200)->assertJsonPath('guestsPresent', 1)->assertJsonPath('late', true);

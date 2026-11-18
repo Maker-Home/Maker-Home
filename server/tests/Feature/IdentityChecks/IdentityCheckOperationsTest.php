@@ -66,10 +66,12 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
         $person = $this->person();
         $body = ['documentType' => 'drivingLicense'];
 
+        // The permission is given through the relationship instructor too, over a class's roster, so a person
+        // who holds it through no role is answered here as for a person not there.
         $this->callOperation('POST', $this->checksOf($person), $body, $this->signedIn($this->staff(Level::View)))
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.identityCheck.record');
+            ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('POST', $this->checksOf($person), $body, $this->signedIn($person))
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+            ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('POST', $this->checksOf($person), $body, $this->key([Permission::MembersPersonView]))
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.identityCheck.record');
         $this->callOperation('POST', $this->checksOf($person), $body, $this->signedIn($this->admin(), TokenScope::PersonalToken))
@@ -85,9 +87,9 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
         $stranger = $this->signedIn($this->person());
         $body = ['documentType' => 'drivingLicense'];
 
-        // A member holds the permission for nobody, so the operation is refused before any person is looked up.
-        $toNobody = $this->callOperation('POST', $this->checksOf($this->unknownId()), $body, $stranger)->assertStatus(403);
-        $toHidden = $this->callOperation('POST', $this->checksOf($person), $body, $stranger)->assertStatus(403);
+        // A member holds the permission for nobody on a person's page, so either is answered as a person not there.
+        $toNobody = $this->callOperation('POST', $this->checksOf($this->unknownId()), $body, $stranger)->assertStatus(404);
+        $toHidden = $this->callOperation('POST', $this->checksOf($person), $body, $stranger)->assertStatus(404);
         $this->callOperation('POST', $this->checksOf($this->unknownId()), $body, $this->signedIn($this->staff(Level::Edit)))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
         $this->assertSame($toNobody->json(), $toHidden->json());

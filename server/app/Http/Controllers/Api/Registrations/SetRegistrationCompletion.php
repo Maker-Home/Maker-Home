@@ -19,9 +19,10 @@ use App\Support\Refusal;
 /**
  * Mark a person completed (docs/design.md EVT-10, CERT-3), a tap on the roster by an instructor of the
  * class or an admin who takes attendance: a registration confirmed and checked in at a meeting, with the
- * certifications its course grants that the person earned, all of them where none is named. One that would
- * say the person earned a certification that requires an ID check is refused until the check is on record
- * (CERT-15), so the instructor is told at the mark. Nobody marks
+ * certifications its course grants that the person earned, all of them where none is named. In a class
+ * whose course grants a certification that requires an ID check, a mark is refused until the person's check
+ * is on record, whatever it names (CERT-15, EVT-10), so the instructor is told at the mark. A person the
+ * roster does not give the caller is answered not found before the body is read. Nobody marks
  * their own but an admin who manages events. It takes effect when attendance is submitted; one an admin
  * who manages events sets after that takes effect at once, and grants everything earned that the person
  * does not hold. The answer is the person's row of the roster.
@@ -51,8 +52,8 @@ final readonly class SetRegistrationCompletion
      * @return Registrant|Refusal A refusal: `notFound` for a person the caller is not given;
      *                            `ownRegistration`; `attendanceSubmitted`; `registrationNotValid`;
      *                            `notCheckedIn`; `unknownReference` naming the certification;
-     *                            `identityCheckNeeded` naming each certification earned that requires an
-     *                            identity check the person does not have on record.
+     *                            `identityCheckNeeded` naming each certification the course grants that
+     *                            requires an identity check the person does not have on record.
      */
     public function __invoke(SetRegistrationCompletionRequest $request, Registration $eventRegistrationId): Registrant|Refusal
     {

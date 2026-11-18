@@ -74,12 +74,12 @@ interface ClassCertifications
     public function renewForClass(Person $person, int $certificationKey, int $eventKey, Person $by): bool;
 
     /**
-     * The refusal of a mark that would say a person earned certifications that require an identity check
-     * the person does not have on record (CERT-15), naming each, as the grant itself asks it; null where
-     * none does.
+     * The refusal of a mark of a person completed in a class whose course grants certifications that
+     * require an identity check the person does not have on record (CERT-15, EVT-10), naming each, as the
+     * grant itself asks it, whatever the mark says was earned; null where none does.
      *
      * @param  Person  $person  Who would be marked.
-     * @param  list<int>  $certificationKeys  The row keys of the certifications the mark would say were earned.
+     * @param  list<int>  $certificationKeys  The row keys of the certifications the class's course grants.
      * @return ?Refusal A refusal with code `identityCheckNeeded`.
      */
     public function identityCheckRefusal(Person $person, array $certificationKeys): ?Refusal;

@@ -128,11 +128,11 @@ final readonly class ClassGrants implements ClassCertifications
     }
 
     /**
-     * The refusal of a mark that would say a person earned certifications that require an identity check
-     * they do not have on record.
+     * The refusal of a mark of a person completed in a class whose course grants certifications that
+     * require an identity check they do not have on record.
      *
      * @param  Person  $person  Who would be marked.
-     * @param  list<int>  $certificationKeys  The certifications' row keys.
+     * @param  list<int>  $certificationKeys  The row keys of the certifications the class's course grants.
      * @return ?Refusal A refusal with code `identityCheckNeeded`.
      */
     #[\Override]

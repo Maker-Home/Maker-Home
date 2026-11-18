@@ -459,6 +459,22 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     }
 
     /**
+     * Whether the caller teaches the class a record a path names is of, by a permission the relationship
+     * `instructor` gives, with a credential that lets that relationship count, their second factor live
+     * or not.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What the operation requires.
+     * @param  object  $record  The record a path id was resolved to.
+     */
+    #[\Override]
+    public function teachesClassOf(Caller $caller, Permission $permission, object $record): bool
+    {
+        return in_array(Relationship::Instructor, $permission->relationships(), true) && self::cameWithToken($caller)
+            && self::withinScope($caller, [Relationship::Instructor]) !== [] && $this->teaches($caller, $record);
+    }
+
+    /**
      * The person a record a path names is about: the person, or the person a record of one person
      * belongs to.
      *
@@ -1091,6 +1107,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
             Permission::EventsChangeRequestMake, Permission::EventsChangeRequestView => 'ask for a change to a class you teach',
             Permission::EventsTimeEntryRecord, Permission::EventsTimeEntryView => 'record or read the times of a class you teach',
             Permission::EventsWalkInCodeMake => 'add a walk-in to an event you teach',
+            Permission::MembersIdentityCheckRecord, Permission::MembersOrientationPhotoSet => 'check IDs for a class you teach',
             default => 'take attendance for a class you teach',
         };
 

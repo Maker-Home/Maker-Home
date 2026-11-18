@@ -30,7 +30,7 @@ final class ChangeEventCheckInRequest extends ApiRequest
         return [
             'late' => ['sometimes', 'boolean'],
             'leftEarly' => ['sometimes', 'boolean'],
-            'guestsPresent' => ['sometimes', 'integer', 'min:0', 'max:8'],
+            'guestsPresent' => ['sometimes', 'integer:strict', 'min:0', 'max:8'],
         ];
     }
 

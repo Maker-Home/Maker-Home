@@ -222,6 +222,7 @@ final class RefusalCodes
         'certificationInUse' => 422,
         'certificationRequired' => 422,
         'identityCheckNeeded' => 422,
+        'orientationPhotoExists' => 409,
 
         // The access cards part.
         'accessCardTaken' => 409,

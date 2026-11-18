@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Permissions;
 
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
@@ -13,8 +14,10 @@ use App\Support\PublicId;
  * R129, SEC-10, SEC-21): whose a record is, and what the caller would see of them were their role's
  * powers live. So an operation about one person answers a caller who could never be given that person's
  * record exactly as it answers an id that names nobody, whether their powers are live or not, and only a
- * caller whose roles would show it is told that the second factor is needed. The permissions part binds
- * the one real answer; until it does, a person is their own record and nothing more is seen.
+ * caller whose roles would show it is told that the second factor is needed. A record of a class is given
+ * with its person to an instructor of the class, by a permission the relationship `instructor` gives, as
+ * the class's roster names each person on it to its instructors (EVT-11). The permissions part binds the
+ * one real answer; until it does, a person is their own record and nothing more is seen.
  */
 interface PathPersons
 {
@@ -48,4 +51,16 @@ interface PathPersons
      * @return list<VisibilityClass>
      */
     public function visibleClassesWithPowersLive(Caller $caller, PublicId $personId): array;
+
+    /**
+     * Whether the caller teaches the class a record a path names is of, by a permission the relationship
+     * `instructor` gives, their second factor live or not: the step for records then gives them the
+     * record's person, as the class's roster does (EVT-11), and a second factor that is not live is still
+     * asked for.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What the operation requires.
+     * @param  object  $record  The record a path id was resolved to.
+     */
+    public function teachesClassOf(Caller $caller, Permission $permission, object $record): bool;
 }

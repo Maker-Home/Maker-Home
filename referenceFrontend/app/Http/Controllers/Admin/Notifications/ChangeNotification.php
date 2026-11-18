@@ -119,7 +119,7 @@ final readonly class ChangeNotification
         }
         $error = $refusal->error;
 
-        return new Refusal(new RefusalError($error->code, $error->message, $error->devMessage, $fields, $error->permission, $error->audience, null, null, null, null, null, null));
+        return new Refusal(new RefusalError($error->code, $error->message, $error->devMessage, $fields, $error->permission, $error->audience, null, null, null, null, null, null, null));
     }
 
     /**

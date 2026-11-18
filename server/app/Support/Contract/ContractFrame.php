@@ -625,6 +625,28 @@ TEXT;
                             'enum' => ['credentialUnknown', 'badgeExpired', 'badgeReplayed', 'enrollmentRevoked'],
                             'description' => 'For the code credentialNotAccepted alone: why the scanned code is not taken (POR-12). credentialUnknown: no code was found in what was scanned, or the code belongs to nobody. badgeExpired: the badge\'s code was made too long before the scan. badgeReplayed: the badge\'s code was taken already. enrollmentRevoked: the badge is from a phone no longer enrolled. It never says whose the code is.',
                         ],
+                        'registrations' => [
+                            'type' => 'array',
+                            'description' => 'For the code identityCheckNeeded, where a class\'s attendance is not submitted: the registrations marked completed in a class whose course grants a certification that requires an ID check, whose person\'s ID check is not on record (CERT-15), each with its person as the roster names them to the caller, so a screen can say whose check to record. Given for no other code.',
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['id', 'person'],
+                                'properties' => [
+                                    'id' => ['type' => 'string', 'description' => 'The registration\'s id.'],
+                                    'person' => [
+                                        'type' => 'object',
+                                        'additionalProperties' => false,
+                                        'required' => ['id', 'name'],
+                                        'description' => 'Who is registered.',
+                                        'properties' => [
+                                            'id' => ['type' => 'string', 'description' => 'The person\'s id.'],
+                                            'name' => ['type' => 'string', 'description' => 'Their name.'],
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ],
                     ],
                 ],
             ],

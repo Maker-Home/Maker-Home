@@ -22,7 +22,8 @@ use Illuminate\Support\Facades\DB;
  * when it is made and changed, starting as no, and the change is audited. One that does is granted by hand
  * only to a person whose check is on record, refused otherwise naming it, and one that does not is granted
  * as before. Setting it takes nothing from anyone who holds it, and a renewal of what a person holds asks
- * nothing, while a grant after a lapse asks again. While the migration that adds the column is pending, a
+ * nothing, while a grant after a lapse or a revocation asks again. A proof of address alone is no ID
+ * check. While the migration that adds the column is pending, a
  * certification is made, changed and granted as before.
  */
 final class IdentityCheckRequiredTest extends CertificationsTestCase
@@ -77,6 +78,34 @@ final class IdentityCheckRequiredTest extends CertificationsTestCase
         $this->travel(60)->days();
         $admin = $this->keeper();
         $this->grant($admin['headers'], $person, $id)->assertStatus(422)->assertJsonPath('error.code', 'identityCheckNeeded');
+    }
+
+    public function test_a_check_of_an_address_alone_is_no_id_check(): void
+    {
+        $admin = $this->keeper();
+        $person = $this->people->person();
+        $required = $this->certification($admin['headers'], ['requiresIdCheck' => true]);
+        $this->assertInstanceOf(IdentityCheck::class, $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::ProofOfAddress, $admin['person']));
+
+        $this->grant($admin['headers'], $person, $required)->assertStatus(422)->assertJsonPath('error.code', 'identityCheckNeeded');
+        $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
+        $this->checked($person, $admin['person']);
+        $this->grant($admin['headers'], $person, $required)->assertStatus(200);
+    }
+
+    public function test_a_grant_after_a_revocation_asks_again(): void
+    {
+        $admin = $this->keeper();
+        $person = $this->people->person();
+        $id = $this->certification($admin['headers']);
+        $first = $this->grant($admin['headers'], $person, $id)->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/certifications/'.$id, ['requiresIdCheck' => true], $admin['headers'])->assertStatus(200);
+
+        $this->callOperation('PUT', '/api/v1/certificationHoldings/'.$first->json('id').'/revocation', ['reason' => 'Ran the saw without its guard.'], $admin['headers'])->assertStatus(200);
+
+        $this->grant($admin['headers'], $person, $id)->assertStatus(422)->assertJsonPath('error.code', 'identityCheckNeeded');
+        $this->checked($person, $admin['person']);
+        $this->grant($admin['headers'], $person, $id)->assertStatus(200)->assertJsonPath('state', 'current');
     }
 
     public function test_while_its_column_is_pending_a_certification_is_made_changed_and_granted_as_before(): void

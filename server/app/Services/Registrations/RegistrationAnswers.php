@@ -215,8 +215,9 @@ final readonly class RegistrationAnswers
         $onItsWay = $whole ? $this->onItsWay->ofEach($registrations) : [];
         $walkInBy = $whole ? self::walkInBy($registrations) : [];
         $steps = $event->course_id === null || $registrations === [] ? null : $this->certifications->identityCheckSteps($event->course_id, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))));
+        $withOrientationPhoto = $steps === null ? [] : $this->photos->orientationHolders(array_keys($steps));
 
-        return array_map(static function (Registration $registration) use ($people, $notCurrent, $asked, $version, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $steps, $walkInBy): Registrant {
+        return array_map(static function (Registration $registration) use ($people, $notCurrent, $asked, $version, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $steps, $walkInBy, $withOrientationPhoto): Registrant {
             $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
             $standing = $attended[$registration->id];
 
@@ -233,7 +234,7 @@ final readonly class RegistrationAnswers
                 $registration->completed_at,
                 array_values(array_map(static fn (ClassCertification $certification): CertificationSummary => new CertificationSummary($certification->id, $certification->name), array_filter(array_map(static fn (int $key): ?ClassCertification => $names[$key] ?? null, $earned[$registration->id] ?? [])))),
                 array_values(array_filter(array_map(static fn (int $key): ?PublicId => $meetings[$key] ?? null, $standing->noShowMeetingKeys))),
-                $steps === null || ! isset($steps[$registration->person_id]) ? null : RegistrantIdentityCheck::of($steps[$registration->person_id]),
+                $steps === null || ! isset($steps[$registration->person_id]) ? null : RegistrantIdentityCheck::of($steps[$registration->person_id], isset($withOrientationPhoto[$registration->person_id])),
                 $whole ? $onItsWay[$registration->id]['restsOn'] : null,
                 $whole ? $onItsWay[$registration->id]['heldUp'] : null,
                 $walkInBy[$registration->id] ?? null,

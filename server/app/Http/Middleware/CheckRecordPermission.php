@@ -46,7 +46,9 @@ use Symfony\Component\HttpFoundation\Response;
  * that person (R129): for each record in the path that is about one person, any other caller is answered
  * not found here, exactly as for an id that names nobody, before the input, the reauthentication and the
  * operation's own refusals are reached, so no answer tells them the id is a person's and nothing is
- * written. A record billed to a person of its own ({@see PathPersons::payerOf()}) is judged for that payer
+ * written. A record of a class is given with its person to an instructor of the class, by a permission the
+ * relationship `instructor` gives, as the class's roster names each person on it to its instructors
+ * (EVT-11), and a second factor not live is still asked of them. A record billed to a person of its own ({@see PathPersons::payerOf()}) is judged for that payer
  * as their own record, whether or not they are related to its person now. Where the answer is that the second factor is needed, it stands only for a caller whose roles
  * would show what the answer needs were their powers live; any other is answered not found.
  *
@@ -131,7 +133,8 @@ final readonly class CheckRecordPermission
             return $answer;
         }
         $person = $this->persons->personOf($record);
-        if ($person === null) {
+        // A class's roster names each person on it to its instructors (EVT-11), whose names no role need show.
+        if ($person === null || ($declared->permission !== null && $this->persons->teachesClassOf($caller, $declared->permission, $record))) {
             return $answer;
         }
         // The person a record is billed to sees it as their own, whether or not they are related to its person.

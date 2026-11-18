@@ -85,11 +85,14 @@ final readonly class IdentityChecks
     }
 
     /**
-     * When each of some people's latest check was made, in one read: a check on record holds for good, so
-     * a person with any is checked (CERT-15).
+     * When each of some people's latest ID check was made, in one read: the one answer to whether a person's
+     * ID check is on record (CERT-15, MEM-18). Only a check of a government ID counts, never a check of
+     * the document that shows an address alone, and never a check whose checker is the person checked, as a merge of two records of
+     * one person can leave: nobody checks their own ID. A check on record holds for good, so a person with
+     * any that counts is checked.
      *
      * @param  list<int>  $personKeys  The people's row keys.
-     * @return array<int, CarbonImmutable> By person's row key; a person with no check is left out.
+     * @return array<int, CarbonImmutable> By person's row key; a person with no check that counts is left out.
      */
     public function latestOf(array $personKeys): array
     {
@@ -97,7 +100,8 @@ final readonly class IdentityChecks
             return [];
         }
         $latest = [];
-        foreach (IdentityCheck::query()->whereIn('person_id', array_values(array_unique($personKeys)))->orderBy('person_id')->orderBy('checked_at')->orderBy('id')->get() as $check) {
+        $types = array_map(static fn (IdentityDocumentType $type): string => $type->value, IdentityDocumentType::governmentIds());
+        foreach (IdentityCheck::query()->whereIn('person_id', array_values(array_unique($personKeys)))->whereIn('document_type', $types)->whereColumn('checked_by_person_id', '<>', 'person_id')->orderBy('person_id')->orderBy('checked_at')->orderBy('id')->get() as $check) {
             $latest[$check->person_id] = $check->checked_at;
         }
 

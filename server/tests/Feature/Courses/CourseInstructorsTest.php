@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Courses;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
 use App\Models\People\Person;
 use App\Services\Courses\CourseInstructors;
+use App\Services\IdentityChecks\IdentityChecks;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
@@ -21,7 +23,8 @@ use Tests\Support\FakeActorContext;
  * what managing the course, granting or revoking that certification, and defining one, ask. The
  * certification is not deleted while the course names it, retired or not, and no course, this one among
  * them, grants, refreshes or requires it. A retired course takes nobody new and still lets one go. The
- * list and the course's read keep to the people and the certifications the caller may see.
+ * list and the course's read keep to the people and the certifications the caller may see. Where the
+ * certification of its teachers requires an ID check, adding a person asks it, as every grant does (CERT-15).
  */
 final class CourseInstructorsTest extends CoursesTestCase
 {
@@ -55,6 +58,23 @@ final class CourseInstructorsTest extends CoursesTestCase
         $this->assertSame($admin->id, $holding->revoked_by_person_id);
         $this->callOperation('GET', $this->listOf($course), headers: $as)->assertStatus(200)->assertJsonPath('items.*.id', [$blake->public_id]);
         $this->callOperation('DELETE', $this->pathOf($course, $avery), headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+    }
+
+    public function test_where_the_certification_of_its_teachers_requires_an_id_check_adding_one_asks_it(): void
+    {
+        [$admin, $as] = $this->courseAdmin();
+        $course = $this->courses->forMembers();
+        $this->callOperation('PUT', $this->pathOf($course, $this->people->person()), headers: $as)->assertStatus(200);
+        $certification = $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'))->firstOrFail();
+        $this->callOperation('PATCH', '/api/v1/certifications/'.$certification->public_id, ['requiresIdCheck' => true], $as)->assertStatus(200);
+        $person = $this->people->person();
+
+        $this->callOperation('PUT', $this->pathOf($course, $person), headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'identityCheckNeeded');
+
+        $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
+        $this->actors->actAs(FakeActorContext::person());
+        $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::Passport, $admin);
+        $this->callOperation('PUT', $this->pathOf($course, $person), headers: $as)->assertStatus(200)->assertJsonPath('id', $person->public_id);
     }
 
     public function test_a_caller_who_manages_the_course_but_may_not_grant_is_refused_and_nothing_is_made(): void

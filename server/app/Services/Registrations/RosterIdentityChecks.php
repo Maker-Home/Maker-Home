@@ -21,7 +21,10 @@ use Illuminate\Http\Request;
  * registrations it is taken for, and what it says of one. It is taken only for a registration of a class
  * whose course grants a certification that requires an identity check, that the roster holds (confirmed,
  * not awaiting payment and not canceled), and only for a person the roster gives the caller
- * ({@see RosterReach::shown()}): any other is answered not found, exactly as an id that names nothing.
+ * ({@see RosterReach::shown()}): any other is answered not found, exactly as an id that names nothing. The
+ * step for records has asked the same before the body was read, since each operation of the step names its
+ * path's person. Each operation asks the permission of its own, which an instructor of the class holds
+ * through the relationship `instructor` and an admin through a role.
  */
 final readonly class RosterIdentityChecks
 {

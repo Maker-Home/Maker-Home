@@ -21,7 +21,8 @@ use Illuminate\Http\Request;
  * closes its attendance: each person marked completed completes it, `registration.completed` is
  * announced, and each certification they earned is granted with the class as its source, and what the
  * class's course refreshes is renewed for those who hold it, due or expired. What a grant refuses for one
- * person stops nothing else. From then only an admin who manages events changes a mark. A repeat is
+ * person stops nothing else. It is refused while a person marked completed in a class whose course grants
+ * a certification that requires an ID check has no check on record (CERT-15). From then only an admin who manages events changes a mark. A repeat is
  * answered as it stands and changes nothing. The answer is the event, as its page reads it, with when its
  * attendance was submitted, even where the caller's right over the class ended with the submission.
  */
@@ -45,7 +46,9 @@ final readonly class SubmitEventAttendance
      *
      * @param  Request  $request  The request, which names the caller.
      * @param  Event  $eventId  The class the path names.
-     * @return CalendarEvent|Refusal A refusal: `eventCanceled`; `lastMeetingNotStarted`.
+     * @return CalendarEvent|Refusal A refusal: `eventCanceled`; `lastMeetingNotStarted`;
+     *                               `identityCheckNeeded` naming each registration marked completed whose
+     *                               person's ID check is not on record.
      */
     public function __invoke(Request $request, Event $eventId): CalendarEvent|Refusal
     {
@@ -54,7 +57,7 @@ final readonly class SubmitEventAttendance
         if ($by === null) {
             return StandardRefusals::noCredential();
         }
-        $submitted = $this->submissions->submit($eventId, $by);
+        $submitted = $this->submissions->submit($eventId, $by, $caller);
         if ($submitted instanceof Refusal) {
             return $submitted;
         }

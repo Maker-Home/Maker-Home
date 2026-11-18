@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Level;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Models\IdentityChecks\IdentityCheck;
 use App\Models\People\Person;
+use App\Services\IdentityChecks\IdentityChecks;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * A check is kept as it was written (docs/design.md MEM-18, MEM-14, P7): it is never changed and never
  * removed, and a merge alone moves the people it names, as the person checked and as the one who checked,
- * through the audit path, so the person kept is shown as checked. The person's read gives the first page
+ * through the audit path, so the person kept is shown as checked; a check a merge leaves as the person's
+ * own is no ID check (CERT-15). The person's read gives the first page
  * of their checks as the include `identityChecks`, which the list goes on from.
  */
 final class IdentityChecksKeptTest extends IdentityChecksTestCase
@@ -59,6 +61,22 @@ final class IdentityChecksKeptTest extends IdentityChecksTestCase
         $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'identityCheck')->where('record_public_id', $ofMerged->public_id)->where('action', 'updated')->count());
         $this->callOperation('GET', $this->checksOf($kept), headers: $this->signedIn($kept))
             ->assertStatus(200)->assertJsonPath('items.0.id', $ofMerged->public_id)->assertJsonPath('items.0.personId', $kept->public_id);
+    }
+
+    public function test_a_check_a_merge_leaves_as_the_persons_own_is_no_id_check(): void
+    {
+        $kept = $this->staff(Level::Edit);
+        $merged = $this->person();
+        $this->checkOf($merged, $kept);
+        $checks = $this->app->make(IdentityChecks::class);
+        $this->assertArrayHasKey($merged->id, $checks->latestOf([$merged->id]), 'Before the merge it is a check by somebody else.');
+
+        $this->assertInstanceOf(Person::class, $this->asSomeone(fn (): Person|Refusal => DB::transaction(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($kept, $merged))));
+
+        $this->assertSame($kept->id, $this->stored(IdentityCheck::class)->where('person_id', $kept->id)->sole()->checked_by_person_id, 'The check is now the person\'s own.');
+        $this->assertSame([], $checks->latestOf([$kept->id]), 'Nobody checks their own ID.');
+        $this->checkOf($kept, $this->staff(Level::Edit));
+        $this->assertArrayHasKey($kept->id, $checks->latestOf([$kept->id]));
     }
 
     public function test_the_persons_read_gives_the_first_page_of_their_checks_which_the_list_goes_on_from(): void

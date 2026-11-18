@@ -785,6 +785,9 @@ enum RefusalCode: string
     /** This certification requires an ID check, and the person's is not on record, so it is not granted. The refusal names each one; record the ID check first (CERT-15). */
     case IdentityCheckNeeded = 'identityCheckNeeded';
 
+    /** The person has an orientation photo already, and an instructor sets one only where there is none: an admin replaces it (CERT-15, MEM-13). */
+    case OrientationPhotoExists = 'orientationPhotoExists';
+
     // The access cards part.
 
     /** That card is assigned to someone already, so it is not assigned again. Unassign it first, or use another card (ACC-18). */
@@ -1035,6 +1038,7 @@ enum RefusalCode: string
             self::CertificationInUse,
             self::CertificationRequired,
             self::IdentityCheckNeeded => RefusalType::Rule,
+            self::OrientationPhotoExists => RefusalType::Conflict,
             // The access cards part.
             self::AccessCardTaken => RefusalType::Conflict,
             self::SignInNotSetUp => RefusalType::Rule,

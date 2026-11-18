@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
  * The input of recording, at a class's roster, that a person's ID was checked (docs/design.md CERT-15,
  * MEM-18): the type of document that was looked at. Who looked at it is the caller, and when is now.
  */
-#[Describes('The type of identity document that was looked at in person. A government ID, or proof of a local address where the ID does not show one, are each recorded as a check of their own.', field: 'documentType')]
+#[Describes('The type of identity document that was looked at in person. A government ID (a driver license, an ID card or a passport) is the ID check. A proof of a local address, where the ID does not show one, is recorded as a check of its own, and is never the ID check by itself.', field: 'documentType')]
 #[Example(['documentType' => 'drivingLicense'])]
 final class RecordRegistrationIdentityCheckRequest extends ApiRequest
 {

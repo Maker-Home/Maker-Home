@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
@@ -66,24 +67,31 @@ final readonly class PersonOrientationPhotos
 
     /**
      * Keep a picture as a person's orientation photo, in place of the one they had, under a lock on the
-     * person.
+     * person; or, for a caller who sets one only where there is none, as an instructor at a class's roster
+     * does (CERT-15), only for a person who has none.
      *
      * @param  Person  $person  Whose photo it is.
      * @param  \SplFileObject  $picture  The picture, read once from its start.
-     * @return StoredFile|FileRefused|Refusal As {@see PersonPhotos::put()}.
+     * @param  bool  $onlyWhereNone  Whether one the person has already stays, and the picture is refused.
+     * @return StoredFile|FileRefused|Refusal As {@see PersonPhotos::put()}, and a refusal with code
+     *                                        `orientationPhotoExists` where only a first is set and the
+     *                                        person has one.
      */
-    public function put(Person $person, \SplFileObject $picture): StoredFile|FileRefused|Refusal
+    public function put(Person $person, \SplFileObject $picture, bool $onlyWhereNone = false): StoredFile|FileRefused|Refusal
     {
         $measured = new PictureMeasure(PersonPhotos::MAX_BYTES, PersonPhotos::MAX_WIDTH, PersonPhotos::MAX_HEIGHT)->of($picture);
         if ($measured instanceof FileRefused) {
             return $measured;
         }
 
-        return $this->database->transaction(function () use ($person, $picture): StoredFile|FileRefused|Refusal {
+        return $this->database->transaction(function () use ($person, $picture, $onlyWhereNone): StoredFile|FileRefused|Refusal {
             if (Person::query()->whereKey($person->id)->whereNull('merged_into_person_id')->lockForUpdate()->first() === null) {
                 return StandardRefusals::notFound();
             }
             $photo = $this->recordOf($person);
+            if ($onlyWhereNone && $photo !== null) {
+                return new Refusal(RefusalCode::OrientationPhotoExists, 'This person has an orientation photo already. An admin can replace it from their profile.', 'The person has an orientation photo, and the caller sets one only where there is none.');
+            }
             $made = $photo === null;
             if ($photo === null) {
                 $photo = new PersonOrientationPhoto(['person_id' => $person->id]);

@@ -12,7 +12,7 @@ final readonly class RecordRegistrationIdentityCheckRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  IdentityDocumentType  $documentType  The type of identity document that was looked at in person. A government ID, or proof of a local address where the ID does not show one, are each recorded as a check of their own.
+     * @param  IdentityDocumentType  $documentType  The type of identity document that was looked at in person. A government ID (a driver license, an ID card or a passport) is the ID check. A proof of a local address, where the ID does not show one, is recorded as a check of its own, and is never the ID check by itself.
      */
     public function __construct(
         public IdentityDocumentType $documentType,

@@ -22,7 +22,9 @@ use App\Support\PeopleSets\PeopleSetChoice;
  * so a screen can say which one was missing (PRM-8, R238); no other refusal carries one. A refusal that a
  * record is for a set of people the caller is not in names that set the same way (CNT-2, R168), and one
  * that a class asks certifications the person does not hold names those (CERT-5), and so does one that
- * certifications require an identity check the person does not have on record (CERT-15). One that a person is
+ * certifications require an identity check the person does not have on record (CERT-15); one that a class's
+ * attendance is not submitted for want of such checks names the registrations, each with its person, that
+ * the caller is given (CERT-15). One that a person is
  * checked in already carries the check-in as it stands (EVT-9), and one that a class has a request to move
  * or cancel it waiting already carries that request, by its id and type (EVT-11). One that a person whose
  * code was scanned is not registered says whether a seat is free, and one that a scanned code is not
@@ -43,6 +45,7 @@ final readonly class Refusal
      * @param  array{}|array{id: string, type: string}  $changeRequest  The request waiting, for the code `changeRequestPending` alone; empty for none.
      * @param  ?bool  $seatFree  Whether a seat is free to register for, for the code `notRegistered` alone, which always carries it.
      * @param  ?CredentialNotAcceptedReason  $reason  Why a scanned code is not taken, for the code `credentialNotAccepted` alone, which always carries it.
+     * @param  list<array{id: string, person: array{id: string, name: string}}>  $registrations  The registrations marked completed whose person's identity check is not on record, each by its id and with its person by id and name, that the caller is given, for the code `identityCheckNeeded` alone.
      *
      * @throws \InvalidArgumentException When a permission, a set, a certification, a check-in, a later registration, a request, a seat or a reason is named on a refusal of any other code, or a refusal of one of those two codes lacks its own.
      */
@@ -59,6 +62,7 @@ final readonly class Refusal
         public array $changeRequest = [],
         public ?bool $seatFree = null,
         public ?CredentialNotAcceptedReason $reason = null,
+        public array $registrations = [],
     ) {
         if ($permission !== null && $code !== RefusalCode::PermissionMissing) {
             throw new \InvalidArgumentException('Only a refusal for a missing permission names a permission.');
@@ -68,6 +72,9 @@ final readonly class Refusal
         }
         if ($certifications !== [] && ! in_array($code, [RefusalCode::CertificationRequired, RefusalCode::IdentityCheckNeeded], true)) {
             throw new \InvalidArgumentException('Only a refusal that a certification is required names certifications.');
+        }
+        if ($registrations !== [] && $code !== RefusalCode::IdentityCheckNeeded) {
+            throw new \InvalidArgumentException('Only a refusal that an identity check is needed names registrations.');
         }
         if ($checkIn !== [] && $code !== RefusalCode::AlreadyCheckedIn) {
             throw new \InvalidArgumentException('Only a refusal that a person is checked in already carries a check-in.');

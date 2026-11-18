@@ -60,7 +60,8 @@ final class OrientationPhotoTest extends DirectoryTestCase
         $theirs = $this->orientationPhoto($person);
         $this->photo($person);
 
-        $this->callOperationWithBody('PUT', $this->personPath($person, 'orientationPhoto'), self::png(2, 2), 'image/png', $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        // The permission is given through the relationship instructor too, so a caller without it is answered as for a record not there.
+        $this->callOperationWithBody('PUT', $this->personPath($person, 'orientationPhoto'), self::png(2, 2), 'image/png', $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->assertNotSame(204, $this->callOperation('DELETE', $this->personPath($person, 'orientationPhoto'), headers: $as)->status(), 'No operation removes it.');
         $this->callOperation('DELETE', $this->personPath($person, 'photo'), headers: $as)->assertStatus(204);
 

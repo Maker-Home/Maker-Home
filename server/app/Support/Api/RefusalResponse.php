@@ -12,7 +12,8 @@ use Illuminate\Http\JsonResponse;
  * A refusal as it leaves the server: the one envelope, `{"error": {"code", "message", "devMessage",
  * "fields"}}` (docs/design.md API-3), with the status its type gives, and for a missing permission one
  * more field, `permission`, its key (PRM-8, R238); for a set of people, `audience`; and for certifications
- * a class requires, `certifications`, each by its id and name (CERT-5); and for a person checked in already,
+ * a class requires, `certifications`, each by its id and name (CERT-5); and for a class's attendance not
+ * submitted for want of identity checks, `registrations`, each with its person (CERT-15); and for a person checked in already,
  * `checkIn`, the check-in as it stands (EVT-9); and for a cancel that later registrations rest on,
  * `heldUp`, those registrations (CERT-5); and for a class with a request to change it waiting,
  * `changeRequest`, that request by its id and type (EVT-11); and for a person scanned who is not registered,
@@ -37,6 +38,7 @@ final class RefusalResponse extends JsonResponse
                     ...($refusal->permission === null ? [] : ['permission' => $refusal->permission->value]),
                     ...($refusal->audience === null ? [] : ['audience' => ['set' => $refusal->audience->key->value, 'recordId' => $refusal->audience->recordId]]),
                     ...($refusal->certifications === [] ? [] : ['certifications' => $refusal->certifications]),
+                    ...($refusal->registrations === [] ? [] : ['registrations' => $refusal->registrations]),
                     ...($refusal->checkIn === [] ? [] : ['checkIn' => $refusal->checkIn]),
                     ...($refusal->heldUp === [] ? [] : ['heldUp' => $refusal->heldUp]),
                     ...($refusal->changeRequest === [] ? [] : ['changeRequest' => $refusal->changeRequest]),

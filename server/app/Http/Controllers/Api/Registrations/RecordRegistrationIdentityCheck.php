@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
+use App\Contracts\People\PersonPhotoFiles;
 use App\Contracts\People\PersonRecords;
 use App\Http\Requests\Registrations\RecordRegistrationIdentityCheckRequest;
 use App\Http\Resources\Registrations\RegistrantIdentityCheck;
@@ -17,9 +18,10 @@ use App\Support\Refusal;
 
 /**
  * Record at a class's roster that a person's ID was checked (docs/design.md CERT-15, MEM-18, EVT-11): the
- * ID check step of a class whose course grants a certification that requires one, taken by an instructor of
- * the class or an admin who takes attendance, once the person's identity document has been looked at in
- * person. It records the check exactly as an admin records one on the person's page: the type of document,
+ * ID check step of a class whose course grants a certification that requires one, taken by a holder of
+ * the permission to record an ID check: an instructor of the class through the relationship alone, or an
+ * admin through a role, and never by taking attendance alone, once the person's identity document has been
+ * looked at in person. It records the check exactly as an admin records one on the person's page: the type of document,
  * that the caller looked at it, and when; nothing the document says, and no image. A person whose check is
  * on record already is given another, as their own list allows several. Nobody records their own. A
  * registration the roster does not hold (awaiting payment or canceled), of a class with no such step, or of
@@ -34,12 +36,14 @@ final readonly class RecordRegistrationIdentityCheck
      * @param  RosterReach  $reach  The person registered.
      * @param  IdentityChecks  $checks  Records the check.
      * @param  PersonRecords  $people  The caller, who checked.
+     * @param  PersonPhotoFiles  $photos  Whether the person has an orientation photo.
      */
     public function __construct(
         private RosterIdentityChecks $steps,
         private RosterReach $reach,
         private IdentityChecks $checks,
         private PersonRecords $people,
+        private PersonPhotoFiles $photos,
     ) {}
 
     /**
@@ -66,8 +70,9 @@ final readonly class RecordRegistrationIdentityCheck
         if ($own !== null) {
             return $own;
         }
-        $this->checks->record($this->reach->personOf($eventRegistrationId), $request->documentType(), $checkedBy);
+        $person = $this->reach->personOf($eventRegistrationId);
+        $this->checks->record($person, $request->documentType(), $checkedBy);
 
-        return RegistrantIdentityCheck::of($this->steps->stepOf($event, $eventRegistrationId));
+        return RegistrantIdentityCheck::of($this->steps->stepOf($event, $eventRegistrationId), isset($this->photos->orientationHolders([$person->id])[$person->id]));
     }
 }
