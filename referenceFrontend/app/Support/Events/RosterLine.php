@@ -29,6 +29,7 @@ final readonly class RosterLine
      * @param  ?int  $guestsPresent  How many of their guests came, as their check-in at the meeting says; null for no check-in there.
      * @param  ?bool  $identityChecked  Their ID check step: false while it is needed, true once their check is on
      *                                  record; null where the class asks none, or where nothing is needed and none is on record.
+     * @param  bool  $hasOrientationPhoto  Whether they have an orientation photo on record, as their ID check step says; false where the class asks none.
      */
     public function __construct(
         public string $registrationId,
@@ -47,5 +48,6 @@ final readonly class RosterLine
         public array $earned,
         public ?int $guestsPresent,
         public ?bool $identityChecked,
+        public bool $hasOrientationPhoto,
     ) {}
 }

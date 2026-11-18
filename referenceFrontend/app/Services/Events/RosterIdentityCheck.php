@@ -19,7 +19,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * The ID check step of a class's roster (docs/design.md CERT-15, MEM-18, MEM-13), for any page that takes
  * attendance: a form's own page, which the roster opens in its modal, naming the person. Check ID holds
  * the document type, a choice among the server's values, and the orientation photo, taken or chosen as
- * the person's own photo is and not required, offered only for a person with no photo unless the caller
+ * the person's own photo is and not required, offered only for a person with no orientation photo unless the caller
  * may replace one, and Save ({@see RosterActions::checkIdentity()}). Photo
  * is the same page with the photo's field alone ({@see RosterActions::setOrientationPhoto()}). A refused
  * form is drawn again with the server's words, the document type as it was sent.
@@ -56,7 +56,7 @@ final readonly class RosterIdentityCheck
      * @param  string  $back  The roster, which Cancel leads back to.
      * @param  string  $layout  The layout the page is drawn in: `layouts.portal` or `layouts.admin`.
      * @param  bool  $mayReplacePhoto  Whether the caller may replace a photo the person has; where not, Check ID offers the
-     *                                 photo's field only for a person with none.
+     *                                 photo's field only for a person with no orientation photo.
      *
      * @throws NotFoundHttpException For a registration that is not a confirmed one of the class, or a class with no ID check step.
      */
@@ -73,7 +73,7 @@ final readonly class RosterIdentityCheck
             'layout' => $layout,
             'title' => $photoAlone ? self::PHOTO_TITLE : self::CHECK_TITLE,
             'photoAlone' => $photoAlone,
-            'offersPhoto' => $photoAlone || $registrant instanceof ShownRefusal || ! $registrant->hasPhoto || $mayReplacePhoto,
+            'offersPhoto' => $photoAlone || $registrant instanceof ShownRefusal || $registrant->identityCheck->hasOrientationPhoto !== true || $mayReplacePhoto,
             'name' => $registrant instanceof ShownRefusal ? null : $registrant->person->name,
             'readRefused' => $registrant instanceof ShownRefusal ? $registrant : null,
             'key' => $photoAlone ? null : $this->keys->forForm($request, $form),

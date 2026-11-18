@@ -498,8 +498,8 @@ final class TeachingTest extends PortalTestCase
     {
         $meeting = A::id(self::CLASS_WORD.'m0');
         $this->scriptRoster($event, [
-            self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'guestCount' => 3, 'identityCheck' => ['needed' => true, 'checkedAt' => null]]),
-            self::registrant('bob', 'Bob Waiting', ['guestCount' => 1, 'identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT]]),
+            self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'guestCount' => 3, 'identityCheck' => ['needed' => true, 'checkedAt' => null, 'hasOrientationPhoto' => false]]),
+            self::registrant('bob', 'Bob Waiting', ['guestCount' => 1, 'hasPhoto' => true, 'identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT, 'hasOrientationPhoto' => false]]),
         ], [self::checkIn('amy', 'Amy Arrived', $meeting, ['guestCount' => 3, 'guestsPresent' => 2])]);
     }
 
@@ -521,7 +521,7 @@ final class TeachingTest extends PortalTestCase
      */
     private static function amyToCheck(): array
     {
-        return self::registrant('amy', 'Amy Arrived', ['identityCheck' => ['needed' => true, 'checkedAt' => null]]);
+        return self::registrant('amy', 'Amy Arrived', ['identityCheck' => ['needed' => true, 'checkedAt' => null, 'hasOrientationPhoto' => false]]);
     }
 
     /**
@@ -587,13 +587,13 @@ final class TeachingTest extends PortalTestCase
 
         $record = '/api/v1/eventRegistrations/'.A::id('amy').'/identityCheck';
         $photo = '/api/v1/eventRegistrations/'.A::id('amy').'/orientationPhoto';
-        $this->api->answer('POST', $record, 201, ['needed' => false, 'checkedAt' => A::MOMENT]);
+        $this->api->answer('POST', $record, 201, ['needed' => false, 'checkedAt' => A::MOMENT, 'hasOrientationPhoto' => false]);
         $this->post(self::person('amy').'/identityCheck', ['documentType' => 'passport', 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect(self::card());
         $this->assertSame(['documentType' => 'passport'], $this->api->callsTo('POST', $record)[0]['body']);
         $this->assertSame(str_repeat('c', 32), $this->api->callsTo('POST', $record)[0]['headers']['Idempotency-Key'] ?? null);
         $this->assertSame([], $this->api->callsTo('PUT', $photo), 'With no photo, the check alone is sent.');
 
-        $this->api->answer('POST', $record, 201, ['needed' => false, 'checkedAt' => A::MOMENT]);
+        $this->api->answer('POST', $record, 201, ['needed' => false, 'checkedAt' => A::MOMENT, 'hasOrientationPhoto' => false]);
         $this->api->answer('PUT', $photo, 204);
         $this->post(self::person('amy').'/identityCheck', ['documentType' => 'idCard', 'idempotencyKey' => str_repeat('d', 32), 'photo' => UploadedFile::fake()->createWithContent('id.png', self::PICTURE)])
             ->assertRedirect(self::card())->assertSessionMissing('errors');
@@ -606,14 +606,14 @@ final class TeachingTest extends PortalTestCase
     public function test_a_photo_refused_once_the_check_is_recorded_goes_back_to_the_photo_form_in_the_servers_words_and_is_kept_nowhere(): void
     {
         $this->signInTeaching();
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('amy').'/identityCheck', 201, ['needed' => false, 'checkedAt' => A::MOMENT]);
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('amy').'/identityCheck', 201, ['needed' => false, 'checkedAt' => A::MOMENT, 'hasOrientationPhoto' => false]);
         $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/orientationPhoto', 422, A::refusal('fileRefused', 'That file is not a picture we can use.'));
 
         $this->post(self::person('amy').'/identityCheck', ['documentType' => 'drivingLicense', 'idempotencyKey' => str_repeat('e', 32), 'photo' => UploadedFile::fake()->createWithContent('id.png', self::PICTURE)])
             ->assertRedirect(self::person('amy').'/orientationPhoto');
 
         $this->assertPictureKeptNowhere();
-        $this->scriptCheckForm(self::registrant('amy', 'Amy Arrived', ['identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT]]));
+        $this->scriptCheckForm(self::registrant('amy', 'Amy Arrived', ['identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT, 'hasOrientationPhoto' => false]]));
         $form = $this->get(self::person('amy').'/orientationPhoto')->assertOk();
         $form->assertSeeTextInOrder(['Orientation photo', 'Amy Arrived', 'That file is not a picture we can use.', 'Orientation photo', 'Save'])->assertDontSeeText('Document type');
     }
@@ -621,7 +621,7 @@ final class TeachingTest extends PortalTestCase
     public function test_photo_alone_sends_the_picture_as_a_put_and_comes_back_to_the_roster(): void
     {
         $this->signInTeaching();
-        $this->scriptCheckForm(self::registrant('amy', 'Amy Arrived', ['identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT]]));
+        $this->scriptCheckForm(self::registrant('amy', 'Amy Arrived', ['identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT, 'hasOrientationPhoto' => false]]));
 
         $form = $this->get(self::person('amy').'/orientationPhoto')->assertOk();
 
@@ -689,12 +689,12 @@ final class TeachingTest extends PortalTestCase
             ->assertDontSee('/identityCheck"', false)->assertDontSee('/orientationPhoto"', false)->assertDontSee('camera.js', false);
     }
 
-    public function test_a_person_with_a_photo_is_offered_no_photo_by_an_instructor_neither_on_the_row_nor_in_check_id(): void
+    public function test_a_person_with_an_orientation_photo_is_offered_no_photo_by_an_instructor_neither_on_the_row_nor_in_check_id(): void
     {
         $this->signInTeaching();
         $this->scriptRoster($this->tonightWithGuests(), [
-            self::registrant('amy', 'Amy Arrived', ['hasPhoto' => true, 'identityCheck' => ['needed' => true, 'checkedAt' => null]]),
-            self::registrant('bob', 'Bob Waiting', ['hasPhoto' => true, 'identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT]]),
+            self::registrant('amy', 'Amy Arrived', ['identityCheck' => ['needed' => true, 'checkedAt' => null, 'hasOrientationPhoto' => true]]),
+            self::registrant('bob', 'Bob Waiting', ['identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT, 'hasOrientationPhoto' => true]]),
         ]);
 
         $this->get(self::card())->assertOk()->assertSeeText('ID checked')->assertDontSee('data-testid="rosterRowOrientationPhoto"', false);
@@ -703,15 +703,27 @@ final class TeachingTest extends PortalTestCase
             ->assertDontSee('name="photo"', false)->assertDontSeeText('Orientation photo');
     }
 
-    public function test_a_refused_submit_attendance_stays_on_the_roster_with_the_servers_words_at_the_top(): void
+    public function test_submit_attendance_refused_for_an_id_check_stays_on_the_roster_with_the_servers_words_at_the_top(): void
     {
         $this->signInTeaching();
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/attendanceSubmission', 422, A::refusal('lastMeetingNotStarted', 'The last meeting has not started yet.'));
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/attendanceSubmission', 422, A::refusal('identityCheckNeeded', 'Amy Arrived is marked completed and has no ID check on record.'));
 
         $this->from(self::card())->post(self::card().'/attendanceSubmission', ['idempotencyKey' => str_repeat('h', 32)])->assertRedirect(self::card());
 
         $this->scriptGuestsAndChecks($this->tonightWithGuests());
         $this->get(self::card())->assertOk()->assertSee('data-testid="markRefused"', false)
-            ->assertSeeTextInOrder(['The last meeting has not started yet.', 'Amy Arrived', 'Submit attendance']);
+            ->assertSeeTextInOrder(['Amy Arrived is marked completed and has no ID check on record.', 'Amy Arrived', 'Submit attendance']);
+    }
+
+    public function test_a_photo_refused_because_one_exists_is_shown_on_its_form_in_the_servers_words(): void
+    {
+        $this->signInTeaching();
+        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/orientationPhoto', 409, A::refusal('orientationPhotoExists', 'This person has an orientation photo already. An admin can replace it.'));
+
+        $this->put(self::person('amy').'/orientationPhoto', ['photo' => UploadedFile::fake()->createWithContent('id.png', self::PICTURE)])->assertRedirect(self::person('amy').'/orientationPhoto');
+
+        $this->assertPictureKeptNowhere();
+        $this->scriptCheckForm(self::registrant('amy', 'Amy Arrived', ['identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT, 'hasOrientationPhoto' => false]]));
+        $this->get(self::person('amy').'/orientationPhoto')->assertOk()->assertSeeTextInOrder(['Orientation photo', 'This person has an orientation photo already. An admin can replace it.', 'Save']);
     }
 }

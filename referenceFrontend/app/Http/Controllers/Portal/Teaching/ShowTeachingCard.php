@@ -198,7 +198,7 @@ final readonly class ShowTeachingCard
      * earned, and a row marked completed names those earned where they are fewer than it grants. A row
      * checked in with guests changes how many came while attendance is not submitted, and a row of a class
      * with an ID check step leads to Check ID while it is needed, and to Photo once it is done, for a
-     * person with no photo, since an instructor sets an orientation photo only where there is none.
+     * person with no orientation photo, since an instructor sets an orientation photo only where there is none.
      *
      * @param  Request  $request  The request, for the key the row's Check in carries.
      * @param  CalendarEvent  $event  The class.
@@ -224,7 +224,7 @@ final readonly class ShowTeachingCard
             'key' => $this->keys->forForm($request, RosterActions::form('checkIn', $line->registrationId)),
             'guestsChange' => $line->checkedInAt !== null && $line->guests > 0 && $event->attendanceSubmittedAt === null ? $checkIn : null,
             'identityCheck' => $line->identityChecked === false ? $this->urls->route('portal.teaching.identityCheck.show', $at) : null,
-            'orientationPhoto' => $line->identityChecked === true && ! $line->hasPhoto ? $this->urls->route('portal.teaching.orientationPhoto.show', $at) : null,
+            'orientationPhoto' => $line->identityChecked === true && ! $line->hasOrientationPhoto ? $this->urls->route('portal.teaching.orientationPhoto.show', $at) : null,
         ];
     }
 

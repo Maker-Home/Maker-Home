@@ -4,7 +4,7 @@
     a file): the roster opens it in a modal, and it is a page of its own with script off. The person's name
     ($name) under the title. Check ID holds Document type, a choice among the server's values ($types), as
     it was sent where the form was refused, with the form's idempotency key ($key), then the orientation
-    photo, not required, where it is offered ($offersPhoto: a person with no photo, or a caller who may replace one), and Save, sent to $action as a POST. Photo ($photoAlone) holds the photo alone,
+    photo, not required, where it is offered ($offersPhoto: a person with no orientation photo, or a caller who may replace one), and Save, sent to $action as a POST. Photo ($photoAlone) holds the photo alone,
     sent as a PUT. A refusal ($refusal) is drawn in the server's words. Where the roster could not be read
     ($readRefused) the server's words stand in the form's place.
 

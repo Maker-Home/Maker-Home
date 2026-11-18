@@ -411,7 +411,7 @@ final readonly class RosterActions
      */
     private static function noDocumentType(): Refusal
     {
-        return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Choose the type of document you checked.', 'The ID check form carried no document type of the catalogue.', [], null, null, null, null, null, null, null, null));
+        return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Choose the type of document you checked.', 'The ID check form carried no document type of the catalogue.', [], null, null, null, null, null, null, null, null, null));
     }
 
     /**

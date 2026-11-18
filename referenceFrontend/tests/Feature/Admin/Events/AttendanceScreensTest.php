@@ -332,8 +332,8 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $event = self::readable(true, $submittedAt, ['asksIdentityCheck' => true, 'registeredGuestCount' => 3]);
         $event['event']['meetings'][0]['guestsCheckedInCount'] = 1;
         $this->scriptRoster($event, [
-            self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'guestCount' => 2, 'identityCheck' => ['needed' => true, 'checkedAt' => null]]),
-            self::registrant('bob', 'Bob Waiting', ['guestCount' => 1, 'identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT]]),
+            self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'guestCount' => 2, 'identityCheck' => ['needed' => true, 'checkedAt' => null, 'hasOrientationPhoto' => false]]),
+            self::registrant('bob', 'Bob Waiting', ['guestCount' => 1, 'identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT, 'hasOrientationPhoto' => false]]),
         ], [self::checkIn('amy', 'Amy Arrived', ['guestCount' => 2, 'guestsPresent' => 1])]);
     }
 
@@ -356,7 +356,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
         $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::readable(true, null, ['asksIdentityCheck' => true]));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([self::registrant('amy', 'Amy Arrived', ['identityCheck' => ['needed' => true, 'checkedAt' => null]])]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([self::registrant('amy', 'Amy Arrived', ['identityCheck' => ['needed' => true, 'checkedAt' => null, 'hasOrientationPhoto' => false]])]));
         $record = '/api/v1/eventRegistrations/'.A::id('amy').'/identityCheck';
         $photo = '/api/v1/eventRegistrations/'.A::id('amy').'/orientationPhoto';
         $picture = "\x89PNG\r\n\x1a\nadminOrientationBytes";
@@ -368,7 +368,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->get(self::person('amy').'/orientationPhoto')->assertOk()->assertSeeText('Orientation photo')->assertDontSeeText('Document type')
             ->assertSee('action="'.self::person('amy').'/orientationPhoto"', false);
 
-        $this->api->answer('POST', $record, 201, ['needed' => false, 'checkedAt' => A::MOMENT]);
+        $this->api->answer('POST', $record, 201, ['needed' => false, 'checkedAt' => A::MOMENT, 'hasOrientationPhoto' => false]);
         $this->api->answer('PUT', $photo, 204);
         $this->post(self::person('amy').'/identityCheck', ['documentType' => 'drivingLicense', 'idempotencyKey' => str_repeat('g', 32), 'photo' => UploadedFile::fake()->createWithContent('id.png', $picture)])
             ->assertRedirect(self::roster());
@@ -415,7 +415,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     private function scriptPhotoHolder(): void
     {
         $this->scriptRoster(self::readable(true, null, ['asksIdentityCheck' => true]), [
-            self::registrant('bob', 'Bob Waiting', ['hasPhoto' => true, 'identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT]]),
+            self::registrant('bob', 'Bob Waiting', ['identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT, 'hasOrientationPhoto' => true]]),
         ]);
     }
 }

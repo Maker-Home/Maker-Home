@@ -120,6 +120,7 @@ final readonly class RosterReader
             array_map(static fn (CertificationSummary $certification): string => $certification->name, $registrant->earnedCertifications),
             $checkIn?->guestsPresent,
             self::identityChecked($registrant->identityCheck),
+            $registrant->identityCheck?->hasOrientationPhoto === true,
         );
     }
 

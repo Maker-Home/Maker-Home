@@ -173,7 +173,7 @@ final readonly class ShowAttendance
      * earned, and a row marked completed names those earned where they are fewer than it grants. A row
      * checked in with guests changes how many came while attendance is not submitted, and a row of a class
      * with an ID check step leads to Check ID while it is needed, and to Photo once it is done, for a
-     * person with no photo, or for any where the admin may replace an orientation photo.
+     * person with no orientation photo, or for any where the admin may replace an orientation photo.
      *
      * @param  Request  $request  The request, for the key the row's Check in carries.
      * @param  CalendarEvent  $event  The event.
@@ -199,7 +199,7 @@ final readonly class ShowAttendance
             'key' => $this->keys->forForm($request, RosterActions::form('checkIn', $line->registrationId)),
             'guestsChange' => $line->checkedInAt !== null && $line->guests > 0 && $event->attendanceSubmittedAt === null ? $checkIn : null,
             'identityCheck' => $line->identityChecked === false ? $this->urls->route('admin.events.attendance.identityCheck.show', $at) : null,
-            'orientationPhoto' => $line->identityChecked === true && (! $line->hasPhoto || $this->person->holds(PermissionKey::MembersOrientationPhotoSet)) ? $this->urls->route('admin.events.attendance.orientationPhoto.show', $at) : null,
+            'orientationPhoto' => $line->identityChecked === true && (! $line->hasOrientationPhoto || $this->person->holds(PermissionKey::MembersOrientationPhotoSet)) ? $this->urls->route('admin.events.attendance.orientationPhoto.show', $at) : null,
         ];
     }
 
