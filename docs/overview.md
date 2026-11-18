@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 162 of 313. Partly built: 93. Not started: 58.
+In the whole section, built: 163 of 313. Partly built: 92. Not started: 58.
 
 ### Members and plans
 Built: 15 of 29.
@@ -41,7 +41,7 @@ Built: 15 of 29.
 | A person who starts to join with an email address that is already on file is told that an account exists, and signs in before paying, so no second record is made | Launch | Asked | MEM-4 | ✓ |
 | A person under 18 joins at the desk with their guardian, and not online | Launch | Useful | MEM-4 | Part: the refusal online; joining at the desk is not built |
 | A member from the moment of joining; access granted at the orientation walk-through | Launch | Asked | MEM-5 | Part: a member at once on joining; the access decision asks the orientation's certification where the building requires it; no screen sets what a tool or an area requires |
-| Identity checked in person. A certification can require an ID check, and nobody is granted it, by a class or by hand, until their check is on record. The hackerspace sets that on its orientation, so each new member has an ID check step on the orientation's roster, where the instructor also takes their orientation photo. No image of the ID is taken or kept. The access card is bound to the member and handed over | Launch | Asked | MEM-18, CERT-15, ACC-18 | Part: a certification that requires the check, the refusal to grant without it, and recording the check and the orientation photo from a roster are built on the server; the tick on the certification's form and the step on the roster's screens are not; no access card is assigned |
+| Identity checked in person. A certification can require an ID check, and nobody is granted it, by a class or by hand, until their check is on record. The hackerspace sets that on its orientation, so each new member has an ID check step on the orientation's roster, where the instructor also takes their orientation photo. No image of the ID is taken or kept. The access card is bound to the member and handed over | Launch | Asked | MEM-18, CERT-15, ACC-18 | Part: a certification that requires the check, the refusal to grant without it, the tick on its form, and the ID check step with the orientation photo on the roster are built; no access card is assigned |
 | Each person signs in with an email address of their own; a payer or a guardian acts for another person from their own sign-in, as far as the relationship on record allows, and any adult on a family account can view the whole account | Launch | Asked | MEM-20, PRM-15 | ✓ |
 | Changing a sign-in address: by the person, proving again who they are, or by an admin who first checks a photo ID; the old address is told | Launch | Asked | MEM-21 | ✓ |
 | Standing worked out from dates, never set by hand | Launch | Useful | MEM-6 | ✓ |
@@ -205,7 +205,7 @@ Built: 10 of 32.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 11 of 25.
+Built: 12 of 25.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -218,7 +218,7 @@ Built: 11 of 25.
 | A person who is not a member registers and pays with a name and an email address, typed twice, with no account to make first. Registering puts them on record, with the waiver they signed, and afterwards they sign in with a link sent to their email address, with no password | Launch | Asked | EVT-4, EVT-5 | ✓ |
 | A parent with no account registers a child, with themselves or alone, and is put on record as the child's guardian | Launch | Useful | EVT-4, AGE-8 | ✓ |
 | A member pays for a class with a card that is not saved, at the member's price | Launch | Useful | EVT-3 | ✓ |
-| An event can let each registration bring a number of guests, who take a seat each and are not named. A guest is never checked in alone: the roster shows a guest count beside a person who is checked in, which the instructor lowers where fewer came | Launch | Asked | EVT-4 | Part: guests on an event and a registration, and one check-in for the person and their guests, are built; the guest count beside a checked-in person, and guests in the roster's counts, are not |
+| An event can let each registration bring a number of guests, who take a seat each and are not named. A guest is never checked in alone: the roster shows a guest count beside a person who is checked in, which the instructor lowers where fewer came | Launch | Asked | EVT-4 | ✓ |
 | Members-only events; free-to-members classes. A visitor sees a members-only event on the calendar by its title, day and time, marked as for members, and nothing more | Launch | WA | EVT-2, EVT-5, EVT-12 | ✓ |
 | Seat holds, and waitlists that offer a freed seat by themselves | Launch | WA | EVT-6 | ✓ |
 | A waitlist offer must be confirmed in time, or it passes to the next person | Launch | Asked | EVT-31 | Part: built for a member; a person not signed in joins from the event's page and cannot yet take an offered seat, since the page their message's link opens is not built |
