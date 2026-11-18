@@ -19,6 +19,8 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\IncludeStatus;
+use App\Support\Admin\Lists\Stepping;
+use App\Support\Admin\PersonTabs;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\PictureData;
 use Illuminate\Contracts\View\Factory;
@@ -67,6 +69,7 @@ final readonly class ShowPerson
      * @param  RefusalsForPeople  $refusals  Makes a part's refusal fit to show.
      * @param  IdempotencyKeys  $keys  The idempotency keys of the forms that take one.
      * @param  OrganizationTime  $time  The organization's time zone, which times are shown in.
+     * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -76,13 +79,14 @@ final readonly class ShowPerson
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private OrganizationTime $time,
+        private Stepping $stepping,
         private Factory $views,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the memberships' cursor and the run a refresh started in its query.
+     * @param  Request  $request  The request, with the memberships' cursor, the run a refresh started and the list's address in its query.
      * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): Response
@@ -115,6 +119,7 @@ final readonly class ShowPerson
             'refreshRun' => $this->refreshRun($request, $personId),
             'emailLinkKey' => $this->keys->forForm($request, 'emailLink'),
             'zone' => $this->time->zone(),
+            'steps' => $this->stepping->steps($request, $personId, PersonTabs::OVERVIEW, 'personId'),
         ])->render());
     }
 

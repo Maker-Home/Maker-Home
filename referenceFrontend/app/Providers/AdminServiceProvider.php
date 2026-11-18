@@ -12,6 +12,7 @@ use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
 use App\Support\Admin\Home\HomeNumbers;
 use App\Support\Admin\Home\HomeShortcuts;
+use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -32,13 +33,14 @@ final class AdminServiceProvider extends ServiceProvider
     public const int HOME_POSITION = 0;
 
     /**
-     * Make the menu, and the home's shortcuts and tiles, one for the application, with the home page's entry, and who is signed in and the
+     * Make the menu, the registered lists, and the home's shortcuts and tiles, one for the application, with the home page's entry, and who is signed in and the
      * organization's clock one for each request.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->singleton(AdminMenu::class);
+        $this->app->singleton(ListRegistry::class);
         $this->app->singleton(HomeShortcuts::class);
         $this->app->singleton(HomeNumbers::class);
         $this->app->scoped(CurrentPerson::class);

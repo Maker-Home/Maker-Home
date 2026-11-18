@@ -65,9 +65,11 @@ test('a plan is changed, and the people on it are one press from its header', as
     await expect(page.getByTestId('noPeople')).toContainText('No results.');
 
     // The filters are links: a standing chosen keeps the plan, and nothing is submitted.
-    await page.getByTestId('standingChips').getByRole('link', { name: 'Lapsed' }).click();
-    await expect(page).toHaveURL(new RegExp(`planId=${plan.publicId}&standing=lapsed$`));
-    await expect(page.getByTestId('standingChips').getByRole('link', { name: 'Lapsed' })).toHaveAttribute('aria-current', 'true');
+    const standing = page.getByTestId('pill-standing');
+    await standing.locator('summary').click();
+    await standing.getByRole('link', { name: 'Lapsed' }).click();
+    await expect(page).toHaveURL(new RegExp(`standing=lapsed&planId=${plan.publicId}$`));
+    await expect(page.getByTestId('pill-standing').locator('summary')).toHaveText('Standing: Lapsed');
     await page.getByRole('link', { name: 'Show everyone' }).click();
     await expect(page).toHaveURL(/\/admin\/people$/);
 });

@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\ApiClient\Metric;
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\People\PeopleList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
@@ -14,6 +15,7 @@ use App\Support\Admin\Home\HomeNumber;
 use App\Support\Admin\Home\HomeNumbers;
 use App\Support\Admin\Home\HomeShortcut;
 use App\Support\Admin\Home\HomeShortcuts;
+use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -22,8 +24,9 @@ use Illuminate\View\View as BladeView;
 /**
  * The admin screens' people (docs/design.md ADM-1, ADM-2, MEM-10, MEM-14): the list of people, a new
  * person, a person's page with its forms, and merging two records, in routes/web/adminPeople.php. The
- * menu offers the list to a person who may list people. Each page is given what its last form left
- * ({@see FormFaults}).
+ * menu offers the list to a person who may list people, and the list registers its declaration
+ * ({@see PeopleList}), so its bar is drawn from it and a person's page steps through it. Each page is given
+ * what its last form left ({@see FormFaults}).
  */
 final class PeopleAdminServiceProvider extends ServiceProvider
 {
@@ -31,14 +34,18 @@ final class PeopleAdminServiceProvider extends ServiceProvider
     public const int MENU_POSITION = 20;
 
     /**
-     * Add the list of people to the menu, finding and adding a person to the home's shortcuts, and the
-     * members in good standing to its numbers, with those in their grace period under them.
+     * Add the list of people to the menu and to the registered lists, finding and adding a person to the
+     * home's shortcuts, and the members in good standing to its numbers, with those in their grace period
+     * under them.
      */
     #[\Override]
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
             $menu->add((new AdminMenuEntry('People', 'admin.people.index', 5, PermissionKey::MembersPersonList))->in(AdminMenuGroup::Alone));
+        });
+        $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
+            $lists->add(PeopleList::declaration());
         });
         $this->callAfterResolving(HomeShortcuts::class, static function (HomeShortcuts $shortcuts): void {
             $shortcuts->add(new HomeShortcut('Find a person', 'admin.people.index', 10, PermissionKey::MembersPersonList, 'search'));

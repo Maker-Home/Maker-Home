@@ -5,12 +5,18 @@
     the whole person, each an "are you sure" box: Suspend or Reinstate where $maySuspend, and Reset second
     factor where $mayReset. Merge, where $mayMerge, leads to Merge records, the search for the record to merge
     into this one. Under it, the tabs ($tabs, an App\Support\Admin\PersonTabs), drawn where there is
-    more than one. It reads nothing but $person, the record the page already read.
+    more than one. Opened from the list of people, $steps (an App\Support\Admin\Lists\Steps) draws the way
+    to step through it above the head (<x-stepping>). It reads nothing but $person, the record the page
+    already read, and $steps where the page gave them.
 --}}
 @php
     $mayMerge ??= false;
+    $steps ??= null;
     $paidThrough = $person->paidThrough === null ? null : (\DateTimeImmutable::createFromFormat('!Y-m-d', $person->paidThrough)?->format('j M Y') ?? $person->paidThrough);
 @endphp
+@if ($steps !== null)
+    <x-stepping :steps="$steps" class="mb-2" />
+@endif
 <x-page-header :title="$person->name" :back="route('admin.people.index')" back-label="People">
     @if ($person->standing !== null)
         @include('admin.people.standing', ['standing' => $person->standing])

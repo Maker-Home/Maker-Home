@@ -89,9 +89,9 @@ test.describe('on a phone', () => {
 
         await openPage(page, `/admin/people?search=${name}`);
         await expect(page.getByLabel('Name or email')).toBeVisible();
-        await expect(page.getByRole('group', { name: 'Standing' })).toBeHidden();
+        await expect(page.getByTestId('pill-standing')).toBeHidden();
         await page.getByRole('link', { name: 'Filters' }).click();
-        await expect(page.getByRole('group', { name: 'Standing' })).toBeVisible();
+        await expect(page.getByTestId('pill-standing')).toBeVisible();
         await expect(page.getByTestId('people').locator('thead')).toBeHidden();
         await expect(page.getByTestId('people').getByRole('link', { name })).toBeVisible();
         const width = await page.evaluate(() => document.documentElement.scrollWidth);
