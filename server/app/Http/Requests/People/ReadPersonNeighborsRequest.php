@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\People;
 
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
+use App\Support\Contract\ShownWith;
 
 /**
  * The input of a person's place in a list of people (docs/design.md ADM-1, R526): the list's own words to
@@ -19,6 +22,13 @@ use App\Support\Contract\Describes;
 #[Describes('Only people who have, or have not, an account tied at a chat transport (SLK-2).', field: 'hasChatAccount')]
 #[Describes('Only people whose saved payment method is so now: none that can be charged, one that can be charged, or one kept by a payment company whose plugin is closing. It asks the permission to view payment methods for everyone.', field: 'savedMethod')]
 #[Describes('The field to sort on. A leading minus sorts from last to first.', field: 'sort')]
+#[Filter('search', reads: 'name')]
+#[Filter('standing')]
+#[Filter('planId', reads: 'plan')]
+#[Filter('suspended')]
+#[Filter('hasSignIn', reads: 'signInAddress')]
+#[Filter('hasChatAccount', reads: 'contactPoints')]
+#[Filter('savedMethod', shownWith: new ShownWith(Permission::MoneyPaymentMethodView))]
 final class ReadPersonNeighborsRequest extends ApiRequest
 {
     use PersonListFields;

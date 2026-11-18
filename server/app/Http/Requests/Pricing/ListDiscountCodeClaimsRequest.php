@@ -7,12 +7,14 @@ namespace App\Http\Requests\Pricing;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 
 /**
  * The input of listing a discount code's claims (docs/design.md PAY-17): only one order's, if wanted, and
  * the page.
  */
 #[Describes('Only the claims of the order with this reference, of any type, as each claim gives it in orderReference; left out, every claim of the code.', field: 'orderReference')]
+#[Filter('orderReference')]
 final class ListDiscountCodeClaimsRequest extends ApiRequest
 {
     use PagedRequest;

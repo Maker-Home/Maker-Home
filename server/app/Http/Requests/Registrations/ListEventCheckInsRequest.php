@@ -8,12 +8,14 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Events\EventFields;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 
 /**
  * The input of listing a class's check-ins (docs/design.md EVT-9): one meeting's alone, where asked, and
  * the page.
  */
 #[Describes('Only the check-ins at this meeting of the class.', field: 'meetingId')]
+#[Filter('meetingId')]
 final class ListEventCheckInsRequest extends ApiRequest
 {
     use PagedRequest;

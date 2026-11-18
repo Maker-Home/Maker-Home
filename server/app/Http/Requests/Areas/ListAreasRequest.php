@@ -8,6 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Http\Requests\Places\PlaceFields;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use App\Support\Contract\QueryBoolean;
 
 /**
@@ -16,6 +17,8 @@ use App\Support\Contract\QueryBoolean;
  */
 #[Describes('Only the areas directly inside this one, by its id.', field: 'parentId')]
 #[Describes('`true` for only the areas in service, `false` for only those out of service, by their own mark or a mark of an area above them. Left out for both.', field: 'inService')]
+#[Filter('parentId', reads: 'parent')]
+#[Filter('inService')]
 final class ListAreasRequest extends ApiRequest
 {
     use PagedRequest;

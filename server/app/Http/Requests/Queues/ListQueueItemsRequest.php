@@ -7,6 +7,7 @@ namespace App\Http\Requests\Queues;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use App\Support\Contract\QueryBoolean;
 
 /**
@@ -14,6 +15,7 @@ use App\Support\Contract\QueryBoolean;
  * if wanted, and the page.
  */
 #[Describes('Only items that are, or are not, taken.', field: 'taken')]
+#[Filter('taken', reads: 'takenBy')]
 final class ListQueueItemsRequest extends ApiRequest
 {
     use PagedRequest;

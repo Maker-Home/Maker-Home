@@ -8,6 +8,7 @@ use App\Enums\Registrations\WaitlistEntryState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
@@ -15,6 +16,7 @@ use Illuminate\Validation\Rule;
  * a time.
  */
 #[Describes('Only places in this state.', field: 'state')]
+#[Filter('state')]
 final class ListWaitlistEntriesRequest extends ApiRequest
 {
     use PagedRequest;

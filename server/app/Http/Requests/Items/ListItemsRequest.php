@@ -7,6 +7,7 @@ namespace App\Http\Requests\Items;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use App\Support\Contract\QueryBoolean;
 
 /**
@@ -14,6 +15,7 @@ use App\Support\Contract\QueryBoolean;
  * the items that are no donation, if wanted, and the page.
  */
 #[Describes('`true` for only the donations, `false` for only the items that are no donation. Left out for both.', field: 'donation')]
+#[Filter('donation')]
 final class ListItemsRequest extends ApiRequest
 {
     use PagedRequest;

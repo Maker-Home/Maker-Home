@@ -9,6 +9,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Ledger\LedgerFields;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use App\Support\ShadowBilling\ShadowChargeFilter;
 use Illuminate\Validation\Validator;
 
@@ -20,6 +21,10 @@ use Illuminate\Validation\Validator;
 #[Describes('The last day listed, `Y-m-d`: not before the first. Left out for no last day.', field: 'until', checkedBeyondRules: true)]
 #[Describes('Only the rows that show one of these differences, by their values with a comma between, as `amount,tax`. Left out for every row.', field: 'differences')]
 #[Describes('Only the rows of this payer.', field: 'personId')]
+#[Filter('from', reads: 'onDay')]
+#[Filter('until', reads: 'onDay')]
+#[Filter('differences')]
+#[Filter('personId', reads: 'payer')]
 final class ListShadowChargesRequest extends ApiRequest
 {
     use PagedRequest;

@@ -10,6 +10,7 @@ use App\Http\Requests\Ledger\LedgerFields;
 use App\Http\Requests\PagedRequest;
 use App\Http\Requests\Places\PlaceFields;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use App\Support\Contract\QueryBoolean;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
@@ -28,6 +29,14 @@ use Illuminate\Validation\Rule;
 #[Describes('Only the checks refused for this reason.', field: 'reason')]
 #[Describes('Only the checks answered at or after this moment.', field: 'checkedAtFrom')]
 #[Describes('Only the checks answered before this moment.', field: 'checkedAtBefore')]
+#[Filter('personId', reads: 'person')]
+#[Filter('toolId', reads: 'tool')]
+#[Filter('areaId', reads: 'area')]
+#[Filter('hardwareId', reads: 'hardware')]
+#[Filter('allowed')]
+#[Filter('reason')]
+#[Filter('checkedAtFrom', reads: 'checkedAt')]
+#[Filter('checkedAtBefore', reads: 'checkedAt')]
 final class ListAccessRecordsRequest extends ApiRequest
 {
     use PagedRequest;

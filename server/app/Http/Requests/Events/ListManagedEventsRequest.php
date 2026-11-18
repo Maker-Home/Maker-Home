@@ -7,6 +7,7 @@ namespace App\Http\Requests\Events;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 
 /**
  * The input of listing every event (docs/design.md ADM-1, API-5): the filters, each optional, and the page,
@@ -20,6 +21,14 @@ use App\Support\Contract\Describes;
 #[Describes('Only classes of this course.', field: 'courseId')]
 #[Describes('Only events held in this area.', field: 'areaId')]
 #[Describes('`true` for only the classes that need a teacher: coming, of a course, and with no instructor; `false` for only the events that do not. Left out for both.', field: 'needsTeacher')]
+#[Filter('state')]
+#[Filter('audience', reads: 'event')]
+#[Filter('from', reads: 'event')]
+#[Filter('until', reads: 'event')]
+#[Filter('categoryId', reads: 'event')]
+#[Filter('courseId', reads: 'event')]
+#[Filter('areaId', reads: 'event')]
+#[Filter('needsTeacher', reads: 'event')]
 final class ListManagedEventsRequest extends ApiRequest
 {
     use ManagedEventListFields;

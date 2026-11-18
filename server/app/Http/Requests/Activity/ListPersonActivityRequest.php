@@ -7,6 +7,7 @@ namespace App\Http\Requests\Activity;
 use App\Enums\Activity\ActivityType;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
 
 /**
@@ -16,6 +17,7 @@ use App\Support\Contract\InputDefault;
 #[Describes('Only lines of these types, by their values with a comma between, as `scan,payment`. Left out for every type offered. A type the caller is not offered gives no line.', field: 'types')]
 #[Describes('How many lines at most, from 1 to 50.', field: 'limit')]
 #[InputDefault('limit', self::MOST_LINES)]
+#[Filter('types', reads: 'type')]
 final class ListPersonActivityRequest extends ApiRequest
 {
     /** The most lines one page holds, and how many when the caller does not say. */

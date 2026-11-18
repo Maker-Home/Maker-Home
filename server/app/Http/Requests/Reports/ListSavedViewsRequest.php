@@ -8,12 +8,14 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Services\Reports\ReportKeyPathResolver;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 
 /**
  * The input of listing the caller's saved views (docs/design.md REP-3, ADM-1): the report, optional, and
  * the page.
  */
 #[Describes('Only the views of the report of this key. A key of no report answers an empty page.', field: 'reportKey')]
+#[Filter('reportKey')]
 final class ListSavedViewsRequest extends ApiRequest
 {
     use PagedRequest;

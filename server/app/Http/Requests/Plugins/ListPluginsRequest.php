@@ -9,6 +9,7 @@ use App\Enums\Integrations\PluginState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
@@ -17,6 +18,7 @@ use Illuminate\Validation\Rule;
  */
 #[Describes('Only plugins of this capability.', field: 'capability')]
 #[Describes('Only plugins in this state.', field: 'state')]
+#[Filter('capability')]
 final class ListPluginsRequest extends ApiRequest
 {
     use PagedRequest;

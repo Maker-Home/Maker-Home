@@ -10,11 +10,17 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Requests\ApiRequest;
 use App\Http\Requests\TakesInclude;
+use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\People\Person;
+use App\Services\Contract\ListFilterSchemas;
 use App\Services\Includes\RecordIncludes;
 use App\Support\Api\OperationDeclarations;
+use App\Support\Api\Page;
 use App\Support\Api\PathRecords;
+use App\Support\Contract\ContractFrame;
+use App\Support\Contract\Filter;
 use Illuminate\Foundation\Application;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
@@ -37,6 +43,10 @@ use Illuminate\Support\Facades\Route as RouteFacade;
  * where its permission is one no role and no key gives for another's record, only the relationship own,
  * or where it is in {@see self::notNamingPerson()} with its reason. Any other fails by name, so a
  * declaration of false is never passed because a row was written to match it.
+ *
+ * And it holds a census of the filters of lists (API-5, SEC-10): every filter of a list and of a
+ * neighbors read says which field of a row it reads, or the permission that shows what it reads, or is
+ * in {@see self::filtersEveryoneSees()} with its reason.
  */
 final readonly class RouteWalk
 {
@@ -115,7 +125,100 @@ final readonly class RouteWalk
             }
         }
 
-        return [...$findings, ...$this->includeFindings($operations, $routes)];
+        return [...$findings, ...$this->includeFindings($operations, $routes), ...$this->filterFindings($routes)];
+    }
+
+    /**
+     * The census of what a list's filters read (docs/design.md API-5, SEC-10): every filter of a list,
+     * and of a neighbors read, says which field of a row it reads, or the permission that shows what it
+     * reads ({@see Filter}), or is in {@see self::filtersEveryoneSees()} with its reason. An order needs
+     * neither: each value of `sort` names the field it orders by, which the generator holds to a field
+     * of a row.
+     *
+     * @param  list<Route>  $routes  The routes.
+     * @return list<string>
+     */
+    private function filterFindings(array $routes): array
+    {
+        $findings = [];
+        $everyoneSees = self::filtersEveryoneSees();
+        foreach ($this->listFilters($routes) as $operationId => $list) {
+            foreach (array_diff($list['filters'], $list['declared']) as $field) {
+                if (! isset($everyoneSees["{$operationId} {$field}"])) {
+                    $findings[] = "{$operationId}: its filter {$field} says neither which field of a row it reads nor the permission that shows what it reads, and is not on the list of filters every caller of the list sees";
+                }
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * Every list and neighbors read among some routes, by its operation's id: the filters its request
+     * takes, the page's fields and `sort` aside, those of them it declares with {@see Filter}, and
+     * whether it takes `sort`. A list answers `items`, a page of them or every one; a neighbors read
+     * answers {@see ListNeighbors}.
+     *
+     * @param  list<Route>  $routes  The routes.
+     * @return array<string, array{filters: list<string>, declared: list<string>, sorted: bool}>
+     */
+    public function listFilters(array $routes): array
+    {
+        $operations = $this->app->make(OperationDeclarations::class);
+        $lists = [];
+        foreach ($routes as $route) {
+            try {
+                $declared = $operations->read($route);
+            } catch (\LogicException) {
+                continue;
+            }
+            if ($declared->method !== 'GET' || ! class_exists($declared->controller) || ! method_exists($declared->controller, '__invoke')) {
+                continue;
+            }
+            $invoke = new \ReflectionMethod($declared->controller, '__invoke');
+            $request = null;
+            foreach ($invoke->getParameters() as $parameter) {
+                $type = $parameter->getType();
+                if ($type instanceof \ReflectionNamedType && is_a($type->getName(), ApiRequest::class, true)) {
+                    $request = $type->getName();
+                }
+            }
+            if ($request === null || ! self::answersList($invoke)) {
+                continue;
+            }
+            $reflection = new \ReflectionClass($request);
+            $rules = $reflection->newInstanceWithoutConstructor()->rules();
+            $fields = array_values(array_filter(array_map('strval', array_keys($rules)),
+                static fn (string $field): bool => ! str_contains($field, '.') && ! in_array($field, [...ContractFrame::PAGE_PARAMETERS, ListFilterSchemas::SORT], true)));
+            $lists[$declared->operationId] = [
+                'filters' => $fields,
+                'declared' => array_map(static fn (\ReflectionAttribute $filter): string => $filter->newInstance()->field, $reflection->getAttributes(Filter::class)),
+                'sorted' => array_key_exists(ListFilterSchemas::SORT, $rules),
+            ];
+        }
+        ksort($lists, SORT_STRING);
+
+        return $lists;
+    }
+
+    /**
+     * Whether an operation answers a list or a record's neighbors in one: a {@see Page}, a class with
+     * `items`, or {@see ListNeighbors}.
+     *
+     * @param  \ReflectionMethod  $invoke  The controller's `__invoke`.
+     */
+    private static function answersList(\ReflectionMethod $invoke): bool
+    {
+        $returned = $invoke->getReturnType();
+        $types = $returned instanceof \ReflectionUnionType ? $returned->getTypes() : [$returned];
+        foreach ($types as $type) {
+            $name = $type instanceof \ReflectionNamedType ? $type->getName() : null;
+            if ($name !== null && ($name === Page::class || $name === ListNeighbors::class || (class_exists($name) && property_exists($name, 'items')))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -239,6 +342,20 @@ final readonly class RouteWalk
     private static function ownAlone(Permission $permission): bool
     {
         return $permission->level() === Level::None && $permission->personOnly() && $permission->relationships() === [Relationship::Own];
+    }
+
+    /**
+     * The filters of lists that read no field of a row and that every caller of the list may use, by the
+     * list's operation id and the filter, each with its reason. A filter added here is a review point.
+     *
+     * @return array<string, string> `<operationId> <filter>` to its reason.
+     */
+    public static function filtersEveryoneSees(): array
+    {
+        return [
+            'listPlugins state' => 'A plugin\'s state is no field of a row of the list, which leaves out the facts that only a plugin\'s own read gives; that read asks the list\'s own permission, so every caller of the list may see it.',
+            'listSearchGroups resultLimit' => 'It says how many lines each group answers, as a page\'s limit does, and filters on no field.',
+        ];
     }
 
     /**

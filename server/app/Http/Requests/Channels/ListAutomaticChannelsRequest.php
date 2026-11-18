@@ -8,6 +8,7 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
@@ -16,6 +17,8 @@ use Illuminate\Validation\Rule;
  */
 #[Describes('Only the channels that follow this set of people.', field: 'set')]
 #[Describes('Only the channels whose set names this plan or role, by its id: a course\'s page lists the channels of its set this way.', field: 'recordId')]
+#[Filter('set', reads: 'peopleSet')]
+#[Filter('recordId', reads: 'peopleSet')]
 final class ListAutomaticChannelsRequest extends ApiRequest
 {
     use PagedRequest;

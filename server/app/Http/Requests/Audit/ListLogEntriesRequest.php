@@ -8,6 +8,7 @@ use App\Enums\System\LogLevel;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use App\Support\System\LogFilter;
 use Carbon\CarbonImmutable;
 
@@ -21,6 +22,12 @@ use Carbon\CarbonImmutable;
 #[Describes('Only lines about what this person did.', field: 'personId')]
 #[Describes('Only the line of this id.', field: 'id')]
 #[Describes('Only lines at this level or above.', field: 'level')]
+#[Filter('from', reads: 'at')]
+#[Filter('to', reads: 'at')]
+#[Filter('requestId')]
+#[Filter('personId', reads: 'context')]
+#[Filter('id')]
+#[Filter('level')]
 final class ListLogEntriesRequest extends ApiRequest
 {
     use PagedRequest;

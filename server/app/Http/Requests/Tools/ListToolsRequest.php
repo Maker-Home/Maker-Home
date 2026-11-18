@@ -8,6 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Http\Requests\Places\PlaceFields;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use App\Support\Contract\QueryBoolean;
 
 /**
@@ -16,6 +17,8 @@ use App\Support\Contract\QueryBoolean;
  */
 #[Describes('Only the tools in this area and in every area inside it, by its id.', field: 'areaId')]
 #[Describes('`true` for only the tools in service, `false` for only those out of service, by their own mark or a mark of their area or an area above it. Left out for both.', field: 'inService')]
+#[Filter('areaId', reads: 'area')]
+#[Filter('inService')]
 final class ListToolsRequest extends ApiRequest
 {
     use PagedRequest;

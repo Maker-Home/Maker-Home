@@ -8,6 +8,7 @@ use App\Enums\Imports\ImportRunState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use App\Support\Imports\ImportRunFilter;
 use Illuminate\Validation\Rule;
 
@@ -17,6 +18,8 @@ use Illuminate\Validation\Rule;
  */
 #[Describes('Only runs from this import source.', field: 'pluginId')]
 #[Describes('Only runs in this state.', field: 'state')]
+#[Filter('pluginId')]
+#[Filter('state')]
 final class ListImportRunsRequest extends ApiRequest
 {
     use PagedRequest;

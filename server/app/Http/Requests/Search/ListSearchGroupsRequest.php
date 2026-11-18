@@ -7,6 +7,7 @@ namespace App\Http\Requests\Search;
 use App\Enums\Catalogue\SearchGroup;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
 
 /**
@@ -17,6 +18,8 @@ use App\Support\Contract\InputDefault;
 #[Describes('Only these groups, by their keys with a comma between, as `people,events`. Left out for every group. A group the caller may not search gives no lines.', field: 'groups')]
 #[Describes('How many lines at most each group answers, from 1 to 10.', field: 'resultLimit')]
 #[InputDefault('resultLimit', self::DEFAULT_LINE_LIMIT)]
+#[Filter('search', reads: 'results')]
+#[Filter('groups', reads: 'group')]
 final class ListSearchGroupsRequest extends ApiRequest
 {
     use SearchWordsField;

@@ -10,6 +10,7 @@ use App\Http\Requests\Courses\CourseFields;
 use App\Http\Requests\Events\EventFields;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
@@ -19,6 +20,9 @@ use Illuminate\Validation\Rule;
 #[Describes('Only the offers for this course or a class of it, by its id.', field: 'courseId')]
 #[Describes('Only the offers naming this class, by its id: those for it, and the one whose acceptance made it.', field: 'eventId')]
 #[Describes('Only the offers of this status.', field: 'status')]
+#[Filter('courseId', reads: 'course')]
+#[Filter('eventId', reads: 'event')]
+#[Filter('status')]
 final class ListTeachingOffersRequest extends ApiRequest
 {
     use PagedRequest;

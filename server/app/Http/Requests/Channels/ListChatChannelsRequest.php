@@ -7,12 +7,14 @@ namespace App\Http\Requests\Channels;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 
 /**
  * The input of listing the channels the chat transports can keep (docs/design.md SLK-4): one transport's
  * only, if wanted, and the page.
  */
 #[Describes('Only the channels of this chat plugin, by its id. Left out for every chat plugin in use that adds and removes people in channels.', field: 'pluginId')]
+#[Filter('pluginId')]
 final class ListChatChannelsRequest extends ApiRequest
 {
     use PagedRequest;

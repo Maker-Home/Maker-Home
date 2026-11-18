@@ -8,6 +8,7 @@ use App\Enums\Scheduling\ScheduledJobRunState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
@@ -17,6 +18,9 @@ use Illuminate\Validation\Rule;
 #[Describes('Only runs of the job with this key.', field: 'job')]
 #[Describes('Only runs of this job a person scheduled.', field: 'scheduledJobId')]
 #[Describes('Only runs with this state.', field: 'state')]
+#[Filter('job')]
+#[Filter('scheduledJobId')]
+#[Filter('state')]
 final class ListScheduledJobRunsRequest extends ApiRequest
 {
     use PagedRequest;

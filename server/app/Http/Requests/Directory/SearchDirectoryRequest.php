@@ -7,6 +7,7 @@ namespace App\Http\Requests\Directory;
 use App\Http\Requests\ApiRequest;
 use App\Support\Api\PageRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
 
 /**
@@ -16,6 +17,7 @@ use App\Support\Contract\InputDefault;
 #[Describes('The nextCursor of the page before; left out for the first page.', field: 'cursor')]
 #[Describes('The most people a page holds. A page may hold fewer and still have a next one.', field: 'limit')]
 #[InputDefault('limit', self::DEFAULT_LIMIT)]
+#[Filter('words', reads: 'name')]
 final class SearchDirectoryRequest extends ApiRequest
 {
     /** How many people a page holds when the caller does not say. */

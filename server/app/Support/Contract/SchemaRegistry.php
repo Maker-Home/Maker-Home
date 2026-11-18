@@ -65,6 +65,27 @@ final class SchemaRegistry
     }
 
     /**
+     * A named schema written so far, by its name; null where none has the name.
+     *
+     * @param  string  $name  The schema's name.
+     * @return ?array<string, mixed>
+     */
+    public function schema(string $name): ?array
+    {
+        return $this->schemas[$name] ?? null;
+    }
+
+    /**
+     * What defined a named schema, such as its resource class; null where none has the name.
+     *
+     * @param  string  $name  The schema's name.
+     */
+    public function origin(string $name): ?string
+    {
+        return $this->origins[$name] ?? null;
+    }
+
+    /**
      * Every schema, by name in name order.
      *
      * @return array<string, array<string, mixed>>

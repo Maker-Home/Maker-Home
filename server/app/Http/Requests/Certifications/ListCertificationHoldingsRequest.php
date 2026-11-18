@@ -8,6 +8,7 @@ use App\Enums\Certifications\CertificationState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
@@ -16,6 +17,8 @@ use Illuminate\Validation\Rule;
  */
 #[Describes('Only the holdings of this certification, by its id.', field: 'certificationId')]
 #[Describes('Only the holdings that stand so today, in the organization\'s time zone.', field: 'state')]
+#[Filter('certificationId', reads: 'certification')]
+#[Filter('state')]
 final class ListCertificationHoldingsRequest extends ApiRequest
 {
     use PagedRequest;

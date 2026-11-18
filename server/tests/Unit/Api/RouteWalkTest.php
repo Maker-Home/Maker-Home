@@ -230,6 +230,35 @@ final class RouteWalkTest extends TestCase
         $this->assertSame(['acceptWaitlistOffer', 'changeSavedView', 'clearRegistrationCompletion', 'clearRegistrationNoShow', 'leaveEventWaitlist', 'markRegistrationNoShow', 'readDirectoryEntry', 'readDirectoryPhoto', 'readEventInstructorPhoto', 'readEventRegistrationPhoto', 'readEventWaitlistEntry', 'readPersonCalendarFeed', 'removeSavedView'], $letOff, 'Only the directory\'s two reads, a saved view\'s two writes, a place on a waitlist\'s three, a person\'s private calendar feed, the photos of a class\'s roster and of its instructors, and three marks of a class\'s roster, each proven by its own test, are let off naming their path\'s person.');
     }
 
+    public function test_the_walk_fails_a_filter_of_a_list_that_says_neither_what_it_reads_nor_is_on_the_list_of_those_everyone_sees(): void
+    {
+        $walk = new RouteWalk($this->app);
+
+        $findings = $walk->findings($walk->load(base_path('tests/Support/Api/BadRoutes')));
+
+        $this->assertContains('listSamples: its filter note says neither which field of a row it reads nor the permission that shows what it reads, and is not on the list of filters every caller of the list sees', $findings);
+        $this->assertSame([], array_values(array_filter($findings, static fn (string $finding): bool => str_starts_with($finding, 'listSamples: its filter name'))), 'A filter that says the field it reads, and the order, pass.');
+    }
+
+    public function test_every_filter_of_every_list_says_what_it_reads_and_each_let_off_is_a_filter_of_a_list_that_says_nothing(): void
+    {
+        $walk = new RouteWalk($this->app);
+        $lists = $walk->listFilters($walk->load(base_path('routes/api')));
+
+        $this->assertSame(['search', 'standing', 'planId', 'suspended', 'hasSignIn', 'hasChatAccount', 'savedMethod'], $lists['listPeople']['filters']);
+        $this->assertSame($lists['listPeople']['filters'], $lists['listPeople']['declared']);
+        $this->assertTrue($lists['readPersonNeighbors']['sorted']);
+        foreach (array_keys(RouteWalk::filtersEveryoneSees()) as $letOff) {
+            [$operationId, $field] = explode(' ', $letOff);
+            $this->assertArrayHasKey($operationId, $lists, "{$letOff} is not a filter of a list");
+            $this->assertContains($field, $lists[$operationId]['filters'], "{$letOff} is not a filter of a list");
+            $this->assertNotContains($field, $lists[$operationId]['declared'], "{$letOff} says what it reads, so it is not let off");
+        }
+        $letOff = array_keys(RouteWalk::filtersEveryoneSees());
+        sort($letOff);
+        $this->assertSame(['listPlugins state', 'listSearchGroups resultLimit'], $letOff, 'Only a plugin\'s state, which its own read gives, and how many lines a group of the search answers are let off saying what they read.');
+    }
+
     public function test_a_route_file_named_frontend_makes_every_operation_in_it_first_party_only(): void
     {
         $walk = new RouteWalk($this->app);

@@ -401,6 +401,30 @@ final class BreakingChangesTest extends TestCase
         $this->assertSame([], $this->find($released, $less));
     }
 
+    public function test_a_filter_or_an_order_made_to_ask_a_permission_is_stricter_and_one_asking_less_is_looser(): void
+    {
+        $released = self::released();
+        $released['paths']['/api/v1/notes']['get']['parameters'][0]['x-shownWith'] = 'members.person.view';
+        $released['paths']['/api/v1/notes']['get']['parameters'][] = ['name' => 'sort', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string', 'enum' => ['name', '-name']]];
+        $more = $released;
+        $more['paths']['/api/v1/notes']['get']['parameters'][0]['x-shownWith'] = 'system.role.view';
+        $more['paths']['/api/v1/notes']['get']['parameters'][2]['x-shownWith'] = ['-name' => 'members.person.view'];
+        $less = $released;
+        unset($less['paths']['/api/v1/notes']['get']['parameters'][0]['x-shownWith']);
+        $wider = $released;
+        $wider['paths']['/api/v1/notes']['get']['parameters'][0]['x-shownWith'] = ['members.person.view', 'system.role.view'];
+
+        $this->assertSame([
+            'stricter  listNotes (GET /api/v1/notes)  parameters.query:search.x-shownWith  released ["members.person.view"]  generated ["system.role.view"]',
+            'stricter  listNotes (GET /api/v1/notes)  parameters.query:sort.x-shownWith.-name  released (none)  generated ["members.person.view"]',
+        ], $this->find($released, $more));
+        $this->assertSame([], $this->loosened($released, $more));
+        $this->assertSame([], $this->find($released, $less));
+        $this->assertSame(['looser  listNotes (GET /api/v1/notes)  parameters.query:search.x-shownWith  released ["members.person.view"]  generated (none)'], $this->loosened($released, $less));
+        $this->assertSame([], $this->find($released, $wider));
+        $this->assertSame(['looser  listNotes (GET /api/v1/notes)  parameters.query:search.x-shownWith  released ["members.person.view"]  generated ["members.person.view","system.role.view"]'], $this->loosened($released, $wider));
+    }
+
     public function test_an_include_taken_away_or_asking_more_breaks_a_client_and_one_added_or_grown_does_not(): void
     {
         $released = self::released();

@@ -7,6 +7,7 @@ namespace App\Http\Requests\Access;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use App\Support\Contract\QueryBoolean;
 
 /**
@@ -14,6 +15,7 @@ use App\Support\Contract\QueryBoolean;
  * only those that refused, if wanted, and the page.
  */
 #[Describes('Only the checks that allowed, or only those that refused.', field: 'allowed')]
+#[Filter('allowed')]
 final class ListEventAccessRecordsRequest extends ApiRequest
 {
     use PagedRequest;

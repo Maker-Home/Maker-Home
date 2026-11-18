@@ -37,6 +37,9 @@ use Illuminate\Routing\Route;
  * ({@see TypeSchemas}). The generator stops at a case of the enum that no part added, a list whose
  * operation is not among the routes, a read with includes that takes no `include`, and an operation
  * that takes `include` and has no includes.
+ *
+ * What each list's filters and orders ask of a caller is written on its query fields from what its form
+ * request declares ({@see ListFilterSchemas}).
  */
 final readonly class ContractGenerator
 {
@@ -50,6 +53,7 @@ final readonly class ContractGenerator
      * @param  OutgoingWebhooks  $webhooks  The calls the server makes to outside addresses.
      * @param  TypeSchemas  $types  Writes each webhook's body.
      * @param  RecordIncludes  $includes  Every read's includes.
+     * @param  ListFilterSchemas  $filters  Writes what each list's filters and orders ask.
      */
     public function __construct(
         private OperationDeclarations $declarations,
@@ -58,6 +62,7 @@ final readonly class ContractGenerator
         private OutgoingWebhooks $webhooks,
         private TypeSchemas $types,
         private RecordIncludes $includes,
+        private ListFilterSchemas $filters,
     ) {}
 
     /**
@@ -80,6 +85,7 @@ final readonly class ContractGenerator
         $described = [];
         $ids = [];
         $shapes = [];
+        $requests = [];
         foreach ($routes as $route) {
             if (! $this->declarations->isOperation($route)) {
                 continue;
@@ -109,9 +115,11 @@ final readonly class ContractGenerator
                 $problems[] = "{$label}: the path parameter {$shared} has the name of the shared parameter {$shared}, which every list refers to";
             }
             $described[] = $operation;
+            $requests[$operation['operationId']] = $this->describer->request($route);
         }
         [$described, $includeProblems] = $this->withIncludes($described);
-        $problems = [...$problems, ...$includeProblems];
+        [$described, $filterProblems] = $this->filters->written($described, $requests, $registry);
+        $problems = [...$problems, ...$includeProblems, ...$filterProblems];
         $webhooks = [];
         $writtenTags = array_flip(array_column($described, 'tag'));
         foreach ($this->webhooks->all() as $name => $webhook) {

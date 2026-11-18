@@ -9,6 +9,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Courses\CourseFields;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use App\Support\Contract\QueryBoolean;
 use Illuminate\Validation\Rule;
 
@@ -19,6 +20,9 @@ use Illuminate\Validation\Rule;
 #[Describes('Only the requests for this course, by its id, a suggestion put under it among them.', field: 'courseId')]
 #[Describes('Only the requests of this status.', field: 'status')]
 #[Describes('`true` for only suggestions, `false` for only asks for a course. Left out for both.', field: 'suggestion')]
+#[Filter('courseId', reads: 'course')]
+#[Filter('status')]
+#[Filter('suggestion')]
 final class ListClassRequestsRequest extends ApiRequest
 {
     use PagedRequest;

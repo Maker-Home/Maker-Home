@@ -21,7 +21,8 @@ use App\Support\Contract\BreakingChange;
  * and the rest), which callers send and switch on; the permission, a scope, the reauthentication, the
  * credentials taken or a field's visibility made stricter, an operation that acted on the caller's
  * own records alone (`x-ownRecords`) no longer doing so, and one made to answer a person the caller may
- * not see as not found, or to ask more of that person (`x-namesPerson`); a status no longer answered, or a header of an answer no longer
+ * not see as not found, or to ask more of that person (`x-namesPerson`); a filter or an order of a list
+ * made to ask a permission, or one that not every caller who could use it holds (`x-shownWith`); a status no longer answered, or a header of an answer no longer
  * sent; an input's default changed, gone or newly given, and an input list made to take each value once.
  *
  * Beyond the operations: a webhook the server sends removed, a header of it removed, or its body judged
@@ -92,8 +93,8 @@ final readonly class BreakingChanges
 
     /**
      * Every protection of an operation made weaker since the released contract: a permission no longer
-     * asked, a reauthentication lower than it was, a scope that reaches an operation it did not, and a
-     * rate limit class changed. None breaks a client, and each fails the check all the same, so that a
+     * asked, a reauthentication lower than it was, a scope that reaches an operation it did not, a
+     * rate limit class changed, and a filter or an order of a list that asks less than it did. None breaks a client, and each fails the check all the same, so that a
      * protection is never loosened unseen. A loosening that is meant is accepted by releasing the contract
      * that makes it (`mh api release`). A permission changed to another is a stricter change, which
      * {@see self::find()} reports, and an operation removed or renamed is reported there too.
@@ -130,9 +131,54 @@ final readonly class BreakingChanges
             if ($is['x-rateLimitClass'] !== $was['x-rateLimitClass']) {
                 $changes[] = $this->change(BreakingType::Looser, $label, 'x-rateLimitClass', $was['x-rateLimitClass'], $is['x-rateLimitClass']);
             }
+            $changes = [...$changes, ...$this->filtersLoosened($label, $was, $is)];
         }
 
         return $changes;
+    }
+
+    /**
+     * Where a filter or an order of a list asks less than it did: a permission no longer asked for it, or
+     * another that now lets a caller use it beside the ones that did. A permission changed to another is
+     * a stricter change, which {@see self::inputs()} reports.
+     *
+     * @param  string  $label  The operation.
+     * @param  array<string, mixed>  $was  The released operation.
+     * @param  array<string, mixed>  $is  The generated operation.
+     * @return list<BreakingChange>
+     */
+    private function filtersLoosened(string $label, array $was, array $is): array
+    {
+        $changes = [];
+        /** @var array<string, array{x-shownWith?: array<string, list<string>>}> $before */
+        $before = $was['parameters'];
+        /** @var array<string, array{x-shownWith?: array<string, list<string>>}> $after */
+        $after = $is['parameters'];
+        foreach ($before as $name => $parameter) {
+            if (! isset($after[$name])) {
+                continue;
+            }
+            $now = $after[$name]['x-shownWith'] ?? [];
+            foreach ($parameter['x-shownWith'] ?? [] as $value => $permissions) {
+                $asked = $now[$value] ?? null;
+                if ($asked === null || (array_diff($permissions, $asked) === [] && array_diff($asked, $permissions) !== [])) {
+                    $changes[] = $this->change(BreakingType::Looser, $label, self::shownWithPlace($name, $value), $permissions, $asked);
+                }
+            }
+        }
+
+        return $changes;
+    }
+
+    /**
+     * Where a query field's `x-shownWith` is, for a message: the field's, or one value's of `sort`.
+     *
+     * @param  string  $parameter  The parameter, as `query:<name>`.
+     * @param  string  $value  The value of `sort`, or the empty name for a filter.
+     */
+    private static function shownWithPlace(string $parameter, string $value): string
+    {
+        return 'parameters.'.$parameter.'.x-shownWith'.($value === '' ? '' : '.'.$value);
     }
 
     /**
@@ -717,9 +763,9 @@ final readonly class BreakingChanges
     private function inputs(string $label, array $was, array $is): array
     {
         $changes = [];
-        /** @var array<string, array{required: bool, schema: array<string, mixed>}> $before */
+        /** @var array<string, array{required: bool, schema: array<string, mixed>, x-shownWith?: array<string, list<string>>}> $before */
         $before = $was['parameters'];
-        /** @var array<string, array{required: bool, schema: array<string, mixed>}> $after */
+        /** @var array<string, array{required: bool, schema: array<string, mixed>, x-shownWith?: array<string, list<string>>}> $after */
         $after = $is['parameters'];
         foreach ($before as $name => $parameter) {
             $where = 'parameters.'.$name;
@@ -736,6 +782,13 @@ final readonly class BreakingChanges
                 $changes[] = $this->change(BreakingType::MadeRequired, $label, $where, false, true);
             }
             $changes = [...$changes, ...$this->schema($label, $where, $parameter['schema'], $after[$name]['schema'], true)];
+            // A filter or an order now asks a permission, or asks one that not every caller who could use it holds.
+            foreach ($after[$name]['x-shownWith'] ?? [] as $value => $permissions) {
+                $asked = $parameter['x-shownWith'][$value] ?? null;
+                if ($asked === null || array_diff($asked, $permissions) !== []) {
+                    $changes[] = $this->change(BreakingType::Stricter, $label, self::shownWithPlace($name, $value), $asked, $permissions);
+                }
+            }
         }
         foreach ($after as $name => $parameter) {
             if (! isset($before[$name]) && $parameter['required']) {

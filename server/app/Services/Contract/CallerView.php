@@ -17,6 +17,8 @@ namespace App\Services\Contract;
  * required fields like any other: the fields every caller who reaches it sees. `x-ownRecords` is read
  * as true where it is written true and false otherwise, and `x-namesPerson` as the classes it lists,
  * sorted, none where it is not written. `x-includable` is each include by name, without what it costs.
+ * A query field's `x-shownWith` is the permissions that let a caller use it, by the value of `sort` they
+ * are asked for, or under the empty name for a filter, and is left out where it asks none.
  * The security is each
  * alternative as its schemes' names joined by `+`, the empty name for no credential.
  */
@@ -118,10 +120,15 @@ final readonly class CallerView
             $name = (string) ($parameter['name'] ?? '');
             /** @var array<string, mixed> $schema */
             $schema = is_array($parameter['schema'] ?? null) ? $parameter['schema'] : [];
-            $parameters[$in.':'.($in === 'header' ? strtolower($name) : $name)] = [
+            $view = [
                 'required' => ($parameter['required'] ?? false) === true,
                 'schema' => $this->schema($contract, $schema, true),
             ];
+            $shownWith = self::shownWith($parameter['x-shownWith'] ?? null);
+            if ($shownWith !== []) {
+                $view['x-shownWith'] = $shownWith;
+            }
+            $parameters[$in.':'.($in === 'header' ? strtolower($name) : $name)] = $view;
         }
         ksort($parameters, SORT_STRING);
 
@@ -388,6 +395,39 @@ final readonly class CallerView
         }
 
         return $item;
+    }
+
+    /**
+     * What a query field's `x-shownWith` asks, as the permissions any one of which lets a caller use it,
+     * sorted: under the empty name for a filter, and under each value for `sort`; none where it asks
+     * none.
+     *
+     * @param  array<mixed>|scalar|null  $written  What the contract writes there: a key, a list of keys, a map of each value of `sort` to either, or nothing.
+     * @return array<string, list<string>>
+     */
+    private static function shownWith(mixed $written): array
+    {
+        $keys = static function (mixed $permissions): array {
+            $list = array_values(array_filter(is_array($permissions) ? $permissions : [$permissions], 'is_string'));
+            sort($list);
+
+            return $list;
+        };
+        if (! is_string($written) && ! is_array($written)) {
+            return [];
+        }
+        if (is_string($written) || array_is_list($written)) {
+            $list = $keys($written);
+
+            return $list === [] ? [] : ['' => $list];
+        }
+        $asked = [];
+        foreach ($written as $value => $permissions) {
+            $asked[(string) $value] = $keys($permissions);
+        }
+        ksort($asked, SORT_STRING);
+
+        return $asked;
     }
 
     /**

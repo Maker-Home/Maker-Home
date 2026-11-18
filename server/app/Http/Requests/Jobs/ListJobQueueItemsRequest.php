@@ -8,6 +8,7 @@ use App\Enums\JobQueue\JobQueueItemState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
@@ -16,6 +17,8 @@ use Illuminate\Validation\Rule;
  */
 #[Describes('Only items in this state.', field: 'state')]
 #[Describes('Only items of this type of work.', field: 'type')]
+#[Filter('state')]
+#[Filter('type')]
 final class ListJobQueueItemsRequest extends ApiRequest
 {
     use PagedRequest;

@@ -10,6 +10,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Ledger\LedgerFields;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use App\Support\Contract\QueryBoolean;
 use App\Support\LegacySubscriptions\LegacySubscriptionFilter;
 use Illuminate\Validation\Rule;
@@ -22,6 +23,10 @@ use Illuminate\Validation\Rule;
 #[Describes('Only the subscriptions that stand so now. Left out for every one.', field: 'status')]
 #[Describes('Only the subscriptions linked to their membership so. Left out for every one.', field: 'linkedBy')]
 #[Describes('Only the subscriptions whose payment is late past the setting\'s days with no word from the payment company, or, with false, those whose payment is not.', field: 'paymentLate')]
+#[Filter('personId', reads: 'person')]
+#[Filter('status')]
+#[Filter('linkedBy')]
+#[Filter('paymentLate')]
 final class ListLegacySubscriptionsRequest extends ApiRequest
 {
     use PagedRequest;

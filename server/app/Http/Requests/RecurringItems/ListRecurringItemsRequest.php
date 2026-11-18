@@ -9,6 +9,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
@@ -19,6 +20,9 @@ use Illuminate\Validation\Rule;
 #[Describes('Only holdings of this service.', field: 'itemId')]
 #[Describes('Only holdings that stand so today.', field: 'state')]
 #[Describes('Only holdings active or in grace today whose last paid day is before this day, in the organization\'s days.', field: 'expiringBefore')]
+#[Filter('itemId', reads: 'item')]
+#[Filter('state')]
+#[Filter('expiringBefore', reads: 'paidThrough')]
 final class ListRecurringItemsRequest extends ApiRequest
 {
     use PagedRequest;

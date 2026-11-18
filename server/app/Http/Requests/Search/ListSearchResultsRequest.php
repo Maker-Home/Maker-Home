@@ -6,6 +6,7 @@ namespace App\Http\Requests\Search;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
 
 /**
@@ -16,6 +17,7 @@ use App\Support\Contract\InputDefault;
 #[Describes('The `nextCursor` of the page before, given for these words and this group alone.', field: 'cursor')]
 #[Describes('How many lines at most, from 1 to 50.', field: 'limit')]
 #[InputDefault('limit', self::MOST_LINES)]
+#[Filter('search', reads: 'title')]
 final class ListSearchResultsRequest extends ApiRequest
 {
     use SearchWordsField;

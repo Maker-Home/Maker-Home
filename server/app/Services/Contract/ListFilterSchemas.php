@@ -1,0 +1,350 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Contract;
+
+use App\Enums\Catalogue\Permission;
+use App\Http\Resources\Lists\ListNeighbors;
+use App\Support\Api\Visibility;
+use App\Support\Contract\ContractError;
+use App\Support\Contract\ContractFrame;
+use App\Support\Contract\Filter;
+use App\Support\Contract\SchemaRegistry;
+use App\Support\Contract\ShownWith;
+
+/**
+ * What a list's filters and orders ask of a caller, written into the contract (docs/design.md API-5,
+ * SEC-10): on each query field of a list, and of a neighbors read, that filters on a field shown with a
+ * permission, `x-shownWith`, the key of the permission that shows that field for every record, or a list
+ * of the keys where any of several shows it; and on `sort`, `x-shownWith` as a map of each of its values
+ * that orders by such a field to the same.
+ *
+ * A list is an operation whose answer holds `items`, a list of one resource class, as a page does with
+ * its `nextCursor`, and a list of what is due over some days does without one. A neighbors read is one that answers {@see ListNeighbors}, at `<list>/{id}/neighbors`
+ * beside its list, and its filters read its list's row. What a filter reads is its form request's
+ * {@see Filter}; what a value of `sort` orders by is the field it names, a leading minus aside. The
+ * permission of a field is its {@see ShownWith}, or on a person's record the permission its
+ * {@see Visibility} class is seen with for every person; a field with neither asks none. A permission is
+ * written only where a caller who may call the list need not hold it: none is written where the list's
+ * own permission is among those that show the field.
+ *
+ * It stops at a filter that names a field the request does not take or names one twice, at one that
+ * both reads a field and says a permission of its own, at a field or an order that a row does not carry,
+ * at a field shown both by a visibility class and by a permission, at a request that declares filters
+ * and answers no list, and at a neighbors read with no list beside it or with other filters than its
+ * list's.
+ */
+final readonly class ListFilterSchemas
+{
+    /** The query field that says the order of a list. */
+    public const string SORT = 'sort';
+
+    /**
+     * The operations with what each list's filters and orders ask written in, and the problems found.
+     *
+     * @param  list<array{method: string, path: string, tag: string, operationId: string, operation: array<string, mixed>, pathParameters: array<string, array<string, mixed>>}>  $described  The operations.
+     * @param  array<string, ?class-string>  $requests  The form request of each operation, by its id.
+     * @param  SchemaRegistry  $registry  The named schemas the operations were written with.
+     * @return array{0: list<array{method: string, path: string, tag: string, operationId: string, operation: array<string, mixed>, pathParameters: array<string, array<string, mixed>>}>, 1: list<string>}
+     */
+    public function written(array $described, array $requests, SchemaRegistry $registry): array
+    {
+        $problems = [];
+        $rows = [];
+        foreach ($described as $operation) {
+            if ($operation['method'] === 'get') {
+                $rows[$operation['path']] = $this->rowOf($operation['operation'], $registry);
+            }
+        }
+        foreach ($described as $index => $operation) {
+            $request = $requests[$operation['operationId']] ?? null;
+            $filters = $request === null ? [] : (new \ReflectionClass($request))->getAttributes(Filter::class);
+            $row = $operation['method'] === 'get' ? $rows[$operation['path']] ?? null : null;
+            $neighbors = $operation['method'] === 'get' && $this->answerOrigin($operation['operation'], $registry) === ListNeighbors::class;
+            if ($neighbors) {
+                $list = (string) preg_replace('#/\{[^}]+\}/neighbors$#', '', $operation['path']);
+                $row = $list !== $operation['path'] ? $rows[$list] ?? null : null;
+                if ($row === null) {
+                    $problems[] = "{$operation['operationId']}: it answers a record's neighbors, and no list stands at {$list} beside it";
+
+                    continue;
+                }
+                $problems = [...$problems, ...$this->sameFilters($operation, $described, $list)];
+            }
+            if ($row === null) {
+                if ($filters !== []) {
+                    $problems[] = "{$operation['operationId']}: its request declares filters, and it answers no list";
+                }
+
+                continue;
+            }
+            try {
+                $described[$index]['operation']['parameters'] = $this->parameters($operation['operation'], $filters, $row, $registry);
+            } catch (ContractError $error) {
+                $problems = [...$problems, ...array_map(static fn (string $problem): string => "{$operation['operationId']}: {$problem}", $error->problems)];
+            }
+        }
+
+        return [$described, $problems];
+    }
+
+    /**
+     * The resource class of one row of the list an operation answers; null where it answers no list.
+     *
+     * @param  array<string, mixed>  $operation  The operation as written.
+     * @param  SchemaRegistry  $registry  The named schemas.
+     * @return ?class-string
+     */
+    private function rowOf(array $operation, SchemaRegistry $registry): ?string
+    {
+        $name = self::answerName($operation);
+        $schema = $name === null ? null : $registry->schema($name);
+        $properties = is_array($schema['properties'] ?? null) ? $schema['properties'] : [];
+        $items = is_array($properties['items'] ?? null) ? $properties['items'] : [];
+        if (($items['type'] ?? null) !== 'array' || ! is_array($items['items'] ?? null)) {
+            return null;
+        }
+        $reference = $items['items']['$ref'] ?? null;
+        $origin = is_string($reference) ? $registry->origin(substr($reference, strlen('#/components/schemas/'))) : null;
+
+        return $origin !== null && class_exists($origin) ? $origin : null;
+    }
+
+    /**
+     * What defined the named schema an operation answers with, where it answers one.
+     *
+     * @param  array<string, mixed>  $operation  The operation as written.
+     * @param  SchemaRegistry  $registry  The named schemas.
+     */
+    private function answerOrigin(array $operation, SchemaRegistry $registry): ?string
+    {
+        $name = self::answerName($operation);
+
+        return $name === null ? null : $registry->origin($name);
+    }
+
+    /**
+     * The name of the schema an operation's success answers with, where it is a named one.
+     *
+     * @param  array<string, mixed>  $operation  The operation as written.
+     */
+    private static function answerName(array $operation): ?string
+    {
+        $responses = is_array($operation['responses'] ?? null) ? $operation['responses'] : [];
+        $answer = is_array($responses['200'] ?? null) ? $responses['200'] : [];
+        $content = is_array($answer['content'] ?? null) ? $answer['content'] : [];
+        $json = is_array($content['application/json'] ?? null) ? $content['application/json'] : [];
+        $schema = is_array($json['schema'] ?? null) ? $json['schema'] : [];
+        $reference = $schema['$ref'] ?? null;
+
+        return is_string($reference) ? substr($reference, strlen('#/components/schemas/')) : null;
+    }
+
+    /**
+     * Where a neighbors read takes other filters than its list: the two take the same query fields, the
+     * page aside.
+     *
+     * @param  array{method: string, path: string, tag: string, operationId: string, operation: array<string, mixed>, pathParameters: array<string, array<string, mixed>>}  $neighbors  The neighbors read.
+     * @param  list<array{method: string, path: string, tag: string, operationId: string, operation: array<string, mixed>, pathParameters: array<string, array<string, mixed>>}>  $described  The operations.
+     * @param  string  $list  The list's path.
+     * @return list<string>
+     */
+    private function sameFilters(array $neighbors, array $described, string $list): array
+    {
+        foreach ($described as $operation) {
+            if ($operation['method'] === 'get' && $operation['path'] === $list) {
+                $theirs = self::queryNames($operation['operation']);
+                $own = self::queryNames($neighbors['operation']);
+                if ($theirs !== $own) {
+                    return ["{$neighbors['operationId']}: it takes the filters ".implode(', ', $own).", and its list {$operation['operationId']} takes ".implode(', ', $theirs)];
+                }
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * The names of an operation's own query fields, the page's aside, in their order.
+     *
+     * @param  array<string, mixed>  $operation  The operation as written.
+     * @return list<string>
+     */
+    private static function queryNames(array $operation): array
+    {
+        $names = [];
+        foreach (is_array($operation['parameters'] ?? null) ? $operation['parameters'] : [] as $parameter) {
+            if (is_array($parameter) && ($parameter['in'] ?? null) === 'query' && is_string($parameter['name'] ?? null)
+                && ! in_array($parameter['name'], ContractFrame::PAGE_PARAMETERS, true)) {
+                $names[] = $parameter['name'];
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * A list's parameters with what each filter and order asks written on it.
+     *
+     * @param  array<string, mixed>  $operation  The operation as written.
+     * @param  list<\ReflectionAttribute<Filter>>  $filters  The filters its request declares.
+     * @param  class-string  $row  The resource class of one row.
+     * @param  SchemaRegistry  $registry  The named schemas.
+     * @return list<mixed>
+     *
+     * @throws ContractError For what the filters declare wrong.
+     */
+    private function parameters(array $operation, array $filters, string $row, SchemaRegistry $registry): array
+    {
+        /** @var list<mixed> $parameters */
+        $parameters = is_array($operation['parameters'] ?? null) ? $operation['parameters'] : [];
+        $listPermission = is_string($operation['x-permission'] ?? null) ? $operation['x-permission'] : null;
+        $taken = array_flip(self::queryNames($operation));
+        $problems = [];
+        $declared = [];
+        foreach ($filters as $attribute) {
+            $filter = $attribute->newInstance();
+            if (! isset($taken[$filter->field]) || $filter->field === self::SORT) {
+                $problems[] = "the filter {$filter->field} is not a filter its request takes";
+
+                continue;
+            }
+            if (isset($declared[$filter->field])) {
+                $problems[] = "the filter {$filter->field} is declared twice";
+
+                continue;
+            }
+            if ($filter->reads !== null && $filter->shownWith !== null) {
+                $problems[] = "the filter {$filter->field} both reads a field and says a permission of its own";
+
+                continue;
+            }
+            $declared[$filter->field] = $filter;
+        }
+        foreach ($parameters as $index => $parameter) {
+            if (! is_array($parameter) || ($parameter['in'] ?? null) !== 'query' || ! is_string($parameter['name'] ?? null)) {
+                continue;
+            }
+            $name = $parameter['name'];
+            try {
+                if ($name === self::SORT) {
+                    $shownWith = $this->orders($parameter, $row, $listPermission, $registry);
+                } elseif (isset($declared[$name])) {
+                    $filter = $declared[$name];
+                    $permissions = $filter->shownWith !== null ? $filter->shownWith->permissions : $this->fieldPermissions($row, $filter->reads ?? $name);
+                    $shownWith = self::shownWith($permissions, $listPermission);
+                } else {
+                    continue;
+                }
+            } catch (ContractError $error) {
+                $problems = [...$problems, ...$error->problems];
+
+                continue;
+            }
+            if ($shownWith !== null) {
+                $parameters[$index]['x-shownWith'] = $shownWith;
+            }
+        }
+        if ($problems !== []) {
+            throw new ContractError($problems);
+        }
+
+        return array_values($parameters);
+    }
+
+    /**
+     * What `sort` asks: each value that orders by a field shown with a permission, to that permission;
+     * null where none does.
+     *
+     * @param  array<mixed>  $parameter  The `sort` query field.
+     * @param  class-string  $row  The resource class of one row.
+     * @param  ?string  $listPermission  The list's own permission.
+     * @param  SchemaRegistry  $registry  The named schemas.
+     * @return ?array<string, string|list<string>>
+     *
+     * @throws ContractError For a value that orders by what a row does not carry.
+     */
+    private function orders(array $parameter, string $row, ?string $listPermission, SchemaRegistry $registry): ?array
+    {
+        $schema = is_array($parameter['schema'] ?? null) ? $parameter['schema'] : [];
+        $reference = $schema['$ref'] ?? null;
+        if (is_string($reference)) {
+            $schema = $registry->schema(substr($reference, strlen('#/components/schemas/'))) ?? [];
+        }
+        $values = is_array($schema['enum'] ?? null) ? $schema['enum'] : null;
+        if ($values === null) {
+            throw new ContractError(['its sort is not a list of values, each a field it orders by']);
+        }
+        $asked = [];
+        $problems = [];
+        foreach ($values as $value) {
+            $value = (string) $value;
+            try {
+                $shownWith = self::shownWith($this->fieldPermissions($row, ltrim($value, '-')), $listPermission);
+            } catch (ContractError $error) {
+                $problems = [...$problems, ...array_map(static fn (string $problem): string => "its order {$value}: {$problem}", $error->problems)];
+
+                continue;
+            }
+            if ($shownWith !== null) {
+                $asked[$value] = $shownWith;
+            }
+        }
+        if ($problems !== []) {
+            throw new ContractError($problems);
+        }
+
+        return $asked === [] ? null : $asked;
+    }
+
+    /**
+     * The permissions that show a field of a row for every record, any one of them enough; none where
+     * every caller who is given the row sees it.
+     *
+     * @param  class-string  $row  The resource class of one row.
+     * @param  string  $field  The field.
+     * @return list<Permission>
+     *
+     * @throws ContractError For a field the row does not carry, or one shown both by its class and by a permission.
+     */
+    private function fieldPermissions(string $row, string $field): array
+    {
+        $class = new \ReflectionClass($row);
+        if (! $class->hasProperty($field) || ! $class->getProperty($field)->isPublic() || $class->getProperty($field)->isStatic()) {
+            throw new ContractError(["{$field} is not a field of {$row}"]);
+        }
+        $property = $class->getProperty($field);
+        $shownWith = $property->getAttributes(ShownWith::class);
+        $visibility = $property->getAttributes(Visibility::class);
+        if ($shownWith !== [] && $visibility !== []) {
+            throw new ContractError(["{$field} of {$row} is shown both by its visibility class and by a permission, which no one key names"]);
+        }
+        if ($shownWith !== []) {
+            return $shownWith[0]->newInstance()->permissions;
+        }
+        if ($visibility !== []) {
+            return [$visibility[0]->newInstance()->class->seenWith()];
+        }
+
+        return [];
+    }
+
+    /**
+     * The `x-shownWith` of some permissions: a key, a list of keys where several show the field, and
+     * null where there is none, or where the list's own permission is one of them.
+     *
+     * @param  list<Permission>  $permissions  The permissions, any one of them enough.
+     * @param  ?string  $listPermission  The list's own permission.
+     * @return string|list<string>|null
+     */
+    private static function shownWith(array $permissions, ?string $listPermission): string|array|null
+    {
+        $keys = array_map(static fn (Permission $permission): string => $permission->value, $permissions);
+        if ($keys === [] || in_array($listPermission, $keys, true)) {
+            return null;
+        }
+
+        return count($keys) === 1 ? $keys[0] : $keys;
+    }
+}

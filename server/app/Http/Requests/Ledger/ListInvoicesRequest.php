@@ -7,6 +7,7 @@ namespace App\Http\Requests\Ledger;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 
 /**
  * The input of listing invoices (docs/design.md ADM-1, PAY-5): the filters, each optional, and the page, as
@@ -18,6 +19,12 @@ use App\Support\Contract\Describes;
 #[Describes('Only invoices raised at or after this time.', field: 'raisedFrom')]
 #[Describes('Only invoices raised before this time.', field: 'raisedBefore')]
 #[Describes('True for only invoices with something owed past their due day; false for only those without.', field: 'overdue')]
+#[Filter('personId', reads: 'payer')]
+#[Filter('type')]
+#[Filter('state')]
+#[Filter('raisedFrom', reads: 'raisedAt')]
+#[Filter('raisedBefore', reads: 'raisedAt')]
+#[Filter('overdue')]
 final class ListInvoicesRequest extends ApiRequest
 {
     use InvoiceListFields;

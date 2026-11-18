@@ -10,6 +10,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Events\EventFields;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use App\Support\Contract\QueryBoolean;
 use App\Support\Events\CalendarFilter;
 use Illuminate\Validation\Rule;
@@ -29,6 +30,16 @@ use Illuminate\Validation\Validator;
 #[Describes('Only events a person comes to this way: none is what a person can simply come to.', field: 'registration')]
 #[Describes('True for only the events still to come or under way: those with a meeting that has not ended by the server\'s clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.', field: 'coming')]
 #[Describes('True for only the events the signed-in caller is registered for, a registration that is not canceled; a caller nobody signed in has none.', field: 'mine')]
+#[Filter('from', reads: 'meetings')]
+#[Filter('until', reads: 'meetings')]
+#[Filter('categoryId', reads: 'categories')]
+#[Filter('type')]
+#[Filter('courseId', reads: 'course')]
+#[Filter('instructorId', reads: 'instructors')]
+#[Filter('free', reads: 'prices')]
+#[Filter('registration')]
+#[Filter('coming', reads: 'meetings')]
+#[Filter('mine', reads: 'yours')]
 final class ListEventsRequest extends ApiRequest
 {
     use PagedRequest;

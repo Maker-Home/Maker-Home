@@ -8,6 +8,7 @@ use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
@@ -16,6 +17,8 @@ use Illuminate\Validation\Rule;
  */
 #[Describes('Only calls to this plugin.', field: 'pluginId')]
 #[Describes('Only calls in this state.', field: 'state')]
+#[Filter('pluginId')]
+#[Filter('state')]
 final class ListIncomingWebhooksRequest extends ApiRequest
 {
     use PagedRequest;

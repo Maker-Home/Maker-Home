@@ -269,6 +269,26 @@ final readonly class OperationDescriber
     }
 
     /**
+     * The form request an operation's controller takes; null where it takes none, or where what it takes
+     * is not one an operation can, which {@see describe()} reports.
+     *
+     * @param  Route  $route  The operation's route.
+     * @return ?class-string<ApiRequest>
+     */
+    public function request(Route $route): ?string
+    {
+        $controller = $route->getControllerClass();
+        if (! is_string($controller) || ! method_exists($controller, '__invoke')) {
+            return null;
+        }
+        try {
+            return $this->requestOf(new \ReflectionMethod($controller, '__invoke'));
+        } catch (ContractError) {
+            return null;
+        }
+    }
+
+    /**
      * The form request `__invoke` takes, if any.
      *
      * @param  \ReflectionMethod  $invoke  The controller's `__invoke`.

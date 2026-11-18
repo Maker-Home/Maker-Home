@@ -7,6 +7,7 @@ namespace App\Http\Requests\Memberships;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 
 /**
  * The input of listing memberships (docs/design.md ADM-1, API-5): the plan, the standing and the
@@ -16,6 +17,9 @@ use App\Support\Contract\Describes;
 #[Describes('Only memberships of this standing.', field: 'standing')]
 #[Describes('Only memberships of this household.', field: 'householdId')]
 #[Describes('The field to sort on. A leading minus sorts from last to first.', field: 'sort')]
+#[Filter('planId', reads: 'plan')]
+#[Filter('standing')]
+#[Filter('householdId')]
 final class ListMembershipsRequest extends ApiRequest
 {
     use MembershipListFields;

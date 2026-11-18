@@ -7,11 +7,13 @@ namespace App\Http\Requests\Ledger;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 
 /**
  * The input of listing payments (docs/design.md ADM-1, PAY-5): the payer, optional, and the page.
  */
 #[Describes('Only payments this person made.', field: 'personId')]
+#[Filter('personId', reads: 'payer')]
 final class ListPaymentsRequest extends ApiRequest
 {
     use PagedRequest;

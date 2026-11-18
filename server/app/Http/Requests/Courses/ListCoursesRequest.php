@@ -7,6 +7,7 @@ namespace App\Http\Requests\Courses;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use App\Support\Contract\QueryBoolean;
 
 /**
@@ -18,6 +19,9 @@ use App\Support\Contract\QueryBoolean;
 #[Describes('`true` for only the courses with a class coming, `false` for only those with none. Left out for both.', field: 'scheduled')]
 #[Describes('`true` for only the courses that need a teacher, `false` for only those that do not. Left out for both. Taken only from a caller who reads the demand for every course.', field: 'needsTeacher')]
 #[Describes('`true` for only the courses not meeting demand, `false` for only those that are. Left out for both. Taken only from a caller who reads the demand for every course.', field: 'notMeetingDemand')]
+#[Filter('scheduled', reads: 'nextClass')]
+#[Filter('needsTeacher', reads: 'demand')]
+#[Filter('notMeetingDemand', reads: 'demand')]
 final class ListCoursesRequest extends ApiRequest
 {
     use PagedRequest;

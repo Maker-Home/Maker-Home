@@ -10,6 +10,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Ledger\LedgerFields;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use App\Support\Contract\QueryBoolean;
 use App\Support\Recovery\RecoveryCaseFilter;
 
@@ -23,6 +24,12 @@ use App\Support\Recovery\RecoveryCaseFilter;
 #[Describes('Only cases whose first line was due on this day or earlier, in the organization\'s time zone.', field: 'until')]
 #[Describes('Only cases on which a personal contact with the payer was logged, or, with false, on which none was.', field: 'contacted')]
 #[Describes('Only cases an admin\'s hold is in force on today, or, with false, on which none is.', field: 'held')]
+#[Filter('standing')]
+#[Filter('type')]
+#[Filter('from', reads: 'dueOn')]
+#[Filter('until', reads: 'dueOn')]
+#[Filter('contacted', reads: 'lastContactAt')]
+#[Filter('held')]
 final class ListRecoveryCasesRequest extends ApiRequest
 {
     use PagedRequest;

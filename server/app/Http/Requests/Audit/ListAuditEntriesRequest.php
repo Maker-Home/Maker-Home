@@ -10,6 +10,7 @@ use App\Http\Requests\PagedRequest;
 use App\Models\Settings\Setting;
 use App\Support\Audit\AuditFilter;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 
@@ -29,6 +30,17 @@ use Illuminate\Support\Str;
 #[Describes('Only entries this request led to (LOG-2).', field: 'requestId')]
 #[Describes('Only entries about this person: what was done to their record, what they did and what was done for them, under their id and the ids of the records merged into theirs.', field: 'aboutPersonId')]
 #[Describes('Only entries about the system setting of this key: every value it was given, changed or put back to its default, across the rows that held it.', field: 'settingKey')]
+#[Filter('from', reads: 'at')]
+#[Filter('to', reads: 'at')]
+#[Filter('actorPersonId', reads: 'actor')]
+#[Filter('integrationKeyId', reads: 'credential')]
+#[Filter('recordType', reads: 'record')]
+#[Filter('recordId', reads: 'record')]
+#[Filter('type')]
+#[Filter('operationId')]
+#[Filter('requestId')]
+#[Filter('aboutPersonId', reads: 'record')]
+#[Filter('settingKey', reads: 'record')]
 final class ListAuditEntriesRequest extends ApiRequest
 {
     use PagedRequest;

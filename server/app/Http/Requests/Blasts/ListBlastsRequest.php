@@ -8,12 +8,14 @@ use App\Enums\Blasts\BlastStatus;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
  * The input of listing the blasts (docs/design.md MSG-4): only blasts of one status, if wanted, and the page.
  */
 #[Describes('Only blasts that stand so.', field: 'status')]
+#[Filter('status')]
 final class ListBlastsRequest extends ApiRequest
 {
     use PagedRequest;

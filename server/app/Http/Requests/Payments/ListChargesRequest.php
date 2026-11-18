@@ -8,6 +8,7 @@ use App\Enums\Payments\PaymentsChargeState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use App\Support\Contract\QueryBoolean;
 
 /**
@@ -16,6 +17,8 @@ use App\Support\Contract\QueryBoolean;
  */
 #[Describes('Only charges that stand in one of these states now, by their values with a comma between, as `sending,pending`. Left out for every state.', field: 'state')]
 #[Describes('Only charges stuck at their payment company, sent or pending past the setting\'s age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.', field: 'stuck')]
+#[Filter('state')]
+#[Filter('stuck')]
 final class ListChargesRequest extends ApiRequest
 {
     use PagedRequest;

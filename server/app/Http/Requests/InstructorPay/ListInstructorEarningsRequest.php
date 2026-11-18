@@ -9,6 +9,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Events\EventFields;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
@@ -18,6 +19,9 @@ use Illuminate\Validation\Rule;
 #[Describes('Only the lines of this instructor. An id that names nobody lists nothing.', field: 'personId')]
 #[Describes('Only the lines of this class. An id that names no class lists nothing.', field: 'eventId')]
 #[Describes('Only the lines waiting for approval, or only those approved.', field: 'status')]
+#[Filter('personId', reads: 'instructor')]
+#[Filter('eventId', reads: 'event')]
+#[Filter('status')]
 final class ListInstructorEarningsRequest extends ApiRequest
 {
     use PagedRequest;

@@ -8,6 +8,7 @@ use App\Enums\Purchases\PurchaseState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
@@ -15,6 +16,7 @@ use Illuminate\Validation\Rule;
  * state, the open ones where none is sent, a page at a time.
  */
 #[Describes('Only purchases in this state; the open ones, which hold seats now, where left out.', field: 'state')]
+#[Filter('state')]
 final class ListEventPurchasesRequest extends ApiRequest
 {
     use PagedRequest;

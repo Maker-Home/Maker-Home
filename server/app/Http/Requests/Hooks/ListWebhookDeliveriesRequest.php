@@ -9,6 +9,7 @@ use App\Enums\Hooks\WebhookDeliveryState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
 use App\Support\Hooks\WebhookDeliveryFilter;
 use Illuminate\Validation\Rule;
 
@@ -19,6 +20,9 @@ use Illuminate\Validation\Rule;
 #[Describes('Only deliveries on this subscription.', field: 'webhookSubscriptionId')]
 #[Describes('Only deliveries in this state.', field: 'state')]
 #[Describes('Only deliveries of this hook.', field: 'hookName')]
+#[Filter('webhookSubscriptionId')]
+#[Filter('state')]
+#[Filter('hookName')]
 final class ListWebhookDeliveriesRequest extends ApiRequest
 {
     use PagedRequest;
