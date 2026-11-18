@@ -9,7 +9,8 @@
     a link to the certification's page, of those the admin may see. Then its instructors ($instructors,
     App\Http\Controllers\Admin\Courses\CourseInstructorCard): each name a link to the person's page where the
     admin may see people, with Remove behind a box that asks first, and Add an instructor, each drawn only
-    where the admin may use it; "No instructors yet" for none. Then its coming classes
+    where the admin may use it; "No instructors yet" for none. Then, where $pay is given, how they are paid
+    (admin/instructorPay/card.blade.php). Then its coming classes
     ($classes: the list, a ShownRefusal, or null for a person who may not see every event), each a link to
     its page, and, where $maySchedule, Schedule a class, which opens the event form with the course chosen.
 --}}
@@ -120,6 +121,9 @@
                 <x-admin.pager :cursor="$instructors['list']->nextCursor" :name="CourseInstructorCard::CURSOR" :filters="[]" label="Pages of the instructors" :footer="true" />
             @endif
         </section>
+        @if ($pay !== null)
+            @include('admin.instructorPay.card')
+        @endif
         @if ($classes !== null)
             <x-card title="Upcoming classes" id="classesTitle" testid="classes" class="mt-3">
                 @if ($classes instanceof ShownRefusal)

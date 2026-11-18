@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Courses;
 use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\InstructorPay\InstructorPayCard;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
@@ -25,7 +26,8 @@ use Psr\Clock\ClockInterface;
  * follows, a price not set told apart from zero. Under them stand its coming classes, each a link to its
  * page (listManagedEvents for the course, from today), for a person who may see every event, and, for one
  * who may manage events, Schedule a class, which opens the event form with the course chosen. Under its
- * certifications stand its instructors ({@see CourseInstructorCard}).
+ * certifications stand its instructors ({@see CourseInstructorCard}), and, for a person who may read the pay
+ * of instructors, how they are paid ({@see InstructorPayCard}).
  * It opens only for a person whose role reads every course ({@see AdminAnswers::unlessRoleGives()}).
  */
 final readonly class ShowCourse
@@ -42,6 +44,7 @@ final readonly class ShowCourse
      * @param  ClockInterface  $clock  Now.
      * @param  RefusalsForPeople  $refusals  The list's refusal, as the page shows it.
      * @param  CourseInstructorCard  $instructors  The Instructors card.
+     * @param  InstructorPayCard  $pay  The Instructor pay card.
      */
     public function __construct(
         private ApiClient $api,
@@ -52,6 +55,7 @@ final readonly class ShowCourse
         private ClockInterface $clock,
         private RefusalsForPeople $refusals,
         private CourseInstructorCard $instructors,
+        private InstructorPayCard $pay,
     ) {}
 
     /**
@@ -83,6 +87,7 @@ final readonly class ShowCourse
             'mayManage' => $this->access->holds(PermissionKey::EventsCourseManage),
             'classes' => $classes,
             'instructors' => $this->instructors->of($courseId, $course->instructorCertification !== null, $course->retiredAt !== null, FormInput::query($request, CourseInstructorCard::CURSOR)),
+            'pay' => $this->pay->ofCourse($course),
             'maySchedule' => $this->access->holds(PermissionKey::EventsEventManage) && $course->retiredAt === null,
         ])->render());
     }

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\InstructorPay\InstructorPayCard;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Events\EventActions;
@@ -22,7 +23,7 @@ use Illuminate\Http\Response;
  * move or give it its times and place, cancel, repeat, change its facts, and start a new event from it,
  * each offered only for a state that takes it ({@see EventActions}) and to a person the API says may
  * manage events. Below them, everything the server holds for it: its type, its text, its meetings, who
- * teaches it ({@see EventInstructorCard}), its place with the online link, who it is for, how a person comes, its seats and prices, what it asks, a
+ * teaches it ({@see EventInstructorCard}) and, for a class, how they are paid ({@see InstructorPayCard}), its place with the online link, who it is for, how a person comes, its seats and prices, what it asks, a
  * move or a canceling with its reason, and for an event of a run the day the run ends, as the server
  * answers it. A canceled event shows why and offers nothing. Under them, for an admin the API says may
  * see every registration, who is registered ({@see EventRegistrants}), with Add a person and Cancel for
@@ -52,6 +53,7 @@ final readonly class ShowEvent
      * @param  EventInstructorCard  $instructors  Who teaches it.
      * @param  EventAttendance  $attendance  The way to take its attendance, and when it was submitted.
      * @param  EventWaitlist  $waitlist  Who is waiting.
+     * @param  InstructorPayCard  $pay  How its instructors are paid.
      */
     public function __construct(
         private ApiClient $api,
@@ -64,6 +66,7 @@ final readonly class ShowEvent
         private EventInstructorCard $instructors,
         private EventAttendance $attendance,
         private EventWaitlist $waitlist,
+        private InstructorPayCard $pay,
     ) {}
 
     /**
@@ -93,6 +96,7 @@ final readonly class ShowEvent
             'holds' => $this->holds->of($eventId),
             'instructors' => $this->instructors->of($event->event),
             'waitlist' => $this->waitlist->of($event->event),
+            'pay' => $this->pay->ofEvent($event),
         ])->render());
     }
 }
