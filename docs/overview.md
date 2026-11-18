@@ -246,7 +246,7 @@ Built: 5 of 16.
 | Web page roster check-in | Launch | Asked | EVT-9 | ✓ |
 | The instructor marks who completed the class | Launch | Asked | EVT-10 | ✓ |
 | The instructor marks a person on the roster as a no-show, as late or as having left early | Launch | Asked | EVT-9, POR-12 | ✓ |
-| The instructor lets a person in at the door, at any time, whatever would stop them registering themselves. The person pays on their own phone and is on the roster once the seat is paid, so nobody is checked in unpaid and nothing is owed | Launch | Asked | EVT-11, POR-12 | |
+| The instructor lets a person in at the door, at any time, whatever would stop them registering themselves. The card shows a code for one seat. The person scans it, registers and pays on their own phone, and is on the roster once the seat is paid, so nobody is checked in unpaid and nothing is owed | Launch | Asked | EVT-40, EVT-11, POR-12 | |
 | Attendance chased until handed in | Launch | Hand | EVT-24 | ✓ |
 | The no-show policy carried out: warning, rising fees, blocks | Launch | Hand | EVT-21 | |
 | Appeals | Launch | Hand | EVT-22 | |
