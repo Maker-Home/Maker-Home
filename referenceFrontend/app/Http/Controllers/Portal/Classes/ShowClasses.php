@@ -81,7 +81,7 @@ final readonly class ShowClasses
 
     /**
      * The courses in the order the page draws them: those with a class scheduled first, the soonest
-     * first, so a person new to the hackerspace sees what they can sign up for before anything else; then
+     * first, so a person new to the organization sees what they can sign up for before anything else; then
      * the courses with nothing scheduled. Otherwise each stays in the order the server listed it, by name.
      *
      * @param  list<Course>  $courses  The courses, as listed.
