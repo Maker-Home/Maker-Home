@@ -12,7 +12,7 @@ final readonly class CorrectInstructorEarningRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  CorrectInstructorEarningRequestAmount  $amount  What to add to what the instructor is owed for the class, below nothing to take some off. Never nothing.
+     * @param  CorrectInstructorEarningRequestAmount  $amount  The figure the instructor is to have for the class, in all: not a difference. Nothing is allowed.
      * @param  string  $reason  Why, in the treasurer's words.
      */
     public function __construct(

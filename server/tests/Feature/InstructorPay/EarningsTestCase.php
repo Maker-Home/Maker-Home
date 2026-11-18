@@ -223,6 +223,20 @@ abstract class EarningsTestCase extends InstructorPayTestCase
     }
 
     /**
+     * Set the figure an instructor is to have for a class, through the operation, with a reason.
+     *
+     * @param  InstructorEarning  $line  A line of the instructor and the class.
+     * @param  int  $figure  The figure, in minor units.
+     * @param  array<string, string>  $as  The caller's headers.
+     * @param  ?string  $key  The idempotency key; a new one when null.
+     * @return TestResponse<Response>
+     */
+    protected function setTo(InstructorEarning $line, int $figure, array $as, ?string $key = null): TestResponse
+    {
+        return $this->callOperation('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/corrections', ['amount' => $this->amount($figure), 'reason' => 'The second hour was cut short.'], [...$as, 'Idempotency-Key' => $key ?? 'change-'.$this->unknownId()->value]);
+    }
+
+    /**
      * List every line of a class as the treasurer.
      *
      * @param  Event  $event  The class.

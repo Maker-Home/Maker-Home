@@ -11,14 +11,14 @@ use App\Support\Contract\Example;
 use App\Support\Memberships\Money;
 
 /**
- * The input of changing what an instructor earned for a class (docs/design.md INS-5): the amount to add,
- * with its sign, and the reason.
+ * The input of setting what an instructor earned for a class (docs/design.md INS-5): the figure the
+ * instructor is to have for the class, never below nothing, and the reason.
  */
-#[Describes('What to add to what the instructor is owed for the class, below nothing to take some off. Never nothing.', field: 'amount')]
-#[Describes('A count of minor units, with its sign. Nothing is refused with malformed.', field: 'amount.amount')]
+#[Describes('The figure the instructor is to have for the class, in all: not a difference. Nothing is allowed.', field: 'amount')]
+#[Describes('A count of minor units, at least nothing. Below nothing is refused with malformed.', field: 'amount.amount')]
 #[Describes('An ISO 4217 currency code: the line\'s own, or it is refused with malformed.', field: 'amount.currency')]
 #[Describes('Why, in the treasurer\'s words.', field: 'reason')]
-#[Example(['amount' => ['amount' => -1500, 'currency' => 'USD'], 'reason' => 'The second meeting was cut short.'])]
+#[Example(['amount' => ['amount' => 3500, 'currency' => 'USD'], 'reason' => 'The second meeting was cut short.'])]
 final class CorrectInstructorEarningRequest extends ApiRequest
 {
     /**
@@ -31,14 +31,14 @@ final class CorrectInstructorEarningRequest extends ApiRequest
     {
         return [
             'amount' => ['required', 'array'],
-            'amount.amount' => ['required', 'integer:strict', 'min:-'.LedgerFields::MOST_MINOR_UNITS, 'max:'.LedgerFields::MOST_MINOR_UNITS],
+            'amount.amount' => ['required', 'integer:strict', 'min:0', 'max:'.LedgerFields::MOST_MINOR_UNITS],
             'amount.currency' => ['required', 'string', LedgerFields::CURRENCY_PATTERN],
             'reason' => ['required', 'string', 'min:1', 'max:'.LedgerFields::MOST_WORDS],
         ];
     }
 
     /**
-     * The amount, with its sign.
+     * The figure, at least nothing.
      */
     public function amount(): Money
     {

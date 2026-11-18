@@ -31,8 +31,9 @@ use Illuminate\Contracts\Bus\Dispatcher;
  * change did, and the registrations part, the class times and the ledger are not changed for it. The facts
  * are: a payment, a refund or a credit given back of a class's seat or materials fee; a time recorded or
  * corrected; a check-in made, changed or removed, which is how an admin changes a mark or a guest count;
- * and the arrangement set the one time after the submission. A check-in removed is found by the
- * registration it was made for, as the trail keeps it. Nothing is asked while a migration runs, or while
+ * a meeting of the class added, moved or removed; and the arrangement set the one time after the
+ * submission. A check-in removed is found by the registration it was made for, and a meeting removed by
+ * the class it was of, as the trail keeps them. Nothing is asked while a migration runs, or while
  * the tables of what instructors earned are not there.
  */
 final readonly class EarningFactsListener implements ChangedRecordsListener
@@ -70,6 +71,7 @@ final readonly class EarningFactsListener implements ChangedRecordsListener
             ...$this->byColumn(SubmittedPayShare::class, $ids[(new SubmittedPayShare)->auditRecordType()] ?? []),
             ...$this->ofTimeEntries($ids[(new EventTimeEntry)->auditRecordType()] ?? []),
             ...$this->ofCheckIns($ids[(new EventCheckIn)->auditRecordType()] ?? []),
+            ...$this->ofMeetings($ids[(new EventMeeting)->auditRecordType()] ?? []),
             ...$this->ofLines([
                 ...$this->lineKeys(PaymentAllocation::class, 'invoice_line_id', $ids[(new PaymentAllocation)->auditRecordType()] ?? []),
                 ...$this->lineKeys(RefundLine::class, 'invoice_line_id', $ids[(new RefundLine)->auditRecordType()] ?? []),
@@ -134,6 +136,28 @@ final readonly class EarningFactsListener implements ChangedRecordsListener
         }
 
         return array_values(array_map(intval(...), $query->pluck('event_id')->all()));
+    }
+
+    /**
+     * The classes of some meetings, those removed by the class the trail says each was of.
+     *
+     * @param  list<string>  $publicIds  Their public ids.
+     * @return list<int> The classes' row keys.
+     */
+    private function ofMeetings(array $publicIds): array
+    {
+        if ($publicIds === []) {
+            return [];
+        }
+        $found = EventMeeting::query()->whereIn('public_id', $publicIds)->get(['public_id', 'event_id'])->all();
+        $keys = array_map(static fn (EventMeeting $meeting): int => $meeting->event_id, $found);
+        $gone = array_values(array_diff($publicIds, array_map(static fn (EventMeeting $meeting): string => $meeting->public_id, $found)));
+        $goneEvents = array_values($this->trail->referredWhenMade((new EventMeeting)->auditRecordType(), 'eventId', $gone));
+        if ($goneEvents !== []) {
+            array_push($keys, ...array_values(array_map(intval(...), Event::query()->whereIn('public_id', $goneEvents)->pluck('id')->all())));
+        }
+
+        return array_values($keys);
     }
 
     /**

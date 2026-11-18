@@ -5,12 +5,18 @@ declare(strict_types=1);
 namespace Tests\Feature\InstructorPay;
 
 use App\Contracts\EventGround\ClassEnding;
+use App\Contracts\HasDeferredSteps;
+use App\Contracts\Pricing\PriceQuotes;
 use App\Enums\Events\EventAudience;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Models\Agreements\Agreement;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\InstructorPay\SubmittedPayArrangement;
 use App\Models\People\Person;
+use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
+use App\Services\Agreements\AgreementBook;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
@@ -19,12 +25,20 @@ use App\Services\InstructorPay\EarningFigures;
 use App\Services\InstructorPay\EarningsAtSubmission;
 use App\Services\InstructorPay\InstructorEarnings;
 use App\Services\InstructorPay\PayArrangementTables;
+use App\Services\Pricing\PricingQuotes;
 use App\Services\Registrations\AttendanceSubmissions;
+use App\Services\Registrations\Registrations;
+use App\Support\Agreements\NewAgreement;
 use App\Support\Courses\NewCourse;
 use App\Support\EventGround\ClassEndings;
 use App\Support\Events\EventInput;
 use App\Support\Events\MeetingInput;
+use App\Support\Refusal;
+use App\Support\Registrations\RegistrationSettings;
+use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
+use Database\Fixtures\PricingFixture;
+use Database\Fixtures\RegistrationFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\InstructorPay\FailingClassEnding;
@@ -34,11 +48,19 @@ use Tests\Support\InstructorPay\FailingClassEnding;
  * INS-4, P7): one `pay` line for each instructor the class kept, worked from what it kept, for each type
  * of arrangement with its edges; whole units, the units left over going to the lowest row keys, so the
  * lines of a class total what it earned; no line for none and for nothing set; the facts kept on each line;
- * nothing kept by a submission that fails after the lines are made; and a submission that works, making
- * no line, while the migration is pending.
+ * nothing kept by a submission that fails after the lines are made; a submission that works, making
+ * no line, and a job that works nothing out, while the migration is pending, and the lines that class gets
+ * once from the deferred step after it; fees before tax for a taxed seat, refunded in part; and a head
+ * for each person checked in, not for one who waits on the waiver, and once for two registrations.
  */
 final class EarningsWorkedOutTest extends EarningsTestCase
 {
+    /** The migration that adds the tables of what instructors earned. */
+    private const string EARNINGS_MIGRATION = '2026_11_18_466101_add_instructor_earnings.php';
+
+    /** The migration whose deferred step works out the classes submitted while that one was pending. */
+    private const string CATCH_UP_MIGRATION = '2026_11_18_467101_work_out_the_classes_submitted_before_earnings_were_kept.php';
+
     public function test_a_flat_amount_for_the_class_is_divided_by_uneven_percents_and_the_unit_left_over_goes_to_the_lowest_row_key(): void
     {
         [$event, [$first, $second]] = $this->taughtClass(2);
@@ -291,10 +313,129 @@ final class EarningsWorkedOutTest extends EarningsTestCase
             $this->assertTrue($this->stored(SubmittedPayArrangement::class)->where('event_id', $event->id)->exists());
             $this->assertFalse(Schema::hasTable('instructor_earnings'), 'Nothing asked of a table that is not there.');
             $this->callOperation('GET', '/api/v1/instructorEarnings', headers: $as)->assertStatus(200)->assertJsonPath('items', []);
+            $this->assertSame(0, $this->app->make(InstructorEarnings::class)->workOutAgain($event->public_id), 'The job works nothing out while the tables are not there.');
         } finally {
             DB::rollBack();
             $this->app->forgetInstance(PayArrangementTables::class);
         }
+    }
+
+    public function test_a_class_submitted_while_the_migration_was_pending_gets_its_lines_from_the_deferred_step_once(): void
+    {
+        [$event, [$teacher]] = $this->taughtClass();
+        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000), 'per' => 'class']);
+        $window = $this->app->make(MigrationWindow::class);
+        $this->travelTo($this->meetings($event)[0]->starts_at->addMinutes(30));
+        [, $teacherAs] = $this->signedIn(person: $teacher);
+        $holders = [InstructorEarnings::class, EarningsAtSubmission::class, EarningFactsListener::class];
+
+        DB::beginTransaction();
+        try {
+            $window->during(static function (): void {
+                DB::statement('DROP TABLE instructor_earning_approvals, instructor_earnings');
+            });
+            $this->app->instance(PayArrangementTables::class, new PayArrangementTables(DB::connection()));
+            foreach ($holders as $holder) {
+                $this->app->forgetInstance($holder);
+            }
+            $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $teacherAs)->assertStatus(200);
+            $this->travelBack();
+
+            $added = require database_path('migrations/'.self::EARNINGS_MIGRATION);
+            $window->during(static function () use ($added): void {
+                $added->up();
+            });
+            $this->app->instance(PayArrangementTables::class, new PayArrangementTables(DB::connection()));
+            foreach ($holders as $holder) {
+                $this->app->forgetInstance($holder);
+            }
+            $this->assertSame([], $this->earningsOf($event));
+
+            $steps = require database_path('migrations/'.self::CATCH_UP_MIGRATION);
+            $this->assertInstanceOf(HasDeferredSteps::class, $steps);
+            for ($run = 1; $run <= 2; $run++) {
+                foreach ($steps->deferredSteps() as $step) {
+                    $window->during(static fn (): int => $step->perform(DB::connection()));
+                }
+                $this->workEarnings();
+                $this->assertSame([$teacher->id => 5000], $this->totalsOf($event), "Run {$run}: the class has its pay line, once.");
+            }
+            $this->assertCount(1, $this->earningsOf($event)[$teacher->id]);
+        } finally {
+            DB::rollBack();
+            $this->app->forgetInstance(PayArrangementTables::class);
+            foreach ($holders as $holder) {
+                $this->app->forgetInstance($holder);
+            }
+        }
+    }
+
+    public function test_a_percent_of_the_fees_counts_a_taxed_seat_before_tax_and_a_part_refund_by_what_it_gave_back_of_the_price(): void
+    {
+        // The price quote of the server, with its tax table, in place of the base's stand-in.
+        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->app->forgetInstance(Registrations::class);
+        $this->registrations = $this->app->make(RegistrationFixture::class);
+        $this->app->make(PricingFixture::class)->taxClass(['Sales tax' => 75200], [InvoiceLineType::ClassSeat]);
+        $event = $this->membersClass(price: 2500, days: 3);
+        $teacher = $this->people->withSignIn();
+        $this->teach($event, [$teacher]);
+        $this->arrange($event, ['type' => 'feePercent', 'percent' => 100, 'materialsFeeCounts' => false]);
+        $seat = $this->paidSeat($event);
+        $this->assertSame(2688, $this->paymentOf($seat)->amount, 'The seat of 2500 with 188 of tax.');
+
+        $this->submitLast($event, $teacher);
+        $this->assertSame([$teacher->id => 2500], $this->totalsOf($event), 'Before tax.');
+
+        $this->refund($this->paymentOf($seat), 1000);
+        $this->workEarnings();
+
+        $this->assertSame([$teacher->id => 1570], $this->totalsOf($event), '2500 less the 930 of the price the refund gave back.');
+        $this->assertSame(1570, $this->earningsOf($event)[$teacher->id][1]->fees_collected);
+    }
+
+    public function test_by_the_head_a_person_who_arrived_and_waits_on_the_waiver_is_no_head(): void
+    {
+        $event = $this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $this->at(3), ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id, 'audience' => EventAudience::Members, 'waiverAsked' => true]);
+        $teacher = $this->people->withSignIn();
+        $this->teach($event, [$teacher]);
+        $this->arrange($event, ['type' => 'perAttendee', 'amount' => $this->amount(800)]);
+        $signed = $this->registered($event);
+        $waits = $this->registered($event);
+        $this->checkedIn($event, $signed, $this->meetings($event)[0]);
+        $made = DB::transaction(fn (): Agreement|Refusal => $this->app->make(AgreementBook::class)->create(new NewAgreement('waiver'.bin2hex(random_bytes(5)), 'Liability waiver', 'The new text.', false, null)));
+        $this->assertInstanceOf(Agreement::class, $made);
+        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $made->key);
+        $arrived = $this->checkedIn($event, $waits, $this->meetings($event)[0]);
+        $this->assertNull($this->stored(EventCheckIn::class)->where('public_id', $arrived)->sole()->checked_in_at, 'They arrived and wait on the waiver.');
+
+        $this->submitLast($event, $teacher);
+
+        $this->assertSame([$teacher->id => 800], $this->totalsOf($event));
+    }
+
+    public function test_by_the_head_a_person_with_two_registrations_of_the_class_both_checked_in_is_one_head(): void
+    {
+        $event = $this->aClass();
+        $teacher = $this->people->withSignIn();
+        $this->teach($event, [$teacher]);
+        $this->arrange($event, ['type' => 'perAttendee', 'amount' => $this->amount(800)]);
+        $first = $this->registered($event);
+        $second = $this->registered($event);
+        $this->checkedIn($event, $first, $this->meetings($event)[0]);
+        $this->checkedIn($event, $second, $this->meetings($event)[0]);
+        // As a merge leaves them: the one canceled, both now the one person's.
+        DB::transaction(function () use ($first, $second): void {
+            $moved = $this->stored(Registration::class)->whereKey($second->id)->sole();
+            $moved->person_id = $first->person_id;
+            $moved->canceled_at = CarbonImmutable::now();
+            $moved->save();
+        });
+
+        $this->submitLast($event, $teacher);
+
+        $this->assertSame([$teacher->id => 800], $this->totalsOf($event));
+        $this->assertSame(1, $this->earningsOf($event)[$teacher->id][0]->head_count);
     }
 
     /**

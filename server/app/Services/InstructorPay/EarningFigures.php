@@ -14,6 +14,7 @@ use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\InstructorPay\SubmittedPayArrangement;
 use App\Models\Ledger\InvoiceLine;
+use App\Models\Ledger\RefundLine;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
@@ -35,12 +36,14 @@ use Illuminate\Database\Eloquent\Builder;
  * - By the hour: each instructor's own hours, divided by nothing: the meetings' scheduled lengths, or the
  *   hours taught ({@see ClassTimes}); the amount for each hour times the seconds, over 3600, to the nearest
  *   whole unit, a half up.
- * - By the head: the amount times the people checked in at one meeting or more, each once for the class,
- *   with the most guests recorded as present with them at any one meeting, divided by the percents kept.
+ * - By the head: the amount times the people checked in at one meeting or more, each once for the class
+ *   however many registrations they hold, with the most guests recorded as present with them at any one
+ *   meeting, divided by the percents kept.
  * - A percent of the fees: that percent, in whole units down, of what the class's seats were paid less
  *   what was given back, before tax, with the materials fees where the terms count them, divided by the
- *   percents kept. A line's part before tax is what is kept of it, paid less given back, in the share its
- *   price bears to its total with tax, in whole units down.
+ *   percents kept. A line paid in full keeps its price less what refunds gave back of the price; a line
+ *   paid in part keeps what is kept of it, paid less given back, in the share its price bears to its total
+ *   with tax, in whole units down.
  *
  * Each division gives each instructor their percent of the whole in whole units down, and the units left
  * over go one each to the instructors in the order of their row keys, as the percents' leftover points do,
@@ -150,19 +153,20 @@ final readonly class EarningFigures
     }
 
     /**
-     * The people checked in at one meeting or more of the class, each once, with the most guests recorded
-     * as present with them at any one meeting.
+     * The people checked in at one meeting or more of the class, each once however many registrations
+     * they hold for it, with the most guests recorded as present with them at any one meeting.
      *
      * @param  Event  $event  The class.
      */
     private function headCount(Event $event): int
     {
-        $rows = EventCheckIn::query()->whereNotNull('checked_in_at')
-            ->whereIn('event_registration_id', Registration::query()->where('event_id', $event->id)->select('id'))
-            ->groupBy('event_registration_id')->selectRaw('event_registration_id, max(guests_present) as guests')->toBase()->get()->all();
+        $rows = EventCheckIn::query()->whereNotNull('event_check_ins.checked_in_at')
+            ->join('event_registrations', 'event_registrations.id', '=', 'event_check_ins.event_registration_id')
+            ->where('event_registrations.event_id', $event->id)
+            ->groupBy('event_registrations.person_id')->selectRaw('event_registrations.person_id, max(event_check_ins.guests_present) as guests')->toBase()->get()->all();
         $heads = 0;
         foreach ($rows as $row) {
-            /** @var object{event_registration_id: int, guests: int|string|null} $row */
+            /** @var object{person_id: int, guests: int|string|null} $row */
             $heads += 1 + (int) $row->guests;
         }
 
@@ -172,7 +176,9 @@ final readonly class EarningFigures
     /**
      * What the class's seats were paid less what was given back, before tax, with the materials fees where
      * the terms count them, in minor units: the lines billed for the class's registrations and for seats
-     * bought at the class.
+     * bought at the class. A line paid in full keeps its price less what refunds gave back of the price, as
+     * the refunds' own rows say; only a line paid in part keeps a share of what is kept of it, in the share
+     * its price bears to its total with tax, in whole units down.
      *
      * @param  Event  $event  The class.
      * @param  PayTerms  $terms  The terms kept.
@@ -188,13 +194,21 @@ final readonly class EarningFigures
                 $query->where('for_record', $event->public_id)
                     ->orWhereIn('for_record', Registration::query()->where('event_id', $event->id)->select('public_id'));
             })->orderBy('id')->pluck('id')->all()));
+        if ($keys === []) {
+            return 0;
+        }
+        $priceRefunded = array_map(intval(...), RefundLine::query()->whereIn('invoice_line_id', $keys)->whereNull('invoice_line_tax_id')
+            ->groupBy('invoice_line_id')->selectRaw('invoice_line_id, sum(amount) as amount')->pluck('amount', 'invoice_line_id')->all());
         $fees = 0;
-        foreach ($this->ledger->figures($keys) as $figures) {
+        foreach ($this->ledger->figures($keys) as $key => $figures) {
             $kept = max(0, $figures->paid - $figures->refunded);
             $price = $figures->total - $figures->tax;
-            if ($kept > 0 && $figures->total > 0 && $price > 0) {
-                $fees += intdiv($kept * $price, $figures->total);
+            if ($kept <= 0 || $figures->total <= 0 || $price <= 0) {
+                continue;
             }
+            $fees += $figures->paid >= $figures->total
+                ? max(0, $price - ($priceRefunded[$key] ?? 0))
+                : intdiv($kept * $price, $figures->total);
         }
 
         return $fees;

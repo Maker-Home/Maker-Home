@@ -15,10 +15,13 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Change what an instructor is owed for a class (docs/design.md INS-5, P7): a correction line, for the
- * amount given with its sign and the treasurer's reason, which names the line the path names and is
- * approved as it is made. Nothing is changed of the line corrected. Working the class out again later
- * never undoes it. The treasurer changes their own lines as anyone's.
+ * Set what an instructor is owed for a class (docs/design.md INS-5, P7): the figure given is what the
+ * instructor is to have for the class in all, with the treasurer's reason. One correction line is written
+ * for the difference between the figure and what the instructor's lines of the class total, naming the
+ * line the path names, and is approved as it is made; a figure equal to the total writes nothing and
+ * answers the line the path names as it stands. Nothing is changed of the line corrected. From then on the
+ * figure stands: where a fact changes afterwards, a line of nothing that says what changed waits for the
+ * treasurer, and nothing is added to the amount. The treasurer sets their own lines as anyone's.
  */
 final readonly class CorrectInstructorEarning
 {
@@ -36,19 +39,16 @@ final readonly class CorrectInstructorEarning
     /**
      * Correct it.
      *
-     * @param  CorrectInstructorEarningRequest  $request  The amount and the reason.
+     * @param  CorrectInstructorEarningRequest  $request  The figure and the reason.
      * @param  InstructorEarning  $instructorEarningId  The line the path names.
-     * @return Answer|Refusal The correction, or a refusal: `malformed` naming `amount.amount` for nothing,
-     *                        or naming `amount.currency` for an
-     *                        amount in another currency than the line's; `notFound` for a caller who is
-     *                        not a person on record.
+     * @return Answer|Refusal The correction, or the line the path names where nothing was written, or a
+     *                        refusal: `malformed` naming `amount.amount` for a figure below nothing, or
+     *                        naming `amount.currency` for a figure in another currency than the line's;
+     *                        `notFound` for a caller who is not a person on record.
      */
     public function __invoke(CorrectInstructorEarningRequest $request, InstructorEarning $instructorEarningId): Answer|Refusal
     {
         $amount = $request->amount();
-        if ($amount->amount === 0) {
-            return StandardRefusals::malformed(['amount.amount' => 'A change of nothing changes nothing.']);
-        }
         if ($amount->currency !== $instructorEarningId->currency) {
             return StandardRefusals::malformed(['amount.currency' => "The line is in {$instructorEarningId->currency}."]);
         }

@@ -6,8 +6,11 @@ namespace Tests\Feature\InstructorPay;
 
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\SignIn\SignInFactor;
+use App\Http\Requests\Queues\ChangeQueueRequest;
+use App\Http\Requests\Queues\ListQueueItemsRequest;
 use App\Models\Events\Event;
 use App\Models\InstructorPay\InstructorEarning;
 use App\Models\InstructorPay\InstructorEarningApproval;
@@ -18,6 +21,7 @@ use App\Services\InstructorPay\InstructorEarningAnswers;
 use App\Services\InstructorPay\InstructorEarningReferenceHolder;
 use App\Services\InstructorPay\InstructorPayQueue;
 use App\Services\Permissions\RoleGrantService;
+use App\Support\Audit\AuditPathViolation;
 use App\Support\People\PersonMerge;
 use App\Support\Permissions\StartingRoles;
 use Illuminate\Support\Facades\DB;
@@ -29,8 +33,10 @@ use Symfony\Component\HttpFoundation\Response;
  * SEC-59, QUE-3): a person reads their own alone, another instructor of the class none of it, a role that
  * sees money everyone's, a key with that permission the list and nothing else, a personal token one's
  * own; the treasurer approves once and changes an amount with a reason, approved as it is made, their own
- * lines as anyone's, after a recent reauthentication; the queue's item comes with a line and goes with its
- * approval; a merge moves the lines; and a page of lines costs as many statements however long.
+ * lines as anyone's, after a recent reauthentication; a treasurer's personal token reads their own lines
+ * alone; the queue's item comes with a line and goes with its approval, and is given only to a role that
+ * sees money; a line is never changed or removed; a merge moves the lines; and a page of lines costs as
+ * many statements however long.
  */
 final class InstructorEarningOperationsTest extends EarningsTestCase
 {
@@ -63,7 +69,7 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
         $this->callOperation('GET', '/api/v1/instructorEarnings?personId='.$first->public_id.'&eventId='.$event->public_id, headers: $viewer)->assertStatus(200)->assertJsonCount(1, 'items');
         $this->callOperation('GET', '/api/v1/instructorEarnings?colour=red', headers: $viewer)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->approve($line, $viewer)->assertStatus(403);
-        $this->change($line, -100, $viewer)->assertStatus(403);
+        $this->setTo($line, 100, $viewer)->assertStatus(403);
         $this->assertFalse($this->stored(InstructorEarningApproval::class)->where('instructor_earning_id', $line->id)->exists());
     }
 
@@ -107,31 +113,35 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
         $this->reauthentications->given = false;
 
         $this->approve($line, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->change($line, 100, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->setTo($line, 100, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->reauthentications->given = true;
         $this->assertFalse($this->stored(InstructorEarningApproval::class)->where('instructor_earning_id', $line->id)->exists());
         $this->assertSame(1, $this->stored(InstructorEarning::class)->where('event_id', $event->id)->count());
     }
 
-    public function test_the_treasurers_change_is_a_correction_approved_as_it_is_made_and_a_repeat_makes_it_once(): void
+    public function test_the_treasurer_sets_a_figure_as_one_correction_approved_as_it_is_made_and_a_repeat_makes_it_once(): void
     {
         [$event, [$first]] = $this->paidClass(1);
         [$treasurer, $as] = $this->treasurer();
         $line = $this->earningsOf($event)[$first->id][0];
         $key = 'change-'.$this->unknownId()->value;
 
-        $made = $this->change($line, -1500, $as, $key)->assertStatus(201)
+        $made = $this->setTo($line, 3500, $as, $key)->assertStatus(201)
             ->assertJsonPath('type', 'correction')->assertJsonPath('amount.amount', -1500)->assertJsonPath('corrects', $line->public_id)
             ->assertJsonPath('reason', 'The second hour was cut short.')->assertJsonPath('facts', null)->assertJsonPath('status', 'approved');
-        $again = $this->change($line, -1500, $as, $key)->assertStatus(201);
+        $again = $this->setTo($line, 3500, $as, $key)->assertStatus(201);
 
         $this->assertSame($made->json('id'), $again->json('id'));
         $this->assertSame(2, $this->stored(InstructorEarning::class)->where('event_id', $event->id)->count(), 'Made once.');
         $correction = $this->stored(InstructorEarning::class)->where('public_id', $made->json('id'))->sole();
         $this->assertSame($treasurer->id, $correction->made_by_person_id);
         $this->assertSame([$first->id => 3500], $this->totalsOf($event));
-        $this->change($line, 0, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+
+        $this->setTo($correction, 3500, $as)->assertStatus(201)->assertJsonPath('id', $correction->public_id)->assertJsonPath('amount.amount', -1500);
+        $this->assertSame(2, $this->stored(InstructorEarning::class)->where('event_id', $event->id)->count(), 'A figure equal to the total writes nothing.');
+        $below = $this->setTo($line, -1, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->assertArrayHasKey('amount.amount', (array) $below->json('error.fields'), 'A figure below nothing is refused.');
         $this->callOperation('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/corrections', ['amount' => ['amount' => 100, 'currency' => 'EUR'], 'reason' => 'Other money.'], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/corrections', ['amount' => $this->amount(100), 'reason' => 'Bonus.', 'approved' => false], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/corrections', ['amount' => $this->amount(100), 'reason' => ''], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400);
@@ -146,7 +156,68 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
         $line = $this->earningsOf($event)[$treasurer->id][0];
 
         $this->approve($line, $as)->assertStatus(200)->assertJsonPath('status', 'approved');
-        $this->change($line, 700, $as)->assertStatus(201)->assertJsonPath('instructor.id', $treasurer->public_id);
+        $this->setTo($line, 700, $as)->assertStatus(201)->assertJsonPath('instructor.id', $treasurer->public_id);
+    }
+
+    public function test_a_treasurers_personal_token_reads_their_own_lines_alone_and_approves_and_sets_nothing(): void
+    {
+        [$event, [$first]] = $this->paidClass(1);
+        $line = $this->earningsOf($event)[$first->id][0];
+        [$treasurer] = $this->treasurer();
+        [, $token] = $this->signedIn(scope: TokenScope::PersonalToken, person: $treasurer);
+
+        $this->callOperation('GET', '/api/v1/people/'.$treasurer->public_id.'/instructorEarnings', headers: $token)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/people/'.$first->public_id.'/instructorEarnings', headers: $token)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/instructorEarnings?eventId='.$event->public_id, headers: $token)->assertStatus(403);
+        $this->approve($line, $token)->assertStatus(403);
+        $this->setTo($line, 100, $token)->assertStatus(403);
+
+        $this->assertFalse($this->stored(InstructorEarningApproval::class)->where('instructor_earning_id', $line->id)->exists());
+        $this->assertSame(1, $this->stored(InstructorEarning::class)->where('event_id', $event->id)->count());
+    }
+
+    public function test_the_queues_item_of_a_line_is_given_only_to_a_role_that_sees_money(): void
+    {
+        [$event, [$first]] = $this->paidClass(1);
+        $line = $this->earningsOf($event)[$first->id][0];
+        [$blind, $blindAs] = $this->signedIn([Permission::SystemQueueWork, Permission::MembersPersonView]);
+        [$seer, $seerAs] = $this->signedIn([Permission::SystemQueueWork, Permission::MembersPersonView, Permission::MoneyAccountView]);
+        [, $manager] = $this->signedIn([Permission::SystemQueueManage]);
+        $path = '/api/v1/queues/'.QueueKey::InstructorPay->value;
+        $before = (array) $this->callOperation('GET', $path, headers: $manager)->assertStatus(200)->json('roleIds');
+        $ours = array_values(array_map(strval(...), $this->stored(Role::class)->whereIn('id', $this->stored(RoleGrant::class)->whereIn('person_id', [$blind->id, $seer->id])->select('role_id'))->pluck('public_id')->all()));
+        $this->assertCount(2, $ours);
+
+        $this->callOperation('PATCH', $path, ['roleIds' => [...$before, ...$ours]], $manager)->assertStatus(200);
+        $this->app->forgetInstance(ChangeQueueRequest::class);
+        try {
+            $this->assertTrue($this->queueNames($line, $seerAs), 'A role that sees money is given the item.');
+            $this->assertFalse($this->queueNames($line, $blindAs), 'A role that sees names and no money is not.');
+        } finally {
+            $this->callOperation('PATCH', $path, ['roleIds' => $before], $manager)->assertStatus(200);
+            $this->app->forgetInstance(ChangeQueueRequest::class);
+        }
+    }
+
+    public function test_a_line_is_never_changed_or_removed(): void
+    {
+        [$event, [$first]] = $this->paidClass(1);
+        $line = $this->earningsOf($event)[$first->id][0];
+
+        foreach (['changed' => static function (InstructorEarning $kept): void {
+            $kept->amount = 1;
+            $kept->save();
+        }, 'removed' => static function (InstructorEarning $kept): void {
+            $kept->delete();
+        }] as $what => $write) {
+            try {
+                $write($this->stored(InstructorEarning::class)->whereKey($line->id)->sole());
+                $this->fail("A line was {$what}.");
+            } catch (AuditPathViolation) {
+            }
+        }
+
+        $this->assertSame(5000, $this->stored(InstructorEarning::class)->whereKey($line->id)->sole()->amount);
     }
 
     public function test_a_merge_moves_the_lines_and_the_approvals_to_the_person_kept(): void
@@ -220,17 +291,26 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
     }
 
     /**
-     * Change a line by an amount, with a reason.
+     * Whether a line is among the items of the instructor pay queue a caller is given, every page read.
      *
      * @param  InstructorEarning  $line  The line.
-     * @param  int  $amount  The amount, with its sign.
      * @param  array<string, string>  $as  The caller's headers.
-     * @param  ?string  $key  The idempotency key; a new one when null.
-     * @return TestResponse<Response>
      */
-    private function change(InstructorEarning $line, int $amount, array $as, ?string $key = null): TestResponse
+    private function queueNames(InstructorEarning $line, array $as): bool
     {
-        return $this->callOperation('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/corrections', ['amount' => $this->amount($amount), 'reason' => 'The second hour was cut short.'], [...$as, 'Idempotency-Key' => $key ?? 'change-'.$this->unknownId()->value]);
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', '/api/v1/queues/'.QueueKey::InstructorPay->value.'/items?limit=200'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
+            $this->app->forgetInstance(ListQueueItemsRequest::class);
+            foreach ((array) $page->json('items') as $item) {
+                if ((((array) $item)['record']['id'] ?? null) === $line->public_id) {
+                    return true;
+                }
+            }
+            $cursor = $page->json('nextCursor');
+        } while (is_string($cursor));
+
+        return false;
     }
 
     /**

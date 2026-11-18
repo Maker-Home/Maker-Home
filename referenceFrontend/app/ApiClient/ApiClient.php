@@ -12071,7 +12071,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change what an instructor is owed for a class.
+     * Set what an instructor is owed for a class.
      *
      * `POST /api/v1/instructorEarnings/{instructorEarningId}/corrections`, permission money.instructorPay.manage.
      *

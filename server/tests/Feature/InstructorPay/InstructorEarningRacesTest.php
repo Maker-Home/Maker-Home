@@ -8,11 +8,14 @@ use App\Models\InstructorPay\InstructorEarningApproval;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\InstructorPay\ConcurrentApproval;
+use Tests\Support\InstructorPay\ConcurrentEarningChange;
 
 /**
  * Approvals of what an instructor earned sent together (docs/design.md INS-5): each in a process of its
  * own, released together from a gate. Of two approvals at once of one line, the line's lock lets one
- * write the approval and the other find it there, so it is approved once.
+ * write the approval and the other find it there, so it is approved once. Of two figures set at once, and
+ * of two jobs at once after a refund, the class's lock lets one write its line and the other find the
+ * total already right.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -32,6 +35,40 @@ final class InstructorEarningRacesTest extends EarningsTestCase
 
         $this->assertSame(['approved', 'approved'], $answers);
         $this->assertSame(1, $this->stored(InstructorEarningApproval::class)->where('instructor_earning_id', $line->id)->count(), 'Approved once.');
+    }
+
+    public function test_two_figures_set_at_once_for_one_instructor_write_one_correction(): void
+    {
+        [$event, [$teacher]] = $this->taughtClass();
+        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000), 'per' => 'class']);
+        $this->submitLast($event, $teacher);
+        $line = $this->earningsOf($event)[$teacher->id][0];
+        [$treasurer] = $this->treasurer();
+        $gate = 'test.gate:set-'.bin2hex(random_bytes(4));
+
+        $answers = $this->runTogether($gate, [ConcurrentEarningChange::setting($line->public_id, $treasurer->public_id, 1000, $gate), ConcurrentEarningChange::setting($line->public_id, $treasurer->public_id, 1000, $gate)]);
+
+        $this->assertSame(['done', 'done'], $answers);
+        $this->assertSame([$teacher->id => 1000], $this->totalsOf($event));
+        $this->assertCount(2, $this->earningsOf($event)[$teacher->id], 'The class\'s lock lets one write the difference and the other find the total set.');
+    }
+
+    public function test_two_jobs_at_once_after_a_refund_add_one_correction(): void
+    {
+        $event = $this->membersClass(price: 2500, days: 3);
+        $teacher = $this->people->withSignIn();
+        $this->teach($event, [$teacher]);
+        $this->arrange($event, ['type' => 'feePercent', 'percent' => 100, 'materialsFeeCounts' => false]);
+        $seat = $this->paidSeat($event);
+        $this->submitLast($event, $teacher);
+        $this->refund($this->paymentOf($seat), 1000);
+        $gate = 'test.gate:jobs-'.bin2hex(random_bytes(4));
+
+        $answers = $this->runTogether($gate, [ConcurrentEarningChange::workingOut($event->public_id, $gate), ConcurrentEarningChange::workingOut($event->public_id, $gate)]);
+
+        $this->assertSame(['done', 'done'], $answers);
+        $this->assertSame([$teacher->id => 1500], $this->totalsOf($event));
+        $this->assertCount(2, $this->earningsOf($event)[$teacher->id], 'One correction.');
     }
 
     /**

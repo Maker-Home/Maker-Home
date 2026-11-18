@@ -10,6 +10,7 @@ use App\Models\InstructorPay\InstructorEarning;
 use App\Models\InstructorPay\InstructorEarningApproval;
 use App\Models\People\Person;
 use App\Support\InstructorPay\EarningFacts;
+use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
 use Illuminate\Database\ConnectionInterface;
 
@@ -20,14 +21,17 @@ use Illuminate\Database\ConnectionInterface;
  * - When a class's attendance is submitted, each instructor it kept gets one `pay` line, worked out by
  *   {@see EarningFigures}, inside the submission's own transaction and under its lock of the class's row.
  * - Afterwards, when a fact the figures are worked from changes, the class is worked out again, under the
- *   same lock: where an instructor's figure differs from what the lines the system worked out for them
- *   total, a `correction` line for the difference is added, naming their `pay` line and saying in a short
- *   reason what changed. A second run adds nothing. A class that has no line yet, as one kept with none
- *   set and then set the one time, gets its `pay` lines then. The treasurer's own corrections are not
- *   counted against the figure, so working out again never undoes them.
- * - The treasurer approves a line, once: a second approval changes nothing. A correction the treasurer
- *   makes, with an amount and a reason, is approved as it is made. The treasurer approves and corrects
- *   their own lines as anyone's.
+ *   same lock. For an instructor the treasurer has not set a figure for, where their figure differs from
+ *   what their lines total, a `correction` line for the difference is added, naming their `pay` line and
+ *   saying in a short reason what changed. For one the treasurer has set, the system adjusts the amount
+ *   no more: where a fact changed since their last line worked out, a `correction` line of nothing is
+ *   added, waiting, whose reason says what changed, so it comes before the treasurer again. A second run
+ *   adds nothing. A class that has no line yet, as one kept with none set and then set the one time, gets
+ *   its `pay` lines then. No line the system works out takes an instructor's total below nothing.
+ * - The treasurer approves a line, once: a second approval changes nothing. The treasurer sets the figure
+ *   an instructor is to have for a class, with a reason: one correction line for the difference from what
+ *   their lines total, approved as it is made, or nothing where the figure is the total. The treasurer
+ *   approves and sets their own lines as anyone's.
  *
  * Each act is audited as every record is. While the migration that adds the tables is pending, nothing is
  * worked out.
@@ -56,14 +60,13 @@ final readonly class InstructorEarnings
         if (! $this->tables->earningsAreThere() || InstructorEarning::query()->where('event_id', $event->id)->exists()) {
             return;
         }
-        foreach ($this->figures->of($event) as $figure) {
-            InstructorEarning::line($figure['person'], $event, InstructorEarningType::Pay, $figure['amount'], $figure['facts'])->save();
-        }
+        $this->payLines($event, $this->figures->of($event));
     }
 
     /**
      * Work a submitted class out again from what stands, under its lock, and add each line that brings an
-     * instructor's lines to their figure. A class not submitted, or not found, is left as it is.
+     * instructor's lines to their figure, or that brings a figure the treasurer set before them again. A
+     * class not submitted, or not found, is left as it is.
      *
      * @param  string  $eventId  The class's public id.
      * @return int How many lines were added.
@@ -79,33 +82,38 @@ final readonly class InstructorEarnings
             if (! $event instanceof Event || $event->attendance_submitted_at === null) {
                 return 0;
             }
-            $lines = InstructorEarning::query()->where('event_id', $event->id)->where('worked_out', true)->orderBy('id')->get()->all();
+            $lines = InstructorEarning::query()->where('event_id', $event->id)->orderBy('id')->get()->all();
             $figures = $this->figures->of($event);
             if ($lines === []) {
-                foreach ($figures as $figure) {
-                    InstructorEarning::line($figure['person'], $event, InstructorEarningType::Pay, $figure['amount'], $figure['facts'])->save();
-                }
-
-                return count($figures);
+                return $this->payLines($event, $figures);
             }
             $added = 0;
             foreach ($figures as $personKey => $figure) {
                 $theirs = array_values(array_filter($lines, static fn (InstructorEarning $line): bool => $line->person_id === $personKey));
                 $pay = array_values(array_filter($theirs, static fn (InstructorEarning $line): bool => $line->type === InstructorEarningType::Pay))[0] ?? null;
                 if (! $pay instanceof InstructorEarning) {
-                    InstructorEarning::line($figure['person'], $event, InstructorEarningType::Pay, $figure['amount'], $figure['facts'])->save();
+                    $added += $this->payLines($event, [$personKey => $figure]);
+
+                    continue;
+                }
+                $workedOut = array_values(array_filter($theirs, static fn (InstructorEarning $line): bool => $line->worked_out));
+                $before = $workedOut === [] ? null : $workedOut[count($workedOut) - 1]->facts();
+                $currency = $figure['amount']->currency;
+                if (array_filter($theirs, static fn (InstructorEarning $line): bool => $line->made_by_person_id !== null) !== []) {
+                    if ($before !== null && self::changes($before, $figure['facts']) === []) {
+                        continue;
+                    }
+                    InstructorEarning::line($figure['person'], $event, InstructorEarningType::Correction, new Money(0, $currency), $figure['facts'], $pay, self::reasonAfterSet($before, $figure['facts'], $currency))->save();
                     $added++;
 
                     continue;
                 }
                 $total = array_sum(array_map(static fn (InstructorEarning $line): int => $line->amount, $theirs));
-                $difference = $figure['amount']->amount - $total;
+                $difference = max(0, $figure['amount']->amount) - $total;
                 if ($difference === 0) {
                     continue;
                 }
-                $last = $theirs[count($theirs) - 1]->facts();
-                $reason = self::reason($last, $figure['facts']);
-                InstructorEarning::line($figure['person'], $event, InstructorEarningType::Correction, new Money($difference, $figure['amount']->currency), $figure['facts'], $pay, $reason)->save();
+                InstructorEarning::line($figure['person'], $event, InstructorEarningType::Correction, new Money($difference, $currency), $figure['facts'], $pay, self::reason($before, $figure['facts']))->save();
                 $added++;
             }
 
@@ -134,25 +142,68 @@ final readonly class InstructorEarnings
     }
 
     /**
-     * Change what an instructor is owed for a class by an amount, with a reason: a correction line that
-     * names the line given, made by the treasurer and approved as it is made.
+     * Set the figure an instructor is to have for a class, with a reason, under the class's lock: a
+     * correction line for the difference between the figure and what all their lines of the class total,
+     * naming the line given, made by the treasurer and approved as it is made. From then on the system
+     * adjusts that instructor's amount for the class no more. A figure equal to the total writes nothing.
      *
-     * @param  InstructorEarning  $earning  The line corrected.
-     * @param  Money  $amount  The difference, with its sign, in the line's currency.
+     * @param  InstructorEarning  $earning  A line of the instructor and the class.
+     * @param  Money  $figure  What the instructor is to have for the class, at least nothing, in the line's currency.
      * @param  string  $reason  Why.
-     * @param  Person  $by  Who makes it.
-     * @return InstructorEarning The correction.
+     * @param  Person  $by  Who sets it.
+     * @return InstructorEarning The correction, or the line given, as it stands, where nothing was written.
      */
-    public function correct(InstructorEarning $earning, Money $amount, string $reason, Person $by): InstructorEarning
+    public function correct(InstructorEarning $earning, Money $figure, string $reason, Person $by): InstructorEarning
     {
-        return $this->database->transaction(static function () use ($earning, $amount, $reason, $by): InstructorEarning {
+        return $this->database->transaction(static function () use ($earning, $figure, $reason, $by): InstructorEarning {
             $event = Event::query()->whereKey($earning->event_id)->lockForUpdate()->firstOrFail();
-            $correction = InstructorEarning::line($earning->person_id, $event, InstructorEarningType::Correction, $amount, null, $earning, $reason, $by);
+            $total = (int) InstructorEarning::query()->where('event_id', $event->id)->where('person_id', $earning->person_id)->sum('amount');
+            $difference = $figure->amount - $total;
+            if ($difference === 0) {
+                return InstructorEarning::query()->whereKey($earning->id)->firstOrFail();
+            }
+            $correction = InstructorEarning::line($earning->person_id, $event, InstructorEarningType::Correction, new Money($difference, $figure->currency), null, $earning, $reason, $by);
             $correction->save();
             new InstructorEarningApproval(['instructor_earning_id' => $correction->id, 'approved_by_person_id' => $by->id])->save();
 
             return $correction;
         });
+    }
+
+    /**
+     * Write a `pay` line for each figure, none below nothing.
+     *
+     * @param  Event  $event  The class.
+     * @param  array<int, array{person: Person, amount: Money, facts: EarningFacts}>  $figures  The figures.
+     * @return int How many lines were written.
+     */
+    private function payLines(Event $event, array $figures): int
+    {
+        foreach ($figures as $figure) {
+            InstructorEarning::line($figure['person'], $event, InstructorEarningType::Pay, new Money(max(0, $figure['amount']->amount), $figure['amount']->currency), $figure['facts'])->save();
+        }
+
+        return count($figures);
+    }
+
+    /**
+     * Which of the facts changed, by the words a reason names each by.
+     *
+     * @param  EarningFacts  $before  The facts of the last line worked out.
+     * @param  EarningFacts  $now  The facts as they stand.
+     * @return list<string>
+     */
+    private static function changes(EarningFacts $before, EarningFacts $now): array
+    {
+        return array_keys(array_filter([
+            'the arrangement' => $before->terms->columns() !== $now->terms->columns(),
+            'the meetings' => $before->meetings !== $now->meetings,
+            'the hours scheduled' => $before->scheduledSeconds !== $now->scheduledSeconds,
+            'the hours taught' => $before->taughtSeconds !== $now->taughtSeconds,
+            'the head count' => $before->headCount !== $now->headCount,
+            'the fees collected' => $before->feesCollected !== $now->feesCollected,
+            'the percent' => $before->percent !== $now->percent,
+        ]));
     }
 
     /**
@@ -164,18 +215,7 @@ final readonly class InstructorEarnings
      */
     private static function reason(?EarningFacts $before, EarningFacts $now): string
     {
-        if ($before === null) {
-            return 'Worked out again.';
-        }
-        $changed = array_keys(array_filter([
-            'the arrangement' => $before->terms->columns() !== $now->terms->columns(),
-            'the meetings' => $before->meetings !== $now->meetings,
-            'the hours scheduled' => $before->scheduledSeconds !== $now->scheduledSeconds,
-            'the hours taught' => $before->taughtSeconds !== $now->taughtSeconds,
-            'the head count' => $before->headCount !== $now->headCount,
-            'the fees collected' => $before->feesCollected !== $now->feesCollected,
-            'the percent' => $before->percent !== $now->percent,
-        ]));
+        $changed = $before === null ? [] : self::changes($before, $now);
         if ($changed === []) {
             return 'Worked out again.';
         }
@@ -183,5 +223,41 @@ final readonly class InstructorEarnings
         $words = $changed === [] ? $last : implode(', ', $changed).' and '.$last;
 
         return "Worked out again after a change of {$words}.";
+    }
+
+    /**
+     * The reason of the line of nothing that brings a figure the treasurer set before them again: what
+     * changed since the instructor's last line worked out, a sentence for each.
+     *
+     * @param  ?EarningFacts  $before  The facts of their last line worked out.
+     * @param  EarningFacts  $now  The facts as they stand.
+     * @param  string  $currency  The currency of the fees.
+     */
+    private static function reasonAfterSet(?EarningFacts $before, EarningFacts $now, string $currency): string
+    {
+        if ($before === null) {
+            return 'What this was worked out from changed after this was set.';
+        }
+        $sentences = [];
+        $fees = $now->feesCollected - $before->feesCollected;
+        if ($fees < 0) {
+            $sentences[] = 'A refund of '.LedgerAmounts::words(new Money(-$fees, $currency)).' came after this was set.';
+        } elseif ($fees > 0) {
+            $sentences[] = 'A payment of '.LedgerAmounts::words(new Money($fees, $currency)).' came after this was set.';
+        }
+        if ($now->headCount !== $before->headCount) {
+            $sentences[] = "The head count went from {$before->headCount} to {$now->headCount} after this was set.";
+        }
+        if ($now->taughtSeconds !== $before->taughtSeconds) {
+            $sentences[] = 'The hours taught changed after this was set.';
+        }
+        if ($now->meetings !== $before->meetings || $now->scheduledSeconds !== $before->scheduledSeconds) {
+            $sentences[] = 'The meetings changed after this was set.';
+        }
+        if ($before->terms->columns() !== $now->terms->columns() || $now->percent !== $before->percent) {
+            $sentences[] = 'The arrangement changed after this was set.';
+        }
+
+        return $sentences === [] ? 'What this was worked out from changed after this was set.' : implode(' ', $sentences);
     }
 }
