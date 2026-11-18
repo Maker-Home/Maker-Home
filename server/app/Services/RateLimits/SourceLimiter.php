@@ -13,6 +13,7 @@ use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\AddressVoucher;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\CredentialType;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Support\Api\AddressFacts;
@@ -23,6 +24,7 @@ use App\Support\PublicId;
 use App\Support\RateLimits\IpAddress;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\RateLimits\RateLimitTarget;
+use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -64,8 +66,9 @@ use Psr\Clock\ClockInterface;
  *
  * A credential that was sent and refused is counted here too ({@see refusedCredential()}), against the
  * caller's address by a number of its own, so that guessing a token or a key is limited. So is a scanned
- * code that belongs to nobody, for a class that caps them ({@see limitUnknownCode()}), against the caller
- * by the hour and by the day (ACC-25).
+ * code that belongs to nobody, for a class that caps them ({@see countUnknownCode()}), against the caller
+ * by the hour and by the day (ACC-25, EVT-9), and past either cap every scan of theirs is refused before
+ * its code is looked at ({@see limitUnknownCode()}).
  *
  * A class that counts what its operation makes ({@see RateLimitClass::countsWhatIsMade()}) is asked here
  * and counted nothing by the rate limit step; its operation counts each thing made ({@see countMade()}),
@@ -238,28 +241,22 @@ final readonly class SourceLimiter implements MadeLimit, RefusedCredentialLimit,
     }
 
     /**
-     * Count a scanned code that belongs to nobody against the caller who scanned it, their person or else
-     * their key, by the hour and by the day, each by its setting. Past either the code is not counted, and
-     * the refusal is counted as a security event of the class, as any count over its limit is.
+     * Whether the caller who scans, their person or else their key, is past the cap on codes that belong
+     * to nobody by the hour or by the day, each by its setting, asked before a code is looked at. Past
+     * either, the scan is refused with the time to wait until that count's window ends, and the refusal is
+     * counted as a security event of the class, as any count over its limit is. Nothing is counted here.
      *
      * @param  RateLimitClass  $class  The class, which caps codes that belong to nobody.
-     * @param  Caller  $caller  Who scanned it.
+     * @param  Caller  $caller  Who scans.
+     * @param  string  $message  The words of the refusal.
      *
      * @throws \LogicException When the class caps no codes, or the caller is neither a person nor a key.
      */
     #[\Override]
-    public function limitUnknownCode(RateLimitClass $class, Caller $caller): ?RefusalResponse
+    public function limitUnknownCode(RateLimitClass $class, Caller $caller, string $message): ?RefusalResponse
     {
-        if (! $class->capsUnknownCodes()) {
-            throw new \LogicException("The class {$class->value} caps no codes that belong to nobody.");
-        }
-        [$countedBy, $subject] = match (true) {
-            $caller->personId !== null => [CountedBy::Person, $caller->personId->value],
-            $caller->integrationKeyId !== null => [CountedBy::Key, $caller->integrationKeyId->value],
-            default => throw new \LogicException('Codes that belong to nobody are counted against a person or a key.'),
-        };
-        $keys = [];
-        foreach ([[RateLimitSettings::unknownCodesPerHour($class), 3_600], [RateLimitSettings::unknownCodesPerDay($class), 86_400]] as [$setting, $window]) {
+        [$countedBy, $subject] = self::unknownCodeSource($class, $caller);
+        foreach (self::unknownCodeCounts($class) as [$setting, $window]) {
             $key = $this->key($setting, $countedBy, $subject);
             if ($this->limiter->tooManyAttempts($key, $this->settings->integer($setting))) {
                 [$endsAt, $wait] = $this->waitOf($key, $window);
@@ -267,17 +264,66 @@ final readonly class SourceLimiter implements MadeLimit, RefusedCredentialLimit,
                     $this->events->countOverLimit($class, $countedBy, $subject, $endsAt);
                 });
 
-                return self::overLimitAnswer($wait);
+                return new RefusalResponse(new Refusal(RefusalCode::OverLimit, $message, 'The caller is past a cap on scanned codes that belong to nobody. Retry-After gives the seconds to wait.'), ['Retry-After' => (string) $wait]);
             }
-            $keys[] = [$key, $window];
         }
+
+        return null;
+    }
+
+    /**
+     * Count one scanned code that belongs to nobody against the caller who scanned it, their person or
+     * else their key, by the hour and by the day, outside any transaction.
+     *
+     * @param  RateLimitClass  $class  The class, which caps codes that belong to nobody.
+     * @param  Caller  $caller  Who scanned it.
+     *
+     * @throws \LogicException When the class caps no codes, or the caller is neither a person nor a key.
+     */
+    #[\Override]
+    public function countUnknownCode(RateLimitClass $class, Caller $caller): void
+    {
+        [$countedBy, $subject] = self::unknownCodeSource($class, $caller);
+        $keys = array_map(fn (array $count): array => [$this->key($count[0], $countedBy, $subject), $count[1]], self::unknownCodeCounts($class));
         $this->after->run(function () use ($keys): void {
             foreach ($keys as [$key, $window]) {
                 $this->limiter->hit($key, $window);
             }
         });
+    }
 
-        return null;
+    /**
+     * Whom codes that belong to nobody are counted against: the caller's person, or else their key.
+     *
+     * @param  RateLimitClass  $class  The class, which caps codes that belong to nobody.
+     * @param  Caller  $caller  Who scans.
+     * @return array{0: CountedBy, 1: string}
+     *
+     * @throws \LogicException When the class caps no codes, or the caller is neither a person nor a key.
+     */
+    private static function unknownCodeSource(RateLimitClass $class, Caller $caller): array
+    {
+        if (! $class->capsUnknownCodes()) {
+            throw new \LogicException("The class {$class->value} caps no codes that belong to nobody.");
+        }
+
+        return match (true) {
+            $caller->personId !== null => [CountedBy::Person, $caller->personId->value],
+            $caller->integrationKeyId !== null => [CountedBy::Key, $caller->integrationKeyId->value],
+            default => throw new \LogicException('Codes that belong to nobody are counted against a person or a key.'),
+        };
+    }
+
+    /**
+     * The two caps on codes that belong to nobody: each setting's name, which its count is kept under, and
+     * its window in seconds.
+     *
+     * @param  RateLimitClass  $class  The class, which caps codes that belong to nobody.
+     * @return list<array{0: string, 1: int}>
+     */
+    private static function unknownCodeCounts(RateLimitClass $class): array
+    {
+        return [[RateLimitSettings::unknownCodesPerHour($class), 3_600], [RateLimitSettings::unknownCodesPerDay($class), 86_400]];
     }
 
     /**

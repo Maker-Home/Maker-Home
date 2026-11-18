@@ -7,6 +7,7 @@ namespace App\Services\Registrations;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\RecordReach;
 use App\Contracts\Permissions\VisibleClassesOfMany;
+use App\Contracts\PersonReach;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\VisibilityClass;
@@ -15,6 +16,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Support\Api\AnswerWithheld;
 use App\Support\Api\Caller;
+use App\Support\Api\ReachedPerson;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -25,11 +27,12 @@ use Illuminate\Http\Request;
  * ({@see shown()}): every person registered for a caller who reaches the event through the relationship
  * `instructor`, a role beside it or not, and for anyone else only those whose names they may see, as
  * every other list keeps. The roster's lists, the answers of a check-in and of each mark, and the
- * roster's photo all ask it. A caller who holds the permission to see who is registered for every event
+ * roster's photo all ask it, and so does the repeat of a check-in kept for its idempotency key
+ * ({@see stillGives()}). A caller who holds the permission to see who is registered for every event
  * reads each row whole; an instructor only what taking attendance needs. A caller who manages events
  * changes any mark after attendance is submitted.
  */
-final readonly class RosterReach
+final readonly class RosterReach implements PersonReach
 {
     /**
      * @param  PermissionAnswer  $permissions  The permission function.
@@ -88,6 +91,43 @@ final readonly class RosterReach
 
             return $person !== null && in_array(VisibilityClass::Name, $seen[$person->public_id] ?? [], true);
         }));
+    }
+
+    /**
+     * Whether the caller is given a person who is not on the roster, as the roster would give them: a
+     * person on the class's waiting list is named only where they would be named once registered.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Event  $event  The event whose roster it is.
+     * @param  Person  $person  The person.
+     */
+    public function givesPerson(Caller $caller, Event $event, Person $person): bool
+    {
+        if (in_array(Relationship::Instructor, $this->reach->reachedThrough($caller, Permission::EventsRosterView, $event), true)) {
+            return true;
+        }
+
+        return in_array(VisibilityClass::Name, $this->many->visibleClassesOfMany($caller, [$person])[$person->public_id] ?? [], true);
+    }
+
+    /**
+     * Whether a person an answer kept for a repeat named on a roster is still given to the caller, as
+     * {@see shown()} gives them: the registration it named, still of that person, still on a roster the
+     * caller is given its person of.
+     *
+     * @param  Caller  $caller  Who repeats the call.
+     * @param  ReachedPerson  $person  The person named, with the public id of their registration.
+     */
+    #[\Override]
+    public function stillGives(Caller $caller, ReachedPerson $person): bool
+    {
+        $registration = Registration::query()->where('public_id', $person->reference)->first();
+        $event = $registration === null ? null : Event::query()->whereKey($registration->event_id)->first();
+        if ($registration === null || $event === null || $this->personOf($registration)->public_id !== $person->personId->value) {
+            return false;
+        }
+
+        return $this->shown($caller, $event, [$registration]) !== [];
     }
 
     /**

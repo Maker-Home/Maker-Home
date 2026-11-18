@@ -134,7 +134,7 @@ final readonly class WrapInTransaction
         }
         $claim = IdempotencyClaim::on($request);
         if ($claim !== null) {
-            $this->idempotency->keep($claim, $response, PeopleAnswered::classesOf($request));
+            $this->idempotency->keep($claim, $response, PeopleAnswered::classesOf($request), PeopleAnswered::reachedOf($request));
         }
         $this->database->commit();
 

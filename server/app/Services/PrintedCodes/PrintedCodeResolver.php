@@ -49,11 +49,12 @@ final readonly class PrintedCodeResolver implements CredentialResolver
      *
      * @param  ResolvedCredential  $credential  The code as resolved.
      * @param  \DateTimeImmutable  $at  The moment of the check.
+     * @param  bool  $tellsNotice  Whether a notice this use tells is told now. A printed code tells nothing, so this changes nothing.
      *
      * @throws \InvalidArgumentException When the credential is not a printed code.
      */
     #[\Override]
-    public function useOnce(ResolvedCredential $credential, \DateTimeImmutable $at): CredentialUse
+    public function useOnce(ResolvedCredential $credential, \DateTimeImmutable $at, bool $tellsNotice = true): CredentialUse
     {
         if ($credential->type !== AccessCredentialType::PrintedCode) {
             throw new \InvalidArgumentException('Only a printed code is used here.');

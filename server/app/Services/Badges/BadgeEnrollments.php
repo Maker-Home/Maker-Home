@@ -67,6 +67,7 @@ final readonly class BadgeEnrollments
      * @param  CursorPager  $pager  Pages a person's enrollments.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  Says that an enrollment was made or revoked, by its id.
+     * @param  NewPhoneNoticeColumn  $noticeColumn  Whether a use keeps the notice of a new phone owed yet.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -77,6 +78,7 @@ final readonly class BadgeEnrollments
         private CursorPager $pager,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private NewPhoneNoticeColumn $noticeColumn,
     ) {}
 
     /**
@@ -268,24 +270,37 @@ final readonly class BadgeEnrollments
 
     /**
      * Claim an accepted code of an enrollment, in the caller's transaction: its moment must be later than
-     * the last one accepted for the enrollment.
+     * the last one accepted for the enrollment. The notice of a new phone is told at the enrollment's first
+     * accepted code, or where a caller that told none took that one, at the first code after it that tells.
      *
      * @param  int  $enrollmentKey  The enrollment's row key.
      * @param  \DateTimeImmutable  $issuedAt  When the code says it was made.
      * @param  \DateTimeImmutable  $at  The moment of the check.
-     * @return ?bool Null where the code, or a later one, was accepted already; true where it is the
-     *               enrollment's first accepted code; false otherwise.
+     * @param  bool  $tellsNotice  Whether the notice of a new phone is told now; false keeps it owed.
+     * @return ?bool Null where the code, or a later one, was accepted already; true where the notice of a
+     *               new phone is told now; false otherwise.
      */
-    public function claimUse(int $enrollmentKey, \DateTimeImmutable $issuedAt, \DateTimeImmutable $at): ?bool
+    public function claimUse(int $enrollmentKey, \DateTimeImmutable $issuedAt, \DateTimeImmutable $at, bool $tellsNotice = true): ?bool
     {
         $issued = $issuedAt->setTimezone(new \DateTimeZone('UTC'))->format(self::MOMENT_FORMAT);
         $used = $at->setTimezone(new \DateTimeZone('UTC'))->format(self::MOMENT_FORMAT);
+        // While the column's migration is pending, the notice is told at the first accepted code, as before.
+        $owedKept = $this->noticeColumn->isThere();
         $made = $this->working->write(WorkingTable::BadgeEnrollmentUses, static fn (QueryBuilder $uses): int => $uses->insertOrIgnore([
             'badge_enrollment_id' => $enrollmentKey,
             'last_issued_at' => $issued,
             'last_used_at' => $used,
+            ...($owedKept ? ['new_phone_notice_owed' => ! $tellsNotice] : []),
         ]));
         if ($made === 1) {
+            return $tellsNotice || ! $owedKept;
+        }
+        $told = $tellsNotice && $owedKept && $this->working->write(WorkingTable::BadgeEnrollmentUses, static fn (QueryBuilder $uses): int => $uses
+            ->where('badge_enrollment_id', $enrollmentKey)
+            ->where('last_issued_at', '<', $issued)
+            ->where('new_phone_notice_owed', true)
+            ->update(['last_issued_at' => $issued, 'last_used_at' => $used, 'new_phone_notice_owed' => false])) === 1;
+        if ($told) {
             return true;
         }
         $moved = $this->working->write(WorkingTable::BadgeEnrollmentUses, static fn (QueryBuilder $uses): int => $uses

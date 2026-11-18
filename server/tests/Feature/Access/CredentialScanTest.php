@@ -79,6 +79,21 @@ final class CredentialScanTest extends BadgesTestCase
         $this->assertSame(1, DB::table('badge_enrollment_uses')->where('badge_enrollment_id', $phone['enrollment']->id)->count());
     }
 
+    public function test_a_scan_that_tells_no_notice_keeps_a_new_phone_owed_to_the_next_scan_that_tells_it(): void
+    {
+        $person = $this->states->inGoodStanding('Sample Member One');
+        $phone = $this->phoneOf($person);
+        $scan = $this->app->make(CredentialScan::class);
+
+        $quiet = DB::transaction(fn (): ScannedCredential => $scan->scan($this->codeOfPhone($phone, $person, 3), $this->at(), false));
+        $told = DB::transaction(fn (): ScannedCredential => $scan->scan($this->codeOfPhone($phone, $person, 2), $this->at()));
+        $after = DB::transaction(fn (): ScannedCredential => $scan->scan($this->codeOfPhone($phone, $person, 1), $this->at()));
+
+        $this->assertSame([AccessCredentialType::Badge, null, null], [$quiet->type, $quiet->refusal, $quiet->notice], 'The first code is taken, and tells nothing.');
+        $this->assertSame([null, AccessNotice::NewPhoneEnrolled], [$told->refusal, $told->notice], 'The next scan that tells is told of the new phone.');
+        $this->assertSame([null, null], [$after->refusal, $after->notice], 'It is told once.');
+    }
+
     public function test_a_badges_code_too_old_answers_its_reason_and_is_not_used(): void
     {
         $person = $this->states->inGoodStanding('Sample Member One');

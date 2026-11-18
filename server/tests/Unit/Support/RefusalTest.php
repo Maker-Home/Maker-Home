@@ -6,6 +6,7 @@ namespace Tests\Unit\Support;
 
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\RefusalType;
+use App\Enums\Registrations\CredentialNotAcceptedReason;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
@@ -29,10 +30,42 @@ final class RefusalTest extends TestCase
         $this->assertSame([], $refused->fields);
     }
 
+    public function test_a_refusal_that_a_person_is_not_registered_and_no_other_says_whether_a_seat_is_free(): void
+    {
+        $this->assertTrue((new Refusal(RefusalCode::NotRegistered, 'm', 'd', seatFree: true))->seatFree);
+        $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::NotRegistered, 'm', 'd'), \InvalidArgumentException::class);
+        $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::RegistrationNotValid, 'm', 'd', seatFree: false), \InvalidArgumentException::class);
+    }
+
+    public function test_a_refusal_that_a_scanned_code_is_not_taken_and_no_other_says_why(): void
+    {
+        $this->assertSame(CredentialNotAcceptedReason::BadgeExpired, (new Refusal(RefusalCode::CredentialNotAccepted, 'm', 'd', reason: CredentialNotAcceptedReason::BadgeExpired))->reason);
+        $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::CredentialNotAccepted, 'm', 'd'), \InvalidArgumentException::class);
+        $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::NotRegistered, 'm', 'd', seatFree: true, reason: CredentialNotAcceptedReason::CredentialUnknown), \InvalidArgumentException::class);
+    }
+
     public function test_every_core_code_is_lower_camel_case(): void
     {
         foreach (RefusalCode::cases() as $case) {
             $this->assertMatchesRegularExpression('/^[a-z][A-Za-z0-9]*$/', $case->value);
         }
+    }
+
+    /**
+     * Assert that some work throws.
+     *
+     * @param  \Closure(): mixed  $work  The work.
+     * @param  class-string<\Throwable>  $class  What it throws.
+     */
+    private function assertThrows(\Closure $work, string $class): void
+    {
+        try {
+            $work();
+        } catch (\Throwable $thrown) {
+            $this->assertInstanceOf($class, $thrown);
+
+            return;
+        }
+        $this->fail("Nothing was thrown, where {$class} was expected.");
     }
 }

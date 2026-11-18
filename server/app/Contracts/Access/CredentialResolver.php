@@ -46,10 +46,12 @@ interface CredentialResolver
      *
      * @param  ResolvedCredential  $credential  What {@see resolve()} answered, with no reason.
      * @param  \DateTimeImmutable  $at  The moment of the check, in UTC.
-     * @return CredentialUse Used, with what an allowed answer also tells; or refused, for a reason of a
-     *                       credential, where another check used it first.
+     * @param  bool  $tellsNotice  Whether a notice this use tells is told now; false keeps it owed, for the
+     *                             next use that tells it, where the caller shows no reader's display.
+     * @return CredentialUse Used, with what an allowed answer also tells, nothing where the notice is kept
+     *                       owed; or refused, for a reason of a credential, where another check used it first.
      *
      * @throws \InvalidArgumentException When the credential is not one this resolver answered as working.
      */
-    public function useOnce(ResolvedCredential $credential, \DateTimeImmutable $at): CredentialUse;
+    public function useOnce(ResolvedCredential $credential, \DateTimeImmutable $at, bool $tellsNotice = true): CredentialUse;
 }

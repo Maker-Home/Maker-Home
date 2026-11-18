@@ -35,6 +35,7 @@ use App\Services\Registrations\AttendanceDueNotices;
 use App\Services\Registrations\AttendanceDueQueue;
 use App\Services\Registrations\AttendanceReader;
 use App\Services\Registrations\CertificationNotEarnedQueue;
+use App\Services\Registrations\CheckInCredentialTypeColumn;
 use App\Services\Registrations\CheckInPathResolver;
 use App\Services\Registrations\ClassPassNotices;
 use App\Services\Registrations\ClassPassResolver;
@@ -119,6 +120,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->singleton(AccessRegistrations::class, RegistrationAccessReader::class);
         $this->app->singleton(RosterCounts::class, AttendanceReader::class);
         $this->app->singleton(MeetingAttendance::class, MeetingAttendanceReader::class);
+        $this->app->singleton(CheckInCredentialTypeColumn::class);
     }
 
     /**

@@ -14,14 +14,24 @@ use App\Enums\Catalogue\RateLimitClass;
 final readonly class NoUnknownCodeLimit implements UnknownCodeLimit
 {
     /**
+     * Refuse nothing.
+     *
+     * @param  RateLimitClass  $class  The class.
+     * @param  Caller  $caller  Who scans.
+     * @param  string  $message  The words of the refusal, never given.
+     */
+    #[\Override]
+    public function limitUnknownCode(RateLimitClass $class, Caller $caller, string $message): ?RefusalResponse
+    {
+        return null;
+    }
+
+    /**
      * Count nothing.
      *
      * @param  RateLimitClass  $class  The class.
      * @param  Caller  $caller  Who scanned it.
      */
     #[\Override]
-    public function limitUnknownCode(RateLimitClass $class, Caller $caller): ?RefusalResponse
-    {
-        return null;
-    }
+    public function countUnknownCode(RateLimitClass $class, Caller $caller): void {}
 }

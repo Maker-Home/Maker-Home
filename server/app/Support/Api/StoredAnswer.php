@@ -8,7 +8,7 @@ use Illuminate\Http\Response;
 
 /**
  * The first answer to an idempotency key, as it was kept (docs/design.md API-4), with the people whose
- * records it held and what it showed of each (R129).
+ * records it held and what it showed of each (R129), and the people it named by a rule of their part.
  */
 final readonly class StoredAnswer
 {
@@ -19,6 +19,7 @@ final readonly class StoredAnswer
      * @param  string  $body  Its body.
      * @param  array<string, list<string>>  $people  Each person whose record it held, by their public id, with
      *                                               the values of the visibility classes of their fields it showed.
+     * @param  list<ReachedPerson>  $reached  Each person it named whom a rule of their part gave the caller.
      */
     public function __construct(
         public string $requestFingerprint,
@@ -26,6 +27,7 @@ final readonly class StoredAnswer
         public ?string $contentType,
         public string $body,
         public array $people = [],
+        public array $reached = [],
     ) {}
 
     /**

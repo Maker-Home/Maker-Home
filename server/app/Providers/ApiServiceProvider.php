@@ -22,6 +22,7 @@ use App\Enums\SettingType;
 use App\Http\Middleware\LimitRequestSize;
 use App\Http\Middleware\LimitRequestTime;
 use App\Jobs\Api\PurgeIdempotencyKeys;
+use App\Services\Api\AnsweredReachesColumn;
 use App\Services\Api\IdempotencyKeyStore;
 use App\Services\Api\IdempotentAnswerSecrets;
 use App\Support\Api\AnswerWriter;
@@ -82,6 +83,7 @@ final class ApiServiceProvider extends ServiceProvider
         $this->app->singleton(ExceptionAnswers::class);
         $this->app->singleton(CursorPager::class);
         $this->app->singleton(IdempotencyKeyStore::class);
+        $this->app->singleton(AnsweredReachesColumn::class);
         $this->app->singleton(ControllerDispatcher::class, ApiControllerDispatcher::class);
         $this->app->singleton(RequestTimeLimit::class, $this->app->runningInConsole() ? NoRequestTimeLimit::class : PhpRequestTimeLimit::class);
 

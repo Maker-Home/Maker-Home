@@ -30,7 +30,8 @@ use App\Support\PublicIdGenerator;
  *    {@see BadgeCode::AHEAD_SECONDS} after it is the person's, refused as `badgeExpired`.
  * 5. Using it ({@see useOnce()}) claims the code's moment for its enrollment in the check's transaction:
  *    a code whose moment, or a later one, was accepted already is refused as `badgeReplayed`, and the
- *    enrollment's first accepted code tells that a new phone is enrolled.
+ *    enrollment's first accepted code tells that a new phone is enrolled. A caller with no reader's
+ *    display, a check-in at a class, keeps that notice owed, and the next code that tells it does.
  *
  * It writes nothing in {@see resolve()}, and logs nothing of the text.
  */
@@ -94,18 +95,19 @@ final readonly class BadgeResolver implements CredentialResolver
      *
      * @param  ResolvedCredential  $credential  The code as resolved, with no reason.
      * @param  \DateTimeImmutable  $at  The moment of the check.
-     * @return CredentialUse Used, telling that a new phone is enrolled at its first accepted code; refused
-     *                       as `badgeReplayed` where the code, or a later one, was accepted already.
+     * @param  bool  $tellsNotice  Whether the notice of a new phone is told now; false keeps it owed.
+     * @return CredentialUse Used, telling that a new phone is enrolled at the first accepted code that tells
+     *                       it; refused as `badgeReplayed` where the code, or a later one, was accepted already.
      *
      * @throws \InvalidArgumentException When the credential is not a badge's code that resolved as working.
      */
     #[\Override]
-    public function useOnce(ResolvedCredential $credential, \DateTimeImmutable $at): CredentialUse
+    public function useOnce(ResolvedCredential $credential, \DateTimeImmutable $at, bool $tellsNotice = true): CredentialUse
     {
         if ($credential->type !== AccessCredentialType::Badge || $credential->refusal !== null || $credential->credentialKey === null || $credential->issuedAt === null) {
             throw new \InvalidArgumentException('Only a badge\'s code that works is used here.');
         }
-        $claimed = $this->enrollments->claimUse($credential->credentialKey, $credential->issuedAt, $at);
+        $claimed = $this->enrollments->claimUse($credential->credentialKey, $credential->issuedAt, $at, $tellsNotice);
 
         return match ($claimed) {
             null => CredentialUse::refused(AccessReason::BadgeReplayed),

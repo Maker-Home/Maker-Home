@@ -139,11 +139,12 @@ final class CredentialResolversTest extends TestCase
              *
              * @param  ResolvedCredential  $credential  The credential.
              * @param  \DateTimeImmutable  $at  The moment.
+             * @param  bool  $tellsNotice  Whether a notice is told now, which it never reaches.
              *
              * @throws \RuntimeException Always.
              */
             #[\Override]
-            public function useOnce(ResolvedCredential $credential, \DateTimeImmutable $at): CredentialUse
+            public function useOnce(ResolvedCredential $credential, \DateTimeImmutable $at, bool $tellsNotice = true): CredentialUse
             {
                 throw new \RuntimeException('The store of codes cannot be reached.');
             }

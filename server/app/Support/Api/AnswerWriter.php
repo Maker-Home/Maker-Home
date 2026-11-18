@@ -8,6 +8,7 @@ use App\Contracts\BilledRecordAnswer;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\PersonRecordAnswer;
+use App\Contracts\ReachedPersonAnswer;
 use App\Contracts\TextAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Middleware\AnswerStatus;
@@ -72,7 +73,9 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
  * answered. A text document ({@see TextAnswer}) is its text, sent as its class's media type in UTF-8,
  * and counts as no person answered. The status of a success is set afterwards by the route's {@see AnswerStatus}, where one is
  * declared. How many people the written answer holds, counting only the person records actually
- * written, is kept on the request ({@see PeopleAnswered}) for the record of a key's export; and the
+ * written, is kept on the request ({@see PeopleAnswered}) for the record of a key's export, with each
+ * person named whom a rule of their part gave the caller ({@see ReachedPersonAnswer}) for a repeat to ask
+ * again; and the
  * classes of another person's fields that left in it are told to the permissions part
  * ({@see FieldsShownByRole}), which stamps the roles that showed them as used (PRM-8).
  */
@@ -130,14 +133,15 @@ final readonly class AnswerWriter
         $caller = Caller::of($request);
         $people = [];
         $this->seen->forget();
-        $fields = $this->given($result, $caller, $people);
+        $reached = [];
+        $fields = $this->given($result, $caller, $people, $reached);
         if ($fields === null) {
             PeopleAnswered::keep($request, []);
             AnswerWithheld::mark($request);
 
             return new RefusalResponse(StandardRefusals::notFound());
         }
-        PeopleAnswered::keep($request, array_map(static fn (array $person): array => array_values($person[1]), $people));
+        PeopleAnswered::keep($request, array_map(static fn (array $person): array => array_values($person[1]), $people), $reached);
         foreach ($people as [$personId, $classes]) {
             if ($caller->personId === null || ! $caller->personId->equals($personId)) {
                 $this->shown->shown($caller, $personId, array_values($classes));
@@ -196,8 +200,9 @@ final readonly class AnswerWriter
     {
         $people = [];
         $this->seen->forget();
+        $reached = [];
 
-        return $this->given($resource, $caller, $people) ?? [];
+        return $this->given($resource, $caller, $people, $reached) ?? [];
     }
 
     /**
@@ -206,15 +211,17 @@ final readonly class AnswerWriter
      * @param  object  $resource  The resource.
      * @param  Caller  $caller  Who is calling.
      * @param  array<string, array{0: PublicId, 1: array<string, VisibilityClass>}>  $people  The people whose records were written, with the classes of their fields written; a record's are added only once it is given.
+     * @param  list<ReachedPerson>  $reached  The people named whom a rule of their part gave the caller, written so far ({@see ReachedPersonAnswer}).
      * @param  bool  $row  Whether the resource is an item of a page of a list, which leaves out the fields read alone.
      * @param  ?PublicId  $asOwn  The person whose records are given as the caller's own, inside a record billed to the caller ({@see BilledRecordAnswer}); null for none.
      * @return ?array<string, mixed>
      *
      * @param-out array<string, array{0: PublicId, 1: array<string, VisibilityClass>}> $people
+     * @param-out list<ReachedPerson> $reached
      *
      * @throws \LogicException When the resource breaks the rules above.
      */
-    private function given(object $resource, Caller $caller, array &$people, bool $row = false, ?PublicId $asOwn = null): ?array
+    private function given(object $resource, Caller $caller, array &$people, array &$reached, bool $row = false, ?PublicId $asOwn = null): ?array
     {
         $class = new \ReflectionClass($resource);
         $visible = null;
@@ -233,6 +240,7 @@ final readonly class AnswerWriter
         }
         $fields = [];
         $found = [];
+        $foundReached = [];
         $shownClasses = [];
         foreach ($class->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
             if ($property->isStatic()) {
@@ -267,9 +275,9 @@ final readonly class AnswerWriter
                 continue;
             }
             $written = match (true) {
-                is_array($value) && $this->declaresMap($property) => (object) $this->items($value, $caller, $found, false, $asOwn),
-                is_array($value) && $resource instanceof Page && $property->getName() === 'items' => $this->items($value, $caller, $found, true, $asOwn),
-                default => $this->value($value, $caller, $found, false, $asOwn),
+                is_array($value) && $this->declaresMap($property) => (object) $this->items($value, $caller, $found, $foundReached, false, $asOwn),
+                is_array($value) && $resource instanceof Page && $property->getName() === 'items' => $this->items($value, $caller, $found, $foundReached, true, $asOwn),
+                default => $this->value($value, $caller, $found, $foundReached, false, $asOwn),
             };
             if ($written === NotGiven::Record) {
                 if ($required) {
@@ -292,6 +300,10 @@ final readonly class AnswerWriter
         foreach ($found as $id => [$personId, $classes]) {
             $people[$id] = [$personId, [...$people[$id][1] ?? [], ...$classes]];
         }
+        if ($resource instanceof ReachedPersonAnswer && $fields !== []) {
+            $foundReached[] = $resource->reachedPerson();
+        }
+        array_push($reached, ...$foundReached);
 
         return $fields;
     }
@@ -339,17 +351,19 @@ final readonly class AnswerWriter
      * @param  array<mixed>  $items  The items.
      * @param  Caller  $caller  Who is calling, for a record among them.
      * @param  array<string, array{0: PublicId, 1: array<string, VisibilityClass>}>  $people  The people written so far.
+     * @param  list<ReachedPerson>  $reached  The people named whom a rule of their part gave the caller, written so far ({@see ReachedPersonAnswer}).
      * @param  bool  $rows  Whether the items are the rows of a page of a list.
      * @param  ?PublicId  $asOwn  The person whose records are given as the caller's own; null for none.
      * @return array<mixed> A list stays a list.
      *
      * @param-out array<string, array{0: PublicId, 1: array<string, VisibilityClass>}> $people
+     * @param-out list<ReachedPerson> $reached
      */
-    private function items(array $items, Caller $caller, array &$people, bool $rows = false, ?PublicId $asOwn = null): array
+    private function items(array $items, Caller $caller, array &$people, array &$reached, bool $rows = false, ?PublicId $asOwn = null): array
     {
         $written = [];
         foreach ($items as $key => $item) {
-            $value = $this->value($item, $caller, $people, $rows, $asOwn);
+            $value = $this->value($item, $caller, $people, $reached, $rows, $asOwn);
             if ($value !== NotGiven::Record) {
                 $written[$key] = $value;
             }
@@ -364,27 +378,29 @@ final readonly class AnswerWriter
      * @param  array<mixed>|scalar|object|resource|null  $value  The property's value.
      * @param  Caller  $caller  Who is calling, for a nested person record.
      * @param  array<string, array{0: PublicId, 1: array<string, VisibilityClass>}>  $people  The people written so far.
+     * @param  list<ReachedPerson>  $reached  The people named whom a rule of their part gave the caller, written so far ({@see ReachedPersonAnswer}).
      * @param  bool  $row  Whether a record is a row of a page of a list.
      * @param  ?PublicId  $asOwn  The person whose records are given as the caller's own; null for none.
      * @return mixed The value, or {@see NotGiven::Record} for a record that is not given to the caller.
      *
      * @param-out array<string, array{0: PublicId, 1: array<string, VisibilityClass>}> $people
+     * @param-out list<ReachedPerson> $reached
      *
      * @throws \LogicException For a value an answer cannot carry.
      */
-    private function value(mixed $value, Caller $caller, array &$people, bool $row = false, ?PublicId $asOwn = null): mixed
+    private function value(mixed $value, Caller $caller, array &$people, array &$reached, bool $row = false, ?PublicId $asOwn = null): mixed
     {
         return match (true) {
             $value === null, is_scalar($value) => $value,
             $value instanceof \BackedEnum => $value->value,
             $value instanceof PublicId => $value->value,
             $value instanceof \DateTimeInterface => \DateTimeImmutable::createFromInterface($value)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z'),
-            is_array($value) && array_is_list($value) => $this->items($value, $caller, $people, false, $asOwn),
-            is_array($value) => (object) $this->items($value, $caller, $people, false, $asOwn),
+            is_array($value) && array_is_list($value) => $this->items($value, $caller, $people, $reached, false, $asOwn),
+            is_array($value) => (object) $this->items($value, $caller, $people, $reached, false, $asOwn),
             // A JSON object read with objects kept: an object, whatever its keys, empty or not.
-            $value instanceof \stdClass => (object) $this->items(get_object_vars($value), $caller, $people, false, $asOwn),
+            $value instanceof \stdClass => (object) $this->items(get_object_vars($value), $caller, $people, $reached, false, $asOwn),
             $value instanceof \UnitEnum => throw new \LogicException('An answer carries a backed enum, never a pure one.'),
-            is_object($value) => ($given = $this->given($value, $caller, $people, $row, $asOwn)) === null ? NotGiven::Record : (object) $given,
+            is_object($value) => ($given = $this->given($value, $caller, $people, $reached, $row, $asOwn)) === null ? NotGiven::Record : (object) $given,
             default => throw new \LogicException('An answer cannot carry a '.get_debug_type($value).'.'),
         };
     }

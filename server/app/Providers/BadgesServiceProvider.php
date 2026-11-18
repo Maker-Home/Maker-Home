@@ -15,6 +15,7 @@ use App\Services\Badges\BadgeEnrollmentPathResolver;
 use App\Services\Badges\BadgeEnrollmentReferenceHolder;
 use App\Services\Badges\BadgeResolver;
 use App\Services\Badges\LeavingPhones;
+use App\Services\Badges\NewPhoneNoticeColumn;
 use App\Services\Queues\Facts\LeavingSources;
 use App\Support\Api\PathRecords;
 use App\Support\Badges\BadgeSettings;
@@ -34,6 +35,15 @@ use Illuminate\Support\ServiceProvider;
  */
 final class BadgesServiceProvider extends ServiceProvider
 {
+    /**
+     * Keep one answer of whether a use of a badge keeps the notice of a new phone owed yet, for the process.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(NewPhoneNoticeColumn::class);
+    }
+
     /**
      * Add the type of credential, the path parameter, the setting and the holder.
      */

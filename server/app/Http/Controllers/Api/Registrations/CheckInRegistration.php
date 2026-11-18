@@ -18,8 +18,10 @@ use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\RosterReach;
 use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
+use App\Support\Api\RefusalResponse;
 use App\Support\Refusal;
 use App\Support\Registrations\ScannedRegistration;
+use Psr\Log\LoggerInterface;
 
 /**
  * Check a person in at a meeting of a class (docs/design.md EVT-9, AGR-6, POR-12), called by the teacher
@@ -31,12 +33,17 @@ use App\Support\Registrations\ScannedRegistration;
  * Once attendance is submitted only an admin who manages events checks anyone in.
  *
  * A scan is answered as a tap on the person's name is, and the check-in keeps the type of code scanned. A
- * badge is used once, so the same code scanned twice at once checks in once. A code of a person who is not
- * registered for the class is answered `notRegistered`, with whether a seat is free for them to register
- * themselves; a code that is nobody's or does not work now, `credentialNotAccepted` with its reason; and a
- * pass of another class, `registrationNotValid` naming that class where the caller may read it. Neither of
- * the first two names anyone. A scan names a person only where a tap on their name would. Codes that belong
- * to nobody are capped for the caller by the hour and by the day, and past either are answered `overLimit`.
+ * scan takes a badge's code and a class pass and nothing else. It uses a badge's code only where it checks
+ * the person in, so the same code scanned twice at once checks in once, and a code whose scan was refused
+ * is as it was before it was shown. A code of a person who is not registered for the class is answered
+ * `notRegistered`, with whether they could register themselves now; a code that is nobody's, of another
+ * type, or does not work now, `credentialNotAccepted` with its reason; a pass of another class,
+ * `registrationNotValid` naming that class where the caller may read it; and the badge of a person on the
+ * waiting list, `registrationNotValid` saying so where the caller would be named them. Neither of the
+ * first two names anyone. A scan names a person only where a tap on their name would. Scans that find
+ * nobody are capped for the caller by the hour and by the day, and past either every scan is answered
+ * `overLimit` with the time to wait, whoever's code it is, while a tap still checks a person in. Each
+ * refused scan writes a log line with its refusal's code, and never anything of the code scanned.
  */
 final readonly class CheckInRegistration
 {
@@ -47,6 +54,7 @@ final readonly class CheckInRegistration
      * @param  RosterReach  $reach  Whether the caller is given the person, and manages events.
      * @param  AnswerWriter  $writer  Writes the check-in a refusal carries.
      * @param  CheckInScans  $scans  The registration a scanned code names.
+     * @param  LoggerInterface  $log  Where a refused scan is logged.
      */
     public function __construct(
         private RegistrationReader $registrations,
@@ -55,6 +63,7 @@ final readonly class CheckInRegistration
         private RosterReach $reach,
         private AnswerWriter $writer,
         private CheckInScans $scans,
+        private LoggerInterface $log,
     ) {}
 
     /**
@@ -62,13 +71,14 @@ final readonly class CheckInRegistration
      *
      * @param  CheckInRegistrationRequest  $request  The registration or the code scanned, the meeting and whether they came late.
      * @param  Event  $eventId  The class the path names.
-     * @return CheckInAnswer|Refusal A refusal: `unknownReference` naming the field of a registration or a
-     *                               meeting not on record; `eventCanceled`; `attendanceSubmitted`;
-     *                               `registrationNotValid` saying which; `alreadyCheckedIn` carrying the
-     *                               check-in; for a scan, `notRegistered`, `credentialNotAccepted` and
-     *                               `overLimit`.
+     * @return CheckInAnswer|Refusal|RefusalResponse A refusal: `unknownReference` naming the field of a
+     *                                               registration or a meeting not on record;
+     *                                               `eventCanceled`; `attendanceSubmitted`;
+     *                                               `registrationNotValid` saying which; `alreadyCheckedIn`
+     *                                               carrying the check-in; for a scan, `notRegistered`,
+     *                                               `credentialNotAccepted` and `overLimit`.
      */
-    public function __invoke(CheckInRegistrationRequest $request, Event $eventId): CheckInAnswer|Refusal
+    public function __invoke(CheckInRegistrationRequest $request, Event $eventId): CheckInAnswer|Refusal|RefusalResponse
     {
         $caller = Caller::of($request);
         $credential = $request->credential();
@@ -80,9 +90,11 @@ final readonly class CheckInRegistration
         if ($meeting === null) {
             return EventBook::unknown('meetingId', 'It names no meeting on record.');
         }
-        // A code is scanned only once the meeting is known, since a badge's code is used by its scan.
+        // A code is scanned only once the meeting is known.
         $found ??= $this->scans->registrationOf($caller, $eventId, (string) $credential);
-        if ($found instanceof Refusal) {
+        if ($found instanceof Refusal || $found instanceof RefusalResponse) {
+            $this->refusedScan($eventId, $found instanceof RefusalResponse ? $found->refusal : $found);
+
             return $found;
         }
         [$registration, $scanned] = $found instanceof ScannedRegistration ? [$found->registration, $found->type] : [$found, null];
@@ -90,9 +102,28 @@ final readonly class CheckInRegistration
         if ($checkIn instanceof EventCheckIn) {
             return $this->answers->checkIns($eventId, [$checkIn])[0];
         }
+        if ($scanned !== null) {
+            $this->refusedScan($eventId, $checkIn);
+        }
         $standing = $checkIn->code === RefusalCode::AlreadyCheckedIn ? $this->checkIns->at($registration, $meeting) : null;
 
         return $standing === null ? $checkIn : new Refusal($checkIn->code, $checkIn->message, $checkIn->devMessage, checkIn: $this->writer->fields($this->answers->checkIns($eventId, [$standing])[0], $caller));
+    }
+
+    /**
+     * Log a scan refused, by its refusal's code and, for a code not taken, its reason: never the text, a
+     * digest of it, or the person.
+     *
+     * @param  Event  $event  The class.
+     * @param  Refusal  $refusal  The refusal.
+     */
+    private function refusedScan(Event $event, Refusal $refusal): void
+    {
+        $this->log->warning('Scan refused at a check-in', [
+            'eventId' => $event->public_id,
+            'code' => $refusal->codeText(),
+            ...($refusal->reason === null ? [] : ['reason' => $refusal->reason->value]),
+        ]);
     }
 
     /**

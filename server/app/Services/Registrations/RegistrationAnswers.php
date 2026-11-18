@@ -219,7 +219,7 @@ final readonly class RegistrationAnswers
 
             return new Registrant(
                 $registration->publicId(),
-                AttendeeSummary::of($person),
+                AttendeeSummary::of($person, $registration),
                 $registration->state(),
                 $asked ? ($version instanceof AgreementVersion && ! in_array($person->id, $notCurrent, true)) : null,
                 $whole ? $registration->created_at : null,
@@ -268,7 +268,7 @@ final readonly class RegistrationAnswers
                 $checkIn->publicId(),
                 ($meetings[$checkIn->event_meeting_id] ?? throw new \LogicException('A check-in names a meeting on file.'))->publicId(),
                 $registration->publicId(),
-                AttendeeSummary::of($person),
+                AttendeeSummary::of($person, $registration),
                 $registration->guest_count,
                 $checkIn->arrived_at,
                 $checkIn->checked_in_at,

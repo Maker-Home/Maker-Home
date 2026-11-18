@@ -6,10 +6,13 @@ namespace App\Services\Api;
 
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\PersonReachType;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Support\Api\IdempotencyClaim;
+use App\Support\Api\ReachedPerson;
 use App\Support\Api\StoredAnswer;
+use App\Support\PublicId;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
 use Illuminate\Database\Query\Builder;
@@ -25,7 +28,10 @@ use Symfony\Component\HttpFoundation\Response;
  * for `idempotencyKeyHours`; after that the key is free, its next use writes its row again, and the
  * daily purge removes the row ({@see purge()}). A row also names the people whose records the answer held,
  * with the visibility classes of each that it showed, so a repeat is answered from it only while the
- * caller may still see as much (R129); a row kept before that was recorded names nobody.
+ * caller may still see as much (R129); a row kept before that was recorded names nobody. It names too
+ * the people the answer named by a rule of their part, the roster's among them, each with the rule and
+ * the record it asks about, so a repeat is answered from it only while that rule still gives them; while
+ * the migration that adds that column is pending, a row is kept and answered as it was before.
  */
 final readonly class IdempotencyKeyStore
 {
@@ -43,19 +49,21 @@ final readonly class IdempotencyKeyStore
      * @param  Keyring  $keyring  Encrypts the kept answers.
      * @param  ClockInterface  $clock  The time.
      * @param  SettingsReader  $settings  The settings.
+     * @param  AnsweredReachesColumn  $reaches  Whether the row keeps the people named by a rule yet.
      */
     public function __construct(
         private WorkingStore $working,
         private Keyring $keyring,
         private ClockInterface $clock,
         private SettingsReader $settings,
+        private AnsweredReachesColumn $reaches,
     ) {}
 
     /**
      * The first answer to a claimed key, while it is kept.
      *
      * @param  IdempotencyClaim  $claim  The caller, operation and key.
-     * @return ?StoredAnswer Null when the key has no live answer.
+     * @return ?StoredAnswer Null when the key has no live answer, or one whose people named by a rule cannot be read.
      */
     public function find(IdempotencyClaim $claim): ?StoredAnswer
     {
@@ -64,8 +72,9 @@ final readonly class IdempotencyKeyStore
             ->where('operation_id', $claim->operationId)
             ->where('key', $claim->key)
             ->where('created_at', '>', $this->oldestKept()->format('Y-m-d H:i:s.uP'))
-            ->first(['request_fingerprint', 'status', 'content_type', 'body', 'answered_people']);
-        if ($row === null) {
+            ->first(['request_fingerprint', 'status', 'content_type', 'body', 'answered_people', ...($this->reaches->isThere() ? ['answered_reaches'] : [])]);
+        $reached = $row === null ? null : self::reached(($row->answered_reaches ?? null) === null ? null : (string) $row->answered_reaches);
+        if ($row === null || $reached === null) {
             return null;
         }
 
@@ -75,6 +84,7 @@ final readonly class IdempotencyKeyStore
             $row->content_type === null ? null : (string) $row->content_type,
             $this->keyring->decrypt(self::purpose(), (string) $row->body),
             self::people($row->answered_people === null ? null : (string) $row->answered_people),
+            $reached,
         );
     }
 
@@ -96,6 +106,31 @@ final readonly class IdempotencyKeyStore
     }
 
     /**
+     * The people a kept answer named by a rule of their part, as its row writes them; null where an entry
+     * names a rule there is not, or is not whole, so the repeat is answered afresh and never from a row
+     * whose people cannot be asked about.
+     *
+     * @param  ?string  $written  The column's text, a JSON list of objects, or null for a row kept before it was recorded.
+     * @return ?list<ReachedPerson>
+     */
+    private static function reached(?string $written): ?array
+    {
+        $decoded = $written === null ? [] : json_decode($written, true, 4, JSON_THROW_ON_ERROR);
+        $reached = [];
+        foreach (is_array($decoded) ? $decoded : [] as $entry) {
+            $personId = is_array($entry) && is_string($entry['personId'] ?? null) ? PublicId::fromText($entry['personId']) : null;
+            $type = is_array($entry) && is_string($entry['type'] ?? null) ? PersonReachType::tryFrom($entry['type']) : null;
+            $reference = is_array($entry) && is_string($entry['reference'] ?? null) ? $entry['reference'] : null;
+            if (! $personId instanceof PublicId || $type === null || $reference === null) {
+                return null;
+            }
+            $reached[] = new ReachedPerson($personId, $type, $reference);
+        }
+
+        return $reached;
+    }
+
+    /**
      * Keep the first answer to a claimed key, inside the operation's own transaction, so that the answer
      * is kept exactly when the operation's change is.
      *
@@ -103,17 +138,20 @@ final readonly class IdempotencyKeyStore
      * @param  Response  $response  The answer.
      * @param  array<string, list<VisibilityClass>>  $people  The people whose records it held, by their public
      *                                                        id, with the classes of their fields it showed.
+     * @param  list<ReachedPerson>  $reached  The people it named whom a rule of their part gave the caller.
      *
      * @throws \LogicException When the answer's body cannot be read, as a streamed file's cannot: an empty
      *                         answer is never kept to answer a repeat (API-4).
      */
-    public function keep(IdempotencyClaim $claim, Response $response, array $people = []): void
+    public function keep(IdempotencyClaim $claim, Response $response, array $people = [], array $reached = []): void
     {
         $content = $response->getContent();
         if ($content === false) {
             throw new \LogicException('An answer whose body cannot be read, such as a streamed file, is never kept under an idempotency key.');
         }
         $contentType = $response->headers->get('Content-Type');
+        // While the column's migration is pending, the row is kept as it was before.
+        $reachesKept = $this->reaches->isThere();
         $row = [
             'caller' => $claim->caller,
             'operation_id' => $claim->operationId,
@@ -123,12 +161,13 @@ final readonly class IdempotencyKeyStore
             'content_type' => $contentType,
             'body' => $this->keyring->encrypt(self::purpose(), $content),
             'answered_people' => json_encode((object) array_map(static fn (array $classes): array => array_map(static fn (VisibilityClass $class): string => $class->value, $classes), $people), JSON_THROW_ON_ERROR),
+            ...($reachesKept ? ['answered_reaches' => json_encode(array_map(static fn (ReachedPerson $person): array => ['personId' => $person->personId->value, 'type' => $person->type->value, 'reference' => $person->reference], $reached), JSON_THROW_ON_ERROR)] : []),
             'created_at' => $this->clock->now()->format('Y-m-d H:i:s.uP'),
         ];
         $this->working->write(WorkingTable::IdempotencyKeys, static fn (Builder $table): int => $table->upsert(
             [$row],
             ['caller', 'operation_id', 'key'],
-            ['request_fingerprint', 'status', 'content_type', 'body', 'answered_people', 'created_at'],
+            ['request_fingerprint', 'status', 'content_type', 'body', 'answered_people', ...($reachesKept ? ['answered_reaches'] : []), 'created_at'],
         ));
     }
 

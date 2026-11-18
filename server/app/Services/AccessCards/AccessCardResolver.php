@@ -52,11 +52,12 @@ final readonly class AccessCardResolver implements CredentialResolver
      *
      * @param  ResolvedCredential  $credential  The card as resolved.
      * @param  \DateTimeImmutable  $at  The moment of the check.
+     * @param  bool  $tellsNotice  Whether a notice this use tells is told now. A card tells nothing, so this changes nothing.
      *
      * @throws \InvalidArgumentException When the credential is not an access card.
      */
     #[\Override]
-    public function useOnce(ResolvedCredential $credential, \DateTimeImmutable $at): CredentialUse
+    public function useOnce(ResolvedCredential $credential, \DateTimeImmutable $at, bool $tellsNotice = true): CredentialUse
     {
         if ($credential->type !== AccessCredentialType::AccessCard) {
             throw new \InvalidArgumentException('Only an access card is used here.');

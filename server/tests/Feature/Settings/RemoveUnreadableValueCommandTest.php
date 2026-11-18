@@ -11,6 +11,7 @@ use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
 use App\Enums\WorkingTable;
 use App\Models\People\Person;
+use App\Services\Api\AnsweredReachesColumn;
 use App\Services\Api\IdempotencyKeyStore;
 use App\Services\Audit\WorkingStore;
 use App\Support\Api\IdempotencyClaim;
@@ -160,7 +161,7 @@ final class RemoveUnreadableValueCommandTest extends TestCase
      */
     private function keeper(Keyring $keyring): IdempotencyKeyStore
     {
-        return new IdempotencyKeyStore($this->app->make(WorkingStore::class), $keyring, $this->app->make(ClockInterface::class), $this->app->make(SettingsReader::class));
+        return new IdempotencyKeyStore($this->app->make(WorkingStore::class), $keyring, $this->app->make(ClockInterface::class), $this->app->make(SettingsReader::class), $this->app->make(AnsweredReachesColumn::class));
     }
 
     /**

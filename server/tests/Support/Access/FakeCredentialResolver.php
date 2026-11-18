@@ -75,11 +75,12 @@ final class FakeCredentialResolver implements CredentialResolver
      *
      * @param  ResolvedCredential  $credential  The credential as resolved.
      * @param  \DateTimeImmutable  $at  The moment, which a fake does not read.
+     * @param  bool  $tellsNotice  Whether a notice this use tells is told now. A fake tells nothing, so this changes nothing.
      *
      * @throws \InvalidArgumentException When the credential is not of its type.
      */
     #[\Override]
-    public function useOnce(ResolvedCredential $credential, \DateTimeImmutable $at): CredentialUse
+    public function useOnce(ResolvedCredential $credential, \DateTimeImmutable $at, bool $tellsNotice = true): CredentialUse
     {
         if ($credential->type !== $this->type) {
             throw new \InvalidArgumentException('Only a credential of its own type is used here.');

@@ -14,6 +14,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\SettingType;
 use App\Enums\WorkingTable;
 use App\Models\People\Person;
+use App\Services\Api\AnsweredReachesColumn;
 use App\Services\Api\IdempotencyKeyStore;
 use App\Services\Api\IdempotentAnswerSecrets;
 use App\Services\Audit\AuditPath;
@@ -496,7 +497,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         $current = MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES)));
         $random = $this->app->make(RandomSource::class);
         $old = new Keyring($retired, [], $random);
-        $keeper = new IdempotencyKeyStore($this->app->make(WorkingStore::class), $old, $this->app->make(ClockInterface::class), $this->app->make(SettingsReader::class));
+        $keeper = new IdempotencyKeyStore($this->app->make(WorkingStore::class), $old, $this->app->make(ClockInterface::class), $this->app->make(SettingsReader::class), $this->app->make(AnsweredReachesColumn::class));
         $ids = [];
         foreach (['damaged', 'whole'] as $which) {
             $claim = new IdempotencyClaim($this->app->make(PublicIdGenerator::class)->next()->value, 'sampleOperation', $which.'-'.bin2hex(random_bytes(6)), 'fingerprint');

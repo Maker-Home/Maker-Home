@@ -24,6 +24,6 @@ final class RateLimitClasses
         'incomingNotification' => ['address'],
         'hardwareSetUp' => ['address'],
         'classScheduling' => ['person'],
-        'checkIn' => ['person', 'key'],
+        'checkIn' => ['person', 'token'],
     ];
 }

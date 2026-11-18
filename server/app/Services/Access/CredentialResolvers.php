@@ -83,10 +83,11 @@ final class CredentialResolvers
      *
      * @param  ResolvedCredential  $credential  What {@see resolve()} answered, with no reason.
      * @param  \DateTimeImmutable  $at  The moment of the check, in UTC.
+     * @param  bool  $tellsNotice  Whether a notice the use tells is told now; false keeps it owed.
      *
      * @throws \InvalidArgumentException When the credential carries a reason, or no resolver of its type is added.
      */
-    public function useOnce(ResolvedCredential $credential, \DateTimeImmutable $at): CredentialUse
+    public function useOnce(ResolvedCredential $credential, \DateTimeImmutable $at, bool $tellsNotice = true): CredentialUse
     {
         if ($credential->refusal !== null) {
             throw new \InvalidArgumentException('Only a credential that works is used.');
@@ -95,7 +96,7 @@ final class CredentialResolvers
             throw new \InvalidArgumentException("No resolver of {$credential->type->value} is added.");
         }
 
-        return $this->resolverOf($credential->type)->useOnce($credential, $at);
+        return $this->resolverOf($credential->type)->useOnce($credential, $at, $tellsNotice);
     }
 
     /**

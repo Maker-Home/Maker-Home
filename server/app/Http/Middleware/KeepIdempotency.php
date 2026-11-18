@@ -6,6 +6,8 @@ namespace App\Http\Middleware;
 
 use App\Contracts\NamedLock;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\PersonReach;
+use App\Contracts\ReachedPersonAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Services\Api\IdempotencyKeyStore;
 use App\Support\Api\Caller;
@@ -16,6 +18,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Api\StoredAnswer;
 use App\Support\PublicId;
 use Closure;
+use Illuminate\Contracts\Container\Container;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,8 +37,10 @@ use Symfony\Component\HttpFoundation\Response;
  * an ordinary one.
  *
  * A kept answer that held people's records is answered again only while the permission function still
- * shows the caller every class of each person that it showed (R129, SEC-10): a caller who has since lost
- * the view of a name is never answered with it. Their repeat is passed on as a fresh call, whose own
+ * shows the caller every class of each person that it showed (R129, SEC-10), and while the rule that
+ * named a person to the caller beside those classes, as the roster names its people to an instructor
+ * ({@see ReachedPersonAnswer}), still gives them: a caller who has since lost the view of a name is never
+ * answered with it. Their repeat is passed on as a fresh call, whose own
  * check answers as for nobody, and whose answer, if it still held the person, would be withheld and its
  * change rolled back by the answer writer.
  *
@@ -57,12 +62,14 @@ final readonly class KeepIdempotency
      * @param  NamedLock  $locks  The named locks.
      * @param  OperationDeclarations  $operations  Names the operation.
      * @param  PermissionAnswer  $permissions  Says what the caller may see of each person a kept answer held.
+     * @param  Container  $container  Makes the rule that gave a person a kept answer named by it.
      */
     public function __construct(
         private IdempotencyKeyStore $store,
         private NamedLock $locks,
         private OperationDeclarations $operations,
         private PermissionAnswer $permissions,
+        private Container $container,
     ) {}
 
     /**
@@ -107,7 +114,8 @@ final readonly class KeepIdempotency
     }
 
     /**
-     * Whether the caller may still see, of each person a kept answer held, every class it showed of them.
+     * Whether the caller may still see, of each person a kept answer held, every class it showed of them,
+     * and is still given each person it named by a rule of their part, by that rule.
      *
      * @param  StoredAnswer  $first  The kept answer.
      * @param  Caller  $caller  Who repeats the call.
@@ -121,6 +129,12 @@ final readonly class KeepIdempotency
             }
             $seen = array_map(static fn (VisibilityClass $class): string => $class->value, $this->permissions->visibleClasses($caller, $id));
             if (array_diff($classes, $seen) !== []) {
+                return false;
+            }
+        }
+        foreach ($first->reached as $person) {
+            $reach = $this->container->make($person->type->reach());
+            if (! $reach instanceof PersonReach || ! $reach->stillGives($caller, $person)) {
                 return false;
             }
         }

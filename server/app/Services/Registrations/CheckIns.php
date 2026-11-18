@@ -50,6 +50,7 @@ final readonly class CheckIns
      * @param  HookAnnouncer  $hooks  Announces a check-in.
      * @param  CursorPager  $pager  Pages the list.
      * @param  Completions  $completions  Clears a mark of completion whose last check-in is removed.
+     * @param  CheckInCredentialTypeColumn  $credentialType  Whether a check-in keeps the type of code scanned yet.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -58,6 +59,7 @@ final readonly class CheckIns
         private HookAnnouncer $hooks,
         private CursorPager $pager,
         private Completions $completions,
+        private CheckInCredentialTypeColumn $credentialType,
     ) {}
 
     /**
@@ -91,7 +93,8 @@ final readonly class CheckIns
                 'checked_in_at' => $this->waiverCurrent($event, $person) === false ? null : $now,
                 'late' => $late,
                 'left_early' => false,
-                'credential_type' => $scanned,
+                // While the column's migration is pending, a check-in is kept without the type scanned.
+                ...($this->credentialType->isThere() ? ['credential_type' => $scanned] : []),
             ]);
             $checkIn->save();
             foreach (EventNoShow::query()->where('event_registration_id', $locked->id)->where('event_meeting_id', $meeting->id)->get()->all() as $noShow) {

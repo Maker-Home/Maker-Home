@@ -54,10 +54,13 @@ final readonly class CredentialScan
      *
      * @param  string  $presented  The text as it was scanned, from 1 character, a secret.
      * @param  \DateTimeImmutable  $at  The moment of the scan, in UTC.
+     * @param  bool  $tellsNotice  Whether a notice the use tells is told now: true at a reader, whose display
+     *                             shows it; false for a caller that shows none, as a check-in at a class,
+     *                             so the notice stays owed to the next scan at a reader.
      *
      * @throws \InvalidArgumentException When no text is given.
      */
-    public function scan(#[\SensitiveParameter] string $presented, \DateTimeImmutable $at): ScannedCredential
+    public function scan(#[\SensitiveParameter] string $presented, \DateTimeImmutable $at, bool $tellsNotice = true): ScannedCredential
     {
         $resolved = $this->resolvers->resolve($presented, $at);
         $person = $this->people->find(($resolved === null ? $this->ids->next() : $resolved->personId)->value);
@@ -67,7 +70,7 @@ final readonly class CredentialScan
         if ($resolved->refusal !== null) {
             return ScannedCredential::refused($person, $resolved->type, $resolved->refusal, $resolved->credentialKey);
         }
-        $use = $this->resolvers->useOnce($resolved, $at);
+        $use = $this->resolvers->useOnce($resolved, $at, $tellsNotice);
 
         return $use->refusal === null
             ? ScannedCredential::used($person, $resolved->type, $use->notice, $resolved->credentialKey)

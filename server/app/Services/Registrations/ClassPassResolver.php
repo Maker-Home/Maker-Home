@@ -51,11 +51,12 @@ final readonly class ClassPassResolver implements CredentialResolver
      *
      * @param  ResolvedCredential  $credential  The pass as resolved.
      * @param  \DateTimeImmutable  $at  The moment of the check.
+     * @param  bool  $tellsNotice  Whether a notice this use tells is told now. A pass tells nothing, so this changes nothing.
      *
      * @throws \InvalidArgumentException When the credential is not a class pass.
      */
     #[\Override]
-    public function useOnce(ResolvedCredential $credential, \DateTimeImmutable $at): CredentialUse
+    public function useOnce(ResolvedCredential $credential, \DateTimeImmutable $at, bool $tellsNotice = true): CredentialUse
     {
         if ($credential->type !== AccessCredentialType::ClassPass || $credential->credentialKey === null) {
             throw new \InvalidArgumentException('Only a class pass is used here.');
