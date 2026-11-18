@@ -27,6 +27,7 @@ final class SettingWords
 
     /** @var list<string> The text settings of several lines, by key. */
     private const array SEVERAL_LINES = [
+        'organizationPostalAddress',
         'organizationReasonsToJoin',
     ];
 

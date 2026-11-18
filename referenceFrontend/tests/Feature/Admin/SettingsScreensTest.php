@@ -108,6 +108,16 @@ final class SettingsScreensTest extends SystemScreenTestCase
             ->assertDontSee('<b>every</b>', false);
     }
 
+    public function test_the_postal_address_is_written_in_a_field_of_several_lines(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/settings/organizationPostalAddress', 200, self::setting('organizationPostalAddress', "12 Example Street\nSpringfield"));
+
+        $this->get('/admin/settings/organizationPostalAddress')->assertOk()
+            ->assertSee(">12 Example Street\nSpringfield</textarea>", false);
+    }
+
     public function test_the_reasons_to_join_are_saved_with_each_line_ended_by_a_line_feed(): void
     {
         $this->signInHolding(PermissionKey::SystemSettingManage);
