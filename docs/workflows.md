@@ -792,7 +792,7 @@ The first slice of events states what an event asks and checks none of it for a 
 **Needs:** EVT-12, CERT-5, PAY-19.
 
 ### W-43 A full class and its waitlist
-The event says which way its waiting list works (EVT-31). Where everyone is told, steps 2 to 5 are one: a seat frees, each person waiting is told at once and asked to sign up, and whoever signs up first has it, with nothing held for anyone. The steps below are the offer in turn.
+The event says which way its waiting list works (EVT-31). Where everyone is told, steps 2 to 5 are one: a seat frees, each person waiting is told at once and asked to sign up, and whoever of them signs up first has it. For a set time the seat is for those waiting alone, and after it anyone may take it. The steps below are the offer in turn.
 1. The person joins the waitlist and sees their place. No payment is taken.
 2. A seat frees. The first person waiting is told at once, on the channels they chose, how long they have to confirm. The seat is held for them.
 3. They confirm, paying if there is a fee, and the seat is theirs. Or they decline, and it passes on at once. Each is a press on the page the message opens: opening the link does neither. A link that works once is used up by the act and never by an opening, so a mail scanner that opens it first spends nothing (SEC-32).
