@@ -8,6 +8,7 @@ use App\ApiClient\AccessArea;
 use App\ApiClient\AreaSummary;
 use App\ApiClient\Hardware;
 use App\ApiClient\HardwareLocationType;
+use App\ApiClient\PlaceRequirement;
 use App\ApiClient\PostalAddress;
 use App\ApiClient\Tool;
 
@@ -15,7 +16,8 @@ use App\ApiClient\Tool;
  * A tool or an area as the admin pages draw it (docs/design.md ACC-29, ACC-12, D284, D285): the two
  * records share their facts but one each, so the Tools page and the Areas page, and a tool's page and an
  * area's, share their templates. A tool names the area it belongs to; an area names the area it is inside
- * and its address. A value taken from an area above names that area.
+ * and its address. A value taken from an area above names that area. Its requirements are the
+ * certifications it lists or has attached, and those an area above marks as required (CERT-2).
  */
 final readonly class PlaceShown
 {
@@ -32,6 +34,7 @@ final readonly class PlaceShown
      * @param  ?AreaSummary  $outOfServiceFrom  The area whose mark it is; null where the mark is its own, or there is none.
      * @param  ?list<Hardware>  $hardware  The hardware located there, where the API gave it; null otherwise.
      * @param  bool  $retired  Whether it is retired.
+     * @param  ?list<PlaceRequirement>  $requirements  The certifications it requires, its own and those from above, where the API gave them; null otherwise.
      */
     public function __construct(
         public HardwareLocationType $type,
@@ -46,6 +49,7 @@ final readonly class PlaceShown
         public ?AreaSummary $outOfServiceFrom,
         public ?array $hardware,
         public bool $retired,
+        public ?array $requirements = null,
     ) {}
 
     /**
@@ -55,7 +59,7 @@ final readonly class PlaceShown
      */
     public static function ofTool(Tool $tool): self
     {
-        return new self(HardwareLocationType::Tool, $tool->id, $tool->name, $tool->area, null, null, $tool->inService, $tool->outOfServiceReason, $tool->outOfServiceSince, $tool->outOfServiceInheritedFrom, self::pieces($tool->hardware), $tool->retiredAt !== null);
+        return new self(HardwareLocationType::Tool, $tool->id, $tool->name, $tool->area, null, null, $tool->inService, $tool->outOfServiceReason, $tool->outOfServiceSince, $tool->outOfServiceInheritedFrom, self::pieces($tool->hardware), $tool->retiredAt !== null, self::requirements($tool->requirements));
     }
 
     /**
@@ -65,7 +69,7 @@ final readonly class PlaceShown
      */
     public static function ofArea(AccessArea $area): self
     {
-        return new self(HardwareLocationType::Area, $area->id, $area->name, $area->parent, $area->address, $area->addressInheritedFrom, $area->inService, $area->outOfServiceReason, $area->outOfServiceSince, $area->outOfServiceInheritedFrom, self::pieces($area->hardware), $area->retiredAt !== null);
+        return new self(HardwareLocationType::Area, $area->id, $area->name, $area->parent, $area->address, $area->addressInheritedFrom, $area->inService, $area->outOfServiceReason, $area->outOfServiceSince, $area->outOfServiceInheritedFrom, self::pieces($area->hardware), $area->retiredAt !== null, self::requirements($area->requirements));
     }
 
     /**
@@ -93,5 +97,16 @@ final readonly class PlaceShown
     private static function pieces(?array $hardware): ?array
     {
         return $hardware === null ? null : array_values(array_filter($hardware, static fn (mixed $piece): bool => $piece instanceof Hardware));
+    }
+
+    /**
+     * The requirements the API gave, each of its type.
+     *
+     * @param  ?array<mixed>  $requirements  As the client read them; null where they were left out.
+     * @return ?list<PlaceRequirement>
+     */
+    private static function requirements(?array $requirements): ?array
+    {
+        return $requirements === null ? null : array_values(array_filter($requirements, static fn (mixed $one): bool => $one instanceof PlaceRequirement));
     }
 }

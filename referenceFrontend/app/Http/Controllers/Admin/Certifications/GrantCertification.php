@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Certifications;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\GrantCertificationRequest;
+use App\ApiClient\Refusal;
+use App\Services\Admin\FormOutcome;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `POST /admin/people/{personId}/certifications`: grant the person the path names a certification by
+ * hand, with the note of what the check covered (docs/design.md CERT-4, CERT-7, grantCertification). A
+ * holder who is due or expired is renewed; one who holds it current is refused in the API's words. The
+ * API asks for a recent reauthentication (SEC-59), so the first answer may draw the dialog that confirms it
+ * is you over the page, and its one answer sends the kept form again. The form carries the idempotency key
+ * its page drew, and the sending after the reauthentication carries the same, so a second press and a
+ * retry after an unsure answer each grant once (API-4). Back to the person's page, or to the
+ * certification's page where the form was opened from there.
+ */
+final readonly class GrantCertification
+{
+    /** The form's name on its page. */
+    public const string FORM = 'grantCertification';
+
+    /** The hidden field that says the form was opened from the certification's page, to go back there. */
+    public const string FROM_CERTIFICATION = 'fromCertification';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  UrlGenerator  $urls  The pages to go back to and the form's.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  IdempotencyKeys  $keys  A fresh key, where the form sent none.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private UrlGenerator $urls,
+        private FormOutcome $outcome,
+        private IdempotencyKeys $keys,
+    ) {}
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The form, with `certificationId`, `note`, the key and whether it came from the certification's page.
+     * @param  string  $personId  The person's id, from the path.
+     */
+    public function __invoke(Request $request, string $personId): RedirectResponse
+    {
+        $certificationId = FormInput::text($request, 'certificationId');
+        $fromCertification = FormInput::ticked($request, self::FROM_CERTIFICATION) && $certificationId !== '';
+        $backTo = $this->urls->route('admin.people.certifications.create', ['personId' => $personId] + ($fromCertification ? [ShowGrantCertification::CHOSEN => $certificationId] : []));
+        $granted = $this->api->grantCertification($personId, new GrantCertificationRequest($certificationId, FormInput::text($request, 'note')),
+            FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, self::FORM));
+        if ($granted instanceof Refusal) {
+            return $this->outcome->refused($request, $granted, 'grantCertification', self::FORM, $backTo, ['personId' => $personId]);
+        }
+        $to = $fromCertification
+            ? $this->urls->route('admin.certifications.show', ['certificationId' => $granted->certification->id])
+            : $this->urls->route('admin.people.show', ['personId' => $personId]);
+
+        return $this->outcome->done($request, $to, $granted->certification->name.' was granted to '.$granted->person->name.'.');
+    }
+}

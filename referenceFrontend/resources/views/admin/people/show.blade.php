@@ -9,7 +9,7 @@
     holds its one button, which opens a form of its own, and a row's act is a confirm on the row. $may holds
     each permission the caller has; $cursors the memberships' cursor; $allMemberships whether the ended ones
     are shown, with $memberships every membership ever held, read only then; $recurringItems and
-    $agreements their own cards' reads; $refreshRun the run a refresh from the import source started;
+    $agreements and $certifications their own cards' reads; $refreshRun the run a refresh from the import source started;
     $emailLinkKey the idempotency key of the button that sends the confirming link again; $looksLike the
     people a person just made looks like.
 --}}
@@ -55,6 +55,7 @@
         <div class="space-y">
             @include('admin.people.membershipsCard')
             @include('admin.store.personCard', ['holdings' => $recurringItems, 'personId' => $person->id, 'mayGive' => $may['members.recurringItem.assign']])
+            @include('admin.certifications.personCard', ['holdings' => $certifications, 'personId' => $person->id, 'mayGrant' => $may['certifications.holding.grant'], 'mayRevoke' => $may['certifications.holding.revoke'], 'zone' => $zone])
             @include('admin.people.agreementsCard', ['agreements' => $agreements, 'personId' => $person->id, 'mayRecord' => $may['members.agreement.recordPaper'], 'zone' => $zone])
 
             <x-grid>

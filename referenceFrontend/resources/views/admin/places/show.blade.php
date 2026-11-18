@@ -6,7 +6,8 @@
     located there with its status and its demonstration, where the API gave the person the hardware
     ($place->hardware is null where it did not), and Add hardware here where $mayAddHardware says the
     person may add hardware. $mayManage draws Edit, and $mayMark Take out of service, or Return to service
-    for a mark of its own. $now is the moment each piece's last seen is counted from.
+    for a mark of its own. $now is the moment each piece's last seen is counted from. The Requires card is
+    admin.certifications.requiresCard's.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\ApiClient\HardwareLocationType')
@@ -63,6 +64,7 @@
             <dd class="col-7" data-testid="placeStatus">@include('admin.places.status', ['place' => $place, 'long' => true])</dd>
         </dl>
     </x-card>
+    @include('admin.certifications.requiresCard', ['place' => $place, 'mayManage' => $mayManage])
     @if (! $tools)
         <x-card title="Areas inside" id="placeInsideAreas" flush testid="placeInsideAreas">
             @if ($inside === [])

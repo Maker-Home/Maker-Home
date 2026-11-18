@@ -1,0 +1,114 @@
+{{--
+    One certification's page (App\Http\Controllers\Admin\Certifications\ShowCertification, CERT-1, CERT-4,
+    CERT-6, CERT-9, CERT-13): $certification as readCertification gives it. Facts: the area it is managed
+    from, how long a period lasts, when renewal opens and how long after its end it can be renewed, the ways
+    it renews, the course that grants it and the one that refreshes it, whether it may be granted by hand,
+    its description as plain text and its status. Required by says where the tools and areas that require it
+    are seen. Holders, drawn where $holders is given (the caller may see holdings): a page of who holds it,
+    by name, a refusal in the server's words, each row with its state, its last day, its last grant with
+    who made it and its note, the reason where it was revoked, and Revoke where $mayRevoke says the caller
+    may revoke; Grant in the card's head where $mayGrant says the caller may grant and it is granted by hand
+    and not deleted. $mayManage draws Edit and Delete. $zone is the organization's time zone.
+--}}
+@inject('moments', 'App\Services\Admin\OrganizationTime')
+@use('App\Http\Controllers\Admin\Certifications\ShowCertification')
+@use('App\Http\Controllers\Admin\Certifications\ShowRevokeCertification')
+@use('App\Support\Admin\CertificationWords')
+@use('App\Support\Admin\MembershipWords')
+@use('App\Support\Api\ShownRefusal')
+@php
+    $deleted = $certification->retiredAt !== null;
+    $description = MembershipWords::lines($certification->description);
+@endphp
+<x-layouts.admin :title="$certification->name">
+    <x-page-header :title="$certification->name" :back="route('admin.certifications.index')" back-label="Certifications">
+        Certification{{ $deleted ? ', deleted' : '' }}.
+        @if ($mayManage && ! $deleted)
+            <x-slot:actions>
+                <a class="btn btn-outline-primary" href="{{ route('admin.certifications.edit', ['certificationId' => $certification->id]) }}" data-mh-modal data-testid="editCertification">Edit</a>
+                <x-confirm-action id="deleteCertification" testid="deleteCertification" label="Delete" :title="'Delete '.$certification->name.'?'" confirm="Delete it" method="delete"
+                                  :action="route('admin.certifications.delete', ['certificationId' => $certification->id])">
+                    <p class="mb-0">It is kept on record with its holdings, and is granted to nobody. One still required by a tool or an area cannot be deleted.</p>
+                </x-confirm-action>
+            </x-slot:actions>
+        @endif
+    </x-page-header>
+    @include('admin.shared.done')
+    <x-card title="Facts" id="certificationFacts" testid="certificationFacts">
+        <dl class="row mb-0">
+            <dt class="col-5">Managed from</dt><dd class="col-7" data-testid="certificationArea">{{ CertificationWords::managedFrom($certification) }}</dd>
+            <dt class="col-5">Valid for</dt><dd class="col-7" data-testid="certificationValidity">{{ CertificationWords::validity($certification->validityDays) }}</dd>
+            @if ($certification->validityDays !== null)
+                <dt class="col-5">Renewal opens</dt><dd class="col-7">{{ CertificationWords::days($certification->renewalOpensDays) }} before it expires</dd>
+                <dt class="col-5">Can be renewed</dt><dd class="col-7">Up to {{ CertificationWords::days($certification->renewableDaysAfterExpiry) }} after it expires</dd>
+                @if ($certification->validityAppliesFrom !== null)
+                    <dt class="col-5">Validity changed</dt><dd class="col-7">{{ MembershipWords::day($certification->validityAppliesFrom) }}</dd>
+                @endif
+            @endif
+            <dt class="col-5">Renews by</dt><dd class="col-7" data-testid="certificationRenewal">{{ CertificationWords::renewal($certification->renewalMethods) }}</dd>
+            <dt class="col-5">Course</dt><dd class="col-7" data-testid="certificationCourse">{{ $certification->course?->name ?? 'None' }}</dd>
+            <dt class="col-5">Refresher course</dt><dd class="col-7" data-testid="certificationRefresher">{{ $certification->refresherCourse?->name ?? 'None' }}</dd>
+            <dt class="col-5">Granted by hand</dt><dd class="col-7" data-testid="certificationByHand">{{ $certification->grantedByHand ? 'Yes, after a one-to-one check' : 'No' }}</dd>
+            <dt class="col-5">Description</dt>
+            <dd class="col-7" data-testid="certificationDescription">
+                @forelse ($description as $line)
+                    <p class="mb-1">{{ $line }}</p>
+                @empty
+                    None
+                @endforelse
+            </dd>
+            <dt class="col-5">Status</dt><dd class="col-7" data-testid="certificationStatus">{{ $deleted ? 'Deleted '.$moments->show($certification->retiredAt) : 'Active' }}</dd>
+        </dl>
+    </x-card>
+    <x-card title="Required by" id="certificationRequiredBy" testid="certificationRequiredBy">
+        <p class="mb-0">Each tool's and each area's page shows the certifications it requires. This list is not available yet.</p>
+    </x-card>
+    @if ($holders !== null)
+        <section class="card" aria-labelledby="certificationHoldersTitle" data-testid="certificationHolders">
+            <div class="card-header">
+                <h2 class="card-title" id="certificationHoldersTitle">Holders</h2>
+                @if ($mayGrant && $certification->grantedByHand && ! $deleted)
+                    <div class="card-actions"><a class="btn btn-outline-primary" href="{{ route('admin.certifications.holders.find', ['certificationId' => $certification->id]) }}" data-testid="grantCertification">Grant</a></div>
+                @endif
+            </div>
+            @if ($holders instanceof ShownRefusal)
+                <div class="card-body"><x-refusal :refusal="$holders" /></div>
+            @elseif ($holders->items === [])
+                <x-empty testid="noHolders">Nobody holds it yet.</x-empty>
+            @else
+                <x-table label="Holders" :headings="[...['Name', 'Status', 'Valid until', 'Last granted', 'Note'], ...($mayRevoke ? ['Revoke'] : [])]" :actions="$mayRevoke">
+                    @foreach ($holders->items as $holding)
+                        <tr data-testid="holderRow">
+                            <td><a href="{{ route('admin.people.show', ['personId' => $holding->person->id]) }}">{{ $holding->person->name }}</a></td>
+                            <td data-testid="holderState">
+                                {{ CertificationWords::stateWord($holding->state) }}
+                                @if ($holding->revocation !== null)
+                                    <div class="form-hint" data-testid="holderReason">Reason: {{ $holding->revocation->reason }}</div>
+                                @endif
+                            </td>
+                            <td>{{ MembershipWords::day($holding->validUntil, 'Does not expire') }}</td>
+                            <td>
+                                {{ CertificationWords::methodWords($holding->lastGrant) }}, {{ MembershipWords::day(CertificationWords::grantedOn($holding->lastGrant, $zone)) }}
+                                @if ($holding->lastGrant->grantedBy !== null)
+                                    <div class="form-hint">By {{ $holding->lastGrant->grantedBy->name }}</div>
+                                @endif
+                            </td>
+                            <td data-testid="holderNote">{{ $holding->lastGrant->note ?? '—' }}</td>
+                            @if ($mayRevoke)
+                                <td>
+                                    @if (CertificationWords::revocable($holding))
+                                        <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.certificationHoldings.revoke', ['certificationHoldingId' => $holding->id] + ShowRevokeCertification::FROM) }}" data-mh-modal data-testid="revokeHolding">Revoke<span class="visually-hidden"> from {{ $holding->person->name }}</span></a>
+                                    @endif
+                                </td>
+                            @endif
+                        </tr>
+                    @endforeach
+                </x-table>
+            @endif
+            @if (! $holders instanceof ShownRefusal)
+                <x-admin.pager footer :first="$cursor !== null ? route('admin.certifications.show', ['certificationId' => $certification->id]) : null"
+                               :next="$holders->nextCursor !== null ? route('admin.certifications.show', ['certificationId' => $certification->id, ShowCertification::HOLDERS_CURSOR => $holders->nextCursor]) : null" label="Pages of the holders" />
+            @endif
+        </section>
+    @endif
+</x-layouts.admin>

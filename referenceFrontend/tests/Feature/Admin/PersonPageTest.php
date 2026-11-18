@@ -32,6 +32,7 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(...PermissionKey::cases());
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['householdId' => 'HouseHouseHouseHouse01', 'contactPoints' => [self::chatPoint()], 'household' => ['id' => 'HouseHouseHouseHouse01', 'payer' => ['id' => self::OTHER, 'name' => 'Sample Person'], 'people' => [['id' => self::OTHER, 'name' => 'Sample Person']], 'plan' => null], 'roles' => [], 'memberships' => [], ...self::included([])]));
         $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([]));
+        $this->api->answer('GET', self::PERSON.'/certificationHoldings', 200, self::page([]));
 
         $page = $this->get(self::PAGE)->assertOk();
 
@@ -40,6 +41,7 @@ final class PersonPageTest extends AdminTestCase
             'GET /api/v1/people/'.self::OTHER,
             'GET /api/v1/tokens/current',
             'GET /api/v1/people/'.self::OTHER.'/recurringItems',
+            'GET /api/v1/people/'.self::OTHER.'/certificationHoldings',
             'GET /api/v1/organization',
         ], $asked, 'No messages, chat services, people or history are read for the Overview.');
         $this->assertSame(['include' => 'agreements'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
@@ -57,11 +59,12 @@ final class PersonPageTest extends AdminTestCase
             ...self::included([]),
         ]));
         $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([]));
+        $this->api->answer('GET', self::PERSON.'/certificationHoldings', 200, self::page([]));
 
         $page = $this->get(self::PAGE)->assertOk();
         $html = (string) $page->getContent();
 
-        $page->assertSeeInOrder(['class="mh-split"', 'data-testid="details"', 'data-testid="memberships"', 'data-testid="recurringItems"', 'data-testid="agreements"', 'data-testid="signIn"', 'data-testid="roles"', 'data-testid="household"', 'data-testid="guardians"', 'data-testid="importRefresh"', 'data-testid="history"'], false);
+        $page->assertSeeInOrder(['class="mh-split"', 'data-testid="details"', 'data-testid="memberships"', 'data-testid="recurringItems"', 'data-testid="certifications"', 'data-testid="agreements"', 'data-testid="signIn"', 'data-testid="roles"', 'data-testid="household"', 'data-testid="guardians"', 'data-testid="importRefresh"', 'data-testid="history"'], false);
         $page->assertSee('href="http://localhost'.self::PAGE.'/details/edit" data-mh-modal data-testid="editDetails">Edit</a>', false);
         $page->assertSee('data-mh-modal data-testid="assignMembership">Assign membership</a>', false);
         $page->assertSee('href="http://localhost'.self::PAGE.'/signInAddress/edit" data-mh-modal data-testid="changeSignIn">Change sign-in email</a>', false);
@@ -505,6 +508,64 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
         $this->withSession([AdminFeedback::DONE => 'The chat account was linked.'])->get(self::MESSAGES)->assertOk()->assertSee('data-testid="done">The chat account was linked.</div>', false);
+    }
+
+    public function test_the_certifications_card_draws_each_holding_as_the_kits_card_with_grant_and_revoke(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::CertificationsHoldingView, PermissionKey::CertificationsHoldingGrant, PermissionKey::CertificationsHoldingRevoke);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::PERSON.'/certificationHoldings', 200, self::page([
+            self::certificationHolding('HoldingHoldingHolding1', 'Laser cutter', 'dueForRenewal', refresher: ['course' => ['id' => 'CourseCourseCourseCou1', 'name' => 'Laser refresher'], 'nextClass' => null]),
+            self::certificationHolding('HoldingHoldingHolding2', 'Table saw', 'revoked', revocation: ['revokedAt' => self::at('-1 day'), 'revokedBy' => null, 'reason' => 'Ran it <i>without</i> the guard.']),
+        ]));
+
+        $page = $this->get(self::PAGE)->assertOk();
+
+        $page->assertSeeInOrder(['Certifications', 'Grant', 'Laser cutter', 'Valid until', 'Granted by hand', 'Laser refresher: no class scheduled', 'Due for renewal', 'Revoke',
+            'Table saw', 'Revoked', 'Reason: Ran it &lt;i&gt;without&lt;/i&gt; the guard.'], false);
+        $page->assertSee('data-testid="personCertification0"', false)->assertSee('class="mh-cert"', false);
+        $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/certifications/new" data-mh-modal data-testid="grantCertification"', false);
+        $page->assertSee('href="http://localhost/admin/certificationHoldings/HoldingHoldingHolding1/revoke" data-mh-modal', false);
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="revokeCertification"'), 'A holding revoked already is offered no Revoke.');
+        $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/certificationHoldings'));
+    }
+
+    public function test_no_certifications_are_read_for_an_admin_who_may_not_see_who_holds_them(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+
+        $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="certifications"', false);
+        $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/certificationHoldings'));
+    }
+
+    public function test_a_refused_list_of_certifications_is_shown_in_its_card_in_the_apis_words(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::CertificationsHoldingView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::PERSON.'/certificationHoldings', 503, self::refusal('unavailable', 'The certifications cannot be read now.'));
+        $page = $this->get(self::PAGE)->assertOk();
+        $page->assertSee('data-testid="certifications"', false)->assertSee('The certifications cannot be read now.')->assertDontSee('data-testid="grantCertification"', false);
+    }
+
+    /**
+     * A holding of the person's as the API answers it, granted by hand by nobody named a year ago.
+     *
+     * @param  string  $id  Its id.
+     * @param  string  $name  The certification's name.
+     * @param  string  $state  Where it stands.
+     * @param  ?array<string, mixed>  $revocation  Its revocation; null for none.
+     * @param  ?array<string, mixed>  $refresher  Its refresher; null for none.
+     * @return array<string, mixed>
+     */
+    private static function certificationHolding(string $id, string $name, string $state, ?array $revocation = null, ?array $refresher = null): array
+    {
+        return [
+            'id' => $id, 'person' => ['id' => self::OTHER, 'name' => 'Sample Person'], 'certification' => ['id' => 'Cert'.substr($id, 4), 'name' => $name],
+            'state' => $state, 'validFrom' => self::on('-1 year'), 'validUntil' => self::on('+20 days'), 'renewableFrom' => self::on('-40 days'), 'renewableUntil' => self::on('+110 days'),
+            'lastGrant' => ['id' => 'Grant'.substr($id, 5), 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::at('-1 year'), 'periodStartsOn' => self::on('-1 year')],
+            'refresher' => $refresher, 'revocation' => $revocation, 'createdAt' => self::at('-1 year'), 'updatedAt' => self::at('-1 day'),
+        ];
     }
 
     /**

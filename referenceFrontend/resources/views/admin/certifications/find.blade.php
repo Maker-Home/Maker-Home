@@ -1,0 +1,54 @@
+{{--
+    Grant, from a certification's page (App\Http\Controllers\Admin\Certifications\FindCertificationHolder,
+    CERT-4): a search of the roll for the person to grant $certification to. Where $maySearch says the
+    caller may search the roll, the box is Name or email with Search, sent to this page; each person found
+    ($found, a page of listPeople, null before a search) is a link to their page, with their email address
+    where the API answers it, and Grant, which opens the form on their page that grants it, with this
+    certification chosen. A refused search is shown under the box, in the server's words. Otherwise one
+    sentence says to grant it from the person's page.
+--}}
+@use('App\Http\Controllers\Admin\Certifications\FindCertificationHolder')
+@use('App\Http\Controllers\Admin\Certifications\ShowGrantCertification')
+<x-layouts.admin :title="'Grant '.$certification->name" width="reading">
+    <x-page-header :title="'Grant '.$certification->name" :back="route('admin.certifications.show', ['certificationId' => $certification->id])" :back-label="$certification->name" />
+    @if (! $maySearch)
+        <x-card title="Find a person" id="findTitle" testid="noSearch">
+            <p class="mb-0">You may not search the member roll. Open the person's page and grant it from their Certifications card.</p>
+        </x-card>
+    @else
+        <x-card title="Find a person" id="findTitle">
+            <form method="get" action="{{ route('admin.certifications.holders.find', ['certificationId' => $certification->id]) }}" role="search" aria-label="Find a person">
+                <label class="form-label" for="find">Name or email</label>
+                <div class="input-group">
+                    <input type="search" class="form-control" id="find" name="{{ FindCertificationHolder::FIND }}" value="{{ $find ?? '' }}" autocomplete="off">
+                    <button type="submit" class="btn btn-primary">Search</button>
+                </div>
+            </form>
+        </x-card>
+        @if ($refusal !== null)
+            <x-refusal :refusal="$refusal" />
+        @endif
+        @if ($found !== null)
+            <x-card title="Results" id="foundTitle" testid="found" flush>
+                @if ($found->items === [])
+                    <x-empty icon="user">No results.</x-empty>
+                @else
+                    <ul class="list-group list-group-flush">
+                        @foreach ($found->items as $person)
+                            <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="foundPerson">
+                                <span class="me-auto">
+                                    <a href="{{ route('admin.people.show', ['personId' => $person->id]) }}">{{ $person->name }}</a>
+                                    @if (is_string($person->email))
+                                        <span class="text-secondary d-block">{{ $person->email }}</span>
+                                    @endif
+                                </span>
+                                <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.certifications.create', ['personId' => $person->id, ShowGrantCertification::CHOSEN => $certification->id]) }}" data-mh-modal data-testid="grantTo">Grant<span class="visually-hidden"> to {{ $person->name }}</span></a>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+                <x-admin.pager :cursor="$found->nextCursor" :name="FindCertificationHolder::CURSOR" :filters="[FindCertificationHolder::FIND]" label="Pages of the people found" :footer="true" />
+            </x-card>
+        @endif
+    @endif
+</x-layouts.admin>

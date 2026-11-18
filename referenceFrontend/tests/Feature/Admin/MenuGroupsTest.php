@@ -37,7 +37,7 @@ final class MenuGroupsTest extends TestCase
         $this->assertSame(['Plans', 'Store', 'Discount codes', 'Tax rates', 'Event categories', 'Agreements', 'Pages', 'Notifications', 'Roles', 'Needs Attention lists', 'Settings'], $in(AdminMenuGroup::SetUp), 'What the organization offers, then how it runs.');
         $this->assertSame(['Plugins', 'API keys', 'Apps', 'API documentation', 'Webhooks', 'Jobs', 'Log', 'Backups', 'Limits and blocks', 'Search'], $in(AdminMenuGroup::System));
         $this->assertSame(['Invoices', 'Payments', 'Disputes', 'Billing', 'Shadow billing'], $in(AdminMenuGroup::Money));
-        $this->assertSame(['Access record', 'Tools', 'Areas', 'Hardware'], $in(AdminMenuGroup::Access));
+        $this->assertSame(['Access record', 'Tools', 'Areas', 'Hardware', 'Certifications'], $in(AdminMenuGroup::Access));
         $this->assertSame(['Reports', 'Audit trail'], $in(AdminMenuGroup::ReportsAndRecords));
     }
 
@@ -51,7 +51,7 @@ final class MenuGroupsTest extends TestCase
             array_fill_keys(['Home', 'People'], AdminMenuGroup::Alone),
             array_fill_keys(['Events', 'Courses'], AdminMenuGroup::Events),
             array_fill_keys(['Invoices', 'Payments', 'Disputes', 'Billing', 'Shadow billing'], AdminMenuGroup::Money),
-            array_fill_keys(['Access record', 'Tools', 'Areas', 'Hardware'], AdminMenuGroup::Access),
+            array_fill_keys(['Access record', 'Tools', 'Areas', 'Hardware', 'Certifications'], AdminMenuGroup::Access),
             array_fill_keys(['Reports', 'Audit trail'], AdminMenuGroup::ReportsAndRecords),
             array_fill_keys(['Plans', 'Store', 'Discount codes', 'Tax rates', 'Event categories', 'Agreements', 'Pages', 'Notifications', 'Roles', 'Needs Attention lists', 'Settings'], AdminMenuGroup::SetUp),
             array_fill_keys(['Plugins', 'API keys', 'Apps', 'API documentation', 'Webhooks', 'Jobs', 'Log', 'Backups', 'Limits and blocks', 'Search'], AdminMenuGroup::System),

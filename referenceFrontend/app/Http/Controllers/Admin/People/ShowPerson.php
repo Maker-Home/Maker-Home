@@ -30,7 +30,9 @@ use Illuminate\Http\Response;
  * AGR-7), which the answer says whether this caller may be given. Every membership ever held
  * (listPersonMemberships) is read only when the page is opened to show the memberships that have ended
  * (`memberships=all`), or at a later page of them. The extra items the person holds, ended ones among
- * them (listPersonRecurringItems), are read where the caller may see holdings (SVC-12). The page reads
+ * them (listPersonRecurringItems), are read where the caller may see holdings (SVC-12), and the
+ * certifications the person holds, revoked ones among them (listPersonCertificationHoldings), where the
+ * caller may see who holds certifications (CERT-6, CERT-9). The page reads
  * nothing else when it opens (R582): the messages and the channels are the Messages tab's, the chat
  * services are read by the form that links a chat account, the roll is searched by the forms that add a
  * guardian and that merge, and the history is read on the audit trail's screen. A part the API refuses
@@ -101,6 +103,8 @@ final readonly class ShowPerson
                 ? $this->part($this->api->listPersonMemberships($personId, $cursors['memberships']), 'listPersonMemberships') : null,
             'recurringItems' => $this->access->holds(PermissionKey::MembersRecurringItemView)
                 ? $this->part($this->api->listPersonRecurringItems($personId), 'listPersonRecurringItems') : null,
+            'certifications' => $this->access->holds(PermissionKey::CertificationsHoldingView)
+                ? $this->part($this->api->listPersonCertificationHoldings($personId), 'listPersonCertificationHoldings') : null,
             'agreements' => self::included($person, PersonInclude::Agreements, $person->included?->agreements),
             'refreshRun' => $this->refreshRun($request, $personId),
             'emailLinkKey' => $this->keys->forForm($request, 'emailLink'),

@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Certifications;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
+use App\ApiClient\Refusal;
+use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
+use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\FormInput;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /admin/certifications/{certificationId}/holders/new`: Grant, from a certification's page
+ * (docs/design.md CERT-4): the certification (readCertification), and a search of the roll by the words of
+ * a name or an email address (listPeople), ten at a time by its own cursor, only once something is typed
+ * and only where the caller may search the roll. Each person found leads to the form on their own page
+ * that grants it, with this certification chosen. A caller who may not search the roll is told to grant it
+ * from the person's page. Each search is a page of its own: its box is a GET form, which a modal does not
+ * send.
+ */
+final readonly class FindCertificationHolder
+{
+    /** The page's title. */
+    public const string TITLE = 'Grant';
+
+    /** The query's name of the words searched for. */
+    public const string FIND = 'find';
+
+    /** The query's name of the search's cursor. */
+    public const string CURSOR = 'cursor';
+
+    /** How many people a page of the search shows. */
+    private const int FEW = 10;
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  What the person may do.
+     * @param  AdminAnswers  $pages  The page for a refusal of the certification.
+     * @param  RefusalsForPeople  $refusals  A refused search as the page shows it.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private CurrentPerson $access,
+        private AdminAnswers $pages,
+        private RefusalsForPeople $refusals,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  Request  $request  The request, with the words and the cursor in its query.
+     * @param  string  $certificationId  The certification's id, from the path.
+     */
+    public function __invoke(Request $request, string $certificationId): Response
+    {
+        $certification = $this->api->readCertification($certificationId);
+        if ($certification instanceof Refusal) {
+            return $this->pages->refusedPage($certification, 'readCertification', self::TITLE);
+        }
+        $maySearch = $this->access->holds(PermissionKey::MembersPersonList);
+        $find = $maySearch ? FormInput::query($request, self::FIND) : null;
+        $found = $find === null ? null : $this->api->listPeople($find, cursor: FormInput::query($request, self::CURSOR), limit: self::FEW);
+        $refusal = $found instanceof Refusal ? $this->refusals->forPerson($found, 'listPeople') : null;
+
+        return new Response($this->views->make('admin.certifications.find', [
+            'certification' => $certification,
+            'maySearch' => $maySearch,
+            'find' => $find,
+            'found' => $found instanceof Refusal ? null : $found,
+            'refusal' => $refusal,
+        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
+    }
+}

@@ -1,0 +1,45 @@
+{{--
+    The Certifications card of a person's page (App\Http\Controllers\Admin\People\ShowPerson, CERT-4,
+    CERT-6, CERT-9), drawn by admin.people.show with one line: $holdings is the first page of
+    listPersonCertificationHoldings, by the certification's name, a refusal where it was refused, or null
+    where the admin may not see holdings, which draws nothing. Each holding is the kit's card
+    (<x-certification>): its state, its last day, how its last grant was made and when, its refresher
+    course with that course's next class where it is not current, and for one revoked when and the reason,
+    as plain text. $mayRevoke draws Revoke on each one not revoked, and $mayGrant draws Grant in the head;
+    each opens its form in a modal. $zone is the organization's time zone, which the day of a grant is
+    told in.
+--}}
+@use('App\Support\Admin\CertificationWords')
+@use('App\Support\Api\ShownRefusal')
+@if ($holdings !== null)
+    <section class="card" aria-labelledby="personCertificationsTitle" data-testid="certifications">
+        <div class="card-header">
+            <h2 class="card-title" id="personCertificationsTitle">Certifications</h2>
+            @if ($mayGrant)
+                <div class="card-actions"><a class="btn btn-outline-primary" href="{{ route('admin.people.certifications.create', ['personId' => $personId]) }}" data-mh-modal data-testid="grantCertification">Grant</a></div>
+            @endif
+        </div>
+        @if ($holdings instanceof ShownRefusal)
+            <div class="card-body"><x-refusal :refusal="$holdings" /></div>
+        @elseif ($holdings->items === [])
+            <x-empty testid="noCertificationsHeld">No certifications, now or before.</x-empty>
+        @else
+            <div class="card-body space-y">
+                @foreach ($holdings->items as $holding)
+                    <x-certification :name="$holding->certification->name" :state="CertificationWords::state($holding->state)"
+                                     :valid-until="$holding->validUntil" :renewable-until="$holding->renewableUntil"
+                                     :revoked-at="$holding->revocation?->revokedAt" :reason="$holding->revocation?->reason"
+                                     :grant-method="CertificationWords::method($holding->lastGrant)" :granted-on="CertificationWords::grantedOn($holding->lastGrant, $zone)"
+                                     :course="$holding->refresher?->course->name" :next-class="$holding->refresher?->nextClass?->startsAt"
+                                     :testid="'personCertification'.$loop->index">
+                        @if ($mayRevoke && CertificationWords::revocable($holding))
+                            <x-slot:actions>
+                                <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.certificationHoldings.revoke', ['certificationHoldingId' => $holding->id]) }}" data-mh-modal data-testid="revokeCertification">Revoke<span class="visually-hidden"> {{ $holding->certification->name }}</span></a>
+                            </x-slot:actions>
+                        @endif
+                    </x-certification>
+                @endforeach
+            </div>
+        @endif
+    </section>
+@endif

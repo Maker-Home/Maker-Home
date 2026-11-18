@@ -1,0 +1,61 @@
+{{--
+    Add, on the Requires card of a tool's or an area's page (App\Http\Controllers\Admin\Certifications\
+    ShowAddRequirement, CERT-2): $place is the tool or the area, $routes its pages' route names, and
+    $certifications those the API gave that are not deleted and that it does not list already, with
+    $certificationsRefusal where it refused. For a tool, a person must hold each one it lists to use it. For
+    an area, a person who holds one attached to it, or to anything inside it, may come in; Required marks
+    one that nobody enters it or uses anything inside it without, meant for the building. It is a form's
+    own page (<x-modal-page>): the place's page opens it in a modal.
+--}}
+@use('App\ApiClient\HardwareLocationType')
+@use('App\Http\Controllers\Admin\Certifications\AddRequirement')
+@use('App\Support\Admin\CertificationWords')
+@php
+    $form = AddRequirement::FORM;
+    $typed = $faults->form === $form;
+    $picked = (string) ($typed ? old('certificationId', '') : '');
+    $area = $place->type === HardwareLocationType::Area;
+@endphp
+<x-layouts.admin title="Add certification" width="reading">
+    <x-modal-page :title="'Add a certification to '.$place->name" id="addRequirement" testid="addRequirementForm" save="Add it"
+                  :back="route($routes.'show', ['placeId' => $place->id])" :action="route($routes.'requirements.add', ['placeId' => $place->id])"
+                  :refusal="$faults->refusalFor($form)">
+        <x-slot:line>
+            @if ($area)
+                A person who holds it, or one attached to anything inside this area, may come in.
+            @else
+                A person must hold it, and every other one listed here, to use this tool.
+            @endif
+        </x-slot:line>
+        @if ($certificationsRefusal !== null)
+            <x-refusal :refusal="$certificationsRefusal" />
+        @endif
+        <div class="mb-3">
+            <label class="form-label required" for="requirementCertification">Certification</label>
+            @if ($certifications === [])
+                <p class="text-secondary mb-0" data-testid="noCertificationsToAdd">Every certification you may see is listed here already.</p>
+            @else
+                <select @class(['form-select', 'is-invalid' => $faults->fieldFor($form, 'certificationIds') !== null || $faults->fieldFor($form, 'certifications') !== null]) id="requirementCertification" name="certificationId" required>
+                    <option value="">Choose a certification</option>
+                    @foreach ($certifications as $certification)
+                        <option value="{{ $certification->id }}" @selected($picked === $certification->id)>{{ $certification->name }} ({{ CertificationWords::managedFrom($certification) }})</option>
+                    @endforeach
+                </select>
+            @endif
+            @foreach (['certificationIds', 'certifications'] as $field)
+                @if ($faults->fieldFor($form, $field) !== null)
+                    <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, $field) }}</div>
+                @endif
+            @endforeach
+        </div>
+        @if ($area)
+            <div class="mb-3">
+                <label class="form-check">
+                    <input class="form-check-input" type="checkbox" name="required" value="1" @checked($typed && old('required') === '1') aria-describedby="requirementRequiredHint">
+                    <span class="form-check-label">Required</span>
+                </label>
+                <div class="form-hint" id="requirementRequiredHint">Nobody enters this area, or uses anything inside it, without it, whatever else they hold. Meant for the building, such as an orientation.</div>
+            </div>
+        @endif
+    </x-modal-page>
+</x-layouts.admin>

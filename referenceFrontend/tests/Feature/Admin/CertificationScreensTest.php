@@ -1,0 +1,458 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use Carbon\CarbonImmutable;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * The admin's screens of certifications (docs/design.md CERT-1, CERT-2, CERT-4, CERT-6, CERT-9), with the
+ * client faked: the Certifications page and its menu entry in the Access group; a certification's page
+ * with its Facts, Required by and its Holders, each with its note and the reason it was revoked, and Grant
+ * and Revoke offered only to a caller who may; the form that defines one and the one that edits it, each
+ * sending what the operation takes; Delete, and its refusal in the API's words; Grant from the
+ * certification's page, which searches the roll, and the form on the person's that grants with a note
+ * through the reauthentication; Revoke with the reason; the Requires card on a tool's and an area's page,
+ * with Add through the reauthentication and Remove, an area saying of each whether it is required. The
+ * Certifications card on a person's page is PersonPageTest's.
+ */
+final class CertificationScreensTest extends AdminScreenTestCase
+{
+    public function test_the_certifications_page_lists_each_one_and_offers_new_to_a_manager_in_the_access_group(): void
+    {
+        $this->signInHolding(['certifications.certification.view', 'certifications.certification.manage']);
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([
+            self::certification('laser', 'Laser cutter', ['area' => ['id' => A::id('wood'), 'name' => 'Wood shop'], 'validityDays' => 365]),
+            self::certification('orient', 'Orientation', ['grantedByHand' => false]),
+            ['retiredAt' => self::moment()] + self::certification('old', 'Old lathe'),
+        ]));
+
+        $page = $this->get('/admin/certifications');
+
+        self::assertAdminPage($page);
+        self::assertMenuEntryIn($page, 'Certifications', 'Access');
+        $page->assertSeeInOrder(['Name', 'Managed from', 'Valid for', 'Granted by hand', 'Status']);
+        $page->assertSeeInOrder(['Laser cutter', 'Wood shop', '365 days', 'Yes', 'Active', 'Orientation', 'The whole organization', 'Does not expire', 'No', 'Active', 'Old lathe', 'Deleted']);
+        $page->assertSee('href="http://localhost/admin/certifications/'.A::id('laser').'"', false);
+        $page->assertSee('href="http://localhost/admin/certifications/new" data-mh-modal data-testid="addCertification"', false);
+    }
+
+    public function test_a_viewer_is_offered_no_new_certification(): void
+    {
+        $this->signInHolding(['certifications.certification.view']);
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([]));
+
+        $page = $this->get('/admin/certifications');
+
+        self::assertAdminPage($page);
+        $page->assertSee('No certifications yet.')->assertDontSee('data-testid="addCertification"', false);
+        self::assertMenuOffers($page, 'Certifications');
+    }
+
+    public function test_a_person_who_may_not_see_certifications_has_no_menu_entry(): void
+    {
+        $this->signInHolding(['access.tool.view']);
+        $this->api->answer('GET', '/api/v1/tools', 200, A::list([]));
+
+        self::assertMenuLacks($this->get('/admin/tools'), 'Certifications');
+    }
+
+    public function test_a_certifications_page_shows_its_facts_and_its_holders_with_grant_and_revoke(): void
+    {
+        $this->signInHolding(['certifications.certification.view', 'certifications.certification.manage', 'certifications.holding.view', 'certifications.holding.grant', 'certifications.holding.revoke']);
+        $id = A::id('laser');
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter', [
+            'validityDays' => 365, 'renewalMethods' => ['refresherCourse', 'grant'], 'description' => "Safe use of the laser.\nAir assist on.",
+            'course' => ['id' => A::id('basics'), 'name' => 'Laser basics'], 'refresherCourse' => ['id' => A::id('refresh'), 'name' => 'Laser refresher'],
+        ]));
+        $this->api->answer('GET', '/api/v1/certificationHoldings', 200, A::list([
+            self::holding('ada', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current', ['note' => 'Cut a test piece <b>safely</b>.']),
+            self::holding('bo', 'bo', 'Bo Member', 'laser', 'Laser cutter', 'revoked', revocation: ['revokedAt' => self::moment(), 'revokedBy' => null, 'reason' => 'Left it running.']),
+        ]));
+
+        $page = $this->get('/admin/certifications/'.$id);
+
+        self::assertAdminPage($page);
+        $page->assertSeeInOrder(['Laser cutter', 'Facts', 'Managed from', 'The whole organization', 'Valid for', '365 days', 'Renewal opens', '60 days before it expires',
+            'Can be renewed', 'Up to 90 days after it expires', 'Renews by', 'Refresher course, New grant by hand', 'Course', 'Laser basics', 'Refresher course', 'Laser refresher',
+            'Granted by hand', 'Yes', 'Description', 'Safe use of the laser.', 'Air assist on.', 'Status', 'Active']);
+        $page->assertSeeInOrder(['Required by', 'Each tool\'s and each area\'s page shows the certifications it requires.']);
+        $page->assertSeeInOrder(['Holders', 'Grant', 'Name', 'Status', 'Valid until', 'Last granted', 'Note', 'Ada Member', 'Current', 'Granted by hand', 'Cut a test piece &lt;b&gt;safely&lt;/b&gt;.', 'Bo Member', 'Revoked', 'Reason: Left it running.'], false);
+        $this->assertSame(['certificationId' => $id], $this->api->callsTo('GET', '/api/v1/certificationHoldings')[0]['query']);
+        $page->assertSee('href="http://localhost/admin/certifications/'.$id.'/holders/new" data-testid="grantCertification"', false);
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="revokeHolding"'), 'A holding revoked already is offered no Revoke.');
+        $page->assertSee('href="http://localhost/admin/certificationHoldings/'.A::id('ada').'/revoke?from=certification"', false);
+        $page->assertSee('data-testid="editCertification"', false)->assertSee('data-testid="deleteCertification"', false);
+    }
+
+    public function test_a_viewer_of_certifications_alone_is_shown_no_holders_and_offered_nothing_to_change(): void
+    {
+        $this->signInHolding(['certifications.certification.view']);
+        $id = A::id('laser');
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
+
+        $page = $this->get('/admin/certifications/'.$id);
+
+        self::assertAdminPage($page);
+        $page->assertSee('Laser cutter')->assertDontSee('data-testid="certificationHolders"', false);
+        foreach (['editCertification', 'deleteCertification', 'grantCertification', 'revokeHolding'] as $testid) {
+            $page->assertDontSee('data-testid="'.$testid.'"', false);
+        }
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/certificationHoldings'));
+    }
+
+    public function test_a_certification_not_granted_by_hand_offers_no_grant_and_a_refused_holders_list_is_shown_in_the_apis_words(): void
+    {
+        $this->signInHolding(['certifications.certification.view', 'certifications.holding.view', 'certifications.holding.grant']);
+        $id = A::id('orient');
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('orient', 'Orientation', ['grantedByHand' => false]));
+        $this->api->answer('GET', '/api/v1/certificationHoldings', 503, A::refusal('unavailable', 'The holders cannot be read now.'));
+
+        $page = $this->get('/admin/certifications/'.$id);
+
+        $page->assertOk()->assertSee('The holders cannot be read now.')->assertDontSee('data-testid="grantCertification"', false);
+    }
+
+    public function test_defining_a_certification_sends_what_the_form_holds_with_its_key(): void
+    {
+        $this->signInHolding(['certifications.certification.view', 'certifications.certification.manage', 'access.area.view']);
+        $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('main', 'Main building'), PlaceScreensTest::area('wood', 'Wood shop', parent: 'main')]));
+
+        $form = $this->get('/admin/certifications/new');
+
+        self::assertAdminPage($form);
+        $form->assertSeeInOrder(['New certification', 'Name', 'Description', 'Managed from', 'The whole organization', 'Main building', 'Wood shop',
+            'Valid for, in days', 'Renewal opens, days before it expires', 'Can be renewed, days after it expires', 'Renews by', 'Refresher course', 'The course again', 'New grant by hand',
+            'May be granted by hand', 'Define it']);
+        $form->assertSee('name="idempotencyKey"', false)->assertDontSee('name="courseId"', false);
+        $this->api->answer('POST', '/api/v1/certifications', 201, self::certification('laser', 'Laser cutter', ['validityDays' => 365]));
+        $this->post('/admin/certifications', [
+            'name' => 'Laser cutter', 'description' => 'Safe use.', 'areaDrawn' => '1', 'areaId' => A::id('wood'), 'validityDays' => '365', 'renewalOpensDays' => '', 'renewableDaysAfterExpiry' => '30',
+            'renewalMethods' => ['grant', 'refresherCourse', 'grant'], 'grantedByHand' => '1', 'idempotencyKey' => str_repeat('a', 32),
+        ])->assertRedirect('/admin/certifications/'.A::id('laser'));
+        $sent = $this->api->callsTo('POST', '/api/v1/certifications')[0];
+        $this->assertSame(['name' => 'Laser cutter', 'description' => 'Safe use.', 'areaId' => A::id('wood'), 'validityDays' => 365, 'renewableDaysAfterExpiry' => 30, 'renewalMethods' => ['grant', 'refresherCourse'], 'grantedByHand' => true], $sent['body']);
+        $this->assertSame(str_repeat('a', 32), $sent['headers']['Idempotency-Key'] ?? null);
+    }
+
+    public function test_a_figure_that_is_not_a_whole_number_is_refused_on_its_field_and_nothing_is_sent(): void
+    {
+        $this->signInHolding(['certifications.certification.view', 'certifications.certification.manage']);
+
+        $answer = $this->from('/admin/certifications/new')->post('/admin/certifications', ['name' => 'Laser cutter', 'validityDays' => 'a year', 'idempotencyKey' => str_repeat('b', 32)]);
+
+        $this->assertBackWithRefusal($answer, '/admin/certifications/new', 'Some of what you entered is not right.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/certifications'));
+    }
+
+    public function test_editing_a_certification_starts_from_it_and_sends_the_validity_only_where_it_changed(): void
+    {
+        $this->signInHolding(['certifications.certification.view', 'certifications.certification.manage']);
+        $id = A::id('laser');
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter', ['validityDays' => 365, 'renewalMethods' => ['grant']]));
+
+        $form = $this->get('/admin/certifications/'.$id.'/edit');
+
+        self::assertAdminPage($form);
+        $form->assertSee('Edit certification')->assertSee('value="Laser cutter"', false)->assertSee('name="drawnValidityDays" value="365"', false);
+        $form->assertSee('value="grant" checked', false)->assertDontSee('name="areaDrawn"', false);
+        $this->api->answer('PATCH', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter 2'));
+        $this->patch('/admin/certifications/'.$id, ['name' => 'Laser cutter 2', 'description' => '', 'validityDays' => '365', 'drawnValidityDays' => '365', 'renewalOpensDays' => '60', 'renewableDaysAfterExpiry' => '90', 'grantedByHand' => '0'])
+            ->assertRedirect('/admin/certifications/'.$id);
+        $this->assertSame(['name' => 'Laser cutter 2', 'description' => '', 'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'grantedByHand' => false], $this->api->callsTo('PATCH', '/api/v1/certifications/'.$id)[0]['body']);
+        $this->api->answer('PATCH', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter 2'));
+        $this->patch('/admin/certifications/'.$id, ['name' => 'Laser cutter 2', 'validityDays' => '', 'drawnValidityDays' => '365', 'grantedByHand' => '1'])->assertRedirect('/admin/certifications/'.$id);
+        $this->assertNull($this->api->callsTo('PATCH', '/api/v1/certifications/'.$id)[1]['body']['validityDays'], 'Emptied, it never expires.');
+    }
+
+    public function test_deleting_a_certification_goes_to_the_list_and_one_still_required_is_refused_in_the_apis_words(): void
+    {
+        $this->signInHolding(['certifications.certification.view', 'certifications.certification.manage']);
+        $id = A::id('laser');
+        $this->api->answer('DELETE', '/api/v1/certifications/'.$id, 200, ['retiredAt' => self::moment()] + self::certification('laser', 'Laser cutter'));
+        $this->delete('/admin/certifications/'.$id)->assertRedirect('/admin/certifications');
+        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/certifications/'.$id));
+
+        $this->api->answer('DELETE', '/api/v1/certifications/'.$id, 422, A::refusal('certificationInUse', 'A tool or an area still requires this certification. Remove it there first.'));
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
+        $this->from('/admin/certifications/'.$id)->delete('/admin/certifications/'.$id)->assertRedirect('/admin/certifications/'.$id);
+        $this->get('/admin/certifications/'.$id)->assertSee('A tool or an area still requires this certification. Remove it there first.');
+    }
+
+    public function test_grant_from_a_certifications_page_searches_the_roll_and_leads_to_the_persons_form(): void
+    {
+        $this->signInHolding(['certifications.certification.view', 'certifications.holding.grant', 'members.person.list']);
+        $id = A::id('laser');
+        $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
+
+        $this->get('/admin/certifications/'.$id.'/holders/new')->assertOk()->assertSee('Name or email')->assertDontSee('data-testid="found"', false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'), 'The roll is searched only once something is typed.');
+        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('ada', 'Ada Member')]));
+
+        $found = $this->get('/admin/certifications/'.$id.'/holders/new?find=ada');
+
+        self::assertAdminPage($found);
+        $found->assertSeeInOrder(['Grant Laser cutter', 'Results', 'Ada Member', 'Grant']);
+        $found->assertSee('href="http://localhost/admin/people/'.A::id('ada').'/certifications/new?certificationId='.$id.'" data-mh-modal', false);
+        $this->assertSame('ada', $this->api->callsTo('GET', '/api/v1/people')[0]['query']['search']);
+    }
+
+    public function test_a_granter_who_may_not_search_the_roll_is_told_to_grant_from_the_persons_page(): void
+    {
+        $this->signInHolding(['certifications.certification.view', 'certifications.holding.grant']);
+        $id = A::id('laser');
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
+
+        $page = $this->get('/admin/certifications/'.$id.'/holders/new?find=ada');
+
+        $page->assertOk()->assertSee('You may not search the member roll.')->assertDontSee('name="find"', false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'));
+    }
+
+    public function test_granting_offers_the_certifications_granted_by_hand_and_sends_the_note_through_the_reauthentication(): void
+    {
+        $this->signInHolding(['members.person.view', 'certifications.certification.view', 'certifications.holding.grant']);
+        $personId = A::id('ada');
+        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('ada', 'Ada Member'));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([
+            self::certification('laser', 'Laser cutter', ['validityDays' => 365]),
+            self::certification('orient', 'Orientation', ['grantedByHand' => false]),
+            ['retiredAt' => self::moment()] + self::certification('old', 'Old lathe'),
+        ]));
+
+        $form = $this->get('/admin/people/'.$personId.'/certifications/new?certificationId='.A::id('laser'));
+
+        self::assertAdminPage($form);
+        $form->assertSeeInOrder(['Grant certification', 'For Ada Member.', 'Certification', 'Laser cutter (365 days)', 'Note', 'Grant it']);
+        $form->assertSee('value="'.A::id('laser').'" selected', false)->assertSee('name="fromCertification" value="1"', false)->assertSee('name="idempotencyKey"', false);
+        $form->assertDontSee('Orientation')->assertDontSee('Old lathe');
+        $granted = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current');
+        $formPath = '/admin/people/'.$personId.'/certifications/new?certificationId='.A::id('laser');
+        $action = '/admin/people/'.$personId.'/certifications';
+        $this->sendThroughReauthentication('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, $granted, $formPath, 'POST', $action,
+            ['certificationId' => A::id('laser'), 'note' => 'Showed safe start-up.', 'idempotencyKey' => str_repeat('c', 32)], 'grantCertification', ['personId' => $personId])
+            ->assertRedirect('/admin/people/'.$personId);
+        $sent = $this->api->callsTo('POST', '/api/v1/people/'.$personId.'/certificationHoldings');
+        $this->assertSame(['certificationId' => A::id('laser'), 'note' => 'Showed safe start-up.'], $sent[1]['body']);
+        $this->assertSame(str_repeat('c', 32), $sent[1]['headers']['Idempotency-Key'] ?? null, 'The sending after the reauthentication carries the same key.');
+    }
+
+    public function test_a_grant_opened_from_the_certifications_page_goes_back_there(): void
+    {
+        $this->signInHolding(['members.person.view', 'certifications.certification.view', 'certifications.holding.grant']);
+        $personId = A::id('ada');
+        $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current'));
+
+        $this->post('/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Checked.', 'fromCertification' => '1', 'idempotencyKey' => str_repeat('e', 32)])
+            ->assertRedirect('/admin/certifications/'.A::id('laser'));
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/people/'.$personId.'/certificationHoldings'));
+    }
+
+    public function test_a_refused_grant_goes_back_to_its_form_in_the_apis_words(): void
+    {
+        $this->signInHolding(['members.person.view', 'certifications.certification.view', 'certifications.holding.grant']);
+        $personId = A::id('ada');
+        $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 409, A::refusal('certificationHeld', 'They hold it already, and it is not yet due for renewal.'));
+        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('ada', 'Ada Member'));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter')]));
+
+        $answer = $this->post('/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Again.', 'idempotencyKey' => str_repeat('d', 32)]);
+
+        $this->assertBackWithRefusal($answer, '/admin/people/'.$personId.'/certifications/new', 'They hold it already, and it is not yet due for renewal.');
+    }
+
+    public function test_revoking_sends_the_reason_and_goes_back_to_the_holders_page(): void
+    {
+        $this->signInHolding(['certifications.holding.view', 'certifications.holding.revoke']);
+        $id = A::id('adaLaser');
+        $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current');
+        $this->api->answer('GET', '/api/v1/certificationHoldings/'.$id, 200, $holding);
+
+        $form = $this->get('/admin/certificationHoldings/'.$id.'/revoke');
+
+        self::assertAdminPage($form);
+        $form->assertSeeInOrder(['Revoke Laser cutter', 'From Ada Member.', 'It stops opening anything at once.', 'Reason', 'Revoke it']);
+        $form->assertDontSee('name="fromCertification"', false);
+        $this->api->answer('PUT', '/api/v1/certificationHoldings/'.$id.'/revocation', 200, ['state' => 'revoked', 'revocation' => ['revokedAt' => self::moment(), 'revokedBy' => null, 'reason' => 'Left it running.']] + $holding);
+        $this->put('/admin/certificationHoldings/'.$id.'/revocation', ['reason' => 'Left it running.'])->assertRedirect('/admin/people/'.A::id('ada'));
+        $this->assertSame(['reason' => 'Left it running.'], $this->api->callsTo('PUT', '/api/v1/certificationHoldings/'.$id.'/revocation')[0]['body']);
+    }
+
+    public function test_revoking_from_the_certifications_page_goes_back_there_and_a_refusal_is_shown_on_the_form(): void
+    {
+        $this->signInHolding(['certifications.holding.view', 'certifications.holding.revoke']);
+        $id = A::id('adaLaser');
+        $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current');
+        $this->api->fallback('GET', '/api/v1/certificationHoldings/'.$id, 200, $holding);
+        $this->get('/admin/certificationHoldings/'.$id.'/revoke?from=certification')->assertOk()->assertSee('name="fromCertification" value="1"', false);
+        $this->api->answer('PUT', '/api/v1/certificationHoldings/'.$id.'/revocation', 200, ['state' => 'revoked', 'revocation' => ['revokedAt' => self::moment(), 'revokedBy' => null, 'reason' => 'Unsafe.']] + $holding);
+        $this->put('/admin/certificationHoldings/'.$id.'/revocation', ['reason' => 'Unsafe.', 'fromCertification' => '1'])->assertRedirect('/admin/certifications/'.A::id('laser'));
+
+        $this->api->answer('PUT', '/api/v1/certificationHoldings/'.$id.'/revocation', 400, A::refusal('malformed', 'Some of what you entered is not right.', ['reason' => 'Say why it is revoked.']));
+        $answer = $this->put('/admin/certificationHoldings/'.$id.'/revocation', ['reason' => '', 'fromCertification' => '1']);
+        $this->assertBackWithRefusal($answer, '/admin/certificationHoldings/'.$id.'/revoke?from=certification', 'Some of what you entered is not right.');
+    }
+
+    public function test_a_tools_requires_card_lists_its_own_and_those_from_above_and_offers_add_and_remove_to_a_manager(): void
+    {
+        $this->signInHolding(['access.tool.view', 'access.tool.manage', 'certifications.certification.view']);
+        $id = A::id('laser');
+        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['requirements' => [
+            ['certification' => ['id' => A::id('cert'), 'name' => 'Laser cutter'], 'required' => true, 'area' => null],
+            ['certification' => ['id' => A::id('orient'), 'name' => 'Orientation'], 'required' => true, 'area' => ['id' => A::id('main'), 'name' => 'Main building']],
+        ]] + PlaceScreensTest::tool('laser', 'Laser cutter'));
+
+        $page = $this->get('/admin/tools/'.$id);
+
+        self::assertAdminPage($page);
+        $page->assertSeeInOrder(['Facts', 'Requires', 'Add', 'Certification', 'From', 'Laser cutter', 'This tool', 'Remove', 'Orientation', 'Required by Main building', 'Hardware']);
+        $page->assertSee('href="http://localhost/admin/tools/'.$id.'/requirements/new" data-mh-modal data-testid="addRequirement"', false);
+        $page->assertSee('href="http://localhost/admin/certifications/'.A::id('cert').'"', false);
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="removeRequirement"'), 'One from an area above is that area\'s, and offers no Remove.');
+        $page->assertSee('action="http://localhost/admin/tools/'.$id.'/requirements/'.A::id('cert').'"', false);
+    }
+
+    public function test_a_viewer_of_a_tool_sees_what_it_requires_and_is_offered_nothing_and_a_tool_read_without_them_draws_no_card(): void
+    {
+        $this->signInHolding(['access.tool.view']);
+        $id = A::id('laser');
+        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['requirements' => []] + PlaceScreensTest::tool('laser', 'Laser cutter'));
+        $page = $this->get('/admin/tools/'.$id);
+        $page->assertSee('This tool requires no certification.')->assertDontSee('data-testid="addRequirement"', false);
+
+        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, PlaceScreensTest::tool('laser', 'Laser cutter'));
+        $this->get('/admin/tools/'.$id)->assertDontSee('data-testid="placeRequires"', false);
+    }
+
+    public function test_an_areas_requires_card_says_of_each_whether_it_is_required(): void
+    {
+        $this->signInHolding(['access.area.view', 'access.area.manage']);
+        $id = A::id('wood');
+        $this->api->answer('GET', '/api/v1/areas/'.$id, 200, ['hardware' => [], 'requirements' => [
+            ['certification' => ['id' => A::id('saw'), 'name' => 'Table saw'], 'required' => false, 'area' => null],
+            ['certification' => ['id' => A::id('shop'), 'name' => 'Wood shop safety'], 'required' => true, 'area' => null],
+            ['certification' => ['id' => A::id('orient'), 'name' => 'Orientation'], 'required' => true, 'area' => ['id' => A::id('main'), 'name' => 'Main building']],
+        ]] + PlaceScreensTest::area('wood', 'Wood shop', parent: 'main'));
+        $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('main', 'Main building'), PlaceScreensTest::area('wood', 'Wood shop', parent: 'main')]));
+
+        $page = $this->get('/admin/areas/'.$id);
+
+        self::assertAdminPage($page);
+        $page->assertSeeInOrder(['Requires', 'Certification', 'Required', 'Table saw', 'No', 'Wood shop safety', 'Yes', 'Orientation', 'Yes, by Main building', 'A person who holds one attached here']);
+        $page->assertDontSee('href="http://localhost/admin/certifications/', false);
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="removeRequirement"'));
+    }
+
+    public function test_adding_a_certification_to_a_tool_sends_its_list_whole_through_the_reauthentication(): void
+    {
+        $this->signInHolding(['access.tool.view', 'access.tool.manage', 'certifications.certification.view']);
+        $id = A::id('laser');
+        $tool = ['requirements' => [['certification' => ['id' => A::id('cert'), 'name' => 'Laser cutter'], 'required' => true, 'area' => null]]] + PlaceScreensTest::tool('laser', 'Laser cutter');
+        $this->api->fallback('GET', '/api/v1/tools/'.$id, 200, $tool);
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([
+            self::certification('cert', 'Laser cutter'), self::certification('fire', 'Fire safety'), ['retiredAt' => self::moment()] + self::certification('old', 'Old lathe'),
+        ]));
+
+        $form = $this->get('/admin/tools/'.$id.'/requirements/new');
+
+        self::assertAdminPage($form);
+        $form->assertSeeInOrder(['Add a certification to Laser cutter', 'A person must hold it', 'Certification', 'Fire safety (The whole organization)', 'Add it']);
+        $form->assertDontSee('Old lathe')->assertDontSee('value="'.A::id('cert').'"', false)->assertDontSee('name="required"', false);
+        $this->sendThroughReauthentication('PUT', '/api/v1/tools/'.$id.'/requirements', 200, $tool, '/admin/tools/'.$id.'/requirements/new', 'POST', '/admin/tools/'.$id.'/requirements',
+            ['certificationId' => A::id('fire')], 'setToolRequirements', ['toolId' => $id])
+            ->assertRedirect('/admin/tools/'.$id);
+        $this->assertSame(['certificationIds' => [A::id('cert'), A::id('fire')]], $this->api->callsTo('PUT', '/api/v1/tools/'.$id.'/requirements')[1]['body']);
+    }
+
+    public function test_adding_a_required_certification_to_an_area_and_removing_one_each_send_its_list_whole(): void
+    {
+        $this->signInHolding(['access.area.view', 'access.area.manage', 'certifications.certification.view']);
+        $id = A::id('main');
+        $area = ['requirements' => [['certification' => ['id' => A::id('shop'), 'name' => 'Shop safety'], 'required' => false, 'area' => null]]] + PlaceScreensTest::area('main', 'Main building');
+        $this->api->fallback('GET', '/api/v1/areas/'.$id, 200, $area);
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('orient', 'Orientation')]));
+
+        $this->get('/admin/areas/'.$id.'/requirements/new')->assertOk()->assertSee('name="required" value="1"', false)->assertSee('A person who holds it, or one attached to anything inside this area, may come in.');
+        $this->api->answer('PUT', '/api/v1/areas/'.$id.'/requirements', 200, $area);
+        $this->post('/admin/areas/'.$id.'/requirements', ['certificationId' => A::id('orient'), 'required' => '1'])->assertRedirect('/admin/areas/'.$id);
+        $this->assertSame(['certifications' => [['certificationId' => A::id('shop'), 'required' => false], ['certificationId' => A::id('orient'), 'required' => true]]], $this->api->callsTo('PUT', '/api/v1/areas/'.$id.'/requirements')[0]['body']);
+
+        $this->api->answer('PUT', '/api/v1/areas/'.$id.'/requirements', 200, $area);
+        $this->delete('/admin/areas/'.$id.'/requirements/'.A::id('shop'))->assertRedirect('/admin/areas/'.$id);
+        $this->assertSame(['certifications' => []], $this->api->callsTo('PUT', '/api/v1/areas/'.$id.'/requirements')[1]['body']);
+    }
+
+    public function test_a_refused_requirement_is_shown_on_its_form_in_the_apis_words(): void
+    {
+        $this->signInHolding(['access.tool.view', 'access.tool.manage', 'certifications.certification.view']);
+        $id = A::id('laser');
+        $this->api->fallback('GET', '/api/v1/tools/'.$id, 200, ['requirements' => []] + PlaceScreensTest::tool('laser', 'Laser cutter'));
+        $this->api->answer('PUT', '/api/v1/tools/'.$id.'/requirements', 422, A::refusal('unknownReference', 'That certification was not found.', ['certificationIds' => 'Choose another certification.']));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('fire', 'Fire safety')]));
+
+        $answer = $this->post('/admin/tools/'.$id.'/requirements', ['certificationId' => A::id('gone')]);
+
+        $this->assertBackWithRefusal($answer, '/admin/tools/'.$id.'/requirements/new', 'That certification was not found.');
+    }
+
+    /**
+     * A certification as the API answers it: granted by hand, managed from no area, never expiring.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  string  $name  Its name.
+     * @param  array<string, mixed>  $fields  Fields that differ.
+     * @return array<string, mixed>
+     */
+    private static function certification(string $word, string $name, array $fields = []): array
+    {
+        return $fields + [
+            'id' => A::id($word), 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
+            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
+            'grantedByHand' => true, 'retiredAt' => null, 'createdAt' => self::moment(), 'updatedAt' => self::moment(),
+        ];
+    }
+
+    /**
+     * A holding as the API answers it, granted by hand by nobody named a year ago, its days counted from today.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  string  $personWord  The word of the holder's id.
+     * @param  string  $personName  The holder's name.
+     * @param  string  $certificationWord  The word of the certification's id.
+     * @param  string  $certificationName  The certification's name.
+     * @param  string  $state  Where it stands.
+     * @param  array<string, mixed>  $grant  Fields of its last grant that differ.
+     * @param  ?array<string, mixed>  $revocation  Its revocation; null for none.
+     * @param  ?array<string, mixed>  $refresher  Its refresher; null for none.
+     * @return array<string, mixed>
+     */
+    private static function holding(string $word, string $personWord, string $personName, string $certificationWord, string $certificationName, string $state, array $grant = [], ?array $revocation = null, ?array $refresher = null): array
+    {
+        return [
+            'id' => A::id($word), 'person' => ['id' => A::id($personWord), 'name' => $personName], 'certification' => ['id' => A::id($certificationWord), 'name' => $certificationName],
+            'state' => $state, 'validFrom' => self::day('-1 year'), 'validUntil' => self::day('+20 days'), 'renewableFrom' => self::day('-40 days'), 'renewableUntil' => self::day('+110 days'),
+            'lastGrant' => $grant + ['id' => A::id($word.'Grant'), 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::moment(), 'periodStartsOn' => self::day('-1 year')],
+            'refresher' => $refresher, 'revocation' => $revocation, 'createdAt' => self::moment(), 'updatedAt' => self::moment(),
+        ];
+    }
+
+    /**
+     * A day as the API writes one, some time from today by the test's clock.
+     *
+     * @param  string  $relative  How far from today, as PHP reads it (`+20 days`).
+     */
+    private static function day(string $relative): string
+    {
+        return CarbonImmutable::now('UTC')->modify($relative)->format('Y-m-d');
+    }
+
+    /**
+     * The moment the test's answers carry, now as the clock reads it.
+     */
+    private static function moment(): string
+    {
+        return PlaceScreensTest::moment();
+    }
+}
