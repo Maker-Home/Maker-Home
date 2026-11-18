@@ -11,7 +11,8 @@
     are shown, with $memberships every membership ever held, read only then; $recurringItems and
     $agreements and $certifications their own cards' reads; $orientationPhoto the orientation photo's read; $refreshRun the run a refresh from the import source started;
     $emailLinkKey the idempotency key of the button that sends the confirming link again; $looksLike the
-    people a person just made looks like.
+    people a person just made looks like. The page loads public/assets/camera.js for the orientation photo's
+    form, which it opens in a modal.
 --}}
 @use('App\Support\Admin\PersonTabs')
 @php
@@ -20,6 +21,7 @@
 <x-layouts.admin :title="$person->name">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+        <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
     </x-slot:scripts>
     @include('admin.people.head', [
         'tabs' => PersonTabs::of($person, $may['money.account.view']),

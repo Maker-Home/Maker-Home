@@ -9,9 +9,9 @@ use Illuminate\Http\UploadedFile;
 
 /**
  * A person's orientation photo on their page (docs/design.md MEM-13, MEM-18): the card draws the photo
- * into the page with Replace, or says there is none with Add a photo, each offered only to an admin who
- * may set it, and nothing removes it; the one form sends the bytes chosen or taken, and a refusal is shown
- * on it in the API's words.
+ * into the page with Replace, or says there is none with Add a photo, each drawn disabled for an admin who
+ * may not set it, and nothing removes it; the one form, the kit's photo field, sends the bytes chosen or
+ * taken, and a refusal is shown on it in the API's words.
  */
 final class OrientationPhotoTest extends AdminTestCase
 {
@@ -24,7 +24,7 @@ final class OrientationPhotoTest extends AdminTestCase
     /** A picture's bytes, as the server would answer them. */
     private const string PICTURE = "\x89PNG\r\n\x1a\nsample";
 
-    public function test_the_card_draws_the_photo_into_the_page_with_replace_and_no_remove(): void
+    public function test_the_card_draws_the_photo_into_the_page_with_replace_and_no_remove_and_the_page_loads_the_camera(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersOrientationPhotoSet);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
@@ -39,6 +39,7 @@ final class OrientationPhotoTest extends AdminTestCase
         $this->assertStringNotContainsString('Remove', $card);
         $this->assertStringNotContainsString('Add a photo', $card);
         $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/orientationPhoto'), 'The photo is read once, by the page.');
+        $this->assertMatchesRegularExpression('#<script src="/assets/camera\.js\?v=\d+" defer></script>#', (string) $page->getContent(), 'The form opens in a modal over the page, which takes the picture.');
     }
 
     public function test_with_none_the_card_says_so_and_offers_to_add_one(): void
@@ -53,7 +54,7 @@ final class OrientationPhotoTest extends AdminTestCase
         $this->assertStringNotContainsString('<img', $card);
     }
 
-    public function test_an_admin_who_may_see_the_photo_and_not_set_it_is_offered_neither_replace_nor_add(): void
+    public function test_an_admin_who_may_see_the_photo_and_not_set_it_finds_replace_and_add_disabled(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
@@ -64,9 +65,10 @@ final class OrientationPhotoTest extends AdminTestCase
         $none = self::card((string) $this->get(self::PAGE)->assertOk()->getContent());
 
         $this->assertStringContainsString('data-testid="orientationPicture"', $with);
-        $this->assertStringNotContainsString('Replace', $with);
+        $this->assertStringContainsString('<button type="button" class="btn btn-outline-secondary btn-sm" disabled title="You do not have permission for this." data-testid="replaceOrientationPhoto">Replace<span class="visually-hidden">, You do not have permission for this.</span></button>', $with);
         $this->assertStringContainsString('No orientation photo', $none);
-        $this->assertStringNotContainsString('Add a photo', $none);
+        $this->assertStringContainsString('<button type="button" class="btn btn-outline-secondary btn-sm" disabled title="You do not have permission for this." data-testid="addOrientationPhoto">Add a photo<span class="visually-hidden">, You do not have permission for this.</span></button>', $none);
+        $this->assertStringNotContainsString('orientationPhoto/edit', $with.$none, 'Neither leads to the form.');
     }
 
     public function test_the_form_offers_the_camera_and_adding_then_replacing_sends_the_bytes_and_goes_to_the_person(): void
@@ -79,7 +81,12 @@ final class OrientationPhotoTest extends AdminTestCase
         $form = $this->get(self::FORM.'/edit')->assertOk();
         $form->assertSee('data-mh-modal-body', false)->assertSee('<h1 class="mh-modal__title" id="orientationPhotoTitle">Orientation photo</h1>', false)
             ->assertSee('enctype="multipart/form-data"', false)->assertSee('name="_method" value="PUT"', false)
-            ->assertSee('accept="image/*" capture="environment"', false)->assertSee('A PNG, JPEG, GIF or WebP picture.')->assertSee('>Save</button>', false);
+            ->assertSee('<label class="form-label required" for="orientationPhoto-file">Orientation photo</label>', false)
+            ->assertSee('id="orientationPhoto-file" name="photo"', false)->assertSee('A PNG, JPEG, GIF or WebP picture.')
+            ->assertSee('<div class="mt-3" data-mh-camera="orientationPhoto-file" data-testid="orientationPhotoCamera" hidden>', false)
+            ->assertSee('accept="image/*" capture="environment"', false)
+            ->assertSeeInOrder(['>Take a picture</button>', '>Capture</button>', '>Retake</button>', '>Save</button>'], false)->assertDontSee('Remove');
+        $this->assertMatchesRegularExpression('#<script src="/assets/camera\.js\?v=\d+" defer></script>#', (string) $form->getContent());
         $this->put(self::FORM, ['photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)])
             ->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'The orientation photo was saved.');
         $this->put(self::FORM, ['photo' => UploadedFile::fake()->createWithContent('again.png', self::PICTURE.'2')])
@@ -98,6 +105,8 @@ final class OrientationPhotoTest extends AdminTestCase
         $this->put(self::FORM, ['photo' => UploadedFile::fake()->createWithContent('photo.png', 'not a picture')])->assertRedirect('http://localhost'.self::FORM.'/edit');
         $this->get(self::FORM.'/edit')->assertOk()->assertSeeText('That file is not a picture we can use.');
         $this->put(self::FORM, [])->assertRedirect('http://localhost'.self::FORM.'/edit')->assertSessionHas('admin.refusal.fields.photo', 'Choose a photo, or take one.');
+        $this->get(self::FORM.'/edit')->assertOk()->assertSee('<div class="invalid-feedback" id="orientationPhoto-file-error">Choose a photo, or take one.</div>', false)
+            ->assertSee('data-mh-camera="orientationPhoto-file"', false);
 
         $this->assertCount(1, $this->api->callsTo('PUT', self::PERSON.'/orientationPhoto'), 'A form with no file reaches no address.');
     }

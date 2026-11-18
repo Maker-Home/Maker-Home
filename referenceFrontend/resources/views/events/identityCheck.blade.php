@@ -8,9 +8,9 @@
     sent as a PUT. A refusal ($refusal) is drawn in the server's words. Where the roster could not be read
     ($readRefused) the server's words stand in the form's place.
 
-    Under the photo's field, the part that takes a picture with the device's camera, drawn hidden, exactly
-    as the person's own photo form draws it: public/assets/camera.js, which this page and the roster load,
-    shows it where the browser can take a picture and puts the picture into the field above.
+    The photo's field is the kit's one photo field (<x-photo-field>, MEM-13), as the person's own photo
+    form draws it: a file chosen, or a picture taken with the device's camera by public/assets/camera.js,
+    which this page and the roster load.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 <x-dynamic-component :component="$layout" :title="$title" width="reading">
@@ -39,30 +39,8 @@
                 </div>
             @endif
             @if ($offersPhoto)
-            <div class="mb-0">
-                <label class="form-label" for="identityCheck-photo">Orientation photo</label>
-                <input type="file" @class(['form-control', 'is-invalid' => $photoAlone && $refusal !== null]) id="identityCheck-photo" name="{{ $photoField }}"
-                       accept="image/png,image/jpeg,image/gif,image/webp" aria-describedby="identityCheck-photo-hint" @if ($photoAlone) required @endif @if ($photoAlone && $refusal !== null) aria-invalid="true" @endif>
-                <div class="form-hint" id="identityCheck-photo-hint">A PNG, JPEG, GIF or WebP picture.</div>
-            </div>
-            <div class="mt-3" data-mh-camera="identityCheck-photo" data-testid="identityCheckCamera" hidden>
-                <input type="file" accept="image/*" capture="user" data-mh-camera-shot tabindex="-1" aria-hidden="true" hidden>
-                <button type="button" class="btn btn-outline-primary btn-sm" data-mh-camera-start>Take a picture</button>
-                <div data-mh-camera-live hidden>
-                    <video class="img-fluid rounded mb-2" data-mh-camera-video aria-label="What your camera sees" muted playsinline></video>
-                    <div>
-                        <button type="button" class="btn btn-primary btn-sm" data-mh-camera-capture>Capture</button>
-                        <button type="button" class="btn btn-outline-secondary btn-sm" data-mh-camera-cancel>Cancel</button>
-                    </div>
-                </div>
-                <div data-mh-camera-taken hidden>
-                    <canvas class="img-fluid rounded mb-2" data-mh-camera-picture role="img" aria-label="The photo you took"></canvas>
-                    <div>
-                        <button type="button" class="btn btn-outline-primary btn-sm" data-mh-camera-retake>Retake</button>
-                    </div>
-                </div>
-                <p class="form-hint mb-0" data-mh-camera-status role="status"></p>
-            </div>
+                <x-photo-field id="identityCheck-photo" :name="$photoField" label="Orientation photo" testid="identityCheckCamera"
+                               :required="$photoAlone" :invalid="$photoAlone && $refusal !== null" />
             @endif
         </x-modal-page>
     @endif
